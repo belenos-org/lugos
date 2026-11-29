@@ -11,12 +11,21 @@ This folder gives a new working session (human or AI agent) everything it needs 
 7. [environment.md](environment.md) — machine, toolchain, identities, and what needs explicit approval.
 8. `local.md`, if present. It is git-ignored and holds private research notes and local paths. It is never committed.
 
-## Current state (2026-11-29, 15:10 CET)
+## Current state (2026-11-29, 18:30 CET)
 
-- The repository is local only: branch `main`, no remote.
-- It contains `README.md` (public feature description), `AGENTS.md`, the CeCILL-C licence (`LICENSE` in English, `LICENSE.fr` in French) and this folder.
-- There is no code, no `package.json` and no CI yet.
-- The next milestone is **M0** (see [plan.md](plan.md#m0--detailed-tasks)).
+- **Repository.** It is local only: branch `main`, no remote yet. The public GitHub repository (`bioinfornatics`) waits for the maintainer's explicit "yes" (M0 task T7).
+- **Foundations.** [ADR 0001](../decisions/0001-foundations.md) records them and was accepted on 2026-11-29 at 17:45.
+- **M0 tasks T1 to T6 are done** (see [plan.md](plan.md#m0--specification-approved-by-the-maintainer-on-2026-11-29-at-1726)):
+  - a Bun workspace with a placeholder `packages/core`;
+  - Biome, TypeScript 7 and Vitest;
+  - licence, SPDX, dependency-graph, workflow and DCO checks;
+  - `SECURITY.md`, `CONTRIBUTING.md`, `CODEOWNERS` and Changesets;
+  - the GitHub Actions workflow.
+- **Every gate runs with `scripts/ci-local.sh all`** (podman, pinned images, offline after install).
+- **Next steps.**
+  - M0 exit review: an independent judge, then the maintainer's acceptance.
+  - T7: create the remote and observe the first green CI run, once the maintainer approves.
+  - Then M1 (core, testing, provider).
 
 ## Who decides
 
