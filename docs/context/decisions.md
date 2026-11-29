@@ -44,6 +44,7 @@ Every decision below was taken on 2026-11-29, by the maintainer (Jonathan Mercie
 | 23:20 | **(agent) Invariant 1 wins over throwing.** A middleware that throws, and an `interrupt` from an `after*` hook (a `LugosConfigError`), end the run with `run.error` carrying the error's name and code; `result` resolves. Reason: every run ends with exactly one terminal event, and expected outcomes are values. |
 | 23:20 | **(agent) Budgets hold across resume.** `SerializedRunState` carries what the run has spent (usage and cost) and its step count; a resumed execution enforces the limits from there. Each execution's `RunResult` folds its own events. Reason: otherwise interrupting and resuming would bypass `maxCost`. |
 | 23:45 | **(agent) A failed model call is charged, reversing part of 23:06.** After the M1 judge's finding, a model call that fails after it was sent is charged like any other (reported usage, else its worst case marked `estimated`), and its `usage` event precedes `run.error`. Reason: ADR 0002 section 3 charges missing usage at the worst case, and reported cost must never understate spend. The cost guarantee assumes the provider honours the request's `maxOutputTokens`. |
+| 00:05 (30 Nov) | **M1 is accepted** by the maintainer. T14 (live smoke test, D-3) stays open until the maintainer runs it with his key. |
 
 ## Consequences to keep in mind
 
