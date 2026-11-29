@@ -108,7 +108,9 @@ Rules for every task:
 
 ## M1 — specification (proposed on 2026-11-29)
 
-This specification is **pending the maintainer's approval**. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them.
+**Status:** proposed
+
+This specification is **pending the maintainer's approval**. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them. A second revision applies the code and test architecture of [ADR 0003](../decisions/0003-code-and-test-architecture.md) (also proposed): criteria FR-A1 to FR-A4 and the task changes marked *ADR 0003*.
 
 ### Goals
 
@@ -134,7 +136,7 @@ This specification is **pending the maintainer's approval**. The design decision
 
 ### Criteria
 
-The seam for each criterion is the package's public API. Core criteria use a local scripted model with fixed ids and clock. Provider criteria replay cassettes.
+The seam for each criterion is the package's public API. Core criteria use a local scripted model with fixed ids and clock. Provider criteria replay cassettes. Each criterion has one acceptance test whose name starts with its ID (ADR 0003, section 5).
 
 | ID | Given | When | Then |
 |---|---|---|---|
@@ -143,7 +145,7 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | FR-C3 | A run handle | Only `result` is awaited; the handle is iterated twice; or it is iterated after `result` drained it | `result` resolves without iteration; the second and the late iteration throw |
 | FR-C4 | `maxCost` without a price for `model.id`, or with a different currency | `defineAgent` is called | It throws `LugosConfigError`. Importing any package and defining an agent add no `globalThis` key, start no timer and call no `fetch` |
 | FR-T1 | The model calls a tool | The run continues | `tool.call` then `tool.result` are emitted; the next request contains the result as a `tool` part; the run ends with `end` |
-| FR-T2 | One turn returns 3 calls with `maxParallelTools: 2` | The tools run | At most 2 run at the same time; `tool.result` events follow call order, even when completion order differs |
+| FR-T2 | One model reply returns 3 tool calls with `maxParallelTools: 2` | The tools run | At most 2 run at the same time; `tool.result` events follow call order, even when completion order differs |
 | FR-T3 | A tool throws, its name is unknown, or its input is invalid | The loop handles the call | An error tool result goes back to the model, and the run continues |
 | FR-T4 | A user input and a tool result containing instructions | Requests are built | No untrusted content appears in a `system` message |
 | FR-T5 | `maxSteps: 2` and a model that always calls a tool | The run proceeds | The model is called exactly 2 times, and the run ends with `max_steps` |
@@ -156,11 +158,11 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | FR-X1 | An abort during a model stream, during a tool (including one that ignores its signal), or before `run` | The signal fires | The model or tool signal is aborted and the run ends with `aborted` at once, with nothing after it. With a signal aborted before `run`, the model is never called |
 | FR-X2 | The model stream fails | The run handles it | `run.error` is emitted with a serializable `{ name, message, code? }` |
 | FR-M1 | `beforeModel` returns `deny` | A step starts | A `decision` event is emitted, the run ends with `denied`, and the model is not called |
-| FR-M2 | `beforeTool` returns `deny` or `guide` | A call arrives | The tool does not run; a denied result or the feedback goes back to the model; the run continues |
+| FR-M2 | `beforeTool` returns `deny` or `guide` | A tool call arrives | The tool does not run; a denied result or the feedback goes back to the model; the run continues |
 | FR-M3 | `afterModel` returns `guide` | A reply arrives | The reply is discarded but charged, the feedback is added, and a new step starts (it counts towards `maxSteps`) |
 | FR-M4 | Two middleware; the first returns `deny` | A hook runs | The second is not called |
 | FR-I1 | A tool with `needsApproval: true`, called in a batch with a tool that needs no approval | The model calls both | The other tool runs; the run emits `interrupt { request, state }` and ends with `interrupted`; the approval tool does not run |
-| FR-I2 | The state is serialized to JSON, then `resume` runs with `approved` on a new agent instance | The run resumes | `run.started` has the original `runId`. From the approved call's `tool.result` onward, the events equal those of a run approved without interruption (ids compared after normalisation) |
+| FR-I2 | The state is serialized to JSON, then `resume` runs with `approved` on a new agent instance | The run resumes | `run.started` has the original `runId`. From the approved tool call's `tool.result` onward, the events equal those of a run approved without interruption (ids compared after normalisation) |
 | FR-I3 | The same resume with `denied` | The run resumes | A denied result goes back to the model |
 | FR-S1 | An agent with an `output` schema | The run ends | The request carries `responseFormat: json` with the schema. A valid answer gives a typed `result.output`; an invalid one gives `run.error` with `code: 'output_invalid'` |
 | FR-K1 | `fakeModel(script)`, `fixedClock` and `sequentialIds` | They are used past the script | Scripted turns, times and ids are deterministic; the extra model call throws |
@@ -180,10 +182,14 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | FR-D2 | A README `ts` block with a type error | `check` runs | It fails. Blocks tagged `ts runnable` run under both runners |
 | FR-D3 | The packages | `check` runs | The size report prints the files, the gzip size and the line count of each package, and warns above the targets |
 | FR-E1 | `examples/agent-with-tool` (scripted model) | It runs as a test under Bun 1.4.5 and Node 22 | It ends with `end` and the tool's answer |
+| FR-A1 | Planted fixtures: an import from an inner layer to an outer one (`core/src/domain` → `runtime`, `provider/src/mapping` → `transport`); a source file directly under `src/` other than `index.ts`; an acceptance test that reaches its own package other than through an entry point (`exports` target under `src/`), or another package by a deep path; and import-like text inside a comment, a string, a template literal (with `${}`) and a regular-expression literal | `check` runs | The first three fail and name the file and the rule; the import-like text is ignored, while real `import`, `export … from` and `import()` specifiers are still checked |
+| FR-A2 | One planted fixture per forbidden identifier of ADR 0003, section 1, in `core/src/domain` and in `provider/src/mapping`, plus an identifier that merely contains one (`UpdateDate`) | `check` runs | Each forbidden identifier fails and is named with its file; `UpdateDate` passes |
+| FR-A3 | A criterion ID of a milestone `plan.md` marks as in exit, with no test named `<ID>:`; a duplicated ID; `FR-B1` covered only by a test named `FR-B10:` | `check` runs | It fails and names the ID. For a milestone not in exit, missing IDs are only listed, so per-task commits stay green |
+| FR-A4 | `modelPortContract(makePort)` and its fixed scenarios from `@lugos/testing/contracts` | It runs against `fakeModel`, against the provider over cassettes recorded for those scenarios, and against a planted port that emits a part after `finish` | The first two pass every case; the planted port fails the ordering case |
 
 ### Deliverables
 
-- **D-1.** ADR 0002 is accepted.
+- **D-1.** ADRs 0002 and 0003 are accepted.
 - **D-2.** The README sections for `core`, `testing` and the provider, the quick look and the port list in `AGENTS.md` match the shipped API.
 - **D-3 (approval needed).** One live smoke test against Scaleway (chat with a tool, embeddings, transcription), run through the `live` stage, records real cassettes that replace the written ones. The maintainer supplies the key at run time.
 
@@ -192,14 +198,15 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 - **NFR-1.** Core coverage of at least 90 % of lines and 85 % of branches (Vitest on Node 22).
 - **NFR-2.** 0 network attempts (FR-K2), and every stage except `live` runs with `--network=none`.
 - **NFR-3.** Size targets in non-test lines: `core` ≤ 2,000, `provider-openai-compatible` ≤ 800, `testing` ≤ 800. The size report measures them (FR-D3), and exceeding one needs a note in the ADR.
+- **NFR-4.** Acceptance tests reach their own package only through its entry points, and other packages only by name (checked by FR-A1). Unit tests may target any layer, with fakes only for ports (ADR 0003, section 5).
 
 ### Tasks
 
 | # | Deliverable | Owner | Blocked by |
 |---|---|---|---|
-| T1 | ADR 0002 accepted; port lists in `AGENTS.md` and the README synchronised | Coordinator | — |
-| T2 | Build and delivery tooling:<br>- build tsconfigs and the solution file, `exports` to `dist`, `files`, a build in each test stage;<br>- root `workspace:*` development dependencies, and Vitest including `packages/*/test` and `examples`;<br>- `@standard-schema/spec` and `eventsource-parser`;<br>- the API snapshot, the size and line report, and the README harness (FR-D1 to FR-D3);<br>- test-only edges in `deps`;<br>- skeletons of `testing` and `provider` | Coordinator | T1 |
-| T3 | **Tracer bullet**: every port and contract type frozen and snapshotted, and a run that streams text (FR-C1, FR-C3, FR-C4), with a local scripted model | Coordinator | T2 |
+| T1 | ADRs 0002 and 0003 accepted; port lists in `AGENTS.md` and the README synchronised; the glossary linked from `AGENTS.md` | Coordinator | — |
+| T2 | Build and delivery tooling:<br>- build tsconfigs and the solution file, `exports` to `dist`, `files`, a build in each test stage;<br>- root `workspace:*` development dependencies, and Vitest including `packages/*/test` and `examples`;<br>- `@standard-schema/spec` and `eventsource-parser`;<br>- the API snapshot, the size and line report, and the README harness (FR-D1 to FR-D3);<br>- test-only edges in `deps`;<br>- *ADR 0003:* layers and purity in `deps`, with a comment- and string-aware scanner (FR-A1, FR-A2), and `check-criteria.ts` (FR-A3);<br>- skeletons of `testing` and `provider`, with their layer folders | Coordinator | T1 |
+| T3 | **Tracer bullet**: every port and contract type frozen and snapshotted, and a run that streams text (FR-C1, FR-C3, FR-C4), with a local scripted model. *ADR 0003:* built as the pure `transition` function plus the shell, with `RunResult` folded from events | Coordinator | T2 |
 | T10a | `@lugos/testing`: `denyNetwork` (its own entry point), `recordReplay` and the cassette format, the secret scan (FR-K2 to FR-K5); the coordinator then wires the suite setup | Worker A (`packages/testing/**`) | T2 |
 | T4 | Tool loop (FR-T1 to FR-T5) | Coordinator | T3 |
 | T5 | Budgets (FR-B1 to FR-B6) | Coordinator | T4 |
@@ -207,8 +214,8 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | T7 | Middleware decisions (FR-M1 to FR-M4) | Coordinator | T6 |
 | T8 | Interrupt and resume (FR-I1 to FR-I3) | Coordinator | T7 |
 | T9 | Structured output (FR-S1) | Coordinator | T8 |
-| T10b | `fakeModel`, `fixedClock` and `sequentialIds` (FR-K1) | Worker A | T3, T10a |
-| T11 | Provider chat (FR-P1 to FR-P6) | Worker B (`packages/provider-openai-compatible/**`) | T3, T10a |
+| T10b | `fakeModel`, `fixedClock` and `sequentialIds` (FR-K1); *ADR 0003:* `modelPortContract` and its scenarios in `@lugos/testing/contracts` (Worker A adds the `./contracts` export), run against `fakeModel` and a planted faulty port (FR-A4) | Worker A | T3, T10a |
+| T11 | Provider chat (FR-P1 to FR-P6), split into `mapping` and `transport`; it passes `modelPortContract` over cassettes (FR-A4) | Worker B (`packages/provider-openai-compatible/**`) | T3, T10a; T10b for the FR-A4 part |
 | T12 | Provider embeddings and transcription (FR-P7, FR-P8) | Worker B | T11 |
 | T13 | The example (FR-E1), the runnable README blocks, and the README and `AGENTS.md` updates (D-2) | Coordinator | T9, T10b, T12 |
 | T14 | Live smoke test (D-3) | Coordinator | T13 and explicit approval with a key |

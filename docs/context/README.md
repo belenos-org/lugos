@@ -5,13 +5,13 @@ This folder gives a new working session (human or AI agent) everything it needs 
 1. [../../AGENTS.md](../../AGENTS.md) — the engineering contract (non-negotiable rules).
 2. [decisions.md](decisions.md) — what the maintainer has decided, with dates. These decisions are not to be reopened without asking.
 3. [requirements.md](requirements.md) — what the first consumer needs, and what is out of scope.
-4. [design.md](design.md) — the package design, the build-versus-reuse choices and the event model.
+4. [design.md](design.md) — the package design, the build-versus-reuse choices and the event model. The words used in code and docs are defined in [glossary.md](glossary.md).
 5. [facts.md](facts.md) — external facts verified on 2026-11-29 (dependency versions and licences, provider API), plus what remains unverified.
 6. [plan.md](plan.md) — milestones, exit criteria, effort, abandonment criteria and the detailed M0 task list.
 7. [environment.md](environment.md) — machine, toolchain, identities, and what needs explicit approval.
 8. `local.md`, if present. It is git-ignored and holds private research notes and local paths. It is never committed.
 
-## Current state (2026-11-29, 19:00 CET)
+## Current state (2026-11-29, 19:50 CET)
 
 - **Repository.** It is local only: branch `main`, no remote yet. The public GitHub repository (`bioinfornatics`) waits for the maintainer's explicit "yes" (M0 task T7).
 - **Foundations.** [ADR 0001](../decisions/0001-foundations.md) records them and was accepted on 2026-11-29 at 17:45.
@@ -30,7 +30,9 @@ This folder gives a new working session (human or AI agent) everything it needs 
 - **Next steps.**
   - The maintainer accepts the M0 report.
   - T7: create the public GitHub repository and observe the first green CI run, after the maintainer's explicit "yes".
-  - Then M1 (core, testing, provider), starting with Research and Plan.
+  - M1 (core, testing, provider): Research and Plan are done. The [M1 specification](plan.md#m1--specification-proposed-on-2026-11-29), [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md) (runtime and provider contract) and [ADR 0003](../decisions/0003-code-and-test-architecture.md) (code and test architecture) are proposed and wait for approval before any M1 code.
+- **Delegation (19:33).** The agent approves the specifications and ADRs of M2 to M8 under the conditions in [decisions.md](decisions.md). The maintainer keeps milestone acceptance, anything that leaves this machine, paid calls, out-of-policy dependencies and product decisions.
+- **Tracker.** lugos uses no issue tracker yet: milestones and tasks live in `plan.md`. "M0", "M1"… are milestone labels, not ticket ids.
 
 ## Who decides
 

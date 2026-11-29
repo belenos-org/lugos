@@ -5,11 +5,13 @@
 - **Sources:**
   - [README](../../README.md), [design](../context/design.md) and [requirements](../context/requirements.md);
   - [M1 specification](../context/plan.md#m1--specification-proposed-on-2026-11-29);
-  - M1 research of 2026-11-29: the published `@ai-sdk/provider` 4.0.39 type definitions, the OpenAI OpenAPI description 2.3.0, `scaleway/docs-content` at commit `3ef4396`, and probes run in the pinned containers.
+  - M1 research of 2026-11-29: the type definitions of a published, widely used language-model provider specification (version 4.0.39), the OpenAI OpenAPI description 2.3.0, `scaleway/docs-content` at commit `3ef4396`, and probes run in the pinned containers.
+
+- **Code organisation:** how this contract is implemented (layers, the pure state machine, test architecture) is decided in [ADR 0003](0003-code-and-test-architecture.md).
 
 ## Context
 
-M1 delivers three packages: `@lugos/core`, `@lugos/testing` and `@lugos/provider-openai-compatible`. The README describes their intent, but several behaviours are unspecified or contradictory. Examples: the number of event types, where the embedding and transcription ports live, what `deny` does in each hook, how a budget is checked before a call, and the build and API-report tools that ADR 0001 deferred.
+M1 delivers three packages: `@lugos/core`, `@lugos/testing` and `@lugos/provider-openai-compatible`. The README describes their intent, but several behaviours are unspecified or contradictory. Examples: the number of event types, where the embedding and transcription ports live, what `deny` does in each hook, how a budget is checked before a model call, and the build and API-report tools that ADR 0001 deferred.
 
 This ADR fixes them before any M1 code exists. Each choice is the smallest one that keeps the four promises: free software, no telemetry, no implicit network calls and a small core. Features whose value M1 cannot show are deferred.
 
@@ -36,6 +38,7 @@ interface ModelPort {
   - `finishReason`: `{ unified: 'stop' | 'length' | 'content-filter' | 'tool-calls' | 'error' | 'interrupted' | 'other', raw?: string }`;
   - `usage?`: `{ inputTokens?: number, outputTokens?: number }`. Usage may be missing.
 - **Streaming only.** The loop always streams, so there is no `generate` method.
+- **Abort.** When the request's signal is aborted, iteration rejects with `signal.reason`, not wrapped (with `abort()` and no reason, that is a `DOMException` named `AbortError`), and no `text-delta` or `tool-call` part follows. A provider never wraps an abort in a `ProviderError`. The loop tells an abort (stop reason `aborted`) from a failure (`run.error`) by `signal.aborted`, never by the error's name. The contract suite of [ADR 0003](0003-code-and-test-architecture.md), section 5, checks it.
 
 The core also owns these ports:
 
@@ -68,7 +71,7 @@ The core also owns these ports:
   - `maxCost` is set but the price table has no entry for the model;
   - the price table and `maxCost` use different currencies.
 - **Input-token upper bound.** The core exports `requestByteLength(request)`: the UTF-8 byte length of `JSON.stringify` of the request without its signal.
-  - It is used as the input-token upper bound of a call.
+  - It is used as the input-token upper bound of a model call.
   - It is conservative for byte-level tokenizers on text requests, which is what M1 supports. Templating done on the server side is not counted.
   - It may stop a run earlier than strictly necessary, never later. A caller-supplied token counter can be added when a consumer needs a tighter bound.
 - **Before each model call**, lugos computes the request's `maxOutputTokens`. It is the largest integer that satisfies all of these:
@@ -76,11 +79,11 @@ The core also owns these ports:
   - with prices, `inputBound × inPrice + maxOutputTokens × outPrice` does not exceed the remaining money (prices are per million tokens; costs are computed in floating point and compared without rounding).
 
   If that value is below 1, or if `requestByteLength` exceeds the remaining input tokens, the run stops with `budget` **without calling the model**. A request that fits exactly is sent.
-- **After each call**, lugos adds the actual usage.
-  - **When the provider reports no usage, the call is charged at its worst case** (the input bound plus the request's `maxOutputTokens`). The `usage` event then carries `estimated: true`.
+- **After each model call**, lugos adds the actual usage.
+  - **When the provider reports no usage, the model call is charged at its worst case** (the input bound plus the request's `maxOutputTokens`). The `usage` event then carries `estimated: true`.
   - A reply discarded by a `guide` decision is still charged.
-  - A `usage` event is emitted for each call, with `cost` when prices are known.
-  - If any limit is reached, no further call starts. The run stops with `budget` at the next step boundary.
+  - A `usage` event is emitted for each model call, with `cost` when prices are known.
+  - If any limit is reached, no further model call starts. The run stops with `budget` at the next step boundary.
 - **Step limit.** Reaching `maxSteps` stops the run with `max_steps`. A step is one model call; a step discarded by `guide` counts.
 
 ### 4. Tool loop
@@ -91,7 +94,7 @@ The core also owns these ports:
   - `validate` is an optional Standard Schema validator;
   - `needsApproval` is a boolean or a predicate.
   - The `defineTool` helper (schema conversion, timeouts, result size limits) stays in `@lugos/tools` (M2).
-- **Parallel calls.** When a turn returns several tool calls, they run concurrently, at most `maxParallelTools` at a time (default 4, configurable). `tool.result` events and tool-result parts follow **call order**.
+- **Parallel calls.** When one model reply returns several tool calls, they run concurrently, at most `maxParallelTools` at a time (default 4, configurable). `tool.result` events and tool-result parts follow **call order**.
 - **Aborting tools.** A tool receives `ctx.signal`. When the run is aborted, the loop does not wait for a tool that ignores its signal: the run ends with `aborted`, and the tool's late result is discarded.
 - **Errors go back to the model.** These cases produce an error tool result, never a `run.error`:
   - a tool throws;
@@ -121,14 +124,14 @@ The core also owns these ports:
 - **When a run is interrupted.** It happens when a tool's `needsApproval` holds, or when `beforeModel` or `beforeTool` returns `interrupt`.
 - **Parallel batches.** When one call needs approval, the calls of the same batch that do not need it run first. Their results go into the state.
 - **What the interrupt carries.** The run emits `interrupt { request, state }`, then ends with `interrupted`. The state is a versioned, JSON-safe `SerializedRunState` with:
-  - `runId`, messages, step, usage, pending calls and completed results;
-  - the number of model turns consumed.
+  - `runId`, messages, the step count, usage, pending tool calls and completed tool results.
 - **Resuming.** `run(undefined, { resume: state, approvals: { [requestId]: 'approved' | 'denied' } })` resumes in any process. It emits `run.started` with the **original** `runId`.
-  - An approved call executes.
-  - A denied call is sent back to the model as a denied result.
-- **Equivalence (design invariant 5).** Compare the resumed run with a run where the same call is approved without interruption, both driven by the same model script (the resumed run consumes the remaining turns).
-  - From the approved call's `tool.result` onward, the two event sequences are equal, ids excepted.
+  - An approved tool call executes.
+  - A denied tool call is sent back to the model as a denied result.
+- **Equivalence (design invariant 5).** Compare the resumed run with a run where the same tool call is approved without interruption, both driven by the same model script (the resumed run consumes the remaining turns).
+  - From the approved tool call's `tool.result` onward, the two event sequences are equal, ids excepted.
   - Ids are compared after normalisation: each distinct id is replaced by the rank of its first appearance.
+- **Implementation.** `SerializedRunState` is a versioned projection of the state of the pure loop state machine (ADR 0003, section 2), so resuming restores data instead of following a second code path.
 - **Persistence** belongs to `@lugos/hitl` (M2).
 
 ### 7. Structured output
@@ -139,9 +142,9 @@ The core also owns these ports:
 
 ### 8. Retries and the provider
 
-- **Own adapter.** The provider is lugos's own adapter on `fetch` and `eventsource-parser`. Reusing `@ai-sdk/openai-compatible` was rejected for three reasons:
+- **Own adapter.** The provider is lugos's own adapter on `fetch` and `eventsource-parser`. Reusing an existing third-party OpenAI-compatible adapter package was rejected for three reasons:
   - `dependency-graph.json` does not allow it;
-  - it brings `@ai-sdk/provider-utils` and its own dependency tree;
+  - it brings its own utility packages and dependency tree;
   - it has no transcription model, so an own adapter would be needed anyway.
 - **Retries live only in the provider.** The agent loop never retries.
 - **What is retried:** network errors, 408, 409, 429 and 5xx, at most `maxRetries` times (default 2).
@@ -205,7 +208,8 @@ The core also owns these ports:
 - **Documentation changes** (README and `AGENTS.md`), made in the same change as the code:
   - the README sections for `core`, `testing` and the provider are rewritten to the shipped API, including the signal in the request and the absence of `ctx.services`;
   - the README quick look marks `defineTool` as `@lugos/tools` (M2);
-  - the port list in `AGENTS.md` gains `EmbeddingPort` and `TranscriptionPort`.
+  - the port list in `AGENTS.md` gains `EmbeddingPort` and `TranscriptionPort`;
+  - the README's `TurnContext` becomes `StepContext`, following the [glossary](../context/glossary.md).
 - **Cassettes and live tests.** Until the maintainer approves a live session, the provider's cassettes are written from the documented wire formats. The live smoke test records real cassettes that replace them.
 - **Still unverified, settled by the live session:**
   - whether Scaleway's serverless endpoint honours `stream_options.include_usage`;
