@@ -20,6 +20,8 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 17:26 | **During M0, commits go directly to `main`**, each signed off (DCO). The DCO check runs on every push. |
 | 17:26 | **Deferrals.** The public API report and the package size report move to M1, the SBOM to M8, and the build tool to M1. |
 | 17:26 | **M0 exit.** M0 exits on `ci-local.sh` evidence plus a defined workflow, after an independent judge and the maintainer's acceptance. The first green GitHub CI run follows the remote approval. The M0 specification in [plan.md](plan.md) is approved. |
+| 17:38 | **Positioning.** What sets lugos apart: **no premium tier and no toll**. There is no paid edition, no feature behind a paywall, and no hosted gateway or service on the path between an application and its provider. lugos is **pure TypeScript** and **vendor-neutral**: it is tied to no cloud vendor and no framework vendor, and every provider, store and service is an adapter supplied by the caller. Public documentation states this on its own terms and names no other framework (decision of 14:44). |
+| 17:38 | **The dependency-graph check is a custom TypeScript script** (`scripts/check-deps.ts`, no dependency), so the repository tooling stays in the project's language. dependency-cruiser was rejected. |
 
 ## Consequences to keep in mind
 
@@ -37,4 +39,4 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 2. npm scope `@lugos`: reserve it now or at first publication?
 3. MVP scope: confirm that the MVP is M1 to M3 (see [plan.md](plan.md)).
 4. ~~Who reviews~~: the maintainer reviews each milestone exit. During M0, commits go directly to `main` (17:26). Revisit for later milestones.
-5. Dependency-graph check: a custom script or dependency-cruiser? Explained to the maintainer at 17:26; awaiting a decision before T4.
+5. ~~Dependency-graph check~~: a custom TypeScript script (17:38).
