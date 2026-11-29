@@ -23,6 +23,12 @@ const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g
 const SOURCE_FILE = /\.(?:[cm]?ts|[cm]?js)$/
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'coverage'])
 
+/** The package part of a bare specifier: `zod/v4` -> `zod`, `@scope/pkg/sub` -> `@scope/pkg`. */
+const packageOf = (specifier: string): string => {
+  const [first = '', second = ''] = specifier.split('/')
+  return first.startsWith('@') ? `${first}/${second}` : first
+}
+
 const lugosName = (specifier: string): { name: string; subpath: string } => {
   const [scope = '', name = '', ...rest] = specifier.split('/')
   return { name: `${scope}/${name}`, subpath: rest.join('/') }
@@ -55,6 +61,10 @@ export function checkGraph(graph: Graph, packages: readonly WorkspacePackage[]):
       }
     }
 
+    const declared = new Set(
+      DEPENDENCY_FIELDS.flatMap((field) => Object.keys(manifest[field] ?? {})),
+    )
+
     for (const { path, content } of files) {
       for (const match of content.matchAll(IMPORT_SPECIFIER)) {
         const specifier = match[2] ?? ''
@@ -73,6 +83,15 @@ export function checkGraph(graph: Graph, packages: readonly WorkspacePackage[]):
             !exportsSubpath(manifests.get(target.name), target.subpath)
           ) {
             report(`${path} imports ${specifier}, which ${target.name} does not export`)
+          }
+        } else if (path.startsWith('src/') && !specifier.startsWith('node:')) {
+          // Published code may only import allowed, declared third-party packages.
+          // Tests may use the workspace's development tools.
+          const dependency = packageOf(specifier)
+          if (!isAllowedEdge(dependency)) {
+            report(`${path} imports ${specifier}, which is not an allowed edge`)
+          } else if (!declared.has(dependency)) {
+            report(`${path} imports ${specifier}, which package.json does not declare`)
           }
         }
       }

@@ -65,6 +65,8 @@ describe('scanTree', () => {
     put('packages/x/package.json', '{"license":"MIT"}')
     put('packages/x/src/ok.ts', `${HEADER}\n`)
     put('packages/x/src/planted.ts', 'export {}\n')
+    put('packages/x/src/view.tsx', 'export {}\n')
+    put('packages/x/src/types.d.ts', 'export {}\n')
     put('packages/x/README.md', 'no header needed\n')
     put('node_modules/dep/index.js', 'module.exports = 1\n')
     put('node_modules/dep/package.json', '{"license":"MIT"}')
@@ -76,6 +78,8 @@ describe('scanTree', () => {
     expect(violations.map((v) => v.path).sort()).toEqual([
       'packages/x/package.json',
       'packages/x/src/planted.ts',
+      'packages/x/src/types.d.ts',
+      'packages/x/src/view.tsx',
     ])
   })
 })

@@ -58,6 +58,25 @@ describe('checkImagePins', () => {
     expect(checkImagePins(`IMAGE='docker.io/oven/bun:1.4.5-slim@${DIGEST}'`)).toEqual([])
   })
 
+  it('refuses an unpinned image in a variable, a container, an image key or a docker action', () => {
+    expect(checkImagePins("BUN_IMAGE='oven/bun:latest'")).toEqual([
+      'image "oven/bun:latest" is not pinned by digest',
+    ])
+    expect(checkImagePins('    container: node:22')).toEqual([
+      'image "node:22" is not pinned by digest',
+    ])
+    expect(checkImagePins('      image: postgres:17')).toEqual([
+      'image "postgres:17" is not pinned by digest',
+    ])
+    expect(checkWorkflow(`${workflow}      - uses: docker://alpine:3\n`)).toEqual([
+      'image "alpine:3" is not pinned by digest',
+    ])
+  })
+
+  it('accepts a docker action pinned by digest', () => {
+    expect(checkWorkflow(`${workflow}      - uses: docker://alpine:3@${DIGEST}\n`)).toEqual([])
+  })
+
   it('refuses an image without a digest', () => {
     expect(checkImagePins("IMAGE='docker.io/oven/bun:1.4.5-slim'")).toEqual([
       'image "docker.io/oven/bun:1.4.5-slim" is not pinned by digest',

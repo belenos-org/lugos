@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 export const SPDX_HEADER = '// SPDX-License-Identifier: CECILL-C'
-const SOURCE_EXTENSIONS = /\.(?:[cm]?ts|[cm]?js)$/
+const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]sx?)$/
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist', 'coverage'])
 
 export type SpdxViolation = { path: string; reason: string }
@@ -41,7 +41,7 @@ export async function scanTree(root: string): Promise<SpdxViolation[]> {
       let violation: SpdxViolation | null = null
       if (entry.name === 'package.json') {
         violation = checkManifest(path, await readFile(absolute, 'utf8'))
-      } else if (SOURCE_EXTENSIONS.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+      } else if (SOURCE_EXTENSIONS.test(entry.name)) {
         violation = checkSourceHeader(path, await readFile(absolute, 'utf8'))
       }
       if (violation) violations.push(violation)

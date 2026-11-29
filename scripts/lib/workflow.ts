@@ -4,14 +4,22 @@
 const USES = /^\s*-?\s*uses:\s*([^\s#]+)/gm
 const PINNED_ACTION = /@[0-9a-f]{40}$/
 const PUBLISH = /\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bchangeset\s+publish\b/
-const IMAGE = /docker\.io\/[^\s'"]+/g
 const PINNED_IMAGE = /@sha256:[0-9a-f]{64}$/
+// Every way an image is referenced here: registry URLs, *_IMAGE variables,
+// `container:` and `image:` keys, and docker:// actions.
+const IMAGE_REFERENCES = [
+  /(?<![\w/])(docker\.io\/[^\s'"]+)/g,
+  /\b[A-Z_]*IMAGE=['"]?([^'"\s]+)/g,
+  /^\s*(?:container|image):\s*['"]?([^'"\s#]+)/gm,
+  /docker:\/\/([^'"\s#]+)/g,
+]
 
 export function checkWorkflow(text: string): string[] {
   const problems: string[] = []
   for (const match of text.matchAll(USES)) {
     const action = match[1] ?? ''
-    if (!action.startsWith('./') && !PINNED_ACTION.test(action)) {
+    const isLocalOrImage = action.startsWith('./') || action.startsWith('docker://')
+    if (!isLocalOrImage && !PINNED_ACTION.test(action)) {
       problems.push(`action "${action}" is not pinned by a 40-character commit SHA`)
     }
   }
@@ -30,8 +38,13 @@ export function checkWorkflow(text: string): string[] {
   return [...problems, ...checkImagePins(text)]
 }
 
-export const checkImagePins = (text: string): string[] =>
-  [...text.matchAll(IMAGE)]
-    .map((match) => match[0])
-    .filter((image) => !PINNED_IMAGE.test(image))
+export const checkImagePins = (text: string): string[] => {
+  const images = new Set(
+    IMAGE_REFERENCES.flatMap((pattern) =>
+      [...text.matchAll(pattern)].map((match) => match[1] ?? ''),
+    ),
+  )
+  return [...images]
+    .filter((image) => image !== '' && !PINNED_IMAGE.test(image))
     .map((image) => `image "${image}" is not pinned by digest`)
+}

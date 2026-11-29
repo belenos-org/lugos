@@ -101,6 +101,44 @@ describe('checkGraph', () => {
   })
 })
 
+describe('third-party imports in src', () => {
+  it('refuses an import of a package that is not an allowed edge', () => {
+    const files = [{ path: 'src/index.ts', content: "export * from 'zod'" }]
+    expect(checkGraph(graph, [core({ files })])).toEqual([
+      { package: '@lugos/core', reason: 'src/index.ts imports zod, which is not an allowed edge' },
+    ])
+  })
+
+  it('refuses an allowed package that the manifest does not declare', () => {
+    const files = [{ path: 'src/schema.ts', content: "import { z } from 'zod/v4'" }]
+    expect(checkGraph(graph, [core(), tools({ files })])).toEqual([
+      {
+        package: '@lugos/tools',
+        reason: 'src/schema.ts imports zod/v4, which package.json does not declare',
+      },
+    ])
+  })
+
+  it('accepts an allowed package declared as a peer', () => {
+    const manifest = {
+      dependencies: { '@lugos/core': 'workspace:*' },
+      peerDependencies: { zod: '4.0.0' },
+    }
+    const files = [{ path: 'src/schema.ts', content: "import { z } from 'zod'" }]
+    expect(checkGraph(graph, [core(), tools({ manifest, files })])).toEqual([])
+  })
+
+  it('leaves tests free to import the workspace dev tools and node modules', () => {
+    const files = [
+      {
+        path: 'test/a.test.ts',
+        content: "import { it } from 'vitest'\nimport { join } from 'node:path'",
+      },
+    ]
+    expect(checkGraph(graph, [core({ files })])).toEqual([])
+  })
+})
+
 describe('scanWorkspace', () => {
   let root = ''
   afterEach(() => rmSync(root, { recursive: true, force: true }))

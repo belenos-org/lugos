@@ -57,7 +57,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 
 | Package | May depend on | Size target |
 |---|---|---|
-| `core` | `@standard-schema/spec` (types) | ≤ 2,000 LOC, 0 runtime deps |
+| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,000 LOC, no runtime code from dependencies |
 | `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 800 LOC |
 | `tools` | `core`; `zod` as an optional peer | ≤ 500 LOC |
 | `testing` | `core` | ≤ 800 LOC |
