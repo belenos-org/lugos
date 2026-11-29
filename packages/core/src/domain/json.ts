@@ -11,3 +11,20 @@ export type JsonValue =
 
 /** A JSON Schema document, kept as plain data. */
 export type JsonSchema = { readonly [key: string]: JsonValue }
+
+/** Narrows a value to JSON data: anything `JSON.parse` returns passes. */
+export function isJsonValue(value: unknown): value is JsonValue {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  return Array.isArray(value) ? value.every(isJsonValue) : isJsonObject(value)
+}
+
+/** Narrows a value to a JSON object, such as a parsed JSON Schema document. */
+export function isJsonObject(value: unknown): value is { readonly [key: string]: JsonValue } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(isJsonValue)
+  )
+}

@@ -224,7 +224,10 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
   }
 }
 
-/** Charges the current model call: its reported usage, completed by its worst case. */
+/**
+ * Charges the current model call: its reported usage, completed by its worst case. The call is
+ * then over, so the state leaves `model`.
+ */
 function charge(state: RunState): Transition {
   const reported = state.reply.usage
   const usage: Usage =
@@ -238,6 +241,7 @@ function charge(state: RunState): Transition {
   const cost = state.price && costOf(usage, state.price)
   const next: RunState = {
     ...state,
+    status: 'deciding',
     usage: addUsage(state.usage, usage),
     ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
     reply: emptyReply,
@@ -493,9 +497,11 @@ function finish(state: RunState, stopReason: StopReason, output?: unknown): Tran
   return { state: { ...state, status: 'finished' }, commands: [emit(event)] }
 }
 
+/** Ends the run with `run.error`; a model call still in progress is charged first. */
 function fail(state: RunState, error: SerializableError): Transition {
+  const charged = state.status === 'model' ? charge(state) : { state, commands: [] }
   return {
-    state: { ...state, status: 'finished' },
-    commands: [emit({ type: 'run.error', error })],
+    state: { ...charged.state, status: 'finished' },
+    commands: [...charged.commands, emit({ type: 'run.error', error })],
   }
 }

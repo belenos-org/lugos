@@ -4,6 +4,7 @@ import type { Budget } from '../domain/budget.ts'
 import type { Approvals, HookName } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
 import type { JsonSchema } from '../domain/json.ts'
+import { isJsonObject } from '../domain/json.ts'
 import type { Message } from '../domain/messages.ts'
 import type { ResponseFormat } from '../domain/model-call.ts'
 import type { PriceTable } from '../domain/money.ts'
@@ -90,12 +91,16 @@ export function defineAgent<Context, Output>(
   }
   const validate = '~standard' in output ? output : output.validate
   // A JSON round trip turns the converter's record into plain JSON data.
-  const schema: JsonSchema =
+  const converted: unknown =
     '~standard' in output
       ? JSON.parse(
           JSON.stringify(output['~standard'].jsonSchema.output({ target: 'draft-2020-12' })),
         )
       : output.schema
+  if (!isJsonObject(converted)) {
+    throw new LugosConfigError('the JSON Schema of the output is not a JSON object')
+  }
+  const schema: JsonSchema = converted
   return build(config, { type: 'json', schema }, () => {
     let checked: StandardSchemaV1.SuccessResult<Output> | undefined
     return {

@@ -159,6 +159,51 @@ describe('cancellation and errors', () => {
     ])
   })
 
+  it('FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged', async () => {
+    const resume = deferred<void>()
+    const closed = deferred<void>()
+    const deaf: ModelPort = {
+      id: 'test:deaf',
+      async *stream() {
+        try {
+          yield { type: 'text-delta', delta: 'Hel' }
+          await resume.promise
+          yield { type: 'text-delta', delta: 'lo' }
+        } finally {
+          closed.resolve()
+        }
+      },
+    }
+    const controller = new AbortController()
+    const run = defineAgent({ name: 'a', model: deaf, budget: { maxSteps: 1 }, ...settings() }).run(
+      'Go',
+      { signal: controller.signal },
+    )
+    const events: AgentEvent[] = []
+    const drained = (async () => {
+      for await (const event of run) {
+        events.push(event)
+        if (event.type === 'text.delta') controller.abort()
+      }
+      return 'ended'
+    })()
+    // Only microtasks separate the abort from the end of the run; a timer fires after them all.
+    const timer = new Promise<string>((resolve) => setTimeout(() => resolve('stuck'), 0))
+    const outcome = await Promise.race([drained, timer])
+    resume.resolve()
+    await drained
+    await closed.promise
+    expect(outcome).toBe('ended')
+    expect(events.map((event) => event.type)).toEqual([
+      'run.started',
+      'step.started',
+      'text.delta',
+      'usage',
+      'run.finished',
+    ])
+    expect(events.at(-1)).toEqual({ type: 'run.finished', stopReason: 'aborted' })
+  })
+
   it('FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a serializable { name, message, code? }', async () => {
     const failure = Object.assign(new Error('upstream is down'), {
       name: 'ProviderError',

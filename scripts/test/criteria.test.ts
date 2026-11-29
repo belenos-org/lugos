@@ -258,9 +258,43 @@ describe('checkCriteria', () => {
     expect(report.violations).toEqual([])
     expect(report.milestones[0]?.missing).toEqual(['FR-Z1'])
   })
+  it('fails on a test name whose criterion-shaped prefix names no known ID, whatever the status', () => {
+    for (const status of ['in progress', 'done', null]) {
+      const report = checkCriteria(
+        [{ name: 'M1', status, ids: ['FR-A1'] }],
+        ['FR-A1: known', 'FR-Z9: unknown', 'NFR-1: not a criterion', 'FR-1: known from M0'],
+        ['FR-1'],
+      )
+      expect(report.violations).toEqual([
+        'test "FR-Z9: unknown" names FR-Z9, which no Criteria table lists',
+        'test "NFR-1: not a criterion" names NFR-1, which no Criteria table lists',
+      ])
+    }
+  })
+
+  it('ignores names without a criterion-shaped prefix', () => {
+    const report = checkCriteria(
+      [{ name: 'M1', status: 'done', ids: ['FR-A1'] }],
+      ['FR-A1: known', 'reads a file', 'FR-A2 without colon', 'Fr-A2: lowercase', 'FR: no number'],
+    )
+    expect(report.violations).toEqual([])
+  })
 })
 
 describe('runCriteriaCheck', () => {
+  it('fails on a test named after an unknown criterion and accepts IDs of M0', async () => {
+    const result = await runCriteriaCheck(
+      repository(plan([{ name: 'M1', status: 'in progress', ids: ['FR-A1'] }]), {
+        'scripts/test/a.test.ts': `${HEADER}\nit('FR-1: from M0', () => {})\n`,
+        'packages/core/test/b.test.ts': `${HEADER}\nit('FR-A9: unknown', () => {})\n`,
+      }),
+    )
+    expect(result.exitCode).toBe(1)
+    expect(result.err).toEqual([
+      'criteria: test "FR-A9: unknown" names FR-A9, which no Criteria table lists',
+    ])
+  })
+
   it('scans only test files under packages/*/test, examples and scripts/test', async () => {
     const result = await runCriteriaCheck(
       repository(plan([{ name: 'M1', status: 'in exit', ids: ['FR-A1', 'FR-A2', 'FR-A3'] }]), {

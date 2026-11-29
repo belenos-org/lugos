@@ -4,6 +4,7 @@ import type { Decision } from '../domain/decision.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
 import type { JsonValue } from '../domain/json.ts'
+import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
 import type { Command, Consult, LoopInput, RunnableToolCall } from '../domain/transition.ts'
@@ -87,19 +88,35 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     yield { type: 'decided', consult: command, decision, ...requestId }
   }
 
+  /**
+   * Streams one model call. On abort it stops waiting for the next part, so a model that ignores
+   * its signal cannot hold the run; the stream is closed without waiting for it.
+   */
   async function* callModel(request: Omit<ModelRequest, 'signal'>): AsyncGenerator<LoopInput> {
     const messageId = setup.ids.next()
+    const abort = abortion(setup.signal)
+    const parts = setup.model.stream({ ...request, signal: setup.signal })[Symbol.asyncIterator]()
+    let open = true
     try {
-      for await (const part of setup.model.stream({ ...request, signal: setup.signal })) {
-        if (setup.signal.aborted) break
-        yield { type: 'model-part', messageId, part }
+      while (true) {
+        const next = await Promise.race([abort.fired, parts.next()])
+        if (next === null || setup.signal.aborted) break
+        if (next.done === true) {
+          open = false
+          break
+        }
+        yield { type: 'model-part', messageId, part: next.value }
         if (state.status === 'finished') return
       }
     } catch (error) {
+      open = false
       if (!setup.signal.aborted) {
         yield { type: 'failed', error: toSerializableError(error) }
         return
       }
+    } finally {
+      abort.stop()
+      if (open) parts.return?.().catch(() => {})
     }
     yield { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
   }
@@ -130,16 +147,11 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         running.set(call.index, runTool(call, step))
       }
     }
-    let stop = () => {}
-    const aborted = new Promise<null>((resolve) => {
-      const listener = () => resolve(null)
-      setup.signal.addEventListener('abort', listener)
-      stop = () => setup.signal.removeEventListener('abort', listener)
-    })
+    const abort = abortion(setup.signal)
     try {
       launch()
       while (running.size > 0) {
-        const settled = await Promise.race([aborted, ...running.values()])
+        const settled = await Promise.race([abort.fired, ...running.values()])
         if (settled === null || setup.signal.aborted) {
           yield { type: 'aborted' }
           return
@@ -149,7 +161,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         yield settled
       }
     } finally {
-      stop()
+      abort.stop()
     }
   }
 
@@ -186,9 +198,23 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   return feed(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)
 }
 
+/** Resolves `fired` with `null` when the signal fires; `stop` removes the listener. */
+function abortion(signal: AbortSignal): { fired: Promise<null>; stop: () => void } {
+  let stop = () => {}
+  const fired = new Promise<null>((resolve) => {
+    const listener = () => resolve(null)
+    if (signal.aborted) resolve(null)
+    signal.addEventListener('abort', listener)
+    stop = () => signal.removeEventListener('abort', listener)
+  })
+  return { fired, stop }
+}
+
 /** A tool's return value as JSON data; `undefined` becomes `null`. */
 function toJson(value: unknown): JsonValue {
-  return JSON.parse(JSON.stringify(value ?? null))
+  const json: unknown = JSON.parse(JSON.stringify(value ?? null))
+  if (isJsonValue(json)) return json
+  throw new TypeError('the tool returned a value JSON cannot carry')
 }
 
 function ask(middleware: Middleware, command: Consult, ctx: StepContext) {

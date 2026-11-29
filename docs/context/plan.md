@@ -191,7 +191,7 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 ### Deliverables
 
 - **D-1.** ADRs 0002 and 0003 are accepted.
-- **D-2.** The README sections for `core`, `testing` and the provider, the quick look and the port list in `AGENTS.md` match the shipped API.
+- **D-2.** The README sections for `core`, `testing` and the provider, the quick look and the README's port list match the shipped API. (`AGENTS.md` lists no ports since its rewrite of 2026-11-29.)
 - **D-3 (approval needed).** One live smoke test against Scaleway (chat with a tool, embeddings, transcription), run through the `live` stage, records real cassettes that replace the written ones. The maintainer supplies the key at run time.
 
 ### Non-functional requirements

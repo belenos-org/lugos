@@ -114,17 +114,68 @@ describe('transition', () => {
     })
   })
 
-  it('ends with run.error on an error part or a failed model call, and ignores later inputs', () => {
+  it('charges a model call that fails after it was sent, then ends with run.error and ignores later inputs', () => {
+    const worstCase = { inputTokens: requestByteLength(request), outputTokens: 0, estimated: true }
     const fromPart = feed(started().state, [
       { type: 'model-part', messageId: 'm', part: { type: 'error', error: new TypeError('bad') } },
     ])
     expect(fromPart.commands).toEqual([
+      { type: 'emit', event: { type: 'usage', usage: worstCase } },
       { type: 'emit', event: { type: 'run.error', error: { name: 'TypeError', message: 'bad' } } },
     ])
+    expect(fromPart.state.usage).toEqual(worstCase)
     const error = { name: 'ProviderError', message: 'down', code: '503' }
     const failed = feed(started().state, [{ type: 'failed', error }, { type: 'model-ended' }])
-    expect(failed.commands).toEqual([{ type: 'emit', event: { type: 'run.error', error } }])
+    expect(failed.commands).toEqual([
+      { type: 'emit', event: { type: 'usage', usage: worstCase } },
+      { type: 'emit', event: { type: 'run.error', error } },
+    ])
     expect(failed.state.status).toBe('finished')
+
+    // Usage reported before the failure is charged as reported.
+    const reported = feed(started().state, [
+      {
+        type: 'model-part',
+        messageId: 'm',
+        part: {
+          type: 'finish',
+          finishReason: { unified: 'stop' },
+          usage: { inputTokens: 4, outputTokens: 2 },
+        },
+      },
+      { type: 'failed', error },
+    ])
+    expect(kinds(reported.commands)).toEqual(['usage', 'run.error'])
+    expect(reported.state.usage).toEqual({ inputTokens: 4, outputTokens: 2 })
+  })
+
+  it('charges nothing more when the run fails outside a model call', () => {
+    const error = { name: 'Error', message: 'hook failed' }
+    const before = transition(started(1, ['beforeModel']).state, { type: 'failed', error })
+    expect(kinds(before.commands)).toEqual(['run.error'])
+    expect(before.state.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
+
+    // A structured answer whose validator throws: the model call was charged once, when it ended.
+    const json = initialRunState('a', [user], {
+      budget: { maxSteps: 1 },
+      tools: [],
+      format: { type: 'json', schema: { type: 'object' } },
+    })
+    const checked = feed(json, [
+      { type: 'start', runId: 'r', at: 7 },
+      { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta: '{}' } },
+      { type: 'model-ended' },
+      { type: 'failed', error },
+    ])
+    expect(kinds(checked.commands)).toEqual([
+      'run.started',
+      'step.started',
+      'call-model',
+      'text.delta',
+      'usage',
+      'check-output',
+      'run.error',
+    ])
   })
 
   it('settles unknown names and invalid JSON at once and sends the rest to the shell as run-tools', () => {

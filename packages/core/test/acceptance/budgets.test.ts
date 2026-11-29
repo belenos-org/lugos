@@ -160,6 +160,66 @@ describe('budgets', () => {
     )
   })
 
+  it('FR-B4: given a price table, when a model call fails after it was sent, then a usage event with the worst-case cost precedes run.error', async () => {
+    const failing: ModelPort & { readonly requests: ModelRequest[] } = {
+      id: 'test:failing',
+      requests: [],
+      async *stream(request) {
+        failing.requests.push(request)
+        yield { type: 'text-delta', delta: 'Hel' }
+        throw new Error('connection reset')
+      },
+    }
+    const errorPart = scriptedModel([[{ type: 'error', error: new Error('cut') }]])
+    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
+    const runWith = async (model: ModelPort) =>
+      collect(
+        defineAgent({
+          name: 'a',
+          model,
+          budget: { maxSteps: 1, maxOutputTokens: 50, maxCost: eur(1) },
+          prices: { [model.id]: price },
+          ...settings(),
+        }).run('Go'),
+      )
+
+    for (const [model, events] of [
+      [failing, await runWith(failing)],
+      [errorPart, await runWith(errorPart)],
+    ] as const) {
+      const sent = model.requests[0]
+      if (sent === undefined) throw new Error('the model was not called')
+      const usage = { inputTokens: inputBound(sent), outputTokens: 50, estimated: true }
+      const cost = eur((usage.inputTokens * 0.15 + 50 * 0.6) / 1_000_000)
+      expect(events.slice(-2).map((event) => event.type)).toEqual(['usage', 'run.error'])
+      expect(events.filter((event) => event.type === 'usage')).toEqual([
+        { type: 'usage', usage, cost },
+      ])
+    }
+
+    // A failure before any model call charges nothing.
+    const unused = scriptedModel([textTurn(['never'])])
+    const refused = await collect(
+      defineAgent({
+        name: 'a',
+        model: unused,
+        middleware: [
+          {
+            beforeModel: () => {
+              throw new Error('hook failed')
+            },
+          },
+        ],
+        budget: { maxSteps: 1, maxCost: eur(1) },
+        prices: { [unused.id]: price },
+        ...settings(),
+      }).run('Go'),
+    )
+    expect(unused.requests).toHaveLength(0)
+    expect(refused.some((event) => event.type === 'usage')).toBe(false)
+    expect(refused.at(-1)?.type).toBe('run.error')
+  })
+
   it('FR-B5: given 200 scripts and budgets generated from a fixed seed, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, total cost ≤ maxCost and no model call starts without fitting the remaining budget', async () => {
     const random = seeded(20261129)
     const stops = new Set<StopReason>()

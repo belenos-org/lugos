@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 // Criteria traceability (ADR 0003, section 5; FR-A3): every criterion ID of a milestone in exit
-// has an acceptance test whose name starts with `<ID>:`.
+// has an acceptance test whose name starts with `<ID>:`, and every name with an ID-shaped prefix
+// names an ID that a Criteria table lists.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -22,9 +23,14 @@ const MILESTONE_HEADING = /^## (M(\d+))\b.*\bspecification\b/
 const STATUS_LINE = /^\*\*Status:\*\*\s*(.*?)\s*$/
 const ENFORCED_STATUS = /^(?:in exit|done)\b/i
 const SEPARATOR_CELL = /^:?-+:?$/
+/** The shape of a criterion ID at the start of a test name, such as `FR-B1:` or `D-1:`. */
+const ID_PREFIX = /^([A-Z]+(?:-[A-Z0-9]+)+):/
 
-/** Reads each milestone specification from M1 onward: its status and its Criteria table IDs. */
-export function parseMilestones(plan: string): Milestone[] {
+/**
+ * Reads each milestone specification from `first` onward (M1 by default): its status and its
+ * Criteria table IDs.
+ */
+export function parseMilestones(plan: string, first = 1): Milestone[] {
   const milestones: Milestone[] = []
   let current: { name: string; status: string | null; ids: string[] } | null = null
   let inCriteria = false
@@ -32,7 +38,7 @@ export function parseMilestones(plan: string): Milestone[] {
     if (line.startsWith('## ')) {
       const heading = MILESTONE_HEADING.exec(line)
       current = null
-      if (heading?.[1] !== undefined && Number(heading[2]) >= 1) {
+      if (heading?.[1] !== undefined && Number(heading[2]) >= first) {
         current = { name: heading[1], status: null, ids: [] }
         milestones.push(current)
       }
@@ -160,12 +166,24 @@ export function collectTestNames(source: string): string[] {
   return names
 }
 
-/** Matches test names to criterion IDs; a name covers `X` only when it starts with `X:`. */
+/**
+ * Matches test names to criterion IDs; a name covers `X` only when it starts with `X:`. A name
+ * whose ID-shaped prefix is neither a milestone's ID nor one of `known` (such as M0's) is a
+ * violation, whatever the status.
+ */
 export function checkCriteria(
   milestones: readonly Milestone[],
   names: readonly string[],
+  known: readonly string[] = [],
 ): CriteriaReport {
   const violations: string[] = []
+  const listed = new Set([...known, ...milestones.flatMap((milestone) => milestone.ids)])
+  for (const name of names) {
+    const id = ID_PREFIX.exec(name)?.[1]
+    if (id !== undefined && !listed.has(id)) {
+      violations.push(`test "${name}" names ${id}, which no Criteria table lists`)
+    }
+  }
   const owners = new Map<string, string[]>()
   for (const milestone of milestones) {
     for (const id of milestone.ids) owners.set(id, [...(owners.get(id) ?? []), milestone.name])
@@ -238,12 +256,14 @@ async function testFiles(root: string): Promise<string[]> {
 
 /** Runs the whole check on a repository: reads `docs/context/plan.md` and the test files. */
 export async function runCriteriaCheck(root: string): Promise<CheckResult> {
-  const milestones = parseMilestones(await readFile(join(root, 'docs/context/plan.md'), 'utf8'))
+  const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
+  const milestones = parseMilestones(plan)
+  const known = parseMilestones(plan, 0).flatMap((milestone) => milestone.ids)
   const names: string[] = []
   for (const file of await testFiles(root)) {
     names.push(...collectTestNames(await readFile(file, 'utf8')))
   }
-  const report = checkCriteria(milestones, names)
+  const report = checkCriteria(milestones, names, known)
   const out: string[] = []
   for (const milestone of report.milestones) {
     const status = milestone.status ?? 'no status'

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type { AgentEvent, ModelStreamPart } from '../../src/index.ts'
-import { defineAgent } from '../../src/index.ts'
+import { defineAgent, LugosConfigError } from '../../src/index.ts'
 import { schema, scriptedModel, sequentialIds, textTurn } from '../support/scripted-model.ts'
 
 type Answer = { readonly answer: number }
@@ -94,6 +94,24 @@ describe('structured output', () => {
     expect(model.requests[0]?.responseFormat).toEqual({ type: 'json', schema: answerSchema })
     const typed: Answer | undefined = result.output
     expect(typed).toEqual({ answer: 7 })
+  })
+
+  it('rejects a Standard JSON Schema whose JSON form is not an object', () => {
+    const output = {
+      '~standard': {
+        version: 1 as const,
+        vendor: 'test',
+        validate: (value: unknown) => ({ value }),
+        jsonSchema: {
+          input: () => ({}),
+          output: () => ({ toJSON: () => true }),
+        },
+      },
+    }
+    const model = scriptedModel([])
+    expect(() => defineAgent({ name: 'a', model, output, budget: { maxSteps: 1 } })).toThrow(
+      LugosConfigError,
+    )
   })
 
   it('types the output of a text agent as a string and rejects an output without a validator', async () => {

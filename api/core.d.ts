@@ -133,6 +133,12 @@ export type JsonValue = null | boolean | number | string | readonly JsonValue[] 
 export type JsonSchema = {
     readonly [key: string]: JsonValue;
 };
+/** Narrows a value to JSON data: anything `JSON.parse` returns passes. */
+export declare function isJsonValue(value: unknown): value is JsonValue;
+/** Narrows a value to a JSON object, such as a parsed JSON Schema document. */
+export declare function isJsonObject(value: unknown): value is {
+    readonly [key: string]: JsonValue;
+};
 // domain/messages.d.ts
 import type { ToolCall, ToolResult } from './tool-call.ts';
 export type TextPart = {

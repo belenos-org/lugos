@@ -18,6 +18,9 @@ describe('openAICompatible chat contract', () => {
       fetch: recordReplay({ dir: dirOf(scenario.name), mode: 'replay' }),
     }).chat('mistral-small-3.2-24b-instruct-2506'),
   )) {
-    it(`FR-A4: ${name}`, run)
+    it(
+      `FR-A4: given the provider over contract cassettes, when the contract case "${name}" runs, then it passes`,
+      run,
+    )
   }
 })

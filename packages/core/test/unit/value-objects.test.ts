@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import { LugosConfigError, toSerializableError } from '../../src/domain/errors.ts'
+import { isJsonObject, isJsonValue } from '../../src/domain/json.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
 import { addMoney } from '../../src/domain/money.ts'
 import { resultFromEvents } from '../../src/domain/run-result.ts'
 import { addUsage, zeroUsage } from '../../src/domain/usage.ts'
+
+describe('JSON data', () => {
+  it('accepts what JSON.parse returns and refuses what JSON cannot carry', () => {
+    const parsed: unknown = JSON.parse('{"a":[1,"b",true,null,{"c":{}}]}')
+    expect(isJsonValue(parsed)).toBe(true)
+    expect(isJsonObject(parsed)).toBe(true)
+    for (const value of [undefined, Number.NaN, Infinity, () => 1, [1, undefined], { a: 1n }]) {
+      expect(isJsonValue(value)).toBe(false)
+    }
+    expect([isJsonObject([]), isJsonObject(null), isJsonObject('a')]).toEqual([false, false, false])
+  })
+})
 
 describe('Usage', () => {
   it('adds token counts and keeps the estimated flag of either term', () => {
