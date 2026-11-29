@@ -1,0 +1,60 @@
+#!/bin/sh
+# SPDX-License-Identifier: CECILL-C
+#
+# Single definition of the lugos quality gates (ADR 0001, section 8).
+# Every stage runs in a pinned container. Only `install` has network access.
+#
+# Usage: scripts/ci-local.sh [install|check|test-bun|test-node|all]   (default: all)
+# Set CONTAINER=docker to use docker instead of podman.
+
+set -eu
+
+BUN_IMAGE='docker.io/oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643'
+NODE_IMAGE='docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb'
+CONTAINER="${CONTAINER:-podman}"
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+
+# run <network option> <image> <command...>
+run() {
+  network=$1
+  image=$2
+  shift 2
+  # shellcheck disable=SC2086 # an empty $network must expand to nothing
+  "$CONTAINER" run --rm $network -e DO_NOT_TRACK=1 -v "$ROOT:/app:Z" -w /app "$image" "$@"
+}
+
+stage() {
+  printf '\n==> %s\n' "$1"
+}
+
+install() {
+  stage install
+  run '' "$BUN_IMAGE" bun install --frozen-lockfile
+}
+
+check() {
+  stage check
+  run --network=none "$BUN_IMAGE" bun run check
+}
+
+test_bun() {
+  stage test-bun
+  run --network=none "$BUN_IMAGE" bun test
+}
+
+test_node() {
+  stage test-node
+  run --network=none "$NODE_IMAGE" node node_modules/vitest/vitest.mjs run --coverage
+}
+
+case "${1:-all}" in
+  install) install ;;
+  check) check ;;
+  test-bun) test_bun ;;
+  test-node) test_node ;;
+  all) install && check && test_bun && test_node ;;
+  *)
+    echo "unknown stage: $1 (expected install, check, test-bun, test-node or all)" >&2
+    exit 2
+    ;;
+esac

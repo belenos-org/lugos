@@ -1,0 +1,23 @@
+{
+  "name": "lugos-workspace",
+  "private": true,
+  "type": "module",
+  "license": "CECILL-C",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "biome ci . && bun run typecheck",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p tsconfig.json",
+    "test": "bun test",
+    "test:node": "vitest run --coverage",
+    "ci": "scripts/ci-local.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "7.0.2",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}
