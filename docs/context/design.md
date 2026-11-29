@@ -1,0 +1,81 @@
+# Design
+
+The public feature description is in [../../README.md](../../README.md). This page adds what an implementer needs: build-versus-reuse choices, invariants, the event model, the dependency budget and open design questions.
+
+## Build versus reuse
+
+| Concern | Choice | Reason |
+|---|---|---|
+| Model port | **Own `ModelPort` interface**, shaped after the `@ai-sdk/provider` language-model specification (types only) | Any provider written against that specification stays pluggable, without installing the `ai` package (which pulls a hosted gateway) |
+| Chat and embeddings over an OpenAI-compatible API | Delegate to `@ai-sdk/openai-compatible` **or** write a small adapter on `fetch` and `eventsource-parser`. Decide in M1 with a spike; the default is our own adapter if `@ai-sdk/openai-compatible` brings anything not allowed | `@ai-sdk/openai-compatible` 3.0.96 does not depend on the gateway, but check its dependency tree in CI |
+| Audio transcription | **Own adapter** (`fetch`, `FormData`, about 150 lines) | `@ai-sdk/openai-compatible` has no transcription model |
+| Schemas | **Standard Schema** (`@standard-schema/spec`, types only). `zod` 4 is an optional peer for JSON Schema conversion | Validator-agnostic |
+| AG-UI | Reuse `@ag-ui/core` and `@ag-ui/encoder` | Official, MIT |
+| A2UI | Reuse `@a2ui/agent` | Official, Apache-2.0. Its conformance to A2UI 1.0 is to be verified |
+| MCP | Reuse `@modelcontextprotocol/sdk`, in a **separate optional package** | It installs express, hono, cors and jose |
+| A2A | Reuse `@a2a-js/sdk`, in a separate optional package | Official, Apache-2.0 |
+| OpenTelemetry | Only `@opentelemetry/api`. No exporter | Opt-in. The application supplies its tracer |
+| SSE parsing | `eventsource-parser` | MIT, no dependencies |
+
+Every reuse is checked in CI. Licences must be in the allow-list. `@ai-sdk/gateway` and `@vercel/*` must not appear anywhere in `bun pm ls --all`.
+
+## Invariants (each must have tests)
+
+1. A run always ends with exactly one `run.finished` or `run.error` event. `stopReason` is one of `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`.
+2. Budgets are checked **before** each model call, using the worst case for output tokens, and **after**, using the actual usage. A run never starts a call that could exceed `maxCost`.
+3. No content from tools or retrieval is ever placed in the system or developer role. Untrusted content travels in tool-result or user parts only.
+4. The retriever's `mandatoryFilter` is AND-combined with any caller or model filter and cannot be removed. Property-based tests cover this.
+5. A serialized interrupted run can be resumed in another process and produces the same events as an uninterrupted run would have, given the same model script.
+6. With `denyNetwork()` active, the whole test suite passes.
+7. Importing any package has no side effects: no network, no timers, no global patching.
+8. `packages/core` contains no `node:*` import (lint rule).
+
+## Event model
+
+`AgentEvent` is the single source of truth. `RunHandle` is an `AsyncIterable<AgentEvent>` plus a `result` promise derived from the same stream.
+
+```ts
+type AgentEvent =
+  | { type: 'run.started'; runId: string; agent: string }
+  | { type: 'step.started'; step: number }
+  | { type: 'text.delta'; messageId: string; delta: string }
+  | { type: 'object.delta'; messageId: string; partial: unknown }
+  | { type: 'tool.call'; call: ToolCall }
+  | { type: 'tool.result'; result: ToolResult }
+  | { type: 'decision'; hook: HookName; decision: Decision }
+  | { type: 'interrupt'; request: ApprovalRequest; state: SerializedRunState }
+  | { type: 'usage'; usage: Usage; cost?: Money }
+  | { type: 'run.finished'; stopReason: StopReason; output?: unknown }
+  | { type: 'run.error'; error: SerializableError }
+```
+
+Mapping to AG-UI is done in `@tesso/protocols/ag-ui`, never in the core. The exact AG-UI event names are to be read from `@ag-ui/core` before mapping (unverified, see [facts.md](facts.md)).
+
+## Package boundaries and dependency budget
+
+| Package | May depend on | Size target |
+|---|---|---|
+| `core` | `@standard-schema/spec` (types) | ≤ 2,000 LOC, 0 runtime deps |
+| `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 800 LOC |
+| `tools` | `core`; `zod` as an optional peer | ≤ 500 LOC |
+| `testing` | `core` | ≤ 800 LOC |
+| `rag` | `core` | ≤ 900 LOC |
+| `hitl` | `core` | ≤ 700 LOC |
+| `elysia` | `core`, `hitl`, `protocols/ag-ui`; `elysia` as a peer | ≤ 600 LOC |
+| `protocols/*` | `core` + its official protocol SDK | — |
+| `workflow` | `core` | ≤ 1,500 LOC |
+| `memory`, `guardrails`, `evals`, `otel` | `core` | — |
+| `multi-agent` | `core`, `workflow` | — |
+| `optimize` | `core`, `evals` | — |
+
+These are targets. Exceeding one requires a note in the ADR of the milestone.
+
+## Open design questions (decide by ADR when reached)
+
+1. **Parallel tool calls:** a concurrency limit, and the ordering of `tool.result` events (completion order or call order).
+2. **Structured output:** support both native JSON-schema mode and tool-forced mode? Which one by default for the Scaleway models?
+3. **Cost model:** keep a price table per model in configuration only; do not ship prices in code.
+4. **Retries inside the agent loop:** decide where retries live. Proposal: in the provider only. The loop never retries silently.
+5. **`Store` for workflow and hitl:** one shared interface or two. Concurrency is optimistic, through `expectedVersion`.
+6. **Monorepo tooling:** Bun workspaces, plus build tool choice (`tsc -b` with project references, or `bun build` plus `tsc --emitDeclarationOnly`).
+7. **Public API reports:** `api-extractor` or a lighter type-snapshot approach.

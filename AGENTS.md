@@ -2,6 +2,10 @@
 
 These rules apply to every contributor, human or AI agent. They are stable. The current state of the work lives in the issue tracker and in `docs/decisions/`, never in this file.
 
+## Start here
+
+A new session reads [docs/context/README.md](docs/context/README.md) first. It covers the decisions, requirements, design, verified facts, plan and environment. If `docs/context/local.md` exists, read it too: it holds private notes, is git-ignored, and must never be committed or quoted in public documentation.
+
 ## Mission
 
 tesso is a small, fully free TypeScript SDK for building AI agents that are predictable, testable and cheap to run (see [README.md](README.md)). Every change must keep four promises:
@@ -13,7 +17,7 @@ tesso is a small, fully free TypeScript SDK for building AI agents that are pred
 
 ## Status
 
-The project is at the design stage (pre-alpha). The README describes the intended features. Before writing code, an architecture decision record in `docs/decisions/` must fix the scope of milestone M0 (repository, CI, licence checks).
+The project is at the design stage (pre-alpha). The README describes the intended features. The next milestone is M0 ([plan](docs/context/plan.md#m0--detailed-tasks)), and ADR 0001 in `docs/decisions/` comes before any code.
 
 ## Non-negotiable principles
 
