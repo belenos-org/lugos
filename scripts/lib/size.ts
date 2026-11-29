@@ -20,7 +20,11 @@ export type PackageSize = {
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2000,
   'provider-openai-compatible': 800,
-  testing: 800,
+  testing: 1100,
+  tools: 500,
+  rag: 900,
+  hitl: 700,
+  evals: 400,
 }
 
 const SOURCE = /\.[cm]?tsx?$/

@@ -9,6 +9,18 @@
     },
     {
       "path": "packages/provider-openai-compatible/tsconfig.build.json"
+    },
+    {
+      "path": "packages/tools/tsconfig.build.json"
+    },
+    {
+      "path": "packages/rag/tsconfig.build.json"
+    },
+    {
+      "path": "packages/hitl/tsconfig.build.json"
+    },
+    {
+      "path": "packages/evals/tsconfig.build.json"
     }
   ]
 }

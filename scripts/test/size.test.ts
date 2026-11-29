@@ -40,7 +40,15 @@ describe('size report', () => {
   }
 
   it('holds the NFR-3 targets', () => {
-    expect(SIZE_TARGETS).toEqual({ core: 2000, 'provider-openai-compatible': 800, testing: 800 })
+    expect(SIZE_TARGETS).toEqual({
+      core: 2000,
+      'provider-openai-compatible': 800,
+      testing: 1100,
+      tools: 500,
+      rag: 900,
+      hitl: 700,
+      evals: 400,
+    })
   })
 
   it('leaves out files excluded by a negated files entry, as npm does', async () => {

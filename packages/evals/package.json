@@ -1,0 +1,23 @@
+{
+  "name": "@lugos/evals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic scorers for agent runs and golden-set reports.",
+  "type": "module",
+  "license": "CECILL-C",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}

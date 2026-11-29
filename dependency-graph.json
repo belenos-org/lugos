@@ -18,7 +18,10 @@
     },
     "@lugos/tools": {
       "lugos": ["@lugos/core"],
-      "external": ["zod"]
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
     },
     "@lugos/testing": {
       "lugos": ["@lugos/core"],
@@ -27,11 +30,18 @@
     },
     "@lugos/rag": {
       "lugos": ["@lugos/core"],
-      "external": []
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"],
+      "ambient": ["runtime/fingerprint.ts"]
     },
     "@lugos/hitl": {
       "lugos": ["@lugos/core"],
-      "external": []
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
     },
     "@lugos/guardrails": {
       "lugos": ["@lugos/core"],
@@ -43,7 +53,10 @@
     },
     "@lugos/evals": {
       "lugos": ["@lugos/core"],
-      "external": []
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
     },
     "@lugos/otel": {
       "lugos": ["@lugos/core"],

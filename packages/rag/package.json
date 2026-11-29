@@ -1,0 +1,23 @@
+{
+  "name": "@lugos/rag",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Retrieval behind a mandatory filter, with abstention and citations; Markdown chunking and indexing that skips unchanged documents.",
+  "type": "module",
+  "license": "CECILL-C",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}

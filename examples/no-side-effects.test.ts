@@ -19,6 +19,10 @@ describe('no side effect on import', () => {
       import('@lugos/testing/deny-network'),
       import('@lugos/testing/contracts'),
       import('@lugos/provider-openai-compatible'),
+      import('@lugos/tools'),
+      import('@lugos/rag'),
+      import('@lugos/hitl'),
+      import('@lugos/evals'),
     ])
     const remote = provider.openAICompatible({
       name: 'example',

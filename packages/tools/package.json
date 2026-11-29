@@ -1,0 +1,23 @@
+{
+  "name": "@lugos/tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tool definitions from a schema: the model sees its JSON Schema, input and output are validated, and each tool call is bounded in time and result size.",
+  "type": "module",
+  "license": "CECILL-C",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}
