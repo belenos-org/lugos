@@ -48,12 +48,12 @@ check() {
 
 test_bun() {
   stage test-bun
-  run --network=none "$BUN_IMAGE" sh -c 'bun run build && bun test'
+  run --network=none "$BUN_IMAGE" sh -c 'bun scripts/build.ts && bun test'
 }
 
 test_node() {
   stage test-node
-  run --network=none "$NODE_IMAGE" sh -c 'node node_modules/typescript/bin/tsc -b tsconfig.build.json && node node_modules/vitest/vitest.mjs run --coverage'
+  run --network=none "$NODE_IMAGE" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run --coverage'
 }
 
 case "${1:-all}" in

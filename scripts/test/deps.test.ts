@@ -1,15 +1,24 @@
 // SPDX-License-Identifier: CECILL-C
 // FR-8: packages depend only on the edges allowed in dependency-graph.json (ADR 0001, section 7).
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+// FR-A1, FR-A2, FR-A5: layers, purity and agent rules inside packages (ADR 0003, section 1).
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkGraph, type Graph, scanWorkspace, type WorkspacePackage } from '../lib/deps.ts'
+import {
+  checkGraph,
+  type Graph,
+  type GraphViolation,
+  parseGraph,
+  scanWorkspace,
+  type WorkspacePackage,
+} from '../lib/deps.ts'
 
 const graph: Graph = {
   packages: {
     '@lugos/core': { lugos: [], external: ['@standard-schema/spec'] },
-    '@lugos/tools': { lugos: ['@lugos/core'], external: ['zod'] },
+    '@lugos/tools': { lugos: ['@lugos/core'], external: ['zod'], test: ['@lugos/testing'] },
+    '@lugos/testing': { lugos: ['@lugos/core'], external: [] },
   },
 }
 
@@ -24,6 +33,11 @@ const tools = (overrides: Partial<WorkspacePackage> = {}): WorkspacePackage => (
   manifest: { dependencies: { '@lugos/core': 'workspace:*' } },
   files: [],
   ...overrides,
+})
+const testing = (): WorkspacePackage => ({
+  name: '@lugos/testing',
+  manifest: { exports: { '.': './src/index.ts', './contracts': './src/contracts.ts' } },
+  files: [],
 })
 
 describe('checkGraph', () => {
@@ -62,7 +76,7 @@ describe('checkGraph', () => {
     expect(checkGraph(graph, [core({ files }), tools()])).toEqual([
       {
         package: '@lugos/core',
-        reason: 'src/index.ts imports @lugos/tools, which is not an allowed edge',
+        reason: 'src/index.ts:1 imports @lugos/tools, which is not an allowed edge (rule: edges)',
       },
     ])
   })
@@ -72,7 +86,8 @@ describe('checkGraph', () => {
     expect(checkGraph(graph, [core(), tools({ files })])).toEqual([
       {
         package: '@lugos/tools',
-        reason: 'src/a.ts imports @lugos/core/src/internal.ts, which @lugos/core does not export',
+        reason:
+          'src/a.ts:1 imports @lugos/core/src/internal.ts, which @lugos/core does not export (rule: entry points)',
       },
     ])
   })
@@ -90,7 +105,7 @@ describe('checkGraph', () => {
     expect(checkGraph(graph, [core(), tools({ files })])).toEqual([
       {
         package: '@lugos/tools',
-        reason: 'src/a.ts imports ../../core/src/index.ts, outside its package',
+        reason: 'src/a.ts:1 imports ../../core/src/index.ts, outside its package (rule: edges)',
       },
     ])
   })
@@ -99,13 +114,21 @@ describe('checkGraph', () => {
     const files = [{ path: 'test/a.test.ts', content: "import { x } from '../src/index.ts'" }]
     expect(checkGraph(graph, [core({ files })])).toEqual([])
   })
+
+  it('ignores import-like text in comments (M0 review finding)', () => {
+    const files = [{ path: 'src/index.ts', content: "// import x from '@lugos/tools'\n" }]
+    expect(checkGraph(graph, [core({ files })])).toEqual([])
+  })
 })
 
 describe('third-party imports in src', () => {
   it('refuses an import of a package that is not an allowed edge', () => {
     const files = [{ path: 'src/index.ts', content: "export * from 'zod'" }]
     expect(checkGraph(graph, [core({ files })])).toEqual([
-      { package: '@lugos/core', reason: 'src/index.ts imports zod, which is not an allowed edge' },
+      {
+        package: '@lugos/core',
+        reason: 'src/index.ts:1 imports zod, which is not an allowed edge (rule: edges)',
+      },
     ])
   })
 
@@ -114,7 +137,7 @@ describe('third-party imports in src', () => {
     expect(checkGraph(graph, [core(), tools({ files })])).toEqual([
       {
         package: '@lugos/tools',
-        reason: 'src/schema.ts imports zod/v4, which package.json does not declare',
+        reason: 'src/schema.ts:1 imports zod/v4, which package.json does not declare (rule: edges)',
       },
     ])
   })
@@ -139,27 +162,353 @@ describe('third-party imports in src', () => {
   })
 })
 
+describe('test-only edges', () => {
+  it('accepts a test-only edge from a test file, by name and entry points', () => {
+    const files = [
+      {
+        path: 'test/unit/a.test.ts',
+        content: "import { a } from '@lugos/testing'\nimport { b } from '@lugos/testing/contracts'",
+      },
+    ]
+    expect(checkGraph(graph, [core(), testing(), tools({ files })])).toEqual([])
+  })
+
+  it('refuses a test-only edge from src', () => {
+    const files = [{ path: 'src/index.ts', content: "import { a } from '@lugos/testing'" }]
+    expect(checkGraph(graph, [core(), testing(), tools({ files })])).toEqual([
+      {
+        package: '@lugos/tools',
+        reason:
+          'src/index.ts:1 imports @lugos/testing, an edge allowed only in test files (rule: test-only edges)',
+      },
+    ])
+  })
+
+  it('refuses a test-only edge to a path the target does not export', () => {
+    const files = [{ path: 'test/a.test.ts', content: "import '@lugos/testing/src/fake.ts'" }]
+    expect(checkGraph(graph, [core(), testing(), tools({ files })])).toEqual([
+      {
+        package: '@lugos/tools',
+        reason:
+          'test/a.test.ts:1 imports @lugos/testing/src/fake.ts, which @lugos/testing does not export (rule: entry points)',
+      },
+    ])
+  })
+
+  it('refuses from a test file a package listed in no edge', () => {
+    const files = [{ path: 'test/a.test.ts', content: "import '@lugos/rag'" }]
+    expect(checkGraph(graph, [core({ files })])).toEqual([
+      {
+        package: '@lugos/core',
+        reason: 'test/a.test.ts:1 imports @lugos/rag, which is not an allowed edge (rule: edges)',
+      },
+    ])
+  })
+})
+
+const layered: Graph = {
+  packages: {
+    '@lugos/core': {
+      lugos: [],
+      external: [],
+      layers: ['domain', 'ports', 'runtime'],
+      pure: ['domain'],
+      ambient: ['runtime/clock.ts'],
+    },
+  },
+}
+const distExports = {
+  '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+  './testing': './dist/testing.js',
+}
+const layeredCore = (files: WorkspacePackage['files']): WorkspacePackage => ({
+  name: '@lugos/core',
+  manifest: { exports: distExports },
+  files,
+})
+const reasons = (violations: readonly GraphViolation[]) => violations.map((v) => v.reason)
+
+describe('layers', () => {
+  it('accepts inward imports, entry points importing any layer, and dist exports', () => {
+    const files = [
+      { path: 'src/index.ts', content: "export * from './runtime/run.ts'" },
+      { path: 'src/testing.ts', content: "export * from './domain/state.ts'" },
+      { path: 'src/runtime/run.ts', content: "import '../ports/model.ts'\nimport './loop.ts'" },
+      { path: 'src/ports/model.ts', content: "import type { S } from '../domain/state.ts'" },
+      { path: 'src/domain/state.ts', content: "import './sub/part.ts'" },
+      { path: 'src/domain/sub/part.ts', content: 'export const part = 1' },
+    ]
+    expect(checkGraph(layered, [layeredCore(files)])).toEqual([])
+  })
+
+  it('refuses a layer importing an entry point', () => {
+    const files = [{ path: 'src/domain/state.ts', content: "import '../index.ts'" }]
+    expect(reasons(checkGraph(layered, [layeredCore(files)]))).toEqual([
+      'src/domain/state.ts:1 imports ../index.ts, but layer domain may import only domain (rule: layers)',
+    ])
+  })
+
+  it('refuses a source file in a folder that is not a layer', () => {
+    const files = [{ path: 'src/misc/a.ts', content: '' }]
+    expect(reasons(checkGraph(layered, [layeredCore(files)]))).toEqual([
+      'src/misc/a.ts is in no layer folder (domain, ports, runtime) (rule: layers)',
+    ])
+  })
+
+  it('skips the layer rules for a package without layers', () => {
+    const files = [{ path: 'src/extra.ts', content: 'export const x = 1' }]
+    expect(checkGraph(graph, [core({ files })])).toEqual([])
+  })
+})
+
+describe('purity and ambient rules', () => {
+  it('accepts the Clock implementation and Math members other than random', () => {
+    const files = [
+      { path: 'src/runtime/clock.ts', content: 'export const now = () => Date.now()' },
+      { path: 'src/runtime/run.ts', content: 'const n = Math.floor(2)\nconst f = x.Date' },
+    ]
+    expect(reasons(checkGraph(layered, [layeredCore(files)]))).toEqual([
+      'src/runtime/run.ts:2 uses Date in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)',
+    ])
+  })
+
+  it('reads Math?.random as Math.random', () => {
+    const files = [{ path: 'src/domain/r.ts', content: 'const r = Math?.random()' }]
+    expect(reasons(checkGraph(layered, [layeredCore(files)]))).toEqual([
+      'src/domain/r.ts:1 uses Math.random, forbidden in the pure layer domain (rule: purity)',
+    ])
+  })
+})
+
+describe('test doubles', () => {
+  it('accepts reading globalThis.fetch and comparing it', () => {
+    const files = [
+      {
+        path: 'test/a.test.ts',
+        content: 'const f = globalThis.fetch\nif (globalThis.fetch === f) {}',
+      },
+    ]
+    expect(checkGraph(graph, [core({ files })])).toEqual([])
+  })
+
+  it('refuses vi.stubGlobal of fetch with either quote and in examples', () => {
+    const files = [{ path: 'test/a.test.ts', content: 'vi.stubGlobal("fetch", f)' }]
+    const examples = [{ path: 'examples/chat/run.test.ts', content: "vi.stubGlobal('fetch', f)" }]
+    expect(checkGraph(graph, [core({ files })], examples)).toEqual([
+      {
+        package: '@lugos/core',
+        reason:
+          'test/a.test.ts:1 uses vi.stubGlobal(fetch); test doubles exist only for lugos ports (rule: test doubles)',
+      },
+      {
+        package: 'examples',
+        reason:
+          'examples/chat/run.test.ts:1 uses vi.stubGlobal(fetch); test doubles exist only for lugos ports (rule: test doubles)',
+      },
+    ])
+  })
+})
+
+describe('parseGraph', () => {
+  it('reads the repository graph', () => {
+    const text = readFileSync(new URL('../../dependency-graph.json', import.meta.url), 'utf8')
+    expect(parseGraph(JSON.parse(text)).packages['@lugos/core']?.layers).toEqual([
+      'domain',
+      'ports',
+      'runtime',
+    ])
+  })
+
+  it('refuses a malformed graph', () => {
+    expect(() => parseGraph({ packages: { '@lugos/core': { lugos: [] } } })).toThrow(
+      '@lugos/core.external',
+    )
+    expect(() =>
+      parseGraph({ packages: { '@lugos/core': { lugos: [], external: [], layers: 'x' } } }),
+    ).toThrow('@lugos/core.layers')
+  })
+})
+
 describe('scanWorkspace', () => {
   let root = ''
   afterEach(() => rmSync(root, { recursive: true, force: true }))
 
+  const put = (path: string, content: string) => {
+    mkdirSync(join(root, path, '..'), { recursive: true })
+    writeFileSync(join(root, path), content)
+  }
+  const realGraph = (): Graph =>
+    parseGraph(
+      JSON.parse(readFileSync(new URL('../../dependency-graph.json', import.meta.url), 'utf8')),
+    )
+  const check = async () => {
+    const { packages, examples } = await scanWorkspace(root)
+    return checkGraph(realGraph(), packages, examples)
+      .map((v) => `${v.package}: ${v.reason}`)
+      .sort()
+  }
+  const coreManifest = JSON.stringify({
+    name: '@lugos/core',
+    exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+    dependencies: { '@standard-schema/spec': '1.1.0' },
+  })
+  const providerManifest = JSON.stringify({
+    name: '@lugos/provider-openai-compatible',
+    exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+    dependencies: { '@lugos/core': 'workspace:*', 'eventsource-parser': '4.1.3' },
+  })
+
   it('reads manifests and source files of packages/*', async () => {
     root = mkdtempSync(join(tmpdir(), 'lugos-deps-'))
-    const put = (path: string, content: string) => {
-      mkdirSync(join(root, path, '..'), { recursive: true })
-      writeFileSync(join(root, path), content)
-    }
     put('packages/core/package.json', '{"name":"@lugos/core","exports":{".":"./src/index.ts"}}')
     put('packages/core/src/index.ts', "export * from '../../tools/src/index.ts'")
     put('packages/core/node_modules/x/index.ts', "import '../../../../outside'")
 
-    const packages = await scanWorkspace(root)
+    const { packages } = await scanWorkspace(root)
 
     expect(checkGraph(graph, packages)).toEqual([
       {
         package: '@lugos/core',
-        reason: 'src/index.ts imports ../../tools/src/index.ts, outside its package',
+        reason:
+          'src/index.ts:1 imports ../../tools/src/index.ts, outside its package (rule: edges)',
       },
     ])
+  })
+
+  it('FR-A1: given an outward layer import, a stray src file, acceptance tests off the seam and import-like text in comments, strings, templates and regular expressions, when check runs, then the first three fail naming the file and the rule and only real specifiers are checked', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-a1-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', "export * from './runtime/run.ts'")
+    put('packages/core/src/extra.ts', 'export const extra = 1')
+    put('packages/core/src/domain/state.ts', "import { run } from '../runtime/run.ts'")
+    put('packages/core/src/runtime/run.ts', "import type { S } from '../domain/state.ts'")
+    put(
+      'packages/core/test/acceptance/run.test.ts',
+      "import { run } from '../../src/index.ts'\nimport { s } from '../../src/domain/state.ts'",
+    )
+    put('packages/core/test/unit/state.test.ts', "import { s } from '../../src/domain/state.ts'")
+    put('packages/provider-openai-compatible/package.json', providerManifest)
+    put('packages/provider-openai-compatible/src/index.ts', "export * from './transport/send.ts'")
+    put(
+      'packages/provider-openai-compatible/src/mapping/body.ts',
+      "import { send } from '../transport/send.ts'",
+    )
+    put(
+      'packages/provider-openai-compatible/src/transport/send.ts',
+      [
+        "// import x from '@lugos/hitl'",
+        "/* export * from '../../../outside.ts' */",
+        `const s = "import('left-pad')"`,
+        `const t = \`\${\`import y from 'zod'\`} \${ {a: 'b'}.a }\``,
+        "const r = /import z from 'zod'/u",
+        'export const ratio = 1 / 2 / 3',
+        "import { packageName } from '@lugos/core'",
+        "const lazy = await import('left-pad')",
+        "export * from 'zod'",
+      ].join('\n'),
+    )
+    put(
+      'packages/provider-openai-compatible/test/acceptance/send.test.ts',
+      "import { send } from '../../src/index.ts'\nimport { s } from '@lugos/core/src/domain/state.ts'",
+    )
+
+    expect(await check()).toEqual(
+      [
+        '@lugos/core: src/extra.ts is directly under src/ but is not an entry point of the exports map (rule: layers)',
+        '@lugos/core: src/domain/state.ts:1 imports ../runtime/run.ts, but layer domain may import only domain (rule: layers)',
+        '@lugos/core: test/acceptance/run.test.ts:2 imports ../../src/domain/state.ts, but an acceptance test reaches its own package only through an entry point (rule: acceptance seam)',
+        '@lugos/provider-openai-compatible: src/mapping/body.ts:1 imports ../transport/send.ts, but layer mapping may import only mapping (rule: layers)',
+        '@lugos/provider-openai-compatible: src/transport/send.ts:8 imports left-pad, which is not an allowed edge (rule: edges)',
+        '@lugos/provider-openai-compatible: src/transport/send.ts:9 imports zod, which is not an allowed edge (rule: edges)',
+        '@lugos/provider-openai-compatible: test/acceptance/send.test.ts:2 imports @lugos/core/src/domain/state.ts, which @lugos/core does not export (rule: entry points)',
+      ].sort(),
+    )
+  })
+
+  const forbidden: [string, string][] = [
+    ['async', 'export const f = async () => 1'],
+    ['await', 'export const v = await load()'],
+    ['Promise', 'export type P = Promise<number>'],
+    ['fetch', 'export const port = { fetch: 1 }'],
+    ['setTimeout', 'setTimeout(run, 1)'],
+    ['setInterval', 'setInterval(run, 1)'],
+    ['queueMicrotask', 'queueMicrotask(run)'],
+    ['Date', 'export const now = Date.now()'],
+    ['performance', 'export const t = performance.now()'],
+    ['crypto', 'export const id = crypto.randomUUID()'],
+    ['globalThis', 'export const g = globalThis'],
+    ['Math.random', 'export const r = Math.random()'],
+  ]
+
+  it('FR-A2: given each forbidden identifier planted in core/src/domain and provider/src/mapping and an UpdateDate identifier, when check runs, then each forbidden identifier fails naming it and its file and UpdateDate passes', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-a2-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', "export * from './domain/update.ts'")
+    put('packages/provider-openai-compatible/package.json', providerManifest)
+    put('packages/provider-openai-compatible/src/index.ts', 'export const x = 1')
+    const clean = [
+      'export type UpdateDate = { at: number }',
+      '// Date, fetch and await in a comment',
+      "const s = 'Promise Date'",
+      'export const floor = Math.floor(2)',
+    ].join('\n')
+    put('packages/core/src/domain/update.ts', clean)
+    put('packages/provider-openai-compatible/src/mapping/update.ts', clean)
+    const expected: string[] = []
+    for (const [identifier, content] of forbidden) {
+      const file = identifier.replace('.', '-')
+      for (const [name, folder, layer] of [
+        ['@lugos/core', 'core', 'domain'],
+        ['@lugos/provider-openai-compatible', 'provider-openai-compatible', 'mapping'],
+      ]) {
+        put(`packages/${folder}/src/${layer}/${file}.ts`, content)
+        expected.push(
+          `${name}: src/${layer}/${file}.ts:1 uses ${identifier}, forbidden in the pure layer ${layer} (rule: purity)`,
+        )
+      }
+    }
+
+    expect(await check()).toEqual(expected.sort())
+  })
+
+  it('FR-A5: given a utils or helpers module, ambient time or randomness in core/src/runtime outside Clock and IdGen, and vi.mock, mock.module or a globalThis.fetch assignment in a test file, when check runs, then each fails naming the file and the rule', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-a5-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', "export * from './runtime/run.ts'")
+    put('packages/core/src/runtime/utils.ts', 'export const u = 1')
+    put('packages/core/src/domain/helpers/format.ts', 'export const h = 1')
+    put(
+      'packages/core/src/runtime/run.ts',
+      'const a = Date.now()\nconst b = performance.now()\nconst c = Math.random()\nconst d = crypto.randomUUID()',
+    )
+    put('packages/core/src/runtime/clock.ts', 'export const now = () => Date.now()')
+    put('packages/core/src/runtime/ids.ts', 'export const id = () => crypto.randomUUID()')
+    put('packages/core/test/unit/a.test.ts', "vi.mock('../../src/index.ts')")
+    put('packages/core/test/unit/b.test.ts', "mock.module('x', () => ({}))")
+    put('packages/provider-openai-compatible/package.json', providerManifest)
+    put('packages/provider-openai-compatible/src/index.ts', 'export const x = 1')
+    put(
+      'packages/provider-openai-compatible/test/unit/c.test.ts',
+      'globalThis.fetch = async () => new Response()',
+    )
+    put('examples/chat/d.test.ts', '\nvi.mock("@lugos/core")')
+
+    const ambient =
+      'in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)'
+    const doubles = 'test doubles exist only for lugos ports (rule: test doubles)'
+    expect(await check()).toEqual(
+      [
+        '@lugos/core: src/runtime/utils.ts is a utils or helpers module (rule: module names)',
+        '@lugos/core: src/domain/helpers/format.ts is a utils or helpers module (rule: module names)',
+        `@lugos/core: src/runtime/run.ts:1 uses Date ${ambient}`,
+        `@lugos/core: src/runtime/run.ts:2 uses performance ${ambient}`,
+        `@lugos/core: src/runtime/run.ts:3 uses Math.random ${ambient}`,
+        `@lugos/core: src/runtime/run.ts:4 uses crypto ${ambient}`,
+        `@lugos/core: test/unit/a.test.ts:1 uses vi.mock; ${doubles}`,
+        `@lugos/core: test/unit/b.test.ts:1 uses mock.module; ${doubles}`,
+        `@lugos/provider-openai-compatible: test/unit/c.test.ts:1 assigns globalThis.fetch; ${doubles}`,
+        `examples: examples/chat/d.test.ts:2 uses vi.mock; ${doubles}`,
+      ].sort(),
+    )
   })
 })

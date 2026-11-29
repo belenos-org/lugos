@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: CECILL-C
+// FR-D1: each package's emitted declarations are snapshotted in api/<package>.d.ts.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { checkApi, concatDeclarations } from '../lib/api.ts'
+
+const HEADER = '// SPDX-License-Identifier: CECILL-C'
+
+describe('concatDeclarations', () => {
+  it('sorts the files, labels each one and starts with the SPDX header', () => {
+    expect(
+      concatDeclarations([
+        { path: 'sub/b.d.ts', content: 'export declare const b: 2;\n' },
+        { path: 'index.d.ts', content: 'export * from "./sub/b.js";\n' },
+      ]),
+    ).toBe(
+      [
+        HEADER,
+        '// index.d.ts',
+        'export * from "./sub/b.js";',
+        '// sub/b.d.ts',
+        'export declare const b: 2;',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('drops each file header and normalises newlines', () => {
+    expect(
+      concatDeclarations([{ path: 'index.d.ts', content: `${HEADER}\r\nexport {};\r\n\r\n` }]),
+    ).toBe(`${HEADER}\n// index.d.ts\nexport {};\n`)
+  })
+})
+
+describe('checkApi', () => {
+  let root = ''
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  const put = (path: string, content: string) => {
+    mkdirSync(join(root, path, '..'), { recursive: true })
+    writeFileSync(join(root, path), content)
+  }
+
+  const fixture = () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-api-'))
+    put('packages/alpha/dist/index.d.ts', 'export declare const a: number;\n')
+    put('packages/alpha/dist/index.js', 'export const a = 1;\n')
+    put('packages/beta/dist/index.d.ts', 'export declare const b: string;\n')
+  }
+
+  it('FR-D1: given the committed API snapshot, when an exported type changes without --update, then the check fails naming the package and --update regenerates the file', async () => {
+    fixture()
+    expect(await checkApi(root, { update: true })).toEqual([])
+    expect(await checkApi(root, { update: false })).toEqual([])
+
+    put('packages/alpha/dist/index.d.ts', 'export declare const a: string;\n')
+    const differences = await checkApi(root, { update: false })
+    expect(differences.map((difference) => difference.package)).toEqual(['alpha'])
+    expect(differences[0]?.reason).toContain('api/alpha.d.ts')
+
+    expect(await checkApi(root, { update: true })).toEqual([])
+    expect(await checkApi(root, { update: false })).toEqual([])
+    expect(readFileSync(join(root, 'api/alpha.d.ts'), 'utf8')).toBe(
+      `${HEADER}\n// index.d.ts\nexport declare const a: string;\n`,
+    )
+  })
+
+  it('reports a missing snapshot, an unbuilt package and a snapshot without a package', async () => {
+    fixture()
+    put('packages/gamma/src/index.ts', 'export {}\n')
+    put('api/old.d.ts', `${HEADER}\n`)
+
+    const differences = await checkApi(root, { update: false })
+
+    expect(differences.map((difference) => difference.package)).toEqual([
+      'alpha',
+      'beta',
+      'gamma',
+      'old',
+    ])
+    expect(existsSync(join(root, 'api/alpha.d.ts'))).toBe(false)
+  })
+})

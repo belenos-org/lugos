@@ -7,8 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "biome ci . && bun run build && bun run typecheck && bun run licences && bun run spdx && bun run deps && bun run workflow",
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p packages/testing/tsconfig.json && tsc -p packages/testing/tsconfig.test.json && tsc -p packages/provider-openai-compatible/tsconfig.json && tsc -p packages/provider-openai-compatible/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
+    "check": "biome ci . && bun run build && bun run typecheck && bun run api && bun run readme && bun run size && bun run licences && bun run spdx && bun run deps && bun run workflow && bun run criteria",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p packages/testing/tsconfig.json && tsc -p packages/testing/tsconfig.test.json && tsc -p packages/provider-openai-compatible/tsconfig.json && tsc -p packages/provider-openai-compatible/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p examples/tsconfig.json",
     "test": "bun test",
     "test:node": "vitest run --coverage",
     "ci": "scripts/ci-local.sh",
@@ -16,7 +16,11 @@
     "spdx": "bun scripts/check-spdx.ts",
     "deps": "bun scripts/check-deps.ts",
     "workflow": "bun scripts/check-workflow.ts",
-    "build": "tsc -b tsconfig.build.json"
+    "build": "bun scripts/build.ts",
+    "api": "bun scripts/check-api.ts",
+    "readme": "bun scripts/check-readme.ts",
+    "size": "bun scripts/report-size.ts",
+    "criteria": "bun scripts/check-criteria.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
