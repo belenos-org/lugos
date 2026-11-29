@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: CECILL-C
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
-import type { AgentEvent } from './events.ts'
+import type { AgentEvent, StopReason } from './events.ts'
+import type { JsonValue } from './json.ts'
 import type { AssistantMessage } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import type { RunState } from './run-state.ts'
+import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
 import { addUsage } from './usage.ts'
 
@@ -14,11 +16,31 @@ export type LoopInput =
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
   | { readonly type: 'model-failed'; readonly error: SerializableError }
+  | { readonly type: 'tool-settled'; readonly index: number; readonly outcome: ToolOutcome }
+
+/** How the shell's run of one tool call ended: validation, then execution. */
+export type ToolOutcome =
+  | { readonly type: 'returned'; readonly value: JsonValue }
+  | { readonly type: 'threw'; readonly error: SerializableError }
+  | { readonly type: 'invalid'; readonly issues: readonly string[] }
+
+/** A tool call the shell must validate and execute; `index` is its place in the batch. */
+export type RunnableToolCall = {
+  readonly index: number
+  readonly callId: string
+  readonly name: string
+  readonly input: unknown
+}
 
 /** A request from `transition` to the shell. */
 export type Command =
   | { readonly type: 'emit'; readonly event: AgentEvent }
   | { readonly type: 'call-model'; readonly request: Omit<ModelRequest, 'signal'> }
+  | {
+      readonly type: 'run-tools'
+      readonly step: number
+      readonly calls: readonly RunnableToolCall[]
+    }
 
 export type Transition = { readonly state: RunState; readonly commands: readonly Command[] }
 
@@ -36,26 +58,32 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return endModelCall(state)
     case 'model-failed':
       return fail(state, input.error)
+    case 'tool-settled':
+      return settleTool(state, input.index, input.outcome)
   }
 }
 
 function start(state: RunState, runId: string, at: number): Transition {
-  const next: RunState = { ...state, status: 'model', runId, startedAt: at, step: 1 }
+  const next = nextStep({ ...state, runId, startedAt: at })
+  return {
+    state: next.state,
+    commands: [emit({ type: 'run.started', runId, agent: state.agent }), ...next.commands],
+  }
+}
+
+/** Starts the next step with a model call, unless the run has used all its steps. */
+function nextStep(state: RunState): Transition {
+  if (state.step >= state.budget.maxSteps) return finish(state, 'max_steps')
+  const next: RunState = { ...state, status: 'model', step: state.step + 1 }
+  const request = {
+    messages: next.messages,
+    tools: next.tools,
+    toolChoice: 'auto' as const,
+    responseFormat: { type: 'text' as const },
+  }
   return {
     state: next,
-    commands: [
-      emit({ type: 'run.started', runId, agent: state.agent }),
-      emit({ type: 'step.started', step: next.step }),
-      {
-        type: 'call-model',
-        request: {
-          messages: next.messages,
-          tools: [],
-          toolChoice: 'auto',
-          responseFormat: { type: 'text' },
-        },
-      },
-    ],
+    commands: [emit({ type: 'step.started', step: next.step }), { type: 'call-model', request }],
   }
 }
 
@@ -103,18 +131,89 @@ function endModelCall(state: RunState): Transition {
   }
   const next: RunState = {
     ...state,
-    status: 'finished',
     messages: [...state.messages, reply],
     usage: addUsage(state.usage, usage),
     reply: { text: '', toolCalls: [] },
   }
+  const then = toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
+  return { state: then.state, commands: [emit({ type: 'usage', usage }), ...then.commands] }
+}
+
+/** Settles unknown names and invalid JSON at once; the shell runs the other tool calls. */
+function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
+  const runnable: RunnableToolCall[] = []
+  const results = batch.map((call, index): ToolResult | null => {
+    if (!state.tools.some((tool) => tool.name === call.name)) {
+      return errorResult(call, `Unknown tool: ${call.name}`)
+    }
+    try {
+      const input: unknown = JSON.parse(call.input)
+      runnable.push({ index, callId: call.callId, name: call.name, input })
+      return null
+    } catch {
+      return errorResult(call, 'Invalid input: not valid JSON')
+    }
+  })
+  const flushed = flushResults({ ...state, status: 'tools', batch, results, emitted: 0 })
+  const run: Command[] =
+    runnable.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls: runnable }]
   return {
-    state: next,
+    state: flushed.state,
     commands: [
-      emit({ type: 'usage', usage }),
-      emit({ type: 'run.finished', stopReason: 'end', output: text }),
+      ...batch.map((call) => emit({ type: 'tool.call', call })),
+      ...flushed.commands,
+      ...run,
     ],
   }
+}
+
+function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
+  const call = state.batch[index]
+  if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
+  const result: ToolResult =
+    outcome.type === 'returned'
+      ? { callId: call.callId, name: call.name, kind: 'value', output: outcome.value }
+      : errorResult(
+          call,
+          outcome.type === 'threw'
+            ? `${outcome.error.name}: ${outcome.error.message}`
+            : `Invalid input: ${outcome.issues.join('; ')}`,
+        )
+  const results = state.results.map((settled, at) => (at === index ? result : settled))
+  return flushResults({ ...state, results })
+}
+
+/** Emits settled results in call order; once the batch is complete, sends them to the model. */
+function flushResults(state: RunState): Transition {
+  const commands: Command[] = []
+  let emitted = state.emitted
+  for (let result = state.results[emitted]; result; result = state.results[++emitted]) {
+    commands.push(emit({ type: 'tool.result', result }))
+  }
+  if (emitted < state.batch.length) return { state: { ...state, emitted }, commands }
+  const content = state.results.flatMap((result) =>
+    result === null ? [] : [{ type: 'tool-result' as const, ...result }],
+  )
+  const next = nextStep({
+    ...state,
+    messages: [...state.messages, { role: 'tool', content }],
+    batch: [],
+    results: [],
+    emitted: 0,
+  })
+  return { state: next.state, commands: [...commands, ...next.commands] }
+}
+
+function errorResult(call: ToolCall, output: string): ToolResult {
+  return { callId: call.callId, name: call.name, kind: 'error', output }
+}
+
+function finish(state: RunState, stopReason: StopReason, output?: string): Transition {
+  const event: AgentEvent =
+    output === undefined
+      ? { type: 'run.finished', stopReason }
+      : { type: 'run.finished', stopReason, output }
+  return { state: { ...state, status: 'finished' }, commands: [emit(event)] }
 }
 
 function fail(state: RunState, error: SerializableError): Transition {

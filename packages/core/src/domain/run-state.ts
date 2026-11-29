@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CECILL-C
+import type { Budget } from './budget.ts'
 import type { ApprovalRequest } from './decision.ts'
 import type { Message } from './messages.ts'
+import type { ToolSpec } from './model-call.ts'
 import type { Money } from './money.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
@@ -29,7 +31,7 @@ export type Reply = {
 
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
 export type RunState = {
-  readonly status: 'ready' | 'model' | 'finished'
+  readonly status: 'ready' | 'model' | 'tools' | 'finished'
   readonly runId: string
   readonly agent: string
   readonly startedAt: number
@@ -37,12 +39,23 @@ export type RunState = {
   readonly step: number
   readonly usage: Usage
   readonly reply: Reply
+  readonly budget: Budget
+  readonly tools: readonly ToolSpec[]
+  /** The current batch, in call order; a result stays `null` until its tool call settles. */
+  readonly batch: readonly ToolCall[]
+  readonly results: readonly (ToolResult | null)[]
+  /** How many leading results of the batch were emitted as `tool.result`. */
+  readonly emitted: number
 }
 
 const emptyReply: Reply = { text: '', toolCalls: [] }
 
-/** The state before `start`: the agent's name and the run's first messages. */
-export function initialRunState(agent: string, messages: readonly Message[]): RunState {
+/** The state before `start`: the agent's name, the run's first messages, its budget and tools. */
+export function initialRunState(
+  agent: string,
+  messages: readonly Message[],
+  setup: { readonly budget: Budget; readonly tools: readonly ToolSpec[] },
+): RunState {
   return {
     status: 'ready',
     runId: '',
@@ -52,5 +65,9 @@ export function initialRunState(agent: string, messages: readonly Message[]): Ru
     step: 0,
     usage: zeroUsage,
     reply: emptyReply,
+    ...setup,
+    batch: [],
+    results: [],
+    emitted: 0,
   }
 }

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: CECILL-C
-// Record/replay of HTTP exchanges as JSON cassettes (ADR 0002, section 9). recordReplay returns a
-// fetch function and never patches the global one.
+// Deterministic test helpers (ADR 0002, section 9): record/replay of HTTP exchanges as JSON
+// cassettes, which returns a fetch function and never patches the global one, and a scripted
+// model, a fixed clock and sequential ids.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { Clock, IdGen, ModelPort, ModelRequest, ModelStreamPart } from '@lugos/core'
 
 /** The shape of `fetch` that recordReplay accepts and returns. */
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -135,6 +137,8 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
   let count = 0
 
   return async (input, init) => {
+    init?.signal?.throwIfAborted()
+    if (input instanceof Request) input.signal.throwIfAborted()
     const request = new Request(input, init)
     const method = request.method
     const url = redact(request.url)
@@ -173,4 +177,62 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
     await writeFile(join(dir, file), `${JSON.stringify(cassette, null, 2)}\n`)
     return replayed({ ...cassette.response, body: text })
   }
+}
+
+/** One scripted reply: the parts a single model call yields, in order. */
+export type Turn = readonly ModelStreamPart[]
+
+/** A scripted `ModelPort` that also exposes every request it received, in order. */
+export type FakeModel = ModelPort & { readonly requests: readonly ModelRequest[] }
+
+async function* replayTurn(turn: Turn, signal: AbortSignal): AsyncGenerator<ModelStreamPart> {
+  for (const part of turn) {
+    signal.throwIfAborted()
+    yield part
+  }
+}
+
+/**
+ * A model port that answers each model call with the next turn of `script`, as given: it neither
+ * validates nor repairs a turn. A model call past the script throws synchronously. Once the
+ * request's signal is aborted, iteration rejects with `signal.reason`, unwrapped, and yields
+ * nothing more. `id` defaults to `fake:model`.
+ */
+export function fakeModel(
+  script: readonly Turn[],
+  options: { readonly id?: string } = {},
+): FakeModel {
+  const requests: ModelRequest[] = []
+  return {
+    id: options.id ?? 'fake:model',
+    requests,
+    stream(request) {
+      requests.push(request)
+      const turn = script[requests.length - 1]
+      if (turn === undefined) {
+        throw new Error(
+          `fakeModel: model call ${requests.length} has no scripted turn (the script has ${script.length})`,
+        )
+      }
+      return replayTurn(turn, request.signal)
+    },
+  }
+}
+
+/** A clock whose `now()` returns `start`, then advances by `step` milliseconds on each call. */
+export function fixedClock(start: number, step = 0): Clock {
+  let next = start
+  return {
+    now() {
+      const now = next
+      next += step
+      return now
+    },
+  }
+}
+
+/** Ids `<prefix>1`, `<prefix>2`, and so on; `prefix` defaults to `id-`. */
+export function sequentialIds(prefix = 'id-'): IdGen {
+  let count = 0
+  return { next: () => `${prefix}${++count}` }
 }

@@ -239,8 +239,10 @@ export type RunResult = {
 /** Folds a run's events into its `RunResult`, so that the result never disagrees with the stream. */
 export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResult;
 // domain/run-state.d.ts
+import type { Budget } from './budget.ts';
 import type { ApprovalRequest } from './decision.ts';
 import type { Message } from './messages.ts';
+import type { ToolSpec } from './model-call.ts';
 import type { Money } from './money.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
@@ -265,7 +267,7 @@ export type Reply = {
 };
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
 export type RunState = {
-    readonly status: 'ready' | 'model' | 'finished';
+    readonly status: 'ready' | 'model' | 'tools' | 'finished';
     readonly runId: string;
     readonly agent: string;
     readonly startedAt: number;
@@ -273,9 +275,19 @@ export type RunState = {
     readonly step: number;
     readonly usage: Usage;
     readonly reply: Reply;
+    readonly budget: Budget;
+    readonly tools: readonly ToolSpec[];
+    /** The current batch, in call order; a result stays `null` until its tool call settles. */
+    readonly batch: readonly ToolCall[];
+    readonly results: readonly (ToolResult | null)[];
+    /** How many leading results of the batch were emitted as `tool.result`. */
+    readonly emitted: number;
 };
-/** The state before `start`: the agent's name and the run's first messages. */
-export declare function initialRunState(agent: string, messages: readonly Message[]): RunState;
+/** The state before `start`: the agent's name, the run's first messages, its budget and tools. */
+export declare function initialRunState(agent: string, messages: readonly Message[], setup: {
+    readonly budget: Budget;
+    readonly tools: readonly ToolSpec[];
+}): RunState;
 // domain/tool-call.d.ts
 import type { JsonValue } from './json.ts';
 /** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
@@ -297,6 +309,7 @@ export type ToolResult = {
 // domain/transition.d.ts
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent } from './events.ts';
+import type { JsonValue } from './json.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
 import type { RunState } from './run-state.ts';
 /** A fact fed to `transition`: something that happened. Ids and times arrive here as values. */
@@ -313,6 +326,28 @@ export type LoopInput = {
 } | {
     readonly type: 'model-failed';
     readonly error: SerializableError;
+} | {
+    readonly type: 'tool-settled';
+    readonly index: number;
+    readonly outcome: ToolOutcome;
+};
+/** How the shell's run of one tool call ended: validation, then execution. */
+export type ToolOutcome = {
+    readonly type: 'returned';
+    readonly value: JsonValue;
+} | {
+    readonly type: 'threw';
+    readonly error: SerializableError;
+} | {
+    readonly type: 'invalid';
+    readonly issues: readonly string[];
+};
+/** A tool call the shell must validate and execute; `index` is its place in the batch. */
+export type RunnableToolCall = {
+    readonly index: number;
+    readonly callId: string;
+    readonly name: string;
+    readonly input: unknown;
 };
 /** A request from `transition` to the shell. */
 export type Command = {
@@ -321,6 +356,10 @@ export type Command = {
 } | {
     readonly type: 'call-model';
     readonly request: Omit<ModelRequest, 'signal'>;
+} | {
+    readonly type: 'run-tools';
+    readonly step: number;
+    readonly calls: readonly RunnableToolCall[];
 };
 export type Transition = {
     readonly state: RunState;
@@ -438,6 +477,10 @@ export type ToolContext<Context = unknown> = {
     readonly step: number;
     readonly callId: string;
 };
+/** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
+type ApprovalPredicate<Input, Context> = {
+    check(input: Input, ctx: ToolContext<Context>): boolean | Promise<boolean>;
+}['check'];
 /**
  * A tool the model may call. `inputSchema` is what the model sees; `validate`, when present,
  * checks the parsed input. `execute` may return a promise of a JSON-serializable value.
@@ -448,9 +491,10 @@ export interface Tool<Input = unknown, Context = unknown> {
     readonly inputSchema: JsonSchema;
     readonly validate?: StandardSchemaV1<unknown, Input>;
     readonly effect: Effect;
-    readonly needsApproval?: boolean | ((input: Input, ctx: ToolContext<Context>) => boolean | Promise<boolean>);
+    readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>;
     execute(input: Input, ctx: ToolContext<Context>): unknown;
 }
+export {};
 // ports/transcription.d.ts
 export type TranscriptionRequest = {
     readonly audio: Blob | Uint8Array;
@@ -479,12 +523,18 @@ import type { Budget } from '../domain/budget.ts';
 import type { PriceTable } from '../domain/money.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
 import type { ModelPort } from '../ports/model.ts';
+import type { Tool } from '../ports/tool.ts';
 import type { RunHandle } from './run-handle.ts';
-/** What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs. */
-export type AgentConfig = {
+/**
+ * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
+ * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
+ */
+export type AgentConfig<Context = unknown> = {
     readonly name: string;
     readonly instructions?: string;
     readonly model: ModelPort;
+    readonly tools?: readonly Tool<unknown, Context>[];
+    readonly maxParallelTools?: number;
     readonly budget: Budget;
     readonly prices?: PriceTable;
     readonly clock?: Clock;
@@ -501,7 +551,7 @@ export interface Agent<Context = unknown> {
     run(input: string, options?: RunOptions<Context>): RunHandle;
 }
 /** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
-export declare function defineAgent<Context = unknown>(config: AgentConfig): Agent<Context>;
+export declare function defineAgent<Context = unknown>(config: AgentConfig<Context>): Agent<Context>;
 // runtime/clock.d.ts
 import type { Clock } from '../ports/clock.ts';
 /** The default `Clock`: the system time. The only file of the core that reads it. */
@@ -516,8 +566,12 @@ import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
 import type { IdGen } from '../ports/clock.ts';
 import type { ModelPort } from '../ports/model.ts';
+import type { Tool } from '../ports/tool.ts';
 export type LoopSetup = {
     readonly model: ModelPort;
+    readonly tools: readonly Tool[];
+    readonly maxParallelTools: number;
+    readonly context: unknown;
     readonly ids: IdGen;
     readonly signal: AbortSignal;
     readonly state: RunState;

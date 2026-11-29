@@ -33,6 +33,9 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 23:10 | **(agent) A failed run's `result` resolves; it does not reject.** `RunResult` carries either `stopReason` or `error`. Reason: expected outcomes are values (ADR 0003, section 4), and a rejected promise would be a second channel next to `run.error`. |
 | 23:10 | **(agent) `denyNetwork` instances stack.** A scoped instance saves the installed one and `restore()` puts it back, in reverse order. It is the classic save/restore pattern and gives the isolation ADR 0002 asks for without a handle on the suite instance. |
 | 23:10 | **(agent) The runtime assigns interrupt request ids** from `IdGen` (T7). A middleware returns an interrupt without an id. Reason: ids come from `IdGen` only (AGENTS.md). |
+| 23:40 | **(agent) A step includes the tool calls its reply triggers.** At `maxSteps`, the last step's tool calls still run before the run ends with `max_steps`. Per step, `usage` comes before the `tool.call` events. |
+| 23:40 | **(agent) Provider failures are values.** A failed request yields an `error` stream part holding a `ProviderError`; only an abort rejects, with `signal.reason`. `Retry-After` is honoured in seconds up to 60 s; backoff is 0.5 s doubled per retry, capped at 8 s, minus up to 25 % jitter. |
+| 23:40 | **(agent) `recordReplay` honours an already-aborted signal** by rejecting with its reason, like `fetch`, so a provider over cassettes meets the `ModelPort` abort contract. |
 
 ## Consequences to keep in mind
 

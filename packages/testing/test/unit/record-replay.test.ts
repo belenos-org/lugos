@@ -70,3 +70,30 @@ describe('recordReplay', () => {
     await expect(replay('https://example.invalid/')).rejects.toThrow(/no cassette/)
   })
 })
+
+describe('recordReplay and abort', () => {
+  it.each(['replay', 'record'] as const)(
+    'rejects in %s mode with the unwrapped reason of an aborted signal, before any exchange',
+    async (mode) => {
+      const dir = tempDir()
+      const controller = new AbortController()
+      controller.abort()
+      let upstreamCalls = 0
+      const replay = recordReplay({
+        dir,
+        mode,
+        fetch: async () => {
+          upstreamCalls += 1
+          return new Response('{}')
+        },
+      })
+      await expect(
+        replay('https://api.example.invalid/v1/chat', {
+          method: 'POST',
+          signal: controller.signal,
+        }),
+      ).rejects.toBe(controller.signal.reason)
+      expect(upstreamCalls).toBe(0)
+    },
+  )
+})

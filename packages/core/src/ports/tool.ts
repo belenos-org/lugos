@@ -13,6 +13,11 @@ export type ToolContext<Context = unknown> = {
   readonly callId: string
 }
 
+/** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
+type ApprovalPredicate<Input, Context> = {
+  check(input: Input, ctx: ToolContext<Context>): boolean | Promise<boolean>
+}['check']
+
 /**
  * A tool the model may call. `inputSchema` is what the model sees; `validate`, when present,
  * checks the parsed input. `execute` may return a promise of a JSON-serializable value.
@@ -23,8 +28,6 @@ export interface Tool<Input = unknown, Context = unknown> {
   readonly inputSchema: JsonSchema
   readonly validate?: StandardSchemaV1<unknown, Input>
   readonly effect: Effect
-  readonly needsApproval?:
-    | boolean
-    | ((input: Input, ctx: ToolContext<Context>) => boolean | Promise<boolean>)
+  readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>
   execute(input: Input, ctx: ToolContext<Context>): unknown
 }

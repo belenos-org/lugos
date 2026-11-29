@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: CECILL-C
+// A ModelRequest as a chat-completions request body.
+import type { JsonValue, Message, ModelRequest, TextPart, ToolChoice } from '@lugos/core'
+
+export type JsonObject = { readonly [key: string]: JsonValue }
+
+/** One text part as a plain string, several as an array of text content parts. */
+function userContent(parts: readonly TextPart[]): JsonValue {
+  const [only] = parts
+  return parts.length === 1 && only !== undefined
+    ? only.text
+    : parts.map((part) => ({ type: 'text', text: part.text }))
+}
+
+function messagesOf(message: Message): JsonObject[] {
+  switch (message.role) {
+    case 'system':
+      return [{ role: 'system', content: message.content }]
+    case 'user':
+      return [{ role: 'user', content: userContent(message.content) }]
+    case 'assistant': {
+      const text = message.content
+        .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+        .join('')
+      const calls = message.content.flatMap((part) =>
+        part.type === 'tool-call'
+          ? [
+              {
+                id: part.callId,
+                type: 'function',
+                function: { name: part.name, arguments: part.input },
+              },
+            ]
+          : [],
+      )
+      const content = text === '' && calls.length > 0 ? null : text
+      return [
+        calls.length === 0
+          ? { role: 'assistant', content }
+          : { role: 'assistant', content, tool_calls: calls },
+      ]
+    }
+    case 'tool':
+      return message.content.map((result) => ({
+        role: 'tool',
+        tool_call_id: result.callId,
+        content: typeof result.output === 'string' ? result.output : JSON.stringify(result.output),
+      }))
+  }
+}
+
+const toolChoiceOf = (choice: ToolChoice): JsonValue =>
+  typeof choice === 'string' ? choice : { type: 'function', function: { name: choice.name } }
+
+/** The streamed chat-completions body for `modelId`. Options left unset are omitted. */
+export function chatBody(modelId: string, request: ModelRequest): JsonObject {
+  const { tools, responseFormat, maxOutputTokens, temperature, seed } = request
+  return {
+    model: modelId,
+    messages: request.messages.flatMap(messagesOf),
+    ...(tools.length === 0
+      ? {}
+      : {
+          tools: tools.map((tool) => ({
+            type: 'function',
+            function: {
+              name: tool.name,
+              description: tool.description,
+              parameters: tool.inputSchema,
+            },
+          })),
+          tool_choice: toolChoiceOf(request.toolChoice),
+        }),
+    ...(responseFormat.type === 'json'
+      ? {
+          response_format: {
+            type: 'json_schema',
+            json_schema: { name: 'output', schema: responseFormat.schema },
+          },
+        }
+      : {}),
+    ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
+    ...(temperature === undefined ? {} : { temperature }),
+    ...(seed === undefined ? {} : { seed }),
+    stream: true,
+    stream_options: { include_usage: true },
+  }
+}

@@ -6,7 +6,13 @@ import type { LoopInput } from '../../src/domain/transition.ts'
 import { transition } from '../../src/domain/transition.ts'
 
 const user = { role: 'user' as const, content: [{ type: 'text' as const, text: 'Hi' }] }
-const started = () => transition(initialRunState('a', [user]), { type: 'start', runId: 'r', at: 7 })
+const look = { name: 'look', description: 'Looks.', inputSchema: { type: 'object' } }
+const started = (maxSteps = 1) =>
+  transition(initialRunState('a', [user], { budget: { maxSteps }, tools: [look] }), {
+    type: 'start',
+    runId: 'r',
+    at: 7,
+  })
 
 function feed(state: RunState, inputs: readonly LoopInput[]) {
   const commands = []
@@ -29,7 +35,7 @@ describe('transition', () => {
         type: 'call-model',
         request: {
           messages: [user],
-          tools: [],
+          tools: [look],
           toolChoice: 'auto',
           responseFormat: { type: 'text' },
         },
@@ -67,7 +73,7 @@ describe('transition', () => {
   })
 
   it('keeps tool calls in the assistant message and marks unreported usage as estimated', () => {
-    const { state, commands } = feed(started().state, [
+    const { state, commands } = feed(started(2).state, [
       {
         type: 'model-part',
         messageId: 'm',
@@ -102,4 +108,118 @@ describe('transition', () => {
     expect(failed.commands).toEqual([{ type: 'emit', event: { type: 'run.error', error } }])
     expect(failed.state.status).toBe('finished')
   })
+
+  it('settles unknown names and invalid JSON at once and sends the rest to the shell as run-tools', () => {
+    const { state, commands } = feed(started(2).state, [
+      ...toolCalls(['c1', 'look', '{"at":1}'], ['c2', 'jump', '{}'], ['c3', 'look', '{']),
+      { type: 'model-ended' },
+    ])
+    const emitted = commands.flatMap((command) =>
+      command.type === 'emit' ? [command.event.type] : [command.type],
+    )
+    expect(emitted).toEqual(['usage', 'tool.call', 'tool.call', 'tool.call', 'run-tools'])
+    expect(commands.at(-1)).toEqual({
+      type: 'run-tools',
+      step: 1,
+      calls: [{ index: 0, callId: 'c1', name: 'look', input: { at: 1 } }],
+    })
+    expect(state).toMatchObject({ status: 'tools', emitted: 0 })
+    expect(state.results).toEqual([
+      null,
+      { callId: 'c2', name: 'jump', kind: 'error', output: 'Unknown tool: jump' },
+      { callId: 'c3', name: 'look', kind: 'error', output: 'Invalid input: not valid JSON' },
+    ])
+  })
+
+  it('emits tool results in call order as they settle, then starts the next step', () => {
+    const toolsRunning = feed(started(2).state, [
+      ...toolCalls(['c1', 'look', '1'], ['c2', 'look', '2']),
+      { type: 'model-ended' },
+    ]).state
+    const second = transition(toolsRunning, {
+      type: 'tool-settled',
+      index: 1,
+      outcome: { type: 'returned', value: 'two' },
+    })
+    expect(second.commands).toEqual([])
+    const first = transition(second.state, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'threw', error: { name: 'Error', message: 'no' } },
+    })
+    const results = [
+      { callId: 'c1', name: 'look', kind: 'error', output: 'Error: no' },
+      { callId: 'c2', name: 'look', kind: 'value', output: 'two' },
+    ] as const
+    expect(first.commands.slice(0, 3)).toEqual([
+      { type: 'emit', event: { type: 'tool.result', result: results[0] } },
+      { type: 'emit', event: { type: 'tool.result', result: results[1] } },
+      { type: 'emit', event: { type: 'step.started', step: 2 } },
+    ])
+    expect(first.commands[3]).toMatchObject({ type: 'call-model', request: { tools: [look] } })
+    expect(first.state).toMatchObject({ status: 'model', step: 2, results: [], emitted: 0 })
+    expect(first.state.messages.at(-1)).toEqual({
+      role: 'tool',
+      content: results.map((result) => ({ type: 'tool-result', ...result })),
+    })
+  })
+
+  it('reports failed validation, ends with max_steps after the last step, and ignores unknown settlements', () => {
+    const toolsRunning = feed(started(1).state, [
+      ...toolCalls(['c1', 'look', '{}']),
+      { type: 'model-ended' },
+    ]).state
+    expect(
+      transition(toolsRunning, {
+        type: 'tool-settled',
+        index: 5,
+        outcome: { type: 'returned', value: 1 },
+      }),
+    ).toEqual({ state: toolsRunning, commands: [] })
+    const { state, commands } = transition(toolsRunning, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'invalid', issues: ['a is missing', 'b is extra'] },
+    })
+    expect(commands.map((command) => command.type === 'emit' && command.event)).toEqual([
+      {
+        type: 'tool.result',
+        result: {
+          callId: 'c1',
+          name: 'look',
+          kind: 'error',
+          output: 'Invalid input: a is missing; b is extra',
+        },
+      },
+      { type: 'run.finished', stopReason: 'max_steps' },
+    ])
+    expect(state.status).toBe('finished')
+  })
+
+  it('goes straight to the next step when every tool call settles at once', () => {
+    const { commands } = feed(started(2).state, [
+      ...toolCalls(['c1', 'fly', '{}']),
+      { type: 'model-ended' },
+    ])
+    expect(
+      commands.map((command) => (command.type === 'emit' ? command.event.type : command.type)),
+    ).toEqual(['usage', 'tool.call', 'tool.result', 'step.started', 'call-model'])
+  })
 })
+
+function toolCalls(...calls: readonly (readonly [string, string, string])[]): LoopInput[] {
+  return [
+    ...calls.map(
+      ([callId, name, input]): LoopInput => ({
+        type: 'model-part',
+        messageId: 'm',
+        part: { type: 'tool-call', callId, name, input },
+      }),
+    ),
+    {
+      type: 'model-part',
+      messageId: 'm',
+      part: { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    },
+  ]
+}

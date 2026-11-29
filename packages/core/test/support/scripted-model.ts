@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: CECILL-C
 // A local scripted model for core tests: the core's tests may not import @lugos/testing.
-import type { Clock, IdGen, ModelPort, ModelRequest, ModelStreamPart } from '../../src/index.ts'
+import type {
+  Clock,
+  IdGen,
+  ModelPort,
+  ModelRequest,
+  ModelStreamPart,
+  Tool,
+} from '../../src/index.ts'
 
 export type ScriptedModel = ModelPort & { readonly requests: readonly ModelRequest[] }
 
@@ -39,4 +46,46 @@ export function fixedClock(start = 0, step = 1): Clock {
 export function sequentialIds(prefix = 'id-'): IdGen {
   let count = 0
   return { next: () => `${prefix}${++count}` }
+}
+
+/** A model reply that requests the given tool calls, with reported usage. */
+export function toolTurn(
+  calls: readonly (readonly [callId: string, name: string, input: string])[],
+) {
+  return [
+    ...calls.map(([callId, name, input]) => ({ type: 'tool-call' as const, callId, name, input })),
+    {
+      type: 'finish' as const,
+      finishReason: { unified: 'tool-calls' as const },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    },
+  ]
+}
+
+/** A Standard Schema validator: `check` returns the output, or undefined to report `message`. */
+export function schema<Output>(
+  check: (value: unknown) => Output | undefined,
+  message: string,
+  async = false,
+): NonNullable<Tool<Output>['validate']> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate(value) {
+        const output = check(value)
+        const result = output === undefined ? { issues: [{ message }] } : { value: output }
+        return async ? Promise.resolve(result) : result
+      },
+    },
+  }
+}
+
+/** A promise settled from outside, so that tests order completions without timers. */
+export function deferred<T = void>() {
+  let resolve: (value: T) => void = () => {}
+  const promise = new Promise<T>((settle) => {
+    resolve = settle
+  })
+  return { promise, resolve }
 }
