@@ -7,14 +7,17 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "biome ci . && bun run typecheck",
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p tsconfig.json",
+    "check": "biome ci . && bun run typecheck && bun run licences && bun run spdx",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
     "test": "bun test",
     "test:node": "vitest run --coverage",
-    "ci": "scripts/ci-local.sh"
+    "ci": "scripts/ci-local.sh",
+    "licences": "bun scripts/check-licences.ts",
+    "spdx": "bun scripts/check-spdx.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
     "vite": "7.3.8",
