@@ -1,6 +1,6 @@
 # ADR 0002 — Core runtime and provider contract (M1)
 
-- **Status:** Proposed (2026-11-29)
+- **Status:** Proposed (2026-11-29). Revised after an independent plan review on the same day.
 - **Decider:** Jonathan Mercier (maintainer)
 - **Sources:**
   - [README](../../README.md), [design](../context/design.md) and [requirements](../context/requirements.md);
@@ -11,7 +11,7 @@
 
 M1 delivers three packages: `@lugos/core`, `@lugos/testing` and `@lugos/provider-openai-compatible`. The README describes their intent, but several behaviours are unspecified or contradictory. Examples: the number of event types, where the embedding and transcription ports live, what `deny` does in each hook, how a budget is checked before a call, and the build and API-report tools that ADR 0001 deferred.
 
-This ADR fixes them before any M1 code exists. Each choice is the smallest one that keeps the four promises: free software, no telemetry, no implicit network calls and a small core.
+This ADR fixes them before any M1 code exists. Each choice is the smallest one that keeps the four promises: free software, no telemetry, no implicit network calls and a small core. Features whose value M1 cannot show are deferred.
 
 ## Decisions
 
@@ -27,14 +27,14 @@ interface ModelPort {
 ```
 
 - **Request.** `ModelRequest` carries:
-  - the messages: `system`, `user`, `assistant` and `tool` roles, with text, file, tool-call and tool-result parts;
+  - the messages: `system`, `user`, `assistant` and `tool` roles. M1 supports text, tool-call and tool-result parts; file parts come when a consumer needs them;
   - the tools (name, description, JSON Schema input);
   - `toolChoice` and `responseFormat` (text, or JSON with a schema);
-  - `maxOutputTokens`, `temperature`, `seed` and `stopSequences`;
+  - `maxOutputTokens`, `temperature` and `seed`;
   - an `AbortSignal`.
 - **Stream parts.** `text-delta`, `tool-call` (the input as JSON text), `finish` and `error`. A `finish` part carries:
   - `finishReason`: `{ unified: 'stop' | 'length' | 'content-filter' | 'tool-calls' | 'error' | 'interrupted' | 'other', raw?: string }`;
-  - `usage`: `{ inputTokens?: number, outputTokens?: number }`.
+  - `usage?`: `{ inputTokens?: number, outputTokens?: number }`. Usage may be missing.
 - **Streaming only.** The loop always streams, so there is no `generate` method.
 
 The core also owns these ports:
@@ -46,15 +46,18 @@ The core also owns these ports:
 
 `EmbeddingPort` and `TranscriptionPort` live in the core so that `rag` (M2) never depends on a provider. `Store`, `VectorPort` and `ApprovalStore` arrive with their milestones.
 
+**Standard Schema.** The core declares `@standard-schema/spec` 1.1.0 (MIT, types only, no runtime code) as a dependency, so that published declarations resolve. This is allowed by `dependency-graph.json`.
+
 ### 2. Events and the run handle
 
-- **The `AgentEvent` union has the 11 variants of [design.md](../context/design.md#event-model).** The README is updated to list them.
+- **The `AgentEvent` union has the 11 variants of [design.md](../context/design.md#event-model).** M1 never emits `object.delta`: partial structured output comes when a consumer needs it. The README is updated to list the variants.
 - **Order.** `run.started` comes first. Then, for each step: `step.started`, followed by deltas, `tool.call`/`tool.result`, `decision` and `usage` events. The run ends with **exactly one** `run.finished` or `run.error`.
 - **`RunHandle`** is a single-consumer `AsyncIterable<AgentEvent>` plus `result: Promise<RunResult>`.
   - When nobody iterates, `result` drains the stream itself.
-  - A second iteration throws.
+  - A second iteration throws, and so does iterating after `result` has drained the stream.
   - `RunResult` holds `{ output?, usage, cost?, stopReason, state? }`.
 - **Errors.** A model or adapter failure ends the run with `run.error`, which carries a serializable `{ name, message, code? }`. Tool failures do not end the run (section 4).
+- **Already-aborted signal.** A signal that is already aborted when `run` is called gives `run.started`, then `run.finished { stopReason: 'aborted' }`, without calling the model.
 
 ### 3. Budgets
 
@@ -64,12 +67,21 @@ The core also owns these ports:
 - **Configuration errors.** `defineAgent` throws a `LugosConfigError` in two cases:
   - `maxCost` is set but the price table has no entry for the model;
   - the price table and `maxCost` use different currencies.
-- **Before each model call**, lugos computes a worst case:
-  - the **input-token upper bound** is the UTF-8 byte length of the serialized request (for byte-level tokenizers, a token covers at least one byte);
-  - the **output-token bound** is the request's `maxOutputTokens`, set to the largest value that fits both the remaining output-token budget and the remaining money.
-  - If no positive output bound fits, or if the input bound exceeds the remaining input tokens, the run stops with `budget` **without calling the model**.
-- **After each call**, lugos records the actual usage and emits a `usage` event (with `cost` when prices are known). If a limit is reached, no further call starts.
-- **Step limit.** Reaching `maxSteps` stops the run with `max_steps`.
+- **Input-token upper bound.** The core exports `requestByteLength(request)`: the UTF-8 byte length of `JSON.stringify` of the request without its signal.
+  - It is used as the input-token upper bound of a call.
+  - It is conservative for byte-level tokenizers on text requests, which is what M1 supports. Templating done on the server side is not counted.
+  - It may stop a run earlier than strictly necessary, never later. A caller-supplied token counter can be added when a consumer needs a tighter bound.
+- **Before each model call**, lugos computes the request's `maxOutputTokens`. It is the largest integer that satisfies all of these:
+  - it does not exceed the remaining output-token budget;
+  - with prices, `inputBound × inPrice + maxOutputTokens × outPrice` does not exceed the remaining money (prices are per million tokens; costs are computed in floating point and compared without rounding).
+
+  If that value is below 1, or if `requestByteLength` exceeds the remaining input tokens, the run stops with `budget` **without calling the model**. A request that fits exactly is sent.
+- **After each call**, lugos adds the actual usage.
+  - **When the provider reports no usage, the call is charged at its worst case** (the input bound plus the request's `maxOutputTokens`). The `usage` event then carries `estimated: true`.
+  - A reply discarded by a `guide` decision is still charged.
+  - A `usage` event is emitted for each call, with `cost` when prices are known.
+  - If any limit is reached, no further call starts. The run stops with `budget` at the next step boundary.
+- **Step limit.** Reaching `maxSteps` stops the run with `max_steps`. A step is one model call; a step discarded by `guide` counts.
 
 ### 4. Tool loop
 
@@ -79,7 +91,8 @@ The core also owns these ports:
   - `validate` is an optional Standard Schema validator;
   - `needsApproval` is a boolean or a predicate.
   - The `defineTool` helper (schema conversion, timeouts, result size limits) stays in `@lugos/tools` (M2).
-- **Parallel calls.** When a turn returns several tool calls, they run concurrently, at most `maxParallelTools` at a time (default 4, configurable). `tool.result` events and tool-result parts follow **call order**, so the output is deterministic whatever the completion order.
+- **Parallel calls.** When a turn returns several tool calls, they run concurrently, at most `maxParallelTools` at a time (default 4, configurable). `tool.result` events and tool-result parts follow **call order**.
+- **Aborting tools.** A tool receives `ctx.signal`. When the run is aborted, the loop does not wait for a tool that ignores its signal: the run ends with `aborted`, and the tool's late result is discarded.
 - **Errors go back to the model.** These cases produce an error tool result, never a `run.error`:
   - a tool throws;
   - the tool name is unknown;
@@ -99,91 +112,112 @@ The core also owns these ports:
 | Hook | `deny` | `guide` | `interrupt` |
 |---|---|---|---|
 | `beforeModel` | The run ends with `denied`; the model is not called | The feedback is added as a user message, then the model is called | The run ends with `interrupted`, with state |
-| `afterModel` | The run ends with `denied` | The reply is discarded, the feedback is added, and a new step starts (it counts towards `maxSteps`) | The run ends with `interrupted`, with state |
+| `afterModel` | The run ends with `denied` | The reply is discarded, the feedback is added, and a new step starts | Not supported in M1 (`LugosConfigError` at run time) |
 | `beforeTool` | The tool does not run; a denied result is sent back to the model | The tool does not run; the feedback is sent back as its result | The run ends with `interrupted`, with state |
-| `afterTool` | The result is replaced by a denied result | The result is replaced by the feedback | The run ends with `interrupted`, with state |
+| `afterTool` | The result is replaced by a denied result | The result is replaced by the feedback | Not supported in M1 (`LugosConfigError` at run time) |
 
 ### 6. Interrupt and resume
 
-- **When a run is interrupted.** It happens when a tool's `needsApproval` holds, or when a hook returns `interrupt`.
-- **What the interrupt carries.** The run emits `interrupt { request, state }`, then ends with `interrupted`. The state is a versioned, JSON-safe `SerializedRunState`:
-  - messages, step, usage, pending calls and the ids already issued.
-- **Resuming.** `run(undefined, { resume: state, approvals: { [requestId]: 'approved' | 'denied' } })` resumes in any process.
+- **When a run is interrupted.** It happens when a tool's `needsApproval` holds, or when `beforeModel` or `beforeTool` returns `interrupt`.
+- **Parallel batches.** When one call needs approval, the calls of the same batch that do not need it run first. Their results go into the state.
+- **What the interrupt carries.** The run emits `interrupt { request, state }`, then ends with `interrupted`. The state is a versioned, JSON-safe `SerializedRunState` with:
+  - `runId`, messages, step, usage, pending calls and completed results;
+  - the number of model turns consumed.
+- **Resuming.** `run(undefined, { resume: state, approvals: { [requestId]: 'approved' | 'denied' } })` resumes in any process. It emits `run.started` with the **original** `runId`.
   - An approved call executes.
   - A denied call is sent back to the model as a denied result.
-  - Given the same model script, the events after the resume equal those of a run that approved the call directly (design invariant 5).
+- **Equivalence (design invariant 5).** Compare the resumed run with a run where the same call is approved without interruption, both driven by the same model script (the resumed run consumes the remaining turns).
+  - From the approved call's `tool.result` onward, the two event sequences are equal, ids excepted.
+  - Ids are compared after normalisation: each distinct id is replaced by the rank of its first appearance.
 - **Persistence** belongs to `@lugos/hitl` (M2).
 
 ### 7. Structured output
 
 - When an agent declares an `output` schema (Standard Schema with JSON Schema support, or a JSON Schema plus a validator), requests use `responseFormat: { type: 'json', schema }`. The provider maps it to `response_format: json_schema`. Scaleway documents this mode for all its chat models.
 - The final text is parsed and validated. A failure ends the run with `run.error` (`code: 'output_invalid'`). There is no silent retry.
-- `object.delta` events are best-effort partial parses.
-- A tool-forced fallback for models without JSON mode is deferred until a consumer needs it.
+- Partial output events and a tool-forced fallback are deferred until a consumer needs them.
 
 ### 8. Retries and the provider
 
+- **Own adapter.** The provider is lugos's own adapter on `fetch` and `eventsource-parser`. Reusing `@ai-sdk/openai-compatible` was rejected for three reasons:
+  - `dependency-graph.json` does not allow it;
+  - it brings `@ai-sdk/provider-utils` and its own dependency tree;
+  - it has no transcription model, so an own adapter would be needed anyway.
 - **Retries live only in the provider.** The agent loop never retries.
 - **What is retried:** network errors, 408, 409, 429 and 5xx, at most `maxRetries` times (default 2).
-  - The delay comes from `Retry-After`, then from `x-ratelimit-reset-*` (for example `250ms`), then from exponential backoff with jitter.
+  - The delay comes from `Retry-After`, then from exponential backoff with jitter.
   - The sleep and random functions are injectable for tests.
   - Aborts and other 4xx errors are never retried.
+  - Parsing the `x-ratelimit-reset-*` headers waits for the live session to show what Scaleway sends.
 - **Errors.** Both error envelopes are parsed (`{ error: { message, type, code } }` and the legacy `{ object: 'error', message, … }`) into a typed `ProviderError { status, code?, retryable }`.
 - **Configuration.** `openAICompatible({ baseURL, apiKey: () => string, fetch?, headers?, maxRetries? })` has no default URL and no default model.
   - It reads the key at every request.
-  - It uses only the supplied `fetch`, or `globalThis.fetch` at call time.
+  - It uses the supplied `fetch`, or `globalThis.fetch` read at call time, never at construction.
   - It performs no I/O before a call.
 - **Streaming.**
   - It always sends `stream: true` and `stream_options: { include_usage: true }`.
   - It parses SSE with `eventsource-parser` 4.1.3 (MIT, no dependencies).
   - Tool-call fragments are assembled by `index`.
-  - Usage is taken from the last chunk that carries it, which covers both final-chunk and cumulative styles.
+  - Usage is taken from the last chunk that carries it, including a final chunk with empty `choices`.
   - A stream that ends without `[DONE]` and without a finish reason yields `finish { unified: 'interrupted' }`.
 - **Money.** The provider reports tokens only. The core computes cost, so money is handled in one place.
-- **Transcription** posts multipart `FormData` (`file`, `model`, `language?`, `response_format`). It asks for `verbose_json` when segments are requested and returns `segments: []` otherwise.
+- **Transcription** posts multipart `FormData` (`file`, `model`, `language?`, `response_format`). It asks for `verbose_json` when segments are requested and returns `segments: []` when none are returned.
 
 ### 9. Test support (`@lugos/testing`)
 
 - **Deterministic helpers.**
   - `fakeModel(script)`: scripted turns; an unscripted call throws.
   - `fixedClock(start, step?)` and `sequentialIds(prefix?)`.
-- **`denyNetwork()`** replaces `fetch`, `WebSocket` and `EventSource`, records attempts and returns `{ attempts, restore }`.
-  - It is installed once for the whole suite, through `bunfig.toml` `[test] preload` and Vitest `setupFiles`.
-  - It never patches anything at import time.
-  - `podman --network=none` remains the second layer.
+- **`denyNetwork()`** lives in its own entry point, `@lugos/testing/deny-network`, which does not import the core.
+  - It replaces `fetch`, `WebSocket` and `EventSource`, records attempts and returns `{ attempts, restore }`.
+  - One root setup file installs it for every test file, through `bunfig.toml` `[test] preload` and Vitest `setupFiles`. After each file it asserts that there were 0 attempts.
+  - `denyNetwork`'s own tests restore the suite instance, install a scoped one, then put the suite instance back.
+  - Nothing is patched at import time. `podman --network=none` remains the second layer.
 - **`recordReplay({ dir, mode: 'replay' | 'record' })`** returns a `fetch` function and never patches the global one.
   - Cassettes are JSON files, matched on method, URL and a normalized body.
   - In replay mode, a request with no matching cassette throws.
-  - Recording redacts `Authorization`, `api-key` headers and key-like values, and a test checks the redaction.
-- **Test topology.** The core's own tests use a small local scripted model. They do not use `@lugos/testing`, which would create a dependency cycle and load two copies of the core. `@lugos/testing` has its own tests, which drive the core through its public API.
+  - Recording redacts `Authorization`, `api-key` headers and key-like values.
+  - A `check` step scans committed cassettes for key-like strings.
+- **Test-only edges.** `dependency-graph.json` gains a `test` list for each package: edges allowed only from its `test/` files. The provider's tests may import `@lugos/testing`. The core's tests may not, because that would form a cycle and load two copies of the core; they use a small local scripted model.
+- **The live smoke test** is a separate `live` stage of `ci-local.sh`, with network access. It is never part of `all` or of CI. The key is passed with `-e` from the caller's environment and never written to disk.
 
 ### 10. Build, API report, size report and examples (ADR 0001 §11)
 
 - **Build.**
-  - `tsc -b` with project references emits per-file ESM and `.d.ts` into `dist/`.
-  - Package `exports` point to `dist`.
-  - `check` builds first.
+  - Each package has a `tsconfig.build.json` (composite, declaration, `rewriteRelativeImportExtensions`, `outDir: dist`, comments kept so that the SPDX header survives).
+  - A root solution file drives `tsc -b`.
+  - Package `exports` point to `dist`, and `files` is `["dist", "README.md"]`.
+  - Every stage that tests or checks the code builds first, so a clean run never sees a stale `dist`.
   - `bun build` is rejected: it drops the SPDX header and needs a second tool.
+- **Linking.** The root `package.json` lists every `@lugos/*` package as a `workspace:*` development dependency, so that examples and README checks resolve them.
 - **API report.**
   - Each package's emitted declarations are concatenated into `api/<package>.d.ts`, which is committed. `check` fails on any difference.
   - `--update` regenerates the files on purpose.
   - api-extractor is rejected: two of its dependencies are `BlueOak-1.0.0`, which is outside the allow-list, and it ships a second TypeScript.
-- **Size report.** `scripts/report-size.ts` runs `bun pm pack` for each package and prints the files and the gzip size.
-- **README examples.** The `ts` blocks of each package README are extracted. They are type-checked in `check` and executed by a test under both runners.
-- **The "agent with one tool" example** lives in `examples/agent-with-tool/`. It uses a scripted model by default and runs on Bun and Node.
+- **Size report.** `scripts/report-size.ts` prints each package's packed files, its gzip size and its non-test line count. It warns above the size targets.
+- **README examples.** Every `ts` block of each package README is type-checked. Blocks tagged `ts runnable` are also executed by a test under both runners.
+- **The "agent with one tool" example** lives in `examples/agent-with-tool/`. It uses a scripted model and runs as a test file under both runners. Its folder is included in type-checking and in the Vitest configuration.
 
 ## Consequences
 
-- **The core stays dependency-free.** Only the provider adds a runtime dependency (`eventsource-parser`).
-- **Behaviour is predictable.** Every behaviour of the loop listed above is specified and therefore testable. Budget checks are conservative: a byte-based upper bound may stop a run earlier than strictly necessary, and never later.
-- **Documentation changes.**
-  - The README sections for `core`, `testing` and the provider are rewritten to the shipped API.
-  - The README quick look marks `defineTool` as `@lugos/tools` (M2).
-  - The port list in `AGENTS.md` and the README gains `EmbeddingPort` and `TranscriptionPort`.
+- **Dependencies.** The core contains no runtime code from dependencies; it declares only the types-only `@standard-schema/spec`. The provider adds one runtime dependency, `eventsource-parser`.
+- **Predictable behaviour.** Every behaviour of the loop listed above is specified and therefore testable. Budget checks are conservative, and missing usage is charged at the worst case, so `maxCost` cannot be bypassed.
+- **Documentation changes** (README and `AGENTS.md`), made in the same change as the code:
+  - the README sections for `core`, `testing` and the provider are rewritten to the shipped API, including the signal in the request and the absence of `ctx.services`;
+  - the README quick look marks `defineTool` as `@lugos/tools` (M2);
+  - the port list in `AGENTS.md` gains `EmbeddingPort` and `TranscriptionPort`.
 - **Cassettes and live tests.** Until the maintainer approves a live session, the provider's cassettes are written from the documented wire formats. The live smoke test records real cassettes that replace them.
 - **Still unverified, settled by the live session:**
   - whether Scaleway's serverless endpoint honours `stream_options.include_usage`;
   - whether it accepts `json_schema.strict`;
-  - whether it returns `verbose_json` segments for `whisper-large-v3`.
+  - whether it returns `verbose_json` segments for `whisper-large-v3`;
+  - which rate-limit headers it actually sends.
 
   The adapter handles every variant.
+- **Deferred:**
+  - file message parts;
+  - `object.delta` events;
+  - `interrupt` from the `after*` hooks;
+  - tool-forced structured output;
+  - a caller-supplied token counter;
+  - `x-ratelimit-reset-*` parsing.

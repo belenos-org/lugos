@@ -108,7 +108,7 @@ Rules for every task:
 
 ## M1 — specification (proposed on 2026-11-29)
 
-This specification is **pending the maintainer's approval**. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed.
+This specification is **pending the maintainer's approval**. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them.
 
 ### Goals
 
@@ -120,93 +120,103 @@ This specification is **pending the maintainer's approval**. The design decision
 ### Non-goals
 
 - `defineTool`, schema conversion, tool timeouts and result size limits (M2, `@lugos/tools`).
-- Retrieval (`rag`), persisted approvals (`hitl`), scorers (M2).
-- AG-UI and A2UI mapping, and the Elysia plugin (M3).
+- Retrieval, persisted approvals and scorers (M2).
+- AG-UI and A2UI, and the Elysia plugin (M3).
 - Memory and workflows (M5); OpenTelemetry (M6).
-- A tool-forced fallback for structured output.
+- Deferred by ADR 0002:
+  - file parts;
+  - `object.delta`;
+  - `interrupt` from the `after*` hooks;
+  - tool-forced output;
+  - a token counter;
+  - `x-ratelimit-reset-*` parsing.
 - Publication.
 
 ### Criteria
 
-The seam for each criterion is the package's public API. Core criteria use a local scripted model; provider criteria replay cassettes.
+The seam for each criterion is the package's public API. Core criteria use a local scripted model with fixed ids and clock. Provider criteria replay cassettes.
 
 | ID | Given | When | Then |
 |---|---|---|---|
 | FR-C1 | An agent whose model streams text | `run` is iterated | Events arrive as `run.started`, `step.started`, `text.delta`…, `usage`, `run.finished { stopReason: 'end' }`. `result.output` equals the concatenated text |
 | FR-C2 | Any scripted scenario: end, max steps, budget, abort, denial, interrupt or model error | The run completes | Exactly one terminal event is emitted, and it is the last one |
-| FR-C3 | A run handle | Only `result` is awaited, or the handle is iterated twice | `result` resolves without iteration; a second iteration throws |
-| FR-C4 | `maxCost` without a price for `model.id`, or with a different currency | `defineAgent` is called | It throws `LugosConfigError`. Defining an agent or importing any package performs no I/O |
+| FR-C3 | A run handle | Only `result` is awaited; the handle is iterated twice; or it is iterated after `result` drained it | `result` resolves without iteration; the second and the late iteration throw |
+| FR-C4 | `maxCost` without a price for `model.id`, or with a different currency | `defineAgent` is called | It throws `LugosConfigError`. Importing any package and defining an agent add no `globalThis` key, start no timer and call no `fetch` |
 | FR-T1 | The model calls a tool | The run continues | `tool.call` then `tool.result` are emitted; the next request contains the result as a `tool` part; the run ends with `end` |
-| FR-T2 | One turn returns 3 calls with `maxParallelTools: 2` | The tools run | At most 2 run at the same time; `tool.result` events follow call order |
+| FR-T2 | One turn returns 3 calls with `maxParallelTools: 2` | The tools run | At most 2 run at the same time; `tool.result` events follow call order, even when completion order differs |
 | FR-T3 | A tool throws, its name is unknown, or its input is invalid | The loop handles the call | An error tool result goes back to the model, and the run continues |
 | FR-T4 | A user input and a tool result containing instructions | Requests are built | No untrusted content appears in a `system` message |
 | FR-T5 | `maxSteps: 2` and a model that always calls a tool | The run proceeds | The model is called exactly 2 times, and the run ends with `max_steps` |
-| FR-B1 | `maxOutputTokens` | Each request is built | `maxOutputTokens` is at most what remains. When nothing remains, the run ends with `budget` and the model is not called |
-| FR-B2 | `maxInputTokens` smaller than the request's UTF-8 size | The step starts | The run ends with `budget`, and the model is not called |
-| FR-B3 | `maxCost` and a price table | The worst case exceeds the remaining money, or the actual usage reaches the limit | The run stops with `budget`, before the call or before the next call |
+| FR-B1 | `maxOutputTokens: 100`, with 60 already used | The next request is built | Its `maxOutputTokens` is 40. With 100 used, the run ends with `budget` and the model is not called |
+| FR-B2 | `maxInputTokens` equal to `requestByteLength(request)`, then 1 below it | The step starts | Equal: the model is called. One below: the run ends with `budget` and the model is not called |
+| FR-B3 | `maxCost` and a price table such that no positive output-token bound fits the remaining money | The step starts | The run ends with `budget` and the model is not called. When the bound fits, the request's `maxOutputTokens` is the largest value that fits |
 | FR-B4 | A price table | Each model call ends | A `usage` event carries the tokens and the cost |
-| FR-B5 | 200 generated scripts and budgets (fixed seed) | They run | 100 % of the runs that reach a limit end with `budget` or `max_steps` |
-| FR-X1 | An abort during a model stream or during a tool | The signal fires | The model or tool signal is aborted, the run ends with `aborted`, and nothing follows |
+| FR-B5 | 200 scripts and budgets generated from a fixed seed, each with its expected stop computed independently of the core | They run | Every run stops with its expected reason; total cost ≤ `maxCost`; no call starts without fitting the remaining budget |
+| FR-B6 | A model that reports no usage | The call ends | It is charged at the worst case; the `usage` event has `estimated: true`; `maxCost` is never exceeded |
+| FR-X1 | An abort during a model stream, during a tool (including one that ignores its signal), or before `run` | The signal fires | The model or tool signal is aborted and the run ends with `aborted` at once, with nothing after it. With a signal aborted before `run`, the model is never called |
 | FR-X2 | The model stream fails | The run handles it | `run.error` is emitted with a serializable `{ name, message, code? }` |
 | FR-M1 | `beforeModel` returns `deny` | A step starts | A `decision` event is emitted, the run ends with `denied`, and the model is not called |
-| FR-M2 | `beforeTool` returns `deny` | A call arrives | The tool does not run, a denied result goes back to the model, and the run continues |
-| FR-M3 | `afterModel` returns `guide` | A reply arrives | The reply is discarded, the feedback is added, and a new step starts |
+| FR-M2 | `beforeTool` returns `deny` or `guide` | A call arrives | The tool does not run; a denied result or the feedback goes back to the model; the run continues |
+| FR-M3 | `afterModel` returns `guide` | A reply arrives | The reply is discarded but charged, the feedback is added, and a new step starts (it counts towards `maxSteps`) |
 | FR-M4 | Two middleware; the first returns `deny` | A hook runs | The second is not called |
-| FR-I1 | A tool with `needsApproval: true` | The model calls it | The run emits `interrupt { request, state }` and ends with `interrupted`; the tool does not run |
-| FR-I2 | The state is serialized to JSON, then `resume` runs with approval on a new agent instance | The run resumes | The tool runs, and the events after the resume equal those of an auto-approved run |
+| FR-I1 | A tool with `needsApproval: true`, called in a batch with a tool that needs no approval | The model calls both | The other tool runs; the run emits `interrupt { request, state }` and ends with `interrupted`; the approval tool does not run |
+| FR-I2 | The state is serialized to JSON, then `resume` runs with `approved` on a new agent instance | The run resumes | `run.started` has the original `runId`. From the approved call's `tool.result` onward, the events equal those of a run approved without interruption (ids compared after normalisation) |
 | FR-I3 | The same resume with `denied` | The run resumes | A denied result goes back to the model |
 | FR-S1 | An agent with an `output` schema | The run ends | The request carries `responseFormat: json` with the schema. A valid answer gives a typed `result.output`; an invalid one gives `run.error` with `code: 'output_invalid'` |
-| FR-K1 | `fakeModel(script)` | It is called past its script | Scripted turns replay in order; the extra call throws |
-| FR-K2 | `denyNetwork()` installed for the suite | `fetch`, `WebSocket` or `EventSource` is used | It is refused and recorded. The whole suite ends with 0 attempts |
+| FR-K1 | `fakeModel(script)`, `fixedClock` and `sequentialIds` | They are used past the script | Scripted turns, times and ids are deterministic; the extra model call throws |
+| FR-K2 | The suite-wide `denyNetwork` | Any test file runs | `fetch`, `WebSocket` and `EventSource` are refused and recorded; each file ends with 0 attempts. Its own tests use a scoped instance |
 | FR-K3 | `recordReplay` in replay mode | A request has no matching cassette | It throws. A matching request returns the recorded response |
-| FR-K4 | `recordReplay` in record mode with an `Authorization` header | It writes a cassette | The secret is absent from the file |
-| FR-P1 | A chat SSE cassette | It is streamed | Text deltas, usage (final-chunk or cumulative style) and the mapped finish reason come out |
+| FR-K4 | `recordReplay` in record mode with an `Authorization` header and a key-like value | It writes a cassette | Neither secret is in the file |
+| FR-K5 | A committed cassette containing a key-like string | `check` runs | It fails and names the file |
+| FR-P1 | Chat SSE cassettes in both usage styles | They are streamed | Text deltas, the last reported usage and the mapped finish reason come out |
 | FR-P2 | Tool-call fragments keyed by `index`, two calls in parallel | They are streamed | Two complete `tool-call` parts come out, with JSON input |
-| FR-P3 | `responseFormat: json` | A request is sent | Its body contains `response_format: { type: 'json_schema', … }` |
-| FR-P4 | A 429 with `Retry-After` or `x-ratelimit-reset-requests`, then a 200; a 401; an abort | The provider calls | It retries up to `maxRetries` with the injected sleep. 401 and abort are never retried. Both error envelopes give a typed `ProviderError` |
-| FR-P5 | The provider configuration | It is constructed and used | Without `baseURL` it throws. `apiKey()` is read at every request. Only the supplied `fetch` is used |
+| FR-P3 | `responseFormat: json` | A request is sent | Its body contains `response_format: { type: 'json_schema', … }` and `stream_options.include_usage` |
+| FR-P4 | A 429 with `Retry-After` then a 200; a 503 three times with `maxRetries: 2`; a 401; an abort | The provider calls | It retries with the injected sleep, gives up after 2 retries with a `ProviderError`, and never retries the 401 or the abort. Both error envelopes are parsed |
+| FR-P5 | The provider configuration | It is constructed and used | Without `baseURL` it throws. `apiKey()` is read at every request. A supplied `fetch` is used; otherwise `globalThis.fetch` is read at call time; construction performs no I/O |
 | FR-P6 | Stream EOF without `[DONE]` or a finish reason | The stream is read | `finish { unified: 'interrupted' }` comes out |
 | FR-P7 | An embeddings cassette | `embed` runs | The input order is kept, and `dimensions` is passed |
-| FR-P8 | A transcription cassette | `transcribe` runs | A multipart body with file, model and language is sent; text (and segments when they are returned) comes out |
-| FR-E1 | `examples/agent-with-tool` | It runs on Bun 1.4.5 and Node 22 | It ends with `end` and the tool's answer |
-| FR-E2 | Each package README | `check` and the tests run | Every `ts` block type-checks and runs |
+| FR-P8 | A transcription cassette | `transcribe` runs | A multipart body with file, model and language is sent; text, and segments when they are returned, come out |
+| FR-D1 | The committed API snapshot | An exported type changes without `--update` | `check` fails and names the package; `--update` regenerates the file |
+| FR-D2 | A README `ts` block with a type error | `check` runs | It fails. Blocks tagged `ts runnable` run under both runners |
+| FR-D3 | The packages | `check` runs | The size report prints the files, the gzip size and the line count of each package, and warns above the targets |
+| FR-E1 | `examples/agent-with-tool` (scripted model) | It runs as a test under Bun 1.4.5 and Node 22 | It ends with `end` and the tool's answer |
 
 ### Deliverables
 
 - **D-1.** ADR 0002 is accepted.
-- **D-2.** `api/*.d.ts` snapshots are committed, and the size report is printed in `check`.
-- **D-3.** The README sections for `core`, `testing` and the provider, the quick look and the port list in `AGENTS.md` match the shipped API.
-- **D-4 (approval needed).** One live smoke test against Scaleway (chat with a tool, embeddings, transcription) records real cassettes that replace the written ones. The maintainer supplies the key at run time.
+- **D-2.** The README sections for `core`, `testing` and the provider, the quick look and the port list in `AGENTS.md` match the shipped API.
+- **D-3 (approval needed).** One live smoke test against Scaleway (chat with a tool, embeddings, transcription), run through the `live` stage, records real cassettes that replace the written ones. The maintainer supplies the key at run time.
 
 ### Non-functional requirements
 
 - **NFR-1.** Core coverage of at least 90 % of lines and 85 % of branches (Vitest on Node 22).
-- **NFR-2.** 0 network attempts in the suite (FR-K2), and every stage runs with `--network=none`.
-- **NFR-3.** Size targets in non-test lines: `core` ≤ 2,000, `provider-openai-compatible` ≤ 800, `testing` ≤ 800. They are measured with a line count of `src/`, and exceeding one needs a note in the ADR.
+- **NFR-2.** 0 network attempts (FR-K2), and every stage except `live` runs with `--network=none`.
+- **NFR-3.** Size targets in non-test lines: `core` ≤ 2,000, `provider-openai-compatible` ≤ 800, `testing` ≤ 800. The size report measures them (FR-D3), and exceeding one needs a note in the ADR.
 
 ### Tasks
 
 | # | Deliverable | Owner | Blocked by |
 |---|---|---|---|
 | T1 | ADR 0002 accepted; port lists in `AGENTS.md` and the README synchronised | Coordinator | — |
-| T2 | Build and delivery tooling: `tsc -b` with exports to `dist`, API snapshots, size report, README-example harness, skeletons of `testing` and `provider`, and `eventsource-parser` | Coordinator | T1 |
-| T3 | **Tracer bullet**: core contract types and a run that streams text (FR-C1, FR-C3, FR-C4), a local scripted model, and the outer check `examples/agent-with-tool` marked as expected to fail | Coordinator | T2 |
+| T2 | Build and delivery tooling:<br>- build tsconfigs and the solution file, `exports` to `dist`, `files`, a build in each test stage;<br>- root `workspace:*` development dependencies, and Vitest including `packages/*/test` and `examples`;<br>- `@standard-schema/spec` and `eventsource-parser`;<br>- the API snapshot, the size and line report, and the README harness (FR-D1 to FR-D3);<br>- test-only edges in `deps`;<br>- skeletons of `testing` and `provider` | Coordinator | T1 |
+| T3 | **Tracer bullet**: every port and contract type frozen and snapshotted, and a run that streams text (FR-C1, FR-C3, FR-C4), with a local scripted model | Coordinator | T2 |
+| T10a | `@lugos/testing`: `denyNetwork` (its own entry point), `recordReplay` and the cassette format, the secret scan (FR-K2 to FR-K5); the coordinator then wires the suite setup | Worker A (`packages/testing/**`) | T2 |
 | T4 | Tool loop (FR-T1 to FR-T5) | Coordinator | T3 |
-| T5 | Budgets (FR-B1 to FR-B5) | Coordinator | T4 |
+| T5 | Budgets (FR-B1 to FR-B6) | Coordinator | T4 |
 | T6 | Cancellation and errors (FR-X1, FR-X2, FR-C2) | Coordinator | T5 |
 | T7 | Middleware decisions (FR-M1 to FR-M4) | Coordinator | T6 |
 | T8 | Interrupt and resume (FR-I1 to FR-I3) | Coordinator | T7 |
 | T9 | Structured output (FR-S1) | Coordinator | T8 |
-| T10 | `@lugos/testing` (FR-K1 to FR-K4) and the suite-wide `denyNetwork` wiring | Worker A (`packages/testing/**`) | T3 |
-| T11 | Provider chat (FR-P1 to FR-P6) | Worker B (`packages/provider-openai-compatible/**`) | T3 |
+| T10b | `fakeModel`, `fixedClock` and `sequentialIds` (FR-K1) | Worker A | T3, T10a |
+| T11 | Provider chat (FR-P1 to FR-P6) | Worker B (`packages/provider-openai-compatible/**`) | T3, T10a |
 | T12 | Provider embeddings and transcription (FR-P7, FR-P8) | Worker B | T11 |
-| T13 | The example passes on both runtimes (FR-E1, FR-E2), plus the README and `AGENTS.md` updates (D-3) | Coordinator | T9, T10, T12 |
-| T14 | Live smoke test (D-4) | Coordinator | T13 and explicit approval with a key |
+| T13 | The example (FR-E1), the runnable README blocks, and the README and `AGENTS.md` updates (D-2) | Coordinator | T9, T10b, T12 |
+| T14 | Live smoke test (D-3) | Coordinator | T13 and explicit approval with a key |
 
 Rules:
 
-- **Parallelism.** T10 and T11/T12 run in parallel with T4–T9, on exclusive paths. Root files (`package.json`, `bun.lock`, configuration and `api/`) belong to the coordinator, who integrates them after each worker returns.
-- **Commits.** One signed commit per task.
+- **Parallelism.** Root files (`package.json`, `bun.lock`, configuration, setup files and `api/`) belong to the coordinator, who integrates each worker's return. A change to a frozen port after T3 is announced to the workers before they continue.
+- **Commits.** One commit per task, with a DCO sign-off (`git commit -s`).
 - **Review.** Each task gets a limited self-review. M1 exits after an independent judge (rubric `slice-acceptance` v1.1.0, weighted mode) and the maintainer's acceptance.
 
 ## Way of working
