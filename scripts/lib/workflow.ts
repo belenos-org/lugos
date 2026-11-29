@@ -10,7 +10,7 @@ const PINNED_IMAGE = /@sha256:[0-9a-f]{64}$/
 const IMAGE_REFERENCES = [
   /(?<![\w/])(docker\.io\/[^\s'"]+)/g,
   /\b[A-Z_]*IMAGE=['"]?([^'"\s]+)/g,
-  /^\s*(?:container|image):\s*['"]?([^'"\s#]+)/gm,
+  /^\s*(?:container|image):[^\S\n]*['"]?([^'"\s#]+)/gm,
   /docker:\/\/([^'"\s#]+)/g,
 ]
 

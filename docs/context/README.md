@@ -11,7 +11,7 @@ This folder gives a new working session (human or AI agent) everything it needs 
 7. [environment.md](environment.md) — machine, toolchain, identities, and what needs explicit approval.
 8. `local.md`, if present. It is git-ignored and holds private research notes and local paths. It is never committed.
 
-## Current state (2026-11-29, 18:30 CET)
+## Current state (2026-11-29, 19:00 CET)
 
 - **Repository.** It is local only: branch `main`, no remote yet. The public GitHub repository (`bioinfornatics`) waits for the maintainer's explicit "yes" (M0 task T7).
 - **Foundations.** [ADR 0001](../decisions/0001-foundations.md) records them and was accepted on 2026-11-29 at 17:45.
@@ -22,10 +22,15 @@ This folder gives a new working session (human or AI agent) everything it needs 
   - `SECURITY.md`, `CONTRIBUTING.md`, `CODEOWNERS` and Changesets;
   - the GitHub Actions workflow.
 - **Every gate runs with `scripts/ci-local.sh all`** (podman, pinned images, offline after install).
+- **Review.** An independent fresh-context judge accepted M0 at `281c8b8` (rubric `slice-acceptance` v1.1.0, 75/100, no blocking finding). It confirmed the acceptance after the hardening commit `6b863b9`.
+- **Known limits, to handle in M1:**
+  - the import scanner also reads comments;
+  - images must be declared in `*_IMAGE` variables to be checked;
+  - the evidence for `changeset status` and for the ignored `local.md` is produced on the host, not by `ci-local.sh`.
 - **Next steps.**
-  - M0 exit review: an independent judge, then the maintainer's acceptance.
-  - T7: create the remote and observe the first green CI run, once the maintainer approves.
-  - Then M1 (core, testing, provider).
+  - The maintainer accepts the M0 report.
+  - T7: create the public GitHub repository and observe the first green CI run, after the maintainer's explicit "yes".
+  - Then M1 (core, testing, provider), starting with Research and Plan.
 
 ## Who decides
 

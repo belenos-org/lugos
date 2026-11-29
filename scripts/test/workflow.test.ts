@@ -73,6 +73,10 @@ describe('checkImagePins', () => {
     ])
   })
 
+  it('accepts a pinned image in a container block', () => {
+    expect(checkImagePins(`    container:\n      image: node:22@${DIGEST}\n`)).toEqual([])
+  })
+
   it('accepts a docker action pinned by digest', () => {
     expect(checkWorkflow(`${workflow}      - uses: docker://alpine:3@${DIGEST}\n`)).toEqual([])
   })
