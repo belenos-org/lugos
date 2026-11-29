@@ -6,8 +6,10 @@
 # Every stage that checks or tests the code builds first (ADR 0002, section 10),
 # so a clean run never sees a stale dist/.
 # `dco` reads the history with the host's git (the slim images have no git).
+# `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
+# SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all]   (default: all)
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all|live]   (default: all)
 # Set CONTAINER=docker to use docker instead of podman.
 
 set -eu
@@ -56,6 +58,31 @@ test_node() {
   run --network=none "$NODE_IMAGE" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run --coverage'
 }
 
+LIVE_TEST='./packages/provider-openai-compatible/test/live/smoke.live.ts'
+LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live'
+
+live() {
+  stage live
+  if [ -z "${SCW_SECRET_KEY:-}" ]; then
+    echo 'live: SCW_SECRET_KEY is not set. Run: read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; unset SCW_SECRET_KEY' >&2
+    exit 2
+  fi
+  # `-e NAME` without a value copies the variable from this environment: no value on the
+  # command line, in the process list or on disk.
+  options='-e SCW_SECRET_KEY'
+  if [ -n "${SCW_PROJECT_ID:-}" ]; then options="$options -e SCW_PROJECT_ID"; fi
+  if [ -n "${LUGOS_LIVE_BASE_URL:-}" ]; then options="$options -e LUGOS_LIVE_BASE_URL"; fi
+  # bunfig.live.toml has no preload: the suite-wide denyNetwork would refuse every request.
+  # A failed case still writes its cassettes, so the summary prints either way.
+  status=0
+  run "$options" "$BUN_IMAGE" sh -c \
+    "bun scripts/build.ts && bun --config=./bunfig.live.toml test --timeout 120000 $LIVE_TEST" ||
+    status=$?
+  printf '\nlive: cassettes and observations.json written under %s/\n' "$LIVE_CASSETTES"
+  echo 'live: next, run "scripts/ci-local.sh check" (secret scan of the cassettes) before committing them.'
+  return "$status"
+}
+
 case "${1:-all}" in
   dco) dco ;;
   install) install ;;
@@ -63,8 +90,9 @@ case "${1:-all}" in
   test-bun) test_bun ;;
   test-node) test_node ;;
   all) dco && install && check && test_bun && test_node ;;
+  live) live ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node or all)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, all or live)" >&2
     exit 2
     ;;
 esac

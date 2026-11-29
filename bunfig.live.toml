@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: CECILL-C
+# Configuration of the live smoke test only (`scripts/ci-local.sh live`, ADR 0002, section 9).
+# It has no [test] preload, so the suite-wide denyNetwork of bunfig.toml is not installed.
+# No telemetry or crash reports, as in bunfig.toml (ADR 0001, section 8).
+telemetry = false
+
+[install]
+exact = true
