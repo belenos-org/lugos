@@ -1,4 +1,542 @@
 // SPDX-License-Identifier: CECILL-C
+// domain/budget.d.ts
+import type { Money } from './money.ts';
+/** The limits of one run. Token limits are totals for the whole run. */
+export type Budget = {
+    readonly maxSteps: number;
+    readonly maxInputTokens?: number;
+    readonly maxOutputTokens?: number;
+    readonly maxCost?: Money;
+};
+// domain/decision.d.ts
+import type { ToolCall } from './tool-call.ts';
+/** A point where middleware is consulted. */
+export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool';
+/** A request for an outside answer. Resume answers it by `requestId`. */
+export type ApprovalRequest = {
+    readonly requestId: string;
+    readonly reason: string;
+    readonly call?: ToolCall;
+};
+/** What a hook returns. */
+export type Decision = {
+    readonly kind: 'proceed';
+} | {
+    readonly kind: 'deny';
+    readonly reason: string;
+} | {
+    readonly kind: 'guide';
+    readonly feedback: string;
+} | {
+    readonly kind: 'interrupt';
+    readonly request: ApprovalRequest;
+};
+// domain/errors.d.ts
+/** The base of every error lugos throws. `code` is stable and safe to branch on. */
+export declare class LugosError extends Error {
+    readonly name: string;
+    readonly code: string;
+    constructor(code: string, message: string);
+}
+/** A configuration or programming mistake, thrown by `defineAgent` and by value objects. */
+export declare class LugosConfigError extends LugosError {
+    readonly name: string;
+    constructor(message: string);
+}
+/** An error as carried by `run.error`: plain, JSON-safe data. */
+export type SerializableError = {
+    readonly name: string;
+    readonly message: string;
+    readonly code?: string;
+};
+/** Turns anything thrown by an adapter into a `SerializableError`. */
+export declare function toSerializableError(error: unknown): SerializableError;
+// domain/events.d.ts
+import type { ApprovalRequest, Decision, HookName } from './decision.ts';
+import type { SerializableError } from './errors.ts';
+import type { Money } from './money.ts';
+import type { SerializedRunState } from './run-state.ts';
+import type { ToolCall, ToolResult } from './tool-call.ts';
+import type { Usage } from './usage.ts';
+/** Why a run finished. A failure ends with `run.error` instead. */
+export type StopReason = 'end' | 'max_steps' | 'budget' | 'aborted' | 'interrupted' | 'denied';
+/** The single source of truth of a run. Every variant is JSON-safe. */
+export type AgentEvent = {
+    readonly type: 'run.started';
+    readonly runId: string;
+    readonly agent: string;
+} | {
+    readonly type: 'step.started';
+    readonly step: number;
+} | {
+    readonly type: 'text.delta';
+    readonly messageId: string;
+    readonly delta: string;
+} | {
+    readonly type: 'object.delta';
+    readonly messageId: string;
+    readonly partial: unknown;
+} | {
+    readonly type: 'tool.call';
+    readonly call: ToolCall;
+} | {
+    readonly type: 'tool.result';
+    readonly result: ToolResult;
+} | {
+    readonly type: 'decision';
+    readonly hook: HookName;
+    readonly decision: Decision;
+} | {
+    readonly type: 'interrupt';
+    readonly request: ApprovalRequest;
+    readonly state: SerializedRunState;
+} | {
+    readonly type: 'usage';
+    readonly usage: Usage;
+    readonly cost?: Money;
+} | {
+    readonly type: 'run.finished';
+    readonly stopReason: StopReason;
+    readonly output?: unknown;
+} | {
+    readonly type: 'run.error';
+    readonly error: SerializableError;
+};
+// domain/json.d.ts
+/** A value that survives `JSON.stringify` and `JSON.parse` unchanged. */
+export type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
+    readonly [key: string]: JsonValue;
+};
+/** A JSON Schema document, kept as plain data. */
+export type JsonSchema = {
+    readonly [key: string]: JsonValue;
+};
+// domain/messages.d.ts
+import type { ToolCall, ToolResult } from './tool-call.ts';
+export type TextPart = {
+    readonly type: 'text';
+    readonly text: string;
+};
+export type ToolCallPart = {
+    readonly type: 'tool-call';
+} & ToolCall;
+export type ToolResultPart = {
+    readonly type: 'tool-result';
+} & ToolResult;
+/** Trusted instructions. Untrusted content never goes here. */
+export type SystemMessage = {
+    readonly role: 'system';
+    readonly content: string;
+};
+export type UserMessage = {
+    readonly role: 'user';
+    readonly content: readonly TextPart[];
+};
+export type AssistantMessage = {
+    readonly role: 'assistant';
+    readonly content: readonly (TextPart | ToolCallPart)[];
+};
+export type ToolMessage = {
+    readonly role: 'tool';
+    readonly content: readonly ToolResultPart[];
+};
+export type Message = SystemMessage | UserMessage | AssistantMessage | ToolMessage;
+// domain/model-call.d.ts
+import type { JsonSchema } from './json.ts';
+import type { Message } from './messages.ts';
+import type { ReportedUsage } from './usage.ts';
+/** A tool as the model sees it. */
+export type ToolSpec = {
+    readonly name: string;
+    readonly description: string;
+    readonly inputSchema: JsonSchema;
+};
+export type ToolChoice = 'auto' | 'none' | 'required' | {
+    readonly type: 'tool';
+    readonly name: string;
+};
+export type ResponseFormat = {
+    readonly type: 'text';
+} | {
+    readonly type: 'json';
+    readonly schema: JsonSchema;
+};
+/** What one model call sends to a `ModelPort`. */
+export type ModelRequest = {
+    readonly messages: readonly Message[];
+    readonly tools: readonly ToolSpec[];
+    readonly toolChoice: ToolChoice;
+    readonly responseFormat: ResponseFormat;
+    readonly maxOutputTokens?: number;
+    readonly temperature?: number;
+    readonly seed?: number;
+    readonly signal: AbortSignal;
+};
+export type FinishReason = {
+    readonly unified: 'stop' | 'length' | 'content-filter' | 'tool-calls' | 'error' | 'interrupted' | 'other';
+    readonly raw?: string;
+};
+/** One part of a model stream. A completed stream ends with exactly one `finish` or `error`. */
+export type ModelStreamPart = {
+    readonly type: 'text-delta';
+    readonly delta: string;
+} | {
+    readonly type: 'tool-call';
+    readonly callId: string;
+    readonly name: string;
+    readonly input: string;
+} | {
+    readonly type: 'finish';
+    readonly finishReason: FinishReason;
+    readonly usage?: ReportedUsage;
+} | {
+    readonly type: 'error';
+    readonly error: unknown;
+};
+/**
+ * The UTF-8 byte length of `JSON.stringify(request)` without its signal: the input-token upper
+ * bound of a model call.
+ */
+export declare function requestByteLength(request: Omit<ModelRequest, 'signal'> & {
+    readonly signal?: AbortSignal;
+}): number;
+// domain/money.d.ts
+/** An amount in one currency, for example `{ amount: 0.02, currency: 'EUR' }`. */
+export type Money = {
+    readonly amount: number;
+    readonly currency: string;
+};
+/** The caller's prices for one model, per million input and output tokens. */
+export type Price = {
+    readonly currency: string;
+    readonly inputPerMillion: number;
+    readonly outputPerMillion: number;
+};
+/** Prices keyed by `ModelPort.id`. lugos ships no prices. */
+export type PriceTable = {
+    readonly [modelId: string]: Price;
+};
+/** Adds two amounts. Mixing currencies is a configuration error. */
+export declare function addMoney(a: Money, b: Money): Money;
+// domain/run-result.d.ts
+import type { SerializableError } from './errors.ts';
+import type { AgentEvent, StopReason } from './events.ts';
+import type { Money } from './money.ts';
+import type { SerializedRunState } from './run-state.ts';
+import type { Usage } from './usage.ts';
+/**
+ * The outcome of a run, folded from its events. Exactly one of `stopReason` (from
+ * `run.finished`) and `error` (from `run.error`) is set.
+ */
+export type RunResult = {
+    readonly output?: unknown;
+    readonly usage: Usage;
+    readonly cost?: Money;
+    readonly stopReason?: StopReason;
+    readonly error?: SerializableError;
+    readonly state?: SerializedRunState;
+};
+/** Folds a run's events into its `RunResult`, so that the result never disagrees with the stream. */
+export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResult;
+// domain/run-state.d.ts
+import type { ApprovalRequest } from './decision.ts';
+import type { Message } from './messages.ts';
+import type { Money } from './money.ts';
+import type { ToolCall, ToolResult } from './tool-call.ts';
+import type { ReportedUsage, Usage } from './usage.ts';
+/** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
+export type SerializedRunState = {
+    readonly version: 1;
+    readonly runId: string;
+    readonly agent: string;
+    readonly messages: readonly Message[];
+    readonly step: number;
+    readonly usage: Usage;
+    readonly cost?: Money;
+    readonly pendingToolCalls: readonly ToolCall[];
+    readonly toolResults: readonly ToolResult[];
+    readonly approvals: readonly ApprovalRequest[];
+};
+/** The model reply being streamed in the current step. */
+export type Reply = {
+    readonly text: string;
+    readonly toolCalls: readonly ToolCall[];
+    readonly usage?: ReportedUsage;
+};
+/** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
+export type RunState = {
+    readonly status: 'ready' | 'model' | 'finished';
+    readonly runId: string;
+    readonly agent: string;
+    readonly startedAt: number;
+    readonly messages: readonly Message[];
+    readonly step: number;
+    readonly usage: Usage;
+    readonly reply: Reply;
+};
+/** The state before `start`: the agent's name and the run's first messages. */
+export declare function initialRunState(agent: string, messages: readonly Message[]): RunState;
+// domain/tool-call.d.ts
+import type { JsonValue } from './json.ts';
+/** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
+export type ToolCall = {
+    readonly callId: string;
+    readonly name: string;
+    readonly input: string;
+};
+/**
+ * The answer to one tool call: a value, an error or a denial. Always untrusted content.
+ * For `error` and `denied`, `output` is the explanation sent back to the model.
+ */
+export type ToolResult = {
+    readonly callId: string;
+    readonly name: string;
+    readonly kind: 'value' | 'error' | 'denied';
+    readonly output: JsonValue;
+};
+// domain/transition.d.ts
+import type { SerializableError } from './errors.ts';
+import type { AgentEvent } from './events.ts';
+import type { ModelRequest, ModelStreamPart } from './model-call.ts';
+import type { RunState } from './run-state.ts';
+/** A fact fed to `transition`: something that happened. Ids and times arrive here as values. */
+export type LoopInput = {
+    readonly type: 'start';
+    readonly runId: string;
+    readonly at: number;
+} | {
+    readonly type: 'model-part';
+    readonly messageId: string;
+    readonly part: ModelStreamPart;
+} | {
+    readonly type: 'model-ended';
+} | {
+    readonly type: 'model-failed';
+    readonly error: SerializableError;
+};
+/** A request from `transition` to the shell. */
+export type Command = {
+    readonly type: 'emit';
+    readonly event: AgentEvent;
+} | {
+    readonly type: 'call-model';
+    readonly request: Omit<ModelRequest, 'signal'>;
+};
+export type Transition = {
+    readonly state: RunState;
+    readonly commands: readonly Command[];
+};
+/** The pure agent loop: every decision on run state and event order is taken here. */
+export declare function transition(state: RunState, input: LoopInput): Transition;
+// domain/usage.d.ts
+/**
+ * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was
+ * not reported and its worst case was charged instead; a sum is estimated when any term is.
+ */
+export type Usage = {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly estimated?: boolean;
+};
+/** Usage as a provider reports it in a `finish` part: either count may be missing. */
+export type ReportedUsage = {
+    readonly inputTokens?: number;
+    readonly outputTokens?: number;
+};
+export declare const zeroUsage: Usage;
+export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
-/** The npm name of this package. A placeholder export until the M1 core API arrives. */
-export declare const packageName = "@lugos/core";
+export type { Budget } from './domain/budget.ts';
+export type { ApprovalRequest, Decision, HookName } from './domain/decision.ts';
+export type { SerializableError } from './domain/errors.ts';
+export { LugosConfigError, LugosError } from './domain/errors.ts';
+export type { AgentEvent, StopReason } from './domain/events.ts';
+export type { JsonSchema, JsonValue } from './domain/json.ts';
+export type { AssistantMessage, Message, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
+export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
+export { requestByteLength } from './domain/model-call.ts';
+export type { Money, Price, PriceTable } from './domain/money.ts';
+export type { RunResult } from './domain/run-result.ts';
+export { resultFromEvents } from './domain/run-result.ts';
+export type { SerializedRunState } from './domain/run-state.ts';
+export type { ToolCall, ToolResult } from './domain/tool-call.ts';
+export type { ReportedUsage, Usage } from './domain/usage.ts';
+export type { Clock, IdGen } from './ports/clock.ts';
+export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
+export type { Middleware, StepContext } from './ports/middleware.ts';
+export type { ModelPort } from './ports/model.ts';
+export type { Effect, Tool, ToolContext } from './ports/tool.ts';
+export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
+export type { Agent, AgentConfig, RunOptions } from './runtime/agent.ts';
+export { defineAgent } from './runtime/agent.ts';
+export type { RunHandle } from './runtime/run-handle.ts';
+// ports/clock.d.ts
+/** The source of time. `now()` returns milliseconds since the Unix epoch. */
+export interface Clock {
+    now(): number;
+}
+/** The source of ids: runs, messages and approval requests. */
+export interface IdGen {
+    next(): string;
+}
+// ports/embedding.d.ts
+export type EmbeddingRequest = {
+    readonly values: readonly string[];
+    readonly dimensions?: number;
+    readonly signal: AbortSignal;
+};
+/** One embedding per value, in input order. */
+export type EmbeddingResponse = {
+    readonly embeddings: readonly (readonly number[])[];
+    readonly usage?: {
+        readonly inputTokens?: number;
+    };
+};
+/** An embedding model, implemented by an adapter. */
+export interface EmbeddingPort {
+    readonly id: string;
+    embed(request: EmbeddingRequest): Promise<EmbeddingResponse>;
+}
+// ports/middleware.d.ts
+import type { Decision } from '../domain/decision.ts';
+import type { AssistantMessage, Message } from '../domain/messages.ts';
+import type { ToolCall, ToolResult } from '../domain/tool-call.ts';
+/** What a hook sees of the current step. */
+export type StepContext<Context = unknown> = {
+    readonly runId: string;
+    readonly step: number;
+    readonly messages: readonly Message[];
+    readonly context: Context;
+};
+/** Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest. */
+export interface Middleware<Context = unknown> {
+    beforeModel?(ctx: StepContext<Context>): Decision | Promise<Decision>;
+    afterModel?(ctx: StepContext<Context>, reply: AssistantMessage): Decision | Promise<Decision>;
+    beforeTool?(ctx: StepContext<Context>, call: ToolCall): Decision | Promise<Decision>;
+    afterTool?(ctx: StepContext<Context>, call: ToolCall, result: ToolResult): Decision | Promise<Decision>;
+}
+// ports/model.d.ts
+import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts';
+/**
+ * A chat model, implemented by an adapter. `stream` always streams. When `request.signal` is
+ * aborted, iteration rejects with `signal.reason`, unwrapped, and no further part follows.
+ */
+export interface ModelPort {
+    /** `provider:model`, the key of the price table. */
+    readonly id: string;
+    stream(request: ModelRequest): AsyncIterable<ModelStreamPart>;
+}
+// ports/tool.d.ts
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import type { JsonSchema } from '../domain/json.ts';
+/** What a tool does to the world. */
+export type Effect = 'read' | 'write' | 'external';
+/** What a tool receives besides its input. `context` is the caller's own value. */
+export type ToolContext<Context = unknown> = {
+    readonly context: Context;
+    readonly signal: AbortSignal;
+    readonly step: number;
+    readonly callId: string;
+};
+/**
+ * A tool the model may call. `inputSchema` is what the model sees; `validate`, when present,
+ * checks the parsed input. `execute` may return a promise of a JSON-serializable value.
+ */
+export interface Tool<Input = unknown, Context = unknown> {
+    readonly name: string;
+    readonly description: string;
+    readonly inputSchema: JsonSchema;
+    readonly validate?: StandardSchemaV1<unknown, Input>;
+    readonly effect: Effect;
+    readonly needsApproval?: boolean | ((input: Input, ctx: ToolContext<Context>) => boolean | Promise<boolean>);
+    execute(input: Input, ctx: ToolContext<Context>): unknown;
+}
+// ports/transcription.d.ts
+export type TranscriptionRequest = {
+    readonly audio: Blob | Uint8Array;
+    readonly mediaType: string;
+    readonly language?: string;
+    readonly signal: AbortSignal;
+};
+/** A timed piece of a transcript, in seconds. */
+export type TranscriptionSegment = {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+};
+export type TranscriptionResponse = {
+    readonly text: string;
+    readonly segments: readonly TranscriptionSegment[];
+    readonly language?: string;
+};
+/** A speech-to-text model, implemented by an adapter. */
+export interface TranscriptionPort {
+    readonly id: string;
+    transcribe(request: TranscriptionRequest): Promise<TranscriptionResponse>;
+}
+// runtime/agent.d.ts
+import type { Budget } from '../domain/budget.ts';
+import type { PriceTable } from '../domain/money.ts';
+import type { Clock, IdGen } from '../ports/clock.ts';
+import type { ModelPort } from '../ports/model.ts';
+import type { RunHandle } from './run-handle.ts';
+/** What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs. */
+export type AgentConfig = {
+    readonly name: string;
+    readonly instructions?: string;
+    readonly model: ModelPort;
+    readonly budget: Budget;
+    readonly prices?: PriceTable;
+    readonly clock?: Clock;
+    readonly ids?: IdGen;
+};
+export type RunOptions<Context = unknown> = {
+    /** The caller's own value, passed to tools and hooks. */
+    readonly context?: Context;
+    readonly signal?: AbortSignal;
+};
+/** An immutable agent definition. It holds no run state. */
+export interface Agent<Context = unknown> {
+    readonly name: string;
+    run(input: string, options?: RunOptions<Context>): RunHandle;
+}
+/** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
+export declare function defineAgent<Context = unknown>(config: AgentConfig): Agent<Context>;
+// runtime/clock.d.ts
+import type { Clock } from '../ports/clock.ts';
+/** The default `Clock`: the system time. The only file of the core that reads it. */
+export declare const systemClock: Clock;
+// runtime/ids.d.ts
+import type { IdGen } from '../ports/clock.ts';
+/** The default `IdGen`: random UUIDs. The only file of the core that reads randomness. */
+export declare const randomIds: IdGen;
+// runtime/loop.d.ts
+import type { AgentEvent } from '../domain/events.ts';
+import type { RunState } from '../domain/run-state.ts';
+import type { LoopInput } from '../domain/transition.ts';
+import type { IdGen } from '../ports/clock.ts';
+import type { ModelPort } from '../ports/model.ts';
+export type LoopSetup = {
+    readonly model: ModelPort;
+    readonly ids: IdGen;
+    readonly signal: AbortSignal;
+    readonly state: RunState;
+    readonly start: LoopInput;
+};
+/**
+ * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
+ * until the state machine reaches a terminal event.
+ */
+export declare function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent>;
+// runtime/run-handle.d.ts
+import type { AgentEvent } from '../domain/events.ts';
+import type { RunResult } from '../domain/run-result.ts';
+/**
+ * A single-consumer stream of a run's events, plus its result folded from the same events.
+ * Nothing runs until the handle is iterated or `result` is read. When nobody iterates, `result`
+ * drains the stream itself. A second iteration, or one after `result` claimed the stream, throws.
+ */
+export interface RunHandle extends AsyncIterable<AgentEvent> {
+    readonly result: Promise<RunResult>;
+}
+export declare function createRunHandle(source: AsyncIterator<AgentEvent>): RunHandle;

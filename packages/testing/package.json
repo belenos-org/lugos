@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./deny-network": {
+      "types": "./dist/deny-network.d.ts",
+      "default": "./dist/deny-network.js"
     }
   },
   "files": [

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: CECILL-C
+import type { JsonSchema } from './json.ts'
+import type { Message } from './messages.ts'
+import type { ReportedUsage } from './usage.ts'
+
+/** A tool as the model sees it. */
+export type ToolSpec = {
+  readonly name: string
+  readonly description: string
+  readonly inputSchema: JsonSchema
+}
+
+export type ToolChoice =
+  | 'auto'
+  | 'none'
+  | 'required'
+  | { readonly type: 'tool'; readonly name: string }
+
+export type ResponseFormat =
+  | { readonly type: 'text' }
+  | { readonly type: 'json'; readonly schema: JsonSchema }
+
+/** What one model call sends to a `ModelPort`. */
+export type ModelRequest = {
+  readonly messages: readonly Message[]
+  readonly tools: readonly ToolSpec[]
+  readonly toolChoice: ToolChoice
+  readonly responseFormat: ResponseFormat
+  readonly maxOutputTokens?: number
+  readonly temperature?: number
+  readonly seed?: number
+  readonly signal: AbortSignal
+}
+
+export type FinishReason = {
+  readonly unified:
+    | 'stop'
+    | 'length'
+    | 'content-filter'
+    | 'tool-calls'
+    | 'error'
+    | 'interrupted'
+    | 'other'
+  readonly raw?: string
+}
+
+/** One part of a model stream. A completed stream ends with exactly one `finish` or `error`. */
+export type ModelStreamPart =
+  | { readonly type: 'text-delta'; readonly delta: string }
+  | {
+      readonly type: 'tool-call'
+      readonly callId: string
+      readonly name: string
+      readonly input: string
+    }
+  | { readonly type: 'finish'; readonly finishReason: FinishReason; readonly usage?: ReportedUsage }
+  | { readonly type: 'error'; readonly error: unknown }
+
+/**
+ * The UTF-8 byte length of `JSON.stringify(request)` without its signal: the input-token upper
+ * bound of a model call.
+ */
+export function requestByteLength(
+  request: Omit<ModelRequest, 'signal'> & { readonly signal?: AbortSignal },
+): number {
+  const text = JSON.stringify(request, function (this: unknown, key: string, value: unknown) {
+    return this === request && key === 'signal' ? undefined : value
+  })
+  return new TextEncoder().encode(text).length
+}

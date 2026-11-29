@@ -1,4 +1,48 @@
 // SPDX-License-Identifier: CECILL-C
+// The public API of @lugos/core. Only what this file exports is public.
 
-/** The npm name of this package. A placeholder export until the M1 core API arrives. */
-export const packageName = '@lugos/core'
+export type { Budget } from './domain/budget.ts'
+export type { ApprovalRequest, Decision, HookName } from './domain/decision.ts'
+export type { SerializableError } from './domain/errors.ts'
+export { LugosConfigError, LugosError } from './domain/errors.ts'
+export type { AgentEvent, StopReason } from './domain/events.ts'
+export type { JsonSchema, JsonValue } from './domain/json.ts'
+export type {
+  AssistantMessage,
+  Message,
+  SystemMessage,
+  TextPart,
+  ToolCallPart,
+  ToolMessage,
+  ToolResultPart,
+  UserMessage,
+} from './domain/messages.ts'
+export type {
+  FinishReason,
+  ModelRequest,
+  ModelStreamPart,
+  ResponseFormat,
+  ToolChoice,
+  ToolSpec,
+} from './domain/model-call.ts'
+export { requestByteLength } from './domain/model-call.ts'
+export type { Money, Price, PriceTable } from './domain/money.ts'
+export type { RunResult } from './domain/run-result.ts'
+export { resultFromEvents } from './domain/run-result.ts'
+export type { SerializedRunState } from './domain/run-state.ts'
+export type { ToolCall, ToolResult } from './domain/tool-call.ts'
+export type { ReportedUsage, Usage } from './domain/usage.ts'
+export type { Clock, IdGen } from './ports/clock.ts'
+export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
+export type { Middleware, StepContext } from './ports/middleware.ts'
+export type { ModelPort } from './ports/model.ts'
+export type { Effect, Tool, ToolContext } from './ports/tool.ts'
+export type {
+  TranscriptionPort,
+  TranscriptionRequest,
+  TranscriptionResponse,
+  TranscriptionSegment,
+} from './ports/transcription.ts'
+export type { Agent, AgentConfig, RunOptions } from './runtime/agent.ts'
+export { defineAgent } from './runtime/agent.ts'
+export type { RunHandle } from './runtime/run-handle.ts'

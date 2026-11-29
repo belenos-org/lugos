@@ -4,3 +4,7 @@ telemetry = false
 
 [install]
 exact = true
+
+[test]
+# Suite-wide network denial (ADR 0002, section 9).
+preload = ["./test-setup.ts"]

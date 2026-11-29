@@ -30,6 +30,9 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 22:08 | **Beads tracks tasks** in this repository (prefix `lugos`, storage-only setup: no generated agent instructions, no Beads git hooks). `plan.md` keeps the specifications; Beads holds the task graph and its state. |
 | 22:08 | **Entire records agent sessions** as local checkpoints (Claude Code hooks, git hooks). Telemetry is off, as lugos promises. Session logs are **not pushed**: the repository is public and transcripts contain private notes. Publishing them, for example to a separate private repository, needs a new decision. Goose sessions are not captured, because Entire 0.13.4 has no goose integration. |
 | 22:08 | **Autonomy.** Before asking the maintainer a question, the agent identifies the domains the question touches and asks what the best practitioners of those domains would do. If that settles it, the agent decides, records the decision and continues. It asks only for what `AGENTS.md` reserves to the maintainer and for genuine product choices. |
+| 23:10 | **(agent) A failed run's `result` resolves; it does not reject.** `RunResult` carries either `stopReason` or `error`. Reason: expected outcomes are values (ADR 0003, section 4), and a rejected promise would be a second channel next to `run.error`. |
+| 23:10 | **(agent) `denyNetwork` instances stack.** A scoped instance saves the installed one and `restore()` puts it back, in reverse order. It is the classic save/restore pattern and gives the isolation ADR 0002 asks for without a handle on the suite instance. |
+| 23:10 | **(agent) The runtime assigns interrupt request ids** from `IdGen` (T7). A middleware returns an interrupt without an id. Reason: ids come from `IdGen` only (AGENTS.md). |
 
 ## Consequences to keep in mind
 

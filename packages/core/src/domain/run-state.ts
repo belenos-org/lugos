@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: CECILL-C
+import type { ApprovalRequest } from './decision.ts'
+import type { Message } from './messages.ts'
+import type { Money } from './money.ts'
+import type { ToolCall, ToolResult } from './tool-call.ts'
+import type { ReportedUsage, Usage } from './usage.ts'
+import { zeroUsage } from './usage.ts'
+
+/** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
+export type SerializedRunState = {
+  readonly version: 1
+  readonly runId: string
+  readonly agent: string
+  readonly messages: readonly Message[]
+  readonly step: number
+  readonly usage: Usage
+  readonly cost?: Money
+  readonly pendingToolCalls: readonly ToolCall[]
+  readonly toolResults: readonly ToolResult[]
+  readonly approvals: readonly ApprovalRequest[]
+}
+
+/** The model reply being streamed in the current step. */
+export type Reply = {
+  readonly text: string
+  readonly toolCalls: readonly ToolCall[]
+  readonly usage?: ReportedUsage
+}
+
+/** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
+export type RunState = {
+  readonly status: 'ready' | 'model' | 'finished'
+  readonly runId: string
+  readonly agent: string
+  readonly startedAt: number
+  readonly messages: readonly Message[]
+  readonly step: number
+  readonly usage: Usage
+  readonly reply: Reply
+}
+
+const emptyReply: Reply = { text: '', toolCalls: [] }
+
+/** The state before `start`: the agent's name and the run's first messages. */
+export function initialRunState(agent: string, messages: readonly Message[]): RunState {
+  return {
+    status: 'ready',
+    runId: '',
+    agent,
+    startedAt: 0,
+    messages,
+    step: 0,
+    usage: zeroUsage,
+    reply: emptyReply,
+  }
+}
