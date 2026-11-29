@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 
 import { costOf, outputAllowance } from './budget.ts'
-import type { ApprovalRequest, Approvals, Decision } from './decision.ts'
+import type { Approvals, Decision } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
@@ -12,7 +12,7 @@ import { requestByteLength } from './model-call.ts'
 import { addMoney } from './money.ts'
 import type { Reply, RunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
-import type { ToolCall, ToolResult } from './tool-call.ts'
+import type { ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
 import { addUsage } from './usage.ts'
 
@@ -33,7 +33,7 @@ export type LoopInput =
     }
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
-  | { readonly type: 'failed'; readonly error: SerializableError }
+  | { readonly type: 'failed'; readonly error: SerializableError; readonly requestSent?: boolean }
   | {
       readonly type: 'output-checked'
       readonly value: unknown
@@ -53,6 +53,7 @@ export type LoopInput =
 export type ToolOutcome =
   | { readonly type: 'returned'; readonly value: JsonValue }
   | { readonly type: 'threw'; readonly error: SerializableError }
+  | { readonly type: 'coded'; readonly code: ToolErrorCode; readonly message: string }
   | { readonly type: 'invalid'; readonly issues: readonly string[] }
   | { readonly type: 'approval'; readonly requestId: string }
 
@@ -108,7 +109,7 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'model-ended':
       return endModelCall(state)
     case 'failed':
-      return fail(state, input.error)
+      return fail(state, input.error, input.requestSent !== false)
     case 'output-checked':
       return input.issues.length === 0
         ? finish(state, 'end', input.value)
@@ -148,21 +149,34 @@ function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): T
   }
 }
 
-/** Answers the approval requests of a restored state, then continues where the run stopped. */
+/**
+ * Answers the approval requests of a restored state, then continues where the run stopped. An
+ * edited input replaces the model's for the tool call only; the transcript keeps the original.
+ */
 function resume(state: RunState, approvals: Approvals): Transition {
-  const approved = (request: ApprovalRequest) => approvals[request.requestId] === 'approved'
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
   if (first !== undefined && first.call === undefined) {
-    return approved(first) ? callModel(next) : finish(next, 'denied')
+    return approvals[first.requestId]?.answer === 'approved'
+      ? callModel(next)
+      : finish(next, 'denied')
   }
   for (const request of state.requests) {
     const index = state.batch.findIndex((call) => call.callId === request.call?.callId)
     const call = state.batch[index]
+    const answer = approvals[request.requestId]
     if (call === undefined) continue
-    next = approved(request)
-      ? { ...next, cleared: [...next.cleared, index] }
-      : withResult(next, index, { ...denied(call), output: 'The approver denied this call.' })
+    if (answer?.answer !== 'approved') {
+      next = withResult(
+        next,
+        index,
+        denied(call, answer?.reason ?? 'The approver denied this call.'),
+      )
+      continue
+    }
+    const edits =
+      answer.input === undefined ? next.edits : { ...next.edits, [call.callId]: answer.input }
+    next = { ...next, cleared: [...next.cleared, index], edits }
   }
   return gate(next, true)
 }
@@ -220,7 +234,7 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
         commands: [],
       }
     case 'error':
-      return fail(state, toSerializableError(part.error))
+      return fail(state, toSerializableError(part.error), part.requestSent !== false)
   }
 }
 
@@ -353,12 +367,12 @@ function withFeedback(state: RunState, feedback: string): RunState {
 /** A denial becomes a denied result; guidance becomes the result's value. */
 function decidedResult(call: ToolCall, decision: Decision): ToolResult {
   if (decision.kind === 'guide')
-    return { ...denied(call), kind: 'value', output: decision.feedback }
-  return { ...denied(call), output: decision.kind === 'deny' ? decision.reason : '' }
+    return { callId: call.callId, name: call.name, kind: 'value', output: decision.feedback }
+  return denied(call, decision.kind === 'deny' ? decision.reason : '')
 }
 
-function denied({ callId, name }: ToolCall): ToolResult {
-  return { callId, name, kind: 'denied', output: '' }
+function denied({ callId, name }: ToolCall, message: string): ToolResult {
+  return { callId, name, kind: 'denied', output: { code: 'denied', message } }
 }
 
 function withResult(state: RunState, index: number, result: ToolResult): RunState {
@@ -376,14 +390,14 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
   const cleared: number[] = []
   const results = batch.map((call, index): ToolResult | null => {
     if (!state.tools.some((tool) => tool.name === call.name)) {
-      return errorResult(call, `Unknown tool: ${call.name}`)
+      return errorResult(call, 'unknown_tool', `Unknown tool: ${call.name}`)
     }
     try {
       JSON.parse(call.input)
       cleared.push(index)
       return null
     } catch {
-      return errorResult(call, 'Invalid input: not valid JSON')
+      return errorResult(call, 'input_invalid', 'Invalid input: not valid JSON')
     }
   })
   const calls = batch.map((call) => emit({ type: 'tool.call', call }))
@@ -407,7 +421,15 @@ function gate(state: RunState, approved = false): Transition {
   if (state.status !== 'deciding' || undecided) return { state, commands: [] }
   const calls = state.batch.flatMap(({ callId, name, input }, index) =>
     state.cleared.includes(index)
-      ? [{ ...(approved && { approved }), index, callId, name, input: JSON.parse(input) }]
+      ? [
+          {
+            ...(approved && { approved }),
+            index,
+            callId,
+            name,
+            input: edited(state, callId, input),
+          },
+        ]
       : [],
   )
   const flushed = flushResults({ ...state, status: 'tools', cleared: [] })
@@ -422,15 +444,21 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
     const request = { requestId: outcome.requestId, reason: `${call.name} needs approval`, call }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
+  const editedInput = state.edits[call.callId]
   const result: ToolResult =
     outcome.type === 'returned'
-      ? { callId: call.callId, name: call.name, kind: 'value', output: outcome.value }
-      : errorResult(
-          call,
-          outcome.type === 'threw'
-            ? `${outcome.error.name}: ${outcome.error.message}`
-            : `Invalid input: ${outcome.issues.join('; ')}`,
-        )
+      ? {
+          callId: call.callId,
+          name: call.name,
+          kind: 'value',
+          output:
+            editedInput === undefined ? outcome.value : { editedInput, output: outcome.value },
+        }
+      : outcome.type === 'coded'
+        ? errorResult(call, outcome.code, outcome.message)
+        : outcome.type === 'threw'
+          ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
+          : errorResult(call, 'input_invalid', `Invalid input: ${outcome.issues.join('; ')}`)
   if (!state.hooks.includes('afterTool')) return flushResults(withResult(state, index, result))
   const consult: Consult = {
     type: 'consult',
@@ -464,6 +492,7 @@ function flushResults(state: RunState): Transition {
           batch: [],
           results: [],
           emitted: 0,
+          edits: {},
         })
   return { state: next.state, commands: [...commands, ...next.commands] }
 }
@@ -485,8 +514,13 @@ function interrupt(state: RunState): Transition {
   return { state: ended.state, commands: [...asked, ...ended.commands] }
 }
 
-function errorResult(call: ToolCall, output: string): ToolResult {
-  return { callId: call.callId, name: call.name, kind: 'error', output }
+/** The input a cleared tool call runs with: the approver's edit, else the model's. */
+function edited(state: RunState, callId: string, input: string): unknown {
+  return Object.hasOwn(state.edits, callId) ? state.edits[callId] : JSON.parse(input)
+}
+
+function errorResult(call: ToolCall, code: ToolErrorCode, message: string): ToolResult {
+  return { callId: call.callId, name: call.name, kind: 'error', output: { code, message } }
 }
 
 function finish(state: RunState, stopReason: StopReason, output?: unknown): Transition {
@@ -497,9 +531,12 @@ function finish(state: RunState, stopReason: StopReason, output?: unknown): Tran
   return { state: { ...state, status: 'finished' }, commands: [emit(event)] }
 }
 
-/** Ends the run with `run.error`; a model call still in progress is charged first. */
-function fail(state: RunState, error: SerializableError): Transition {
-  const charged = state.status === 'model' ? charge(state) : { state, commands: [] }
+/**
+ * Ends the run with `run.error`; a model call still in progress is charged first, unless its
+ * request was never sent.
+ */
+function fail(state: RunState, error: SerializableError, sent = true): Transition {
+  const charged = state.status === 'model' && sent ? charge(state) : { state, commands: [] }
   return {
     state: { ...charged.state, status: 'finished' },
     commands: [...charged.commands, emit({ type: 'run.error', error })],

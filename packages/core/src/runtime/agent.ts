@@ -49,13 +49,17 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly output?: OutputSchema<Output>
 }
 
-/** `resume` continues an interrupted run, with an answer in `approvals` for each of its requests. */
+/**
+ * `resume` continues an interrupted run, with an answer in `approvals` for each of its requests.
+ * `model` replaces the agent's model for this run only; it must have the same `id`.
+ */
 export type RunOptions<Context = unknown> = {
   /** The caller's own value, passed to tools and hooks. */
   readonly context?: Context
   readonly signal?: AbortSignal
   readonly resume?: SerializedRunState
   readonly approvals?: Approvals
+  readonly model?: ModelPort
 }
 
 /** An immutable agent definition. It holds no run state. */
@@ -148,7 +152,12 @@ function build<Context, Output>(
   return Object.freeze({
     name,
     run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output> {
-      const { resume, approvals = {} } = options ?? {}
+      const { resume, approvals = {}, model: runModel = model } = options ?? {}
+      if (runModel.id !== model.id) {
+        throw new LugosConfigError(
+          `a per-run model must have the id ${model.id}, not ${runModel.id}`,
+        )
+      }
       const setup = { budget, ...(price && { price }), tools: specs, hooks, format }
       let state: RunState
       if (resume === undefined) {
@@ -170,7 +179,7 @@ function build<Context, Output>(
       const events = (async function* () {
         yield* runLoop({
           ...(checkOutput && { checkOutput }),
-          model,
+          model: runModel,
           tools,
           maxParallelTools,
           middleware,

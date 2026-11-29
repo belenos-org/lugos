@@ -10,11 +10,38 @@ export type ToolCall = {
 
 /**
  * The answer to one tool call: a value, an error or a denial. Always untrusted content.
- * For `error` and `denied`, `output` is the explanation sent back to the model.
+ * For `error` and `denied`, `output` is a tool error `{ code, message }` sent back to the model.
  */
 export type ToolResult = {
   readonly callId: string
   readonly name: string
   readonly kind: 'value' | 'error' | 'denied'
   readonly output: JsonValue
+}
+
+/** The code of a tool error. */
+export type ToolErrorCode =
+  | 'input_invalid'
+  | 'output_invalid'
+  | 'tool_timeout'
+  | 'tool_failed'
+  | 'unknown_tool'
+  | 'denied'
+
+const brand: unique symbol = Symbol('lugos.toolError')
+
+/** A coded error, as a tool returns it; its private brand tells it apart from a value. */
+export type ToolError = {
+  readonly code: ToolErrorCode
+  readonly message: string
+  readonly [brand]: true
+}
+
+/** What a tool returns to produce a coded error result `{ code, message }` without throwing. */
+export function toolError(code: ToolErrorCode, message: string): ToolError {
+  return { code, message, [brand]: true }
+}
+
+export function isToolError(value: unknown): value is ToolError {
+  return typeof value === 'object' && value !== null && brand in value
 }

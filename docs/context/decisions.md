@@ -48,6 +48,7 @@ Every decision below was taken on 2026-11-29, by the maintainer (Jonathan Mercie
 | 00:35 (30 Nov) | **(agent) T14 done.** The live session against Scaleway passed 6 of 6; its cassettes, with the project id replaced by a placeholder, back replay tests. The key was pasted in the conversation, so the maintainer is advised to revoke it. Generated live cassettes are excluded from formatting. |
 | 00:26 (30 Nov) | **Authentication modes** are a requirement: an application key, a personal key per user (or none), and other schemes. Answered by ADR 0005. |
 | 01:15 (30 Nov) | **(agent) The M2 specification and ADRs 0004 and 0005 are approved** under the delegation, after two independent reviews. A model call never sent (`requestSent: false`) is not charged, which refines 23:45. In M2, the golden set's "replay" means scripted models with a deterministic embedder; provider cassettes for it wait for approval. |
+| 01:45 (30 Nov) | **(agent) T2 details.** The core grew by 167 lines for M2's ports and answers (budget about 150): the type-only port declarations take 79. Approval records make `callId`, `toolName`, `input` and `effect` optional, because a middleware interrupt has no tool call. Only value results of an edited call are wrapped as `{ editedInput, output }`; error results stay `{ code, message }`. `rag` gets `runtime/fingerprint.ts` as its only ambient file, for `crypto.subtle`. |
 
 ## Consequences to keep in mind
 

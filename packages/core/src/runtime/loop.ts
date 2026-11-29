@@ -7,6 +7,7 @@ import type { JsonValue } from '../domain/json.ts'
 import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
+import { isToolError } from '../domain/tool-call.ts'
 import type { Command, Consult, LoopInput, RunnableToolCall } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
 import type { IdGen } from '../ports/clock.ts'
@@ -111,7 +112,9 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     } catch (error) {
       open = false
       if (!setup.signal.aborted) {
-        yield { type: 'failed', error: toSerializableError(error) }
+        // An adapter says that the request was never sent with `requestSent: false`.
+        const requestSent = Reflect.get(Object(error), 'requestSent') !== false
+        yield { type: 'failed', error: toSerializableError(error), requestSent }
         return
       }
     } finally {
@@ -189,7 +192,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
           ? await tool.needsApproval(input, ctx)
           : tool.needsApproval === true)
       if (asks) return settled({ type: 'approval', requestId: setup.ids.next() })
-      return settled({ type: 'returned', value: toJson(await tool.execute(input, ctx)) })
+      const value: unknown = await tool.execute(input, ctx)
+      if (isToolError(value))
+        return settled({ type: 'coded', code: value.code, message: value.message })
+      return settled({ type: 'returned', value: toJson(value) })
     } catch (error) {
       return settled({ type: 'threw', error: toSerializableError(error) })
     }

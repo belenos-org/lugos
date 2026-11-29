@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type { HookName } from '../../src/domain/decision.ts'
+import type { JsonValue } from '../../src/domain/json.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
 import type { RunState } from '../../src/domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../../src/domain/run-state.ts'
@@ -149,6 +150,18 @@ describe('transition', () => {
     expect(reported.state.usage).toEqual({ inputTokens: 4, outputTokens: 2 })
   })
 
+  it('charges nothing for a model call whose request was never sent', () => {
+    const part = { type: 'error' as const, error: new Error('no key'), requestSent: false }
+    const fromPart = feed(started().state, [{ type: 'model-part', messageId: 'm', part }])
+    expect(kinds(fromPart.commands)).toEqual(['run.error'])
+    expect(fromPart.state.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
+    const error = { name: 'Error', message: 'no key' }
+    const failed = feed(started().state, [{ type: 'failed', error, requestSent: false }])
+    expect(kinds(failed.commands)).toEqual(['run.error'])
+    const sent = feed(started().state, [{ type: 'failed', error, requestSent: true }])
+    expect(kinds(sent.commands)).toEqual(['usage', 'run.error'])
+  })
+
   it('charges nothing more when the run fails outside a model call', () => {
     const error = { name: 'Error', message: 'hook failed' }
     const before = transition(started(1, ['beforeModel']).state, { type: 'failed', error })
@@ -195,8 +208,18 @@ describe('transition', () => {
     expect(state).toMatchObject({ status: 'tools', emitted: 0 })
     expect(state.results).toEqual([
       null,
-      { callId: 'c2', name: 'jump', kind: 'error', output: 'Unknown tool: jump' },
-      { callId: 'c3', name: 'look', kind: 'error', output: 'Invalid input: not valid JSON' },
+      {
+        callId: 'c2',
+        name: 'jump',
+        kind: 'error',
+        output: { code: 'unknown_tool', message: 'Unknown tool: jump' },
+      },
+      {
+        callId: 'c3',
+        name: 'look',
+        kind: 'error',
+        output: { code: 'input_invalid', message: 'Invalid input: not valid JSON' },
+      },
     ])
   })
 
@@ -217,7 +240,12 @@ describe('transition', () => {
       outcome: { type: 'threw', error: { name: 'Error', message: 'no' } },
     })
     const results = [
-      { callId: 'c1', name: 'look', kind: 'error', output: 'Error: no' },
+      {
+        callId: 'c1',
+        name: 'look',
+        kind: 'error',
+        output: { code: 'tool_failed', message: 'Error: no' },
+      },
       { callId: 'c2', name: 'look', kind: 'value', output: 'two' },
     ] as const
     expect(first.commands.slice(0, 3)).toEqual([
@@ -257,7 +285,7 @@ describe('transition', () => {
           callId: 'c1',
           name: 'look',
           kind: 'error',
-          output: 'Invalid input: a is missing; b is extra',
+          output: { code: 'input_invalid', message: 'Invalid input: a is missing; b is extra' },
         },
       },
       { type: 'run.finished', stopReason: 'max_steps' },
@@ -436,7 +464,13 @@ describe('transition with middleware', () => {
     expect(state.messages.at(-1)).toEqual({
       role: 'tool',
       content: [
-        { type: 'tool-result', callId: 'c1', name: 'look', kind: 'denied', output: 'secret' },
+        {
+          type: 'tool-result',
+          callId: 'c1',
+          name: 'look',
+          kind: 'denied',
+          output: { code: 'denied', message: 'secret' },
+        },
         { type: 'tool-result', callId: 'c2', name: 'look', kind: 'value', output: 'try again' },
         { type: 'tool-result', callId: 'c3', name: 'look', kind: 'value', output: 2 },
       ],
@@ -579,7 +613,7 @@ describe('transition with interrupts', () => {
       tools: [look],
     })
     const resume = (answer: 'approved' | 'denied') =>
-      transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: answer } })
+      transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: { answer } } })
     expect(resume('approved').commands).toEqual([
       { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
       {
@@ -592,13 +626,67 @@ describe('transition with interrupts', () => {
       callId: 'c1',
       name: 'look',
       kind: 'denied',
-      output: 'The approver denied this call.',
+      output: { code: 'denied', message: 'The approver denied this call.' },
     }
     expect(resume('denied').commands.slice(1, 4)).toEqual([
       { type: 'emit', event: { type: 'tool.result', result: denied } },
       { type: 'emit', event: { type: 'tool.result', result: seen } },
       { type: 'emit', event: { type: 'step.started', step: 2 } },
     ])
+  })
+
+  it('runs an approved call with its edited input and wraps a value only; a coded outcome keeps its code', () => {
+    const interrupted = feed(batch().state, [
+      { type: 'tool-settled', index: 0, outcome: { type: 'approval', requestId: 'q1' } },
+      { type: 'tool-settled', index: 1, outcome: { type: 'returned', value: 'seen' } },
+    ]).commands.find((command) => command.type === 'emit' && command.event.type === 'interrupt')
+    if (interrupted?.type !== 'emit' || interrupted.event.type !== 'interrupt')
+      throw new Error('no interrupt')
+    const restored = restoreRunState('a', interrupted.event.state, {
+      budget: { maxSteps: 2 },
+      tools: [look],
+    })
+    const resumed = (input: JsonValue) =>
+      transition(restored, {
+        type: 'start',
+        runId: 'r',
+        at: 9,
+        approvals: { q1: { answer: 'approved', input } },
+      })
+    for (const input of [{ to: 2 }, null]) {
+      const { state, commands } = resumed(input)
+      expect(commands.at(-1)).toEqual({
+        type: 'run-tools',
+        step: 1,
+        calls: [{ index: 0, callId: 'c1', name: 'look', input, approved: true }],
+      })
+      const settled = transition(state, {
+        type: 'tool-settled',
+        index: 0,
+        outcome: { type: 'returned', value: 'sent' },
+      })
+      expect(settled.commands[0]).toEqual({
+        type: 'emit',
+        event: {
+          type: 'tool.result',
+          result: {
+            callId: 'c1',
+            name: 'look',
+            kind: 'value',
+            output: { editedInput: input, output: 'sent' },
+          },
+        },
+      })
+      expect(settled.state.edits).toEqual({})
+    }
+    const coded = transition(resumed({ to: 2 }).state, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'coded', code: 'tool_timeout', message: 'slow' },
+    })
+    expect(coded.commands[0]).toMatchObject({
+      event: { result: { kind: 'error', output: { code: 'tool_timeout', message: 'slow' } } },
+    })
   })
 
   it('resumes a run interrupted before a model call: approved calls the model, denied ends with denied', () => {
@@ -617,7 +705,7 @@ describe('transition with interrupts', () => {
     })
     const resume = (answer: 'approved' | 'denied') =>
       kinds(
-        transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: answer } })
+        transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: { answer } } })
           .commands,
       )
     expect(resume('approved')).toEqual(['run.started', 'step.started', 'call-model'])

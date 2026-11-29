@@ -220,6 +220,50 @@ describe('budgets', () => {
     expect(refused.at(-1)?.type).toBe('run.error')
   })
 
+  it('FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, under a price table, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error', async () => {
+    const unsent = new Error('no credential')
+    const notSent = scriptedModel([[{ type: 'error', error: unsent, requestSent: false }]])
+    const rejected: ModelPort = {
+      id: 'test:rejected',
+      // biome-ignore lint/correctness/useYield: it rejects before its first part
+      async *stream() {
+        throw Object.assign(new Error('no credential'), { requestSent: false })
+      },
+    }
+    const sent = scriptedModel([[{ type: 'error', error: new Error('cut') }]])
+    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
+    const runWith = async (model: ModelPort) => {
+      const run = defineAgent({
+        name: 'a',
+        model,
+        budget: { maxSteps: 1, maxOutputTokens: 50, maxCost: eur(1) },
+        prices: { [model.id]: price },
+        ...settings(),
+      }).run('Go')
+      return { events: await collect(run), result: await run.result }
+    }
+
+    for (const model of [notSent, rejected]) {
+      const { events, result } = await runWith(model)
+      expect(events.map((event) => event.type)).toEqual([
+        'run.started',
+        'step.started',
+        'run.error',
+      ])
+      expect(result.cost).toBeUndefined()
+      expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
+    }
+
+    const charged = await runWith(sent)
+    const request = sent.requests[0]
+    if (request === undefined) throw new Error('the model was not called')
+    const usage = { inputTokens: inputBound(request), outputTokens: 50, estimated: true }
+    expect(charged.events.slice(-2)).toEqual([
+      { type: 'usage', usage, cost: eur((usage.inputTokens * 0.15 + 50 * 0.6) / 1_000_000) },
+      { type: 'run.error', error: { name: 'Error', message: 'cut' } },
+    ])
+  })
+
   it('FR-B5: given 200 scripts and budgets generated from a fixed seed, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, total cost ≤ maxCost and no model call starts without fitting the remaining budget', async () => {
     const random = seeded(20261129)
     const stops = new Set<StopReason>()

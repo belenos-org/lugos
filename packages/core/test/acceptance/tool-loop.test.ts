@@ -31,6 +31,10 @@ async function collect(events: AsyncIterable<AgentEvent>): Promise<AgentEvent[]>
   return seen
 }
 
+const failed = (message: string) => ({ code: 'tool_failed', message })
+const unknown = (message: string) => ({ code: 'unknown_tool', message })
+const invalid = (detail: string) => ({ code: 'input_invalid', message: `Invalid input: ${detail}` })
+
 const results = (events: readonly AgentEvent[]): ToolResult[] =>
   events.flatMap((event) => (event.type === 'tool.result' ? [event.result] : []))
 
@@ -191,10 +195,10 @@ describe('the tool loop', () => {
     const events = await collect(run)
 
     const expected: ToolResult[] = [
-      { callId: 'c1', name: 'failing', kind: 'error', output: 'TypeError: disk full' },
-      { callId: 'c2', name: 'missing', kind: 'error', output: 'Unknown tool: missing' },
-      { callId: 'c3', name: 'strict', kind: 'error', output: 'Invalid input: not valid JSON' },
-      { callId: 'c4', name: 'strict', kind: 'error', output: 'Invalid input: n must be a number' },
+      { callId: 'c1', name: 'failing', kind: 'error', output: failed('TypeError: disk full') },
+      { callId: 'c2', name: 'missing', kind: 'error', output: unknown('Unknown tool: missing') },
+      { callId: 'c3', name: 'strict', kind: 'error', output: invalid('not valid JSON') },
+      { callId: 'c4', name: 'strict', kind: 'error', output: invalid('n must be a number') },
     ]
     expect(results(events)).toEqual(expected)
     expect(model.requests[1]?.messages.at(-1)).toEqual({

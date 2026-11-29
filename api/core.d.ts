@@ -24,6 +24,7 @@ export declare function costOf(usage: Usage, price: Price): Money;
  */
 export declare function outputAllowance(budget: Budget, spent: Spent, price: Price | undefined, inputBound: number): number;
 // domain/decision.d.ts
+import type { JsonValue } from './json.ts';
 import type { ToolCall } from './tool-call.ts';
 /** A point where middleware is consulted. */
 export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool';
@@ -33,9 +34,20 @@ export type ApprovalRequest = {
     readonly reason: string;
     readonly call?: ToolCall;
 };
+/**
+ * A human's answer to an approval request: approved, possibly with an edited `input` for the
+ * tool call, or denied, possibly with a `reason` sent back to the model.
+ */
+export type ApprovalAnswer = {
+    readonly answer: 'approved';
+    readonly input?: JsonValue;
+} | {
+    readonly answer: 'denied';
+    readonly reason?: string;
+};
 /** The answers to approval requests, by `requestId`, given when a run resumes. */
 export type Approvals = {
-    readonly [requestId: string]: 'approved' | 'denied';
+    readonly [requestId: string]: ApprovalAnswer;
 };
 /**
  * What a hook returns. An `interrupt` asks for an outside answer; the runtime turns it into an
@@ -124,6 +136,20 @@ export type AgentEvent = {
     readonly type: 'run.error';
     readonly error: SerializableError;
 };
+// domain/filter.d.ts
+/** Equality conditions on metadata keys: every key of the clause must hold. */
+export type FilterClause = {
+    readonly [key: string]: string | number | boolean | null;
+};
+/** A list of clauses that must all hold. */
+export type Filter = readonly FilterClause[];
+/**
+ * The one filter predicate: each clause holds when, for each of its own keys, the metadata has
+ * that own key with a strictly equal value. A missing key never matches, not even `null`.
+ */
+export declare function matchesFilter(metadata: {
+    readonly [key: string]: unknown;
+}, filter: Filter): boolean;
 // domain/json.d.ts
 /** A value that survives `JSON.stringify` and `JSON.parse` unchanged. */
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
@@ -220,6 +246,7 @@ export type ModelStreamPart = {
 } | {
     readonly type: 'error';
     readonly error: unknown;
+    readonly requestSent?: boolean;
 };
 /**
  * The UTF-8 byte length of `JSON.stringify(request)` without its signal: the input-token upper
@@ -270,6 +297,7 @@ export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResul
 // domain/run-state.d.ts
 import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
+import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
 import type { ResponseFormat, ToolSpec } from './model-call.ts';
 import type { Money, Price } from './money.ts';
@@ -324,6 +352,10 @@ export type RunState = {
     readonly cleared: readonly number[];
     /** The approval requests the run waits for; it is interrupted once no tool call is open. */
     readonly requests: readonly ApprovalRequest[];
+    /** The inputs approvers edited, by `callId`, for the current batch. */
+    readonly edits: {
+        readonly [callId: string]: JsonValue;
+    };
 };
 export declare const emptyReply: Reply;
 /** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
@@ -353,7 +385,7 @@ export type ToolCall = {
 };
 /**
  * The answer to one tool call: a value, an error or a denial. Always untrusted content.
- * For `error` and `denied`, `output` is the explanation sent back to the model.
+ * For `error` and `denied`, `output` is a tool error `{ code, message }` sent back to the model.
  */
 export type ToolResult = {
     readonly callId: string;
@@ -361,6 +393,19 @@ export type ToolResult = {
     readonly kind: 'value' | 'error' | 'denied';
     readonly output: JsonValue;
 };
+/** The code of a tool error. */
+export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'denied';
+declare const brand: unique symbol;
+/** A coded error, as a tool returns it; its private brand tells it apart from a value. */
+export type ToolError = {
+    readonly code: ToolErrorCode;
+    readonly message: string;
+    readonly [brand]: true;
+};
+/** What a tool returns to produce a coded error result `{ code, message }` without throwing. */
+export declare function toolError(code: ToolErrorCode, message: string): ToolError;
+export declare function isToolError(value: unknown): value is ToolError;
+export {};
 // domain/transition.d.ts
 import type { Approvals, Decision } from './decision.ts';
 import type { SerializableError } from './errors.ts';
@@ -369,7 +414,7 @@ import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
 import type { RunState } from './run-state.ts';
-import type { ToolCall, ToolResult } from './tool-call.ts';
+import type { ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
@@ -392,6 +437,7 @@ export type LoopInput = {
 } | {
     readonly type: 'failed';
     readonly error: SerializableError;
+    readonly requestSent?: boolean;
 } | {
     readonly type: 'output-checked';
     readonly value: unknown;
@@ -417,6 +463,10 @@ export type ToolOutcome = {
 } | {
     readonly type: 'threw';
     readonly error: SerializableError;
+} | {
+    readonly type: 'coded';
+    readonly code: ToolErrorCode;
+    readonly message: string;
 } | {
     readonly type: 'invalid';
     readonly issues: readonly string[];
@@ -494,10 +544,12 @@ export declare const zeroUsage: Usage;
 export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
-export type { ApprovalRequest, Approvals, Decision, HookName } from './domain/decision.ts';
+export type { ApprovalAnswer, ApprovalRequest, Approvals, Decision, HookName, } from './domain/decision.ts';
 export type { SerializableError } from './domain/errors.ts';
 export { LugosConfigError, LugosError } from './domain/errors.ts';
 export type { AgentEvent, StopReason } from './domain/events.ts';
+export type { Filter, FilterClause } from './domain/filter.ts';
+export { matchesFilter } from './domain/filter.ts';
 export type { JsonSchema, JsonValue } from './domain/json.ts';
 export type { AssistantMessage, Message, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
 export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
@@ -506,17 +558,92 @@ export type { Money, Price, PriceTable } from './domain/money.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { SerializedRunState } from './domain/run-state.ts';
-export type { ToolCall, ToolResult } from './domain/tool-call.ts';
+export type { ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
+export { toolError } from './domain/tool-call.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
+export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
 export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
 export type { Effect, Tool, ToolContext } from './ports/tool.ts';
 export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
+export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts';
 export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts';
 export { defineAgent } from './runtime/agent.ts';
 export type { RunHandle } from './runtime/run-handle.ts';
+// ports/approval-store.d.ts
+import type { JsonValue } from '../domain/json.ts';
+import type { SerializedRunState } from '../domain/run-state.ts';
+import type { Effect } from './tool.ts';
+/** `pending` moves to exactly one terminal status, which never changes. */
+export type ApprovalStatus = 'pending' | 'approved' | 'edited' | 'denied' | 'expired';
+/**
+ * One approval request and its answer: the audit trail. Times are milliseconds from `Clock`.
+ * The tool call fields are absent for a middleware interrupt, which has no tool call.
+ */
+export type ApprovalRecord = {
+    readonly requestId: string;
+    readonly runId: string;
+    readonly callId?: string;
+    readonly toolName?: string;
+    readonly input?: JsonValue;
+    readonly effect?: Effect;
+    readonly assignees: readonly string[];
+    readonly createdAt: number;
+    readonly expiresAt: number;
+    readonly status: ApprovalStatus;
+    readonly answeredBy?: string;
+    readonly answeredAt?: number;
+    readonly reason?: string;
+    readonly editedInput?: JsonValue;
+    /** Incremented by the store on each accepted answer. */
+    readonly version: number;
+};
+/** The answer fields an `answer` writes. */
+export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> & Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'reason' | 'editedInput'>>;
+/** The latest state of a run, with its version and whether a resume claimed it. */
+export type StoredRun = {
+    readonly state: SerializedRunState;
+    readonly version: number;
+    readonly claimed: boolean;
+};
+/** The outcome of `put` or `answer`: `conflict` carries the record the store holds. */
+export type ApprovalWrite = {
+    readonly kind: 'ok' | 'conflict';
+    readonly record: ApprovalRecord;
+};
+/** The outcome of `claimRun`: `conflict` carries the run the store holds. */
+export type RunClaim = {
+    readonly kind: 'ok' | 'conflict';
+    readonly run: StoredRun;
+} | {
+    readonly kind: 'missing';
+};
+/**
+ * Persists approval requests and the latest state of their runs, implemented by an adapter.
+ * Conflicts are values, never exceptions.
+ * - `saveRun` stores a new latest state with a new version, unclaimed.
+ * - `claimRun` claims the run when `version` is current and unclaimed, else returns `conflict`.
+ * - `put` returns `conflict` when the `requestId` exists, and never overwrites it.
+ * - `answer` applies `update` and increments the version when `version` is current; an unknown
+ *   `requestId` gives `missing`.
+ * - `pendingFor` lists stored `pending` records, by `createdAt`, for one assignee or all.
+ */
+export interface ApprovalStore {
+    saveRun(runId: string, state: SerializedRunState): Promise<void>;
+    loadRun(runId: string): Promise<StoredRun | undefined>;
+    claimRun(runId: string, version: number): Promise<RunClaim>;
+    put(record: ApprovalRecord): Promise<ApprovalWrite>;
+    get(requestId: string): Promise<ApprovalRecord | undefined>;
+    answer(requestId: string, version: number, update: ApprovalUpdate): Promise<ApprovalWrite | {
+        readonly kind: 'missing';
+    }>;
+    pendingFor(query: {
+        readonly assignee?: string;
+    }): Promise<readonly ApprovalRecord[]>;
+    forRun(runId: string): Promise<readonly ApprovalRecord[]>;
+}
 // ports/clock.d.ts
 /** The source of time. `now()` returns milliseconds since the Unix epoch. */
 export interface Clock {
@@ -626,6 +753,42 @@ export interface TranscriptionPort {
     readonly id: string;
     transcribe(request: TranscriptionRequest): Promise<TranscriptionResponse>;
 }
+// ports/vector.d.ts
+import type { Filter } from '../domain/filter.ts';
+import type { JsonValue } from '../domain/json.ts';
+/** One stored chunk of a document, with its embedding. */
+export type VectorRecord = {
+    readonly id: string;
+    readonly documentId: string;
+    readonly content: string;
+    readonly metadata: {
+        readonly [key: string]: JsonValue;
+    };
+    readonly vector: readonly number[];
+};
+/** One query result; `similarity` is higher-is-better. */
+export type VectorHit = Omit<VectorRecord, 'vector'> & {
+    readonly similarity: number;
+};
+/**
+ * A vector store, implemented by an adapter. `replaceDocument` is atomic: the document's old
+ * chunks disappear and the new ones appear together. `query` returns only hits whose metadata
+ * satisfies every clause of `filter`, as `matchesFilter` defines it.
+ */
+export interface VectorPort {
+    replaceDocument(document: {
+        readonly documentId: string;
+        readonly fingerprint: string;
+        readonly chunks: readonly VectorRecord[];
+    }): Promise<void>;
+    fingerprint(documentId: string): Promise<string | undefined>;
+    deleteDocument(documentId: string): Promise<void>;
+    query(query: {
+        readonly vector: readonly number[];
+        readonly topK: number;
+        readonly filter: Filter;
+    }): Promise<readonly VectorHit[]>;
+}
 // runtime/agent.d.ts
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import type { Budget } from '../domain/budget.ts';
@@ -665,13 +828,17 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly ids?: IdGen;
     readonly output?: OutputSchema<Output>;
 };
-/** `resume` continues an interrupted run, with an answer in `approvals` for each of its requests. */
+/**
+ * `resume` continues an interrupted run, with an answer in `approvals` for each of its requests.
+ * `model` replaces the agent's model for this run only; it must have the same `id`.
+ */
 export type RunOptions<Context = unknown> = {
     /** The caller's own value, passed to tools and hooks. */
     readonly context?: Context;
     readonly signal?: AbortSignal;
     readonly resume?: SerializedRunState;
     readonly approvals?: Approvals;
+    readonly model?: ModelPort;
 };
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown, Output = unknown> {

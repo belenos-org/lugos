@@ -90,7 +90,7 @@ async function resume(answer: 'approved' | 'denied') {
   const second = setup(script.slice(1))
   const run = second.agent.run(undefined, {
     resume: state,
-    approvals: { [interrupt.request.requestId]: answer },
+    approvals: { [interrupt.request.requestId]: { answer } },
   })
   return { first, second, events: await collect(run), result: await run.result }
 }
@@ -143,7 +143,12 @@ describe('interrupt and resume', () => {
     expect(second.model.requests[0]?.messages.at(-1)).toMatchObject({
       role: 'tool',
       content: [
-        { callId: 'c1', name: 'send', kind: 'denied' },
+        {
+          callId: 'c1',
+          name: 'send',
+          kind: 'denied',
+          output: { code: 'denied', message: 'The approver denied this call.' },
+        },
         { callId: 'c2', name: 'look', kind: 'value', output: 'look done' },
       ],
     })
@@ -188,7 +193,7 @@ describe('budgets across an interrupt and resume', () => {
     if (first.state === undefined) throw new Error('not interrupted')
     const state: SerializedRunState = JSON.parse(JSON.stringify(first.state))
     const model = scriptedModel(rest)
-    const approvals = { [state.approvals[0]?.requestId ?? '']: 'approved' as const }
+    const approvals = { [state.approvals[0]?.requestId ?? '']: { answer: 'approved' as const } }
     const second = await agent(model).run(undefined, { resume: state, approvals }).result
     const total = (first.cost?.amount ?? 0) + (second.cost?.amount ?? 0)
     return { second, total, requests: model.requests }

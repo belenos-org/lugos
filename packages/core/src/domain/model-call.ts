@@ -54,7 +54,7 @@ export type ModelStreamPart =
       readonly input: string
     }
   | { readonly type: 'finish'; readonly finishReason: FinishReason; readonly usage?: ReportedUsage }
-  | { readonly type: 'error'; readonly error: unknown }
+  | { readonly type: 'error'; readonly error: unknown; readonly requestSent?: boolean }
 
 /**
  * The UTF-8 byte length of `JSON.stringify(request)` without its signal: the input-token upper

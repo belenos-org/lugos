@@ -2,10 +2,18 @@
 // The public API of @lugos/core. Only what this file exports is public.
 
 export type { Budget } from './domain/budget.ts'
-export type { ApprovalRequest, Approvals, Decision, HookName } from './domain/decision.ts'
+export type {
+  ApprovalAnswer,
+  ApprovalRequest,
+  Approvals,
+  Decision,
+  HookName,
+} from './domain/decision.ts'
 export type { SerializableError } from './domain/errors.ts'
 export { LugosConfigError, LugosError } from './domain/errors.ts'
 export type { AgentEvent, StopReason } from './domain/events.ts'
+export type { Filter, FilterClause } from './domain/filter.ts'
+export { matchesFilter } from './domain/filter.ts'
 export type { JsonSchema, JsonValue } from './domain/json.ts'
 export type {
   AssistantMessage,
@@ -30,8 +38,18 @@ export type { Money, Price, PriceTable } from './domain/money.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
 export type { SerializedRunState } from './domain/run-state.ts'
-export type { ToolCall, ToolResult } from './domain/tool-call.ts'
+export type { ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
+export { toolError } from './domain/tool-call.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
+export type {
+  ApprovalRecord,
+  ApprovalStatus,
+  ApprovalStore,
+  ApprovalUpdate,
+  ApprovalWrite,
+  RunClaim,
+  StoredRun,
+} from './ports/approval-store.ts'
 export type { Clock, IdGen } from './ports/clock.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
 export type { Middleware, StepContext } from './ports/middleware.ts'
@@ -43,6 +61,7 @@ export type {
   TranscriptionResponse,
   TranscriptionSegment,
 } from './ports/transcription.ts'
+export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts'
 export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts'
 export { defineAgent } from './runtime/agent.ts'
 export type { RunHandle } from './runtime/run-handle.ts'

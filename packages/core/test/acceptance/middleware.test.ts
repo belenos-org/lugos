@@ -82,7 +82,7 @@ describe('middleware decisions', () => {
           callId: 'c1',
           name: 'send',
           kind: 'denied',
-          output: 'sending is off',
+          output: { code: 'denied', message: 'sending is off' },
         },
         {
           type: 'tool-result',

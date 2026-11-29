@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { Budget } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
+import type { JsonValue } from './json.ts'
 import type { Message } from './messages.ts'
 import type { ResponseFormat, ToolSpec } from './model-call.ts'
 import type { Money, Price } from './money.ts'
@@ -59,6 +60,8 @@ export type RunState = {
   readonly cleared: readonly number[]
   /** The approval requests the run waits for; it is interrupted once no tool call is open. */
   readonly requests: readonly ApprovalRequest[]
+  /** The inputs approvers edited, by `callId`, for the current batch. */
+  readonly edits: { readonly [callId: string]: JsonValue }
 }
 
 export const emptyReply: Reply = { text: '', toolCalls: [] }
@@ -93,6 +96,7 @@ export function initialRunState(
     emitted: 0,
     cleared: [],
     requests: [],
+    edits: {},
   }
 }
 

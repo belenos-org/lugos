@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CECILL-C
+import type { JsonValue } from './json.ts'
 import type { ToolCall } from './tool-call.ts'
 
 /** A point where middleware is consulted. */
@@ -11,8 +12,16 @@ export type ApprovalRequest = {
   readonly call?: ToolCall
 }
 
+/**
+ * A human's answer to an approval request: approved, possibly with an edited `input` for the
+ * tool call, or denied, possibly with a `reason` sent back to the model.
+ */
+export type ApprovalAnswer =
+  | { readonly answer: 'approved'; readonly input?: JsonValue }
+  | { readonly answer: 'denied'; readonly reason?: string }
+
 /** The answers to approval requests, by `requestId`, given when a run resumes. */
-export type Approvals = { readonly [requestId: string]: 'approved' | 'denied' }
+export type Approvals = { readonly [requestId: string]: ApprovalAnswer }
 
 /**
  * What a hook returns. An `interrupt` asks for an outside answer; the runtime turns it into an
