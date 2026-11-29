@@ -1,6 +1,6 @@
 # ADR 0005 — Provider authentication modes
 
-- **Status:** Proposed (2026-11-30)
+- **Status:** Accepted by the agent under the delegation on 2026-11-30 at 01:15, after two independent reviews (proposed the same day)
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), after an independent review. The requirement comes from the maintainer (2026-11-30, 00:26): lugos must support several ways to authenticate, a personal API key (or none) and an application API key.
 - **Sources:**
   - [ADR 0002](0002-core-runtime-and-provider-contract.md), section 8;
@@ -24,7 +24,7 @@ There is also a defect: a throwing `apiKey()` is retried as a network error.
 ### 1. Provider credential options
 
 ```ts
-type Resolvable<T> = () => T | Promise<T>
+type Resolvable<T> = (options: { signal: AbortSignal }) => T | Promise<T>
 openAICompatible({
   baseURL,
   apiKey?: Resolvable<string>,                                   // sent as Authorization: Bearer <key>
@@ -68,7 +68,7 @@ provider.chat(modelId, { apiKey?, headers? })          // per-model overrides; s
 - **Before any request is sent**, credentials are resolved once per attempt, outside the network error handling.
 - **When resolution fails** (the callback throws or rejects, or `apiKey` returns an empty or non-string value), the result is a `ProviderError` with code `credentials_unavailable` and `retryable: false`, carrying the original as `cause`. No request is sent and nothing sleeps.
   - The run ends with `run.error`: adapter failures are values.
-  - The model call is **not charged**, because no request was sent. The worst-case charge of 2026-11-29 (23:45) applies to model calls that failed after being sent.
+  - The model call is **not charged**: the provider's `error` part carries `requestSent: false` (ADR 0004, section 4), because no request was sent. The worst-case charge of 2026-11-29 (23:45) applies to model calls that failed after being sent, including a credential failure on a retry after a sent attempt.
   - The message never contains a header value.
 - **401 and 403** stay non-retryable (ADR 0002).
 - **`ProviderError` codes** are now `provider_error` and `credentials_unavailable`. This amends the agent decision of 2026-11-29 (23:00).

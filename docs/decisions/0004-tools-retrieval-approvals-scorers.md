@@ -1,6 +1,6 @@
 # ADR 0004 — Tools, retrieval, persisted approvals and scorers (M2)
 
-- **Status:** Proposed (2026-11-30)
+- **Status:** Accepted by the agent under the delegation on 2026-11-30 at 01:15, after two independent reviews (proposed the same day)
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), after an independent review
 - **Sources:**
   - [README](../../README.md) sections `tools`, `rag`, `hitl` and `evals`;
@@ -41,6 +41,8 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - `replaceDocument` is atomic for the adapter: the document's old chunks disappear and the new ones appear together.
   - `similarity` is higher-is-better. A pgvector adapter returns `1 - (embedding <=> $1)` and expresses each clause as its own `metadata @> $n::jsonb`.
 - **`ApprovalStore`** holds approval requests and the run states they belong to (section 4).
+- **`matchesFilter(metadata, filter)`** is exported by the core: the one filter predicate (section 3), used by `memoryVectorPort`, by the retriever's second check and by scorers.
+- **`toolError(code, message)`** is exported by the core. A tool returns it to produce a coded error result without throwing, because expected outcomes are values. The returned value carries a private brand that the core recognises.
 
 ### 2. `@lugos/tools`: `defineTool`
 
@@ -60,7 +62,7 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - When the JSON text of a result exceeds `maxResultBytes`, the result becomes `{ truncated: true, originalBytes, preview }`.
   - `preview` is a prefix of the JSON text that never splits a UTF-8 character. It is sized so that the whole replacement, once serialized, stays within the cap.
   - The replacement is valid JSON, unlike a cut JSON text.
-- **Error results carry a stable code.** This needs a **core change** (breaking, task T2c): the output of an error or denied tool result becomes `{ code, message }`, where `code` is one of `input_invalid`, `output_invalid`, `tool_timeout`, `tool_failed`, `unknown_tool` or `denied`. The model and the scorers can then tell the cases apart. The core produces `input_invalid`, `unknown_tool`, `tool_failed` and `denied`; `defineTool` produces `output_invalid` and `tool_timeout` by returning an error value that the core passes through.
+- **Error results carry a stable code.** This needs a **core change** (breaking, task T2c): the output of an error or denied tool result becomes `{ code, message }`, where `code` is one of `input_invalid`, `output_invalid`, `tool_timeout`, `tool_failed`, `unknown_tool` or `denied`. The model and the scorers can then tell the cases apart. The core produces `input_invalid`, `unknown_tool`, `tool_failed` and `denied`; `defineTool` produces `output_invalid` and `tool_timeout` by returning `toolError(…)`.
 - **Minimum cap.** A `maxResultBytes` smaller than the serialized replacement of an empty preview throws `LugosConfigError` at definition.
 - **Real time.** `timeoutSignal` defaults to `AbortSignal.timeout`, which reads real time outside `Clock`. This is accepted because the factory is injectable and tests inject it.
 
@@ -71,7 +73,7 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - a missing key never matches, not even `null`. This is how pgvector's `@>` behaves.
 - **Mandatory filter.**
   - A retriever is created with `mandatoryFilter`, either a `Filter` or a function of the run's `context` that returns one.
-  - **Fail closed.** An empty mandatory filter, or an empty clause, throws `LugosConfigError` at construction. When the context function returns one at run time, the result is an error result.
+  - **Fail closed.** An empty mandatory filter, or an empty clause, throws `LugosConfigError` at construction. When the context function returns one at run time, the retrieval tool returns `toolError('tool_failed', …)` and retrieves nothing.
   - The query sent to `VectorPort` is the **concatenation** of the mandatory clauses and the caller's or model's clauses. Filters are never merged as objects, so a key the model sets cannot replace a mandatory key. Conflicting values return nothing.
   - **Defense in depth:** the retriever checks every hit against the mandatory clauses again and drops the ones that fail. An adapter that ignores filters still cannot leak a draft.
   - Property tests over seeded cases cover conflicting keys, `__proto__`, empty filters and an adapter that ignores filters (invariant 4).
@@ -99,6 +101,7 @@ M2 turns the M1 core into something the first consumer can use for its reader co
 
 ### 4. `@lugos/hitl`: approvals that survive a restart
 
+- **Core change: a model call that was never sent is not charged.** An `error` stream part may carry `requestSent: false`, and so may a rejection's error. The core then charges nothing for that model call. Otherwise the worst-case rule of 2026-11-29 (23:45) applies. When a credential fails on a retry after an earlier attempt was sent, the provider reports `requestSent: true`, so the conservative charge applies.
 - **Core change: approvals carry an answer.** `Approvals` becomes `Record<requestId, { answer: 'approved'; input?: JsonValue } | { answer: 'denied'; reason?: string }>`.
   - An approved answer with `input` runs the tool with that edited input, validated again; an invalid edit becomes an `input_invalid` error result.
     - The model's original tool call stays in the transcript unchanged.
@@ -124,15 +127,19 @@ M2 turns the M1 core into something the first consumer can use for its reader co
 - **Repeated interrupts.** A resumed run may be interrupted again.
   - `saveRun` keeps the run's **latest** state.
   - `resumeOptions` considers only the requests pending in that state, not every record of the run.
-- **Resuming happens once.** `resumeOptions` claims the run through compare-and-set on the run record. A second caller gets `{ ready: false, reason: 'claimed' }`, so an approved tool never runs twice.
+- **Resuming happens once.**
+  - `resumeOptions` claims the run through the port's `claimRun(runId, version)`, a compare-and-set on the run record.
+  - A second caller gets `{ ready: false, reason: 'claimed' }`, so an approved tool never runs twice.
+  - `saveRun` after a new interrupt stores a new state with a new version, so the next resume can claim it.
+  - A claim is never released automatically. After a crash during a resume, the caller resumes again from its own copy of the state, which is a deliberate act.
 - **Optional fields.** `effect` and `callId` are optional on a record: a middleware interrupt has no tool call.
 - **The `ApprovalStore` port:**
-  - `saveRun(runId, state)` and `loadRun(runId)` hold the `SerializedRunState` once per run;
+  - `saveRun(runId, state)`, `loadRun(runId)` (returns the state with its `version` and `claimed` flag) and `claimRun(runId, version)` (compare-and-set) hold the latest `SerializedRunState` of a run;
   - `put(record)`, `get(requestId)`, `answer(requestId, version, update)`, `pendingFor({ assignee? })` and `forRun(runId)`.
 - **The hitl API:** `createApprovals({ store, clock })` provides:
   - `record(interrupt, { assignees, ttlMs })`, which stores the run's state and its requests from the `interrupt` events;
   - `answer(requestId, { actor, answer, reason?, input? })`;
-  - `resumeOptions(runId)`, which returns `{ ready: true, resume, approvals }` only when every request of the run has a terminal status, and `{ ready: false, pending }` otherwise;
+  - `resumeOptions(runId)`, which returns `{ ready: true, resume, approvals }` only when every request pending in the run's latest state has a terminal status, and `{ ready: false, pending }` or `{ ready: false, reason: 'claimed' }` otherwise;
   - `queue({ assignee })`.
 - **One store per concern.** `ApprovalStore` is specific to approvals. Workflow suspension (M5) gets its own port, so there is no generic `Store` interface. This closes open question 5 of [design.md](../context/design.md).
   - The port lives in the core because its contract suite lives in `@lugos/testing`, which depends only on the core.
@@ -155,6 +162,8 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - `schemaValid`: the output validates against the given schema;
   - `costUnder`: the run's cost is within a limit.
 - **Inputs.** Scorers take a run's events and its `RunResult`. They read passages through the documented citation shape (section 3), so `evals` needs no edge to `rag`.
+  - They unwrap an edited result's `output` (section 4).
+  - A retrieval result that was truncated (section 2) makes `citationsInContext` and `noForbiddenSource` return `notScored`, so a hidden passage can never pass.
 - **`runGoldenSet({ cases, run, scorers })`** runs each case, scores it, and returns a JSON report: totals, per-scorer means over scored cases, and counts of unscored cases.
 - **The golden set lives in `examples/golden-set/`**, where it can import every package. It holds a **synthetic corpus written for lugos**: about 20 short articles, published and draft, and 30 questions, 10 of them out of corpus. It contains no consumer data.
   - It runs offline with scripted models (`fakeModel`) and a deterministic embedder from `@lugos/testing`. In M2, "runs offline in replay" means exactly this. Abstention is then scripted, so the set exercises retrieval, filters and scoring rather than model quality.

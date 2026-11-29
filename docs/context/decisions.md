@@ -46,6 +46,8 @@ Every decision below was taken on 2026-11-29, by the maintainer (Jonathan Mercie
 | 23:45 | **(agent) A failed model call is charged, reversing part of 23:06.** After the M1 judge's finding, a model call that fails after it was sent is charged like any other (reported usage, else its worst case marked `estimated`), and its `usage` event precedes `run.error`. Reason: ADR 0002 section 3 charges missing usage at the worst case, and reported cost must never understate spend. The cost guarantee assumes the provider honours the request's `maxOutputTokens`. |
 | 00:05 (30 Nov) | **M1 is accepted** by the maintainer. T14 (live smoke test, D-3) stays open until the maintainer runs it with his key. |
 | 00:35 (30 Nov) | **(agent) T14 done.** The live session against Scaleway passed 6 of 6; its cassettes, with the project id replaced by a placeholder, back replay tests. The key was pasted in the conversation, so the maintainer is advised to revoke it. Generated live cassettes are excluded from formatting. |
+| 00:26 (30 Nov) | **Authentication modes** are a requirement: an application key, a personal key per user (or none), and other schemes. Answered by ADR 0005. |
+| 01:15 (30 Nov) | **(agent) The M2 specification and ADRs 0004 and 0005 are approved** under the delegation, after two independent reviews. A model call never sent (`requestSent: false`) is not charged, which refines 23:45. In M2, the golden set's "replay" means scripted models with a deterministic embedder; provider cassettes for it wait for approval. |
 
 ## Consequences to keep in mind
 

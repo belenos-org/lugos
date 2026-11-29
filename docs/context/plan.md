@@ -229,7 +229,7 @@ Rules:
 
 ## M2 — specification
 
-**Status:** proposed
+**Status:** in progress
 
 The design decisions are in [ADR 0004](../decisions/0004-tools-retrieval-approvals-scorers.md) (tools, retrieval, approvals, scorers) and [ADR 0005](../decisions/0005-provider-authentication.md) (authentication modes). The agent approves this specification under the delegation of 2026-11-29 after an independent review; the maintainer accepts the milestone.
 
@@ -263,7 +263,7 @@ The seam is each package's public API. Tests run offline with scripted models, t
 | FR-R1 | 500 seeded cases of mandatory and caller filters (conflicting keys, `__proto__`, missing keys, `null` values) over a vector port that ignores filters; and an empty mandatory filter | The retriever runs or is created | Every returned passage satisfies every mandatory clause; the empty mandatory filter throws `LugosConfigError` |
 | FR-R2 | A mandatory `{ status: 'published' }` and a model filter `{ status: 'draft' }` | The retrieval tool runs | No passage is returned and the result abstains |
 | FR-R3 | A `minSimilarity` and hits above and below it | The retriever runs | Below it: `{ abstain: true, passages: [] }`; otherwise passages in descending similarity, at most `topK`, each with `id`, `documentId`, `content`, `similarity` and `source` |
-| FR-R4 | A Markdown document with headings, fenced code (one block longer than `size`) and long sections | It is chunked with `size` and `overlap` | Every chunk is at most `size` code points except the oversize fence, which is one chunk; consecutive chunks of a section overlap by at most `overlap`, on a boundary; fenced code is never split; each chunk carries its heading path; the output is identical on a second run; `overlap ≥ size` throws `LugosConfigError` |
+| FR-R4 | A Markdown document with headings, fenced code (one block longer than `size`) and long sections | It is chunked with `size` and `overlap` | Every chunk is at most `size` code points except an oversize fence or word, which is one chunk; consecutive chunks of a section overlap by at most `overlap`, on a boundary; fenced code is never split; each chunk carries its heading path; the output is identical on a second run; `overlap ≥ size` throws `LugosConfigError` |
 | FR-R5 | An indexed document | It is indexed again unchanged, then changed | Unchanged: 0 embedding calls and no write; changed: the document is re-embedded and replaced atomically with ids `${documentId}#${index}` |
 | FR-R6 | `vectorPortContract` | It runs against `memoryVectorPort` and a planted port that merges filters | The first passes; the planted port fails the filter case |
 | FR-H1 | An agent interrupted for approval | `record` stores it with assignees and a time to live | Each request is `pending` with `createdAt` and `expiresAt` from the clock, and the run state is stored once |
@@ -272,13 +272,14 @@ The seam is each package's public API. Tests run offline with scripted models, t
 | FR-H4 | A run with two approval requests, one answered; then the resumed run interrupted again | `resumeOptions` is called, then called twice concurrently | It returns `{ ready: false, pending }`; after the second answer it returns the resume options; after the new interrupt only the new request is pending; of two concurrent calls, one gets the options and the other `{ ready: false, reason: 'claimed' }` |
 | FR-H5 | A request whose `expiresAt` has passed | It is read and the run resumes | It reads as `expired` and resumes as denied with the reason `expired` |
 | FR-H6 | Requests for two assignees created at different times | `queue({ assignee })` is called | It lists that assignee's pending requests by creation time |
-| FR-H7 | `approvalStoreContract` | It runs against `memoryApprovalStore` and a planted store that ignores `version` | The first passes, including the conflict on `put` of an existing id; the planted store fails the compare-and-set case |
+| FR-H7 | `approvalStoreContract` | It runs against `memoryApprovalStore` and a planted store that ignores `version` | The first passes, including the conflict on `put` of an existing id and a second `claimRun` on the same version; the planted store fails the compare-and-set cases |
 | FR-I4 | An approved answer with an edited `input`, valid then invalid | The run resumes | The tool runs with the edited input and the model receives `{ editedInput, output }`; an invalid edit gives an error result with code `input_invalid` |
-| FR-I6 | A tool that throws, an unknown tool name and a denied call | Their results go back to the model | Each output is `{ code, message }` with `tool_failed`, `unknown_tool` and `denied` respectively |
+| FR-I6 | A tool that throws, a tool that returns `toolError('tool_timeout', …)`, an unknown tool name and a denied call | Their results go back to the model | Each output is `{ code, message }` with `tool_failed`, `tool_timeout`, `unknown_tool` and `denied` respectively |
+| FR-B7 | A model port whose error part carries `requestSent: false`, and one without the flag, under a price table | The model call fails | The first charges nothing and emits no usage event; the second is charged at its worst case before `run.error` |
 | FR-I5 | A denied answer with a `reason` | The run resumes | The tool result sent to the model contains that reason |
 | FR-SC1 | Cases labelled to abstain or answer, observed runs, and a caller `abstained` accessor | `abstainedCorrectly` scores them | Matching cases score 1, others 0; an unlabelled case is reported as not scored |
 | FR-SC2 | A run that cites retrieved and unretrieved passage ids, read by a caller `cited` accessor | `citationsInContext` scores it | The score is the share of cited ids retrieved in that run; an answer without citations is not scored |
-| FR-SC3 | A run that retrieved a forbidden passage | `noForbiddenSource` scores it | It scores 0; a run without forbidden passages scores 1 |
+| FR-SC3 | A run that retrieved a forbidden passage, one with an edited retrieval result, and one with a truncated retrieval result | `noForbiddenSource` scores them | The first scores 0, the edited one is unwrapped and scored, the truncated one is not scored; a run without forbidden passages scores 1 |
 | FR-SC4 | Outputs valid and invalid against a schema, and runs under and over a cost limit | `schemaValid` and `costUnder` score them | 1 for valid or under, 0 otherwise; a run without cost is not scored by `costUnder` |
 | FR-SC5 | The synthetic golden set (30 questions, 10 out of corpus) with scripted models and the deterministic embedder | `runGoldenSet` runs twice | 0 network attempts; both reports are identical; unscored cases are counted apart, never as 0 |
 | FR-AU1 | `apiKey` returning `k1` then `k2`, and a 503 then a 200 | One model call runs | The two attempts carry `Bearer k1` and `Bearer k2`; an asynchronous `apiKey` is awaited |
@@ -307,8 +308,8 @@ Each task ships its package's README, API snapshot and changeset in the same cha
 |---|---|---|---|
 | T1 | ADRs 0004 and 0005 accepted; glossary terms; design.md open question 5 closed; this specification approved; Beads tasks | Coordinator | — |
 | T2a | Root and graph scaffolding: manifests and skeletons of `tools`, `rag`, `hitl`, `evals`; `dependency-graph.json` edges and layers; Vitest coverage include; `zod` as root dev dependency | Coordinator | T1 |
-| T2b | Core port types `VectorPort`, `ApprovalStore`, `Filter` and their records | Coordinator | T2a |
-| T2c | Core: answer-form approvals and coded error results (FR-I4, FR-I5, FR-I6) | Coordinator | T2b |
+| T2b | Core port types `VectorPort`, `ApprovalStore` (with `claimRun`), `Filter` and their records; `matchesFilter` | Coordinator | T2a |
+| T2c | Core: answer-form approvals, coded error results and `toolError`, and no charge for a model call never sent (FR-I4, FR-I5, FR-I6, FR-B7) | Coordinator | T2b |
 | T2d | Core: `RunOptions.model` (the core half of FR-AU5) | Coordinator | T2c |
 | T3 | `@lugos/testing`: `seededRandom`, `hashEmbedder`, `memoryVectorPort`, the shared filter predicate, `vectorPortContract`, `approvalStoreContract`, `redactHeaders` (FR-AU6; contract halves of FR-R6, FR-H7) | Worker A | T2b |
 | T4 | Provider authentication (FR-AU1 to FR-AU5), fixing `lugos-4u0` | Worker B | T2d |
@@ -317,7 +318,7 @@ Each task ships its package's README, API snapshot and changeset in the same cha
 | T7 | `@lugos/hitl` (FR-H1 to FR-H7) | Worker E | T2c, T3 |
 | T8 | `@lugos/evals` scorers (FR-SC1 to FR-SC4) | Worker F | T2a |
 | T9 | `examples/golden-set` and `runGoldenSet` (FR-SC5) | Coordinator | T5, T6, T8 |
-| T10 | Root README and glossary sync; milestone exit | Coordinator | T4 to T9 |
+| T10 | Root README and glossary sync; set **Status:** `in exit`, so `check-criteria` enforces M2; independent judge; milestone exit | Coordinator | T4 to T9 |
 
 ## Way of working
 
