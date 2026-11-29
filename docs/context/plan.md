@@ -20,12 +20,12 @@ Effort is in **agent-weeks**: a week of supervised work by a coding agent. These
 
 ## Abandonment criteria
 
-Stop building tesso and fall back to "a thin layer of our own ports over existing permissive libraries", after reporting to the maintainer, if any of these holds:
+Stop building lugos and fall back to "a thin layer of our own ports over existing permissive libraries", after reporting to the maintainer, if any of these holds:
 
 1. The MVP exceeds **17 agent-weeks**, or M3 slips by more than 50 %.
 2. A thinner alternative reaches the same M3 criteria with at least **40 % less adapter code**.
-3. Maintaining tesso takes more than **25 %** of the first consumer's development time over two quarters.
-4. After 12 months there is no second user or external contributor, **and** tesso brings nothing beyond the first consumer.
+3. Maintaining lugos takes more than **25 %** of the first consumer's development time over two quarters.
+4. After 12 months there is no second user or external contributor, **and** lugos brings nothing beyond the first consumer.
 5. A security flaw in the core cannot be fixed within 7 days.
 6. An existing framework meets every requirement: fully free licence, zero telemetry, no hosted default, Bun/Elysia, persisted HITL and AG-UI, with demonstrated maturity.
 

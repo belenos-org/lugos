@@ -1,4 +1,4 @@
-# AGENTS.md — engineering contract for tesso
+# AGENTS.md — engineering contract for lugos
 
 These rules apply to every contributor, human or AI agent. They are stable. The current state of the work lives in the issue tracker and in `docs/decisions/`, never in this file.
 
@@ -8,7 +8,7 @@ A new session reads [docs/context/README.md](docs/context/README.md) first. It c
 
 ## Mission
 
-tesso is a small, fully free TypeScript SDK for building AI agents that are predictable, testable and cheap to run (see [README.md](README.md)). Every change must keep four promises:
+lugos is a small, fully free TypeScript SDK for building AI agents that are predictable, testable and cheap to run (see [README.md](README.md)). Every change must keep four promises:
 
 1. free software;
 2. no telemetry;
@@ -38,7 +38,7 @@ The project is at the design stage (pre-alpha). The README describes the intende
    - The core depends only on interfaces it owns: `ModelPort`, `Store`, `VectorPort`, `ApprovalStore`, `Clock`, `IdGen`.
    - Packages never import each other's internals; only exported entry points.
    - The dependency graph in the README is enforced in CI.
-6. **Mechanisms, not policies.** tesso never hard-codes a business rule: what is "published", who may approve, quotas. It provides the hooks for them.
+6. **Mechanisms, not policies.** lugos never hard-codes a business rule: what is "published", who may approve, quotas. It provides the hooks for them.
 7. **Events first.** Every run is a typed `AgentEvent` stream. Results, logs, UI streams and tests all derive from it.
 8. **Determinism.**
    - Clock, ids and model are injectable.
@@ -94,7 +94,7 @@ Each package has `src/`, `test/`, a `README.md`, its own `package.json` (ESM onl
 
 ## Documentation
 
-- The public documentation is in English and describes tesso on its own terms.
+- The public documentation is in English and describes lugos on its own terms.
 - Every package README contains:
   - a purpose;
   - an install line;
@@ -115,11 +115,11 @@ Each package has `src/`, `test/`, a `README.md`, its own `package.json` (ESM onl
 
 ## Scope guard
 
-tesso must stay a library. Stop and write an ADR before any of the following:
+lugos must stay a library. Stop and write an ADR before any of the following:
 
 - adding a server, dashboard or hosted component;
 - adding a storage engine;
 - adding a default provider;
 - adding a dependency heavier than the feature it serves.
 
-If maintaining tesso starts to cost more than the features it brings, the right answer may be to drop a package rather than grow it.
+If maintaining lugos starts to cost more than the features it brings, the right answer may be to drop a package rather than grow it.

@@ -1,6 +1,6 @@
 # Session context — start here
 
-This folder gives a new working session (human or AI agent) everything it needs to build tesso without access to the conversations that produced it. Read it in this order:
+This folder gives a new working session (human or AI agent) everything it needs to build lugos without access to the conversations that produced it. Read it in this order:
 
 1. [../../AGENTS.md](../../AGENTS.md) — the engineering contract (non-negotiable rules).
 2. [decisions.md](decisions.md) — what the maintainer has decided, with dates. These decisions are not to be reopened without asking.

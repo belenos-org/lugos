@@ -15,7 +15,7 @@ These facts were checked on 2026-11-29 against the npm registry (`https://regist
 | `zod` | 4.x | MIT | Optional peer |
 | `@ag-ui/core`, `@ag-ui/encoder` | 1.0.5 | MIT | AG-UI events and SSE encoder |
 | `@a2ui/agent` | 0.2.1 | Apache-2.0 | Depends on `@a2ui/web_core` and `antlr4ng`. Agent-side A2UI (catalogue negotiation, compilation) |
-| `@a2ui/web_core`, `@a2ui/lit`, `@a2ui/react` | 0.16.x | Apache-2.0 | Renderers (front-end side, not used by tesso) |
+| `@a2ui/web_core`, `@a2ui/lit`, `@a2ui/react` | 0.16.x | Apache-2.0 | Renderers (front-end side, not used by lugos) |
 | `@modelcontextprotocol/sdk` | 1.32.2 | MIT | Heavy: express, hono, cors, jose |
 | `@a2a-js/sdk` | 1.3.0 | Apache-2.0 | `jose`; the rest are optional peers |
 | `@opentelemetry/api` | 1.10.0 | Apache-2.0 | No dependencies |
@@ -60,10 +60,11 @@ These facts were checked on 2026-11-29 against the npm registry (`https://regist
 - `LICENSE` is identical to the SPDX `CECILL-C` reference text: whitespace-normalised comparison of the cecill.info and SPDX copies gives a ratio of 1.0. Its sha256 is `6d042f4f5610b9d37acceea18ff84877f5d47f8641acc59395dbba548dd4a7e7`.
 - `LICENSE.fr` was downloaded over plain HTTP from `http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.txt`. The HTTPS certificate chain did not validate on this machine, and the file could not be cross-checked. **Re-verify it** against the official site before the first public release.
 
-## Name availability (`tesso`)
+## Name availability (`lugos`)
 
-- On 2026-11-29: no npm package `tesso`, no package published under the `@tesso` scope, no PyPI project `tesso`, and no notable GitHub repository with that exact name.
-- npm scope ownership (whether a user or organisation named `tesso` exists) was **not** verified.
+- On 2026-11-29 (rechecked at 15:21): no npm package `lugos`, no `@lugos/core`, no package published under the `@lugos` scope, no PyPI project `lugos`. GitHub has only small unrelated repositories whose names contain the string (for example an OVH VPS monitor bundle).
+- npm scope ownership (whether a user or organisation named `lugos` exists) was **not** verified.
+- Unrelated homonym: Lugus, a municipality in Sulu (Philippines).
 
 ## Unverified (check before relying on it)
 

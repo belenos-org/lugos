@@ -49,7 +49,7 @@ type AgentEvent =
   | { type: 'run.error'; error: SerializableError }
 ```
 
-Mapping to AG-UI is done in `@tesso/protocols/ag-ui`, never in the core. The exact AG-UI event names are to be read from `@ag-ui/core` before mapping (unverified, see [facts.md](facts.md)).
+Mapping to AG-UI is done in `@lugos/protocols/ag-ui`, never in the core. The exact AG-UI event names are to be read from `@ag-ui/core` before mapping (unverified, see [facts.md](facts.md)).
 
 ## Package boundaries and dependency budget
 

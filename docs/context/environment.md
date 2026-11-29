@@ -2,7 +2,7 @@
 
 ## Machine and paths
 
-- Repository: `/home/jmercier/Codes/me/tesso`, branch `main`, local only (no remote yet).
+- Repository: `/home/jmercier/Codes/me/lugos`, branch `main`, local only (no remote yet).
 - OS: Linux (GNOME on Wayland). The shell is bash.
 - Containers: **podman**, rootless. Mount with `:Z` (SELinux).
 
@@ -18,7 +18,7 @@
 
 - **Node 22** for the compatibility job: use a pinned `docker.io/library/node:22-slim` image, or the CI runner.
 - **Version pins.** Pin the base images by tag in the docs and by digest in CI. Pin dependencies to exact versions, through the lockfile committed.
-- **Python is not used by tesso.**
+- **Python is not used by lugos.**
 
 ## Identities
 
@@ -56,5 +56,5 @@ Local commits on `main` are fine.
 
 ## Relationship with the first consumer
 
-- The first consumer's infrastructure lives in another repository, managed in a different session. Its tracker references tesso as task `familly-fuw.12` (M0).
-- **Do not modify that repository from a tesso session.** Report milestone progress to the maintainer, who updates the consumer side.
+- The first consumer's infrastructure lives in another repository, managed in a different session. Its tracker references lugos as task `familly-fuw.12` (M0).
+- **Do not modify that repository from a lugos session.** Report milestone progress to the maintainer, who updates the consumer side.
