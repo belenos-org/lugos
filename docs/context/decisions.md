@@ -9,7 +9,7 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 14:44 | **Go for an in-house agent SDK.** It has its own folder, an English `README.md` that describes the features as an original design, and an `AGENTS.md`. |
 | 14:44 | **Licence: CeCILL-C v1.0**, the CeCILL licence dedicated to libraries and components (SPDX `CECILL-C`). It replaces the Apache-2.0 initially proposed. |
 | 14:44 | **Public documentation does not mention the frameworks that inspired the design.** Features are presented on their own terms. |
-| 14:52 | Name `lugos` (short, international); superseded at 15:21. The first working name, `trame`, collided with a well-known Python framework. |
+| 14:52 | Name `tesso` (Italian "I weave"; short, international); superseded at 15:21. The first working name, `trame`, collided with a well-known Python framework. |
 | 14:59 | The SDK is developed **in a separate, parallel session**. This folder is that session's context. |
 | 15:21 | **Name: `lugos`**: the maintainer wants a Latin, Gaulish or Celtic name with an international sound. *Lugus/Lugos* is the Gaulish god "master of all arts" (Lugdunum, Lyon), and the name echoes the Greek *logos*. Packages: `@lugos/*`. |
 
