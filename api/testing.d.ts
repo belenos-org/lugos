@@ -50,13 +50,31 @@ export type RecordReplayOptions = {
     /** Record mode only: the fetch that reaches the real service. Defaults to the global fetch. */
     readonly fetch?: Fetch;
 };
+/**
+ * One part of a recorded multipart body: a text field, or a file kept as its size and SHA-256
+ * digest, in hexadecimal groups of eight, rather than its bytes.
+ */
+export type CassetteFormField = {
+    readonly name: string;
+    readonly value: string;
+} | {
+    readonly name: string;
+    readonly filename: string;
+    readonly type: string;
+    readonly size: number;
+    readonly sha256: string;
+};
+/** A request body: text, or a multipart form as its parts in order, without its boundary. */
+export type CassetteBody = string | {
+    readonly multipart: readonly CassetteFormField[];
+};
 /** One recorded exchange, as written to `<dir>/<nnn>-<method>-<path>.json`. */
 export type Cassette = {
     readonly request: {
         readonly method: string;
         readonly url: string;
         readonly headers: Readonly<Record<string, string>>;
-        readonly body: string;
+        readonly body: CassetteBody;
     };
     readonly response: {
         readonly status: number;
@@ -68,7 +86,9 @@ export type Cassette = {
 export declare function findKeyLike(text: string): string[];
 /**
  * Returns a fetch function backed by cassettes in `dir`. Replay serves the first unused cassette
- * whose method, URL and normalized body match, and rejects when none does. Record calls
+ * whose method, URL and normalized body match, and rejects when none does. A multipart body
+ * matches part by part, whatever its boundary, and a file part by its name, media type, size
+ * and SHA-256 digest; its bytes are never written. Record calls
  * `options.fetch` and writes each exchange, with secret headers and key-like values redacted.
  */
 export declare function recordReplay(options: RecordReplayOptions): Fetch;

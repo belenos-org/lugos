@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: CECILL-C
-// FR-K3 and FR-K4: replaying and recording cassettes without touching the global fetch.
+// FR-K3 and FR-K4: replaying and recording cassettes without touching the global fetch, and
+// multipart bodies matched field by field whatever their boundary.
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { recordReplay } from '../../src/index.ts'
+import { findKeyLike, recordReplay } from '../../src/index.ts'
 
 const dirs: string[] = []
 const tempDir = () => {
@@ -15,6 +16,33 @@ const tempDir = () => {
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
+
+const url = 'https://api.example.invalid/v1/audio/transcriptions'
+const binary = Uint8Array.from({ length: 256 }, (_, index) => index)
+
+/** A form posted as the runtime encodes it, with the runtime's own random boundary. */
+function formPost(file: Uint8Array<ArrayBuffer>): RequestInit {
+  const form = new FormData()
+  form.append('model', 'm')
+  form.append('file', new Blob([file], { type: 'audio/wav' }), 'a.wav')
+  return { method: 'POST', body: form }
+}
+
+/** The same form written by hand, with a chosen boundary. */
+function handPost(boundary: string, file: Uint8Array<ArrayBuffer>): RequestInit {
+  const encoder = new TextEncoder()
+  const head = encoder.encode(
+    `--${boundary}\r\nContent-Disposition: form-data; name="model"\r\n\r\nm\r\n` +
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\n` +
+      'Content-Type: audio/wav\r\n\r\n',
+  )
+  const tail = encoder.encode(`\r\n--${boundary}--\r\n`)
+  return {
+    method: 'POST',
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+    body: new Uint8Array([...head, ...file, ...tail]),
+  }
+}
 
 describe('recordReplay', () => {
   it('FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response', async () => {
@@ -68,5 +96,45 @@ describe('recordReplay', () => {
     expect(written).toContain('api.example.invalid/v1/chat')
     expect(written).not.toContain(token)
     expect(written).not.toContain(keyLike)
+  })
+
+  it('matches a multipart request field by field whatever its boundary, and not when the file differs', async () => {
+    const dir = tempDir()
+    const record = recordReplay({ dir, mode: 'record', fetch: async () => new Response('ok') })
+    await record(url, formPost(binary))
+    await record(url, formPost(binary))
+
+    const replay = recordReplay({ dir, mode: 'replay' })
+    await expect(replay(url, handPost('first-boundary', binary))).resolves.toMatchObject({
+      status: 200,
+    })
+    await expect(replay(url, handPost('other-boundary', binary.slice(1)))).rejects.toThrow(
+      /no cassette/,
+    )
+    await expect(replay(url, formPost(binary))).resolves.toMatchObject({ status: 200 })
+  })
+
+  it('records a multipart body as boundary-free fields, with a file as its size and digest rather than its bytes', async () => {
+    const dir = tempDir()
+    const record = recordReplay({ dir, mode: 'record', fetch: async () => new Response('ok') })
+
+    await record(url, formPost(binary))
+
+    const files = readdirSync(dir)
+    expect(files).toHaveLength(1)
+    const written = readFileSync(join(dir, files[0] ?? ''), 'utf8')
+    expect(JSON.parse(written).request.body).toEqual({
+      multipart: [
+        { name: 'model', value: 'm' },
+        {
+          name: 'file',
+          filename: 'a.wav',
+          type: 'audio/wav',
+          size: 256,
+          sha256: '40aff2e9 d2d8922e 47afd464 8e696749 7158785f bd1da870 e7110266 bf944880',
+        },
+      ],
+    })
+    expect(findKeyLike(written)).toEqual([])
   })
 })

@@ -38,6 +38,8 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 23:40 | **(agent) `recordReplay` honours an already-aborted signal** by rejecting with its reason, like `fetch`, so a provider over cassettes meets the `ModelPort` abort contract. |
 | 00:20 | **(agent) Budget details.** The input bound is `requestByteLength` of the request without its `maxOutputTokens`. The cost check is `spent + worst cost ≤ maxCost`, summed in the same order as `resultFromEvents`. When `maxSteps` and a budget limit are reached at the same boundary, the run stops with `max_steps`. Without an output or cost limit, a request carries no `maxOutputTokens`, and a missing output count is charged 0, marked `estimated`. |
 | 00:20 | **(agent) Provider details.** `ProviderError` has the single code `provider_error`; callers branch on `status`, `retryable` and `providerCode`. Transcription always asks for `verbose_json` (the port has no flag for segments). Embeddings are requested as floats and placed by their `index`. |
+| 00:50 | **(agent) Abort and failure charging.** An aborted model call is charged (reported usage, else its worst case marked `estimated`): the request was sent, so `maxCost` stays unbypassable. An abort outside a model call charges nothing. A failed model call (`run.error`) is not charged: the run ends there, so no later call can exceed `maxCost`, and providers usually do not bill failed requests. |
+| 00:50 | **(agent) Multipart cassettes store file parts as size and SHA-256 only**, never the bytes: cassettes stay small, carry no user audio, and remain meaningful for the secret scan. Matching is field by field, independent of the boundary. |
 
 ## Consequences to keep in mind
 

@@ -80,11 +80,13 @@ denial.restore()
 | `modelPortScenarios`, `ModelPortScenario`, `ContractCase` | `@lugos/testing/contracts` | The fixed scenarios (`text reply`, `tool-call reply`): a `request` without its signal, and a `reply` that passes every case. Record provider cassettes for exactly these requests. |
 | `denyNetwork()` | `@lugos/testing/deny-network` | Replaces the global `fetch`, `WebSocket` and `EventSource` with stand-ins that refuse and record each attempt. Returns `{ attempts, restore }`. Instances stack; restore them in reverse order. Nothing is patched on import. |
 | `NetworkDenial`, `NetworkAttempt` | `@lugos/testing/deny-network` | The returned handle and one refused attempt (`api`, `target`). |
-| `recordReplay({ dir, mode, fetch? })` | `@lugos/testing` | Returns a fetch function backed by the cassettes in `dir`; it never patches the global `fetch`. Like `fetch`, it rejects with the signal's reason when the request's signal is already aborted. `replay` serves the first unused cassette that matches the method, URL and normalized body (JSON keys sorted), and rejects when none matches. `record` calls `fetch` (default: the global one) and writes one file per exchange, `<nnn>-<method>-<path>.json`. |
-| `Cassette`, `Fetch`, `RecordReplayOptions` | `@lugos/testing` | The cassette file format, the fetch shape and the options. |
+| `recordReplay({ dir, mode, fetch? })` | `@lugos/testing` | Returns a fetch function backed by the cassettes in `dir`; it never patches the global `fetch`. Like `fetch`, it rejects with the signal's reason when the request's signal is already aborted. `replay` serves the first unused cassette that matches the method, URL and normalized body (JSON keys sorted; a multipart form part by part, whatever its boundary), and rejects when none matches. `record` calls `fetch` (default: the global one) and writes one file per exchange, `<nnn>-<method>-<path>.json`. |
+| `Cassette`, `CassetteBody`, `CassetteFormField`, `Fetch`, `RecordReplayOptions` | `@lugos/testing` | The cassette file format, the fetch shape and the options. A request `body` is the text, or for `multipart/form-data` an object `{ multipart: [...] }` listing the parts in order: `{ name, value }` for a text field, `{ name, filename, type, size, sha256 }` for a file. |
 | `findKeyLike(text)` | `@lugos/testing` | The key-like strings in `text`: bearer tokens, `sk-` keys, UUID-shaped keys, long hex or base64 strings. |
 
 Recording replaces `Authorization`, `api-key`, token and cookie headers, and every key-like value in URLs, bodies and headers, with `[REDACTED]`. Requests match after the same redaction.
+
+A multipart body is read from its bytes, so the boundary never matters and each file keeps the media type it was sent with on the wire, which is the same on every runtime. Parts compare sorted by name. A file matches on its name, file name, media type, size in bytes and SHA-256 digest; the digest is written in hexadecimal groups of eight, so that the cassette secret scan does not mistake it for a key, and the bytes themselves are never written.
 
 ## Non-goals
 
@@ -92,6 +94,7 @@ Recording replaces `Authorization`, `api-key`, token and cookie headers, and eve
 - The contract checks that a tool-call input is a string; that it is the model's text byte for byte is for the adapter's own mapping tests.
 - No telemetry and no network call of its own: only `record` mode reaches a service, through the fetch function you pass or the global one.
 - No global `fetch` patching for replay, and no streaming fidelity: recorded bodies are text, replayed in one piece.
+- Cassettes do not keep uploaded files: a multipart file is matched by its digest, so the cassette cannot rebuild it.
 - `record` mode overwrites files with the same name but does not delete stale cassettes: record into an empty folder.
 
 ## Licence

@@ -14,12 +14,22 @@ import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
 import { addUsage } from './usage.ts'
 
-/** A fact fed to `transition`: something that happened. Ids and times arrive here as values. */
+/**
+ * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
+ * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
+ */
 export type LoopInput =
-  | { readonly type: 'start'; readonly runId: string; readonly at: number }
+  | {
+      readonly type: 'start'
+      readonly runId: string
+      readonly at: number
+      readonly aborted?: boolean
+    }
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
   | { readonly type: 'model-failed'; readonly error: SerializableError }
+  | { readonly type: 'model-aborted' }
+  | { readonly type: 'aborted' }
   | { readonly type: 'tool-settled'; readonly index: number; readonly outcome: ToolOutcome }
 
 /** How the shell's run of one tool call ended: validation, then execution. */
@@ -55,20 +65,29 @@ export function transition(state: RunState, input: LoopInput): Transition {
   if (state.status === 'finished') return { state, commands: [] }
   switch (input.type) {
     case 'start':
-      return start(state, input.runId, input.at)
+      return start(state, input.runId, input.at, input.aborted === true)
     case 'model-part':
       return receivePart(state, input.messageId, input.part)
     case 'model-ended':
       return endModelCall(state)
     case 'model-failed':
       return fail(state, input.error)
+    case 'model-aborted': {
+      // The model call was sent, so it is charged like a completed one; its reply is dropped.
+      const charged = charge(state)
+      const ended = finish(charged.state, 'aborted')
+      return { state: ended.state, commands: [...charged.commands, ...ended.commands] }
+    }
+    case 'aborted':
+      return finish(state, 'aborted')
     case 'tool-settled':
       return settleTool(state, input.index, input.outcome)
   }
 }
 
-function start(state: RunState, runId: string, at: number): Transition {
-  const next = nextStep({ ...state, runId, startedAt: at })
+function start(state: RunState, runId: string, at: number, aborted: boolean): Transition {
+  const started = { ...state, runId, startedAt: at }
+  const next = aborted ? finish(started, 'aborted') : nextStep(started)
   return {
     state: next.state,
     commands: [emit({ type: 'run.started', runId, agent: state.agent }), ...next.commands],
@@ -125,8 +144,9 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
   }
 }
 
-function endModelCall(state: RunState): Transition {
-  const { text, toolCalls, usage: reported } = state.reply
+/** Charges the current model call: its reported usage, completed by its worst case. */
+function charge(state: RunState): Transition {
+  const reported = state.reply.usage
   const usage: Usage =
     reported?.inputTokens !== undefined && reported.outputTokens !== undefined
       ? { inputTokens: reported.inputTokens, outputTokens: reported.outputTokens }
@@ -136,6 +156,21 @@ function endModelCall(state: RunState): Transition {
           estimated: true,
         }
   const cost = state.price && costOf(usage, state.price)
+  const next: RunState = {
+    ...state,
+    usage: addUsage(state.usage, usage),
+    ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
+    reply: { text: '', toolCalls: [] },
+  }
+  return {
+    state: next,
+    commands: [emit(cost ? { type: 'usage', usage, cost } : { type: 'usage', usage })],
+  }
+}
+
+function endModelCall(state: RunState): Transition {
+  const { text, toolCalls } = state.reply
+  const charged = charge(state)
   const reply: AssistantMessage = {
     role: 'assistant',
     content: [
@@ -143,16 +178,9 @@ function endModelCall(state: RunState): Transition {
       ...toolCalls.map((call) => ({ type: 'tool-call' as const, ...call })),
     ],
   }
-  const next: RunState = {
-    ...state,
-    messages: [...state.messages, reply],
-    usage: addUsage(state.usage, usage),
-    ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
-    reply: { text: '', toolCalls: [] },
-  }
+  const next: RunState = { ...charged.state, messages: [...state.messages, reply] }
   const then = toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
-  const charged = emit(cost ? { type: 'usage', usage, cost } : { type: 'usage', usage })
-  return { state: then.state, commands: [charged, ...then.commands] }
+  return { state: then.state, commands: [...charged.commands, ...then.commands] }
 }
 
 /** Settles unknown names and invalid JSON at once; the shell runs the other tool calls. */

@@ -3,7 +3,29 @@
     "method": "POST",
     "url": "https://api.example.invalid/v1/audio/transcriptions",
     "headers": {},
-    "body": "{\"file\":{\"name\":\"audio.wav\",\"type\":\"audio/wav\",\"text\":\"RIFF fake audio WAVE\"},\"model\":\"whisper-large-v3\",\"language\":\"fr\",\"response_format\":\"verbose_json\"}"
+    "body": {
+      "multipart": [
+        {
+          "name": "file",
+          "filename": "audio.wav",
+          "type": "audio/wav",
+          "size": 20,
+          "sha256": "8d37cf4f 174f6576 b4dcb7a0 f82feaba c95b862e b51d7ae8 1f2bd255 16db3793"
+        },
+        {
+          "name": "model",
+          "value": "whisper-large-v3"
+        },
+        {
+          "name": "language",
+          "value": "fr"
+        },
+        {
+          "name": "response_format",
+          "value": "verbose_json"
+        }
+      ]
+    }
   },
   "response": {
     "status": 200,

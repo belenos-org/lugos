@@ -17,13 +17,30 @@ export type RecordReplayOptions = {
   readonly fetch?: Fetch
 }
 
+/**
+ * One part of a recorded multipart body: a text field, or a file kept as its size and SHA-256
+ * digest, in hexadecimal groups of eight, rather than its bytes.
+ */
+export type CassetteFormField =
+  | { readonly name: string; readonly value: string }
+  | {
+      readonly name: string
+      readonly filename: string
+      readonly type: string
+      readonly size: number
+      readonly sha256: string
+    }
+
+/** A request body: text, or a multipart form as its parts in order, without its boundary. */
+export type CassetteBody = string | { readonly multipart: readonly CassetteFormField[] }
+
 /** One recorded exchange, as written to `<dir>/<nnn>-<method>-<path>.json`. */
 export type Cassette = {
   readonly request: {
     readonly method: string
     readonly url: string
     readonly headers: Readonly<Record<string, string>>
-    readonly body: string
+    readonly body: CassetteBody
   }
   readonly response: {
     readonly status: number
@@ -52,17 +69,86 @@ export function findKeyLike(text: string): string[] {
 
 const redact = (text: string) => text.replace(new RegExp(KEY_LIKE, 'gi'), REDACTED)
 
-/** JSON bodies compare with sorted keys and no whitespace; other bodies compare as text. */
-function normalize(body: string): string {
-  const sorted = (_key: string, value: unknown) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : value
+const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+const sorted = (_key: string, value: unknown) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => byName(a, b)))
+    : value
+
+/**
+ * The text two bodies match on. JSON compares with sorted keys and no whitespace, other text as
+ * is, and a multipart form by its parts, sorted by name, each with its keys sorted.
+ */
+function normalize(body: CassetteBody): string {
+  if (typeof body !== 'string') {
+    const parts = [...body.multipart].sort((a, b) => byName(a.name, b.name))
+    return `multipart ${JSON.stringify(parts, sorted)}`
+  }
   try {
     return JSON.stringify(JSON.parse(body), sorted)
   } catch {
     return body
   }
+}
+
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+
+function indexOf(bytes: Uint8Array, needle: Uint8Array, from: number): number {
+  for (let at = from; at <= bytes.length - needle.length; at++) {
+    if (needle.every((byte, offset) => bytes[at + offset] === byte)) return at
+  }
+  return -1
+}
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice()))
+  const hex = [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  // Groups of eight keep the digest apart from the long hex strings the secret scan looks for.
+  return (hex.match(/.{8}/g) ?? []).join(' ')
+}
+
+/**
+ * The parts of a multipart/form-data body, read from its bytes so that each part keeps the
+ * media type it was sent with; undefined for any other body, or a malformed one.
+ */
+async function multipart(request: Request): Promise<CassetteFormField[] | undefined> {
+  const type = request.headers.get('content-type') ?? ''
+  const boundary = /^multipart\/form-data\s*;.*\bboundary="?([^";]+)"?/i.exec(type)?.[1]
+  if (boundary === undefined) return undefined
+  const body = new Uint8Array(await request.clone().arrayBuffer())
+  // A leading CRLF lets the first boundary match the same delimiter as the others.
+  const bytes = new Uint8Array(body.length + 2)
+  bytes.set([13, 10])
+  bytes.set(body, 2)
+  const delimiter = encoder.encode(`\r\n--${boundary}`)
+  const blank = encoder.encode('\r\n\r\n')
+  const fields: CassetteFormField[] = []
+  let at = indexOf(bytes, delimiter, 0)
+  while (at !== -1) {
+    const start = at + delimiter.length
+    if (bytes[start] === 45 && bytes[start + 1] === 45) return fields
+    const end = indexOf(bytes, delimiter, start)
+    const split = indexOf(bytes, blank, start)
+    if (end === -1 || split === -1 || split > end) return undefined
+    const head = decoder.decode(bytes.subarray(start, split))
+    const content = bytes.subarray(split + blank.length, end)
+    const name = /\bname="([^"]*)"/i.exec(head)?.[1] ?? ''
+    const filename = /\bfilename="([^"]*)"/i.exec(head)?.[1]
+    fields.push(
+      filename === undefined
+        ? { name, value: redact(decoder.decode(content)) }
+        : {
+            name,
+            filename: redact(filename),
+            type: /^content-type:\s*(.*?)\s*$/im.exec(head)?.[1] ?? '',
+            size: content.length,
+            sha256: await sha256(content),
+          },
+    )
+    at = end
+  }
+  return undefined
 }
 
 function headersOf(headers: Headers, skip: RegExp): Record<string, string> {
@@ -77,15 +163,36 @@ function headersOf(headers: Headers, skip: RegExp): Record<string, string> {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
+function formField(value: unknown): CassetteFormField | undefined {
+  if (!isRecord(value) || typeof value.name !== 'string') return undefined
+  if (typeof value.value === 'string') return { name: value.name, value: value.value }
+  const { name, filename, type, size, sha256 } = value
+  return typeof filename === 'string' &&
+    typeof type === 'string' &&
+    typeof size === 'number' &&
+    typeof sha256 === 'string'
+    ? { name, filename, type, size, sha256 }
+    : undefined
+}
+
+function cassetteBody(value: unknown): CassetteBody | undefined {
+  if (typeof value === 'string') return value
+  if (!isRecord(value) || !Array.isArray(value.multipart)) return undefined
+  const fields = value.multipart.map(formField)
+  const valid = fields.filter((field) => field !== undefined)
+  return valid.length === fields.length ? { multipart: valid } : undefined
+}
+
 function parseCassette(path: string, text: string): Cassette {
   const value: unknown = JSON.parse(text)
+  const body = isRecord(value) && isRecord(value.request) ? cassetteBody(value.request.body) : ''
   if (
     !isRecord(value) ||
     !isRecord(value.request) ||
     !isRecord(value.response) ||
     typeof value.request.method !== 'string' ||
     typeof value.request.url !== 'string' ||
-    typeof value.request.body !== 'string' ||
+    body === undefined ||
     typeof value.response.status !== 'number' ||
     typeof value.response.body !== 'string'
   ) {
@@ -102,7 +209,7 @@ function parseCassette(path: string, text: string): Cassette {
       method: value.request.method,
       url: value.request.url,
       headers: {},
-      body: value.request.body,
+      body,
     },
     response: {
       status: value.response.status,
@@ -127,7 +234,9 @@ const replayed = ({ status, headers, body }: Cassette['response']) =>
 
 /**
  * Returns a fetch function backed by cassettes in `dir`. Replay serves the first unused cassette
- * whose method, URL and normalized body match, and rejects when none does. Record calls
+ * whose method, URL and normalized body match, and rejects when none does. A multipart body
+ * matches part by part, whatever its boundary, and a file part by its name, media type, size
+ * and SHA-256 digest; its bytes are never written. Record calls
  * `options.fetch` and writes each exchange, with secret headers and key-like values redacted.
  */
 export function recordReplay(options: RecordReplayOptions): Fetch {
@@ -142,7 +251,11 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
     const request = new Request(input, init)
     const method = request.method
     const url = redact(request.url)
-    const body = redact(normalize(await request.clone().text()))
+    const form = await multipart(request)
+    const body: CassetteBody = form
+      ? { multipart: form }
+      : redact(normalize(await request.clone().text()))
+    const key = redact(normalize(body))
 
     if (mode === 'replay') {
       loaded ??= loadCassettes(dir)
@@ -151,7 +264,7 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
           !used.has(cassette) &&
           cassette.request.method === method &&
           redact(cassette.request.url) === url &&
-          redact(normalize(cassette.request.body)) === body,
+          redact(normalize(cassette.request.body)) === key,
       )
       if (!match) throw new Error(`recordReplay: no cassette in ${dir} matches ${method} ${url}`)
       used.add(match)
@@ -162,7 +275,12 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
     const upstream = await (options.fetch ?? globalThis.fetch)(request)
     const text = await upstream.text()
     const cassette: Cassette = {
-      request: { method, url, headers: headersOf(request.headers, /^$/), body },
+      request: {
+        method,
+        url,
+        headers: headersOf(request.headers, /^$/),
+        body,
+      },
       response: {
         status: upstream.status,
         headers: headersOf(upstream.headers, UNREPLAYABLE_HEADER),

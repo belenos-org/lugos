@@ -332,11 +332,15 @@ import type { AgentEvent } from './events.ts';
 import type { JsonValue } from './json.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
 import type { RunState } from './run-state.ts';
-/** A fact fed to `transition`: something that happened. Ids and times arrive here as values. */
+/**
+ * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
+ * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
+ */
 export type LoopInput = {
     readonly type: 'start';
     readonly runId: string;
     readonly at: number;
+    readonly aborted?: boolean;
 } | {
     readonly type: 'model-part';
     readonly messageId: string;
@@ -346,6 +350,10 @@ export type LoopInput = {
 } | {
     readonly type: 'model-failed';
     readonly error: SerializableError;
+} | {
+    readonly type: 'model-aborted';
+} | {
+    readonly type: 'aborted';
 } | {
     readonly type: 'tool-settled';
     readonly index: number;
@@ -595,11 +603,14 @@ export type LoopSetup = {
     readonly ids: IdGen;
     readonly signal: AbortSignal;
     readonly state: RunState;
-    readonly start: LoopInput;
+    readonly start: Extract<LoopInput, {
+        type: 'start';
+    }>;
 };
 /**
  * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
- * until the state machine reaches a terminal event.
+ * until the state machine reaches a terminal event. It tells an abort from a failure by
+ * `signal.aborted` alone, and does not run a command once the signal fired.
  */
 export declare function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent>;
 // runtime/run-handle.d.ts

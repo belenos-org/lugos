@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of recordReplay matching, ordering and key-like detection.
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -63,6 +63,33 @@ describe('recordReplay', () => {
       replay('https://example.invalid/x', { method: 'POST', body: 'a' }),
     ).rejects.toThrow()
     expect(await (await replay('https://example.invalid/x')).text()).toBe('ok')
+  })
+
+  it('rejects a cassette whose multipart body has a malformed part', async () => {
+    const dir = tempDir()
+    const request = { method: 'POST', url: 'https://example.invalid/x', headers: {} }
+    const response = { status: 200, headers: {}, body: 'ok' }
+    const body = { multipart: [{ name: 'file', filename: 'a.wav', size: 1 }] }
+    writeFileSync(
+      join(dir, '001.json'),
+      JSON.stringify({ request: { ...request, body }, response }),
+    )
+    await expect(
+      recordReplay({ dir, mode: 'replay' })('https://example.invalid/x', { method: 'POST' }),
+    ).rejects.toThrow(/is not a cassette/)
+  })
+
+  it('compares a malformed multipart body as text', async () => {
+    const dir = tempDir()
+    const record = recordReplay({ dir, mode: 'record', fetch: async () => new Response('ok') })
+    const init = {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data; boundary=b' },
+      body: '--b\r\nno blank line',
+    }
+    await record('https://example.invalid/x', init)
+    const replay = recordReplay({ dir, mode: 'replay' })
+    expect(await (await replay('https://example.invalid/x', init)).text()).toBe('ok')
   })
 
   it('throws in replay mode when the folder does not exist', async () => {

@@ -18,15 +18,17 @@ export type LoopSetup = {
   readonly ids: IdGen
   readonly signal: AbortSignal
   readonly state: RunState
-  readonly start: LoopInput
+  readonly start: Extract<LoopInput, { type: 'start' }>
 }
 
 type RunTools = Extract<Command, { type: 'run-tools' }>
 type ToolSettled = Extract<LoopInput, { type: 'tool-settled' }>
+type Aborted = Extract<LoopInput, { type: 'aborted' }>
 
 /**
  * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
- * until the state machine reaches a terminal event.
+ * until the state machine reaches a terminal event. It tells an abort from a failure by
+ * `signal.aborted` alone, and does not run a command once the signal fired.
  */
 export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   let state = setup.state
@@ -37,6 +39,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     state = next.state
     for (const command of next.commands) {
       if (command.type === 'emit') yield command.event
+      else if (setup.signal.aborted) yield* feed({ type: 'aborted' })
       else {
         const outcomes =
           command.type === 'call-model' ? callModel(command.request) : runTools(command)
@@ -49,18 +52,24 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     const messageId = setup.ids.next()
     try {
       for await (const part of setup.model.stream({ ...request, signal: setup.signal })) {
+        if (setup.signal.aborted) break
         yield { type: 'model-part', messageId, part }
         if (state.status === 'finished') return
       }
     } catch (error) {
-      yield { type: 'model-failed', error: toSerializableError(error) }
-      return
+      if (!setup.signal.aborted) {
+        yield { type: 'model-failed', error: toSerializableError(error) }
+        return
+      }
     }
-    yield { type: 'model-ended' }
+    yield { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
   }
 
-  /** Runs at most `maxParallelTools` tool calls at a time and yields them as they settle. */
-  async function* runTools({ step, calls }: RunTools): AsyncGenerator<ToolSettled> {
+  /**
+   * Runs at most `maxParallelTools` tool calls at a time and yields them as they settle. On abort
+   * it stops waiting, so a tool that ignores its signal cannot hold the run; late results are lost.
+   */
+  async function* runTools({ step, calls }: RunTools): AsyncGenerator<ToolSettled | Aborted> {
     const waiting = [...calls]
     const running = new Map<number, Promise<ToolSettled>>()
     const launch = () => {
@@ -70,12 +79,26 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         running.set(call.index, runTool(call, step))
       }
     }
-    launch()
-    while (running.size > 0) {
-      const settled = await Promise.race(running.values())
-      running.delete(settled.index)
+    let stop = () => {}
+    const aborted = new Promise<null>((resolve) => {
+      const listener = () => resolve(null)
+      setup.signal.addEventListener('abort', listener)
+      stop = () => setup.signal.removeEventListener('abort', listener)
+    })
+    try {
       launch()
-      yield settled
+      while (running.size > 0) {
+        const settled = await Promise.race([aborted, ...running.values()])
+        if (settled === null || setup.signal.aborted) {
+          yield { type: 'aborted' }
+          return
+        }
+        running.delete(settled.index)
+        launch()
+        yield settled
+      }
+    } finally {
+      stop()
     }
   }
 
@@ -103,7 +126,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     }
   }
 
-  return feed(setup.start)
+  return feed(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)
 }
 
 /** A tool's return value as JSON data; `undefined` becomes `null`. */

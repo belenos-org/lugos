@@ -206,6 +206,45 @@ describe('transition', () => {
     expect(state.status).toBe('finished')
   })
 
+  it('ends with aborted at start without a model call, and after an aborted model call charges it', () => {
+    const fresh = initialRunState('a', [user], { budget: { maxSteps: 1 }, tools: [look] })
+    const atStart = transition(fresh, { type: 'start', runId: 'r', at: 7, aborted: true })
+    expect(atStart.commands).toEqual([
+      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
+      { type: 'emit', event: { type: 'run.finished', stopReason: 'aborted' } },
+    ])
+    expect(atStart.state).toMatchObject({ status: 'finished', step: 0 })
+
+    const streaming = feed(started().state, [
+      { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta: 'He' } },
+    ]).state
+    const usage = { inputTokens: requestByteLength(request), outputTokens: 0, estimated: true }
+    const charged = transition(streaming, { type: 'model-aborted' })
+    expect(charged.commands).toEqual([
+      { type: 'emit', event: { type: 'usage', usage } },
+      { type: 'emit', event: { type: 'run.finished', stopReason: 'aborted' } },
+    ])
+    expect(charged.state).toMatchObject({ status: 'finished', usage, messages: [user] })
+  })
+
+  it('ends with aborted when the signal fires outside a model call, and ignores late tool results', () => {
+    const toolsRunning = feed(started(2).state, [
+      ...toolCalls(['c1', 'look', '{}']),
+      { type: 'model-ended' },
+    ]).state
+    const aborted = transition(toolsRunning, { type: 'aborted' })
+    expect(aborted).toEqual({
+      state: { ...toolsRunning, status: 'finished' },
+      commands: [{ type: 'emit', event: { type: 'run.finished', stopReason: 'aborted' } }],
+    })
+    const late = transition(aborted.state, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'returned', value: 'late' },
+    })
+    expect(late).toEqual({ state: aborted.state, commands: [] })
+  })
+
   it('goes straight to the next step when every tool call settles at once', () => {
     const { commands } = feed(started(2).state, [
       ...toolCalls(['c1', 'fly', '{}']),
