@@ -1,6 +1,6 @@
 # @lugos/core
 
-> **Status: pre-alpha, not published.** Milestone M1 is in progress: a run streams text and runs the tool loop; budgets, middleware decisions, interrupts and structured output arrive in the next M1 tasks.
+> **Status: pre-alpha, not published.** Milestone M1 is in progress: a run streams text, runs the tool loop and enforces its budget; middleware decisions, interrupts and structured output arrive in the next M1 tasks.
 
 ## Purpose
 
@@ -43,6 +43,7 @@ console.log(output, usage, stopReason) // 'Hello' { inputTokens: 3, outputTokens
 |---|---|---|
 | `defineAgent(config)` | function | Validates the configuration (`LugosConfigError` when `maxCost` has no price for `model.id` or another currency) and returns an `Agent`. No I/O, no timer. |
 | `AgentConfig.tools`, `maxParallelTools` | options | The tools the model may call. The tool calls of one reply run concurrently, at most `maxParallelTools` at a time (default 4); their `tool.result` events and tool-result parts follow call order. A thrown tool, an unknown name, invalid JSON input or a failed `validate` goes back to the model as an error tool result. The run ends with `max_steps` after `budget.maxSteps` steps. |
+| `AgentConfig.budget`, `prices` | options | `budget: { maxSteps, maxInputTokens?, maxOutputTokens?, maxCost? }`; `prices` maps `model.id` to amounts per million input and output tokens. Before each model call, the request's `maxOutputTokens` is the largest bound that fits the remaining output tokens and money, given `requestByteLength` as the input bound; when nothing fits, the run ends with `budget` without calling the model. Each model call emits a `usage` event, with `cost` when the model has a price; a call that reports no usage is charged at its worst case and marked `estimated: true`. |
 | `Agent.run(input, options?)` | method | Returns a `RunHandle`: a single-consumer `AsyncIterable<AgentEvent>` plus `result: Promise<RunResult>`. Nothing runs until it is iterated or `result` is read. Tools receive `options.context` in `ctx: { context, signal, step, callId }`. |
 | `resultFromEvents(events)` | function | Folds events into a `RunResult`, as `result` does. |
 | `requestByteLength(request)` | function | UTF-8 bytes of the JSON request without its signal: the input-token upper bound of a model call. |

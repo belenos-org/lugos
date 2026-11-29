@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/audio/transcriptions",
+    "headers": {},
+    "body": "{\"file\":{\"name\":\"audio.wav\",\"type\":\"audio/wav\",\"text\":\"RIFF fake audio WAVE\"},\"model\":\"whisper-large-v3\",\"language\":\"fr\",\"response_format\":\"verbose_json\"}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"task\":\"transcribe\",\"language\":\"french\",\"duration\":3.04,\"text\":\"Bonjour. Comment allez-vous ?\",\"segments\":[{\"id\":0,\"seek\":0,\"start\":0.0,\"end\":1.2,\"text\":\"Bonjour.\",\"tokens\":[50364,25432],\"temperature\":0.0,\"avg_logprob\":-0.2,\"compression_ratio\":0.8,\"no_speech_prob\":0.01},{\"id\":1,\"seek\":0,\"start\":1.2,\"end\":3.04,\"text\":\"Comment allez-vous ?\",\"tokens\":[50424,12547],\"temperature\":0.0,\"avg_logprob\":-0.25,\"compression_ratio\":0.8,\"no_speech_prob\":0.01}]}"
+  }
+}

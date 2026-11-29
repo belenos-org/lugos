@@ -41,7 +41,7 @@ type Failure = { readonly failure: ProviderError; readonly retryAfter: string | 
 async function attempt(
   transport: Transport,
   path: string,
-  body: string,
+  body: string | FormData,
   signal: AbortSignal,
 ): Promise<Response | Failure> {
   const send = transport.fetch ?? globalThis.fetch
@@ -50,7 +50,8 @@ async function attempt(
     response = await send(`${transport.baseURL}${path}`, {
       method: 'POST',
       headers: {
-        'content-type': 'application/json',
+        // A FormData body sets its own multipart content type, with its boundary.
+        ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}),
         authorization: `Bearer ${transport.apiKey()}`,
         ...transport.headers,
       },
@@ -70,15 +71,15 @@ async function attempt(
 }
 
 /**
- * Posts a JSON body to `baseURL + path`. Resolves to the first 2xx response, or to the
- * ProviderError of the last failure once retries are exhausted or the failure is not retryable.
- * Rejects with `signal.reason`, unwrapped, when the signal aborts. The key and the fetch function
- * are read at every attempt.
+ * Posts a JSON string or a multipart form to `baseURL + path`. Resolves to the first 2xx
+ * response, or to the ProviderError of the last failure once retries are exhausted or the failure
+ * is not retryable. Rejects with `signal.reason`, unwrapped, when the signal aborts. The key and
+ * the fetch function are read at every attempt.
  */
 export async function post(
   transport: Transport,
   path: string,
-  body: string,
+  body: string | FormData,
   signal: AbortSignal,
 ): Promise<Response | ProviderError> {
   for (let retries = 0; ; retries++) {
@@ -88,5 +89,33 @@ export async function post(
     const { failure, retryAfter } = outcome
     if (!failure.retryable || retries >= transport.maxRetries) return failure
     await transport.sleep(retryDelay(retries, retryAfter, transport.random()), signal)
+  }
+}
+
+/**
+ * Posts like `post`, then reads the 2xx body as JSON. Throws the ProviderError of a failure or of
+ * a body that is not JSON, and `signal.reason`, unwrapped, when the signal aborts.
+ */
+export async function postForJson(
+  transport: Transport,
+  path: string,
+  body: string | FormData,
+  signal: AbortSignal,
+): Promise<{ readonly status: number; readonly value: unknown }> {
+  const response = await post(transport, path, body, signal)
+  if (response instanceof ProviderError) throw response
+  let text: string
+  try {
+    text = await response.text()
+  } catch (cause) {
+    signal.throwIfAborted()
+    const message = cause instanceof Error ? cause.message : String(cause)
+    throw new ProviderError({ status: 0, message, cause })
+  }
+  signal.throwIfAborted()
+  try {
+    return { status: response.status, value: JSON.parse(text) }
+  } catch (cause) {
+    throw new ProviderError({ status: response.status, message: 'Invalid JSON response', cause })
   }
 }

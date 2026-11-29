@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/audio/transcriptions",
+    "headers": {},
+    "body": "{\"file\":{\"name\":\"audio.wav\",\"type\":\"audio/wav\",\"text\":\"RIFF fake audio WAVE\"},\"model\":\"whisper-large-v3\",\"response_format\":\"verbose_json\"}"
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"Invalid file format.\",\"type\":\"invalid_request_error\",\"param\":\"file\",\"code\":null}}"
+  }
+}

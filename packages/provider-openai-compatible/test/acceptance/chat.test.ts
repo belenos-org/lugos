@@ -182,7 +182,8 @@ describe('openAICompatible chat', () => {
     expect(legacy).toBeInstanceOf(ProviderError)
     expect(legacy).toMatchObject({
       status: 503,
-      code: 'service_unavailable',
+      code: 'provider_error',
+      providerCode: 'service_unavailable',
       retryable: true,
       message: 'The model is overloaded.',
     })
@@ -197,7 +198,8 @@ describe('openAICompatible chat', () => {
     expect(rejected).toBeInstanceOf(ProviderError)
     expect(rejected).toMatchObject({
       status: 401,
-      code: 'invalid_api_key',
+      code: 'provider_error',
+      providerCode: 'invalid_api_key',
       retryable: false,
       message: 'Incorrect API key provided.',
     })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 // domain/budget.d.ts
-import type { Money } from './money.ts';
+import type { Money, Price } from './money.ts';
+import type { Usage } from './usage.ts';
 /** The limits of one run. Token limits are totals for the whole run. */
 export type Budget = {
     readonly maxSteps: number;
@@ -8,6 +9,20 @@ export type Budget = {
     readonly maxOutputTokens?: number;
     readonly maxCost?: Money;
 };
+/** What a run has consumed so far; `cost` is known when the model has a price. */
+export type Spent = {
+    readonly usage: Usage;
+    readonly cost?: Money;
+};
+/** The cost of `usage` at `price`, whose amounts are per million tokens. */
+export declare function costOf(usage: Usage, price: Price): Money;
+/**
+ * The output-token bound of a model call whose input bound is `inputBound`: the largest integer
+ * within the remaining output tokens whose worst-case cost, added to the cost so far, stays
+ * within `maxCost`. It is `Infinity` when nothing limits it, and 0 when the input bound exceeds
+ * the remaining input tokens. Below 1, the model call must not start.
+ */
+export declare function outputAllowance(budget: Budget, spent: Spent, price: Price | undefined, inputBound: number): number;
 // domain/decision.d.ts
 import type { ToolCall } from './tool-call.ts';
 /** A point where middleware is consulted. */
@@ -243,7 +258,7 @@ import type { Budget } from './budget.ts';
 import type { ApprovalRequest } from './decision.ts';
 import type { Message } from './messages.ts';
 import type { ToolSpec } from './model-call.ts';
-import type { Money } from './money.ts';
+import type { Money, Price } from './money.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
@@ -274,8 +289,12 @@ export type RunState = {
     readonly messages: readonly Message[];
     readonly step: number;
     readonly usage: Usage;
+    readonly cost?: Money;
     readonly reply: Reply;
     readonly budget: Budget;
+    readonly price?: Price;
+    /** The usage charged for the current model call when the provider reports none. */
+    readonly worstCase: Usage;
     readonly tools: readonly ToolSpec[];
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
     readonly batch: readonly ToolCall[];
@@ -283,9 +302,10 @@ export type RunState = {
     /** How many leading results of the batch were emitted as `tool.result`. */
     readonly emitted: number;
 };
-/** The state before `start`: the agent's name, the run's first messages, its budget and tools. */
+/** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
 export declare function initialRunState(agent: string, messages: readonly Message[], setup: {
     readonly budget: Budget;
+    readonly price?: Price;
     readonly tools: readonly ToolSpec[];
 }): RunState;
 // domain/tool-call.d.ts

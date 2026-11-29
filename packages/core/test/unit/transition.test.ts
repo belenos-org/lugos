@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
+import { requestByteLength } from '../../src/domain/model-call.ts'
 import type { RunState } from '../../src/domain/run-state.ts'
 import { initialRunState } from '../../src/domain/run-state.ts'
 import type { LoopInput } from '../../src/domain/transition.ts'
@@ -7,6 +8,12 @@ import { transition } from '../../src/domain/transition.ts'
 
 const user = { role: 'user' as const, content: [{ type: 'text' as const, text: 'Hi' }] }
 const look = { name: 'look', description: 'Looks.', inputSchema: { type: 'object' } }
+const request = {
+  messages: [user],
+  tools: [look],
+  toolChoice: 'auto' as const,
+  responseFormat: { type: 'text' as const },
+}
 const started = (maxSteps = 1) =>
   transition(initialRunState('a', [user], { budget: { maxSteps }, tools: [look] }), {
     type: 'start',
@@ -72,7 +79,7 @@ describe('transition', () => {
     })
   })
 
-  it('keeps tool calls in the assistant message and marks unreported usage as estimated', () => {
+  it('keeps tool calls in the assistant message and charges unreported usage at its worst case', () => {
     const { state, commands } = feed(started(2).state, [
       {
         type: 'model-part',
@@ -92,7 +99,10 @@ describe('transition', () => {
     })
     expect(commands[0]).toEqual({
       type: 'emit',
-      event: { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, estimated: true } },
+      event: {
+        type: 'usage',
+        usage: { inputTokens: requestByteLength(request), outputTokens: 0, estimated: true },
+      },
     })
   })
 

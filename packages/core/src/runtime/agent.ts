@@ -44,13 +44,13 @@ export interface Agent<Context = unknown> {
 /** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
 export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Agent<Context> {
   const { name, instructions, model, budget, prices, tools = [], maxParallelTools = 4 } = config
+  const price = prices?.[model.id]
   if (!Number.isInteger(maxParallelTools) || maxParallelTools < 1) {
     throw new LugosConfigError(
       `maxParallelTools must be a positive integer, not ${maxParallelTools}`,
     )
   }
   if (budget.maxCost) {
-    const price = prices?.[model.id]
     if (!price) throw new LugosConfigError(`maxCost is set but no price is given for ${model.id}`)
     if (price.currency !== budget.maxCost.currency) {
       throw new LugosConfigError(
@@ -79,7 +79,7 @@ export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Ag
           context: options?.context,
           ids,
           signal: options?.signal ?? new AbortController().signal,
-          state: initialRunState(name, messages, { budget, tools: specs }),
+          state: initialRunState(name, messages, { budget, ...(price && { price }), tools: specs }),
           start: { type: 'start', runId: ids.next(), at: clock.now() },
         })
       })()

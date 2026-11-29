@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: CECILL-C
+import { describe, expect, it } from 'vitest'
+import type {
+  AgentEvent,
+  Budget,
+  Message,
+  ModelPort,
+  ModelRequest,
+  ModelStreamPart,
+  Price,
+  ReportedUsage,
+  StopReason,
+  Tool,
+} from '../../src/index.ts'
+import { defineAgent, requestByteLength } from '../../src/index.ts'
+import { fixedClock, scriptedModel, sequentialIds, textTurn } from '../support/scripted-model.ts'
+import { seeded } from '../support/seeded.ts'
+
+const settings = () => ({ clock: fixedClock(), ids: sequentialIds() })
+const user: Message = { role: 'user', content: [{ type: 'text', text: 'Go' }] }
+const spec = { name: 'look', description: 'Looks.', inputSchema: { type: 'object' } }
+const look: Tool = { ...spec, effect: 'read', execute: () => 'seen' }
+const eur = (amount: number) => ({ amount, currency: 'EUR' })
+const perToken: Price = { currency: 'EUR', inputPerMillion: 1_000_000, outputPerMillion: 2_000_000 }
+
+/** A reply that calls `look`, with the given usage or none. */
+function lookTurn(callId: string, usage?: ReportedUsage): ModelStreamPart[] {
+  const finishReason = { unified: 'tool-calls' as const }
+  return [
+    { type: 'tool-call', callId, name: 'look', input: '{}' },
+    usage ? { type: 'finish', finishReason, usage } : { type: 'finish', finishReason },
+  ]
+}
+
+/** The input bound of a request: its byte length without the signal and the output bound. */
+function inputBound({ signal: _, maxOutputTokens: __, ...request }: ModelRequest): number {
+  return requestByteLength(request)
+}
+
+async function collect(events: AsyncIterable<AgentEvent>): Promise<AgentEvent[]> {
+  const seen: AgentEvent[] = []
+  for await (const event of events) seen.push(event)
+  return seen
+}
+
+describe('budgets', () => {
+  it('FR-B1: given maxOutputTokens: 100 with 60 already used, when the next request is built, then its maxOutputTokens is 40, and with 100 used the run ends with budget and the model is not called', async () => {
+    const used60 = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 60 }),
+      textTurn(['ok'], 10, 5),
+    ])
+    const budget = { maxSteps: 5, maxOutputTokens: 100 }
+    const agent = (model: ModelPort) =>
+      defineAgent({ name: 'a', model, tools: [look], budget, ...settings() })
+
+    const first = await agent(used60).run('Go').result
+    expect(used60.requests.map((request) => request.maxOutputTokens)).toEqual([100, 40])
+    expect(first.stopReason).toBe('end')
+
+    const used100 = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 100 }),
+      textTurn(['never']),
+    ])
+    const second = await agent(used100).run('Go').result
+    expect(used100.requests).toHaveLength(1)
+    expect(second.stopReason).toBe('budget')
+  })
+
+  it('FR-B2: given maxInputTokens equal to requestByteLength(request), then 1 below it, when the step starts, then equal calls the model, and one below ends the run with budget without calling the model', async () => {
+    const bound = requestByteLength({
+      messages: [user],
+      tools: [],
+      toolChoice: 'auto',
+      responseFormat: { type: 'text' },
+    })
+    const run = async (maxInputTokens: number) => {
+      const model = scriptedModel([textTurn(['ok'], 10, 1)])
+      const budget = { maxSteps: 1, maxInputTokens }
+      const events = await collect(
+        defineAgent({ name: 'a', model, budget, ...settings() }).run('Go'),
+      )
+      return { model, events }
+    }
+
+    const equal = await run(bound)
+    expect(equal.model.requests).toHaveLength(1)
+    expect(equal.model.requests.map(requestByteLength)).toEqual([bound])
+    expect(equal.events.at(-1)).toEqual({ type: 'run.finished', stopReason: 'end', output: 'ok' })
+
+    const below = await run(bound - 1)
+    expect(below.model.requests).toHaveLength(0)
+    expect(below.events).toEqual([
+      { type: 'run.started', runId: 'id-1', agent: 'a' },
+      { type: 'run.finished', stopReason: 'budget' },
+    ])
+  })
+
+  it('FR-B3: given maxCost and a price table such that no positive output-token bound fits the remaining money, when the step starts, then the run ends with budget without calling the model, and when the bound fits the request maxOutputTokens is the largest value that fits', async () => {
+    const bound = requestByteLength({
+      messages: [user],
+      tools: [],
+      toolChoice: 'auto',
+      responseFormat: { type: 'text' },
+    })
+    const run = async (price: Price, amount: number) => {
+      const model = scriptedModel([textTurn(['ok'], 10, 1)])
+      const budget = { maxSteps: 1, maxCost: eur(amount) }
+      const prices = { [model.id]: price }
+      const agent = defineAgent({ name: 'a', model, budget, prices, ...settings() })
+      return { model, result: await agent.run('Go').result }
+    }
+
+    const none = await run(perToken, bound + 1)
+    expect(none.model.requests).toHaveLength(0)
+    expect(none.result.stopReason).toBe('budget')
+
+    const three = await run(perToken, bound + 6)
+    expect(three.model.requests.map((request) => request.maxOutputTokens)).toEqual([3])
+    expect(three.result.stopReason).toBe('end')
+
+    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
+    const fits = (n: number) => (bound * 0.15 + n * 0.6) / 1_000_000 <= 0.0001
+    const largest = await run(price, 0.0001)
+    const sent = largest.model.requests[0]?.maxOutputTokens ?? 0
+    expect([sent > 0, fits(sent), fits(sent + 1)]).toEqual([true, true, false])
+  })
+
+  it('FR-B4: given a price table, when each model call ends, then a usage event carries the tokens and the cost', async () => {
+    const model = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 5 }),
+      textTurn(['ok'], 20, 7),
+    ])
+    const prices = { [model.id]: { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 } }
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools: [look],
+      budget: { maxSteps: 2 },
+      prices,
+      ...settings(),
+    })
+
+    const run = agent.run('Go')
+    const events = await collect(run)
+
+    expect(events.filter((event) => event.type === 'usage')).toEqual([
+      {
+        type: 'usage',
+        usage: { inputTokens: 10, outputTokens: 5 },
+        cost: eur((10 * 0.15 + 5 * 0.6) / 1_000_000),
+      },
+      {
+        type: 'usage',
+        usage: { inputTokens: 20, outputTokens: 7 },
+        cost: eur((20 * 0.15 + 7 * 0.6) / 1_000_000),
+      },
+    ])
+    expect((await run.result).cost).toEqual(
+      eur((10 * 0.15 + 5 * 0.6) / 1_000_000 + (20 * 0.15 + 7 * 0.6) / 1_000_000),
+    )
+  })
+
+  it('FR-B5: given 200 scripts and budgets generated from a fixed seed, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, total cost ≤ maxCost and no model call starts without fitting the remaining budget', async () => {
+    const random = seeded(20261129)
+    const stops = new Set<StopReason>()
+    for (let index = 0; index < 200; index++) {
+      const scenario = generate(random)
+      const expected = oracle(scenario)
+      const model = generatedModel(scenario.turns)
+      const prices = scenario.price ? { [model.id]: scenario.price } : {}
+      const agent = defineAgent({
+        name: 'a',
+        model,
+        tools: [look],
+        budget: scenario.budget,
+        prices,
+        ...settings(),
+      })
+
+      const result = await agent.run('Go').result
+
+      const label = `case ${index}: ${JSON.stringify(scenario)}`
+      expect(result.stopReason, label).toBe(expected.stop)
+      expect(
+        model.requests.map((request) => request.maxOutputTokens),
+        label,
+      ).toEqual(expected.sent)
+      const { maxCost, maxInputTokens, maxOutputTokens } = scenario.budget
+      if (maxCost) expect(result.cost?.amount ?? 0, label).toBeLessThanOrEqual(maxCost.amount)
+      if (maxInputTokens !== undefined) {
+        expect(result.usage.inputTokens, label).toBeLessThanOrEqual(maxInputTokens)
+      }
+      if (maxOutputTokens !== undefined) {
+        expect(result.usage.outputTokens, label).toBeLessThanOrEqual(maxOutputTokens)
+      }
+      stops.add(expected.stop)
+    }
+    expect([...stops].sort()).toEqual(['budget', 'end', 'max_steps'])
+  })
+
+  it('FR-B6: given a model that reports no usage, when the call ends, then it is charged at the worst case, the usage event has estimated: true, and maxCost is never exceeded', async () => {
+    const model = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 5 }),
+      lookTurn('c2'),
+      lookTurn('c3'),
+    ])
+    const maxCost = eur(1000)
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools: [look],
+      budget: { maxSteps: 10, maxCost },
+      prices: { [model.id]: perToken },
+      ...settings(),
+    })
+
+    const run = agent.run('Go')
+    const usages = (await collect(run)).filter((event) => event.type === 'usage')
+    const result = await run.result
+
+    const unreported = model.requests[1]
+    const worstCase = {
+      inputTokens: unreported ? inputBound(unreported) : Number.NaN,
+      outputTokens: unreported?.maxOutputTokens ?? Number.NaN,
+    }
+    expect(usages).toEqual([
+      { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 }, cost: eur(20) },
+      {
+        type: 'usage',
+        usage: { ...worstCase, estimated: true },
+        cost: eur(worstCase.inputTokens + 2 * worstCase.outputTokens),
+      },
+    ])
+    expect(worstCase.outputTokens).toBe(Math.floor((1000 - 20 - worstCase.inputTokens) / 2))
+    expect(result.stopReason).toBe('budget')
+    expect(result.usage.estimated).toBe(true)
+    expect(result.cost?.amount).toBeLessThanOrEqual(maxCost.amount)
+  })
+})
+
+type GeneratedTurn = { readonly tool: boolean; readonly usage?: { input: number; output: number } }
+type Scenario = {
+  readonly budget: Budget
+  readonly price?: Price
+  readonly turns: readonly GeneratedTurn[]
+}
+
+function generate(random: ReturnType<typeof seeded>): Scenario {
+  const maybe = (probability: number, value: () => number) =>
+    random.chance(probability) ? value() : undefined
+  const maxSteps = random.int(1, 6)
+  const maxInputTokens = maybe(0.4, () => random.int(100, 1500))
+  const maxOutputTokens = maybe(0.4, () => random.int(0, 120))
+  const price = random.chance(0.7)
+    ? {
+        currency: 'EUR',
+        inputPerMillion: random.int(0, 300) / 100,
+        outputPerMillion: random.int(1, 1200) / 100,
+      }
+    : undefined
+  const maxCost = price ? maybe(0.6, () => random.int(0, 4000) / 10_000_000) : undefined
+  const turns = Array.from({ length: maxSteps }, (): GeneratedTurn => {
+    const tool = random.chance(0.75)
+    return random.chance(0.7)
+      ? { tool, usage: { input: random.int(1, 60), output: random.int(1, 60) } }
+      : { tool }
+  })
+  const budget: Budget = {
+    maxSteps,
+    ...(maxInputTokens === undefined ? {} : { maxInputTokens }),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+    ...(maxCost === undefined ? {} : { maxCost: eur(maxCost) }),
+  }
+  return price ? { budget, price, turns } : { budget, turns }
+}
+
+/** A model that follows its script and honours the request's output bound. */
+function generatedModel(turns: readonly GeneratedTurn[]) {
+  const requests: ModelRequest[] = []
+  const model: ModelPort = {
+    id: 'test:generated',
+    async *stream(request) {
+      const turn = turns[requests.length]
+      requests.push(request)
+      if (turn === undefined) throw new Error(`unscripted model call ${requests.length}`)
+      if (turn.tool) {
+        yield { type: 'tool-call', callId: `c${requests.length}`, name: 'look', input: '{}' }
+      } else yield { type: 'text-delta', delta: 'done' }
+      const finishReason = { unified: turn.tool ? ('tool-calls' as const) : ('stop' as const) }
+      if (!turn.usage) {
+        yield { type: 'finish', finishReason }
+        return
+      }
+      const outputTokens = Math.min(turn.usage.output, request.maxOutputTokens ?? Infinity)
+      yield { type: 'finish', finishReason, usage: { inputTokens: turn.usage.input, outputTokens } }
+    },
+  }
+  return { ...model, requests }
+}
+
+/**
+ * The expected stop and output bounds of a scenario, computed from ADR 0002, section 3, without
+ * the core: byte lengths with `TextEncoder`, the largest fitting bound by binary search.
+ */
+function oracle({ budget, price, turns }: Scenario) {
+  const messages: unknown[] = [user]
+  const sent: (number | undefined)[] = []
+  let input = 0
+  let output = 0
+  let spent = 0
+  const cost = (inputTokens: number, outputTokens: number) =>
+    price ? (inputTokens * price.inputPerMillion + outputTokens * price.outputPerMillion) / 1e6 : 0
+  const done = (stop: StopReason) => ({ stop, sent })
+  for (let step = 0; ; step++) {
+    if (step >= budget.maxSteps) return done('max_steps')
+    const request = {
+      messages,
+      tools: [spec],
+      toolChoice: 'auto',
+      responseFormat: { type: 'text' },
+    }
+    const bound = new TextEncoder().encode(JSON.stringify(request)).length
+    if (budget.maxInputTokens !== undefined && input + bound > budget.maxInputTokens) {
+      return done('budget')
+    }
+    let allowed = budget.maxOutputTokens === undefined ? Infinity : budget.maxOutputTokens - output
+    const max = budget.maxCost?.amount
+    if (max !== undefined && price) {
+      const fits = (n: number) => spent + cost(bound, n) <= max
+      let low = -1
+      let high = Math.ceil((max * 1e6) / price.outputPerMillion) + 2
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2)
+        if (middle >= 0 && fits(middle)) low = middle
+        else high = middle
+      }
+      allowed = Math.min(allowed, low)
+    }
+    if (allowed < 1) return done('budget')
+    sent.push(allowed === Infinity ? undefined : allowed)
+    const turn = turns[step]
+    if (turn === undefined) throw new Error('the scenario has fewer turns than steps')
+    const charged = turn.usage
+      ? [turn.usage.input, Math.min(turn.usage.output, allowed)]
+      : [bound, allowed === Infinity ? 0 : allowed]
+    const [inputTokens = 0, outputTokens = 0] = charged
+    input += inputTokens
+    output += outputTokens
+    if (price) spent += cost(inputTokens, outputTokens)
+    if (!turn.tool) return done('end')
+    const callId = `c${step + 1}`
+    messages.push(
+      { role: 'assistant', content: [{ type: 'tool-call', callId, name: 'look', input: '{}' }] },
+      {
+        role: 'tool',
+        content: [{ type: 'tool-result', callId, name: 'look', kind: 'value', output: 'seen' }],
+      },
+    )
+  }
+}

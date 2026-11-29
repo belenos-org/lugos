@@ -3,7 +3,7 @@ import type { Budget } from './budget.ts'
 import type { ApprovalRequest } from './decision.ts'
 import type { Message } from './messages.ts'
 import type { ToolSpec } from './model-call.ts'
-import type { Money } from './money.ts'
+import type { Money, Price } from './money.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
 import { zeroUsage } from './usage.ts'
@@ -38,8 +38,12 @@ export type RunState = {
   readonly messages: readonly Message[]
   readonly step: number
   readonly usage: Usage
+  readonly cost?: Money
   readonly reply: Reply
   readonly budget: Budget
+  readonly price?: Price
+  /** The usage charged for the current model call when the provider reports none. */
+  readonly worstCase: Usage
   readonly tools: readonly ToolSpec[]
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
   readonly batch: readonly ToolCall[]
@@ -50,11 +54,11 @@ export type RunState = {
 
 const emptyReply: Reply = { text: '', toolCalls: [] }
 
-/** The state before `start`: the agent's name, the run's first messages, its budget and tools. */
+/** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
 export function initialRunState(
   agent: string,
   messages: readonly Message[],
-  setup: { readonly budget: Budget; readonly tools: readonly ToolSpec[] },
+  setup: { readonly budget: Budget; readonly price?: Price; readonly tools: readonly ToolSpec[] },
 ): RunState {
   return {
     status: 'ready',
@@ -65,6 +69,7 @@ export function initialRunState(
     step: 0,
     usage: zeroUsage,
     reply: emptyReply,
+    worstCase: zeroUsage,
     ...setup,
     batch: [],
     results: [],

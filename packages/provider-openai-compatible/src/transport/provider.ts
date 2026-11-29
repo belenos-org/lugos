@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CECILL-C
 // The provider factory: validates the configuration and performs no I/O until a model is called.
-import type { ModelPort } from '@lugos/core'
+import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 import { chatModel } from './chat.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
+import { embeddingModel, transcriptionModel } from './media.ts'
 
 export type OpenAICompatibleConfig = {
   /** The API root, for example `https://api.scaleway.ai/v1`. Required: there is no default. */
@@ -27,6 +28,10 @@ export type OpenAICompatibleConfig = {
 export type OpenAICompatibleProvider = {
   /** A streaming chat model, with id `<name>:<modelId>`. */
   chat(modelId: string): ModelPort
+  /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
+  embedding(modelId: string): EmbeddingPort
+  /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
+  transcription(modelId: string): TranscriptionPort
 }
 
 function baseURLOf(baseURL: unknown): string {
@@ -34,6 +39,11 @@ function baseURLOf(baseURL: unknown): string {
     throw new LugosConfigError('openAICompatible: baseURL must be an absolute URL')
   }
   return baseURL.replace(/\/+$/, '')
+}
+
+function idOf(modelId: string): string {
+  if (modelId === '') throw new LugosConfigError('openAICompatible: modelId must not be empty')
+  return modelId
 }
 
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
@@ -57,8 +67,13 @@ export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatib
   }
   return {
     chat(modelId) {
-      if (modelId === '') throw new LugosConfigError('openAICompatible: modelId must not be empty')
-      return chatModel(transport, `${name}:${modelId}`, modelId)
+      return chatModel(transport, `${name}:${idOf(modelId)}`, modelId)
+    },
+    embedding(modelId) {
+      return embeddingModel(transport, `${name}:${idOf(modelId)}`, modelId)
+    },
+    transcription(modelId) {
+      return transcriptionModel(transport, `${name}:${idOf(modelId)}`, modelId)
     },
   }
 }

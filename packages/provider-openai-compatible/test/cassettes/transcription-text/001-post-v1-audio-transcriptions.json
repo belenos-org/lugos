@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/audio/transcriptions",
+    "headers": {},
+    "body": "{\"file\":{\"name\":\"audio.mp3\",\"type\":\"audio/mpeg\",\"text\":\"RIFF fake audio WAVE\"},\"model\":\"whisper-large-v3\",\"response_format\":\"verbose_json\"}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"text\":\"Hello.\"}"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/embeddings",
+    "headers": {},
+    "body": "{\"model\":\"bge-multilingual-gemma2\",\"input\":[\"first\",\"second\",\"third\"],\"dimensions\":3,\"encoding_format\":\"float\"}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"object\":\"list\",\"data\":[{\"object\":\"embedding\",\"index\":2,\"embedding\":[0.7,0.8,0.9]},{\"object\":\"embedding\",\"index\":0,\"embedding\":[0.1,0.2,0.3]},{\"object\":\"embedding\",\"index\":1,\"embedding\":[0.4,0.5,0.6]}],\"model\":\"bge-multilingual-gemma2\",\"usage\":{\"prompt_tokens\":6,\"total_tokens\":6}}"
+  }
+}

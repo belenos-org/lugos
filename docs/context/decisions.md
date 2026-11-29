@@ -36,6 +36,8 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 23:40 | **(agent) A step includes the tool calls its reply triggers.** At `maxSteps`, the last step's tool calls still run before the run ends with `max_steps`. Per step, `usage` comes before the `tool.call` events. |
 | 23:40 | **(agent) Provider failures are values.** A failed request yields an `error` stream part holding a `ProviderError`; only an abort rejects, with `signal.reason`. `Retry-After` is honoured in seconds up to 60 s; backoff is 0.5 s doubled per retry, capped at 8 s, minus up to 25 % jitter. |
 | 23:40 | **(agent) `recordReplay` honours an already-aborted signal** by rejecting with its reason, like `fetch`, so a provider over cassettes meets the `ModelPort` abort contract. |
+| 00:20 | **(agent) Budget details.** The input bound is `requestByteLength` of the request without its `maxOutputTokens`. The cost check is `spent + worst cost ≤ maxCost`, summed in the same order as `resultFromEvents`. When `maxSteps` and a budget limit are reached at the same boundary, the run stops with `max_steps`. Without an output or cost limit, a request carries no `maxOutputTokens`, and a missing output count is charged 0, marked `estimated`. |
+| 00:20 | **(agent) Provider details.** `ProviderError` has the single code `provider_error`; callers branch on `status`, `retryable` and `providerCode`. Transcription always asks for `verbose_json` (the port has no flag for segments). Embeddings are requested as floats and placed by their `index`. |
 
 ## Consequences to keep in mind
 

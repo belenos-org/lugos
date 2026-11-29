@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: CECILL-C
+
+import { costOf, outputAllowance } from './budget.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import type { AssistantMessage } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
+import { requestByteLength } from './model-call.ts'
+import { addMoney } from './money.ts'
 import type { RunState } from './run-state.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
@@ -71,16 +75,25 @@ function start(state: RunState, runId: string, at: number): Transition {
   }
 }
 
-/** Starts the next step with a model call, unless the run has used all its steps. */
+/**
+ * Starts the next step with a model call, unless the run has used all its steps or the call's
+ * worst case does not fit the remaining budget. The input bound excludes `maxOutputTokens`.
+ */
 function nextStep(state: RunState): Transition {
   if (state.step >= state.budget.maxSteps) return finish(state, 'max_steps')
-  const next: RunState = { ...state, status: 'model', step: state.step + 1 }
-  const request = {
-    messages: next.messages,
-    tools: next.tools,
+  const input = {
+    messages: state.messages,
+    tools: state.tools,
     toolChoice: 'auto' as const,
     responseFormat: { type: 'text' as const },
   }
+  const inputTokens = requestByteLength(input)
+  const allowed = outputAllowance(state.budget, state, state.price, inputTokens)
+  if (allowed < 1) return finish(state, 'budget')
+  const bounded = Number.isFinite(allowed)
+  const request = bounded ? { ...input, maxOutputTokens: allowed } : input
+  const worstCase = { inputTokens, outputTokens: bounded ? allowed : 0 }
+  const next: RunState = { ...state, status: 'model', step: state.step + 1, worstCase }
   return {
     state: next,
     commands: [emit({ type: 'step.started', step: next.step }), { type: 'call-model', request }],
@@ -118,10 +131,11 @@ function endModelCall(state: RunState): Transition {
     reported?.inputTokens !== undefined && reported.outputTokens !== undefined
       ? { inputTokens: reported.inputTokens, outputTokens: reported.outputTokens }
       : {
-          inputTokens: reported?.inputTokens ?? 0,
-          outputTokens: reported?.outputTokens ?? 0,
+          inputTokens: reported?.inputTokens ?? state.worstCase.inputTokens,
+          outputTokens: reported?.outputTokens ?? state.worstCase.outputTokens,
           estimated: true,
         }
+  const cost = state.price && costOf(usage, state.price)
   const reply: AssistantMessage = {
     role: 'assistant',
     content: [
@@ -133,10 +147,12 @@ function endModelCall(state: RunState): Transition {
     ...state,
     messages: [...state.messages, reply],
     usage: addUsage(state.usage, usage),
+    ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
     reply: { text: '', toolCalls: [] },
   }
   const then = toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
-  return { state: then.state, commands: [emit({ type: 'usage', usage }), ...then.commands] }
+  const charged = emit(cost ? { type: 'usage', usage, cost } : { type: 'usage', usage })
+  return { state: then.state, commands: [charged, ...then.commands] }
 }
 
 /** Settles unknown names and invalid JSON at once; the shell runs the other tool calls. */

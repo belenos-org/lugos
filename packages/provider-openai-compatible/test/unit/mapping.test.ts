@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 // The pure wire mapping: request bodies, SSE chunks to stream parts, error envelopes, retry delays.
 import type { ModelRequest } from '@lugos/core'
+import { LugosError } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { errorFromResponse, isRetryableStatus, ProviderError } from '../../src/mapping/errors.ts'
 import { chatBody } from '../../src/mapping/request.ts'
@@ -173,7 +174,13 @@ describe('readEvent and endOfStream', () => {
     expect(envelope.parts).toHaveLength(1)
     expect(envelope.parts[0]).toMatchObject({
       type: 'error',
-      error: { status: 200, code: 'server_error', message: 'bad', retryable: false },
+      error: {
+        status: 200,
+        code: 'provider_error',
+        providerCode: 'server_error',
+        message: 'bad',
+        retryable: false,
+      },
     })
     const invalid = readEvent(initialChunkState, '{not json', 200)
     expect(invalid.parts[0]?.type).toBe('error')
@@ -184,14 +191,28 @@ describe('errorFromResponse', () => {
   it('parses the error envelope, the legacy envelope and anything else', () => {
     expect(
       errorFromResponse(429, '{"error":{"message":"slow down","type":"requests","code":"rl"}}'),
-    ).toMatchObject({ status: 429, code: 'rl', message: 'slow down', retryable: true })
+    ).toMatchObject({
+      status: 429,
+      code: 'provider_error',
+      providerCode: 'rl',
+      message: 'slow down',
+      retryable: true,
+    })
     expect(
       errorFromResponse(400, '{"object":"error","message":"bad","type":"BadRequest","code":400}'),
-    ).toMatchObject({ status: 400, code: 'BadRequest', message: 'bad', retryable: false })
+    ).toMatchObject({
+      status: 400,
+      code: 'provider_error',
+      providerCode: 'BadRequest',
+      message: 'bad',
+      retryable: false,
+    })
     const plain = errorFromResponse(502, '<html>Bad gateway</html>')
     expect(plain).toBeInstanceOf(ProviderError)
     expect(plain).toMatchObject({ status: 502, message: 'HTTP 502', retryable: true })
-    expect(plain.code).toBeUndefined()
+    expect(plain).toBeInstanceOf(LugosError)
+    expect(plain.code).toBe('provider_error')
+    expect(plain.providerCode).toBeUndefined()
   })
 
   it.each([

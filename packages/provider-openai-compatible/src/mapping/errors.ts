@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 // Provider failures as values: HTTP statuses and error envelopes become a ProviderError.
+import { LugosError } from '@lugos/core'
 
 /** Whether a failure with this status is worth retrying. Status 0 means no HTTP response. */
 export function isRetryableStatus(status: number): boolean {
@@ -9,25 +10,27 @@ export function isRetryableStatus(status: number): boolean {
 export type ProviderErrorOptions = {
   readonly status: number
   readonly message: string
-  readonly code?: string
+  readonly providerCode?: string
   readonly cause?: unknown
 }
 
 /**
- * A failed exchange with the provider, carried by a stream's `error` part. `status` is the HTTP
- * status, or 0 when no response arrived (a network error). `code` is the provider's own error
- * code or type, when it sent one. `retryable` tells whether the status is one the provider retries.
+ * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
+ * `transcribe`. `code` is always `provider_error`. `status` is the HTTP status, or 0 when no
+ * response arrived (a network error). `providerCode` is the provider's own error code or type,
+ * when it sent one. `retryable` tells whether the status is one the provider retries.
  */
-export class ProviderError extends Error {
+export class ProviderError extends LugosError {
   override readonly name: string = 'ProviderError'
   readonly status: number
-  readonly code?: string
+  readonly providerCode?: string
   readonly retryable: boolean
 
   constructor(options: ProviderErrorOptions) {
-    super(options.message, options.cause === undefined ? undefined : { cause: options.cause })
+    super('provider_error', options.message)
+    if (options.cause !== undefined) this.cause = options.cause
     this.status = options.status
-    if (options.code !== undefined) this.code = options.code
+    if (options.providerCode !== undefined) this.providerCode = options.providerCode
     this.retryable = isRetryableStatus(options.status)
   }
 }
@@ -40,7 +43,7 @@ const text = (value: unknown): string | undefined =>
 
 /**
  * Reads `{ error: { message, type, code } }` or the legacy `{ object: 'error', message, type,
- * code }`. The code is the provider's string `code`, else its `type`. Returns undefined otherwise.
+ * code }`. The provider code is its string `code`, else its `type`. Returns undefined otherwise.
  */
 export function errorFromEnvelope(status: number, value: unknown): ProviderError | undefined {
   if (!isRecord(value)) return undefined
@@ -50,9 +53,11 @@ export function errorFromEnvelope(status: number, value: unknown): ProviderError
       ? value
       : undefined
   if (envelope === undefined) return undefined
-  const code = text(envelope.code) ?? text(envelope.type)
+  const providerCode = text(envelope.code) ?? text(envelope.type)
   const message = text(envelope.message) ?? `HTTP ${status}`
-  return new ProviderError(code === undefined ? { status, message } : { status, message, code })
+  return new ProviderError(
+    providerCode === undefined ? { status, message } : { status, message, providerCode },
+  )
 }
 
 /** The ProviderError for a non-2xx response with this body text. */
