@@ -9,7 +9,7 @@ The public feature description is in [../../README.md](../../README.md). This pa
 | Model port | **Own `ModelPort` interface**, shaped after the `@ai-sdk/provider` language-model specification (types only) | Any provider written against that specification stays pluggable, without installing the `ai` package (which pulls a hosted gateway) |
 | Chat and embeddings over an OpenAI-compatible API | Delegate to `@ai-sdk/openai-compatible` **or** write a small adapter on `fetch` and `eventsource-parser`. Decide in M1 with a spike; the default is our own adapter if `@ai-sdk/openai-compatible` brings anything not allowed | `@ai-sdk/openai-compatible` 3.0.96 does not depend on the gateway, but check its dependency tree in CI |
 | Audio transcription | **Own adapter** (`fetch`, `FormData`, about 150 lines) | `@ai-sdk/openai-compatible` has no transcription model |
-| Schemas | **Standard Schema** (`@standard-schema/spec`, types only). `zod` 4 is an optional peer for JSON Schema conversion | Validator-agnostic |
+| Schemas | **Standard Schema** (`@standard-schema/spec`, types only). Validators that implement Standard JSON Schema provide the conversion, so no validator is a dependency (ADR 0004) | Validator-agnostic |
 | AG-UI | Reuse `@ag-ui/core` and `@ag-ui/encoder` | Official, MIT |
 | A2UI | Reuse `@a2ui/agent` | Official, Apache-2.0. Its conformance to A2UI 1.0 is to be verified |
 | MCP | Reuse `@modelcontextprotocol/sdk`, in a **separate optional package** | It installs express, hono, cors and jose |
@@ -59,7 +59,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 |---|---|---|
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,000 LOC, no runtime code from dependencies |
 | `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 800 LOC |
-| `tools` | `core`; `zod` as an optional peer | ≤ 500 LOC |
+| `tools` | `core` only | ≤ 500 LOC |
 | `testing` | `core` | ≤ 800 LOC |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 700 LOC |
@@ -78,6 +78,6 @@ These are targets. Exceeding one requires a note in the ADR of the milestone.
 2. **Structured output:** support both native JSON-schema mode and tool-forced mode? Which one by default for the Scaleway models?
 3. **Cost model:** keep a price table per model in configuration only; do not ship prices in code.
 4. **Retries inside the agent loop:** decide where retries live. Proposal: in the provider only. The loop never retries silently.
-5. **`Store` for workflow and hitl:** one shared interface or two. Concurrency is optimistic, through `expectedVersion`.
+5. ~~**`Store` for workflow and hitl:** one shared interface or two.~~ Settled by [ADR 0004](../decisions/0004-tools-retrieval-approvals-scorers.md): one port per concern, `ApprovalStore` now, a workflow port in M5. Concurrency is optimistic, through a `version`.
 6. **Monorepo tooling:** Bun workspaces, plus build tool choice (`tsc -b` with project references, or `bun build` plus `tsc --emitDeclarationOnly`).
 7. **Public API reports:** `api-extractor` or a lighter type-snapshot approach.

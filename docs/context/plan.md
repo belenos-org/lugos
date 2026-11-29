@@ -227,6 +227,98 @@ Rules:
 - **Commits.** One commit per task, with a DCO sign-off (`git commit -s`).
 - **Review.** Each task gets a limited self-review. M1 exits after an independent judge (rubric `slice-acceptance` v1.1.0, weighted mode) and the maintainer's acceptance.
 
+## M2 — specification
+
+**Status:** proposed
+
+The design decisions are in [ADR 0004](../decisions/0004-tools-retrieval-approvals-scorers.md) (tools, retrieval, approvals, scorers) and [ADR 0005](../decisions/0005-provider-authentication.md) (authentication modes). The agent approves this specification under the delegation of 2026-11-29 after an independent review; the maintainer accepts the milestone.
+
+### Goals
+
+- **G1.** A tool is defined from a schema once: the model sees its JSON Schema, its input and output are validated, and it is bounded in time and result size.
+- **G2.** An agent answers only from retrieved passages that satisfy a mandatory filter nothing can bypass, cites them, and abstains when nothing is relevant enough (U1).
+- **G3.** A human answers an approval request, possibly days later and after a restart, and the run resumes (U2).
+- **G4.** A 30-question golden set runs offline and reports deterministic scores (U6).
+- **G5.** A provider authenticates with an application key, a personal key per run, other header schemes, or nothing.
+
+### Non-goals
+
+- Workflow suspension (M5); LLM-judge scorers, JSONL datasets, Markdown reports and CI thresholds (M4).
+- Durable storage engines: callers write their own `VectorPort` and `ApprovalStore` adapters.
+- Per-chunk re-embedding, token-based chunking, reranking, hybrid search.
+- Provider cassettes for the golden set (paid; waits for approval).
+
+### Criteria
+
+The seam is each package's public API. Tests run offline with scripted models, the deterministic embedder, fixed clocks and ids.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| FR-TL1 | A tool defined from a Standard Schema with JSON Schema support | It is defined and called with invalid input | Its `inputSchema` is the schema's draft-2020-12 input form; the invalid call returns an error result `input_invalid` and the tool does not run |
+| FR-TL2 | A tool with an output schema that returns an invalid value | It runs | An error result `output_invalid` goes back to the model and the run continues |
+| FR-TL3 | A tool with `timeoutMs` and an injected timeout signal, whose work outlasts it | The timeout fires | The tool's signal is aborted, an error result `tool_timeout` goes back, and the run continues; a run abort still ends with `aborted` |
+| FR-TL4 | A result larger than `maxResultBytes`, including multi-byte and escape-heavy text | It is returned | The result is `{ truncated: true, originalBytes, preview }`, valid JSON, at most `maxResultBytes` once serialized, with no split character |
+| FR-TL5 | A schema without JSON Schema support and without an explicit `{ schema, validate }`, or a `maxResultBytes` below the minimum | `defineTool` is called | It throws `LugosConfigError` |
+| FR-TL6 | A tool defined from a typed schema | Its `execute` is written | Its input parameter has the schema's inferred input type; a wrong use fails type-checking (`@ts-expect-error`) |
+| FR-R1 | 500 seeded cases of mandatory and caller filters (conflicting keys, `__proto__`, missing keys, `null` values) over a vector port that ignores filters; and an empty mandatory filter | The retriever runs or is created | Every returned passage satisfies every mandatory clause; the empty mandatory filter throws `LugosConfigError` |
+| FR-R2 | A mandatory `{ status: 'published' }` and a model filter `{ status: 'draft' }` | The retrieval tool runs | No passage is returned and the result abstains |
+| FR-R3 | A `minSimilarity` and hits above and below it | The retriever runs | Below it: `{ abstain: true, passages: [] }`; otherwise passages in descending similarity, at most `topK`, each with `id`, `documentId`, `content`, `similarity` and `source` |
+| FR-R4 | A Markdown document with headings, fenced code (one block longer than `size`) and long sections | It is chunked with `size` and `overlap` | Every chunk is at most `size` code points except the oversize fence, which is one chunk; consecutive chunks of a section overlap by at most `overlap`, on a boundary; fenced code is never split; each chunk carries its heading path; the output is identical on a second run; `overlap ≥ size` throws `LugosConfigError` |
+| FR-R5 | An indexed document | It is indexed again unchanged, then changed | Unchanged: 0 embedding calls and no write; changed: the document is re-embedded and replaced atomically with ids `${documentId}#${index}` |
+| FR-R6 | `vectorPortContract` | It runs against `memoryVectorPort` and a planted port that merges filters | The first passes; the planted port fails the filter case |
+| FR-H1 | An agent interrupted for approval | `record` stores it with assignees and a time to live | Each request is `pending` with `createdAt` and `expiresAt` from the clock, and the run state is stored once |
+| FR-H2 | A pending request | It is answered, answered again identically, answered differently, and an expired request is answered | The record holds the actor and the time; the repeat returns the same record; the different answer returns `{ kind: 'conflict' }`; the expired one returns `{ kind: 'expired' }` |
+| FR-H3 | A run interrupted with a store, then the store serialized to JSON | A new agent and a new store restored from it answer and resume | The run resumes with its original `runId`; the approved tool runs once; the run ends with `end` |
+| FR-H4 | A run with two approval requests, one answered; then the resumed run interrupted again | `resumeOptions` is called, then called twice concurrently | It returns `{ ready: false, pending }`; after the second answer it returns the resume options; after the new interrupt only the new request is pending; of two concurrent calls, one gets the options and the other `{ ready: false, reason: 'claimed' }` |
+| FR-H5 | A request whose `expiresAt` has passed | It is read and the run resumes | It reads as `expired` and resumes as denied with the reason `expired` |
+| FR-H6 | Requests for two assignees created at different times | `queue({ assignee })` is called | It lists that assignee's pending requests by creation time |
+| FR-H7 | `approvalStoreContract` | It runs against `memoryApprovalStore` and a planted store that ignores `version` | The first passes, including the conflict on `put` of an existing id; the planted store fails the compare-and-set case |
+| FR-I4 | An approved answer with an edited `input`, valid then invalid | The run resumes | The tool runs with the edited input and the model receives `{ editedInput, output }`; an invalid edit gives an error result with code `input_invalid` |
+| FR-I6 | A tool that throws, an unknown tool name and a denied call | Their results go back to the model | Each output is `{ code, message }` with `tool_failed`, `unknown_tool` and `denied` respectively |
+| FR-I5 | A denied answer with a `reason` | The run resumes | The tool result sent to the model contains that reason |
+| FR-SC1 | Cases labelled to abstain or answer, observed runs, and a caller `abstained` accessor | `abstainedCorrectly` scores them | Matching cases score 1, others 0; an unlabelled case is reported as not scored |
+| FR-SC2 | A run that cites retrieved and unretrieved passage ids, read by a caller `cited` accessor | `citationsInContext` scores it | The score is the share of cited ids retrieved in that run; an answer without citations is not scored |
+| FR-SC3 | A run that retrieved a forbidden passage | `noForbiddenSource` scores it | It scores 0; a run without forbidden passages scores 1 |
+| FR-SC4 | Outputs valid and invalid against a schema, and runs under and over a cost limit | `schemaValid` and `costUnder` score them | 1 for valid or under, 0 otherwise; a run without cost is not scored by `costUnder` |
+| FR-SC5 | The synthetic golden set (30 questions, 10 out of corpus) with scripted models and the deterministic embedder | `runGoldenSet` runs twice | 0 network attempts; both reports are identical; unscored cases are counted apart, never as 0 |
+| FR-AU1 | `apiKey` returning `k1` then `k2`, and a 503 then a 200 | One model call runs | The two attempts carry `Bearer k1` and `Bearer k2`; an asynchronous `apiKey` is awaited |
+| FR-AU2 | No `apiKey` and no `authorization` header | A model call runs | The request has no `authorization` header |
+| FR-AU3 | `headers: async () => ({ 'api-key': 'h' })` and no `apiKey`; a per-model `apiKey` override; and headers `Authorization` and `content-type` set by the caller in different cases | Model calls run | The first carries `api-key: h` and no `authorization`; the override's key is used for its model only; the later source wins case-insensitively and `content-type` stays the adapter's |
+| FR-AU4 | An `apiKey` that throws, rejects or returns `''`, with `maxRetries: 2`; and an abort while an async `apiKey` is pending | A run starts | 0 fetches and 0 sleeps; the run ends with `run.error` carrying code `credentials_unavailable` and no usage charged; the abort ends the run with `aborted` at once |
+| FR-AU5 | One agent and two concurrent runs with per-run models keyed by two sentinels | Both finish, and one is interrupted and resumed with a third key | Each request carries its own key; no sentinel appears in any event, `RunResult` or serialized state; a per-run model with another `id` throws `LugosConfigError` |
+| FR-AU6 | Recording with `authorization`, `api-key`, `x-api-key` and a header listed in `redactHeaders` | Cassettes are written | None of the values is in the files |
+
+### Deliverables
+
+- **D-1.** ADRs 0004 and 0005 accepted.
+- **D-2.** READMEs of `tools`, `rag`, `hitl`, `evals`, the provider and the core, and the root README sections, match the shipped API; the glossary gains the M2 terms.
+
+### Non-functional requirements
+
+- **NFR-1.** Coverage of at least 90 % of lines and 85 % of branches for the core and the four new packages (Vitest on Node 22).
+- **NFR-2.** 0 network attempts; every stage except `live` runs with `--network=none`.
+- **NFR-3.** Size targets in non-test lines: tools ≤ 500, rag ≤ 900, hitl ≤ 700, evals ≤ 400, testing ≤ 1,100; the core stays ≤ 2,000.
+
+### Tasks
+
+Each task ships its package's README, API snapshot and changeset in the same change (AGENTS.md).
+
+| # | Deliverable | Owner | Blocked by |
+|---|---|---|---|
+| T1 | ADRs 0004 and 0005 accepted; glossary terms; design.md open question 5 closed; this specification approved; Beads tasks | Coordinator | — |
+| T2a | Root and graph scaffolding: manifests and skeletons of `tools`, `rag`, `hitl`, `evals`; `dependency-graph.json` edges and layers; Vitest coverage include; `zod` as root dev dependency | Coordinator | T1 |
+| T2b | Core port types `VectorPort`, `ApprovalStore`, `Filter` and their records | Coordinator | T2a |
+| T2c | Core: answer-form approvals and coded error results (FR-I4, FR-I5, FR-I6) | Coordinator | T2b |
+| T2d | Core: `RunOptions.model` (the core half of FR-AU5) | Coordinator | T2c |
+| T3 | `@lugos/testing`: `seededRandom`, `hashEmbedder`, `memoryVectorPort`, the shared filter predicate, `vectorPortContract`, `approvalStoreContract`, `redactHeaders` (FR-AU6; contract halves of FR-R6, FR-H7) | Worker A | T2b |
+| T4 | Provider authentication (FR-AU1 to FR-AU5), fixing `lugos-4u0` | Worker B | T2d |
+| T5 | `@lugos/tools` (FR-TL1 to FR-TL6) | Worker C | T2c |
+| T6 | `@lugos/rag` (FR-R1 to FR-R6) | Worker D | T3 |
+| T7 | `@lugos/hitl` (FR-H1 to FR-H7) | Worker E | T2c, T3 |
+| T8 | `@lugos/evals` scorers (FR-SC1 to FR-SC4) | Worker F | T2a |
+| T9 | `examples/golden-set` and `runGoldenSet` (FR-SC5) | Coordinator | T5, T6, T8 |
+| T10 | Root README and glossary sync; milestone exit | Coordinator | T4 to T9 |
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
