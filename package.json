@@ -7,14 +7,15 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "biome ci . && bun run typecheck && bun run licences && bun run spdx && bun run deps",
+    "check": "biome ci . && bun run typecheck && bun run licences && bun run spdx && bun run deps && bun run workflow",
     "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
     "test": "bun test",
     "test:node": "vitest run --coverage",
     "ci": "scripts/ci-local.sh",
     "licences": "bun scripts/check-licences.ts",
     "spdx": "bun scripts/check-spdx.ts",
-    "deps": "bun scripts/check-deps.ts"
+    "deps": "bun scripts/check-deps.ts",
+    "workflow": "bun scripts/check-workflow.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: CECILL-C
+// Static rules for the CI definition (ADR 0001, section 8). Line-based: no YAML parser needed.
+
+const USES = /^\s*-?\s*uses:\s*([^\s#]+)/gm
+const PINNED_ACTION = /@[0-9a-f]{40}$/
+const PUBLISH = /\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bchangeset\s+publish\b/
+const IMAGE = /docker\.io\/[^\s'"]+/g
+const PINNED_IMAGE = /@sha256:[0-9a-f]{64}$/
+
+export function checkWorkflow(text: string): string[] {
+  const problems: string[] = []
+  for (const match of text.matchAll(USES)) {
+    const action = match[1] ?? ''
+    if (!action.startsWith('./') && !PINNED_ACTION.test(action)) {
+      problems.push(`action "${action}" is not pinned by a 40-character commit SHA`)
+    }
+  }
+  for (const line of text.split('\n')) {
+    if (PUBLISH.test(line)) {
+      const command = line.replace(/^\s*-?\s*(?:run:)?\s*/, '').trim()
+      problems.push(`publish command found: "${command}"`)
+    }
+  }
+  if (!/^\s+push:/m.test(text) || !/^\s+pull_request:/m.test(text)) {
+    problems.push('workflow must run on push and pull_request')
+  }
+  if (!text.includes('scripts/ci-local.sh dco')) {
+    problems.push('workflow must run "scripts/ci-local.sh dco"')
+  }
+  return [...problems, ...checkImagePins(text)]
+}
+
+export const checkImagePins = (text: string): string[] =>
+  [...text.matchAll(IMAGE)]
+    .map((match) => match[0])
+    .filter((image) => !PINNED_IMAGE.test(image))
+    .map((image) => `image "${image}" is not pinned by digest`)
