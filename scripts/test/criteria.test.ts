@@ -148,11 +148,11 @@ describe('parseMilestones', () => {
     expect(ids).toEqual(['FR-A1'])
   })
 
-  it('reads the real plan: M1 is in progress and lists FR-A3', async () => {
+  it('reads the real plan: M1 has a recognised status and lists FR-A3', async () => {
     const { readFile } = await import('node:fs/promises')
     const milestones = parseMilestones(await readFile('docs/context/plan.md', 'utf8'))
     const m1 = milestones.find((milestone) => milestone.name === 'M1')
-    expect(m1?.status).toBe('in progress')
+    expect(['proposed', 'in progress', 'in exit', 'done']).toContain(m1?.status)
     expect(m1?.ids).toContain('FR-A3')
     expect(milestones.some((milestone) => milestone.name === 'M0')).toBe(false)
   })

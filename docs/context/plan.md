@@ -108,7 +108,7 @@ Rules for every task:
 
 ## M1 — specification (proposed on 2026-11-29)
 
-**Status:** in progress
+**Status:** in exit
 
 The maintainer approved this specification on 2026-11-29 at 22:08. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them. A second revision applies the code and test architecture of [ADR 0003](../decisions/0003-code-and-test-architecture.md): criteria FR-A1 to FR-A4 and the task changes marked *ADR 0003*.
 

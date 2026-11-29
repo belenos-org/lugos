@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: CECILL-C
+// FR-C4 across every package: importing each entry point, building a provider and defining
+// agents add no globalThis key, start no timer and call no fetch. The suite-wide denyNetwork
+// (test-setup.ts) has already replaced fetch before this file runs; the spies pass through it.
+import { describe, expect, it, vi } from 'vitest'
+
+describe('no side effect on import', () => {
+  it('FR-C4: given maxCost without a price for model.id or with a different currency, when defineAgent is called after importing every package entry point, then it throws LugosConfigError, and the imports and definitions add no globalThis key, start no timer and call no fetch', async () => {
+    const keys = Reflect.ownKeys(globalThis)
+    const spies = [
+      vi.spyOn(globalThis, 'setTimeout'),
+      vi.spyOn(globalThis, 'setInterval'),
+      vi.spyOn(globalThis, 'fetch'),
+    ]
+
+    const [core, testing, denial, contracts, provider] = await Promise.all([
+      import('@lugos/core'),
+      import('@lugos/testing'),
+      import('@lugos/testing/deny-network'),
+      import('@lugos/testing/contracts'),
+      import('@lugos/provider-openai-compatible'),
+    ])
+    const remote = provider.openAICompatible({
+      name: 'example',
+      baseURL: 'https://inference.example.invalid/v1',
+      apiKey: () => 'unused',
+    })
+    const models = [remote.chat('chat-model'), testing.fakeModel([], { id: 'fake:model' })]
+    const budget = { maxSteps: 1, maxCost: { amount: 0.02, currency: 'EUR' } }
+    const price = { inputPerMillion: 0.1, outputPerMillion: 0.3 }
+    for (const model of models) {
+      expect(() => core.defineAgent({ name: 'a', model, budget })).toThrow(core.LugosConfigError)
+      expect(() =>
+        core.defineAgent({
+          name: 'a',
+          model,
+          budget,
+          prices: { [model.id]: { ...price, currency: 'USD' } },
+        }),
+      ).toThrow(core.LugosConfigError)
+      const agent = core.defineAgent({
+        name: 'a',
+        model,
+        budget,
+        prices: { [model.id]: { ...price, currency: 'EUR' } },
+        tools: [],
+      })
+      expect(agent.name).toBe('a')
+    }
+    remote.embedding('embedding-model')
+    remote.transcription('transcription-model')
+
+    expect(typeof denial.denyNetwork).toBe('function')
+    expect(contracts.modelPortScenarios.length).toBeGreaterThan(0)
+    expect(Reflect.ownKeys(globalThis)).toEqual(keys)
+    for (const spy of spies) {
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    }
+  })
+})

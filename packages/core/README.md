@@ -16,7 +16,7 @@ bun add @lugos/core
 
 ## Minimal example
 
-```ts
+```ts runnable
 import { defineAgent, type ModelPort } from '@lugos/core'
 
 // Any adapter implementing ModelPort; this one streams a fixed reply.
@@ -37,6 +37,53 @@ const { output, usage, stopReason } = await run.result
 console.log(output, usage, stopReason) // 'Hello' { inputTokens: 3, outputTokens: 1 } 'end'
 ```
 
+An agent with a tool that needs approval, a price table and a cost limit. The run pauses before the tool call, and resumes from its serialized state once a human has answered. The scripted model comes from `@lugos/testing`:
+
+```ts runnable
+import { defineAgent, type Tool } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+
+const publish: Tool = {
+  name: 'publish',
+  description: 'Publish a summary.',
+  inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+  effect: 'write',
+  needsApproval: true,
+  execute: () => 'published',
+}
+const model = fakeModel(
+  [
+    [
+      { type: 'tool-call', callId: 'call-1', name: 'publish', input: '{"id":"s1"}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 30, outputTokens: 10 } },
+    ],
+    [
+      { type: 'text-delta', delta: 'Summary s1 is published.' },
+      { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 50, outputTokens: 6 } },
+    ],
+  ],
+  { id: 'fake:editor' },
+)
+const editor = defineAgent({
+  name: 'editor',
+  model,
+  tools: [publish],
+  budget: { maxSteps: 4, maxCost: { amount: 0.01, currency: 'EUR' } },
+  prices: { 'fake:editor': { currency: 'EUR', inputPerMillion: 0.2, outputPerMillion: 0.6 } },
+})
+
+const paused = await editor.run('Publish summary s1.').result
+console.log(paused.stopReason) // 'interrupted'
+if (paused.state === undefined) throw new Error('an interrupted run carries its state')
+
+// The state is JSON-safe: store it, then resume in any process once a human has answered.
+const approvals = Object.fromEntries(
+  paused.state.approvals.map((request) => [request.requestId, 'approved' as const]),
+)
+const resumed = await editor.run(undefined, { resume: paused.state, approvals }).result
+console.log(resumed.stopReason, resumed.output, resumed.cost) // 'end' 'Summary s1 is published.' { amount: …, currency: 'EUR' }
+```
+
 ## API surface
 
 | Export | Kind | Description |
@@ -48,13 +95,22 @@ console.log(output, usage, stopReason) // 'Hello' { inputTokens: 3, outputTokens
 | `Tool.needsApproval`, `RunOptions.resume`, `approvals` | options | A tool call whose `needsApproval` is `true`, or whose predicate holds for the validated input, does not run: the other tool calls of the reply run first, then the run emits one `interrupt { request, state }` per `ApprovalRequest { requestId, reason, call? }` and ends with `interrupted` (`result.state` holds the state). The state is a versioned, JSON-safe `SerializedRunState { version: 1, runId, agent, messages, step, usage, cost?, pendingToolCalls, toolResults, approvals }`. `agent.run(undefined, { resume: state, approvals: { [requestId]: 'approved' \| 'denied' } })` resumes it in any process, on any agent with the same tools: `run.started` carries the original `runId`, an approved tool call runs, and a denied one goes back to the model as a denied result. Request ids come from `ids`. The resumed execution enforces `maxSteps` and the token and cost limits from the steps, usage and cost the state carries, so interrupting cannot bypass `maxCost`; each execution's `result` folds its own events. A resume without an answer to every request, with an input, or with another state version throws `LugosConfigError`. |
 | `AgentConfig.output` | option | An `OutputSchema`: a Standard Schema that also implements Standard JSON Schema (its `draft-2020-12` output schema is used), or `{ schema, validate }`, a JSON Schema plus a Standard Schema validator. Every request then carries `responseFormat: { type: 'json', schema }`. The final answer is parsed as JSON and validated: a valid answer ends the run with `end` and `result.output` typed from the schema (`string` without `output`); invalid JSON or failed validation ends it with `run.error` carrying `code: 'output_invalid'`, without a retry. |
 | `Agent.run(input, options?)` | method | Returns a `RunHandle<Output>`: a single-consumer `AsyncIterable<AgentEvent>` plus `result: Promise<RunResult<Output>>`. Nothing runs until it is iterated or `result` is read. Tools receive `options.context` in `ctx: { context, signal, step, callId }`. When `options.signal` fires, the model and the tools see it, and the run ends at once with `aborted`, without waiting for a tool that ignores its signal; an interrupted model call is still charged. A signal aborted before the run starts gives `run.started` then `run.finished`, without a model call. A failed model call ends the run with `run.error { error: { name, message, code? } }`. |
-| `resultFromEvents(events)` | function | Folds events into a `RunResult`, as `result` does. |
+| `AgentConfig.name`, `instructions`, `model`, `clock`, `ids` | options | `instructions` is a static string sent as the system message. `clock` and `ids` default to the system time and random UUIDs; pass fixed ones for deterministic runs and tests. |
+| `AgentEvent` | type | The 11 event types: `run.started { runId, agent }`, `step.started { step }`, `text.delta { messageId, delta }`, `object.delta { messageId, partial }` (declared, not emitted yet), `tool.call { call }`, `tool.result { result }`, `decision { hook, decision }`, `interrupt { request, state }`, `usage { usage, cost? }`, and the terminal `run.finished { stopReason, output? }` or `run.error { error }`. A `StopReason` is `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`. |
+| `resultFromEvents(events)` | function | Folds events into a `RunResult { output?, usage, cost?, stopReason?, error?, state? }`, as `result` does. |
 | `requestByteLength(request)` | function | UTF-8 bytes of the JSON request without its signal: the input-token upper bound of a model call. |
 | `LugosError`, `LugosConfigError` | classes | Errors with a stable `code`. |
-| `ModelPort`, `EmbeddingPort`, `TranscriptionPort`, `Clock`, `IdGen`, `Tool`, `Middleware`, `OutputSchema` | ports | Interfaces that adapters and the application implement. |
-| `AgentEvent`, `ModelRequest`, `ModelStreamPart`, `Message`, `Decision`, `ApprovalRequest`, `Approvals`, `Usage`, `Money`, `Budget`, `PriceTable`, `SerializedRunState`, `RunResult`… | types | Readonly, JSON-safe data. |
+| `ModelPort`, `EmbeddingPort`, `TranscriptionPort`, `Clock`, `IdGen`, `Tool`, `Middleware` | ports | Interfaces that adapters and the application implement. `ModelPort.stream(request)` always streams; the request carries its `signal`. `EmbeddingPort.embed({ values, dimensions?, signal })` and `TranscriptionPort.transcribe({ audio, mediaType, language?, signal })` return promises. |
+| `Agent`, `AgentConfig`, `RunOptions`, `RunHandle`, `RunResult`, `OutputSchema`, `StepContext`, `ToolContext`, `Effect` | types | The agent, its configuration and run options, the run handle and result, and what hooks and tools receive. `Effect` is `read`, `write` or `external`. |
+| `ModelRequest`, `ModelStreamPart`, `FinishReason`, `ResponseFormat`, `ToolChoice`, `ToolSpec`, `EmbeddingRequest`, `EmbeddingResponse`, `TranscriptionRequest`, `TranscriptionResponse`, `TranscriptionSegment` | types | What the ports exchange. A completed model stream ends with exactly one `finish` or `error` part. |
+| `Message`, `SystemMessage`, `UserMessage`, `AssistantMessage`, `ToolMessage`, `TextPart`, `ToolCallPart`, `ToolResultPart`, `ToolCall`, `ToolResult` | types | The conversation. User input and tool results travel only in `user` and `tool` messages, never in the system message. |
+| `Decision`, `HookName`, `ApprovalRequest`, `Approvals`, `SerializedRunState`, `StopReason`, `SerializableError` | types | Middleware decisions, approvals and the resumable state. |
+| `Budget`, `Usage`, `ReportedUsage`, `Money`, `Price`, `PriceTable`, `JsonValue`, `JsonSchema` | types | Limits, token counts, amounts, prices per million tokens and JSON data. lugos ships no prices. |
 
 ## Non-goals
+
+- No tool-definition helpers or schema conversion: they arrive with `@lugos/tools` (M2). A `Tool` here is a plain object with a JSON Schema.
+- No retries of model calls: retries belong in provider adapters.
 
 - No `node:*` imports and no runtime-specific globals. Runtime-specific code belongs in adapters.
 - No default provider, no default model and no network call of its own.

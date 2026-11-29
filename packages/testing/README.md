@@ -18,7 +18,7 @@ bun add -d @lugos/testing
 
 A scripted model, a fixed clock and sequential ids, then the `ModelPort` contract run against the scripted model:
 
-```ts
+```ts runnable
 import type { ModelStreamPart } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { modelPortContract } from '@lugos/testing/contracts'
