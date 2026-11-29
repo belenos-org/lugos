@@ -12,6 +12,10 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 14:52 | Name `tesso` (Italian "I weave"; short, international); superseded at 15:21. The first working name, `trame`, collided with a well-known Python framework. |
 | 14:59 | The SDK is developed **in a separate, parallel session**. This folder is that session's context. |
 | 15:21 | **Name: `lugos`**: the maintainer wants a Latin, Gaulish or Celtic name with an international sound. *Lugus/Lugos* is the Gaulish god "master of all arts" (Lugdunum, Lyon), and the name echoes the Greek *logos*. Packages: `@lugos/*`. |
+| 15:48 | **Test runner.** `bun test` is the everyday runner. Test files import from `vitest`, which `bun test` supports natively. Vitest, with `@vitest/coverage-v8`, runs the **same files** in the Node 22 CI job and enforces the coverage thresholds, including ≥ 85 % of branches on the core. Reason: `bun test` 1.4.5 does not measure branch coverage. A probe on 2026-11-29 reported 100 % for a branch that never ran, and its lcov had no `BRDA`/`BRF` lines. Vitest is a dev dependency only. |
+| 15:48 | **The licence allow-list applies to the whole tree, dev dependencies included.** Consequence: pin `vite` 7.x (7.3.8 seen), because `vite` 8 hard-depends on `lightningcss`, which is MPL-2.0. |
+| 15:48 | **Formatter and linter: Biome**. Its `noNodejsModules` rule is scoped to `packages/core` to forbid `node:*` imports. |
+| 15:48 | **Remote host: GitHub** (personal account `bioinfornatics`), chosen for visibility. Creating the repository and pushing still need explicit approval. Visibility (public now or private until M3) is not yet settled. |
 
 ## Consequences to keep in mind
 
@@ -21,10 +25,11 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
   - It is governed by French law. The English and French texts are both authentic.
 - **Dependency licences.** Dependencies keep their own licences. Allowed ones are listed in `AGENTS.md`.
 - **The criterion "100 % free" applies to the whole dependency tree.** A dependency that bundles a hosted gateway, even if never called, is refused. Example: `@ai-sdk/gateway` and `@vercel/*`, which the `ai` package installs unconditionally.
+- **This ban is not about licences.** `ai`, `@ai-sdk/gateway` and `@ai-sdk/openai-compatible` are all Apache-2.0. They are refused under the rule "no hosted default, no implicit network call": the gateway is called as soon as a model is given as a string. The licence scan therefore has two parts: an SPDX allow-list, and a deny-list of package names. `@ai-sdk/provider` and `@ai-sdk/openai-compatible` remain usable, because they do not pull in the gateway.
 
 ## Open questions for the maintainer (to settle in M0)
 
-1. Remote host: GitHub (personal account) or GitLab? Public from day one, or private until M3?
+1. ~~Remote host~~: GitHub (settled at 15:48). Still open: public from day one, or private until M3?
 2. npm scope `@lugos`: reserve it now or at first publication?
 3. MVP scope: confirm that the MVP is M1 to M3 (see [plan.md](plan.md)).
 4. Who reviews: the maintainer reviews each milestone exit. Between exits, does the session merge freely to `main`, or work through merge requests?
