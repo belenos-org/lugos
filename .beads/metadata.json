@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "lugos",
+  "project_id": "12349cae-afd2-4d10-a178-74518123329d"
+}
