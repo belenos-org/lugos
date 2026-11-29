@@ -17,6 +17,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Interrupt** | A pause of a run that waits for an outside answer, usually an approval. The run ends with `interrupted` and carries its serialized state. | An abort |
 | **Abort** | A cancellation by the caller through an `AbortSignal`. The run ends with `aborted`. | An interrupt |
 | **Resume** | Starting a run again from a serialized state, with answers to its pending approvals. | A retry |
+| **Approvals** | The answers supplied on resume, by interrupt request id: `approved` or `denied`. | — |
 | **Retry** | Repeating a failed HTTP request inside a provider. The agent loop never retries. | A resume |
 | **Budget** | The limits of one run: `maxSteps`, and optionally input tokens, output tokens and cost. | — |
 | **Usage** | Tokens consumed (`inputTokens`, `outputTokens`), either by one model call (the `usage` event) or summed over a run (`RunResult.usage`). It is marked `estimated` when any count was not reported and its worst case was charged instead; a sum is estimated when any of its terms is. | Cost |

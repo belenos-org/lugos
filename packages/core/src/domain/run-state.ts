@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 import type { Budget } from './budget.ts'
-import type { ApprovalRequest } from './decision.ts'
+import type { ApprovalRequest, HookName } from './decision.ts'
 import type { Message } from './messages.ts'
 import type { ToolSpec } from './model-call.ts'
 import type { Money, Price } from './money.ts'
@@ -31,7 +31,8 @@ export type Reply = {
 
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
 export type RunState = {
-  readonly status: 'ready' | 'model' | 'tools' | 'finished'
+  /** `deciding` waits for a model hook, or for the `beforeTool` decisions of a batch. */
+  readonly status: 'ready' | 'deciding' | 'model' | 'tools' | 'finished'
   readonly runId: string
   readonly agent: string
   readonly startedAt: number
@@ -45,20 +46,31 @@ export type RunState = {
   /** The usage charged for the current model call when the provider reports none. */
   readonly worstCase: Usage
   readonly tools: readonly ToolSpec[]
+  /** The hooks that at least one middleware implements. */
+  readonly hooks: readonly HookName[]
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
   readonly batch: readonly ToolCall[]
   readonly results: readonly (ToolResult | null)[]
   /** How many leading results of the batch were emitted as `tool.result`. */
   readonly emitted: number
+  /** Batch indexes cleared by `beforeTool`, run once every decision of the batch is in. */
+  readonly cleared: readonly number[]
+  /** The approval requests the run waits for; it is interrupted once no tool call is open. */
+  readonly requests: readonly ApprovalRequest[]
 }
 
-const emptyReply: Reply = { text: '', toolCalls: [] }
+export const emptyReply: Reply = { text: '', toolCalls: [] }
 
 /** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
 export function initialRunState(
   agent: string,
   messages: readonly Message[],
-  setup: { readonly budget: Budget; readonly price?: Price; readonly tools: readonly ToolSpec[] },
+  setup: {
+    readonly budget: Budget
+    readonly price?: Price
+    readonly tools: readonly ToolSpec[]
+    readonly hooks?: readonly HookName[]
+  },
 ): RunState {
   return {
     status: 'ready',
@@ -70,9 +82,63 @@ export function initialRunState(
     usage: zeroUsage,
     reply: emptyReply,
     worstCase: zeroUsage,
+    hooks: [],
     ...setup,
     batch: [],
     results: [],
     emitted: 0,
+    cleared: [],
+    requests: [],
+  }
+}
+
+type Setup = Parameters<typeof initialRunState>[2]
+
+/** The state an interrupted run resumes from: its projection without the agent's setup. */
+export function serializeRunState(state: RunState): SerializedRunState {
+  const { runId, agent, messages, step, usage, cost, requests } = state
+  return {
+    version: 1,
+    runId,
+    agent,
+    messages,
+    step,
+    usage,
+    ...(cost && { cost }),
+    pendingToolCalls: requests.flatMap((request) => (request.call ? [request.call] : [])),
+    toolResults: state.results.flatMap((result) => (result ? [result] : [])),
+    approvals: requests,
+  }
+}
+
+/**
+ * Restores a serialized state under the agent's setup. A pending batch is the tool calls of the
+ * last assistant message; the results before the first unsettled one were already emitted.
+ */
+export function restoreRunState(agent: string, saved: SerializedRunState, setup: Setup): RunState {
+  const { runId, messages, step, usage, cost, toolResults, approvals } = saved
+  const last = messages.at(-1)
+  const batch =
+    saved.pendingToolCalls.length === 0 || last?.role !== 'assistant'
+      ? []
+      : last.content.flatMap((part) =>
+          part.type === 'tool-call'
+            ? [{ callId: part.callId, name: part.name, input: part.input }]
+            : [],
+        )
+  const results = batch.map(
+    (call) => toolResults.find((result) => result.callId === call.callId) ?? null,
+  )
+  const open = results.indexOf(null)
+  return {
+    ...initialRunState(agent, messages, setup),
+    runId,
+    step,
+    usage,
+    ...(cost && { cost }),
+    batch,
+    results,
+    emitted: open < 0 ? results.length : open,
+    requests: approvals,
   }
 }

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: CECILL-C
 
 import { costOf, outputAllowance } from './budget.ts'
+import type { ApprovalRequest, Approvals, Decision } from './decision.ts'
 import type { SerializableError } from './errors.ts'
-import { toSerializableError } from './errors.ts'
+import { LugosConfigError, toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import type { AssistantMessage } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { requestByteLength } from './model-call.ts'
 import { addMoney } from './money.ts'
-import type { RunState } from './run-state.ts'
+import type { Reply, RunState } from './run-state.ts'
+import { emptyReply, serializeRunState } from './run-state.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
 import { addUsage } from './usage.ts'
@@ -17,6 +19,7 @@ import { addUsage } from './usage.ts'
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
+ * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
  */
 export type LoopInput =
   | {
@@ -24,6 +27,7 @@ export type LoopInput =
       readonly runId: string
       readonly at: number
       readonly aborted?: boolean
+      readonly approvals?: Approvals
     }
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
@@ -31,15 +35,26 @@ export type LoopInput =
   | { readonly type: 'model-aborted' }
   | { readonly type: 'aborted' }
   | { readonly type: 'tool-settled'; readonly index: number; readonly outcome: ToolOutcome }
+  | {
+      readonly type: 'decided'
+      readonly consult: Consult
+      readonly decision: Decision
+      readonly requestId?: string
+    }
 
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome =
   | { readonly type: 'returned'; readonly value: JsonValue }
   | { readonly type: 'threw'; readonly error: SerializableError }
   | { readonly type: 'invalid'; readonly issues: readonly string[] }
+  | { readonly type: 'approval'; readonly requestId: string }
 
-/** A tool call the shell must validate and execute; `index` is its place in the batch. */
+/**
+ * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
+ * is `approved`, the shell first asks the tool's `needsApproval`.
+ */
 export type RunnableToolCall = {
+  readonly approved?: boolean
   readonly index: number
   readonly callId: string
   readonly name: string
@@ -55,6 +70,20 @@ export type Command =
       readonly step: number
       readonly calls: readonly RunnableToolCall[]
     }
+  | Consult
+
+/** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
+export type Consult = { readonly type: 'consult'; readonly step: number } & (
+  | { readonly hook: 'beforeModel' }
+  | { readonly hook: 'afterModel'; readonly reply: AssistantMessage }
+  | { readonly hook: 'beforeTool'; readonly index: number; readonly call: ToolCall }
+  | {
+      readonly hook: 'afterTool'
+      readonly index: number
+      readonly call: ToolCall
+      readonly result: ToolResult
+    }
+)
 
 export type Transition = { readonly state: RunState; readonly commands: readonly Command[] }
 
@@ -65,7 +94,7 @@ export function transition(state: RunState, input: LoopInput): Transition {
   if (state.status === 'finished') return { state, commands: [] }
   switch (input.type) {
     case 'start':
-      return start(state, input.runId, input.at, input.aborted === true)
+      return start(state, input)
     case 'model-part':
       return receivePart(state, input.messageId, input.part)
     case 'model-ended':
@@ -82,24 +111,63 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return finish(state, 'aborted')
     case 'tool-settled':
       return settleTool(state, input.index, input.outcome)
+    case 'decided': {
+      const { consult, decision } = input
+      const then = decide(state, consult, decision, input.requestId ?? '')
+      if (decision.kind === 'proceed') return then
+      const noted = emit({ type: 'decision', hook: consult.hook, decision })
+      return { state: then.state, commands: [noted, ...then.commands] }
+    }
   }
 }
 
-function start(state: RunState, runId: string, at: number, aborted: boolean): Transition {
+function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): Transition {
+  const { runId, at, approvals } = input
   const started = { ...state, runId, startedAt: at }
-  const next = aborted ? finish(started, 'aborted') : nextStep(started)
+  const next =
+    input.aborted === true
+      ? finish(started, 'aborted')
+      : approvals
+        ? resume(started, approvals)
+        : nextStep(started)
   return {
     state: next.state,
     commands: [emit({ type: 'run.started', runId, agent: state.agent }), ...next.commands],
   }
 }
 
-/**
- * Starts the next step with a model call, unless the run has used all its steps or the call's
- * worst case does not fit the remaining budget. The input bound excludes `maxOutputTokens`.
- */
+/** Answers the approval requests of a restored state, then continues where the run stopped. */
+function resume(state: RunState, approvals: Approvals): Transition {
+  const approved = (request: ApprovalRequest) => approvals[request.requestId] === 'approved'
+  const [first] = state.requests
+  let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
+  if (first !== undefined && first.call === undefined) {
+    return approved(first) ? callModel(next) : finish(next, 'denied')
+  }
+  for (const request of state.requests) {
+    const index = state.batch.findIndex((call) => call.callId === request.call?.callId)
+    const call = state.batch[index]
+    if (call === undefined) continue
+    next = approved(request)
+      ? { ...next, cleared: [...next.cleared, index] }
+      : withResult(next, index, { ...denied(call), output: 'The approver denied this call.' })
+  }
+  return gate(next, true)
+}
+
+/** Starts the next step, unless the run has used all its steps; `beforeModel` runs first. */
 function nextStep(state: RunState): Transition {
   if (state.step >= state.budget.maxSteps) return finish(state, 'max_steps')
+  if (!state.hooks.includes('beforeModel')) return callModel(state)
+  const consult: Consult = { type: 'consult', hook: 'beforeModel', step: state.step + 1 }
+  return { state: { ...state, status: 'deciding' }, commands: [consult] }
+}
+
+/**
+ * Calls the model, unless the call's worst case does not fit the remaining budget. The input
+ * bound excludes `maxOutputTokens`.
+ */
+function callModel(state: RunState): Transition {
   const input = {
     messages: state.messages,
     tools: state.tools,
@@ -160,7 +228,7 @@ function charge(state: RunState): Transition {
     ...state,
     usage: addUsage(state.usage, usage),
     ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
-    reply: { text: '', toolCalls: [] },
+    reply: emptyReply,
   }
   return {
     state: next,
@@ -169,51 +237,156 @@ function charge(state: RunState): Transition {
 }
 
 function endModelCall(state: RunState): Transition {
-  const { text, toolCalls } = state.reply
   const charged = charge(state)
-  const reply: AssistantMessage = {
+  const then = state.hooks.includes('afterModel')
+    ? {
+        state: { ...charged.state, status: 'deciding' as const, reply: state.reply },
+        commands: [
+          {
+            type: 'consult' as const,
+            hook: 'afterModel' as const,
+            step: state.step,
+            reply: assistantMessage(state.reply),
+          },
+        ],
+      }
+    : afterReply(charged.state, state.reply)
+  return { state: then.state, commands: [...charged.commands, ...then.commands] }
+}
+
+function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
+  return {
     role: 'assistant',
     content: [
       ...(text === '' ? [] : [{ type: 'text' as const, text }]),
       ...toolCalls.map((call) => ({ type: 'tool-call' as const, ...call })),
     ],
   }
-  const next: RunState = { ...charged.state, messages: [...state.messages, reply] }
-  const then = toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
-  return { state: then.state, commands: [...charged.commands, ...then.commands] }
 }
 
-/** Settles unknown names and invalid JSON at once; the shell runs the other tool calls. */
+/** Keeps the reply: the run ends with its text, or its tool calls start. */
+function afterReply(state: RunState, reply: Reply): Transition {
+  const next: RunState = { ...state, messages: [...state.messages, assistantMessage(reply)] }
+  const { text, toolCalls } = reply
+  return toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
+}
+
+/** The per-hook outcome table of a non-terminal middleware chain (ADR 0002, section 5). */
+function decide(
+  state: RunState,
+  consult: Consult,
+  decision: Decision,
+  requestId: string,
+): Transition {
+  if (decision.kind === 'interrupt' && consult.hook.startsWith('after')) {
+    throw new LugosConfigError(`${consult.hook} cannot interrupt a run`)
+  }
+  switch (consult.hook) {
+    case 'beforeModel':
+      if (decision.kind === 'proceed') return callModel(state)
+      if (decision.kind === 'guide') return callModel(withFeedback(state, decision.feedback))
+      if (decision.kind === 'deny') return finish(state, 'denied')
+      return interrupt({ ...state, requests: [{ requestId, reason: decision.reason }] })
+    case 'afterModel': {
+      const reset: RunState = { ...state, reply: emptyReply }
+      if (decision.kind === 'proceed') return afterReply(reset, state.reply)
+      if (decision.kind === 'guide') return nextStep(withFeedback(reset, decision.feedback))
+      return finish(reset, 'denied')
+    }
+    case 'beforeTool': {
+      const { index, call } = consult
+      if (decision.kind === 'proceed') return gate({ ...state, cleared: [...state.cleared, index] })
+      if (decision.kind === 'deny' || decision.kind === 'guide') {
+        return gate(withResult(state, index, decidedResult(call, decision)))
+      }
+      const request = { requestId, reason: decision.reason, call }
+      return gate({ ...state, requests: [...state.requests, request] })
+    }
+    case 'afterTool': {
+      const result =
+        decision.kind === 'proceed' ? consult.result : decidedResult(consult.call, decision)
+      return flushResults(withResult(state, consult.index, result))
+    }
+  }
+}
+
+function withFeedback(state: RunState, feedback: string): RunState {
+  const message = { role: 'user' as const, content: [{ type: 'text' as const, text: feedback }] }
+  return { ...state, messages: [...state.messages, message] }
+}
+
+/** A denial becomes a denied result; guidance becomes the result's value. */
+function decidedResult(call: ToolCall, decision: Decision): ToolResult {
+  if (decision.kind === 'guide')
+    return { ...denied(call), kind: 'value', output: decision.feedback }
+  return { ...denied(call), output: decision.kind === 'deny' ? decision.reason : '' }
+}
+
+function denied({ callId, name }: ToolCall): ToolResult {
+  return { callId, name, kind: 'denied', output: '' }
+}
+
+function withResult(state: RunState, index: number, result: ToolResult): RunState {
+  return {
+    ...state,
+    results: state.results.map((settled, at) => (at === index ? result : settled)),
+  }
+}
+
+/**
+ * Settles unknown names and invalid JSON at once. The other tool calls go to `beforeTool` when a
+ * middleware implements it, else straight to the shell.
+ */
 function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
-  const runnable: RunnableToolCall[] = []
+  const cleared: number[] = []
   const results = batch.map((call, index): ToolResult | null => {
     if (!state.tools.some((tool) => tool.name === call.name)) {
       return errorResult(call, `Unknown tool: ${call.name}`)
     }
     try {
-      const input: unknown = JSON.parse(call.input)
-      runnable.push({ index, callId: call.callId, name: call.name, input })
+      JSON.parse(call.input)
+      cleared.push(index)
       return null
     } catch {
       return errorResult(call, 'Invalid input: not valid JSON')
     }
   })
-  const flushed = flushResults({ ...state, status: 'tools', batch, results, emitted: 0 })
-  const run: Command[] =
-    runnable.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls: runnable }]
-  return {
-    state: flushed.state,
-    commands: [
-      ...batch.map((call) => emit({ type: 'tool.call', call })),
-      ...flushed.commands,
-      ...run,
-    ],
+  const calls = batch.map((call) => emit({ type: 'tool.call', call }))
+  const next: RunState = { ...state, status: 'deciding', batch, results, emitted: 0, cleared }
+  if (!state.hooks.includes('beforeTool')) {
+    const ran = gate(next)
+    return { state: ran.state, commands: [...calls, ...ran.commands] }
   }
+  const flushed = flushResults({ ...next, cleared: [] })
+  const consults = batch.flatMap((call, index): Command[] =>
+    cleared.includes(index)
+      ? [{ type: 'consult', hook: 'beforeTool', step: state.step, index, call }]
+      : [],
+  )
+  return { state: flushed.state, commands: [...calls, ...flushed.commands, ...consults] }
+}
+
+/** Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell. */
+function gate(state: RunState, approved = false): Transition {
+  const undecided = state.results.some((_, at) => open(state, at) && !state.cleared.includes(at))
+  if (state.status !== 'deciding' || undecided) return { state, commands: [] }
+  const calls = state.batch.flatMap(({ callId, name, input }, index) =>
+    state.cleared.includes(index)
+      ? [{ ...(approved && { approved }), index, callId, name, input: JSON.parse(input) }]
+      : [],
+  )
+  const flushed = flushResults({ ...state, status: 'tools', cleared: [] })
+  const run: Command[] = calls.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls }]
+  return { state: flushed.state, commands: [...flushed.commands, ...run] }
 }
 
 function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
+  if (outcome.type === 'approval') {
+    const request = { requestId: outcome.requestId, reason: `${call.name} needs approval`, call }
+    return flushResults({ ...state, requests: [...state.requests, request] })
+  }
   const result: ToolResult =
     outcome.type === 'returned'
       ? { callId: call.callId, name: call.name, kind: 'value', output: outcome.value }
@@ -223,8 +396,16 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
             ? `${outcome.error.name}: ${outcome.error.message}`
             : `Invalid input: ${outcome.issues.join('; ')}`,
         )
-  const results = state.results.map((settled, at) => (at === index ? result : settled))
-  return flushResults({ ...state, results })
+  if (!state.hooks.includes('afterTool')) return flushResults(withResult(state, index, result))
+  const consult: Consult = {
+    type: 'consult',
+    hook: 'afterTool',
+    step: state.step,
+    index,
+    call,
+    result,
+  }
+  return { state, commands: [consult] }
 }
 
 /** Emits settled results in call order; once the batch is complete, sends them to the model. */
@@ -234,18 +415,39 @@ function flushResults(state: RunState): Transition {
   for (let result = state.results[emitted]; result; result = state.results[++emitted]) {
     commands.push(emit({ type: 'tool.result', result }))
   }
-  if (emitted < state.batch.length) return { state: { ...state, emitted }, commands }
+  const waiting = state.results.some((_, at) => open(state, at))
+  if (waiting) return { state: { ...state, emitted }, commands }
   const content = state.results.flatMap((result) =>
     result === null ? [] : [{ type: 'tool-result' as const, ...result }],
   )
-  const next = nextStep({
-    ...state,
-    messages: [...state.messages, { role: 'tool', content }],
-    batch: [],
-    results: [],
-    emitted: 0,
-  })
+  const next =
+    state.requests.length > 0
+      ? interrupt({ ...state, emitted })
+      : nextStep({
+          ...state,
+          messages: [...state.messages, { role: 'tool', content }],
+          batch: [],
+          results: [],
+          emitted: 0,
+        })
   return { state: next.state, commands: [...commands, ...next.commands] }
+}
+
+/** A tool call is open while it has no result and waits for no approval. */
+function open(state: RunState, index: number): boolean {
+  const callId = state.batch[index]?.callId
+  return (
+    state.results[index] === null &&
+    !state.requests.some((request) => request.call?.callId === callId)
+  )
+}
+
+/** Emits one `interrupt` per approval request, each with the state to resume from. */
+function interrupt(state: RunState): Transition {
+  const saved = serializeRunState(state)
+  const ended = finish(state, 'interrupted')
+  const asked = state.requests.map((request) => emit({ type: 'interrupt', request, state: saved }))
+  return { state: ended.state, commands: [...asked, ...ended.commands] }
 }
 
 function errorResult(call: ToolCall, output: string): ToolResult {

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
+import type { HookName } from '../../src/domain/decision.ts'
+import { LugosConfigError } from '../../src/domain/errors.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
 import type { RunState } from '../../src/domain/run-state.ts'
-import { initialRunState } from '../../src/domain/run-state.ts'
-import type { LoopInput } from '../../src/domain/transition.ts'
+import { initialRunState, restoreRunState } from '../../src/domain/run-state.ts'
+import type { Command, Consult, LoopInput } from '../../src/domain/transition.ts'
 import { transition } from '../../src/domain/transition.ts'
 
 const user = { role: 'user' as const, content: [{ type: 'text' as const, text: 'Hi' }] }
@@ -14,12 +16,19 @@ const request = {
   toolChoice: 'auto' as const,
   responseFormat: { type: 'text' as const },
 }
-const started = (maxSteps = 1) =>
-  transition(initialRunState('a', [user], { budget: { maxSteps }, tools: [look] }), {
+const started = (maxSteps = 1, hooks: readonly HookName[] = []) =>
+  transition(initialRunState('a', [user], { budget: { maxSteps }, tools: [look], hooks }), {
     type: 'start',
     runId: 'r',
     at: 7,
   })
+const kinds = (commands: readonly Command[]) =>
+  commands.map((command) => (command.type === 'emit' ? command.event.type : command.type))
+const consultOf = (commands: readonly Command[]): Consult => {
+  const consult = commands.find((command) => command.type === 'consult')
+  if (consult?.type !== 'consult') throw new Error('no consult command')
+  return consult
+}
 
 function feed(state: RunState, inputs: readonly LoopInput[]) {
   const commands = []
@@ -253,6 +262,302 @@ describe('transition', () => {
     expect(
       commands.map((command) => (command.type === 'emit' ? command.event.type : command.type)),
     ).toEqual(['usage', 'tool.call', 'tool.result', 'step.started', 'call-model'])
+  })
+})
+
+describe('transition with middleware', () => {
+  const text = (delta: string): LoopInput[] => [
+    { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta } },
+    { type: 'model-ended' },
+  ]
+
+  it('consults beforeModel before the step starts; guide adds a user message, then calls the model', () => {
+    const { state, commands } = started(2, ['beforeModel'])
+    expect(state.status).toBe('deciding')
+    expect(commands.slice(1)).toEqual([{ type: 'consult', hook: 'beforeModel', step: 1 }])
+    const guided = transition(state, {
+      type: 'decided',
+      consult: consultOf(commands),
+      decision: { kind: 'guide', feedback: 'Be kind.' },
+    })
+    expect(kinds(guided.commands)).toEqual(['decision', 'step.started', 'call-model'])
+    expect(guided.state.messages.at(-1)).toEqual({
+      role: 'user',
+      content: [{ type: 'text', text: 'Be kind.' }],
+    })
+  })
+
+  it('holds the charged reply for afterModel; deny ends with denied, proceed keeps the reply', () => {
+    const replied = feed(started(1, ['afterModel']).state, text('Hi'))
+    expect(kinds(replied.commands)).toEqual(['text.delta', 'usage', 'consult'])
+    const consult = consultOf(replied.commands)
+    expect(consult).toMatchObject({
+      hook: 'afterModel',
+      reply: { role: 'assistant', content: [{ type: 'text', text: 'Hi' }] },
+    })
+    const denied = transition(replied.state, {
+      type: 'decided',
+      consult,
+      decision: { kind: 'deny', reason: 'rude' },
+    })
+    expect(denied.commands.at(-1)).toEqual({
+      type: 'emit',
+      event: { type: 'run.finished', stopReason: 'denied' },
+    })
+    expect(denied.state.reply).toEqual({ text: '', toolCalls: [] })
+    const kept = transition(replied.state, {
+      type: 'decided',
+      consult,
+      decision: { kind: 'proceed' },
+    })
+    expect(kept.commands).toEqual([
+      { type: 'emit', event: { type: 'run.finished', stopReason: 'end', output: 'Hi' } },
+    ])
+  })
+
+  it('throws LugosConfigError when afterModel or afterTool interrupts', () => {
+    const replied = feed(started(1, ['afterModel']).state, text('Hi'))
+    const interrupt = { kind: 'interrupt', reason: 'ask' } as const
+    expect(() =>
+      transition(replied.state, {
+        type: 'decided',
+        consult: consultOf(replied.commands),
+        decision: interrupt,
+      }),
+    ).toThrow(LugosConfigError)
+    const running = feed(started(1, ['afterTool']).state, [
+      ...toolCalls(['c1', 'look', '{}']),
+      { type: 'model-ended' },
+    ])
+    const settled = transition(running.state, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'returned', value: 1 },
+    })
+    expect(() =>
+      transition(settled.state, {
+        type: 'decided',
+        consult: consultOf(settled.commands),
+        decision: interrupt,
+      }),
+    ).toThrow('afterTool cannot interrupt a run')
+  })
+
+  it('replaces a tool result by afterTool: deny gives a denied result, guide the feedback, proceed keeps it', () => {
+    const running = feed(started(2, ['afterTool']).state, [
+      ...toolCalls(['c1', 'look', '{}'], ['c2', 'look', '{}'], ['c3', 'look', '{}']),
+      { type: 'model-ended' },
+    ]).state
+    const decisions = [
+      { kind: 'deny', reason: 'secret' },
+      { kind: 'guide', feedback: 'try again' },
+      { kind: 'proceed' },
+    ] as const
+    let state = running
+    const commands: Command[] = []
+    decisions.forEach((decision, index) => {
+      const settled = transition(state, {
+        type: 'tool-settled',
+        index,
+        outcome: { type: 'returned', value: index },
+      })
+      const decided = transition(settled.state, {
+        type: 'decided',
+        consult: consultOf(settled.commands),
+        decision,
+      })
+      state = decided.state
+      commands.push(...decided.commands)
+    })
+    expect(state.messages.at(-1)).toEqual({
+      role: 'tool',
+      content: [
+        { type: 'tool-result', callId: 'c1', name: 'look', kind: 'denied', output: 'secret' },
+        { type: 'tool-result', callId: 'c2', name: 'look', kind: 'value', output: 'try again' },
+        { type: 'tool-result', callId: 'c3', name: 'look', kind: 'value', output: 2 },
+      ],
+    })
+    expect(kinds(commands).filter((kind) => kind === 'decision')).toHaveLength(2)
+  })
+
+  it('runs the tool calls cleared by beforeTool once every decision of the batch is in', () => {
+    const replied = feed(started(2, ['beforeTool']).state, [
+      ...toolCalls(['c1', 'look', '{}'], ['c2', 'fly', '{}'], ['c3', 'look', '{"a":1}']),
+      { type: 'model-ended' },
+    ])
+    const consults = replied.commands.filter((command) => command.type === 'consult')
+    expect(kinds(replied.commands)).toEqual([
+      'usage',
+      'tool.call',
+      'tool.call',
+      'tool.call',
+      'consult',
+      'consult',
+    ])
+    const [first, second] = consults
+    if (first?.type !== 'consult' || second?.type !== 'consult') throw new Error('two consults')
+    const one = transition(replied.state, {
+      type: 'decided',
+      consult: first,
+      decision: { kind: 'proceed' },
+    })
+    expect(one.commands).toEqual([])
+    const two = transition(one.state, {
+      type: 'decided',
+      consult: second,
+      decision: { kind: 'proceed' },
+    })
+    expect(two.commands).toEqual([
+      {
+        type: 'run-tools',
+        step: 1,
+        calls: [
+          { index: 0, callId: 'c1', name: 'look', input: {} },
+          { index: 2, callId: 'c3', name: 'look', input: { a: 1 } },
+        ],
+      },
+    ])
+    expect(two.state).toMatchObject({ status: 'tools', cleared: [] })
+  })
+})
+
+describe('transition with interrupts', () => {
+  const batch = (hooks: readonly HookName[] = []) =>
+    feed(started(2, hooks).state, [
+      ...toolCalls(['c1', 'look', '{"to":1}'], ['c2', 'look', '{}']),
+      { type: 'model-ended' },
+    ])
+  const send = { callId: 'c1', name: 'look', input: '{"to":1}' }
+  const seen = { callId: 'c2', name: 'look', kind: 'value', output: 'seen' } as const
+
+  it('interrupts once no tool call of the batch is open, with the state of the run', () => {
+    const asked = transition(batch().state, {
+      type: 'tool-settled',
+      index: 0,
+      outcome: { type: 'approval', requestId: 'q1' },
+    })
+    expect(asked.commands).toEqual([])
+    const { state, commands } = transition(asked.state, {
+      type: 'tool-settled',
+      index: 1,
+      outcome: { type: 'returned', value: 'seen' },
+    })
+    const request = { requestId: 'q1', reason: 'look needs approval', call: send }
+    const usage = { inputTokens: expect.any(Number), outputTokens: 0, estimated: true }
+    expect(commands).toEqual([
+      {
+        type: 'emit',
+        event: {
+          type: 'interrupt',
+          request,
+          state: {
+            version: 1,
+            runId: 'r',
+            agent: 'a',
+            messages: state.messages,
+            step: 1,
+            usage,
+            pendingToolCalls: [send],
+            toolResults: [seen],
+            approvals: [request],
+          },
+        },
+      },
+      { type: 'emit', event: { type: 'run.finished', stopReason: 'interrupted' } },
+    ])
+  })
+
+  it('turns an interrupt from beforeModel or beforeTool into a request with the id the shell gave', () => {
+    const before = started(1, ['beforeModel'])
+    const fromModel = transition(before.state, {
+      type: 'decided',
+      consult: consultOf(before.commands),
+      decision: { kind: 'interrupt', reason: 'confirm' },
+      requestId: 'q1',
+    })
+    expect(kinds(fromModel.commands)).toEqual(['decision', 'interrupt', 'run.finished'])
+    expect(fromModel.commands[1]).toMatchObject({
+      event: { request: { requestId: 'q1', reason: 'confirm' }, state: { step: 0 } },
+    })
+
+    const tools = batch(['beforeTool'])
+    const [first, second] = tools.commands.filter((command) => command.type === 'consult')
+    if (first?.type !== 'consult' || second?.type !== 'consult') throw new Error('two consults')
+    const asked = feed(tools.state, [
+      {
+        type: 'decided',
+        consult: first,
+        decision: { kind: 'interrupt', reason: 'sure?' },
+        requestId: 'q2',
+      },
+      { type: 'decided', consult: second, decision: { kind: 'proceed' } },
+    ])
+    expect(kinds(asked.commands)).toEqual(['decision', 'run-tools'])
+    const done = transition(asked.state, {
+      type: 'tool-settled',
+      index: 1,
+      outcome: { type: 'returned', value: 'seen' },
+    })
+    expect(done.commands[0]).toMatchObject({
+      event: { type: 'interrupt', request: { requestId: 'q2', reason: 'sure?', call: send } },
+    })
+  })
+
+  it('resumes a restored state: an approved tool call runs without a new approval, a denied one gets a denied result', () => {
+    const interrupted = feed(batch().state, [
+      { type: 'tool-settled', index: 0, outcome: { type: 'approval', requestId: 'q1' } },
+      { type: 'tool-settled', index: 1, outcome: { type: 'returned', value: 'seen' } },
+    ]).commands.find((command) => command.type === 'emit' && command.event.type === 'interrupt')
+    if (interrupted?.type !== 'emit' || interrupted.event.type !== 'interrupt')
+      throw new Error('no interrupt')
+    const restored = restoreRunState('a', interrupted.event.state, {
+      budget: { maxSteps: 2 },
+      tools: [look],
+    })
+    const resume = (answer: 'approved' | 'denied') =>
+      transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: answer } })
+    expect(resume('approved').commands).toEqual([
+      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
+      {
+        type: 'run-tools',
+        step: 1,
+        calls: [{ index: 0, callId: 'c1', name: 'look', input: { to: 1 }, approved: true }],
+      },
+    ])
+    const denied = {
+      callId: 'c1',
+      name: 'look',
+      kind: 'denied',
+      output: 'The approver denied this call.',
+    }
+    expect(resume('denied').commands.slice(1, 4)).toEqual([
+      { type: 'emit', event: { type: 'tool.result', result: denied } },
+      { type: 'emit', event: { type: 'tool.result', result: seen } },
+      { type: 'emit', event: { type: 'step.started', step: 2 } },
+    ])
+  })
+
+  it('resumes a run interrupted before a model call: approved calls the model, denied ends with denied', () => {
+    const before = started(1, ['beforeModel'])
+    const asked = transition(before.state, {
+      type: 'decided',
+      consult: consultOf(before.commands),
+      decision: { kind: 'interrupt', reason: 'confirm' },
+      requestId: 'q1',
+    })
+    const event = asked.commands[1]
+    if (event?.type !== 'emit' || event.event.type !== 'interrupt') throw new Error('no interrupt')
+    const restored = restoreRunState('a', event.event.state, {
+      budget: { maxSteps: 1 },
+      tools: [look],
+    })
+    const resume = (answer: 'approved' | 'denied') =>
+      kinds(
+        transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: answer } })
+          .commands,
+      )
+    expect(resume('approved')).toEqual(['run.started', 'step.started', 'call-model'])
+    expect(resume('denied')).toEqual(['run.started', 'run.finished'])
   })
 })
 

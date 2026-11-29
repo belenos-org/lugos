@@ -11,9 +11,15 @@ export type ApprovalRequest = {
   readonly call?: ToolCall
 }
 
-/** What a hook returns. */
+/** The answers to approval requests, by `requestId`, given when a run resumes. */
+export type Approvals = { readonly [requestId: string]: 'approved' | 'denied' }
+
+/**
+ * What a hook returns. An `interrupt` asks for an outside answer; the runtime turns it into an
+ * `ApprovalRequest` with an id of its own.
+ */
 export type Decision =
   | { readonly kind: 'proceed' }
   | { readonly kind: 'deny'; readonly reason: string }
   | { readonly kind: 'guide'; readonly feedback: string }
-  | { readonly kind: 'interrupt'; readonly request: ApprovalRequest }
+  | { readonly kind: 'interrupt'; readonly reason: string }

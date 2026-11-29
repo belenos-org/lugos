@@ -204,7 +204,7 @@ describe('cancellation and errors', () => {
     expect(fromPart.error).toEqual(error)
   })
 
-  it('FR-C2: given any scripted scenario (end, max steps, budget, abort, model error), when the run completes, then exactly one terminal event is emitted, and it is the last one', async () => {
+  it('FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one', async () => {
     const look: Tool = {
       name: 'look',
       description: 'Looks.',
@@ -226,7 +226,6 @@ describe('cancellation and errors', () => {
       controller.abort()
       return controller.signal
     }
-    // T7 adds denial and T8 adds interrupt to this table.
     const scenarios: readonly (readonly [
       string,
       () => RunHandle | Promise<AgentEvent[]>,
@@ -245,6 +244,30 @@ describe('cancellation and errors', () => {
         'abort during a tool',
         async () => (await abortDuringTool(() => new Promise(() => {}))).events,
         'aborted',
+      ],
+      [
+        'denial',
+        () =>
+          defineAgent({
+            name: 'a',
+            model: scriptedModel([textTurn(['ok'])]),
+            middleware: [{ beforeModel: () => ({ kind: 'deny', reason: 'no' }) }],
+            budget: { maxSteps: 1 },
+            ...settings(),
+          }).run('Go'),
+        'denied',
+      ],
+      [
+        'interrupt',
+        () =>
+          defineAgent({
+            name: 'a',
+            model: scriptedModel([lookTurn]),
+            tools: [{ ...look, needsApproval: true }],
+            budget: { maxSteps: 2 },
+            ...settings(),
+          }).run('Go'),
+        'interrupted',
       ],
       [
         'model error',

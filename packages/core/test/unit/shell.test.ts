@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
-import type { AgentEvent, ModelPort, Tool } from '../../src/index.ts'
+import type {
+  AgentEvent,
+  Middleware,
+  ModelPort,
+  SerializedRunState,
+  StepContext,
+  Tool,
+} from '../../src/index.ts'
 import { defineAgent, LugosConfigError } from '../../src/index.ts'
 import { deferred, scriptedModel, textTurn, toolTurn } from '../support/scripted-model.ts'
 
@@ -92,5 +99,128 @@ describe('the shell', () => {
         defineAgent({ name: 'a', model, maxParallelTools, budget: { maxSteps: 1 } }),
       ).toThrow(LugosConfigError)
     }
+  })
+
+  it('passes each hook its step context, the reply, the tool call and its result', async () => {
+    const seen: unknown[] = []
+    const watch: Middleware<string> = {
+      afterModel(ctx: StepContext<string>, reply) {
+        seen.push([ctx.runId, ctx.step, ctx.context, reply.content.length])
+        return { kind: 'proceed' }
+      },
+      afterTool(_ctx, call, result) {
+        seen.push([call.callId, result.output])
+        return { kind: 'guide', feedback: 'checked' }
+      },
+    }
+    const echo: Tool = {
+      name: 'echo',
+      description: 'Echoes.',
+      inputSchema: {},
+      effect: 'read',
+      execute: () => 'raw',
+    }
+    const model = scriptedModel([toolTurn([['c1', 'echo', '{}']]), textTurn(['ok'])])
+    const run = defineAgent<string>({
+      name: 'a',
+      model,
+      tools: [echo],
+      middleware: [{}, watch],
+      budget: { maxSteps: 2 },
+      ids: { next: () => 'r' },
+    }).run('x', { context: 'ctx' })
+    expect(await run.result).toMatchObject({ stopReason: 'end' })
+    expect(seen).toEqual([
+      ['r', 1, 'ctx', 1],
+      ['c1', 'raw'],
+      ['r', 2, 'ctx', 1],
+    ])
+    expect(model.requests[1]?.messages.at(-1)?.content[0]).toMatchObject({ output: 'checked' })
+  })
+
+  it('rejects the run with LugosConfigError when an after hook interrupts', async () => {
+    const interrupting: Middleware = { afterModel: () => ({ kind: 'interrupt', reason: 'ask' }) }
+    const run = defineAgent({
+      name: 'a',
+      model: scriptedModel([textTurn(['ok'])]),
+      middleware: [interrupting],
+      budget: { maxSteps: 1 },
+    }).run('x')
+    await expect(run.result).rejects.toThrow(LugosConfigError)
+  })
+
+  it('asks a needsApproval predicate with the validated input, and interrupts from beforeTool with a fresh id', async () => {
+    const asked: unknown[] = []
+    const send: Tool<{ readonly to: string }> = {
+      name: 'send',
+      description: 'Sends.',
+      inputSchema: {},
+      effect: 'external',
+      needsApproval: (input, ctx) => {
+        asked.push([input.to, ctx.callId])
+        return Promise.resolve(input.to === 'all')
+      },
+      execute: (input) => input.to,
+    }
+    const model = scriptedModel([
+      toolTurn([
+        ['c1', 'send', '{"to":"me"}'],
+        ['c2', 'send', '{"to":"all"}'],
+      ]),
+    ])
+    const tools = [send]
+    const events: AgentEvent[] = []
+    let id = 0
+    const ids = { next: () => `i${++id}` }
+    for await (const event of defineAgent({
+      name: 'a',
+      model,
+      tools,
+      budget: { maxSteps: 1 },
+      ids,
+    }).run('x')) {
+      events.push(event)
+    }
+    expect(asked).toEqual([
+      ['me', 'c1'],
+      ['all', 'c2'],
+    ])
+    expect(events.filter((event) => event.type === 'tool.result')).toHaveLength(1)
+    expect(events.at(-2)).toMatchObject({
+      request: { requestId: 'i3', reason: 'send needs approval' },
+    })
+
+    const ask: Middleware = { beforeTool: () => ({ kind: 'interrupt', reason: 'check' }) }
+    const again = defineAgent({
+      name: 'a',
+      model: scriptedModel([toolTurn([['c1', 'send', '{"to":"me"}']])]),
+      tools,
+      middleware: [ask],
+      budget: { maxSteps: 1 },
+      ids: { next: () => 'same' },
+    }).run('x')
+    expect(await again.result).toMatchObject({
+      stopReason: 'interrupted',
+      state: { approvals: [{ requestId: 'same', reason: 'check', call: { callId: 'c1' } }] },
+    })
+  })
+
+  it('rejects a run without input or state, a resume with input or another version, and a missing answer', async () => {
+    const agent = defineAgent({
+      name: 'a',
+      model: scriptedModel([]),
+      middleware: [{ beforeModel: () => ({ kind: 'interrupt', reason: 'ok?' }) }],
+      budget: { maxSteps: 1 },
+    })
+    const state = (await agent.run('x').result).state
+    if (state === undefined) throw new Error('no state')
+    expect(() => agent.run(undefined)).toThrow(LugosConfigError)
+    expect(() => agent.run('x', { resume: state })).toThrow(LugosConfigError)
+    // @ts-expect-error: a state of another version is a misuse
+    const future: SerializedRunState = { ...state, version: 2 }
+    expect(() => agent.run(undefined, { resume: future })).toThrow(
+      'a resumed run takes no input and a state of version 1',
+    )
+    expect(() => agent.run(undefined, { resume: state })).toThrow('no answer to approval request')
   })
 })

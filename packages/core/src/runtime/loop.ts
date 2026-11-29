@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: CECILL-C
+import type { Decision } from '../domain/decision.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
 import type { JsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
-import type { Command, LoopInput, RunnableToolCall } from '../domain/transition.ts'
+import type { Command, Consult, LoopInput, RunnableToolCall } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
 import type { IdGen } from '../ports/clock.ts'
+import type { Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { Tool } from '../ports/tool.ts'
 
@@ -14,6 +16,7 @@ export type LoopSetup = {
   readonly model: ModelPort
   readonly tools: readonly Tool[]
   readonly maxParallelTools: number
+  readonly middleware: readonly Middleware[]
   readonly context: unknown
   readonly ids: IdGen
   readonly signal: AbortSignal
@@ -42,10 +45,31 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       else if (setup.signal.aborted) yield* feed({ type: 'aborted' })
       else {
         const outcomes =
-          command.type === 'call-model' ? callModel(command.request) : runTools(command)
+          command.type === 'call-model'
+            ? callModel(command.request)
+            : command.type === 'consult'
+              ? consult(command)
+              : runTools(command)
         for await (const outcome of outcomes) yield* feed(outcome)
       }
     }
+  }
+
+  /** Runs a hook through the middleware in declaration order, up to the first non-`proceed`. */
+  async function* consult(command: Consult): AsyncGenerator<LoopInput> {
+    const ctx = {
+      runId: state.runId,
+      step: command.step,
+      messages: state.messages,
+      context: setup.context,
+    }
+    let decision: Decision = { kind: 'proceed' }
+    for (const middleware of setup.middleware) {
+      decision = (await ask(middleware, command, ctx)) ?? decision
+      if (decision.kind !== 'proceed') break
+    }
+    const requestId = decision.kind === 'interrupt' && { requestId: setup.ids.next() }
+    yield { type: 'decided', consult: command, decision, ...requestId }
   }
 
   async function* callModel(request: Omit<ModelRequest, 'signal'>): AsyncGenerator<LoopInput> {
@@ -120,6 +144,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         input = checked.value
       }
       const ctx = { context: setup.context, signal: setup.signal, step, callId: call.callId }
+      const asks =
+        call.approved !== true &&
+        (typeof tool.needsApproval === 'function'
+          ? await tool.needsApproval(input, ctx)
+          : tool.needsApproval === true)
+      if (asks) return settled({ type: 'approval', requestId: setup.ids.next() })
       return settled({ type: 'returned', value: toJson(await tool.execute(input, ctx)) })
     } catch (error) {
       return settled({ type: 'threw', error: toSerializableError(error) })
@@ -132,4 +162,17 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
 /** A tool's return value as JSON data; `undefined` becomes `null`. */
 function toJson(value: unknown): JsonValue {
   return JSON.parse(JSON.stringify(value ?? null))
+}
+
+function ask(middleware: Middleware, command: Consult, ctx: StepContext) {
+  switch (command.hook) {
+    case 'beforeModel':
+      return middleware.beforeModel?.(ctx)
+    case 'afterModel':
+      return middleware.afterModel?.(ctx, command.reply)
+    case 'beforeTool':
+      return middleware.beforeTool?.(ctx, command.call)
+    case 'afterTool':
+      return middleware.afterTool?.(ctx, command.call, command.result)
+  }
 }

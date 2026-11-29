@@ -33,7 +33,14 @@ export type ApprovalRequest = {
     readonly reason: string;
     readonly call?: ToolCall;
 };
-/** What a hook returns. */
+/** The answers to approval requests, by `requestId`, given when a run resumes. */
+export type Approvals = {
+    readonly [requestId: string]: 'approved' | 'denied';
+};
+/**
+ * What a hook returns. An `interrupt` asks for an outside answer; the runtime turns it into an
+ * `ApprovalRequest` with an id of its own.
+ */
 export type Decision = {
     readonly kind: 'proceed';
 } | {
@@ -44,7 +51,7 @@ export type Decision = {
     readonly feedback: string;
 } | {
     readonly kind: 'interrupt';
-    readonly request: ApprovalRequest;
+    readonly reason: string;
 };
 // domain/errors.d.ts
 /** The base of every error lugos throws. `code` is stable and safe to branch on. */
@@ -255,7 +262,7 @@ export type RunResult = {
 export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResult;
 // domain/run-state.d.ts
 import type { Budget } from './budget.ts';
-import type { ApprovalRequest } from './decision.ts';
+import type { ApprovalRequest, HookName } from './decision.ts';
 import type { Message } from './messages.ts';
 import type { ToolSpec } from './model-call.ts';
 import type { Money, Price } from './money.ts';
@@ -282,7 +289,8 @@ export type Reply = {
 };
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
 export type RunState = {
-    readonly status: 'ready' | 'model' | 'tools' | 'finished';
+    /** `deciding` waits for a model hook, or for the `beforeTool` decisions of a batch. */
+    readonly status: 'ready' | 'deciding' | 'model' | 'tools' | 'finished';
     readonly runId: string;
     readonly agent: string;
     readonly startedAt: number;
@@ -296,18 +304,35 @@ export type RunState = {
     /** The usage charged for the current model call when the provider reports none. */
     readonly worstCase: Usage;
     readonly tools: readonly ToolSpec[];
+    /** The hooks that at least one middleware implements. */
+    readonly hooks: readonly HookName[];
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
     readonly batch: readonly ToolCall[];
     readonly results: readonly (ToolResult | null)[];
     /** How many leading results of the batch were emitted as `tool.result`. */
     readonly emitted: number;
+    /** Batch indexes cleared by `beforeTool`, run once every decision of the batch is in. */
+    readonly cleared: readonly number[];
+    /** The approval requests the run waits for; it is interrupted once no tool call is open. */
+    readonly requests: readonly ApprovalRequest[];
 };
+export declare const emptyReply: Reply;
 /** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
 export declare function initialRunState(agent: string, messages: readonly Message[], setup: {
     readonly budget: Budget;
     readonly price?: Price;
     readonly tools: readonly ToolSpec[];
+    readonly hooks?: readonly HookName[];
 }): RunState;
+type Setup = Parameters<typeof initialRunState>[2];
+/** The state an interrupted run resumes from: its projection without the agent's setup. */
+export declare function serializeRunState(state: RunState): SerializedRunState;
+/**
+ * Restores a serialized state under the agent's setup. A pending batch is the tool calls of the
+ * last assistant message; the results before the first unsettled one were already emitted.
+ */
+export declare function restoreRunState(agent: string, saved: SerializedRunState, setup: Setup): RunState;
+export {};
 // domain/tool-call.d.ts
 import type { JsonValue } from './json.ts';
 /** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
@@ -327,20 +352,25 @@ export type ToolResult = {
     readonly output: JsonValue;
 };
 // domain/transition.d.ts
+import type { Approvals, Decision } from './decision.ts';
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent } from './events.ts';
 import type { JsonValue } from './json.ts';
+import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
 import type { RunState } from './run-state.ts';
+import type { ToolCall, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
+ * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
  */
 export type LoopInput = {
     readonly type: 'start';
     readonly runId: string;
     readonly at: number;
     readonly aborted?: boolean;
+    readonly approvals?: Approvals;
 } | {
     readonly type: 'model-part';
     readonly messageId: string;
@@ -358,6 +388,11 @@ export type LoopInput = {
     readonly type: 'tool-settled';
     readonly index: number;
     readonly outcome: ToolOutcome;
+} | {
+    readonly type: 'decided';
+    readonly consult: Consult;
+    readonly decision: Decision;
+    readonly requestId?: string;
 };
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome = {
@@ -369,9 +404,16 @@ export type ToolOutcome = {
 } | {
     readonly type: 'invalid';
     readonly issues: readonly string[];
+} | {
+    readonly type: 'approval';
+    readonly requestId: string;
 };
-/** A tool call the shell must validate and execute; `index` is its place in the batch. */
+/**
+ * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
+ * is `approved`, the shell first asks the tool's `needsApproval`.
+ */
 export type RunnableToolCall = {
+    readonly approved?: boolean;
     readonly index: number;
     readonly callId: string;
     readonly name: string;
@@ -388,7 +430,26 @@ export type Command = {
     readonly type: 'run-tools';
     readonly step: number;
     readonly calls: readonly RunnableToolCall[];
-};
+} | Consult;
+/** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
+export type Consult = {
+    readonly type: 'consult';
+    readonly step: number;
+} & ({
+    readonly hook: 'beforeModel';
+} | {
+    readonly hook: 'afterModel';
+    readonly reply: AssistantMessage;
+} | {
+    readonly hook: 'beforeTool';
+    readonly index: number;
+    readonly call: ToolCall;
+} | {
+    readonly hook: 'afterTool';
+    readonly index: number;
+    readonly call: ToolCall;
+    readonly result: ToolResult;
+});
 export type Transition = {
     readonly state: RunState;
     readonly commands: readonly Command[];
@@ -414,7 +475,7 @@ export declare const zeroUsage: Usage;
 export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
-export type { ApprovalRequest, Decision, HookName } from './domain/decision.ts';
+export type { ApprovalRequest, Approvals, Decision, HookName } from './domain/decision.ts';
 export type { SerializableError } from './domain/errors.ts';
 export { LugosConfigError, LugosError } from './domain/errors.ts';
 export type { AgentEvent, StopReason } from './domain/events.ts';
@@ -548,14 +609,18 @@ export interface TranscriptionPort {
 }
 // runtime/agent.d.ts
 import type { Budget } from '../domain/budget.ts';
+import type { Approvals } from '../domain/decision.ts';
 import type { PriceTable } from '../domain/money.ts';
+import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
+import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
 import type { RunHandle } from './run-handle.ts';
 /**
  * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
  * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
+ * `middleware` hooks run in declaration order.
  */
 export type AgentConfig<Context = unknown> = {
     readonly name: string;
@@ -563,20 +628,25 @@ export type AgentConfig<Context = unknown> = {
     readonly model: ModelPort;
     readonly tools?: readonly Tool<unknown, Context>[];
     readonly maxParallelTools?: number;
+    readonly middleware?: readonly Middleware<Context>[];
     readonly budget: Budget;
     readonly prices?: PriceTable;
     readonly clock?: Clock;
     readonly ids?: IdGen;
 };
+/** `resume` continues an interrupted run, with an answer in `approvals` for each of its requests. */
 export type RunOptions<Context = unknown> = {
     /** The caller's own value, passed to tools and hooks. */
     readonly context?: Context;
     readonly signal?: AbortSignal;
+    readonly resume?: SerializedRunState;
+    readonly approvals?: Approvals;
 };
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown> {
     readonly name: string;
-    run(input: string, options?: RunOptions<Context>): RunHandle;
+    /** Takes an input, or `undefined` with `options.resume`. */
+    run(input: string | undefined, options?: RunOptions<Context>): RunHandle;
 }
 /** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
 export declare function defineAgent<Context = unknown>(config: AgentConfig<Context>): Agent<Context>;
@@ -593,12 +663,14 @@ import type { AgentEvent } from '../domain/events.ts';
 import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
 import type { IdGen } from '../ports/clock.ts';
+import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
 export type LoopSetup = {
     readonly model: ModelPort;
     readonly tools: readonly Tool[];
     readonly maxParallelTools: number;
+    readonly middleware: readonly Middleware[];
     readonly context: unknown;
     readonly ids: IdGen;
     readonly signal: AbortSignal;

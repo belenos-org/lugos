@@ -2,7 +2,7 @@
 // The public API of @lugos/core. Only what this file exports is public.
 
 export type { Budget } from './domain/budget.ts'
-export type { ApprovalRequest, Decision, HookName } from './domain/decision.ts'
+export type { ApprovalRequest, Approvals, Decision, HookName } from './domain/decision.ts'
 export type { SerializableError } from './domain/errors.ts'
 export { LugosConfigError, LugosError } from './domain/errors.ts'
 export type { AgentEvent, StopReason } from './domain/events.ts'
