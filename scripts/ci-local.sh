@@ -3,6 +3,8 @@
 #
 # Single definition of the lugos quality gates (ADR 0001, section 8).
 # Every stage runs in a pinned container. Only `install` has network access.
+# Every stage that checks or tests the code builds first (ADR 0002, section 10),
+# so a clean run never sees a stale dist/.
 # `dco` reads the history with the host's git (the slim images have no git).
 #
 # Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all]   (default: all)
@@ -46,12 +48,12 @@ check() {
 
 test_bun() {
   stage test-bun
-  run --network=none "$BUN_IMAGE" bun test
+  run --network=none "$BUN_IMAGE" sh -c 'bun run build && bun test'
 }
 
 test_node() {
   stage test-node
-  run --network=none "$NODE_IMAGE" node node_modules/vitest/vitest.mjs run --coverage
+  run --network=none "$NODE_IMAGE" sh -c 'node node_modules/typescript/bin/tsc -b tsconfig.build.json && node node_modules/vitest/vitest.mjs run --coverage'
 }
 
 case "${1:-all}" in

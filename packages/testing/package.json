@@ -1,0 +1,22 @@
+{
+  "name": "@lugos/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic test helpers: scripted models, fixed clocks and ids, network denial, cassettes and port contract suites.",
+  "type": "module",
+  "license": "CECILL-C",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}

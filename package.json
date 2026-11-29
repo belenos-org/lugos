@@ -7,19 +7,23 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "biome ci . && bun run typecheck && bun run licences && bun run spdx && bun run deps && bun run workflow",
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
+    "check": "biome ci . && bun run build && bun run typecheck && bun run licences && bun run spdx && bun run deps && bun run workflow",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p packages/testing/tsconfig.json && tsc -p packages/testing/tsconfig.test.json && tsc -p packages/provider-openai-compatible/tsconfig.json && tsc -p packages/provider-openai-compatible/tsconfig.test.json && tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
     "test": "bun test",
     "test:node": "vitest run --coverage",
     "ci": "scripts/ci-local.sh",
     "licences": "bun scripts/check-licences.ts",
     "spdx": "bun scripts/check-spdx.ts",
     "deps": "bun scripts/check-deps.ts",
-    "workflow": "bun scripts/check-workflow.ts"
+    "workflow": "bun scripts/check-workflow.ts",
+    "build": "tsc -b tsconfig.build.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@changesets/cli": "3.1.0",
+    "@lugos/core": "workspace:*",
+    "@lugos/provider-openai-compatible": "workspace:*",
+    "@lugos/testing": "workspace:*",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
