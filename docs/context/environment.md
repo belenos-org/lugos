@@ -2,7 +2,7 @@
 
 ## Machine and paths
 
-- Repository: `/home/jmercier/Codes/me/lugos`, branch `main`, local only (no remote yet).
+- Repository: `github.com/bioinfornatics/lugos`, branch `main`, public.
 - OS: Linux (GNOME on Wayland). The shell is bash.
 - Containers: **podman**, rootless. Mount with `:Z` (SELinux).
 
@@ -44,18 +44,4 @@ Local commits on `main` are fine.
 - A Scaleway API key is needed **only** for the live smoke test. The maintainer provides it at run time through an environment variable. Never write it to disk, a cassette, a log or a commit.
 - Cassettes are recorded with redaction of `Authorization` headers and any key-like value, and the redaction is checked by a test.
 
-## Research tips (this machine)
-
-- Generic web search (`ddgs`) is blocked here (CAPTCHAs).
-- What works:
-  - `curl -sL -A Mozilla/5.0 <url> | uvx html2text --ignore-links`;
-  - the GitHub API (`gh api ...`);
-  - the npm registry (`https://registry.npmjs.org/<pkg>/latest`, `https://registry.npmjs.org/-/v1/search?text=...`);
-  - the Hacker News Algolia API;
-  - raw files from `raw.githubusercontent.com`.
-- Scaleway documentation is readable from `github.com/scaleway/docs-content`.
-
-## Relationship with the first consumer
-
-- The first consumer's infrastructure lives in another repository, managed in a different session. Its tracker references lugos as task `familly-fuw.12` (M0).
-- **Do not modify that repository from a lugos session.** Report milestone progress to the maintainer, who updates the consumer side.
+Machine-specific notes (research tips, the first consumer's repository) are in the private `local.md`.
