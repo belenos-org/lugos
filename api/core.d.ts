@@ -248,10 +248,11 @@ import type { SerializedRunState } from './run-state.ts';
 import type { Usage } from './usage.ts';
 /**
  * The outcome of a run, folded from its events. Exactly one of `stopReason` (from
- * `run.finished`) and `error` (from `run.error`) is set.
+ * `run.finished`) and `error` (from `run.error`) is set. `output` is the text of the final
+ * answer, or the validated value of a structured one.
  */
-export type RunResult = {
-    readonly output?: unknown;
+export type RunResult<Output = unknown> = {
+    readonly output?: Output;
     readonly usage: Usage;
     readonly cost?: Money;
     readonly stopReason?: StopReason;
@@ -264,7 +265,7 @@ export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResul
 import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
 import type { Message } from './messages.ts';
-import type { ToolSpec } from './model-call.ts';
+import type { ResponseFormat, ToolSpec } from './model-call.ts';
 import type { Money, Price } from './money.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
@@ -304,6 +305,8 @@ export type RunState = {
     /** The usage charged for the current model call when the provider reports none. */
     readonly worstCase: Usage;
     readonly tools: readonly ToolSpec[];
+    /** `json` when the agent declares an `output` schema. */
+    readonly format: ResponseFormat;
     /** The hooks that at least one middleware implements. */
     readonly hooks: readonly HookName[];
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
@@ -323,6 +326,7 @@ export declare function initialRunState(agent: string, messages: readonly Messag
     readonly price?: Price;
     readonly tools: readonly ToolSpec[];
     readonly hooks?: readonly HookName[];
+    readonly format?: ResponseFormat;
 }): RunState;
 type Setup = Parameters<typeof initialRunState>[2];
 /** The state an interrupted run resumes from: its projection without the agent's setup. */
@@ -364,6 +368,8 @@ import type { ToolCall, ToolResult } from './tool-call.ts';
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
  * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
+ * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
+ * validator's answer, valid when it has no issue.
  */
 export type LoopInput = {
     readonly type: 'start';
@@ -378,8 +384,12 @@ export type LoopInput = {
 } | {
     readonly type: 'model-ended';
 } | {
-    readonly type: 'model-failed';
+    readonly type: 'failed';
     readonly error: SerializableError;
+} | {
+    readonly type: 'output-checked';
+    readonly value: unknown;
+    readonly issues: readonly string[];
 } | {
     readonly type: 'model-aborted';
 } | {
@@ -419,7 +429,7 @@ export type RunnableToolCall = {
     readonly name: string;
     readonly input: unknown;
 };
-/** A request from `transition` to the shell. */
+/** A request from `transition` to the shell; `check-output` validates the parsed final answer. */
 export type Command = {
     readonly type: 'emit';
     readonly event: AgentEvent;
@@ -430,6 +440,9 @@ export type Command = {
     readonly type: 'run-tools';
     readonly step: number;
     readonly calls: readonly RunnableToolCall[];
+} | {
+    readonly type: 'check-output';
+    readonly value: unknown;
 } | Consult;
 /** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
 export type Consult = {
@@ -495,7 +508,7 @@ export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
 export type { Effect, Tool, ToolContext } from './ports/tool.ts';
 export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
-export type { Agent, AgentConfig, RunOptions } from './runtime/agent.ts';
+export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts';
 export { defineAgent } from './runtime/agent.ts';
 export type { RunHandle } from './runtime/run-handle.ts';
 // ports/clock.d.ts
@@ -608,8 +621,10 @@ export interface TranscriptionPort {
     transcribe(request: TranscriptionRequest): Promise<TranscriptionResponse>;
 }
 // runtime/agent.d.ts
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import type { Budget } from '../domain/budget.ts';
 import type { Approvals } from '../domain/decision.ts';
+import type { JsonSchema } from '../domain/json.ts';
 import type { PriceTable } from '../domain/money.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
@@ -618,11 +633,20 @@ import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
 import type { RunHandle } from './run-handle.ts';
 /**
+ * The schema of a structured answer: a Standard Schema that also gives its JSON Schema, or a
+ * JSON Schema plus a Standard Schema validator.
+ */
+export type OutputSchema<Output = unknown> = (StandardSchemaV1<unknown, Output> & StandardJSONSchemaV1<unknown, Output>) | {
+    readonly schema: JsonSchema;
+    readonly validate: StandardSchemaV1<unknown, Output>;
+};
+/**
  * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
  * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
- * `middleware` hooks run in declaration order.
+ * `middleware` hooks run in declaration order. With `output`, the final answer is JSON that the
+ * schema validates, and it becomes the run's typed `output`.
  */
-export type AgentConfig<Context = unknown> = {
+export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly name: string;
     readonly instructions?: string;
     readonly model: ModelPort;
@@ -633,6 +657,7 @@ export type AgentConfig<Context = unknown> = {
     readonly prices?: PriceTable;
     readonly clock?: Clock;
     readonly ids?: IdGen;
+    readonly output?: OutputSchema<Output>;
 };
 /** `resume` continues an interrupted run, with an answer in `approvals` for each of its requests. */
 export type RunOptions<Context = unknown> = {
@@ -643,13 +668,21 @@ export type RunOptions<Context = unknown> = {
     readonly approvals?: Approvals;
 };
 /** An immutable agent definition. It holds no run state. */
-export interface Agent<Context = unknown> {
+export interface Agent<Context = unknown, Output = unknown> {
     readonly name: string;
     /** Takes an input, or `undefined` with `options.resume`. */
-    run(input: string | undefined, options?: RunOptions<Context>): RunHandle;
+    run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output>;
 }
-/** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
-export declare function defineAgent<Context = unknown>(config: AgentConfig<Context>): Agent<Context>;
+/**
+ * Validates the configuration and returns an agent. It performs no I/O and starts nothing. The
+ * output of a run is its final text, or, with `output`, the value the schema validated.
+ */
+export declare function defineAgent<Context = unknown>(config: AgentConfig<Context> & {
+    readonly output?: undefined;
+}): Agent<Context, string>;
+export declare function defineAgent<Context = unknown, Output = unknown>(config: AgentConfig<Context, Output> & {
+    readonly output: OutputSchema<Output>;
+}): Agent<Context, Output>;
 // runtime/clock.d.ts
 import type { Clock } from '../ports/clock.ts';
 /** The default `Clock`: the system time. The only file of the core that reads it. */
@@ -659,6 +692,7 @@ import type { IdGen } from '../ports/clock.ts';
 /** The default `IdGen`: random UUIDs. The only file of the core that reads randomness. */
 export declare const randomIds: IdGen;
 // runtime/loop.d.ts
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { AgentEvent } from '../domain/events.ts';
 import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
@@ -666,6 +700,8 @@ import type { IdGen } from '../ports/clock.ts';
 import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
+/** Validates a parsed structured answer. */
+export type OutputCheck = (value: unknown) => Promise<StandardSchemaV1.Result<unknown>>;
 export type LoopSetup = {
     readonly model: ModelPort;
     readonly tools: readonly Tool[];
@@ -673,6 +709,7 @@ export type LoopSetup = {
     readonly middleware: readonly Middleware[];
     readonly context: unknown;
     readonly ids: IdGen;
+    readonly checkOutput?: OutputCheck;
     readonly signal: AbortSignal;
     readonly state: RunState;
     readonly start: Extract<LoopInput, {
@@ -693,7 +730,8 @@ import type { RunResult } from '../domain/run-result.ts';
  * Nothing runs until the handle is iterated or `result` is read. When nobody iterates, `result`
  * drains the stream itself. A second iteration, or one after `result` claimed the stream, throws.
  */
-export interface RunHandle extends AsyncIterable<AgentEvent> {
-    readonly result: Promise<RunResult>;
+export interface RunHandle<Output = unknown> extends AsyncIterable<AgentEvent> {
+    readonly result: Promise<RunResult<Output>>;
 }
-export declare function createRunHandle(source: AsyncIterator<AgentEvent>): RunHandle;
+/** `typed` recognises the output of the folded events as the agent's `Output`. */
+export declare function createRunHandle<Output>(source: AsyncIterator<AgentEvent>, typed: (output: unknown) => Output | undefined): RunHandle<Output>;

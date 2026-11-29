@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type { HookName } from '../../src/domain/decision.ts'
-import { LugosConfigError } from '../../src/domain/errors.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
 import type { RunState } from '../../src/domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../../src/domain/run-state.ts'
@@ -123,7 +122,7 @@ describe('transition', () => {
       { type: 'emit', event: { type: 'run.error', error: { name: 'TypeError', message: 'bad' } } },
     ])
     const error = { name: 'ProviderError', message: 'down', code: '503' }
-    const failed = feed(started().state, [{ type: 'model-failed', error }, { type: 'model-ended' }])
+    const failed = feed(started().state, [{ type: 'failed', error }, { type: 'model-ended' }])
     expect(failed.commands).toEqual([{ type: 'emit', event: { type: 'run.error', error } }])
     expect(failed.state.status).toBe('finished')
   })
@@ -315,16 +314,14 @@ describe('transition with middleware', () => {
     ])
   })
 
-  it('throws LugosConfigError when afterModel or afterTool interrupts', () => {
+  it('ends the run with run.error carrying LugosConfigError when afterModel or afterTool interrupts', () => {
     const replied = feed(started(1, ['afterModel']).state, text('Hi'))
     const interrupt = { kind: 'interrupt', reason: 'ask' } as const
-    expect(() =>
-      transition(replied.state, {
-        type: 'decided',
-        consult: consultOf(replied.commands),
-        decision: interrupt,
-      }),
-    ).toThrow(LugosConfigError)
+    const fromModel = transition(replied.state, {
+      type: 'decided',
+      consult: consultOf(replied.commands),
+      decision: interrupt,
+    })
     const running = feed(started(1, ['afterTool']).state, [
       ...toolCalls(['c1', 'look', '{}']),
       { type: 'model-ended' },
@@ -334,13 +331,29 @@ describe('transition with middleware', () => {
       index: 0,
       outcome: { type: 'returned', value: 1 },
     })
-    expect(() =>
-      transition(settled.state, {
-        type: 'decided',
-        consult: consultOf(settled.commands),
-        decision: interrupt,
-      }),
-    ).toThrow('afterTool cannot interrupt a run')
+    const fromTool = transition(settled.state, {
+      type: 'decided',
+      consult: consultOf(settled.commands),
+      decision: interrupt,
+    })
+    for (const [hook, ended] of [
+      ['afterModel', fromModel],
+      ['afterTool', fromTool],
+    ] as const) {
+      expect(kinds(ended.commands)).toEqual(['decision', 'run.error'])
+      expect(ended.commands.at(-1)).toEqual({
+        type: 'emit',
+        event: {
+          type: 'run.error',
+          error: {
+            name: 'LugosConfigError',
+            code: 'config_invalid',
+            message: `${hook} cannot interrupt a run`,
+          },
+        },
+      })
+      expect(ended.state.status).toBe('finished')
+    }
   })
 
   it('replaces a tool result by afterTool: deny gives a denied result, guide the feedback, proceed keeps it', () => {

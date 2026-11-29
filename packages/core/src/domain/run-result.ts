@@ -9,10 +9,11 @@ import { addUsage, zeroUsage } from './usage.ts'
 
 /**
  * The outcome of a run, folded from its events. Exactly one of `stopReason` (from
- * `run.finished`) and `error` (from `run.error`) is set.
+ * `run.finished`) and `error` (from `run.error`) is set. `output` is the text of the final
+ * answer, or the validated value of a structured one.
  */
-export type RunResult = {
-  readonly output?: unknown
+export type RunResult<Output = unknown> = {
+  readonly output?: Output
   readonly usage: Usage
   readonly cost?: Money
   readonly stopReason?: StopReason

@@ -8,7 +8,7 @@ import type {
   StepContext,
   Tool,
 } from '../../src/index.ts'
-import { defineAgent, LugosConfigError } from '../../src/index.ts'
+import { defineAgent, LugosConfigError, LugosError } from '../../src/index.ts'
 import { deferred, scriptedModel, textTurn, toolTurn } from '../support/scripted-model.ts'
 
 describe('the shell', () => {
@@ -138,15 +138,53 @@ describe('the shell', () => {
     expect(model.requests[1]?.messages.at(-1)?.content[0]).toMatchObject({ output: 'checked' })
   })
 
-  it('rejects the run with LugosConfigError when an after hook interrupts', async () => {
-    const interrupting: Middleware = { afterModel: () => ({ kind: 'interrupt', reason: 'ask' }) }
-    const run = defineAgent({
-      name: 'a',
-      model: scriptedModel([textTurn(['ok'])]),
-      middleware: [interrupting],
-      budget: { maxSteps: 1 },
-    }).run('x')
-    await expect(run.result).rejects.toThrow(LugosConfigError)
+  it('ends the run with one run.error, as the last event, when an after hook interrupts or a hook throws', async () => {
+    const look: Tool = {
+      name: 'look',
+      description: 'Looks.',
+      inputSchema: {},
+      effect: 'read',
+      execute: () => 'seen',
+    }
+    const cases: readonly (readonly [Middleware, object])[] = [
+      [
+        { afterModel: () => ({ kind: 'interrupt', reason: 'ask' }) },
+        { name: 'LugosConfigError', code: 'config_invalid' },
+      ],
+      [
+        { afterTool: () => ({ kind: 'interrupt', reason: 'ask' }) },
+        { name: 'LugosConfigError', code: 'config_invalid' },
+      ],
+      [
+        {
+          beforeModel: () => {
+            throw new LugosError('quota_exceeded', 'over quota')
+          },
+        },
+        { name: 'LugosError', code: 'quota_exceeded', message: 'over quota' },
+      ],
+      [
+        { beforeTool: () => Promise.reject(new TypeError('broken hook')) },
+        { name: 'TypeError', message: 'broken hook' },
+      ],
+    ]
+    for (const [middleware, error] of cases) {
+      const run = defineAgent({
+        name: 'a',
+        model: scriptedModel([toolTurn([['c1', 'look', '{}']]), textTurn(['ok'])]),
+        tools: [look],
+        middleware: [middleware],
+        budget: { maxSteps: 2 },
+      }).run('x')
+      const events: AgentEvent[] = []
+      for await (const event of run) events.push(event)
+      const ends = events.filter(
+        (event) => event.type === 'run.finished' || event.type === 'run.error',
+      )
+      expect(ends).toEqual([events.at(-1)])
+      expect(events.at(-1)).toMatchObject({ type: 'run.error', error })
+      expect(await run.result).toMatchObject({ error })
+    }
   })
 
   it('asks a needsApproval predicate with the validated input, and interrupts from beforeTool with a fresh id', async () => {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CECILL-C
+import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Decision } from '../domain/decision.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
@@ -12,6 +13,9 @@ import type { Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { Tool } from '../ports/tool.ts'
 
+/** Validates a parsed structured answer. */
+export type OutputCheck = (value: unknown) => Promise<StandardSchemaV1.Result<unknown>>
+
 export type LoopSetup = {
   readonly model: ModelPort
   readonly tools: readonly Tool[]
@@ -19,6 +23,7 @@ export type LoopSetup = {
   readonly middleware: readonly Middleware[]
   readonly context: unknown
   readonly ids: IdGen
+  readonly checkOutput?: OutputCheck
   readonly signal: AbortSignal
   readonly state: RunState
   readonly start: Extract<LoopInput, { type: 'start' }>
@@ -49,13 +54,18 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
             ? callModel(command.request)
             : command.type === 'consult'
               ? consult(command)
-              : runTools(command)
+              : command.type === 'check-output'
+                ? checkOutput(command.value)
+                : runTools(command)
         for await (const outcome of outcomes) yield* feed(outcome)
       }
     }
   }
 
-  /** Runs a hook through the middleware in declaration order, up to the first non-`proceed`. */
+  /**
+   * Runs a hook through the middleware in declaration order, up to the first non-`proceed`. A
+   * hook that throws fails the run.
+   */
   async function* consult(command: Consult): AsyncGenerator<LoopInput> {
     const ctx = {
       runId: state.runId,
@@ -64,9 +74,14 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       context: setup.context,
     }
     let decision: Decision = { kind: 'proceed' }
-    for (const middleware of setup.middleware) {
-      decision = (await ask(middleware, command, ctx)) ?? decision
-      if (decision.kind !== 'proceed') break
+    try {
+      for (const middleware of setup.middleware) {
+        decision = (await ask(middleware, command, ctx)) ?? decision
+        if (decision.kind !== 'proceed') break
+      }
+    } catch (error) {
+      yield { type: 'failed', error: toSerializableError(error) }
+      return
     }
     const requestId = decision.kind === 'interrupt' && { requestId: setup.ids.next() }
     yield { type: 'decided', consult: command, decision, ...requestId }
@@ -82,11 +97,23 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       }
     } catch (error) {
       if (!setup.signal.aborted) {
-        yield { type: 'model-failed', error: toSerializableError(error) }
+        yield { type: 'failed', error: toSerializableError(error) }
         return
       }
     }
     yield { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
+  }
+
+  /** Validates a structured answer; a validator that throws fails the run. */
+  async function* checkOutput(value: unknown): AsyncGenerator<LoopInput> {
+    try {
+      const checked = (await setup.checkOutput?.(value)) ?? { value }
+      yield checked.issues
+        ? { type: 'output-checked', value, issues: checked.issues.map((issue) => issue.message) }
+        : { type: 'output-checked', value: checked.value, issues: [] }
+    } catch (error) {
+      yield { type: 'failed', error: toSerializableError(error) }
+    }
   }
 
   /**

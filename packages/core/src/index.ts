@@ -43,6 +43,6 @@ export type {
   TranscriptionResponse,
   TranscriptionSegment,
 } from './ports/transcription.ts'
-export type { Agent, AgentConfig, RunOptions } from './runtime/agent.ts'
+export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts'
 export { defineAgent } from './runtime/agent.ts'
 export type { RunHandle } from './runtime/run-handle.ts'

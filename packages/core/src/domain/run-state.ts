@@ -2,7 +2,7 @@
 import type { Budget } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
 import type { Message } from './messages.ts'
-import type { ToolSpec } from './model-call.ts'
+import type { ResponseFormat, ToolSpec } from './model-call.ts'
 import type { Money, Price } from './money.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
@@ -46,6 +46,8 @@ export type RunState = {
   /** The usage charged for the current model call when the provider reports none. */
   readonly worstCase: Usage
   readonly tools: readonly ToolSpec[]
+  /** `json` when the agent declares an `output` schema. */
+  readonly format: ResponseFormat
   /** The hooks that at least one middleware implements. */
   readonly hooks: readonly HookName[]
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
@@ -70,6 +72,7 @@ export function initialRunState(
     readonly price?: Price
     readonly tools: readonly ToolSpec[]
     readonly hooks?: readonly HookName[]
+    readonly format?: ResponseFormat
   },
 ): RunState {
   return {
@@ -83,6 +86,7 @@ export function initialRunState(
     reply: emptyReply,
     worstCase: zeroUsage,
     hooks: [],
+    format: { type: 'text' },
     ...setup,
     batch: [],
     results: [],

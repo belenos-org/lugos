@@ -9,14 +9,18 @@ import { resultFromEvents } from '../domain/run-result.ts'
  * Nothing runs until the handle is iterated or `result` is read. When nobody iterates, `result`
  * drains the stream itself. A second iteration, or one after `result` claimed the stream, throws.
  */
-export interface RunHandle extends AsyncIterable<AgentEvent> {
-  readonly result: Promise<RunResult>
+export interface RunHandle<Output = unknown> extends AsyncIterable<AgentEvent> {
+  readonly result: Promise<RunResult<Output>>
 }
 
-export function createRunHandle(source: AsyncIterator<AgentEvent>): RunHandle {
+/** `typed` recognises the output of the folded events as the agent's `Output`. */
+export function createRunHandle<Output>(
+  source: AsyncIterator<AgentEvent>,
+  typed: (output: unknown) => Output | undefined,
+): RunHandle<Output> {
   const seen: AgentEvent[] = []
   let consumer: 'none' | 'iterator' | 'result' = 'none'
-  let result: Promise<RunResult> | undefined
+  let result: Promise<RunResult<Output>> | undefined
   let release = () => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
@@ -31,9 +35,11 @@ export function createRunHandle(source: AsyncIterator<AgentEvent>): RunHandle {
     seen.push(next.value)
     return next
   }
-  const drain = async (): Promise<RunResult> => {
+  const drain = async (): Promise<RunResult<Output>> => {
     while ((await pull()).done !== true) {}
-    return resultFromEvents(seen)
+    const { output, ...rest } = resultFromEvents(seen)
+    const value = typed(output)
+    return value === undefined ? rest : { ...rest, output: value }
   }
 
   return {

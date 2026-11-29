@@ -3,7 +3,7 @@
 import { costOf, outputAllowance } from './budget.ts'
 import type { ApprovalRequest, Approvals, Decision } from './decision.ts'
 import type { SerializableError } from './errors.ts'
-import { LugosConfigError, toSerializableError } from './errors.ts'
+import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import type { AssistantMessage } from './messages.ts'
@@ -20,6 +20,8 @@ import { addUsage } from './usage.ts'
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
  * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
+ * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
+ * validator's answer, valid when it has no issue.
  */
 export type LoopInput =
   | {
@@ -31,7 +33,12 @@ export type LoopInput =
     }
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
-  | { readonly type: 'model-failed'; readonly error: SerializableError }
+  | { readonly type: 'failed'; readonly error: SerializableError }
+  | {
+      readonly type: 'output-checked'
+      readonly value: unknown
+      readonly issues: readonly string[]
+    }
   | { readonly type: 'model-aborted' }
   | { readonly type: 'aborted' }
   | { readonly type: 'tool-settled'; readonly index: number; readonly outcome: ToolOutcome }
@@ -61,7 +68,7 @@ export type RunnableToolCall = {
   readonly input: unknown
 }
 
-/** A request from `transition` to the shell. */
+/** A request from `transition` to the shell; `check-output` validates the parsed final answer. */
 export type Command =
   | { readonly type: 'emit'; readonly event: AgentEvent }
   | { readonly type: 'call-model'; readonly request: Omit<ModelRequest, 'signal'> }
@@ -70,6 +77,7 @@ export type Command =
       readonly step: number
       readonly calls: readonly RunnableToolCall[]
     }
+  | { readonly type: 'check-output'; readonly value: unknown }
   | Consult
 
 /** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
@@ -99,8 +107,12 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return receivePart(state, input.messageId, input.part)
     case 'model-ended':
       return endModelCall(state)
-    case 'model-failed':
+    case 'failed':
       return fail(state, input.error)
+    case 'output-checked':
+      return input.issues.length === 0
+        ? finish(state, 'end', input.value)
+        : fail(state, invalidOutput(input.issues.join('; ')))
     case 'model-aborted': {
       // The model call was sent, so it is charged like a completed one; its reply is dropped.
       const charged = charge(state)
@@ -172,7 +184,7 @@ function callModel(state: RunState): Transition {
     messages: state.messages,
     tools: state.tools,
     toolChoice: 'auto' as const,
-    responseFormat: { type: 'text' as const },
+    responseFormat: state.format,
   }
   const inputTokens = requestByteLength(input)
   const allowed = outputAllowance(state.budget, state, state.price, inputTokens)
@@ -264,11 +276,29 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
   }
 }
 
-/** Keeps the reply: the run ends with its text, or its tool calls start. */
+/**
+ * Keeps the reply: its tool calls start, or the run ends with its text. A structured answer is
+ * parsed here, then validated by the shell; it is never retried.
+ */
 function afterReply(state: RunState, reply: Reply): Transition {
   const next: RunState = { ...state, messages: [...state.messages, assistantMessage(reply)] }
   const { text, toolCalls } = reply
-  return toolCalls.length === 0 ? finish(next, 'end', text) : startTools(next, toolCalls)
+  if (toolCalls.length > 0) return startTools(next, toolCalls)
+  if (state.format.type === 'text') return finish(next, 'end', text)
+  try {
+    const value: unknown = JSON.parse(text)
+    return { state: next, commands: [{ type: 'check-output', value }] }
+  } catch {
+    return fail(next, invalidOutput('not valid JSON'))
+  }
+}
+
+function invalidOutput(detail: string): SerializableError {
+  return {
+    name: 'LugosError',
+    message: `the answer is not valid output: ${detail}`,
+    code: 'output_invalid',
+  }
 }
 
 /** The per-hook outcome table of a non-terminal middleware chain (ADR 0002, section 5). */
@@ -279,7 +309,8 @@ function decide(
   requestId: string,
 ): Transition {
   if (decision.kind === 'interrupt' && consult.hook.startsWith('after')) {
-    throw new LugosConfigError(`${consult.hook} cannot interrupt a run`)
+    const message = `${consult.hook} cannot interrupt a run`
+    return fail(state, { name: 'LugosConfigError', message, code: 'config_invalid' })
   }
   switch (consult.hook) {
     case 'beforeModel':
@@ -454,7 +485,7 @@ function errorResult(call: ToolCall, output: string): ToolResult {
   return { callId: call.callId, name: call.name, kind: 'error', output }
 }
 
-function finish(state: RunState, stopReason: StopReason, output?: string): Transition {
+function finish(state: RunState, stopReason: StopReason, output?: unknown): Transition {
   const event: AgentEvent =
     output === undefined
       ? { type: 'run.finished', stopReason }

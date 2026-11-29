@@ -270,6 +270,49 @@ describe('cancellation and errors', () => {
         'interrupted',
       ],
       [
+        'throwing middleware',
+        () =>
+          defineAgent({
+            name: 'a',
+            model: scriptedModel([textTurn(['ok'])]),
+            middleware: [
+              {
+                beforeModel: () => {
+                  throw new Error('hook failed')
+                },
+              },
+            ],
+            budget: { maxSteps: 1 },
+            ...settings(),
+          }).run('Go'),
+        'error',
+      ],
+      [
+        'interrupt from afterModel',
+        () =>
+          defineAgent({
+            name: 'a',
+            model: scriptedModel([textTurn(['ok'])]),
+            middleware: [{ afterModel: () => ({ kind: 'interrupt', reason: 'ask' }) }],
+            budget: { maxSteps: 1 },
+            ...settings(),
+          }).run('Go'),
+        'error',
+      ],
+      [
+        'interrupt from afterTool',
+        () =>
+          defineAgent({
+            name: 'a',
+            model: scriptedModel([lookTurn, textTurn(['ok'])]),
+            tools: [look],
+            middleware: [{ afterTool: () => ({ kind: 'interrupt', reason: 'ask' }) }],
+            budget: { maxSteps: 2 },
+            ...settings(),
+          }).run('Go'),
+        'error',
+      ],
+      [
         'model error',
         () => agent(scriptedModel([[{ type: 'error', error: new Error('cut') }]])).run('Go'),
         'error',

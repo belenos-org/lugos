@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: CECILL-C
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { Budget } from '../domain/budget.ts'
 import type { Approvals, HookName } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
+import type { JsonSchema } from '../domain/json.ts'
 import type { Message } from '../domain/messages.ts'
+import type { ResponseFormat } from '../domain/model-call.ts'
 import type { PriceTable } from '../domain/money.ts'
 import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
@@ -12,16 +15,26 @@ import type { ModelPort } from '../ports/model.ts'
 import type { Tool } from '../ports/tool.ts'
 import { systemClock } from './clock.ts'
 import { randomIds } from './ids.ts'
+import type { OutputCheck } from './loop.ts'
 import { runLoop } from './loop.ts'
 import type { RunHandle } from './run-handle.ts'
 import { createRunHandle } from './run-handle.ts'
 
 /**
+ * The schema of a structured answer: a Standard Schema that also gives its JSON Schema, or a
+ * JSON Schema plus a Standard Schema validator.
+ */
+export type OutputSchema<Output = unknown> =
+  | (StandardSchemaV1<unknown, Output> & StandardJSONSchemaV1<unknown, Output>)
+  | { readonly schema: JsonSchema; readonly validate: StandardSchemaV1<unknown, Output> }
+
+/**
  * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
  * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
- * `middleware` hooks run in declaration order.
+ * `middleware` hooks run in declaration order. With `output`, the final answer is JSON that the
+ * schema validates, and it becomes the run's typed `output`.
  */
-export type AgentConfig<Context = unknown> = {
+export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly name: string
   readonly instructions?: string
   readonly model: ModelPort
@@ -32,6 +45,7 @@ export type AgentConfig<Context = unknown> = {
   readonly prices?: PriceTable
   readonly clock?: Clock
   readonly ids?: IdGen
+  readonly output?: OutputSchema<Output>
 }
 
 /** `resume` continues an interrupted run, with an answer in `approvals` for each of its requests. */
@@ -44,14 +58,62 @@ export type RunOptions<Context = unknown> = {
 }
 
 /** An immutable agent definition. It holds no run state. */
-export interface Agent<Context = unknown> {
+export interface Agent<Context = unknown, Output = unknown> {
   readonly name: string
   /** Takes an input, or `undefined` with `options.resume`. */
-  run(input: string | undefined, options?: RunOptions<Context>): RunHandle
+  run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output>
 }
 
-/** Validates the configuration and returns an agent. It performs no I/O and starts nothing. */
-export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Agent<Context> {
+/** How the runs of an agent check and type their output; a fresh one per run. */
+type Answer<Output> = () => {
+  readonly checkOutput?: OutputCheck
+  readonly typed: (output: unknown) => Output | undefined
+}
+
+/**
+ * Validates the configuration and returns an agent. It performs no I/O and starts nothing. The
+ * output of a run is its final text, or, with `output`, the value the schema validated.
+ */
+export function defineAgent<Context = unknown>(
+  config: AgentConfig<Context> & { readonly output?: undefined },
+): Agent<Context, string>
+export function defineAgent<Context = unknown, Output = unknown>(
+  config: AgentConfig<Context, Output> & { readonly output: OutputSchema<Output> },
+): Agent<Context, Output>
+export function defineAgent<Context, Output>(
+  config: AgentConfig<Context, Output>,
+): Agent<Context, string> | Agent<Context, Output> {
+  const { output } = config
+  if (output === undefined) {
+    const typed = (value: unknown) => (typeof value === 'string' ? value : undefined)
+    return build(config, { type: 'text' }, () => ({ typed }))
+  }
+  const validate = '~standard' in output ? output : output.validate
+  // A JSON round trip turns the converter's record into plain JSON data.
+  const schema: JsonSchema =
+    '~standard' in output
+      ? JSON.parse(
+          JSON.stringify(output['~standard'].jsonSchema.output({ target: 'draft-2020-12' })),
+        )
+      : output.schema
+  return build(config, { type: 'json', schema }, () => {
+    let checked: StandardSchemaV1.SuccessResult<Output> | undefined
+    return {
+      checkOutput: async (value) => {
+        const result = await validate['~standard'].validate(value)
+        if (!result.issues) checked = result
+        return result
+      },
+      typed: (value) => (checked && Object.is(checked.value, value) ? checked.value : undefined),
+    }
+  })
+}
+
+function build<Context, Output>(
+  config: AgentConfig<Context, unknown>,
+  format: ResponseFormat,
+  answer: Answer<Output>,
+): Agent<Context, Output> {
   const { name, instructions, model, budget, prices, tools = [], middleware = [] } = config
   const { maxParallelTools = 4 } = config
   const price = prices?.[model.id]
@@ -80,9 +142,9 @@ export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Ag
 
   return Object.freeze({
     name,
-    run(input: string | undefined, options?: RunOptions<Context>): RunHandle {
+    run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output> {
       const { resume, approvals = {} } = options ?? {}
-      const setup = { budget, ...(price && { price }), tools: specs, hooks }
+      const setup = { budget, ...(price && { price }), tools: specs, hooks, format }
       let state: RunState
       if (resume === undefined) {
         if (input === undefined)
@@ -99,8 +161,10 @@ export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Ag
           throw new LugosConfigError(`no answer to approval request ${missing.requestId}`)
         state = restoreRunState(name, resume, setup)
       }
+      const { checkOutput, typed } = answer()
       const events = (async function* () {
         yield* runLoop({
+          ...(checkOutput && { checkOutput }),
           model,
           tools,
           maxParallelTools,
@@ -117,7 +181,7 @@ export function defineAgent<Context = unknown>(config: AgentConfig<Context>): Ag
           },
         })
       })()
-      return createRunHandle(events)
+      return createRunHandle(events, typed)
     },
   })
 }
