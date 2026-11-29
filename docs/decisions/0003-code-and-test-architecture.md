@@ -1,6 +1,6 @@
 # ADR 0003 — Code and test architecture
 
-- **Status:** Proposed (2026-11-29)
+- **Status:** Accepted by the maintainer on 2026-11-29 at 22:08 (proposed and revised after two independent reviews the same day)
 - **Decider:** Jonathan Mercier (maintainer)
 - **Applies to:** every package, from M1 onward. [ADR 0002](0002-core-runtime-and-provider-contract.md) defines *what* the M1 packages do; this ADR defines *how* their code and tests are organised.
 - **Sources:** the ports-and-adapters architecture (A. Cockburn, 2005); the dependency rule of clean architecture (R. C. Martin, 2012); "functional core, imperative shell" (G. Bernhardt, 2012) and protocol libraries written without I/O ("sans-I/O"); outside-in, double-loop test-driven development (S. Freeman and N. Pryce, 2009); behaviour-driven development (D. North, 2006); contract tests for adapters (J. B. Rainsberger); testing behaviour rather than implementation (I. Cooper, 2017); the ubiquitous language and value objects of domain-driven design (E. Evans, 2003).

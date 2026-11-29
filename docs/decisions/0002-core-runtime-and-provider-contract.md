@@ -1,6 +1,6 @@
 # ADR 0002 — Core runtime and provider contract (M1)
 
-- **Status:** Proposed (2026-11-29). Revised after an independent plan review on the same day.
+- **Status:** Accepted by the maintainer on 2026-11-29 at 22:08 (proposed and revised after two independent reviews the same day)
 - **Decider:** Jonathan Mercier (maintainer)
 - **Sources:**
   - [README](../../README.md), [design](../context/design.md) and [requirements](../context/requirements.md);

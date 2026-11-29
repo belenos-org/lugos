@@ -108,9 +108,9 @@ Rules for every task:
 
 ## M1 — specification (proposed on 2026-11-29)
 
-**Status:** proposed
+**Status:** in progress
 
-This specification is **pending the maintainer's approval**. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them. A second revision applies the code and test architecture of [ADR 0003](../decisions/0003-code-and-test-architecture.md) (also proposed): criteria FR-A1 to FR-A4 and the task changes marked *ADR 0003*.
+The maintainer approved this specification on 2026-11-29 at 22:08. The design decisions it relies on are in [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md), which is also proposed. An independent plan review found five blocking gaps; this revision fixes them. A second revision applies the code and test architecture of [ADR 0003](../decisions/0003-code-and-test-architecture.md): criteria FR-A1 to FR-A4 and the task changes marked *ADR 0003*.
 
 ### Goals
 
@@ -185,6 +185,7 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | FR-A1 | Planted fixtures: an import from an inner layer to an outer one (`core/src/domain` → `runtime`, `provider/src/mapping` → `transport`); a source file directly under `src/` other than `index.ts`; an acceptance test that reaches its own package other than through an entry point (`exports` target under `src/`), or another package by a deep path; and import-like text inside a comment, a string, a template literal (with `${}`) and a regular-expression literal | `check` runs | The first three fail and name the file and the rule; the import-like text is ignored, while real `import`, `export … from` and `import()` specifiers are still checked |
 | FR-A2 | One planted fixture per forbidden identifier of ADR 0003, section 1, in `core/src/domain` and in `provider/src/mapping`, plus an identifier that merely contains one (`UpdateDate`) | `check` runs | Each forbidden identifier fails and is named with its file; `UpdateDate` passes |
 | FR-A3 | A criterion ID of a milestone `plan.md` marks as in exit, with no test named `<ID>:`; a duplicated ID; `FR-B1` covered only by a test named `FR-B10:` | `check` runs | It fails and names the ID. For a milestone not in exit, missing IDs are only listed, so per-task commits stay green |
+| FR-A5 | Planted fixtures: a module named `utils` or `helpers`; `Date`, `performance`, `Math.random` or `crypto` in `core/src/runtime` outside the `Clock` and `IdGen` implementations; `vi.mock`, `mock.module` or an assignment to `globalThis.fetch` in a test file | `check` runs | Each fails and names the file and the rule |
 | FR-A4 | `modelPortContract(makePort)` and its fixed scenarios from `@lugos/testing/contracts` | It runs against `fakeModel`, against the provider over cassettes recorded for those scenarios, and against a planted port that emits a part after `finish` | The first two pass every case; the planted port fails the ordering case |
 
 ### Deliverables
@@ -205,7 +206,7 @@ The seam for each criterion is the package's public API. Core criteria use a loc
 | # | Deliverable | Owner | Blocked by |
 |---|---|---|---|
 | T1 | ADRs 0002 and 0003 accepted; port lists in `AGENTS.md` and the README synchronised; the glossary linked from `AGENTS.md` | Coordinator | — |
-| T2 | Build and delivery tooling:<br>- build tsconfigs and the solution file, `exports` to `dist`, `files`, a build in each test stage;<br>- root `workspace:*` development dependencies, and Vitest including `packages/*/test` and `examples`;<br>- `@standard-schema/spec` and `eventsource-parser`;<br>- the API snapshot, the size and line report, and the README harness (FR-D1 to FR-D3);<br>- test-only edges in `deps`;<br>- *ADR 0003:* layers and purity in `deps`, with a comment- and string-aware scanner (FR-A1, FR-A2), and `check-criteria.ts` (FR-A3);<br>- skeletons of `testing` and `provider`, with their layer folders | Coordinator | T1 |
+| T2 | Build and delivery tooling:<br>- build tsconfigs and the solution file, `exports` to `dist`, `files`, a build in each test stage;<br>- root `workspace:*` development dependencies, and Vitest including `packages/*/test` and `examples`;<br>- `@standard-schema/spec` and `eventsource-parser`;<br>- the API snapshot, the size and line report, and the README harness (FR-D1 to FR-D3);<br>- test-only edges in `deps`;<br>- *ADR 0003:* layers and purity in `deps`, with a comment- and string-aware scanner (FR-A1, FR-A2), and `check-criteria.ts` (FR-A3);<br>- the agent-rule checks of [AGENTS.md](../../AGENTS.md) (FR-A5);<br>- skeletons of `testing` and `provider`, with their layer folders | Coordinator | T1 |
 | T3 | **Tracer bullet**: every port and contract type frozen and snapshotted, and a run that streams text (FR-C1, FR-C3, FR-C4), with a local scripted model. *ADR 0003:* built as the pure `transition` function plus the shell, with `RunResult` folded from events | Coordinator | T2 |
 | T10a | `@lugos/testing`: `denyNetwork` (its own entry point), `recordReplay` and the cassette format, the secret scan (FR-K2 to FR-K5); the coordinator then wires the suite setup | Worker A (`packages/testing/**`) | T2 |
 | T4 | Tool loop (FR-T1 to FR-T5) | Coordinator | T3 |

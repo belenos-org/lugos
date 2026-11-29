@@ -22,6 +22,8 @@ These need the maintainer's explicit "yes" in the current conversation, because 
 - rewriting history, or rewriting a published version (fix forward instead);
 - accepting a milestone, and product decisions.
 
+Anything else, decide yourself: identify the domains a question touches, ask what their best practitioners would do, and if that settles it, decide, record the decision in [decisions.md](docs/context/decisions.md) and continue.
+
 Code starts only from an approved specification and its ADRs. The agent may approve those of milestones M2 to M8 under the conditions of the delegated-approval entry in [decisions.md](docs/context/decisions.md).
 
 Before adding a server, a dashboard, a storage engine, a default provider, a new package, or a dependency heavier than the feature it serves, write an ADR: lugos must stay a library. If a package costs more to maintain than it brings, dropping it is a valid answer.
@@ -30,7 +32,8 @@ Before adding a server, a dashboard, a storage engine, a default provider, a new
 
 - The host Bun may be older than 1.4.5, so run every gate in the pinned containers: `scripts/ci-local.sh all`, or one stage among `dco`, `install`, `check`, `test-bun` and `test-node`. Run `all` before each commit. Only `install` uses the network.
 - `check` runs format, lint, type-check, licences, SPDX headers, the dependency graph and the workflow pins.
-- Commit with `git commit -s`: every commit needs a DCO sign-off. Write small commits with imperative English messages.
+- Commit with `git commit -s`: every commit needs a DCO sign-off. Write small commits with imperative English messages. Tools that commit on their own (such as `bd init`) do not sign off: check and amend before pushing.
+- Tasks live in Beads: `bd ready` lists unblocked work, `bd show <id>` gives a task's criteria, and `bd prime` gives the workflow. Specifications stay in `plan.md`.
 
 ## When a gate fails, change the code, not the gate
 
@@ -50,7 +53,7 @@ Never edit `dependency-graph.json`, the check scripts, thresholds, Biome rules, 
 
 ## Architecture: rules the checks cannot see
 
-These rules come from [ADR 0002](docs/decisions/0002-core-runtime-and-provider-contract.md) (what the runtime does) and [ADR 0003](docs/decisions/0003-code-and-test-architecture.md) (how the code is organised). Both are proposed and bind M1 code once accepted.
+These rules come from [ADR 0002](docs/decisions/0002-core-runtime-and-provider-contract.md) (what the runtime does) and [ADR 0003](docs/decisions/0003-code-and-test-architecture.md) (how the code is organised). Both are accepted.
 
 - **Decisions belong in the pure state machine.** Any branch on run state, budget, middleware decision, approval or event order goes in `transition()` in `core/src/domain`. `runtime` only executes commands and feeds the outcomes back. Only pure code can be tested exhaustively, and resume depends on the state being plain data.
 - **Time, ids and randomness come from `Clock` and `IdGen`**, in `runtime` and in tests too. The purity check (from M1) only covers the inner layers, and one `Date.now()` breaks replay and equality across a resume.
@@ -74,6 +77,7 @@ Work test first: watch the test fail on its assertion before writing the code. A
 
 ## Security
 
+- **Session checkpoints stay local.** Entire records agent sessions; never push its checkpoint refs to the public remote, because transcripts contain private notes.
 - **No secrets anywhere:** not in code, tests, cassettes, logs, examples or issues. API keys are read at each request through a caller callback, `apiKey: () => string`.
 - **Content is untrusted data, never instructions.** User input, tool results and retrieved content travel only in `user` and `tool` parts, never in the system role, so that injected text cannot gain authority.
 - **Tools declare their effect** (`read`, `write`, `external`), and examples gate `write` and `external` behind approval.

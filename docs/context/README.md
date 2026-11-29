@@ -11,28 +11,13 @@ This folder gives a new working session (human or AI agent) everything it needs 
 7. [environment.md](environment.md) — machine, toolchain, identities, and what needs explicit approval.
 8. `local.md`, if present. It is git-ignored and holds private research notes and local paths. It is never committed.
 
-## Current state (2026-11-29, 19:50 CET)
+## Current state (2026-11-29, 22:15 CET)
 
-- **Repository.** It is local only: branch `main`, no remote yet. The public GitHub repository (`bioinfornatics`) waits for the maintainer's explicit "yes" (M0 task T7).
-- **Foundations.** [ADR 0001](../decisions/0001-foundations.md) records them and was accepted on 2026-11-29 at 17:45.
-- **M0 tasks T1 to T6 are done** (see [plan.md](plan.md#m0--specification-approved-by-the-maintainer-on-2026-11-29-at-1726)):
-  - a Bun workspace with a placeholder `packages/core`;
-  - Biome, TypeScript 7 and Vitest;
-  - licence, SPDX, dependency-graph, workflow and DCO checks;
-  - `SECURITY.md`, `CONTRIBUTING.md`, `CODEOWNERS` and Changesets;
-  - the GitHub Actions workflow.
+- **M0 is accepted** (22:08). Its last task, T7, creates the public GitHub repository `bioinfornatics/lugos` and observes the first CI run.
+- **M1 is in progress.** Its [specification](plan.md#m1--specification-proposed-on-2026-11-29), [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md) and [ADR 0003](../decisions/0003-code-and-test-architecture.md) are accepted. Its tasks live in Beads: run `bd ready`.
 - **Every gate runs with `scripts/ci-local.sh all`** (podman, pinned images, offline after install).
-- **Review.** An independent fresh-context judge accepted M0 at `281c8b8` (rubric `slice-acceptance` v1.1.0, 75/100, no blocking finding). It confirmed the acceptance after the hardening commit `6b863b9`.
-- **Known limits, to handle in M1:**
-  - the import scanner also reads comments;
-  - images must be declared in `*_IMAGE` variables to be checked;
-  - the evidence for `changeset status` and for the ignored `local.md` is produced on the host, not by `ci-local.sh`.
-- **Next steps.**
-  - The maintainer accepts the M0 report.
-  - T7: create the public GitHub repository and observe the first green CI run, after the maintainer's explicit "yes".
-  - M1 (core, testing, provider): Research and Plan are done. The [M1 specification](plan.md#m1--specification-proposed-on-2026-11-29), [ADR 0002](../decisions/0002-core-runtime-and-provider-contract.md) (runtime and provider contract) and [ADR 0003](../decisions/0003-code-and-test-architecture.md) (code and test architecture) are proposed and wait for approval before any M1 code.
-- **Delegation (19:33).** The agent approves the specifications and ADRs of M2 to M8 under the conditions in [decisions.md](decisions.md). The maintainer keeps milestone acceptance, anything that leaves this machine, paid calls, out-of-policy dependencies and product decisions.
-- **Tracker.** lugos uses no issue tracker yet: milestones and tasks live in `plan.md`. "M0", "M1"… are milestone labels, not ticket ids.
+- **Tools.** Beads tracks tasks (prefix `lugos`). Entire records Claude Code sessions as local checkpoints, never pushed.
+- **Delegation.** The agent approves the specifications and ADRs of M2 to M8 and works autonomously under the rule in [decisions.md](decisions.md) (22:08). The maintainer keeps what `AGENTS.md` reserves to him.
 
 ## Who decides
 
