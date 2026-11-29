@@ -1,0 +1,22 @@
+{
+  "$comment": "Allowed dependency edges (ADR 0001, section 7). 'lugos' lists allowed @lugos/* packages, 'external' allowed third-party packages (dependencies, peers and optional dependencies). A package missing here fails the check: adding one needs an ADR. The protocol packages and the elysia edge to the AG-UI protocol are added by the M3 ADR.",
+  "packages": {
+    "@lugos/core": { "lugos": [], "external": ["@standard-schema/spec"] },
+    "@lugos/provider-openai-compatible": {
+      "lugos": ["@lugos/core"],
+      "external": ["eventsource-parser"]
+    },
+    "@lugos/tools": { "lugos": ["@lugos/core"], "external": ["zod"] },
+    "@lugos/testing": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/rag": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/hitl": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/guardrails": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/memory": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/evals": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/otel": { "lugos": ["@lugos/core"], "external": ["@opentelemetry/api"] },
+    "@lugos/workflow": { "lugos": ["@lugos/core"], "external": [] },
+    "@lugos/multi-agent": { "lugos": ["@lugos/core", "@lugos/workflow"], "external": [] },
+    "@lugos/optimize": { "lugos": ["@lugos/core", "@lugos/evals"], "external": [] },
+    "@lugos/elysia": { "lugos": ["@lugos/core", "@lugos/hitl"], "external": ["elysia"] }
+  }
+}

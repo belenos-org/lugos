@@ -37,7 +37,7 @@ The project is at the design stage (pre-alpha). The README describes the intende
 5. **Ports and adapters.**
    - The core depends only on interfaces it owns: `ModelPort`, `Store`, `VectorPort`, `ApprovalStore`, `Clock`, `IdGen`.
    - Packages never import each other's internals; only exported entry points.
-   - The dependency graph in the README is enforced in CI.
+   - The allowed dependency edges live in `dependency-graph.json` (mirrored by the README diagram) and are enforced in CI by `scripts/check-deps.ts`.
 6. **Mechanisms, not policies.** lugos never hard-codes a business rule: what is "published", who may approve, quotas. It provides the hooks for them.
 7. **Events first.** Every run is a typed `AgentEvent` stream. Results, logs, UI streams and tests all derive from it.
 8. **Determinism.**

@@ -53,6 +53,8 @@ Mapping to AG-UI is done in `@lugos/protocols/ag-ui`, never in the core. The exa
 
 ## Package boundaries and dependency budget
 
+The machine-readable source of truth for the allowed edges is [`dependency-graph.json`](../../dependency-graph.json), checked by `scripts/check-deps.ts` (ADR 0001, section 7). The table below adds the size targets.
+
 | Package | May depend on | Size target |
 |---|---|---|
 | `core` | `@standard-schema/spec` (types) | ≤ 2,000 LOC, 0 runtime deps |
