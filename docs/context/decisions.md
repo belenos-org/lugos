@@ -16,6 +16,10 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 | 15:48 | **The licence allow-list applies to the whole tree, dev dependencies included.** Consequence: pin `vite` 7.x (7.3.8 seen), because `vite` 8 hard-depends on `lightningcss`, which is MPL-2.0. |
 | 15:48 | **Formatter and linter: Biome**. Its `noNodejsModules` rule is scoped to `packages/core` to forbid `node:*` imports. |
 | 15:48 | **Remote host: GitHub** (personal account `bioinfornatics`), chosen for visibility. Creating the repository and pushing still need explicit approval. Visibility (public now or private until M3) is not yet settled. |
+| 17:26 | **The repository is public from its creation.** Creating it and pushing still need an explicit "yes". |
+| 17:26 | **During M0, commits go directly to `main`**, each signed off (DCO). The DCO check runs on every push. |
+| 17:26 | **Deferrals.** The public API report and the package size report move to M1, the SBOM to M8, and the build tool to M1. |
+| 17:26 | **M0 exit.** M0 exits on `ci-local.sh` evidence plus a defined workflow, after an independent judge and the maintainer's acceptance. The first green GitHub CI run follows the remote approval. The M0 specification in [plan.md](plan.md) is approved. |
 
 ## Consequences to keep in mind
 
@@ -29,7 +33,8 @@ Every decision below was taken by the maintainer (Jonathan Mercier) on 2026-11-2
 
 ## Open questions for the maintainer (to settle in M0)
 
-1. ~~Remote host~~: GitHub (settled at 15:48). Still open: public from day one, or private until M3?
+1. ~~Remote host and visibility~~: GitHub, public from creation (settled at 15:48 and 17:26).
 2. npm scope `@lugos`: reserve it now or at first publication?
 3. MVP scope: confirm that the MVP is M1 to M3 (see [plan.md](plan.md)).
-4. Who reviews: the maintainer reviews each milestone exit. Between exits, does the session merge freely to `main`, or work through merge requests?
+4. ~~Who reviews~~: the maintainer reviews each milestone exit. During M0, commits go directly to `main` (17:26). Revisit for later milestones.
+5. Dependency-graph check: a custom script or dependency-cruiser? Explained to the maintainer at 17:26; awaiting a decision before T4.
