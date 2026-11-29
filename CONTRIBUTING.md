@@ -1,0 +1,43 @@
+# Contributing to lugos
+
+Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the engineering contract for every contributor, human or AI agent. This page covers the practical steps.
+
+## Licence and sign-off (DCO)
+
+- lugos is released under CeCILL-C v1.0. By contributing, you agree that your contribution is released under the same licence.
+- Every commit must carry a `Signed-off-by:` line certifying the [Developer Certificate of Origin 1.1](https://developercertificate.org/). Add it with `git commit -s`. CI refuses commits without it.
+- Every source file (`.ts`, `.js`, `.mjs`) starts with `// SPDX-License-Identifier: CECILL-C`, and every `package.json` declares `"license": "CECILL-C"`.
+
+## Workflow
+
+1. **Test first.**
+   - Write a failing test and check that it fails for the right reason.
+   - Write the smallest change that makes it pass, then refactor.
+   - Test files import `describe`, `it`, `expect` and `vi` from `'vitest'`. They run under `bun test` and under Vitest on Node 22.
+2. **Keep tests deterministic.** Inject the clock, ids and model. Tests never use the network, wall-clock time or randomness.
+3. **Run every gate before you commit.** You need podman (or set `CONTAINER=docker`):
+
+   ```sh
+   scripts/ci-local.sh all
+   ```
+
+   It runs, in pinned containers and offline after install:
+
+   - format and lint (Biome);
+   - type-checking;
+   - licence, SPDX and dependency-graph checks;
+   - `bun test`;
+   - Vitest with coverage (core: at least 90 % of lines and 85 % of branches).
+4. **Add a changeset** (`bunx changeset`) when a package's public behaviour or API changes.
+5. **Write commits that are small and focused.** Use an imperative English subject, and add the `Signed-off-by` line.
+
+## Dependencies
+
+- Allowed licences, for the whole tree including development tools: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CeCILL-B and CeCILL-C.
+- `@ai-sdk/gateway` and `@vercel/*` are refused whatever their licence. So is any dependency that calls home or bundles a hosted service.
+- Dependencies are pinned to exact versions, and `bun.lock` is committed.
+- Allowed edges between packages live in [`dependency-graph.json`](dependency-graph.json). A new package needs an ADR in [`docs/decisions/`](docs/decisions/).
+
+## Security
+
+Never put secrets, tokens or personal data in code, tests, fixtures or issues. Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
