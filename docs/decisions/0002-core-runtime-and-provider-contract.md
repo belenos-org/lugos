@@ -211,13 +211,13 @@ The core also owns these ports:
   - the port list in `AGENTS.md` gains `EmbeddingPort` and `TranscriptionPort`;
   - the README's `TurnContext` becomes `StepContext`, following the [glossary](../context/glossary.md).
 - **Cassettes and live tests.** Until the maintainer approves a live session, the provider's cassettes are written from the documented wire formats. The live smoke test records real cassettes that replace them.
-- **Still unverified, settled by the live session:**
-  - whether Scaleway's serverless endpoint honours `stream_options.include_usage`;
-  - whether it accepts `json_schema.strict`;
-  - whether it returns `verbose_json` segments for `whisper-large-v3`;
-  - which rate-limit headers it actually sends.
+- **Verified by the live session of 2026-11-30 against Scaleway Generative APIs** (T14; observations in `packages/provider-openai-compatible/test/cassettes/live/observations.json`):
+  - the serverless endpoint honours `stream_options.include_usage`: usage arrives in a final chunk with empty `choices`, earlier chunks carry `usage: null`;
+  - it accepts `json_schema.strict: true` (the adapter does not send it yet);
+  - `whisper-large-v3` returns `verbose_json` segments, plus `words` and a `usage` of type `duration`;
+  - it sends `x-ratelimit-{limit,remaining,reset}-{requests,tokens}` headers, and `-audio-seconds` variants for transcription.
 
-  The adapter handles every variant.
+  The adapter handled each of these without change; replay tests over the live cassettes keep it so.
 - **Deferred:**
   - file message parts;
   - `object.delta` events;

@@ -31,7 +31,7 @@ These facts were checked on 2026-11-29 against the npm registry (`https://regist
 
 ## Scaleway Generative APIs (provider of the first consumer)
 
-- **API.** OpenAI-compatible, region fr-par. Base URL `https://api.scaleway.ai/v1`. The project-scoped URL form is to be confirmed in the Scaleway console.
+- **API.** OpenAI-compatible, region fr-par. Base URL `https://api.scaleway.ai/v1`, or the project-scoped form `https://api.scaleway.ai/<project-id>/v1` (confirmed by the live session of 2026-11-30, which also confirmed the behaviours listed in ADR 0002, Consequences).
 - **Endpoints documented:**
   - chat completions;
   - embeddings;

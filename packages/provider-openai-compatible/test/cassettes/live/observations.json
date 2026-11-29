@@ -1,0 +1,275 @@
+{
+  "chat-tool": {
+    "stopReason": "end",
+    "usage": {
+      "inputTokens": 251,
+      "outputTokens": 28
+    },
+    "toolInputs": [
+      {
+        "city": "Paris"
+      }
+    ],
+    "usageStylePerModelCall": [
+      "final-chunk",
+      "final-chunk"
+    ],
+    "toolCallDeltaChunksPerModelCall": [
+      2,
+      0
+    ],
+    "output": "The weather in Paris is light rain with a temperature of 9°C.",
+    "exchanges": [
+      {
+        "path": "/{project}/v1/chat/completions",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "vary",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-limit-tokens",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-remaining-tokens",
+          "x-ratelimit-reset-requests",
+          "x-ratelimit-reset-tokens",
+          "x-request-id"
+        ]
+      },
+      {
+        "path": "/{project}/v1/chat/completions",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "vary",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-limit-tokens",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-remaining-tokens",
+          "x-ratelimit-reset-requests",
+          "x-ratelimit-reset-tokens",
+          "x-request-id"
+        ]
+      }
+    ],
+    "rateLimitHeaderNames": [
+      "x-ratelimit-limit-requests",
+      "x-ratelimit-limit-tokens",
+      "x-ratelimit-remaining-requests",
+      "x-ratelimit-remaining-tokens",
+      "x-ratelimit-reset-requests",
+      "x-ratelimit-reset-tokens"
+    ]
+  },
+  "chat-json-schema": {
+    "last": {
+      "type": "finish",
+      "finishReason": {
+        "unified": "stop",
+        "raw": "stop"
+      },
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 15
+      }
+    },
+    "validJson": true,
+    "keys": [
+      "city",
+      "country"
+    ],
+    "usageStyle": "final-chunk",
+    "exchanges": [
+      {
+        "path": "/{project}/v1/chat/completions",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "vary",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-limit-tokens",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-remaining-tokens",
+          "x-ratelimit-reset-requests",
+          "x-ratelimit-reset-tokens",
+          "x-request-id"
+        ]
+      }
+    ],
+    "rateLimitHeaderNames": [
+      "x-ratelimit-limit-requests",
+      "x-ratelimit-limit-tokens",
+      "x-ratelimit-remaining-requests",
+      "x-ratelimit-remaining-tokens",
+      "x-ratelimit-reset-requests",
+      "x-ratelimit-reset-tokens"
+    ]
+  },
+  "chat-json-schema-strict": {
+    "status": 200,
+    "strictAccepted": true,
+    "responseKeys": [
+      "choices",
+      "created",
+      "ec_transfer_params",
+      "id",
+      "metrics",
+      "model",
+      "object",
+      "service_tier",
+      "system_fingerprint",
+      "usage"
+    ],
+    "exchanges": [
+      {
+        "path": "/{project}/v1/chat/completions",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "vary",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-limit-tokens",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-remaining-tokens",
+          "x-ratelimit-reset-requests",
+          "x-ratelimit-reset-tokens",
+          "x-request-id"
+        ]
+      }
+    ],
+    "rateLimitHeaderNames": [
+      "x-ratelimit-limit-requests",
+      "x-ratelimit-limit-tokens",
+      "x-ratelimit-remaining-requests",
+      "x-ratelimit-remaining-tokens",
+      "x-ratelimit-reset-requests",
+      "x-ratelimit-reset-tokens"
+    ]
+  },
+  "embeddings": {
+    "count": 2,
+    "dimensions": [
+      4096,
+      4096
+    ],
+    "usage": {
+      "inputTokens": 18
+    },
+    "responseKeys": [
+      "created",
+      "data",
+      "id",
+      "model",
+      "object",
+      "usage"
+    ],
+    "exchanges": [
+      {
+        "path": "/{project}/v1/embeddings",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-limit-tokens",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-remaining-tokens",
+          "x-ratelimit-reset-requests",
+          "x-ratelimit-reset-tokens",
+          "x-request-id"
+        ]
+      }
+    ],
+    "rateLimitHeaderNames": [
+      "x-ratelimit-limit-requests",
+      "x-ratelimit-limit-tokens",
+      "x-ratelimit-remaining-requests",
+      "x-ratelimit-remaining-tokens",
+      "x-ratelimit-reset-requests",
+      "x-ratelimit-reset-tokens"
+    ]
+  },
+  "transcription": {
+    "text": ".",
+    "language": "en",
+    "segmentsReturned": true,
+    "segmentCount": 1,
+    "responseKeys": [
+      "language",
+      "segments",
+      "text",
+      "usage",
+      "words"
+    ],
+    "exchanges": [
+      {
+        "path": "/{project}/v1/audio/transcriptions",
+        "status": 200,
+        "headerNames": [
+          "access-control-allow-credentials",
+          "access-control-allow-headers",
+          "access-control-allow-methods",
+          "access-control-allow-origin",
+          "content-type",
+          "date",
+          "server",
+          "transfer-encoding",
+          "x-envoy-upstream-service-time",
+          "x-ratelimit-limit-audio-seconds",
+          "x-ratelimit-limit-requests",
+          "x-ratelimit-remaining-audio-seconds",
+          "x-ratelimit-remaining-requests",
+          "x-ratelimit-reset-audio-seconds",
+          "x-ratelimit-reset-requests",
+          "x-request-id"
+        ]
+      }
+    ],
+    "rateLimitHeaderNames": [
+      "x-ratelimit-limit-audio-seconds",
+      "x-ratelimit-limit-requests",
+      "x-ratelimit-remaining-audio-seconds",
+      "x-ratelimit-remaining-requests",
+      "x-ratelimit-reset-audio-seconds",
+      "x-ratelimit-reset-requests"
+    ]
+  }
+}

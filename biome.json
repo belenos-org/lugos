@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.md", "!.beads", "!.entire", "!.claude", "!api"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!.beads",
+      "!.entire",
+      "!.claude",
+      "!api",
+      "!**/test/cassettes/live"
+    ]
   },
   "formatter": {
     "enabled": true,

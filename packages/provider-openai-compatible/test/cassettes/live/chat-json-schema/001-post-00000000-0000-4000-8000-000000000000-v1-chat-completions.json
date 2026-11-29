@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.scaleway.ai/[REDACTED]/v1/chat/completions",
+    "headers": {
+      "authorization": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": "{\"max_tokens\":100,\"messages\":[{\"content\":\"Name the capital of France and its country.\",\"role\":\"user\"}],\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"response_format\":{\"json_schema\":{\"name\":\"output\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"city\":{\"type\":\"string\"},\"country\":{\"type\":\"string\"}},\"required\":[\"city\",\"country\"],\"type\":\"object\"}},\"type\":\"json_schema\"},\"stream\":true,\"stream_options\":{\"include_usage\":true},\"temperature\":0}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type, Range,Authorization,Access-Control-Allow-Origin,Referer,X-Stainless-Os,X-Stainless-Runtime, X-Stainless-Runtime-Version,X-Stainless-Arch,X-Stainless-Lang,X-Stainless-Package-Version, X-Stainless-Retry-Count,X-Stainless-Timeout",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "content-type": "text/event-stream; charset=utf-8",
+      "date": "Sun, 29 Nov 2026 23:19:00 GMT",
+      "server": "envoy",
+      "vary": "Origin",
+      "x-envoy-upstream-service-time": "374",
+      "x-ratelimit-limit-requests": "600",
+      "x-ratelimit-limit-tokens": "2000000",
+      "x-ratelimit-remaining-requests": "599",
+      "x-ratelimit-remaining-tokens": "1999999",
+      "x-ratelimit-reset-requests": "100ms",
+      "x-ratelimit-reset-tokens": "0ms",
+      "x-request-id": "[REDACTED]"
+    },
+    "body": "data: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"{ \\\"city\\\": \\\"Paris\\\", \\\"country\\\":\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" \\\"\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"France\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" }\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"stop\",\"stop_reason\":null,\"token_ids\":null,\"weight_versions\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1795994340,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"total_tokens\":27,\"completion_tokens\":15},\"system_fingerprint\":null}\n\ndata: [DONE]\n\n"
+  }
+}
