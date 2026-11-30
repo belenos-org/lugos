@@ -20,7 +20,7 @@ The 30 questions of [the golden set](../golden-set/README.md), asked once to a r
 It calls the provider with the maintainer's key, so it needs his approval and runs only in his terminal:
 
 ```bash
-read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY
+scripts/ci-local.sh record-golden   # prompts for the key, input hidden
 ```
 
 `SCW_PROJECT_ID` and `LUGOS_LIVE_BASE_URL` work as in the `live` stage. The stage writes `cassettes/` and `report.json` here, renames project ids in cassette names to `00000000-0000-4000-8000-000000000000`, and fails if any written file holds the key or the project id. Then run `scripts/ci-local.sh check`, which scans the cassettes for secrets.

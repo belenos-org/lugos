@@ -64,10 +64,7 @@ LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live'
 
 live() {
   stage live
-  if [ -z "${SCW_SECRET_KEY:-}" ]; then
-    echo 'live: SCW_SECRET_KEY is not set. Run: read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; unset SCW_SECRET_KEY' >&2
-    exit 2
-  fi
+  need_key live
   # `-e NAME` without a value copies the variable from this environment: no value on the
   # command line, in the process list or on disk.
   options='-e SCW_SECRET_KEY'
@@ -87,12 +84,27 @@ live() {
 RECORD_GOLDEN='./examples/golden-live/record.live.ts'
 GOLDEN_LIVE='examples/golden-live'
 
-record_golden() {
-  stage record-golden
+# Reads the provider key without echo when it is not in the environment and a terminal is
+# attached; the key lives only in this process and the container it starts.
+need_key() {
+  if [ -z "${SCW_SECRET_KEY:-}" ] && [ -t 0 ]; then
+    printf '%s: Scaleway secret key (input hidden, then Enter): ' "$1" >&2
+    trap 'stty echo 2>/dev/null' EXIT INT TERM
+    stty -echo
+    IFS= read -r SCW_SECRET_KEY || true
+    stty echo
+    printf '\n' >&2
+    export SCW_SECRET_KEY
+  fi
   if [ -z "${SCW_SECRET_KEY:-}" ]; then
-    echo 'record-golden: SCW_SECRET_KEY is not set. Run: read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY' >&2
+    echo "$1: no key. Run scripts/ci-local.sh $1 in a terminal and paste the key at the prompt, or export SCW_SECRET_KEY first." >&2
     exit 2
   fi
+}
+
+record_golden() {
+  stage record-golden
+  need_key record-golden
   # As in `live`: variables passed by name only, and bunfig.live.toml, without denyNetwork.
   options='-e SCW_SECRET_KEY'
   if [ -n "${SCW_PROJECT_ID:-}" ]; then options="$options -e SCW_PROJECT_ID"; fi

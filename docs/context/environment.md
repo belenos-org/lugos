@@ -49,10 +49,10 @@ Local commits on `main` are fine.
 The `live` stage (M1 D-3, ADR 0002 §9) and `record-golden` (below) are the only stages besides `install` with network access. Neither is part of `all` or of CI. Only the maintainer runs them, because they call Scaleway with his key.
 
 ```bash
-read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; unset SCW_SECRET_KEY
+scripts/ci-local.sh live   # prompts for the key, input hidden
 ```
 
-- `read -rs` keeps the key out of the shell history and off the screen. The script passes it to the container by name (`-e SCW_SECRET_KEY`), so the value never appears on a command line or on disk. Without the variable, the stage exits with status 2.
+- The script prompts for the key without echo (the key stays out of the shell history and off the screen) and passes it to the container by name (`-e SCW_SECRET_KEY`), so the value never appears on a command line or on disk. Without a key, or without a terminal to prompt in, the stage exits with status 2.
 - **The key** is a Scaleway IAM API key whose principal may use Generative APIs. Check the exact permission set in the Scaleway console (it should be named like `GenerativeApisModelAccess`).
 - **Optional variables**, also passed by name: `SCW_PROJECT_ID` selects the project-scoped URL `https://api.scaleway.ai/<project>/v1`, and `LUGOS_LIVE_BASE_URL` overrides the URL completely. The default is `https://api.scaleway.ai/v1`.
 - **What runs.** `packages/provider-openai-compatible/test/live/smoke.live.ts`, under `bunfig.live.toml`, which has no `denyNetwork` preload. Its name does not match `*.test.ts`, so `bun test` and Vitest never pick it up. It makes six small requests: an agent with one tool (two chat model calls, `maxSteps` 3, `maxOutputTokens` 200), one JSON-schema chat, one raw `json_schema.strict` probe, embeddings of two strings, and the transcription of one second of a generated tone.
@@ -64,7 +64,7 @@ read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; un
 The `record-golden` stage (M3 D-3, approved on 2026-11-30 for one recording) follows the same rules as `live`: it has network access, the maintainer runs it with his key, the variables are passed by name, it uses `bunfig.live.toml`, and it is never part of `all` or CI. Without the key it exits with status 2.
 
 ```bash
-read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY
+scripts/ci-local.sh record-golden   # prompts for the key, input hidden
 ```
 
 - **What runs.** `examples/golden-live/record.live.ts`, a script rather than a test file. It indexes the golden-set corpus with `qwen3-embedding-8b`, then asks the 30 questions through the reader conversation (Elysia plugin and AG-UI client) to `mistral-small-3.2-24b-instruct-2506`. It makes about 90 chat requests and 50 embedding requests, roughly 100,000 tokens, which is about 0.02 €. The bound is 0.01 € of chat per question.

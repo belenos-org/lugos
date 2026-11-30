@@ -19,7 +19,7 @@ const REQUEST_TIMEOUT_MS = 120_000
 
 if (process.env.SCW_SECRET_KEY === undefined || process.env.SCW_SECRET_KEY === '') {
   console.error(
-    'record-golden: SCW_SECRET_KEY is not set. Run: read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY',
+    'record-golden: SCW_SECRET_KEY is not set. Run scripts/ci-local.sh record-golden and paste the key at its prompt',
   )
   process.exit(2)
 }
