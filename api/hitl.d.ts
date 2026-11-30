@@ -72,9 +72,47 @@ export declare function answersFor(runId: string, requests: readonly ApprovalReq
 };
 /** Deep equality of JSON data, whatever the key order. */
 export declare function sameJson(a: unknown, b: unknown): boolean;
+// domain/task-status.d.ts
+import type { JsonValue, RunRecord, SerializableError, StopReason } from '@lugos/core';
+/** The stop reason of a finished run: an interrupted run is not finished. */
+export type FinishedStopReason = Exclude<StopReason, 'interrupted'>;
+/** A run's status, derived from its record and the time by `runStatus`. JSON-safe. */
+export type RunStatus = {
+    readonly kind: 'running' | 'stranded' | 'interrupted';
+} | {
+    readonly kind: 'finished';
+    readonly stopReason: FinishedStopReason;
+    readonly output?: JsonValue;
+} | {
+    readonly kind: 'failed';
+    readonly error: SerializableError;
+};
+/** MCP Tasks' `TaskStatus` (extension `io.modelcontextprotocol/tasks`, 2026-07-28). */
+export type McpTaskStatus = 'working' | 'input_required' | 'completed' | 'cancelled' | 'failed';
+/** A2A 1.0.1's `TaskState`, in its JSON form (the enum name). */
+export type A2aTaskState = 'TASK_STATE_UNSPECIFIED' | 'TASK_STATE_SUBMITTED' | 'TASK_STATE_WORKING' | 'TASK_STATE_COMPLETED' | 'TASK_STATE_FAILED' | 'TASK_STATE_CANCELED' | 'TASK_STATE_INPUT_REQUIRED' | 'TASK_STATE_REJECTED' | 'TASK_STATE_AUTH_REQUIRED';
+/**
+ * The status of a run as its record reads at `now`: `running` while its lease is live, `stranded`
+ * once the lease is absent or `expiresAt ≤ now`, `interrupted`, `finished` with the stop reason and
+ * output of its `RunEnd`, or `failed` with its error.
+ */
+export declare function runStatus(record: RunRecord, now: number): RunStatus;
+/**
+ * The MCP `TaskStatus` of a run status. An ended run is `completed`, its result carrying any
+ * error, except an aborted one, `cancelled`; MCP's `failed` is for JSON-RPC errors and is never
+ * produced.
+ */
+export declare function mcpTaskStatus(status: RunStatus): McpTaskStatus;
+/**
+ * The A2A `TaskState` of a run status. `TASK_STATE_UNSPECIFIED`, `TASK_STATE_SUBMITTED` and
+ * `TASK_STATE_AUTH_REQUIRED` are never produced.
+ */
+export declare function a2aTaskState(status: RunStatus): A2aTaskState;
 // index.d.ts
 export { checkElicitation } from './domain/elicitation.ts';
 export type { AnswerInput, RecordOptions } from './domain/requests.ts';
+export type { A2aTaskState, FinishedStopReason, McpTaskStatus, RunStatus, } from './domain/task-status.ts';
+export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts';
 export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts';
 export { createApprovals } from './runtime/approvals.ts';
 export { askTool } from './runtime/ask-tool.ts';

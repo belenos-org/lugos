@@ -4,13 +4,16 @@
 import { describe, expect, it } from 'vitest'
 
 describe('@lugos/hitl entry point', () => {
-  it('exports askTool, checkElicitation, createApprovals and memoryApprovalStore', async () => {
+  it('exports its functions: approvals, elicitation and run statuses', async () => {
     const entry = await import('@lugos/hitl')
     expect(Object.keys(entry).sort()).toEqual([
+      'a2aTaskState',
       'askTool',
       'checkElicitation',
       'createApprovals',
+      'mcpTaskStatus',
       'memoryApprovalStore',
+      'runStatus',
     ])
     expect(typeof entry.memoryApprovalStore.fromJSON).toBe('function')
   })

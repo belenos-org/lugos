@@ -4,6 +4,13 @@
 
 export { checkElicitation } from './domain/elicitation.ts'
 export type { AnswerInput, RecordOptions } from './domain/requests.ts'
+export type {
+  A2aTaskState,
+  FinishedStopReason,
+  McpTaskStatus,
+  RunStatus,
+} from './domain/task-status.ts'
+export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts'
 export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts'
 export { createApprovals } from './runtime/approvals.ts'
 export { askTool } from './runtime/ask-tool.ts'

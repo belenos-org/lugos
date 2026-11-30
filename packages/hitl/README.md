@@ -1,6 +1,6 @@
 # @lugos/hitl
 
-> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released.
+> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in progress): a run's status derived from its run record, mapped to MCP Tasks and A2A task states.
 
 ## Purpose
 
@@ -142,8 +142,31 @@ if (options.ready) {
 | `askTool({ name?, description? })` | A `read` tool, named `ask` by default, whose input is MCP's form request `{ mode?: 'form', message, requestedSchema }` and nothing else. `requestedSchema` is `{ $schema?, type: 'object', properties, required? }` whose properties are each one of MCP's string (`format` email, uri, date or date-time), number, integer, boolean, single-select (`enum`, `oneOf` of `{ const, title }`, legacy `enumNames`) or multi-select (`items` with `enum` or `anyOf`) schemas, with exactly MCP's keywords; a `default` must itself be a valid answer. Any other input (nesting, `$ref`, an unknown keyword or `format`, `mode: 'url'`, an extra key) gets an `input_invalid` result and nothing interrupts. A valid call interrupts with `elicitation: { message, requestedSchema }`; resumed with accepted `content`, it checks it again and returns `{ action: 'accept', content }`. |
 | `checkElicitation(requestedSchema, content)` | The issues of `content` against a form, `[]` when it fits: an object holding every `required` property and no other key, each value of its property's type with no coercion; string lengths count code points; numbers within `minimum` and `maximum`, integers whole; select values among the choices, multi-select values distinct and within `minItems` and `maxItems`. `format` is an annotation and is not checked. A schema that is not an MCP form gives issues for any content. |
 | `memoryApprovalStore()` | An empty in-memory `ApprovalStore` with `toJSON()`. `memoryApprovalStore.fromJSON(json)` restores one from that JSON. |
+| `runStatus(record, now)` | The status of a run read from its `RunRecord` at `now`: `{ kind: 'running' }` while its lease is live, `{ kind: 'stranded' }` once the lease is absent or `expiresAt ≤ now` (its process died or stopped writing; any resume can take it over), `{ kind: 'interrupted' }`, `{ kind: 'finished', stopReason, output? }` from its `RunEnd`, or `{ kind: 'failed', error }` for a `run.error`. Pure. |
+| `mcpTaskStatus(status)` | The MCP Tasks `TaskStatus` (extension `io.modelcontextprotocol/tasks`, 2026-07-28) of a run status, per the table below. |
+| `a2aTaskState(status)` | The A2A 1.0.1 `TaskState`, in its JSON form (the enum name), of a run status, per the table below. |
 
-Types: `ApprovalDesk`, `AnswerInput`, `AnswerOutcome`, `RecordOptions`, `ResumeReadiness`, `MemoryApprovalStore`, `MemoryApprovalStoreJSON`. Records, statuses and the store port (`ApprovalRecord`, `ApprovalStatus`, `ApprovalStore`) come from `@lugos/core`.
+Types: `ApprovalDesk`, `AnswerInput`, `AnswerOutcome`, `RecordOptions`, `ResumeReadiness`, `MemoryApprovalStore`, `MemoryApprovalStoreJSON`, `RunStatus`, `FinishedStopReason`, `McpTaskStatus` and `A2aTaskState` (each standard's full set of values). Records, statuses and the store port (`ApprovalRecord`, `ApprovalStatus`, `ApprovalStore`) come from `@lugos/core`.
+
+### Run status and task statuses
+
+An application that serves lugos runs as MCP or A2A tasks reads each run's record and maps its status. lugos serves no task protocol itself and depends on neither specification.
+
+| Run status | MCP `TaskStatus` | A2A `TaskState` |
+|---|---|---|
+| `running`, `stranded` | `working` | `TASK_STATE_WORKING` |
+| `interrupted` | `input_required` | `TASK_STATE_INPUT_REQUIRED` |
+| `finished: end` | `completed` | `TASK_STATE_COMPLETED` |
+| `finished: max_steps` or `budget` | `completed` | `TASK_STATE_FAILED` |
+| `finished: denied` | `completed` | `TASK_STATE_REJECTED` |
+| `finished: aborted` | `cancelled` | `TASK_STATE_CANCELED` |
+| `failed` (a `run.error`) | `completed` | `TASK_STATE_FAILED` |
+
+- MCP's `completed` carries the result, errors included (with `isError: true`); MCP's `failed` is for JSON-RPC errors, so it is never produced. A server that chooses to answer a `run.error` with a JSON-RPC error uses `failed` itself.
+- A2A's `TASK_STATE_UNSPECIFIED`, `TASK_STATE_SUBMITTED` (a run is recorded when it starts, so it is `running` at once) and `TASK_STATE_AUTH_REQUIRED` (credentials are the caller's) are never produced.
+- A `stranded` run reads as working because it is recoverable; marking it failed after some time is the server's policy.
+- A run whose requests are all answered but not yet resumed still reads `interrupted`: the answers travel with the resume.
+- `RunEnd.output`, and so the `output` of a finished status, is the run's output as JSON data. With an output schema that transforms its value, it is the parsed answer **before** the transform, so it can differ from `RunResult.output`.
 
 Who may answer an approval request is the application's rule: `answer` records the `actor` and does not check it against the assignees. An elicitation is different: as MCP requires, it is bound to the user it asks, and only its asker may answer it. The asker is the actor of the request whose execution raised the question, so when a reviewer's resume lets a run continue and the model then asks, the reviewer is asked. Without the desk (the core alone has no actor), binding an answer to its asker is the application's job.
 
