@@ -67,7 +67,7 @@ describe('conversations', () => {
     const conversation = { store, id: 'c1' }
     const { agent, model } = chat([textTurn(['O1']), textTurn(['O2'])])
     const first = await collect(agent.run('Q1', { conversation }))
-    await collect(agent.run('Q2', { conversation }))
+    const second = await collect(agent.run('Q2', { conversation }))
     expect(model.requests[1]?.messages).toEqual([
       { role: 'system', content: 'Be brief.' },
       text('user', 'Q1'),
@@ -76,8 +76,8 @@ describe('conversations', () => {
     ])
     const [one, two] = store.exchanges.get('c1') ?? []
     expect(one).toEqual({ runId: runIdOf(first), input: 'Q1', output: 'O1' })
-    expect(two).toMatchObject({ input: 'Q2', output: 'O2' })
-    expect(two?.runId).not.toBe(one?.runId)
+    expect(two).toEqual({ runId: runIdOf(second), input: 'Q2', output: 'O2' })
+    expect(runIdOf(second)).not.toBe(runIdOf(first))
 
     const card = { title: 'Ada', year: 1843 }
     const endModel = scriptedModel([

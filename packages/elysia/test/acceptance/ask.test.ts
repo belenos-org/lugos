@@ -164,7 +164,11 @@ describe('FR-ASK9', () => {
       assigned.push({ events, request, actor })
       return { assignees: ['editor'], ttlMs: DAY }
     }
-    h.policy.canAnswer = () => true
+    const consulted: string[] = []
+    h.policy.canAnswer = (actor) => {
+      consulted.push(actor)
+      return true
+    }
 
     h.next(callTurn({ name: 'ask', input: ASK }, { name: 'publish', input: { text: 'draft' } }))
     const request = rawRequest('/agents/writer/runs', newRunBody('r1'), { actor: 'alice' })
@@ -191,6 +195,7 @@ describe('FR-ASK9', () => {
     ]
     const bob = await h.resume(answers, { actor: 'bob' })
     expect(bob.status).toBe(403)
+    expect(consulted).toEqual([])
     expect(h.records().map((record) => record.status)).toEqual(['pending', 'pending'])
     expect(h.store.toJSON().runs.map((run) => run.claimed)).toEqual([false])
     expect(h.log.started).toEqual([])
@@ -198,6 +203,7 @@ describe('FR-ASK9', () => {
     h.next(callTurn({ name: 'answer', input: ANSWER }))
     const alice = await framesOf(await h.resume(answers, { actor: 'alice' }))
     expect(alice.finished).toMatchObject({ outcome: { type: 'success' } })
+    expect(consulted).toEqual(['alice', 'alice'])
     expect([...h.log.started].sort()).toEqual(['ask', 'publish'])
 
     const second = harness({ ask: true })

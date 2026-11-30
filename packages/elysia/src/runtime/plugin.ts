@@ -81,6 +81,9 @@ const REFUSALS = {
 } as const
 const refuse = (status: keyof typeof REFUSALS) => refusal(status, REFUSALS[status])
 
+/** The status of each refused answer write: another writer, a gone record, a desk's checks. */
+const WRITTEN = { conflict: 409, missing: 404, invalid: 400, forbidden: 403 } as const
+
 const HOOKS = ['desk', 'actor', 'canAnswer', 'assign'] as const
 
 /** Throws `LugosConfigError` naming each missing approvals hook: approvals fail closed. */
@@ -143,8 +146,8 @@ function resumer<Context>(
     if (started instanceof Response) return started
     for (const { record, answer } of plan.answers) {
       const written = await desk.answer(record.requestId, { ...answer, actor })
-      if (written.kind === 'conflict') return refuse(409)
-      if (written.kind === 'missing') return refuse(404)
+      // A desk refusal stops the resume; an expired request resumes as denied (`expired`).
+      if (written.kind !== 'ok' && written.kind !== 'expired') return refuse(WRITTEN[written.kind])
     }
     const ready = await desk.resumeOptions(plan.runId, { agent })
     if (ready.ready) {

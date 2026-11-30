@@ -18,7 +18,13 @@ import {
   type ModelStreamPart,
   type Tool,
 } from '@lugos/core'
-import { askTool, createApprovals, memoryApprovalStore, type RecordOptions } from '@lugos/hitl'
+import {
+  type ApprovalDesk,
+  askTool,
+  createApprovals,
+  memoryApprovalStore,
+  type RecordOptions,
+} from '@lugos/hitl'
 import { type FakeModel, fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { type LugosApprovals, lugos } from '../../src/index.ts'
@@ -223,6 +229,8 @@ export type HarnessSetup = {
   readonly approvals?: boolean
   /** Wraps the memory store the desk uses, for a store double. */
   readonly wrap?: (store: ApprovalStore) => ApprovalStore
+  /** Wraps the desk the plugin uses, for a desk double. */
+  readonly wrapDesk?: (desk: ApprovalDesk) => ApprovalDesk
   readonly activities?: (event: AgentEvent) => AguiActivity | undefined
   readonly prefix?: string
   /** Also serves the agent `rival`, with tools of the same names that log to `rivalLog`. */
@@ -244,6 +252,7 @@ export function harness(setup: HarnessSetup = {}) {
     wait,
     approvals = true,
     wrap,
+    wrapDesk,
     activities,
     prefix = '',
     rival = false,
@@ -299,7 +308,7 @@ export function harness(setup: HarnessSetup = {}) {
       }
     : {}
   const hooks: LugosApprovals = {
-    desk,
+    desk: wrapDesk ? wrapDesk(desk) : desk,
     actor: (request) => policy.actor(request),
     canAnswer: (actor, record, answer) => policy.canAnswer(actor, record, answer),
     assign: (events, context) => policy.assign(events, context),
