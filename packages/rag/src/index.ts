@@ -4,6 +4,8 @@ export type { Chunk, ChunkOptions } from './domain/chunker.ts'
 export { chunkMarkdown } from './domain/chunker.ts'
 export type { SourceDocument } from './domain/document.ts'
 export type { Passage, Retrieval } from './domain/filter.ts'
+export type { GroundedCitationsOptions } from './runtime/grounding.ts'
+export { groundedCitations } from './runtime/grounding.ts'
 export type { IndexOptions, IndexReport } from './runtime/indexing.ts'
 export { indexDocuments } from './runtime/indexing.ts'
 export type {

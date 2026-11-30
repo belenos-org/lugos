@@ -1,6 +1,6 @@
 # @lugos/rag
 
-> **Status: pre-alpha, not published.** Milestone M2: retrieval, chunking and indexing.
+> **Status: pre-alpha, not published.** Milestone M2: retrieval, chunking and indexing. Milestone M3: the grounding guard.
 
 ## Purpose
 
@@ -8,6 +8,7 @@
 
 - **Mandatory filter.** A retriever always applies its mandatory filter. The query sent to the `VectorPort` is the mandatory clauses followed by the caller's or the model's clauses: filters are concatenated, never merged, so a key the model sets cannot replace a mandatory one, and conflicting values return nothing. Every hit is checked against the filter again, so even an adapter that ignores filters cannot leak a passage. An empty mandatory filter, or an empty clause, throws `LugosConfigError`. The retriever keeps a frozen copy of a fixed mandatory filter, so a later change to the caller's object does not reach it.
 - **Abstention.** Passages are the hits at or above `minSimilarity`, by similarity descending (equal similarities by `id`), at most `topK`. When none remains, the result is `{ abstain: true, passages: [] }`.
+- **Grounding guard.** `groundedCitations` is a middleware that discards a reply citing a passage id that no earlier result of the retrieval tool returned in this run, and guides the model with feedback naming those ids. Chunk ids are guessable and the mandatory filter guards retrieval, not the model's output: the guard keeps a model from citing a passage it never saw.
 - **Fingerprints.** A document is re-embedded only when its fingerprint changes: the SHA-256 of its text (NFC, LF line endings), its metadata, the chunk options and the embedding model id. A changed document is chunked, embedded whole and replaced atomically.
 
 ## Install
@@ -79,10 +80,11 @@ for await (const event of agent.run('What drives the tides?')) {
 |---|---|
 | `retriever({ embedder, vectors, mandatoryFilter, topK, minSimilarity?, sourceKeys? })` | Returns a `Retriever` whose `retrieve(query, { filter?, context?, signal? })` resolves to a `Retrieval` `{ abstain, passages }`. `mandatoryFilter` is a `Filter` or a function of the run's `context`; `sourceKeys` lists the metadata keys copied to each passage's `source` (none by default). Throws `LugosConfigError` for an empty mandatory filter or clause, a `topK` that is not a positive integer or a `minSimilarity` that is not finite; `retrieve` rejects with it when a mandatory filter function has no `context` or returns an empty filter. |
 | `retrievalTool(retriever, { name?, description? })` | The retriever as a `read` tool, named `search` by default. The model sends `{ query, filter? }`, where `filter` is one clause of scalar values added after the mandatory ones. The result is the citation shape `{ abstain, passages }`. A mandatory filter function that fails gives a `tool_failed` tool error and retrieves nothing. |
+| `groundedCitations({ cited, tool?, feedback? })` | Returns a `Middleware` whose `afterModel` hook reads the reply's cited passage ids through the caller's `cited(reply)` and the passage ids that results of `tool` (default `search`) returned in this run's `tool` parts, unwrapping edited results. A cited id that was not retrieved gives `guide`, with `feedback(ids)` or a default message naming the distinct ungrounded ids: the reply and its tool calls are discarded and the model tries again within `maxSteps`. A citation in the same reply as its search is not grounded yet; a result without the citation shape, such as a truncated one, retrieves nothing. Which reply means abstaining stays the application's rule. |
 | `chunkMarkdown(markdown, { size, overlap })` | Cuts Markdown into `Chunk`s `{ content, headingPath }`: sections start at ATX headings outside fenced code and are cut on paragraph, line and word boundaries to at most `size` code points. Consecutive chunks of a section overlap by at most `overlap` code points, on a word boundary. Fenced code is never split; a fenced block or a word longer than `size` is one chunk on its own. Deterministic. Throws `LugosConfigError` unless `size` is a positive integer and `overlap` an integer in [0, `size`). |
 | `indexDocuments({ embedder, vectors, chunking, documents, signal? })` | Indexes `SourceDocument`s `{ documentId, text, metadata? }` and resolves to `{ indexed, unchanged }`. An unchanged fingerprint makes no embedding call and no write; a changed document is replaced atomically with chunk ids `${documentId}#${index}` and metadata `{ ...metadata, headingPath }`. Rejects with `LugosError` `embedding_invalid` when the embedder returns a wrong number of embeddings. |
 
-Types: `Retriever`, `RetrieverOptions`, `RetrieveOptions`, `MandatoryFilter`, `Retrieval`, `Passage` (`{ id, documentId, content, similarity, source }`), `RetrievalInput`, `Chunk`, `ChunkOptions`, `SourceDocument`, `IndexOptions`, `IndexReport`. `Filter`, `FilterClause`, `matchesFilter`, `VectorPort` and `EmbeddingPort` come from `@lugos/core`.
+Types: `GroundedCitationsOptions`, `Retriever`, `RetrieverOptions`, `RetrieveOptions`, `MandatoryFilter`, `Retrieval`, `Passage` (`{ id, documentId, content, similarity, source }`), `RetrievalInput`, `Chunk`, `ChunkOptions`, `SourceDocument`, `IndexOptions`, `IndexReport`. `Filter`, `FilterClause`, `matchesFilter`, `VectorPort` and `EmbeddingPort` come from `@lugos/core`.
 
 Retrieved passages travel to the model in `tool` parts only, as untrusted content. Embedding calls made by retrieval and indexing are not charged to a run's budget.
 

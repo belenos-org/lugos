@@ -66,11 +66,25 @@ export declare function select(hits: readonly VectorHit[], filter: Filter, optio
     readonly minSimilarity: number | undefined;
     readonly sourceKeys: readonly string[];
 }): Retrieval;
+// domain/grounding.d.ts
+import type { Message } from '@lugos/core';
+/**
+ * The ids of the passages that the results of `tool` returned in `messages`. A result without
+ * the citation shape, such as a truncated one, an error or a denial, retrieves nothing: a hidden
+ * passage can never ground a citation.
+ */
+export declare function retrievedIds(messages: readonly Message[], tool: string): ReadonlySet<string>;
+/** The distinct cited ids that were not retrieved, in the order they are first cited. */
+export declare const ungrounded: (cited: readonly string[], retrieved: ReadonlySet<string>) => readonly string[];
+/** The default guidance: it names the ungrounded ids, quoted as JSON strings. */
+export declare const groundingFeedback: (ids: readonly string[], tool: string) => string;
 // index.d.ts
 export type { Chunk, ChunkOptions } from './domain/chunker.ts';
 export { chunkMarkdown } from './domain/chunker.ts';
 export type { SourceDocument } from './domain/document.ts';
 export type { Passage, Retrieval } from './domain/filter.ts';
+export type { GroundedCitationsOptions } from './runtime/grounding.ts';
+export { groundedCitations } from './runtime/grounding.ts';
 export type { IndexOptions, IndexReport } from './runtime/indexing.ts';
 export { indexDocuments } from './runtime/indexing.ts';
 export type { MandatoryFilter, RetrievalInput, RetrieveOptions, Retriever, RetrieverOptions, } from './runtime/retriever.ts';
@@ -78,6 +92,23 @@ export { retrievalTool, retriever } from './runtime/retriever.ts';
 // runtime/fingerprint.d.ts
 /** The SHA-256 of the UTF-8 encoding of `text`, in lower-case hexadecimal. */
 export declare function sha256(text: string): Promise<string>;
+// runtime/grounding.d.ts
+import type { AssistantMessage, Middleware } from '@lugos/core';
+export type GroundedCitationsOptions = {
+    /** The passage ids a reply cites: the application decides where its citations live. */
+    readonly cited: (reply: AssistantMessage) => readonly string[];
+    /** The name of the retrieval tool whose results ground citations; `search` by default. */
+    readonly tool?: string;
+    /** The guidance sent to the model, from the distinct ungrounded ids in citation order. */
+    readonly feedback?: (ids: readonly string[]) => string;
+};
+/**
+ * A middleware whose `afterModel` hook guides the model when the reply cites a passage id that
+ * no earlier result of `tool` in this run returned. A citation in the same reply as its search is
+ * not grounded yet, and a truncated result retrieves nothing. It checks grounding only: which
+ * reply means abstaining is the application's rule.
+ */
+export declare function groundedCitations(options: GroundedCitationsOptions): Middleware;
 // runtime/indexing.d.ts
 import type { EmbeddingPort, VectorPort } from '@lugos/core';
 import { type ChunkOptions } from '../domain/chunker.ts';

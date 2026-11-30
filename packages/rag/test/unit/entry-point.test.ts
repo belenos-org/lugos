@@ -3,10 +3,11 @@
 import { describe, expect, it } from 'vitest'
 
 describe('@lugos/rag entry point', () => {
-  it('exports the retriever, the retrieval tool, the chunker and indexDocuments', async () => {
+  it('exports the retriever, the retrieval tool, the chunker, indexDocuments and the grounding guard', async () => {
     const entry = await import('@lugos/rag')
     expect(Object.keys(entry).sort()).toEqual([
       'chunkMarkdown',
+      'groundedCitations',
       'indexDocuments',
       'retrievalTool',
       'retriever',
