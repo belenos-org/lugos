@@ -165,6 +165,37 @@ describe('readEvent and endOfStream', () => {
     ])
   })
 
+  it('starts a new tool call for each new id when deltas carry no index', () => {
+    const call = (fragment: unknown) => chunk([{ index: 0, delta: { tool_calls: [fragment] } }])
+    const events = [
+      call({ id: 'a', function: { name: 'f', arguments: '{"q":1}' } }),
+      call({ id: 'b', function: { name: 'g', arguments: '{"q":' } }),
+      call({ function: { arguments: '2}' } }),
+      chunk([
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              { id: 'c', function: { name: 'h', arguments: '{}' } },
+              { id: 'd', function: { name: 'k', arguments: '[' } },
+              { function: { arguments: ']' } },
+            ],
+          },
+        },
+      ]),
+    ]
+    const state = events.reduce(
+      (current, data) => readEvent(current, data, 200).state,
+      initialChunkState,
+    )
+    expect(endOfStream(state).filter((part) => part.type === 'tool-call')).toEqual([
+      { type: 'tool-call', callId: 'a', name: 'f', input: '{"q":1}' },
+      { type: 'tool-call', callId: 'b', name: 'g', input: '{"q":2}' },
+      { type: 'tool-call', callId: 'c', name: 'h', input: '{}' },
+      { type: 'tool-call', callId: 'd', name: 'k', input: '[]' },
+    ])
+  })
+
   it('turns an error envelope or invalid data inside the stream into an error part', () => {
     const envelope = readEvent(
       initialChunkState,

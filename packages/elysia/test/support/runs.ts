@@ -6,6 +6,7 @@
 import type { AguiActivity, AguiStartContext, Awaitable, InterruptEvent } from '@lugos/ag-ui'
 import {
   type AgentEvent,
+  type ApprovalAnswer,
   type ApprovalRecord,
   type ApprovalStore,
   type Clock,
@@ -192,7 +193,7 @@ export function harness(setup: HarnessSetup = {}) {
   const queue: ModelPort[] = []
   const starts: boolean[] = []
   const policy: {
-    canAnswer: (actor: string, record: ApprovalRecord) => unknown
+    canAnswer: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => unknown
     assign: (events: readonly InterruptEvent[]) => Awaitable<RecordOptions>
     refuseResume?: Response
   } = {
@@ -222,7 +223,7 @@ export function harness(setup: HarnessSetup = {}) {
   const hooks: LugosApprovals = {
     desk,
     actor: (request) => request.headers.get('x-actor') ?? new Response(null, { status: 401 }),
-    canAnswer: (actor, record) => policy.canAnswer(actor, record),
+    canAnswer: (actor, record, answer) => policy.canAnswer(actor, record, answer),
     assign: (events) => policy.assign(events),
   }
   const start = ({ resuming }: AguiStartContext) => {

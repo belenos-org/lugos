@@ -224,7 +224,7 @@ describe('FR-EL3', () => {
 })
 
 describe('FR-EL4', () => {
-  it('FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, or throws, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success', async () => {
+  it('FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success', async () => {
     const h = harness({ tools: ['publish', 'archive'] })
     h.next(toolTurn(['publish', 'archive']))
     const [p, q] = (await h.newRun('r1')).interrupts.map((interrupt) => interrupt.id)
@@ -255,10 +255,15 @@ describe('FR-EL4', () => {
       throw new Error('the policy service is down')
     }
     await refused(await h.resume(both))
+    h.policy.canAnswer = (_actor, _record, answer) =>
+      answer.answer === 'approved' && answer.input === undefined
+    await refused(
+      await h.resume([resolved(p ?? '', { answer: 'approved', input: {} }), resolved(q ?? '')]),
+    )
     h.policy.canAnswer = (actor) => actor === 'editor'
     h.policy.refuseResume = new Response(null, { status: 429 })
     await refused(await h.resume(both), 1)
-    expect(statuses).toEqual([401, 404, 400, 400, 403, 403, 500, 429])
+    expect(statuses).toEqual([401, 404, 400, 400, 403, 403, 500, 403, 429])
 
     delete h.policy.refuseResume
     h.next(textTurn('Done.'))

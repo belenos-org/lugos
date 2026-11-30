@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 // Server-sent chat-completion chunks folded into stream parts. Text deltas come out as they
-// arrive; tool calls, assembled by index, and the finish part come out at the end of the stream.
+// arrive; tool calls, assembled by index (or by id when a server sends no index), and the finish part come out at the end of the stream.
 import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
 
@@ -46,14 +46,28 @@ function usageOf(value: unknown): ReportedUsage | undefined {
   }
 }
 
+/**
+ * The pending call a fragment continues, if any. With an `index`, the call of that index.
+ * Without one, as some servers send: a new `id` starts a new call, and a fragment with neither
+ * continues the call started last.
+ */
+function continued(calls: readonly PendingCall[], index: number | undefined, id: string) {
+  if (index !== undefined) return calls.find((call) => call.index === index)
+  const last = calls.at(-1)
+  return id === '' || id === last?.id ? last : undefined
+}
+
 function mergeCall(calls: readonly PendingCall[], fragment: unknown): readonly PendingCall[] {
   if (!isRecord(fragment)) return calls
-  const index = count(fragment.index) ?? 0
+  const id = text(fragment.id) ?? ''
   const fn = isRecord(fragment.function) ? fragment.function : {}
-  const found = calls.find((call) => call.index === index)
+  const found = continued(calls, count(fragment.index), id)
   const call = {
-    index,
-    id: found?.id || (text(fragment.id) ?? ''),
+    index:
+      found?.index ??
+      count(fragment.index) ??
+      Math.max(-1, ...calls.map((other) => other.index)) + 1,
+    id: found?.id || id,
     name: found?.name || (text(fn.name) ?? ''),
     input: (found?.input ?? '') + (text(fn.arguments) ?? ''),
   }

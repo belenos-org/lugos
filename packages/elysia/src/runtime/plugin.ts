@@ -11,7 +11,7 @@ import {
   type InterruptEvent,
   type RecordedInterrupts,
 } from '@lugos/ag-ui'
-import { type Agent, type ApprovalRecord, LugosConfigError } from '@lugos/core'
+import { type Agent, type ApprovalAnswer, type ApprovalRecord, LugosConfigError } from '@lugos/core'
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl'
 import { Elysia } from 'elysia'
 import { isoTime, planResume, requestOf } from '../domain/resume.ts'
@@ -20,14 +20,20 @@ import { isoTime, planResume, requestOf } from '../domain/resume.ts'
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
  * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
  *   sent as is; it runs before any lookup.
- * - `canAnswer` consents only by returning (or resolving to) exactly `true`; any other value
- *   refuses with 403, and a throw gives 500.
+ * - `canAnswer` sees the answer the actor would give, `{ answer: 'approved', input? }` (an
+ *   `input` edits the tool call) or `{ answer: 'denied', reason? }`, so the application decides
+ *   whether this actor may approve, edit or deny this request. It consents only by returning (or
+ *   resolving to) exactly `true`; any other value refuses with 403, and a throw gives 500.
  * - `assign` gives the assignees and time to live of an interrupted run's requests.
  */
 export type LugosApprovals = {
   readonly desk: ApprovalDesk
   readonly actor: (request: Request) => Awaitable<string | Response>
-  readonly canAnswer: (actor: string, record: ApprovalRecord) => Awaitable<unknown>
+  readonly canAnswer: (
+    actor: string,
+    record: ApprovalRecord,
+    answer: ApprovalAnswer,
+  ) => Awaitable<unknown>
   readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>
 }
 
@@ -112,8 +118,8 @@ function resumer<Context>(
     }
     const plan = planResume(entries, records, actor)
     if ('status' in plan) return refuse(plan.status)
-    for (const { record } of plan.answers) {
-      if ((await canAnswer(actor, record)) !== true) return refuse(403)
+    for (const { record, answer } of plan.answers) {
+      if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)
     }
     const started = await start({ request, body, resuming: true })
     if (started instanceof Response) return started

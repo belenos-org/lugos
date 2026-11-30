@@ -36,21 +36,23 @@ export type { LugosApprovals, LugosOptions } from './runtime/plugin.ts';
 export { lugos } from './runtime/plugin.ts';
 // runtime/plugin.d.ts
 import { type AguiHandlerOptions, type Awaitable, type InterruptEvent } from '@lugos/ag-ui';
-import { type Agent, type ApprovalRecord } from '@lugos/core';
+import { type Agent, type ApprovalAnswer, type ApprovalRecord } from '@lugos/core';
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
 import { Elysia } from 'elysia';
 /**
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
  * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
  *   sent as is; it runs before any lookup.
- * - `canAnswer` consents only by returning (or resolving to) exactly `true`; any other value
- *   refuses with 403, and a throw gives 500.
+ * - `canAnswer` sees the answer the actor would give, `{ answer: 'approved', input? }` (an
+ *   `input` edits the tool call) or `{ answer: 'denied', reason? }`, so the application decides
+ *   whether this actor may approve, edit or deny this request. It consents only by returning (or
+ *   resolving to) exactly `true`; any other value refuses with 403, and a throw gives 500.
  * - `assign` gives the assignees and time to live of an interrupted run's requests.
  */
 export type LugosApprovals = {
     readonly desk: ApprovalDesk;
     readonly actor: (request: Request) => Awaitable<string | Response>;
-    readonly canAnswer: (actor: string, record: ApprovalRecord) => Awaitable<unknown>;
+    readonly canAnswer: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => Awaitable<unknown>;
     readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>;
 };
 /**

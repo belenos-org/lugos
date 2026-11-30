@@ -103,7 +103,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 | 200 | An event stream, or the queue as a JSON array of approval records |
 | 400 | The body is not a `RunAgentInput`; a new run's `start` gives no input; resume entries without `approvals`, naming requests of two runs or one request twice, or with an invalid `resolved` payload |
 | 401 (or any `Response`) | The `actor` hook's `Response`, sent as is, before any lookup |
-| 403 | `canAnswer` did not return `true` for every entry |
+| 403 | `canAnswer` did not return `true` for every entry and its answer |
 | 404 | An unknown agent; a resume naming an unknown request, a run whose state the store does not hold, or a run of another agent; `GET /approvals` without `approvals` |
 | 409 | An answer that differs from the one recorded, or a run that another resume already claimed |
 | 429 (or any `Response`) | A `start` hook's `Response`, sent as is, for a new run or a resume |
@@ -123,7 +123,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 | `start(ctx)` | yes | `aguiHandler`'s `start` hook: returns `{ input?, context?, model? }` or a `Response`. It sees `{ request, body, resuming }`; on a resume it gives the run's `context` and `model`, since a resumed run inherits neither |
 | `approvals.desk` | with `approvals` | An `ApprovalDesk` from `createApprovals({ store, clock })` in `@lugos/hitl` |
 | `approvals.actor(request)` | with `approvals` | The caller, as a string, or a `Response` sent as is (for example 401) |
-| `approvals.canAnswer(actor, record)` | with `approvals` | Consent to answer one request: only `true`, awaited, consents |
+| `approvals.canAnswer(actor, record, answer)` | with `approvals` | Consent to give `answer` to one request: only `true`, awaited, consents. `answer` is `{ answer: 'approved', input? }`, where `input` edits the tool call, or `{ answer: 'denied', reason? }` |
 | `approvals.assign(interrupts)` | with `approvals` | `{ assignees, ttlMs }` for the requests of an interrupted run |
 | `activities(event)` | no | `aguiHandler`'s `activities`, for example `a2uiActivity(catalog)` from `@lugos/a2ui` |
 | `prefix` | no | A path prefix for both routes, such as `/ai` |
@@ -133,6 +133,7 @@ Without `approvals`, the queue route is not mounted, resume requests get 400, an
 ## Security notes
 
 - **Approvals fail closed.** `actor`, `canAnswer` and `assign` are required: building the plugin without one throws `LugosConfigError` naming it. `canAnswer` consents only by returning exactly `true`; any other value, such as `'yes'` or `1`, refuses with 403, and a throw gives 500 with nothing written.
+- **The application decides who may edit.** `canAnswer` receives the answer each entry gives, so a policy can let an actor approve but not edit the tool input (`answer.answer === 'approved' && answer.input === undefined`), or not deny. A policy that ignores `answer` lets anyone it allows approve, edit the input freely, or deny.
 - **The client's ids are never trusted.** The AG-UI `runId` is chosen by the client and is never used to look anything up. A resume reaches a stored run only through the request ids it names, checked as above; a new-run body that repeats an earlier run id starts a new lugos run.
 - **A run resumes only on its own agent's route.** A resume posted to another agent's route gets 404, as an unknown run would, and the run stays resumable on its own route; it never runs with the other agent's tools. This check comes with the lookups at step 3, so nothing is written: the requests stay pending until a resume on the run's own route answers them. The stored state records the agent's `defineAgent` name, so two agents sharing one would accept each other's resumes: building the plugin with two agents of the same name throws `LugosConfigError` naming it.
 - **What reaches the browser.** Tool results reach the client as they reach the model, including error messages, deny reasons and guide feedback: write tools and policies with that in mind. Run state, instructions, decision reasons and `run.error` messages never leave the server.
