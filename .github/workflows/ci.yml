@@ -41,3 +41,19 @@ jobs:
       - run: scripts/ci-local.sh check
       - run: scripts/ci-local.sh test-bun
       - run: scripts/ci-local.sh test-node
+
+  # The same Vitest suite on the newer Node LTS lines, without coverage (measured on 22 in
+  # `gates`). The images are pinned by digest in scripts/ci-local.sh, the single source.
+  node-latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [test-node24, test-node26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci-local.sh install
+      - run: scripts/ci-local.sh ${{ matrix.stage }}

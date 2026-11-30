@@ -399,7 +399,7 @@ Each example runs offline in CI, with scripted models.
 
 ## Requirements
 
-- Bun 1.4+ (primary) or Node 22+.
+- Bun 1.4+ (primary) or Node 22+ (tested on Node 22, 24 and 26).
 - TypeScript 5.x, ESM only.
 - Any OpenAI-compatible inference endpoint for the provider package.
 

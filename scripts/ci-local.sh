@@ -10,13 +10,19 @@
 # SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
 # `record-golden` records the golden set once against the provider (M3 D-3), under the same rules.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all|live|record-golden]   (default: all)
+# `test-node` runs Vitest with the coverage thresholds on the oldest supported Node (22);
+# `test-node24` and `test-node26` run the same suite, without coverage, on the newer LTS lines.
+#
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|all|live|record-golden]
+#        (default: all)
 # Set CONTAINER=docker to use docker instead of podman.
 
 set -eu
 
 BUN_IMAGE='docker.io/oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643'
 NODE_IMAGE='docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb'
+NODE24_IMAGE='docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530'
+NODE26_IMAGE='docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9'
 CONTAINER="${CONTAINER:-podman}"
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 
@@ -57,6 +63,12 @@ test_bun() {
 test_node() {
   stage test-node
   run --network=none "$NODE_IMAGE" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run --coverage'
+}
+
+# test_node_latest <stage> <image>: the same suite on a newer Node line; coverage is measured on 22 only.
+test_node_latest() {
+  stage "$1"
+  run --network=none "$2" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run'
 }
 
 LIVE_TEST='./packages/provider-openai-compatible/test/live/smoke.live.ts'
@@ -125,11 +137,14 @@ case "${1:-all}" in
   check) check ;;
   test-bun) test_bun ;;
   test-node) test_node ;;
-  all) dco && install && check && test_bun && test_node ;;
+  test-node24) test_node_latest test-node24 "$NODE24_IMAGE" ;;
+  test-node26) test_node_latest test-node26 "$NODE26_IMAGE" ;;
+  all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
+    test_node_latest test-node26 "$NODE26_IMAGE" ;;
   live) live ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

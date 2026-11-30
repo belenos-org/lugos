@@ -6,6 +6,9 @@
   "type": "module",
   "license": "CECILL-C",
   "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

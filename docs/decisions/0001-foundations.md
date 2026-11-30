@@ -70,6 +70,11 @@ Dependencies are pinned to exact versions, and `bun.lock` is committed. Installs
 Notes:
 
 - **Images.** The Bun digest above matches the local image. The digest pinned in the first consumer's repository (`75cb…`) is the linux/amd64 platform manifest, not the index. lugos pins the index so that the same pin works on every runner architecture.
+- **Addendum, 2026-11-30: newer Node LTS lines** (Beads `lugos-xyo`). Node 22 reaches end of life on 2027-04-30; Node 24 entered maintenance on 2026-10-20 and Node 26 has been Active LTS since 2026-10-28 (`nodejs/Release` `schedule.json`, read on 2026-11-30). Two images join the table, pinned by tag and index digest read from Docker Hub on 2026-11-30, both tags published on 2026-11-24:
+  - Node 24.22.3, `docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530`;
+  - Node 26.13.1, `docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9`.
+
+  The stages `test-node24` and `test-node26` run the same Vitest suite on them, without coverage, and are part of `all`. Coverage thresholds stay measured on Node 22, the oldest supported line, in `test-node`. Every package declares `"engines": { "node": ">=22" }`. Bun is not declared in `engines`: no package manager enforces that key, so it would be a second, unchecked statement of the Bun version, which the README states. `podman image inspect --format '{{.Digest}}'` returns the linux/amd64 platform manifest digest; the index digest is the one under `RepoDigests` that matches Docker Hub's tag digest.
 - **TypeScript compilers.** The tsconfig used by the build is decided in M1. TypeScript 7.0.2 is pinned for type-checking now. If the M1 build or API-report tool needs the TypeScript 6 API, the M1 ADR records it.
 
 ### 4. Tests and coverage
