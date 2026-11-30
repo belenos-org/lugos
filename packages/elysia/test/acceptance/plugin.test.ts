@@ -233,8 +233,10 @@ describe('FR-EL4', () => {
     const both = [resolved(p ?? ''), resolved(q ?? '')]
 
     const statuses: number[] = []
-    const refused = async (response: Response) => {
+    const resumeStarts = () => h.starts.filter((resuming) => resuming).length
+    const refused = async (response: Response, starts = 0) => {
       statuses.push(response.status)
+      expect(resumeStarts()).toBe(starts)
       expect(response.headers.get('content-type')).not.toBe('text/event-stream')
       const stored = await Promise.all([p, q].map((id) => h.desk.get(id ?? '')))
       expect(stored.map((record) => record?.status)).toEqual(['pending', 'pending'])
@@ -255,7 +257,7 @@ describe('FR-EL4', () => {
     await refused(await h.resume(both))
     h.policy.canAnswer = (actor) => actor === 'editor'
     h.policy.refuseResume = new Response(null, { status: 429 })
-    await refused(await h.resume(both))
+    await refused(await h.resume(both), 1)
     expect(statuses).toEqual([401, 404, 400, 400, 403, 403, 500, 429])
 
     delete h.policy.refuseResume
@@ -267,7 +269,7 @@ describe('FR-EL4', () => {
 })
 
 describe('FR-EL5', () => {
-  it('FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged', async () => {
+  it('FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged', async () => {
     const h = harness({ tools: ['publish', 'archive'], rival: true })
     h.next(toolTurn(['publish', 'archive']))
     const a = await h.newRun('agui-a')
@@ -277,6 +279,17 @@ describe('FR-EL5', () => {
     const partial = await framesOf(await h.resume([resolved(p ?? '')], { runId: 'agui-a2' }))
     expect(partial.finished).toMatchObject({ outcome: { type: 'interrupt' } })
     expect(partial.interrupts.map((interrupt) => interrupt.id)).toEqual([q])
+    const pendingQ = await h.desk.get(q ?? '')
+    expect(partial.finished).toMatchObject({
+      outcome: {
+        interrupts: [{ id: q, expiresAt: new Date(pendingQ?.expiresAt ?? 0).toISOString() }],
+      },
+    })
+    expect(partial.frames[0]).toMatchObject({
+      type: 'RUN_STARTED',
+      runId: 'agui-a2',
+      metadata: { lugos: { runId: a.lugosRunId } },
+    })
     expect(h.log.started).toEqual([])
 
     // Two concurrent identical answers: one run, one 409.
@@ -323,19 +336,25 @@ describe('FR-EL5', () => {
     })
     expect(h.log.ran.map((ran) => ran.name)).toEqual(['publish', 'archive'])
 
-    // Another agent's route: 404 and no tool of either agent runs; the run's own route resumes it.
-    h.next(toolTurn(['publish']))
-    const [d] = (await h.newRun('agui-d')).interrupts.map((interrupt) => interrupt.id)
-    const wrong = await h.resume([resolved(d ?? '')], { agent: 'rival' })
+    // Another agent's route: 404, nothing written and no tool of either agent runs; the run's
+    // own route then resumes it.
+    h.next(toolTurn(['publish', 'archive']))
+    const [d, e] = (await h.newRun('agui-d')).interrupts.map((interrupt) => interrupt.id)
+    const answers = [resolved(d ?? ''), resolved(e ?? '')]
+    const wrong = await h.resume(answers, { agent: 'rival' })
     expect(wrong.status).toBe(404)
     expect(wrong.headers.get('content-type')).not.toBe('text/event-stream')
+    const afterWrong = await Promise.all([d, e].map((id) => h.desk.get(id ?? '')))
+    expect(afterWrong.map((record) => record?.status)).toEqual(['pending', 'pending'])
     expect(h.log.started).toEqual(['publish', 'archive'])
     expect(h.rivalLog.started).toEqual([])
     h.queue.splice(0)
     h.next(textTurn('Published.'))
-    const own = await framesOf(await h.resume([resolved(d ?? '')]))
+    const own = await framesOf(await h.resume(answers))
     expect(own.frames.at(-1)).toMatchObject({ outcome: { type: 'success' } })
-    expect(h.log.ran.map((ran) => ran.name)).toEqual(['publish', 'archive', 'publish'])
+    const afterOwn = await Promise.all([d, e].map((id) => h.desk.get(id ?? '')))
+    expect(afterOwn.map((record) => record?.status)).toEqual(['approved', 'approved'])
+    expect(h.log.ran.map((ran) => ran.name)).toEqual(['publish', 'archive', 'publish', 'archive'])
     expect(h.rivalLog.started).toEqual([])
 
     // A record whose run state the store does not hold.
@@ -404,6 +423,26 @@ describe('FR-EL6', () => {
       expect.objectContaining({ requestId: ids[3], createdAt: FUTURE + 3000, status: 'pending' }),
     ])
     expect((await queueOf(h.app)).status).toBe(401)
+
+    // A throwing actor hook or queue read gives the generic 500, never the thrown message.
+    const sentinel = 'secret-sentinel-7f3a'
+    const fail = () => {
+      throw new Error(sentinel)
+    }
+    const hooks = {
+      canAnswer: () => true,
+      assign: () => ({ assignees: ['editor'], ttlMs: DAY }),
+    }
+    const failing = [
+      { desk: h.desk, actor: fail, ...hooks },
+      { desk: { ...h.desk, queue: async () => fail() }, actor: () => 'editor', ...hooks },
+    ]
+    for (const approvals of failing) {
+      const app = new Elysia().use(lugos({ agents: {}, start: () => ({}), approvals }))
+      const refused = await queueOf(app, 'editor')
+      expect(refused.status).toBe(500)
+      expect(await refused.text()).not.toContain(sentinel)
+    }
   })
 })
 

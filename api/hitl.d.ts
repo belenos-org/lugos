@@ -91,6 +91,8 @@ export interface ApprovalDesk {
     resumeOptions(runId: string, options?: {
         readonly agent?: string;
     }): Promise<ResumeReadiness>;
+    /** The name of the agent whose state the store holds for the run; undefined for none. */
+    runAgent(runId: string): Promise<string | undefined>;
     /** The assignee's pending requests, by creation time; expired ones are left out. */
     queue(query: {
         readonly assignee: string;

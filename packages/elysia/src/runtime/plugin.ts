@@ -53,6 +53,7 @@ const REFUSALS = {
   403: 'The actor may not answer these requests.',
   404: 'The request or its run is unknown.',
   409: 'The requests were already answered or resumed.',
+  500: 'The request could not be completed.',
 } as const
 const refuse = (status: keyof typeof REFUSALS) => refusal(status, REFUSALS[status])
 
@@ -87,8 +88,8 @@ function checkNames<Context>(agents: LugosOptions<Context>['agents']) {
 
 /**
  * The `resume` hook of `aguiHandler` for the agent served as `agent`: the resume order of
- * ADR 0006, section 5. A run that another agent recorded reads as unknown (404) and stays
- * resumable on its own route.
+ * ADR 0006, section 5. A run that another agent recorded reads as unknown (404) at the lookups,
+ * before anything is written, and stays resumable on its own route.
  */
 function resumer<Context>(
   agent: string,
@@ -105,6 +106,7 @@ function resumer<Context>(
     const records = await Promise.all(entries.map((entry) => desk.get(entry.interruptId)))
     const plan = planResume(entries, records, actor)
     if ('status' in plan) return refuse(plan.status)
+    if ((await desk.runAgent(plan.runId)) !== agent) return refuse(404)
     for (const { record } of plan.answers) {
       if ((await canAnswer(actor, record)) !== true) return refuse(403)
     }
@@ -178,8 +180,12 @@ export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia
   )
   if (approvals === undefined) return app
   return app.get('/approvals', async ({ request }) => {
-    const actor = await approvals.actor(request)
-    if (actor instanceof Response) return actor
-    return Response.json(await approvals.desk.queue({ assignee: actor }))
+    try {
+      const actor = await approvals.actor(request)
+      if (actor instanceof Response) return actor
+      return Response.json(await approvals.desk.queue({ assignee: actor }))
+    } catch {
+      return refuse(500)
+    }
   })
 }

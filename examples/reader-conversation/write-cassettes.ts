@@ -25,15 +25,17 @@ const choice = (delta: object, finishReason: string | null) => ({
   usage: null,
 })
 
-const end = (prompt: number, completion: number) =>
-  chunk({
+const end = (prompt: number, completion: number) => {
+  const usage = chunk({
     choices: [],
     usage: {
       prompt_tokens: prompt,
       completion_tokens: completion,
       total_tokens: prompt + completion,
     },
-  }) + 'data: [DONE]\n\n'
+  })
+  return `${usage}data: [DONE]\n\n`
+}
 
 const toolCall = (id: string, name: string, input: object, prompt: number, completion: number) =>
   chunk(choice({ role: 'assistant', content: null }, null)) +

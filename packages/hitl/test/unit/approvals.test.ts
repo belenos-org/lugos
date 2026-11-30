@@ -227,6 +227,16 @@ describe('resumeOptions', () => {
   })
 })
 
+describe('runAgent', () => {
+  it('reads the agent name of a stored run without claiming it, and undefined for an unknown run', async () => {
+    const { approvals, runId, store } = await recorded()
+    const before = JSON.stringify(store)
+    expect(await approvals.runAgent(runId)).toBe('assistant')
+    expect(await approvals.runAgent('unknown')).toBeUndefined()
+    expect(JSON.stringify(store)).toBe(before)
+  })
+})
+
 describe('queue and get', () => {
   it('leave out expired requests from the queue, and read unknown requests as undefined', async () => {
     const { approvals, clock, ids } = await recorded()

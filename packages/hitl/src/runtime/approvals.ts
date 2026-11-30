@@ -56,6 +56,8 @@ export interface ApprovalDesk {
    * `agent`, a run that another agent recorded reads as `missing` and stays unclaimed.
    */
   resumeOptions(runId: string, options?: { readonly agent?: string }): Promise<ResumeReadiness>
+  /** The name of the agent whose state the store holds for the run; undefined for none. */
+  runAgent(runId: string): Promise<string | undefined>
   /** The assignee's pending requests, by creation time; expired ones are left out. */
   queue(query: { readonly assignee: string }): Promise<readonly ApprovalRecord[]>
 }
@@ -118,6 +120,10 @@ export function createApprovals({
       const claim = await store.claimRun(runId, run.version)
       if (claim.kind !== 'ok') return { ready: false, reason: 'claimed' }
       return { ready: true, resume: claim.run.state, approvals: answers.approvals }
+    },
+
+    async runAgent(runId) {
+      return (await store.loadRun(runId))?.state.agent
     },
 
     async queue({ assignee }) {
