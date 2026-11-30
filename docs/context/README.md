@@ -11,11 +11,12 @@ This folder gives a new working session (human or AI agent) everything it needs 
 7. [environment.md](environment.md) — machine, toolchain, identities, and what needs explicit approval.
 8. `local.md`, if present. It is git-ignored and holds private research notes and local paths. It is never committed.
 
-## Current state (2026-11-30, 03:30 CET)
+## Current state (2026-11-30, 04:00 CET)
 
-- **M0 and M1 are done and accepted.** The public repository is `github.com/bioinfornatics/lugos`; CI is green on every push. The M1 live smoke test (T14) passed.
-- **M2 is done.** Tasks T1 to T9 are done: `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, the scorers and golden-set reports of `@lugos/evals`, the new `@lugos/testing` helpers, provider authentication modes ([ADR 0005](../decisions/0005-provider-authentication.md)) and the offline golden set in `examples/golden-set`. All 34 criteria have passing acceptance tests and every gate is green. An independent judge accepted it with findings (75/100); the findings F1 to F5 are fixed and a delta judge confirmed the fixes. **The maintainer accepted M2 on 2026-11-30 at 01:53.** M3 (the MVP for the first consumer) is next.
-- **Follow-ups** in Beads: `lugos-9rz` (approval records carry the tool's effect and the request's reason), `lugos-hxd` (the core exports `isToolError`), `lugos-8hx` (`LICENSE` files in the packages before publication).
+- **M0, M1 and M2 are done and accepted.** The public repository is `github.com/bioinfornatics/lugos`; CI is green on every push. The M1 live smoke test (T14) passed. **The maintainer accepted M2 on 2026-11-30 at 01:53**, after an independent judge (accept with findings, 75/100), the fixes of F1 to F5 and a delta judge.
+- **M3 (the MVP for the first consumer) is implemented.** Its specification is in [plan.md](plan.md) and its design in [ADR 0006](../decisions/0006-protocols-and-elysia.md). Tasks T1 to T8 are done: `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, the grounding guard of `@lugos/rag`, approval records that carry the tool's effect and the request's reason (closes `lugos-9rz`), the agent check of `resumeOptions`, and the examples `reader-conversation` and `summary-to-validate`. All 28 criteria have passing acceptance tests and every gate is green. T9 (documentation, then exit) is under way: M3 is about to enter exit with an independent judge. It is **not accepted** yet.
+- **Pending the maintainer** (ADR 0006): Q1 (reword the Nuxt exit criterion), Q2 (one live recording of the golden set, to measure abstention on real answers) and Q3 (follow-up questions in the reader conversation). The specification works with the safe defaults. **T10**, the live recording and its replay test, waits for Q2.
+- **Follow-ups** in Beads: `lugos-lbm` (the evals cited accessor should see the run's events, so the reader example no longer rewrites `output` to score its surfaces), `lugos-hxd` (the core exports `isToolError`), `lugos-8hx` (`LICENSE` files in the packages before publication).
 - **Settled on 2026-11-30:** the npm scope is `@lugos`, reserved by the maintainer; the MVP is M0 to M3 ([decisions.md](decisions.md), 01:53).
 - **Tasks live in Beads**: run `bd ready`. Every gate runs with `scripts/ci-local.sh all`.
 - **Tools.** Beads tracks tasks (prefix `lugos`). Entire records agent sessions as local checkpoints, never pushed.

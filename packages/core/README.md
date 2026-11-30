@@ -1,6 +1,6 @@
 # @lugos/core
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: a run streams text, runs the tool loop, enforces its budget, honours cancellation, applies middleware decisions, pauses for approvals and resumes, and validates structured output; M2 adds the vector and approval ports, coded tool errors and per-run models.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: a run streams text, runs the tool loop, enforces its budget, honours cancellation, applies middleware decisions, pauses for approvals and resumes, and validates structured output; M2 adds the vector and approval ports, coded tool errors and per-run models; M3 adds the tool's effect to approval requests and the request's reason to approval records.
 
 ## Purpose
 

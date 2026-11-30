@@ -322,7 +322,7 @@ Each task ships its package's README, API snapshot and changeset in the same cha
 
 ## M3 — specification
 
-**Status:** in progress
+**Status:** in exit
 
 The design decisions are in [ADR 0006](../decisions/0006-protocols-and-elysia.md), proposed on 2026-11-30 and revised the same day after an independent review. The agent approves this specification under the delegation of 2026-11-29 after an independent review; the maintainer accepts the milestone and answers the three questions below. The packages are flat (`@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, ADR 0006, section 1); the roadmap row above still says `protocols/*` and is left to the maintainer with Q1.
 

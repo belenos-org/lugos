@@ -1,6 +1,6 @@
 # @lugos/testing
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2.
+> **Status: pre-alpha, not published.** Milestones M1 to M3; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`.
 
 ## Purpose
 

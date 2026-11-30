@@ -21,6 +21,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Answer** | A human's response to an approval request: approved (possibly with an edited input) or denied (possibly with a reason). | A middleware decision |
 | **Approval request status** | `pending`, then exactly one of `approved`, `edited`, `denied` or `expired`. Terminal statuses never change. *Denied*, never *rejected*. | — |
 | **Assignee** | Who may answer an approval request. The application decides who that is. | — |
+| **Actor** | Who acts on an approval request, as the application identifies them: the Elysia plugin's `actor` hook resolves it from the HTTP request, and an answer records it as `answeredBy`. | An assignee |
 | **Approval store** | The port that persists approval requests and the latest state of their runs. | — |
 | **Approval desk** | The object `createApprovals` returns: it records, answers, queues and resumes approval requests over an approval store. | The approval store |
 | **Time to live** | `ttlMs`: how long a request stays answerable. From its `expiresAt` on, a pending request reads as `expired`; no timer is involved. | — |
@@ -59,6 +60,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Discarded reply** | A model reply that an `afterModel` `guide` or `deny` decision throws away. It was already streamed, so the AG-UI stream follows the decision with `CUSTOM { name: 'lugos.discarded', value: { messageId } }`. | A denied tool call |
 | **AG-UI run** | One AG-UI request and its event stream, identified by the `runId` the client chooses. Resuming an interrupted run is a new AG-UI run of the **same** lugos run; a resumed run is detached from the client and finishes even if the client leaves. | A run |
 | **Interrupt outcome** | The end of an AG-UI run that waits for answers: `RUN_FINISHED` listing one AG-UI interrupt per pending approval request, whose `id` is the `requestId`. | An abort |
+| **Resume entry** | One answer in the `resume` list of an AG-UI request: an `interruptId`, which is a `requestId`, with status `resolved` and a payload `{ answer: 'approved', input? }` or `{ answer: 'denied', reason? }`, or status `cancelled`, which answers denied with the reason `cancelled`. | The core's approvals |
 | **Start hook** | The application's function that turns an AG-UI request into a run's input, context and per-run model, or refuses it with an HTTP response. | A middleware hook |
 | **Activity** | A piece of interface attached to an AG-UI run (`ACTIVITY_SNAPSHOT`), produced by the caller's `activities` function from an event; in M3, an A2UI surface. | A text message |
 | **A2UI message** | One agent-to-renderer message of A2UI v1.0, such as `createSurface`. A **payload** is a list of them, carried as `{ a2ui_operations }`; in M3 it holds exactly one `createSurface`. | An agent event |
@@ -66,4 +68,5 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Closed catalogue** | The application's A2UI catalogue, read with `readCatalog`: the only components, properties and functions a surface may use. Anything it does not declare is refused. | The basic catalogue of A2UI |
 | **Integrity rules** | The checks a surface must pass beyond its schema: one root, unique identifier-shaped ids, resolved references, everything reachable from the root, no cycle, allowed parents and children. | Schema validation |
 | **Block** | A unit of an answer that the application defines and the model fills, such as `AnswerCard` or `Citation`. A pure **render** function compiles blocks into an A2UI payload. | A component |
+| **Approval surface** | An A2UI surface rendered from an approval record, through which a reviewer approves, edits or denies the request; its actions map to resume entries. In M3 it is part of the `summary-to-validate` example, not of a package. | The approval desk |
 | **Oracle** | A reference implementation used only in tests to judge lugos's output, never shipped: `@ag-ui/client` for AG-UI streams, `@a2ui/agent` for A2UI payloads. | A contract suite |

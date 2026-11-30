@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 and M1 are accepted, and M2 is awaiting acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl` and the first part of `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M2 are accepted, and M3 is implemented and in exit, awaiting acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and the first part of `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -30,8 +30,11 @@
 | [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream | M1 |
 | [`@lugos/provider-openai-compatible`](#lugos-provider-openai-compatible) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint | M1 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps | M2 |
-| [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention | M2 |
-| [`@lugos/hitl`](#lugos-hitl) | Persisted approval requests, review queues, expiry, runs resumed once after a restart | M2 |
+| [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
+| [`@lugos/hitl`](#lugos-hitl) | Persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart | M2, M3 |
+| [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities | M3 |
+| [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | M3 |
+| [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals answered through a resume | M3 |
 | [`@lugos/guardrails`](#lugos-guardrails) | Input, output and abstention guards; bounded retries; tripwires | planned (M4) |
 | [`@lugos/workflow`](#lugos-workflow) | Durable typed step graphs with suspend/resume and crash recovery | planned (M5) |
 | [`@lugos/memory`](#lugos-memory) | Threads, sliding windows and summaries, schema-based working memory, semantic recall | planned (M5) |
@@ -39,9 +42,8 @@
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); LLM judges, versioned datasets, Markdown reports, CI thresholds | M2, rest planned (M4) |
 | [`@lugos/optimize`](#lugos-optimize) | Offline optimisation of an agent's harness against golden datasets, with human adoption | planned (M7) |
 | [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry instrumentation following the `gen_ai.*` conventions | planned (M6) |
-| [`@lugos/protocols`](#lugos-protocols) | AG-UI streaming, A2UI generated interfaces, MCP client/server, A2A | planned (M3, M6) |
-| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder and vector store, contract suites | M1, M2 |
-| [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin exposing runs, resumption and approvals over HTTP and SSE | planned (M3) |
+| [`@lugos/mcp` and `@lugos/a2a`](#lugos-mcp-and-lugos-a2a) | Model Context Protocol client and server; Agent-to-Agent interoperability | planned (M6) |
+| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder and vector store, contract suites | M1, M2, M3 |
 
 ```text
 core  <- provider-openai-compatible
@@ -49,8 +51,8 @@ core  <- tools
 core  <- guardrails, hitl, memory, rag, evals, otel, testing
 core  <- workflow <- multi-agent
 evals <- optimize
-core  <- protocols/{ag-ui, a2ui, mcp, a2a}
-core + protocols/ag-ui + hitl <- elysia
+core  <- ag-ui, a2ui, mcp, a2a
+core + ag-ui + hitl <- elysia
 ```
 
 ---
@@ -201,6 +203,7 @@ Retrieval that can't be talked out of its boundaries. See the [package README](p
 - **Mandatory filters.** A retriever's mandatory filter, such as `[{ status: 'published' }]` or a function of the run's `context`, always comes first; caller and model clauses are added after it and can never replace it. Every hit is checked again, so even a vector store that ignores filters cannot leak a passage. An empty mandatory filter throws.
 - **Citations and abstention.** Every passage carries `id`, `documentId`, `content`, `similarity` and the `source` metadata you choose to expose. Below `minSimilarity`, which you calibrate for your embedding model, the result is `{ abstain: true, passages: [] }`.
 - **`retrievalTool(retriever)`** exposes the retriever to an agent as a `read` tool, named `search` by default.
+- **Grounding guard.** `groundedCitations({ cited })` is a middleware that discards a reply citing a passage id that no earlier search of the run returned, and guides the model with feedback naming those ids. The mandatory filter guards retrieval; the guard keeps the model from citing a passage it never saw, such as a guessed draft id.
 - **Markdown chunking.** `chunkMarkdown` cuts on headings, paragraphs, lines and words, with size and overlap, never splits fenced code, and records each chunk's heading path. It is deterministic.
 - **Idempotent indexing.** `indexDocuments` re-embeds a document only when its fingerprint changes (its normalized text, metadata, chunk options and embedding model id) and replaces it atomically.
 - **Vector-store agnostic** through the core's `VectorPort`; `vectorPortContract` from `@lugos/testing/contracts` checks your adapter.
@@ -210,9 +213,10 @@ Retrieval that can't be talked out of its boundaries. See the [package README](p
 Humans stay in charge of what matters. See the [package README](packages/hitl/README.md).
 
 - **Approval desk.** `createApprovals({ store, clock })` records the approval requests of an interrupted run with assignees and a time to live, answers them, lists each assignee's queue and returns the options to resume the run.
+- **What the reviewer sees.** Each record carries the tool's `effect` (`read`, `write` or `external`; none for a `beforeModel` interrupt) and the request's own reason as `requestReason`, apart from the reason of a denied answer.
 - **Statuses.** A request moves from `pending` to exactly one of `approved`, `edited` (approved with a new input), `denied` or `expired`. The actor and time of each answer are recorded; repeating the same answer is harmless, and a different one is a conflict.
 - **Expiry needs no timer.** A pending request past its `expiresAt` reads as `expired` and resumes as denied.
-- **Survives a restart, resumes once.** Storage is any `ApprovalStore` adapter. The bundled `memoryApprovalStore` serializes with `toJSON()` and comes back with `memoryApprovalStore.fromJSON(json)`, so an approval given after a restart resumes the run with its original `runId`. Resuming claims the run by compare-and-set, so an approved tool never runs twice.
+- **Survives a restart, resumes once.** Storage is any `ApprovalStore` adapter. The bundled `memoryApprovalStore` serializes with `toJSON()` and comes back with `memoryApprovalStore.fromJSON(json)`, so an approval given after a restart resumes the run with its original `runId`. Resuming claims the run by compare-and-set, so an approved tool never runs twice. `resumeOptions(runId, { agent })` reads a run recorded by another agent as missing, before any claim, so it never resumes with the wrong agent's tools.
 - *Planned (M5):* suspended workflows get their own port.
 
 ### `@lugos/guardrails`
@@ -292,14 +296,31 @@ Agents improve offline, and humans decide what ships.
 - **Opt-in tracing** with the OpenTelemetry `gen_ai.*` semantic conventions.
 - **No bundled exporter.** You pass your own tracer. Message content is **not recorded** unless you enable it explicitly.
 
-### `@lugos/protocols`
+### `@lugos/ag-ui`
 
-*Planned (M3 and M6).*
+Streams a run to any AG-UI 1.0 client. See the [package README](packages/ag-ui/README.md).
 
-- **`ag-ui`** turns any run's event stream into AG-UI events, with an SSE encoder for chat front-ends.
-- **`a2ui`** lets agents compose interfaces from a **closed component catalogue** (A2UI). The agent selects components and data; it never emits code or HTML.
-- **`mcp`** provides a Model Context Protocol client, to use external tools, and server, to expose your tools. It is a separate optional package, because of its dependency footprint.
-- **`a2a`** provides Agent-to-Agent protocol interoperability.
+- **`aguiEvents`** is a pure mapping of a run's events to AG-UI events, with the client's `threadId` and `runId`: text messages, steps, tool calls and results, usage and cost as `CUSTOM` events, and a clean end (`success`, `cancelled`, `interrupt` or `RUN_ERROR`). The same events always give the same AG-UI events.
+- **`aguiHandler`** takes a `Request` whose body is a `RunAgentInput` and returns a `Response` streaming Server-Sent Events, one event per frame, on any Web-standard server. The application's `start` hook chooses the input, context and per-run model, or refuses with a `Response` such as 401 or 429.
+- **Interrupts and resumes.** An interrupted run ends with an AG-UI interrupt outcome, one interrupt per approval request, carrying the request's reason, its expiry and the tool's effect. A body with `resume` entries resumes the run; a resumed run is detached from the client, so an approved tool is never left half done.
+- **Activities.** An `activities` function turns events into `ACTIVITY_SNAPSHOT`s, for example A2UI surfaces.
+- **What reaches the browser.** Tool results reach the client as they reach the model. Run state, instructions, decision reasons and `run.error` messages never do, and the client's `tools`, `context` and `state` never reach the model.
+
+### `@lugos/a2ui`
+
+Agents show interfaces that a renderer can trust. See the [package README](packages/a2ui/README.md).
+
+- **Closed catalogue.** `readCatalog` reads the application's own A2UI v1.0 catalogue, shipped as JSON and never fetched. A component, property or common type it does not declare is refused.
+- **Validation as values.** `checkMessages` returns the errors of a payload, with A2UI codes and JSON Pointer paths, and never throws. It checks the schema and the integrity rules: one root, unique ids, resolved references, everything reachable, no cycle, allowed parents and children.
+- **Fail closed.** `a2uiPayload(catalog)` is a tool's output schema: an invalid interface goes back to the model as `output_invalid`, so it can repair it. `a2uiActivity(catalog)` turns only valid surfaces into AG-UI activities.
+- **Fixed schema, pure render.** The model fills the application's own blocks; the application's code compiles them into one `createSurface`. The agent never writes code or HTML.
+
+### `@lugos/mcp` and `@lugos/a2a`
+
+*Planned (M6).*
+
+- **`@lugos/mcp`** provides a Model Context Protocol client, to use external tools, and server, to expose your tools. It is a separate optional package, because of its dependency footprint.
+- **`@lugos/a2a`** provides Agent-to-Agent protocol interoperability.
 
 ### `@lugos/testing`
 
@@ -315,16 +336,57 @@ See the [package README](packages/testing/README.md).
 
 ### `@lugos/elysia`
 
-*Planned (M3).*
+Mounts agents in an Elysia 1.4 application. See the [package README](packages/elysia/README.md).
 
-- **Runs.** `POST /runs` streams AG-UI events over SSE and cancels the run when the client disconnects.
-- **Resumption.** `POST /runs/:id/resume` resumes an interrupted run.
-- **Approvals.** `GET` and `POST` on `/approvals` serve the review queue.
-- **Mandatory auth hook.** The application supplies the actor, and rate limiting stays in the application.
+- **Runs.** `POST <prefix>/agents/:name/runs` is the AG-UI endpoint of each agent, served by `aguiHandler`: a new run, cancelled when the client disconnects, or the resume of an interrupted run when the body carries `resume` entries.
+- **Approvals.** `GET <prefix>/approvals` returns the caller's queue. Answers are written only by a resume, after every check: the actor first, then the named requests, then `canAnswer` for each one. A run resumes once, and only on its own agent's route.
+- **Fail closed.** `actor`, `canAnswer` and `assign` are required with `approvals`, and only `true` from `canAnswer` consents. Without `approvals`, an interrupt that nobody could answer ends the run with `RUN_ERROR` `interrupt_not_recorded`.
+- **No state of its own.** The approval store is the caller's adapter; sessions, rate limiting and body size limits stay in the application.
 
 ```ts
-app.use(lugos({ agents: { guide }, approvals, auth: (ctx) => ctx.session?.actor ?? null }))
+import { a2uiActivity, type Catalog } from '@lugos/a2ui'
+import type { Agent, ApprovalStore, Clock } from '@lugos/core'
+import { lugos } from '@lugos/elysia'
+import { createApprovals } from '@lugos/hitl'
+import { Elysia } from 'elysia'
+
+declare const guide: Agent // defined with defineAgent
+declare const catalog: Catalog // your closed A2UI catalogue, read with readCatalog
+declare const store: ApprovalStore // your approval store adapter
+declare const clock: Clock
+declare function sessionUser(request: Request): string | undefined // your session lookup
+
+const app = new Elysia().use(
+  lugos({
+    agents: { guide },
+    // One AG-UI run is one lugos run: `start` picks its input, here the last user message.
+    start: ({ body }) => {
+      const last = body.messages.findLast((message) => message.role === 'user')
+      return typeof last?.content === 'string'
+        ? { input: last.content }
+        : new Response(null, { status: 400 })
+    },
+    approvals: {
+      desk: createApprovals({ store, clock }),
+      actor: (request) => sessionUser(request) ?? new Response(null, { status: 401 }),
+      canAnswer: (actor, record) => record.assignees.includes(actor),
+      assign: () => ({ assignees: ['editor'], ttlMs: 7 * 86_400_000 }),
+    },
+    activities: a2uiActivity(catalog),
+    prefix: '/ai',
+  }),
+)
+app.listen(3000)
 ```
+
+## Examples
+
+Each example runs offline in CI, with scripted models.
+
+- [`examples/agent-with-tool`](examples/agent-with-tool): an agent with one tool, on Bun and Node.
+- [`examples/golden-set`](examples/golden-set/README.md): a 30-question golden set scored with the deterministic scorers.
+- [`examples/reader-conversation`](examples/reader-conversation/README.md): a reader asks a question through the official AG-UI client and gets an A2UI answer card whose citations can only name published passages the run retrieved, under the mandatory filter and the grounding guard.
+- [`examples/summary-to-validate`](examples/summary-to-validate/README.md): publishing a drafted summary needs approval; an editor approves it, edits it or denies it from an A2UI approval surface, possibly after a restart, and the run resumes once.
 
 ---
 
@@ -347,11 +409,11 @@ app.use(lugos({ agents: { guide }, approvals, auth: (ctx) => ctx.session?.actor 
 |---|---|
 | M0 (accepted) | Decisions, repository, CI, licence checks |
 | M1 (accepted) | `core`, `testing`, `provider-openai-compatible`, the `agent-with-tool` example |
-| M2 (in exit) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
-| M3 | `elysia`, `protocols/ag-ui`, `protocols/a2ui`, end-to-end examples |
+| M2 (accepted) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
+| M3 (in exit) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
 | M4 | `evals` complete, `guardrails` |
 | M5 | `workflow`, `memory` |
-| M6 | `multi-agent`, `protocols/mcp`, `protocols/a2a`, `otel` |
+| M6 | `multi-agent`, `mcp`, `a2a`, `otel` |
 | M7 | `optimize` |
 | M8 | API freeze, guides, `1.0` |
 

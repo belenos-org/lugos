@@ -1,6 +1,6 @@
 # @lugos/hitl
 
-> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart.
+> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent.
 
 ## Purpose
 
