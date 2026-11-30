@@ -1,3 +1,75 @@
 // SPDX-License-Identifier: CECILL-C
+// domain/resume.d.ts
+import type { AguiResumeEntry } from '@lugos/ag-ui';
+import type { ApprovalAnswer, ApprovalRecord, ApprovalRequest } from '@lugos/core';
+/**
+ * The answer an entry gives: a `resolved` payload `{ answer: 'approved', input? }` or
+ * `{ answer: 'denied', reason? }` with no other key, and `cancelled` as denied with the reason
+ * `cancelled`. Anything else gives `undefined`.
+ */
+export declare function answerOf(entry: AguiResumeEntry): ApprovalAnswer | undefined;
+/** One answer to write: the request and what it answers. */
+export type PlannedAnswer = {
+    readonly record: ApprovalRecord;
+    readonly answer: ApprovalAnswer;
+};
+/**
+ * Checks the entries against the records read for them, in order: an unknown request gives 404;
+ * a repeated request, requests of two runs or an invalid payload give 400; an answer that
+ * contradicts a recorded one gives 409. Otherwise, the run to resume and the answers to write.
+ */
+export declare function planResume(entries: readonly AguiResumeEntry[], records: readonly (ApprovalRecord | undefined)[], actor: string): {
+    readonly status: 400 | 404 | 409;
+} | {
+    readonly runId: string;
+    readonly answers: readonly PlannedAnswer[];
+};
+/** The request a pending record was recorded from, as an AG-UI interrupt lists it. */
+export declare function requestOf(record: ApprovalRecord): ApprovalRequest;
+/**
+ * Milliseconds since the Unix epoch in ISO 8601 UTC, as `toISOString` writes them for years 0 to
+ * 9999. Computed by hand (days to civil date) so that this layer reads no ambient time.
+ */
+export declare function isoTime(ms: number): string;
 // index.d.ts
-export {};
+export type { LugosApprovals, LugosOptions } from './runtime/plugin.ts';
+export { lugos } from './runtime/plugin.ts';
+// runtime/plugin.d.ts
+import { type AguiHandlerOptions, type Awaitable, type InterruptEvent } from '@lugos/ag-ui';
+import { type Agent, type ApprovalRecord } from '@lugos/core';
+import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
+import { Elysia } from 'elysia';
+/**
+ * Who acts, who may answer, and who is assigned, for how long: the application's policy.
+ * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
+ *   sent as is; it runs before any lookup.
+ * - `canAnswer` consents only by returning (or resolving to) exactly `true`; any other value
+ *   refuses with 403, and a throw gives 500.
+ * - `assign` gives the assignees and time to live of an interrupted run's requests.
+ */
+export type LugosApprovals = {
+    readonly desk: ApprovalDesk;
+    readonly actor: (request: Request) => Awaitable<string | Response>;
+    readonly canAnswer: (actor: string, record: ApprovalRecord) => Awaitable<unknown>;
+    readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>;
+};
+/**
+ * The plugin's options: the agents served by name, the `start` hook of `aguiHandler`, the
+ * optional approvals, the optional `activities` function and an optional route prefix.
+ */
+export type LugosOptions<Context = unknown> = {
+    readonly agents: {
+        readonly [name: string]: Agent<Context>;
+    };
+    readonly start: AguiHandlerOptions<Context>['start'];
+    readonly approvals?: LugosApprovals;
+    readonly activities?: AguiHandlerOptions<Context>['activities'];
+    readonly prefix?: string;
+};
+/**
+ * Returns an Elysia plugin serving each agent at `POST <prefix>/agents/<name>/runs` over AG-UI
+ * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
+ * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
+ * makes no network call: the approval store is the caller's adapter.
+ */
+export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;
