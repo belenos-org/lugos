@@ -18,6 +18,7 @@ import {
   newRecords,
   type RecordOptions,
   readAt,
+  resumableBy,
   sameJson,
 } from '../domain/requests.ts'
 
@@ -50,8 +51,11 @@ export interface ApprovalDesk {
   get(requestId: string): Promise<ApprovalRecord | undefined>
   /** Answers a pending request; repeating the same answer returns the same record. */
   answer(requestId: string, input: AnswerInput): Promise<AnswerOutcome>
-  /** The options to resume the run with once every request of its latest state is answered. */
-  resumeOptions(runId: string): Promise<ResumeReadiness>
+  /**
+   * The options to resume the run with once every request of its latest state is answered. With
+   * `agent`, a run that another agent recorded reads as `missing` and stays unclaimed.
+   */
+  resumeOptions(runId: string, options?: { readonly agent?: string }): Promise<ResumeReadiness>
   /** The assignee's pending requests, by creation time; expired ones are left out. */
   queue(query: { readonly assignee: string }): Promise<readonly ApprovalRecord[]>
 }
@@ -96,9 +100,11 @@ export function createApprovals({
       return again.kind === 'write' ? written : again
     },
 
-    async resumeOptions(runId) {
+    async resumeOptions(runId, options = {}) {
       const run = await store.loadRun(runId)
-      if (run === undefined) return { ready: false, reason: 'missing' }
+      if (run === undefined || !resumableBy(run.state, options.agent)) {
+        return { ready: false, reason: 'missing' }
+      }
       if (run.claimed) return { ready: false, reason: 'claimed' }
       const requests = run.state.approvals
       const stored = await Promise.all(requests.map(({ requestId }) => store.get(requestId)))

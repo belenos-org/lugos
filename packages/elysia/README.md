@@ -104,7 +104,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 | 400 | The body is not a `RunAgentInput`; a new run's `start` gives no input; resume entries without `approvals`, naming requests of two runs or one request twice, or with an invalid `resolved` payload |
 | 401 (or any `Response`) | The `actor` hook's `Response`, sent as is, before any lookup |
 | 403 | `canAnswer` did not return `true` for every entry |
-| 404 | An unknown agent; a resume naming an unknown request or a run whose state the store does not hold; `GET /approvals` without `approvals` |
+| 404 | An unknown agent; a resume naming an unknown request, a run whose state the store does not hold, or a run of another agent; `GET /approvals` without `approvals` |
 | 409 | An answer that differs from the one recorded, or a run that another resume already claimed |
 | 429 (or any `Response`) | A `start` hook's `Response`, sent as is, for a new run or a resume |
 | 500 | A hook threw; the body is generic |
@@ -134,6 +134,7 @@ Without `approvals`, the queue route is not mounted, resume requests get 400, an
 
 - **Approvals fail closed.** `actor`, `canAnswer` and `assign` are required: building the plugin without one throws `LugosConfigError` naming it. `canAnswer` consents only by returning exactly `true`; any other value, such as `'yes'` or `1`, refuses with 403, and a throw gives 500 with nothing written.
 - **The client's ids are never trusted.** The AG-UI `runId` is chosen by the client and is never used to look anything up. A resume reaches a stored run only through the request ids it names, checked as above; a new-run body that repeats an earlier run id starts a new lugos run.
+- **A run resumes only on its own agent's route.** A resume posted to another agent's route gets 404, as an unknown run would, and the run stays resumable on its own route; it never runs with the other agent's tools. This check comes at step 7, so answers written at step 6 by an actor who passed `canAnswer` stay written: they are legitimate answers, and the resume on the run's own route uses them. Agents served by one plugin need distinct `name`s, since the stored state records the agent's `name`.
 - **What reaches the browser.** Tool results reach the client as they reach the model, including error messages, deny reasons and guide feedback: write tools and policies with that in mind. Run state, instructions, decision reasons and `run.error` messages never leave the server.
 - **Proxies and heartbeats.** A proxy in front of the app must not buffer `text/event-stream` responses. The plugin sends no keep-alive comment; configure idle timeouts accordingly.
 - **Body size.** The request body size limit is the server's configuration (for example Elysia's or the reverse proxy's), not the plugin's.

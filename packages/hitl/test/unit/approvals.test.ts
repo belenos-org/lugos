@@ -156,6 +156,33 @@ describe('resumeOptions', () => {
     expect(await approvals.resumeOptions(runId)).toEqual({ ready: false, reason: 'claimed' })
   })
 
+  it('returns missing for a run recorded by another agent without claiming it, so its own agent still resumes it', async () => {
+    const { approvals, ids, runId, store } = await recorded()
+    await approvals.answer(ids[0] ?? '', { actor: 'ana', answer: 'approved' })
+    expect(await approvals.resumeOptions(runId, { agent: 'other' })).toEqual({
+      ready: false,
+      reason: 'missing',
+    })
+    expect(await store.loadRun(runId)).toMatchObject({ claimed: false })
+    expect(await approvals.resumeOptions(runId, { agent: 'assistant' })).toMatchObject({
+      ready: true,
+      resume: { runId, agent: 'assistant' },
+      approvals: { [ids[0] ?? '']: { answer: 'approved' } },
+    })
+  })
+
+  it('returns missing for a run of another agent even while its requests are pending', async () => {
+    const { approvals, runId } = await recorded()
+    expect(await approvals.resumeOptions(runId, { agent: 'other' })).toEqual({
+      ready: false,
+      reason: 'missing',
+    })
+    expect(await approvals.resumeOptions(runId, { agent: 'assistant' })).toMatchObject({
+      ready: false,
+      pending: [expect.objectContaining({ runId })],
+    })
+  })
+
   it('resumes a request that has no record as denied', async () => {
     const store = memoryApprovalStore()
     const approvals = createApprovals({ store, clock: fixedClock(0) })

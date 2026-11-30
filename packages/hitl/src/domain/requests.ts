@@ -9,6 +9,7 @@ import type {
   Approvals,
   ApprovalUpdate,
   JsonValue,
+  SerializedRunState,
 } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 
@@ -104,6 +105,14 @@ function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
   return input.input === undefined
     ? { status: 'approved', ...answered }
     : { status: 'edited', ...answered, editedInput: input.input }
+}
+
+/**
+ * Whether a resume for `agent` may read the stored run state: always when no agent is named,
+ * else only the state that agent recorded. Any other agent reads it as missing.
+ */
+export function resumableBy(state: SerializedRunState, agent: string | undefined): boolean {
+  return agent === undefined || state.agent === agent
 }
 
 /**

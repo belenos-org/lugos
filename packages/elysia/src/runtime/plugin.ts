@@ -67,8 +67,13 @@ function checkApprovals(approvals: LugosApprovals | undefined) {
   }
 }
 
-/** The `resume` hook of `aguiHandler`: the resume order of ADR 0006, section 5. */
+/**
+ * The `resume` hook of `aguiHandler` for the agent served as `agent`: the resume order of
+ * ADR 0006, section 5. A run that another agent recorded reads as unknown (404) and stays
+ * resumable on its own route.
+ */
 function resumer<Context>(
+  agent: string,
   start: LugosOptions<Context>['start'],
   { desk, actor: actorOf, canAnswer }: LugosApprovals,
 ) {
@@ -92,7 +97,7 @@ function resumer<Context>(
       if (written.kind === 'conflict') return refuse(409)
       if (written.kind === 'missing') return refuse(404)
     }
-    const ready = await desk.resumeOptions(plan.runId)
+    const ready = await desk.resumeOptions(plan.runId, { agent })
     if (ready.ready) {
       const { context, model } = started
       return {
@@ -139,7 +144,7 @@ export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia
         agent,
         start,
         ...(approvals !== undefined && {
-          resume: resumer(start, approvals),
+          resume: resumer(agent.name, start, approvals),
           interrupts: recorder(approvals),
         }),
         ...(activities !== undefined && { activities }),

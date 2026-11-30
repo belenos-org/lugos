@@ -267,8 +267,8 @@ describe('FR-EL4', () => {
 })
 
 describe('FR-EL5', () => {
-  it('FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged', async () => {
-    const h = harness({ tools: ['publish', 'archive'] })
+  it('FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged', async () => {
+    const h = harness({ tools: ['publish', 'archive'], rival: true })
     h.next(toolTurn(['publish', 'archive']))
     const a = await h.newRun('agui-a')
     const [p, q] = a.interrupts.map((interrupt) => interrupt.id)
@@ -322,6 +322,21 @@ describe('FR-EL5', () => {
       output: { code: 'denied', message: 'expired' },
     })
     expect(h.log.ran.map((ran) => ran.name)).toEqual(['publish', 'archive'])
+
+    // Another agent's route: 404 and no tool of either agent runs; the run's own route resumes it.
+    h.next(toolTurn(['publish']))
+    const [d] = (await h.newRun('agui-d')).interrupts.map((interrupt) => interrupt.id)
+    const wrong = await h.resume([resolved(d ?? '')], { agent: 'rival' })
+    expect(wrong.status).toBe(404)
+    expect(wrong.headers.get('content-type')).not.toBe('text/event-stream')
+    expect(h.log.started).toEqual(['publish', 'archive'])
+    expect(h.rivalLog.started).toEqual([])
+    h.queue.splice(0)
+    h.next(textTurn('Published.'))
+    const own = await framesOf(await h.resume([resolved(d ?? '')]))
+    expect(own.frames.at(-1)).toMatchObject({ outcome: { type: 'success' } })
+    expect(h.log.ran.map((ran) => ran.name)).toEqual(['publish', 'archive', 'publish'])
+    expect(h.rivalLog.started).toEqual([])
 
     // A record whose run state the store does not hold.
     const ghost = harness()

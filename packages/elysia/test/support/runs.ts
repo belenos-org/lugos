@@ -162,6 +162,8 @@ export type HarnessSetup = {
   readonly wrap?: (store: ApprovalStore) => ApprovalStore
   readonly activities?: (event: AgentEvent) => AguiActivity | undefined
   readonly prefix?: string
+  /** Also serves the agent `rival`, with tools of the same names that log to `rivalLog`. */
+  readonly rival?: boolean
 }
 
 /**
@@ -171,13 +173,22 @@ export type HarnessSetup = {
  * else 401; `canAnswer`, `assign` and the `start` refusal on resume are mutable policies.
  */
 export function harness(setup: HarnessSetup = {}) {
-  const { tools = ['publish'], wait, approvals = true, wrap, activities, prefix = '' } = setup
+  const {
+    tools = ['publish'],
+    wait,
+    approvals = true,
+    wrap,
+    activities,
+    prefix = '',
+    rival = false,
+  } = setup
   const clock = movableClock(FUTURE)
   const store = memoryApprovalStore()
   const desk = createApprovals({ store: wrap ? wrap(store) : store, clock })
   const started: string[] = []
   const ran: Ran[] = []
   const log = { started, ran }
+  const rivalLog: { readonly started: string[]; readonly ran: Ran[] } = { started: [], ran: [] }
   const queue: ModelPort[] = []
   const starts: boolean[] = []
   const policy: {
@@ -196,6 +207,18 @@ export function harness(setup: HarnessSetup = {}) {
     clock: fixedClock(0),
     ids: sequentialIds('lugos-'),
   })
+  const others = rival
+    ? {
+        rival: defineAgent<Ctx>({
+          name: 'rival',
+          model: fakeModel([]),
+          tools: tools.map((name) => approvalTool(name, rivalLog)),
+          budget: { maxSteps: 6 },
+          clock: fixedClock(0),
+          ids: sequentialIds('rival-'),
+        }),
+      }
+    : {}
   const hooks: LugosApprovals = {
     desk,
     actor: (request) => request.headers.get('x-actor') ?? new Response(null, { status: 401 }),
@@ -214,7 +237,7 @@ export function harness(setup: HarnessSetup = {}) {
   }
   const app: App = new Elysia().use(
     lugos<Ctx>({
-      agents: { writer },
+      agents: { writer, ...others },
       start,
       prefix,
       ...(approvals && { approvals: hooks }),
@@ -237,18 +260,19 @@ export function harness(setup: HarnessSetup = {}) {
     return { response, ...(await framesOf(response)) }
   }
 
-  /** Posts a raw resume as `actor` (default `editor`). */
+  /** Posts a raw resume as `actor` (default `editor`) to `agent`'s route (default `writer`). */
   async function resume(
     entries: readonly unknown[],
     options: {
       readonly actor?: string | null
       readonly runId?: string
       readonly signal?: AbortSignal
+      readonly agent?: string
     } = {},
   ) {
-    const { actor = 'editor', runId = 'resume-1', signal } = options
+    const { actor = 'editor', runId = 'resume-1', signal, agent = 'writer' } = options
     return app.handle(
-      rawRequest(`${prefix}/agents/writer/runs`, resumeBody(runId, entries), {
+      rawRequest(`${prefix}/agents/${agent}/runs`, resumeBody(runId, entries), {
         ...(actor === null ? {} : { actor }),
         ...(signal === undefined ? {} : { signal }),
       }),
@@ -258,7 +282,21 @@ export function harness(setup: HarnessSetup = {}) {
   /** Every stored record, as the store holds it. */
   const records = () => store.toJSON().records
 
-  return { app, store, desk, clock, log, policy, starts, queue, next, newRun, resume, records }
+  return {
+    app,
+    store,
+    desk,
+    clock,
+    log,
+    rivalLog,
+    policy,
+    starts,
+    queue,
+    next,
+    newRun,
+    resume,
+    records,
+  }
 }
 
 /**

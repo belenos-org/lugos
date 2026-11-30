@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
 // domain/requests.d.ts
-import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate } from '@lugos/core';
+import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate, SerializedRunState } from '@lugos/core';
 /** An `interrupt` event: an approval request and the state to resume from. */
 export type InterruptEvent = Extract<AgentEvent, {
     readonly type: 'interrupt';
@@ -29,6 +29,11 @@ export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput,
     readonly kind: 'ok' | 'conflict' | 'expired';
     readonly record: ApprovalRecord;
 };
+/**
+ * Whether a resume for `agent` may read the stored run state: always when no agent is named,
+ * else only the state that agent recorded. Any other agent reads it as missing.
+ */
+export declare function resumableBy(state: SerializedRunState, agent: string | undefined): boolean;
 /**
  * The answers a run resumes with, or the records still pending. A request without a record, an
  * expired one, or one whose record belongs to another run or tool call, resumes as denied.
@@ -79,8 +84,13 @@ export interface ApprovalDesk {
     get(requestId: string): Promise<ApprovalRecord | undefined>;
     /** Answers a pending request; repeating the same answer returns the same record. */
     answer(requestId: string, input: AnswerInput): Promise<AnswerOutcome>;
-    /** The options to resume the run with once every request of its latest state is answered. */
-    resumeOptions(runId: string): Promise<ResumeReadiness>;
+    /**
+     * The options to resume the run with once every request of its latest state is answered. With
+     * `agent`, a run that another agent recorded reads as `missing` and stays unclaimed.
+     */
+    resumeOptions(runId: string, options?: {
+        readonly agent?: string;
+    }): Promise<ResumeReadiness>;
     /** The assignee's pending requests, by creation time; expired ones are left out. */
     queue(query: {
         readonly assignee: string;
