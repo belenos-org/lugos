@@ -287,7 +287,48 @@ export function approvalStoreContract(
           kind: 'ok',
           record: answered,
         })
-        expectSame('forRun', await store.forRun('run-1'), [answered])
+        const forRun = [...(await store.forRun('run-1'))].sort((a, b) =>
+          byName(a.requestId, b.requestId),
+        )
+        expectSame('forRun', forRun, [answered])
+      },
+    },
+    {
+      name: 'answer: keeps the elicitation, and the content and action of the answer, through put, answer and every read',
+      async run() {
+        const store = await makeStore()
+        const elicitation = {
+          message: 'Which Ana do you mean?',
+          requestedSchema: {
+            type: 'object',
+            properties: { person: { type: 'string', enum: ['Ana Lima', 'Ana Ruiz'] } },
+            required: ['person'],
+          },
+        }
+        const record = request({ toolName: 'ask', effect: 'read', elicitation })
+        const declined = request({ requestId: 'req-2', toolName: 'ask', elicitation })
+        await putAll(store, [record, declined])
+        expectSame('get', await store.get('req-1'), record)
+        expectSame('pendingFor', await store.pendingFor({}), [record, declined])
+        const update = {
+          status: 'approved',
+          answeredBy: 'ana',
+          answeredAt: 2_000,
+          content: { person: 'Ana Lima' },
+          action: 'accept',
+        } as const
+        const answered = { ...record, ...update, version: 1 }
+        expectSame('answer', await store.answer('req-1', 0, update), {
+          kind: 'ok',
+          record: answered,
+        })
+        const decline = { status: 'denied', reason: 'declined', action: 'decline' } as const
+        await store.answer('req-2', 0, decline)
+        expectSame('get after answer', await store.get('req-1'), answered)
+        const forRun = [...(await store.forRun('run-1'))].sort((a, b) =>
+          byName(a.requestId, b.requestId),
+        )
+        expectSame('forRun', forRun, [answered, { ...declined, ...decline, version: 1 }])
       },
     },
     {

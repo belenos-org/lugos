@@ -4,6 +4,8 @@
 // and fails its compare-and-set cases against a planted store that ignores `version`. FR-H7
 // itself runs against @lugos/hitl's memoryApprovalStore, in that package. The contract half of
 // FR-H8: a planted store that drops `effect` or `requestReason` fails the case that keeps them.
+// The planted-store half of FR-ASK4 (whose test runs in @lugos/hitl): a planted store that drops
+// `elicitation`, `content` or `action` fails the case that keeps them.
 import type { ApprovalRecord, ApprovalStore } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { approvalStoreContract, type ContractCase } from '../../src/contracts.ts'
@@ -74,5 +76,43 @@ describe('approvalStoreContract', () => {
     ])
     const withoutEffect = await failedOf(dropping('effect'))
     expect(withoutEffect.filter((name) => kept.test(name))).toHaveLength(1)
+  })
+
+  it('given approvalStoreContract, when it runs against planted stores that drop elicitation, content or action, then each fails the case that keeps the three fields, and the fixture passes it', async () => {
+    type Field = 'elicitation' | 'content' | 'action'
+    const drop =
+      (field: Field) =>
+      (record: ApprovalRecord): ApprovalRecord => {
+        const { [field]: _, ...kept } = record
+        return kept
+      }
+    /** Stores records without the field, and loses it again from each answered record. */
+    const dropping = (field: Field) => (): ApprovalStore => {
+      const inner = fixtureApprovalStore()
+      const without = drop(field)
+      return {
+        ...inner,
+        put: (record) => inner.put(without(record)),
+        async answer(requestId, version, update) {
+          const result = await inner.answer(requestId, version, update)
+          return result.kind === 'missing' ? result : { ...result, record: without(result.record) }
+        },
+      }
+    }
+    const kept = /^answer: keeps the elicitation, and the content and action of the answer/
+    const failedOf = async (makeStore: () => ApprovalStore) =>
+      (await outcomes(approvalStoreContract(makeStore)))
+        .filter((outcome) => !outcome.passed)
+        .map((outcome) => outcome.name)
+    const fixture = await outcomes(approvalStoreContract(fixtureApprovalStore))
+    expect(fixture.filter((outcome) => kept.test(outcome.name))).toEqual([
+      { name: expect.stringMatching(kept), passed: true },
+    ])
+    for (const field of ['elicitation', 'content', 'action'] as const) {
+      expect(
+        (await failedOf(dropping(field))).filter((name) => kept.test(name)),
+        field,
+      ).toHaveLength(1)
+    }
   })
 })
