@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The chat ModelPort: one streamed chat-completions request, read as server-sent events.
 import type { ModelPort, ModelRequest, ModelStreamPart } from '@lugos/core'

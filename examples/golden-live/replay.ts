@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Replays the live recording of the golden set offline (M3 D-3): the same harness as
 // record.live.ts, with recordReplay in replay mode over the recorded cassettes, passed to the

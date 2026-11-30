@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The plugin's two seams (M3 specification, criteria preamble). *Client*: the official AG-UI
 // client, `HttpAgent` with `fetch: (url, init) => app.handle(new Request(url, init))`, which

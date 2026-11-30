@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-E1: the agent-with-tool example runs as a test under Bun and under Vitest on Node.
 import { describe, expect, it } from 'vitest'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Summaries validated by an editor: an Elysia app serving one agent over AG-UI. The agent drafts
 // a summary and asks to publish it; `publishSummary` has the effect `write` and needs approval,

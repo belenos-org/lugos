@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-AU1 to FR-AU5: authentication modes (ADR 0005) over hand-written cassettes.
 import { fileURLToPath } from 'node:url'
@@ -167,8 +168,7 @@ describe('provider authentication', () => {
       const agent = defineAgent({
         name: 'a',
         model,
-        budget: { maxSteps: 2, maxCost: { amount: 1, currency: 'EUR' } },
-        prices: { [model.id]: { currency: 'EUR', inputPerMillion: 1, outputPerMillion: 1 } },
+        budget: { maxSteps: 2, maxOutputTokens: 100 },
       })
       const run = agent.run('Say hello.')
       const events = await collect(run)

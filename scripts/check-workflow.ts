@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-workflow.ts — checks .github/workflows/*.yml and the image pins
 // of scripts/ci-local.sh (FR-9).

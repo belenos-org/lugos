@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-UI6: the pure `render` functions of both examples, swept over seeded inputs, give only
 // surfaces that `checkMessages` and the A2UI oracle both accept, each against its example's own

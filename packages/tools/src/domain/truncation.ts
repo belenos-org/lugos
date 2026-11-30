@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The result size cap (ADR 0004, section 2): a result whose JSON text is too large becomes a
 // valid JSON replacement whose serialized form stays within the cap.

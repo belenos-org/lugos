@@ -5,6 +5,16 @@
   "description": "An Elysia plugin that serves lugos agents over AG-UI, with approvals answered through resume.",
   "type": "module",
   "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/elysia#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "directory": "packages/elysia"
+  },
+  "bugs": {
+    "url": "https://github.com/bioinfornatics/lugos/issues"
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
@@ -18,7 +28,9 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
   ],
   "dependencies": {
     "@lugos/ag-ui": "workspace:*",

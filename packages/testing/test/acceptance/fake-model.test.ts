@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K1: scripted turns, fixed times and sequential ids are deterministic; an extra model call throws.
 import type { ModelRequest, ModelStreamPart } from '@lugos/core'

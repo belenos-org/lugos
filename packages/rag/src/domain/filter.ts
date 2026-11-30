@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Retrieval that cannot leave its boundaries (ADR 0004, section 3): the mandatory filter is
 // checked when it is set, concatenated with other clauses, never merged, and checked again on

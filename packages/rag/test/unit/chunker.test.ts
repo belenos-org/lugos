@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The Markdown chunker's edge cases: line endings, fences, headings and options.
 import { LugosConfigError } from '@lugos/core'

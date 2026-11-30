@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/report-size.ts — prints each package's packed files, gzip size and non-test
 // line count (FR-D3). Above an NFR-3 target it warns but does not fail. Build first.

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The supported A2UI v1.0 common types and the implicit component properties, written in the
 // schema subset the validator understands (ADR 0006, section 6). Anything else is refused.

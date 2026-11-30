@@ -5,6 +5,16 @@
   "description": "Retrieval behind a mandatory filter, with abstention and citations; Markdown chunking and indexing that skips unchanged documents.",
   "type": "module",
   "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/rag#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "directory": "packages/rag"
+  },
+  "bugs": {
+    "url": "https://github.com/bioinfornatics/lugos/issues"
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
@@ -18,7 +28,9 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
   ],
   "dependencies": {
     "@lugos/core": "workspace:*"

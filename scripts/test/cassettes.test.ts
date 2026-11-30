@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K5: committed cassettes are scanned for key-like strings.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

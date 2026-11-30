@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // SSE framing (ADR 0006, section 4): one event per frame. `JSON.stringify` escapes line breaks,
 // so no delta can split a frame.

@@ -79,7 +79,7 @@ Credentials are supplied only by the caller, as callbacks or static headers. The
 
 Headers are merged case-insensitively in this order, a later source winning: provider `apiKey`, provider `headers`, model `apiKey`, model `headers`. The adapter sets `content-type` and `accept` last.
 
-When a credential cannot be resolved (the callback throws or rejects, or `apiKey` returns an empty or non-string value), no request is sent and nothing is retried: the model call fails with a `ProviderError` of code `credentials_unavailable`, `retryable: false`, with the original error as `cause` and no header value in its message. In a stream, the `error` part carries `requestSent: false` when no attempt was sent, so the agent charges nothing for that model call.
+When a credential cannot be resolved (the callback throws or rejects, or `apiKey` returns an empty or non-string value), no request is sent and nothing is retried: the model call fails with a `ProviderError` of code `credentials_unavailable`, `retryable: false`, with the original error as `cause` and no header value in its message. In a stream, the `error` part carries `requestSent: false` when no attempt was sent, so the agent counts no usage for that model call.
 
 ```ts
 import { defineAgent } from '@lugos/core'
@@ -120,7 +120,7 @@ console.log((await run.result).output)
 |---|---|---|
 | `openAICompatible(config)` | function | Returns an `OpenAICompatibleProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries` or an empty `name`. Performs no I/O. |
 | `OpenAICompatibleConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests). |
-| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` returns a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`, the key of the price table. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
+| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` returns a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
 | `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
@@ -131,7 +131,7 @@ console.log((await run.result).output)
 Behaviour of `chat(modelId).stream(request)`:
 
 - It posts to `<baseURL>/chat/completions` with `stream: true` and `stream_options: { include_usage: true }`. `responseFormat: json` becomes `response_format: { type: 'json_schema', json_schema: { name: 'output', schema } }`; `maxOutputTokens` becomes `max_tokens`.
-- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent.
+- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent. Only the usage of the attempt that streamed is reported: tokens a provider spent on a failed attempt are not counted.
 - Text deltas come out as they arrive. Tool calls, assembled by `index` and passed through unmodified (a server that sends no `index` starts a new call with each new `id`, and a fragment with neither continues the last call), and the `finish` part come at the end. Usage is the last one reported. A stream that ends without `[DONE]` and without a finish reason finishes with `{ unified: 'interrupted' }`.
 - When `request.signal` aborts, iteration rejects with `signal.reason`, unwrapped, and no further part comes out. An abort is never retried.
 
@@ -151,7 +151,7 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 
 - No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one.
 - No token caching, refresh or request signing of its own: those belong in your callbacks or your `fetch`.
-- No default provider, model, URL or key, and no prices: the core computes cost from the reported tokens.
+- No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
 - No non-streaming mode, no legacy completions endpoint and no Responses API.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.

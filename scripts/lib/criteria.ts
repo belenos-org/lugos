@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Criteria traceability (ADR 0003, section 5; FR-A3): every criterion ID of a milestone in exit
 // has an acceptance test whose name starts with `<ID>:`, and every name with an ID-shaped prefix

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The tracer bullet: a text-only run mapped by the pure fold, framed as SSE by the handler and
 // read in process by the official AG-UI client.

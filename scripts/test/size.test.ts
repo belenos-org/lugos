@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D3 and NFR-3: the size report prints packed files, gzip size and non-test lines.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,6 +1,6 @@
 # ADR 0002 — Core runtime and provider contract (M1)
 
-- **Status:** Accepted by the maintainer on 2026-11-29 at 22:08 (proposed and revised after two independent reviews the same day)
+- **Status:** Accepted by the maintainer on 2026-11-29 at 22:08 (proposed and revised after two independent reviews the same day). Amended on 2026-11-30: [budget reduced to a mechanism](#amendment-2026-11-30-budget-reduced-to-a-mechanism)
 - **Decider:** Jonathan Mercier (maintainer)
 - **Sources:**
   - [README](../../README.md), [design](../context/design.md) and [requirements](../context/requirements.md);
@@ -23,7 +23,7 @@ This ADR fixes them before any M1 code exists. Each choice is the smallest one t
 
 ```ts
 interface ModelPort {
-  readonly id: string // 'provider:model', the key of the price table
+  readonly id: string // 'provider:model'
   stream(request: ModelRequest): AsyncIterable<ModelStreamPart>
 }
 ```
@@ -58,31 +58,31 @@ The core also owns these ports:
 - **`RunHandle`** is a single-consumer `AsyncIterable<AgentEvent>` plus `result: Promise<RunResult>`.
   - When nobody iterates, `result` drains the stream itself.
   - A second iteration throws, and so does iterating after `result` has drained the stream.
-  - `RunResult` holds `{ output?, usage, cost?, stopReason, state? }`.
+  - `RunResult` holds `{ output?, usage, stopReason, state? }` (no `cost` since the amendment of 2026-11-30).
 - **Errors.** A model or adapter failure ends the run with `run.error`, which carries a serializable `{ name, message, code? }`. Tool failures do not end the run (section 4).
 - **Already-aborted signal.** A signal that is already aborted when `run` is called gives `run.started`, then `run.finished { stopReason: 'aborted' }`, without calling the model.
 
 ### 3. Budgets
 
-- **Fields.** `Budget` is `{ maxSteps; maxInputTokens?; maxOutputTokens?; maxCost?: Money }`. `maxSteps` is required. The token limits are totals for the whole run.
-- **Money.** `Money` is `{ amount: number; currency: string }`.
-- **Prices.** They live only in a caller-supplied `PriceTable`, keyed by `ModelPort.id`, as amounts per million input and output tokens. lugos ships no prices.
-- **Configuration errors.** `defineAgent` throws a `LugosConfigError` in two cases:
-  - `maxCost` is set but the price table has no entry for the model;
-  - the price table and `maxCost` use different currencies.
+> **Amended on 2026-11-30** ([below](#amendment-2026-11-30-budget-reduced-to-a-mechanism)): lugos computes no money. `maxCost`, `Money`, the price table and every cost were removed; the bullets on them are kept struck through as history.
+
+- **Fields.** `Budget` is `{ maxSteps; maxInputTokens?; maxOutputTokens? }`. `maxSteps` is required. The token limits are totals for the whole run. ~~`maxCost?: Money`~~
+- ~~**Money.** `Money` is `{ amount: number; currency: string }`.~~
+- ~~**Prices.** They live only in a caller-supplied `PriceTable`, keyed by `ModelPort.id`, as amounts per million input and output tokens. lugos ships no prices.~~
+- **Configuration errors.** `defineAgent` throws a `LugosConfigError` when `maxSteps` is not a positive integer or a token limit is not a non-negative integer. ~~It threw one when `maxCost` had no price for the model or another currency.~~
 - **Input-token upper bound.** The core exports `requestByteLength(request)`: the UTF-8 byte length of `JSON.stringify` of the request without its signal.
   - It is used as the input-token upper bound of a model call.
   - It is conservative for byte-level tokenizers on text requests, which is what M1 supports. Templating done on the server side is not counted.
   - It may stop a run earlier than strictly necessary, never later. A caller-supplied token counter can be added when a consumer needs a tighter bound.
 - **Before each model call**, lugos computes the request's `maxOutputTokens`. It is the largest integer that satisfies all of these:
   - it does not exceed the remaining output-token budget;
-  - with prices, `inputBound × inPrice + maxOutputTokens × outPrice` does not exceed the remaining money (prices are per million tokens; costs are computed in floating point and compared without rounding).
+  - ~~with prices, `inputBound × inPrice + maxOutputTokens × outPrice` does not exceed the remaining money.~~
 
   If that value is below 1, or if `requestByteLength` exceeds the remaining input tokens, the run stops with `budget` **without calling the model**. A request that fits exactly is sent.
 - **After each model call**, lugos adds the actual usage.
-  - **When the provider reports no usage, the model call is charged at its worst case** (the input bound plus the request's `maxOutputTokens`). The `usage` event then carries `estimated: true`.
+  - **When the provider reports no usage, the model call is charged at its worst case** (the input bound plus the request's `maxOutputTokens`). The `usage` event then carries `estimated: true`. Since the amendment, a reported count that is not a non-negative integer is treated as missing.
   - A reply discarded by a `guide` decision is still charged.
-  - A `usage` event is emitted for each model call, with `cost` when prices are known.
+  - A `usage` event is emitted for each model call ~~, with `cost` when prices are known~~.
   - If any limit is reached, no further model call starts. The run stops with `budget` at the next step boundary.
 - **Step limit.** Reaching `maxSteps` stops the run with `max_steps`. A step is one model call; a step discarded by `guide` counts.
 
@@ -163,7 +163,7 @@ The core also owns these ports:
   - Tool-call fragments are assembled by `index`.
   - Usage is taken from the last chunk that carries it, including a final chunk with empty `choices`.
   - A stream that ends without `[DONE]` and without a finish reason yields `finish { unified: 'interrupted' }`.
-- **Money.** The provider reports tokens only. The core computes cost, so money is handled in one place.
+- **Money.** The provider reports tokens only. ~~The core computes cost, so money is handled in one place.~~ Since the amendment of 2026-11-30, lugos computes no money.
 - **Transcription** posts multipart `FormData` (`file`, `model`, `language?`, `response_format`). It asks for `verbose_json` when segments are requested and returns `segments: []` when none are returned.
 
 ### 9. Test support (`@lugos/testing`)
@@ -204,7 +204,7 @@ The core also owns these ports:
 ## Consequences
 
 - **Dependencies.** The core contains no runtime code from dependencies; it declares only the types-only `@standard-schema/spec`. The provider adds one runtime dependency, `eventsource-parser`.
-- **Predictable behaviour.** Every behaviour of the loop listed above is specified and therefore testable. Budget checks are conservative, and missing usage is charged at the worst case, so `maxCost` cannot be bypassed.
+- **Predictable behaviour.** Every behaviour of the loop listed above is specified and therefore testable. Budget checks are conservative, and missing usage is charged at the worst case. ~~so `maxCost` cannot be bypassed~~: the amendment of 2026-11-30 states what the limits really guarantee.
 - **Documentation changes** (README and `AGENTS.md`), made in the same change as the code:
   - the README sections for `core`, `testing` and the provider are rewritten to the shipped API, including the signal in the request and the absence of `ctx.services`;
   - the README quick look marks `defineTool` as `@lugos/tools` (M2);
@@ -225,3 +225,16 @@ The core also owns these ports:
   - tool-forced structured output;
   - a caller-supplied token counter;
   - `x-ratelimit-reset-*` parsing.
+
+## Amendment 2026-11-30: budget reduced to a mechanism
+
+- **Decided by** the maintainer on 2026-11-30 at 11:05 (G4 in [decisions.md](../context/decisions.md)): cost caps and quotas are not lugos's responsibility. Implemented the same day as an amendment of this ADR and of the M1 budget criteria, because `maxCost` promised what it could not hold (`lugos-3aa`: a provider that reports more output tokens than the request's bound overran it).
+- **Removed** from `@lugos/core`: `Budget.maxCost`, `Money`, `Price`, `PriceTable`, `AgentConfig.prices`, `cost` in the `usage` event, in `RunResult` and in `SerializedRunState`, and the cost term of the output bound. No new stop reason: `budget` stays for the token limits.
+- **Kept:** `maxSteps`, and the optional `maxInputTokens` and `maxOutputTokens`, as section 3 describes. What they guarantee, worded honestly:
+  - they are checked **before** each model call, against the usage counted so far; a model call starts only if its input bound fits the input tokens left, and its request carries the output tokens left as `maxOutputTokens`;
+  - counted usage is what the provider reports. A count that is missing, negative, fractional, `NaN` or infinite is not trusted: it is replaced by its worst case (the input bound; the request's `maxOutputTokens`, or 0 without an output limit) and the usage is `estimated`;
+  - lugos does not cut a reply short. A reply that reports more output tokens than its bound is counted as reported, so the run's total can exceed `maxOutputTokens` by that excess, visible in the model call's `usage` event; no further model call starts. An under-report cannot be detected;
+  - tokens a model port spends on its own retries are counted only as far as the port reports them.
+  No event flags the overrun: no criterion needs it, and the `usage` event already shows it.
+- **Added:** `StepContext.usage`, the run's usage so far (the sum of its `usage` events, across resumes). A caller's quota or price policy is a `beforeModel` hook that reads it and denies the model call; the run then ends with `denied` and a `decision` event carrying the policy's reason. As with the token limits, the model call that crosses a caller's threshold is not cut short.
+- **Consequences:** `@lugos/evals` drops `costUnder` (FR-SC4 is now about `schemaValid` alone); `@lugos/ag-ui`'s `lugos.usage` carries `{ usage }` only (FR-AG1). Criteria FR-C4, FR-B3 to FR-B7, FR-SC4 and FR-AG1 are amended in place in [plan.md](../context/plan.md), with their IDs kept.

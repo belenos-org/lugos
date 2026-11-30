@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/schema.d.ts
 import type { JsonSchema, OutputSchema, Tool } from '@lugos/core';

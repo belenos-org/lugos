@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The approval surface's closed A2UI catalogue (ADR 0006, sections 6 and 7): a card holding
 // texts, text fields bound to the data model, and buttons whose action is an event. The

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A closed catalogue written for lugos, valid payloads that use every supported common type, and
 // planted payloads that each break exactly one rule. The oracle files load the same document.

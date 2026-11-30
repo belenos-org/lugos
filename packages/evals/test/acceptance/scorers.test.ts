@@ -1,10 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { RunResult } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
   noForbiddenSource,
   type ScoredRun,
   schemaValid,
@@ -78,7 +78,7 @@ describe('scorers', () => {
     expect(await scorer.score({ case: testCase, ...clean })).toEqual({ score: 1 })
   })
 
-  it('FR-SC4: given outputs valid and invalid against a schema and runs under and over a cost limit, when schemaValid and costUnder score them, then valid or under score 1, others 0 and a run without cost is not scored by costUnder', async () => {
+  it('FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0', async () => {
     const answerSchema = {
       '~standard': {
         version: 1,
@@ -90,7 +90,6 @@ describe('scorers', () => {
       },
     } as const
     const valid = schemaValid(answerSchema)
-    const cheap = costUnder({ amount: 0.01, currency: 'EUR' })
     const testCase = { id: 'q1' }
 
     expect(await valid.score({ case: testCase, ...runOf([], { output: { answer: 42 } }) })).toEqual(
@@ -98,13 +97,6 @@ describe('scorers', () => {
     )
     expect(await valid.score({ case: testCase, ...runOf([], { output: 'forty-two' }) })).toEqual({
       score: 0,
-    })
-    const under = runOf([], { cost: { amount: 0.01, currency: 'EUR' } })
-    const over = runOf([], { cost: { amount: 0.011, currency: 'EUR' } })
-    expect(await cheap.score({ case: testCase, ...under })).toEqual({ score: 1 })
-    expect(await cheap.score({ case: testCase, ...over })).toEqual({ score: 0 })
-    expect(await cheap.score({ case: testCase, ...runOf([]) })).toEqual({
-      notScored: expect.any(String),
     })
   })
 })

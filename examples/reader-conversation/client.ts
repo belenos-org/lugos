@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The official AG-UI client, run in process: `HttpAgent` with a `fetch` that hands each request
 // to the app's `handle`. The client validates every event and the sequence; the global `fetch`

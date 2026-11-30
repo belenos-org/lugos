@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The grounding guard (ADR 0006, section 8): a reply that cites a passage not retrieved in this
 // run is discarded with guidance, including its tool calls, and the model tries again.

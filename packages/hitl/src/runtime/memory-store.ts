@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The reference in-memory ApprovalStore (ADR 0004, section 4). `toJSON` and `fromJSON` let a
 // test simulate a restart; durable stores are the caller's adapters.

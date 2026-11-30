@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-licences.ts — exits 1 and lists every violation (FR-6).
 import { execFileSync } from 'node:child_process'

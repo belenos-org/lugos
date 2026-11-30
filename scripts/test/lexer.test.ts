@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The token lexer behind the architecture checks (ADR 0003, section 1).
 import { describe, expect, it } from 'vitest'

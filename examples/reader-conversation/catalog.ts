@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The reader conversation's closed A2UI catalogue (ADR 0006, sections 6 and 7): an answer card
 // holding paragraphs and citations, or an abstention. The application ships it as a JSON value;

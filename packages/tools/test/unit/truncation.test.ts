@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The result size cap: the replacement fits, is maximal and never splits a character.
 import { describe, expect, it } from 'vitest'

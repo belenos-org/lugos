@@ -127,14 +127,14 @@ export type AguiHandlerOptions<Context = unknown> = {
 | `run.started` | `RUN_STARTED` with the client's `threadId` and `runId`; the lugos run id is in `metadata.lugos.runId` |
 | `step.started` | `STEP_FINISHED` for the open step, then `STEP_STARTED { stepName: 'step-<n>' }` |
 | `text.delta` | `TEXT_MESSAGE_START` (role `assistant`) for a new message, then `TEXT_MESSAGE_CONTENT`; any other event ends the open message first |
-| `usage` | `CUSTOM { name: 'lugos.usage', value: { usage, cost? } }` |
+| `usage` | `CUSTOM { name: 'lugos.usage', value: { usage } }`, with the model call's usage, `estimated` included |
 | `decision` of `afterModel` that guides or denies a reply that streamed text | `CUSTOM { name: 'lugos.discarded', value: { messageId } }`; other decisions map to nothing |
 | `tool.call` | `TOOL_CALL_START`, `TOOL_CALL_ARGS` with the whole input JSON text, `TOOL_CALL_END` |
 | `tool.result` | `TOOL_CALL_RESULT { messageId: '<callId>-result', content: <JSON text of the output> }` |
 | `run.finished` | `RUN_FINISHED` with outcome `success` (and the output as `result`) for `end`, `interrupt` for `interrupted`, `cancelled` otherwise, and `metadata.lugos.stopReason` |
 | `run.error` | `RUN_ERROR { message: 'The run failed (<code>).', code }`, and nothing after it |
 
-`RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; cost travels only in `lugos.usage`. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
+`RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; an estimated usage travels only in `lugos.usage`. lugos computes no money, so no event carries a cost. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
 
 ## What reaches the browser
 

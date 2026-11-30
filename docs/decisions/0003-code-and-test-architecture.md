@@ -25,7 +25,7 @@ Each practice below was kept only if it serves a promise of lugos at a cost the 
   | `@lugos/core` | `domain` → `ports` → `runtime` |
   | `@lugos/provider-openai-compatible` | `mapping` → `transport` |
 
-  - `core/src/domain/`: pure, synchronous, deterministic code, and **every data type**: events, messages, `ModelRequest`, `ModelStreamPart`, decisions, `Usage`, `Money`, `Budget`, the errors (`LugosError` and its subclasses); the run state machine (section 2); serialization of the run state; the fold that derives a `RunResult` from events.
+  - `core/src/domain/`: pure, synchronous, deterministic code, and **every data type**: events, messages, `ModelRequest`, `ModelStreamPart`, decisions, `Usage`, `Budget` (~~`Money`~~, removed by the [ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)), the errors (`LugosError` and its subclasses); the run state machine (section 2); serialization of the run state; the fold that derives a `RunResult` from events.
   - `core/src/ports/`: **the interfaces** whose implementations the caller supplies: `ModelPort`, `EmbeddingPort`, `TranscriptionPort`, `Clock`, `IdGen`, `Tool` and `Middleware`. Types only; they may refer to domain types.
   - `core/src/runtime/`: the imperative shell. It drives the state machine and runs **every caller-supplied function**: ports, middleware hooks, tools, `needsApproval` predicates and Standard Schema validators (which may be asynchronous). It handles `AbortSignal` and concurrency, and implements `RunHandle`.
   - `provider/src/mapping/`: pure translation between lugos types and the wire format (request bodies, SSE chunks to stream parts, error envelopes, retry delays).
@@ -57,8 +57,8 @@ Each practice below was kept only if it serves a promise of lugos at a cost the 
 
 ### 3. A small domain model, named once
 
-- **Ubiquitous language.** [`docs/context/glossary.md`](../context/glossary.md) defines each term once (run, step, model call, tool call, decision, interrupt, budget, usage, cost, stop reason…). Code, tests, events and documentation use those words and no synonyms.
-- **Value objects.** `Money`, `Usage`, `Budget` and `PriceTable` are immutable data with pure functions that keep their invariants: amounts in one currency (mixing currencies throws `LugosConfigError`), non-negative integer token counts, and an `estimated` flag that survives addition.
+- **Ubiquitous language.** [`docs/context/glossary.md`](../context/glossary.md) defines each term once (run, step, model call, tool call, decision, interrupt, budget, usage, stop reason…). Code, tests, events and documentation use those words and no synonyms.
+- **Value objects.** `Usage` and `Budget` are immutable data with pure functions that keep their invariants: non-negative integer token counts (a reported count that is not one is replaced by its worst case), and an `estimated` flag that survives addition. ~~`Money` and `PriceTable`, with amounts in one currency,~~ were removed by the [ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism).
 - **Not adopted:** entities, aggregates, repositories and a domain-event bus. The core has no persistence and no identity lifecycle beyond a run, so these patterns would add code without protecting an invariant.
 
 ### 4. Clean-code rules for the public API

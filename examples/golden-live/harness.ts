@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The golden set of the reader conversation against a real OpenAI-compatible provider (M3 D-3):
 // the 30 questions of examples/golden-set, each asked through the Elysia plugin and the official
@@ -12,9 +13,8 @@ import {
   type AgentEvent,
   defineAgent,
   type EmbeddingPort,
+  type Middleware,
   type ModelPort,
-  type Money,
-  type Price,
   type RunResult,
   resultFromEvents,
   type Usage,
@@ -22,7 +22,6 @@ import {
 import {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
   defineScorer,
   type GoldenSetReport,
   noForbiddenSource,
@@ -46,7 +45,7 @@ import {
 import { catalog } from '../reader-conversation/catalog.ts'
 import { ask } from '../reader-conversation/client.ts'
 
-/** The provider part of model ids, and the key of the price table. */
+/** The provider part of model ids. */
 export const PROVIDER = 'scaleway'
 /** Chat with tools (docs/context/facts.md). */
 export const CHAT_MODEL = 'mistral-small-3.2-24b-instruct-2506'
@@ -57,20 +56,48 @@ export const PROJECT_PLACEHOLDER = '00000000-0000-4000-8000-000000000000'
 /** What replaces a project id in the report's `endpoint`: the secret scan flags UUIDs. */
 export const PROJECT_TOKEN = '{project}'
 
+/** An amount in euros. lugos computes no money: this accounting is the harness's own. */
+export type Euros = { readonly amount: number; readonly currency: 'EUR' }
+/** A price in euros per million input and output tokens. */
+export type Price = { readonly inputPerMillion: number; readonly outputPerMillion: number }
+
 /** The catalogue prices of facts.md, € per million tokens, assumed excluding VAT. */
-export const CHAT_PRICE: Price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.35 }
-export const EMBEDDING_PRICE: Price = { currency: 'EUR', inputPerMillion: 0.1, outputPerMillion: 0 }
+export const CHAT_PRICE: Price = { inputPerMillion: 0.15, outputPerMillion: 0.35 }
+export const EMBEDDING_PRICE: Price = { inputPerMillion: 0.1, outputPerMillion: 0 }
 
 /**
  * The limits of one question. A run needs three steps (search, answer, closing sentence); the
- * other three leave room for a guided citation or a refused block. `maxCost` bounds the worst
- * case at 0.30 € of chat for the 30 questions; a normal run costs about a hundredth of that.
+ * other three leave room for a guided citation or a refused block.
  */
-export const BUDGET = {
-  maxSteps: 6,
-  maxOutputTokens: 1500,
-  maxCost: { amount: 0.01, currency: 'EUR' },
-} as const
+export const BUDGET = { maxSteps: 6, maxOutputTokens: 1500 } as const
+/**
+ * The chat cost, in euros, after which `costCap` refuses the next model call of a question. The
+ * model call that crosses it is not cut short, so a question can exceed it by one call's cost.
+ */
+export const CHAT_COST_CAP = 0.01
+
+const euros = (amount: number): Euros => ({ amount, currency: 'EUR' })
+const costOf = (usage: Usage, price: Price): Euros =>
+  euros(
+    (usage.inputTokens * price.inputPerMillion + usage.outputTokens * price.outputPerMillion) /
+      1_000_000,
+  )
+
+/** The harness's price policy: a `beforeModel` hook that denies once the cap is reached. */
+export const costCap: Middleware = {
+  beforeModel: ({ usage }) =>
+    costOf(usage, CHAT_PRICE).amount >= CHAT_COST_CAP
+      ? { kind: 'deny', reason: `the chat cost of this question reached ${CHAT_COST_CAP} €` }
+      : { kind: 'proceed' },
+}
+
+/** 1 when a run's chat cost, at the harness's prices, is within the cap. */
+const costUnder = defineScorer({
+  name: 'costUnder',
+  score: ({ result }) => ({
+    score: costOf(result.usage, CHAT_PRICE).amount <= CHAT_COST_CAP ? 1 : 0,
+  }),
+})
 
 /** Passages per search, as in the reader conversation. */
 export const TOP_K = 3
@@ -138,7 +165,8 @@ export type CaseReport = {
   /** The client's verification error, if the stream was invalid. */
   readonly failure: string | null
   readonly usage: Usage
-  readonly cost: Money | null
+  /** The chat cost at the harness's prices, computed from `usage`. */
+  readonly cost: Euros
 }
 
 /**
@@ -155,6 +183,7 @@ export type LiveReport = {
     readonly temperature: number
     readonly maxRetries: number
     readonly budget: typeof BUDGET
+    readonly chatCostCap: number
   }
   readonly goldenSet: GoldenSetReport
   /** Correct abstention on the out-of-corpus questions: the roadmap's ≥ 90 % criterion. */
@@ -172,7 +201,7 @@ export type LiveReport = {
     readonly chat: Usage
     readonly embedding: { readonly inputTokens: number }
   }
-  readonly cost: { readonly chat: Money; readonly embedding: Money; readonly total: Money }
+  readonly cost: { readonly chat: Euros; readonly embedding: Euros; readonly total: Euros }
   readonly cases: readonly CaseReport[]
 }
 
@@ -274,8 +303,6 @@ const sumUsage = (a: Usage, b: Usage): Usage => ({
   ...(a.estimated === true || b.estimated === true ? { estimated: true } : {}),
 })
 
-const euros = (amount: number): Money => ({ amount, currency: 'EUR' })
-
 /**
  * Indexes the corpus, then asks the 30 questions one after another, each through a fresh app and
  * the official client, and returns the JSON-safe report.
@@ -323,9 +350,8 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
       instructions: LIVE_INSTRUCTIONS,
       model,
       tools: [search, answerTool],
-      middleware: [groundedCitations({ cited: citedInReply, tool: SEARCH_TOOL })],
+      middleware: [costCap, groundedCitations({ cited: citedInReply, tool: SEARCH_TOOL })],
       budget: BUDGET,
-      prices: { [model.id]: CHAT_PRICE },
       clock: fixedClock(START),
       ids: sequentialIds(`${question.id}-`),
     })
@@ -356,7 +382,7 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
           : `${result.error.code ?? result.error.name}: ${result.error.message}`,
       failure: seen.failure === undefined ? null : seen.failure.message,
       usage: result.usage,
-      cost: result.cost ?? null,
+      cost: costOf(result.usage, CHAT_PRICE),
     })
     yield* sink
   }
@@ -375,7 +401,7 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
         }),
       ),
       a2uiValid,
-      costUnder(BUDGET.maxCost),
+      costUnder,
     ],
   })
 
@@ -390,8 +416,11 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
     inputTokens: 0,
     outputTokens: 0,
   })
-  const chatCost = euros(all.reduce((sum, item) => sum + (item.cost?.amount ?? 0), 0))
-  const embeddingCost = euros((embedded.inputTokens * EMBEDDING_PRICE.inputPerMillion) / 1_000_000)
+  const chatCost = costOf(chatUsage, CHAT_PRICE)
+  const embeddingCost = costOf(
+    { inputTokens: embedded.inputTokens, outputTokens: 0 },
+    EMBEDDING_PRICE,
+  )
   const report: LiveReport = {
     endpoint: options.endpoint,
     chatModel: `${PROVIDER}:${CHAT_MODEL}`,
@@ -402,6 +431,7 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
       temperature: TEMPERATURE,
       maxRetries: MAX_RETRIES,
       budget: BUDGET,
+      chatCostCap: CHAT_COST_CAP,
     },
     goldenSet,
     outOfCorpus: {

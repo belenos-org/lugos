@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The AG-UI mapping and its SSE framing (ADR 0006, sections 3 and 4): FR-AG1 to FR-AG3, through
 // the package's entry point, the AG-UI event schema and the official client.
@@ -44,7 +45,7 @@ const firstRun = () =>
   ).agent
 
 describe('FR-AG1', () => {
-  it("FR-AG1: given a scripted run with client ids t1 and r1 and a price table, whose first reply streams awkward text and calls a tool and whose second ends, and a variant without usage, when aguiEvents maps it twice and it is served and read by the client, then the mappings are identical and ordered, carry both run ids, each model call's usage and cost, a success with the output and RunResult's usage, pass the schema, are framed one per data line, and the client completes", async () => {
+  it("FR-AG1: given a scripted run with client ids t1 and r1, whose first reply streams awkward text and calls a tool and whose second ends, and a variant without usage, when aguiEvents maps it twice and it is served and read by the client, then the mappings are identical and ordered, carry both run ids, each model call's usage, a success with the output and RunResult's usage, pass the schema, are framed one per data line, and the client completes", async () => {
     const events = await collect(firstRun().run('Question'))
     const mapped = aguiEvents(events, IDS)
     expect(aguiEvents(events, IDS)).toEqual(mapped)
@@ -76,13 +77,8 @@ describe('FR-AG1', () => {
       metadata: { lugos: { runId: runIdOf(events) } },
     })
     const usages = events.flatMap((event) => (event.type === 'usage' ? [event] : []))
-    expect(usages.every((event) => event.cost !== undefined)).toBe(true)
     expect(mapped.filter((event) => event.type === 'CUSTOM')).toEqual(
-      usages.map(({ usage, cost }) => ({
-        type: 'CUSTOM',
-        name: 'lugos.usage',
-        value: { usage, cost },
-      })),
+      usages.map(({ usage }) => ({ type: 'CUSTOM', name: 'lugos.usage', value: { usage } })),
     )
     const result = resultFromEvents(events)
     expect(result.usage.estimated).toBeUndefined()

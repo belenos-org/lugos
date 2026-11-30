@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // lugos's own structural check of a `RunAgentInput` body (ADR 0006, section 4): only what the
 // handler relies on is checked, and unknown keys are kept for forward compatibility.

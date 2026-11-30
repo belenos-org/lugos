@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The embedding and transcription ports: one JSON or multipart request each, answered in JSON.
 import type { EmbeddingPort, TranscriptionPort } from '@lugos/core'

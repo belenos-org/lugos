@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-A4: the ModelPort contract, run against chat over cassettes written for its scenarios.
 import { fileURLToPath } from 'node:url'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The AG-UI mapping (ADR 0006, section 3): a pure, synchronous fold over a run's events. Each
 // lugos event is mapped when it arrives; nothing waits for the next one. No timestamps, no ids
@@ -172,10 +173,7 @@ function others(state: MappingState, event: AgentEvent, recorded?: RecordedInter
           {
             type: EventType.CUSTOM,
             name: 'lugos.usage',
-            value: {
-              usage: event.usage,
-              ...(event.cost === undefined ? {} : { cost: event.cost }),
-            },
+            value: { usage: event.usage },
           },
         ],
       }

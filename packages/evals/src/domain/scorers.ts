@@ -1,7 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The deterministic score functions of the built-in scorers (ADR 0004, section 5).
-import type { Money, RunResult } from '@lugos/core'
-import { LugosConfigError } from '@lugos/core'
+import type { RunResult } from '@lugos/core'
 import { type Passage, retrievedPassages } from './passages.ts'
 import type { ScoredRun, ScoreResult, ScorerInput } from './score.ts'
 
@@ -56,26 +56,4 @@ export function scoreForbidden(
   return binary(
     !retrieved.passages.some(isForbidden) && !citedIds.some((id) => forbiddenIds.includes(id)),
   )
-}
-
-/** Throws unless `limit` is a finite, non-negative amount. */
-export function checkLimit(limit: Money): Money {
-  if (!(Number.isFinite(limit.amount) && limit.amount >= 0)) {
-    throw new LugosConfigError(
-      `a cost limit must be a finite, non-negative amount, not ${limit.amount}`,
-    )
-  }
-  return limit
-}
-
-/** 1 when the run's cost is within `limit`; a run without cost is not scored. */
-export function scoreCost(input: ScorerInput, limit: Money): ScoreResult {
-  const cost = input.result.cost
-  if (cost === undefined) return { notScored: 'the run has no cost' }
-  if (cost.currency !== limit.currency) {
-    throw new LugosConfigError(
-      `cannot compare a cost in ${cost.currency} with a limit in ${limit.currency}`,
-    )
-  }
-  return binary(cost.amount <= limit.amount)
 }

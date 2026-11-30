@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // How a tool's input schema becomes the JSON Schema the model sees and the validator the core
 // runs: the same rule as the core's `output` (ADR 0004, section 2).

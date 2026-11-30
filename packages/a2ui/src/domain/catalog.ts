@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // readCatalog (ADR 0006, section 6): the application's closed catalogue, read once and never
 // fetched. Anything outside the M3 scope is a configuration error that names its place.

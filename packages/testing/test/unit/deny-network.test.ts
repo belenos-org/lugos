@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of denyNetwork: targets, idempotent restore and stacking.
 import { describe, expect, it } from 'vitest'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The grounding guard (ADR 0006, section 8): FR-G1.
 import type { AgentEvent, AssistantMessage, ModelStreamPart, Tool } from '@lugos/core'

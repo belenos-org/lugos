@@ -1,7 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { ApprovalRequest, Decision, HookName } from './decision.ts'
 import type { SerializableError } from './errors.ts'
-import type { Money } from './money.ts'
 import type { SerializedRunState } from './run-state.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
@@ -23,6 +23,6 @@ export type AgentEvent =
       readonly request: ApprovalRequest
       readonly state: SerializedRunState
     }
-  | { readonly type: 'usage'; readonly usage: Usage; readonly cost?: Money }
+  | { readonly type: 'usage'; readonly usage: Usage }
   | { readonly type: 'run.finished'; readonly stopReason: StopReason; readonly output?: unknown }
   | { readonly type: 'run.error'; readonly error: SerializableError }

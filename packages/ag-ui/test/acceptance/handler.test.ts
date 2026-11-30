@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The full AG-UI handler (ADR 0006, section 4): FR-AG4 to FR-AG10, through the package's entry
 // point, raw requests where the official client cannot send the case, and the shared client

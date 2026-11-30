@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-E2 and FR-NET1: the reader conversation runs offline end to end, through the Elysia plugin
 // and the official AG-UI client, first with adversarial scripted models, then with the real

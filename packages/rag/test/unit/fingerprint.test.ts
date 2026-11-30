@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // What a fingerprint covers, and the SHA-256 it is computed with.
 import { describe, expect, it } from 'vitest'

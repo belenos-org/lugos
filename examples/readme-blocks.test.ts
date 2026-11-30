@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D2: README blocks tagged `ts runnable` run under bun test and Vitest on Node.
 import { join } from 'node:path'

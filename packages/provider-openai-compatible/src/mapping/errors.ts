@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Provider failures as values: HTTP statuses and error envelopes become a ProviderError.
 import { LugosError } from '@lugos/core'

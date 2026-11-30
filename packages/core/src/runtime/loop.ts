@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Decision } from '../domain/decision.ts'
@@ -98,6 +99,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       runId: state.runId,
       step: command.step,
       messages: state.messages,
+      usage: state.usage,
       context: setup.context,
     }
     let decision: Decision = { kind: 'proceed' }

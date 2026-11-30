@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Server-sent chat-completion chunks folded into stream parts. Text deltas come out as they
 // arrive; tool calls, assembled by index (or by id when a server sends no index), and the finish part come out at the end of the stream.

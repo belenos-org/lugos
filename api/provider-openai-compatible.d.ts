@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // index.d.ts
 export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.ts';
@@ -199,7 +200,7 @@ import { type Fetch } from './http.ts';
 export type OpenAICompatibleConfig = CredentialOptions & {
     /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
     readonly baseURL: string;
-    /** The provider part of model ids (`<name>:<model>`), the price-table key. Default `openai-compatible`. */
+    /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
     readonly name?: string;
     /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
     readonly fetch?: Fetch;

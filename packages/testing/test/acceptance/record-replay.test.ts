@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K3 and FR-K4: replaying and recording cassettes without touching the global fetch, and
 // multipart bodies matched field by field whatever their boundary.

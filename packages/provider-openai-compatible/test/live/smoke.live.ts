@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // D-3: the live smoke test against Scaleway Generative APIs (ADR 0002, section 9). It reaches the
 // real network, so only `scripts/ci-local.sh live` runs it, with bunfig.live.toml (no suite-wide

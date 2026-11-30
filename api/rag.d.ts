@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/chunker.d.ts
 /** Sizes in Unicode code points; `overlap` is below `size`. */

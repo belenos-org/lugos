@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D3 (ADR 0002, section 10): each package's packed files, gzip size and non-test lines,
 // with a warning above the NFR-3 targets. Reads the disk only: no pack, no network.

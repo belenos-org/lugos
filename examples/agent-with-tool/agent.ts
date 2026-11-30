@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // An agent with one read tool, run offline: a scripted model, a fixed clock and sequential ids.
 import { type AgentEvent, defineAgent, type RunResult, type Tool } from '@lugos/core'

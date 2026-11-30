@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Deterministic test helpers (ADR 0002, section 9): record/replay of HTTP exchanges as JSON
 // cassettes, which returns a fetch function and never patches the global one, and a scripted

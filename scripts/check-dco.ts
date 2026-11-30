@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: git log --no-merges --format='%H%x00%B%x1e' | bun scripts/check-dco.ts
 // The slim images contain no git, so git runs on the host and pipes its output here.

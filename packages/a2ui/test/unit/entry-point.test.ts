@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The entry point exports the four functions and nothing else at run time.
 import { describe, expect, it } from 'vitest'

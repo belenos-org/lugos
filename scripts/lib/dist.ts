@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // lugos-fxs.16: tsc keeps the SPDX header in emitted JS but drops it from declarations,
 // so the build stamps every emitted JS and declaration file, and a check proves it.

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type {
@@ -101,11 +102,11 @@ describe('the shell', () => {
     }
   })
 
-  it('passes each hook its step context, the reply, the tool call and its result', async () => {
+  it('passes each hook its step context, with the usage charged so far, the reply, the tool call and its result', async () => {
     const seen: unknown[] = []
     const watch: Middleware<string> = {
       afterModel(ctx: StepContext<string>, reply) {
-        seen.push([ctx.runId, ctx.step, ctx.context, reply.content.length])
+        seen.push([ctx.runId, ctx.step, ctx.context, reply.content.length, ctx.usage])
         return { kind: 'proceed' }
       },
       afterTool(_ctx, call, result) {
@@ -131,9 +132,9 @@ describe('the shell', () => {
     }).run('x', { context: 'ctx' })
     expect(await run.result).toMatchObject({ stopReason: 'end' })
     expect(seen).toEqual([
-      ['r', 1, 'ctx', 1],
+      ['r', 1, 'ctx', 1, { inputTokens: 10, outputTokens: 5 }],
       ['c1', 'raw'],
-      ['r', 2, 'ctx', 1],
+      ['r', 2, 'ctx', 1, { inputTokens: 20, outputTokens: 10 }],
     ])
     expect(model.requests[1]?.messages.at(-1)?.content[0]).toMatchObject({ output: 'checked' })
   })

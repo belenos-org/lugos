@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of recordReplay matching, ordering and key-like detection.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

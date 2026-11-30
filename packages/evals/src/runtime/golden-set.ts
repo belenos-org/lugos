@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runs a golden set case by case, in order, and reports its scores (ADR 0004, section 5).
 import type { AgentEvent } from '@lugos/core'

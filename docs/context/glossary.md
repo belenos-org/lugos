@@ -28,10 +28,11 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Queue** | An assignee's pending approval requests, by creation time. | — |
 | **Claim** | Taking the right to resume a run, by compare-and-set, so that it resumes once. | — |
 | **Retry** | Repeating a failed HTTP request inside a provider. The agent loop never retries. | A resume |
-| **Budget** | The limits of one run: `maxSteps`, and optionally input tokens, output tokens and cost. | — |
-| **Usage** | Tokens consumed (`inputTokens`, `outputTokens`), either by one model call (the `usage` event) or summed over a run (`RunResult.usage`). It is marked `estimated` when any count was not reported and its worst case was charged instead; a sum is estimated when any of its terms is. | Cost |
-| **Cost** | Money computed from usage and the caller's price table. Providers never compute cost. | Usage |
-| **Price table** | The caller's prices per million input and output tokens, keyed by `ModelPort.id`. | — |
+| **Budget** | The limits of one run: `maxSteps`, and optionally input tokens and output tokens. Token limits are checked before each model call against the usage counted so far; a reply that reports more than its bound can overrun them once. Budgets are a mechanism: lugos computes no money, and a cost cap or quota is the caller's policy in a `beforeModel` hook. | A quota |
+| **Usage** | Tokens consumed (`inputTokens`, `outputTokens`), either by one model call (the `usage` event) or summed over a run (`RunResult.usage`, and `StepContext.usage` so far). It is marked `estimated` when any count was not reported, or was not a non-negative integer, and its worst case was charged instead; a sum is estimated when any of its terms is. | Cost |
+| **Quota** | A caller's policy that limits a run by its usage, for example a cost cap computed with the caller's own prices. It lives in a `beforeModel` hook that denies the model call; lugos ships none. | A budget |
+| ~~**Cost**~~ | Removed on 2026-11-30 ([ADR 0002, amendment of 2026-11-30](../decisions/0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)): lugos computes no money. Money is the caller's, computed from usage. | Usage |
+| ~~**Price table**~~ | Removed on 2026-11-30 ([ADR 0002, amendment of 2026-11-30](../decisions/0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)): prices are the caller's. | — |
 | **Stop reason** | Why a run finished: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`. A failure ends with `run.error` instead. | — |
 | **Port** | An interface owned by the core, which adapters implement. | An adapter |
 | **Adapter** | A caller-constructed implementation of a port, for example the OpenAI-compatible provider. | A port |

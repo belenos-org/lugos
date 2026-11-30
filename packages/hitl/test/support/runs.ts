@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Interrupted runs through a real agent, and a clock the test moves, for the hitl tests.
 import type { AgentEvent, ApprovalStore, Clock, ModelStreamPart, Tool } from '@lugos/core'

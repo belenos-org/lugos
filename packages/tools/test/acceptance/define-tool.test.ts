@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // defineTool (ADR 0004, section 2): FR-TL1 to FR-TL6, through a real agent run.
 import { LugosConfigError, toolError } from '@lugos/core'

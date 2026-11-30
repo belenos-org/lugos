@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Dependency-graph check against dependency-graph.json (ADR 0001, section 7), with the
 // in-package architecture of ADR 0003 (section 1) and the agent rules of AGENTS.md (FR-A5).

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure retrieval rules: mandatory filter checks, clause concatenation and passage selection.
 import type { VectorHit } from '@lugos/core'

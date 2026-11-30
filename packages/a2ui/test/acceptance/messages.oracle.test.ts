@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-UI1 and FR-UI2: checkMessages and the A2UI oracle judge the same payloads against the same
 // closed catalogue written for lugos. The oracle defines globals on import, so it lives only in

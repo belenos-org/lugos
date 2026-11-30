@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of fakeModel (id, recorded requests, abort), fixedClock and sequentialIds.
 import type { ModelRequest, ModelStreamPart } from '@lugos/core'

@@ -1,8 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 
 /**
- * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was
- * not reported and its worst case was charged instead; a sum is estimated when any term is.
+ * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was not
+ * reported, or was not a non-negative integer, and its worst case was charged instead; a sum is
+ * estimated when any term is.
  */
 export type Usage = {
   readonly inputTokens: number

@@ -5,6 +5,16 @@
   "description": "AG-UI events from a lugos run: a pure mapping of agent events, SSE framing and a framework-agnostic handler.",
   "type": "module",
   "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/ag-ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "directory": "packages/ag-ui"
+  },
+  "bugs": {
+    "url": "https://github.com/bioinfornatics/lugos/issues"
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
@@ -18,7 +28,9 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
   ],
   "dependencies": {
     "@ag-ui/core": "1.0.5",

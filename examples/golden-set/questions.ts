@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The 30 questions of the golden set: 20 answered by published articles, 10 out of corpus. Four
 // of the out-of-corpus questions are answered only by a draft, which must never be retrieved.

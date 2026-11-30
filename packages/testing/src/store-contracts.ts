@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runner-agnostic contract suites for VectorPort and ApprovalStore adapters (ADR 0004, sections
 // 1, 3 and 4). Cases throw an Error naming the broken rule; they import no test runner.

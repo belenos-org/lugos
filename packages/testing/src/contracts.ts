@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runner-agnostic contract suite for ModelPort adapters (ADR 0003, section 5; ADR 0002, section 1).
 // Cases throw an Error naming the broken rule; they import no test runner.

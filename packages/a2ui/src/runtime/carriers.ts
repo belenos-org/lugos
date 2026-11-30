@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Where a payload meets the runtime (ADR 0006, section 6): a tool's output validator, and the
 // AG-UI activity that carries a valid surface to the client.

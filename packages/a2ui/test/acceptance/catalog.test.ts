@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-UI4: readCatalog refuses, as configuration errors, the catalogues outside the M3 scope.
 

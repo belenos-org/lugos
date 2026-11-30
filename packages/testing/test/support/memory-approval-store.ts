@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A minimal in-memory ApprovalStore, used only as a fixture for approvalStoreContract. The
 // reference store, with toJSON and fromJSON, ships in @lugos/hitl (ADR 0004, section 4).

@@ -1,18 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type {
   AgentEvent,
   Budget,
   Message,
+  Middleware,
   ModelPort,
   ModelRequest,
   ModelStreamPart,
-  Price,
   ReportedUsage,
   StopReason,
   Tool,
+  Usage,
 } from '../../src/index.ts'
 import { defineAgent, requestByteLength } from '../../src/index.ts'
+import type { ScriptedModel } from '../support/scripted-model.ts'
 import { fixedClock, scriptedModel, sequentialIds, textTurn } from '../support/scripted-model.ts'
 import { seeded } from '../support/seeded.ts'
 
@@ -20,8 +23,6 @@ const settings = () => ({ clock: fixedClock(), ids: sequentialIds() })
 const user: Message = { role: 'user', content: [{ type: 'text', text: 'Go' }] }
 const spec = { name: 'look', description: 'Looks.', inputSchema: { type: 'object' } }
 const look: Tool = { ...spec, effect: 'read', execute: () => 'seen' }
-const eur = (amount: number) => ({ amount, currency: 'EUR' })
-const perToken: Price = { currency: 'EUR', inputPerMillion: 1_000_000, outputPerMillion: 2_000_000 }
 
 /** A reply that calls `look`, with the given usage or none. */
 function lookTurn(callId: string, usage?: ReportedUsage): ModelStreamPart[] {
@@ -95,48 +96,72 @@ describe('budgets', () => {
     ])
   })
 
-  it('FR-B3: given maxCost and a price table such that no positive output-token bound fits the remaining money, when the step starts, then the run ends with budget without calling the model, and when the bound fits the request maxOutputTokens is the largest value that fits', async () => {
-    const bound = requestByteLength({
-      messages: [user],
-      tools: [],
-      toolChoice: 'auto',
-      responseFormat: { type: 'text' },
-    })
-    const run = async (price: Price, amount: number) => {
-      const model = scriptedModel([textTurn(['ok'], 10, 1)])
-      const budget = { maxSteps: 1, maxCost: eur(amount) }
-      const prices = { [model.id]: price }
-      const agent = defineAgent({ name: 'a', model, budget, prices, ...settings() })
-      return { model, result: await agent.run('Go').result }
+  it('FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied', async () => {
+    const model = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 30 }),
+      lookTurn('c2'),
+      textTurn(['never']),
+    ])
+    const seen: Usage[] = []
+    // The caller's policy: here a token quota; a money cap multiplies the counts by its own prices.
+    const quota: Middleware = {
+      beforeModel: ({ usage }) => {
+        seen.push(usage)
+        return usage.outputTokens >= 50
+          ? { kind: 'deny', reason: 'quota reached' }
+          : { kind: 'proceed' }
+      },
     }
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools: [look],
+      middleware: [quota],
+      budget: { maxSteps: 5, maxOutputTokens: 100 },
+      ...settings(),
+    })
 
-    const none = await run(perToken, bound + 1)
-    expect(none.model.requests).toHaveLength(0)
-    expect(none.result.stopReason).toBe('budget')
+    const run = agent.run('Go')
+    const events = await collect(run)
 
-    const three = await run(perToken, bound + 6)
-    expect(three.model.requests.map((request) => request.maxOutputTokens)).toEqual([3])
-    expect(three.result.stopReason).toBe('end')
-
-    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
-    const fits = (n: number) => (bound * 0.15 + n * 0.6) / 1_000_000 <= 0.0001
-    const largest = await run(price, 0.0001)
-    const sent = largest.model.requests[0]?.maxOutputTokens ?? 0
-    expect([sent > 0, fits(sent), fits(sent + 1)]).toEqual([true, true, false])
+    expect(seen.slice(0, 2)).toEqual([
+      { inputTokens: 0, outputTokens: 0 },
+      { inputTokens: 10, outputTokens: 30 },
+    ])
+    const usages = events.flatMap((event) => (event.type === 'usage' ? [event.usage] : []))
+    const unreported = model.requests[1]
+    if (unreported === undefined) throw new Error('the second model call was not made')
+    expect(usages).toEqual([
+      { inputTokens: 10, outputTokens: 30 },
+      { inputTokens: inputBound(unreported), outputTokens: 70, estimated: true },
+    ])
+    expect(seen).toEqual([
+      { inputTokens: 0, outputTokens: 0 },
+      { inputTokens: 10, outputTokens: 30 },
+      { inputTokens: 10 + inputBound(unreported), outputTokens: 100, estimated: true },
+    ])
+    expect(model.requests).toHaveLength(2)
+    expect(events.slice(-2)).toEqual([
+      {
+        type: 'decision',
+        hook: 'beforeModel',
+        decision: { kind: 'deny', reason: 'quota reached' },
+      },
+      { type: 'run.finished', stopReason: 'denied' },
+    ])
+    expect((await run.result).usage).toEqual(seen.at(-1))
   })
 
-  it('FR-B4: given a price table, when each model call ends, then a usage event carries the tokens and the cost', async () => {
+  it('FR-B4: given any model, when each model call ends, then a usage event carries its tokens and RunResult.usage is their sum', async () => {
     const model = scriptedModel([
       lookTurn('c1', { inputTokens: 10, outputTokens: 5 }),
       textTurn(['ok'], 20, 7),
     ])
-    const prices = { [model.id]: { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 } }
     const agent = defineAgent({
       name: 'a',
       model,
       tools: [look],
       budget: { maxSteps: 2 },
-      prices,
       ...settings(),
     })
 
@@ -144,23 +169,17 @@ describe('budgets', () => {
     const events = await collect(run)
 
     expect(events.filter((event) => event.type === 'usage')).toEqual([
-      {
-        type: 'usage',
-        usage: { inputTokens: 10, outputTokens: 5 },
-        cost: eur((10 * 0.15 + 5 * 0.6) / 1_000_000),
-      },
-      {
-        type: 'usage',
-        usage: { inputTokens: 20, outputTokens: 7 },
-        cost: eur((20 * 0.15 + 7 * 0.6) / 1_000_000),
-      },
+      { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 } },
+      { type: 'usage', usage: { inputTokens: 20, outputTokens: 7 } },
     ])
-    expect((await run.result).cost).toEqual(
-      eur((10 * 0.15 + 5 * 0.6) / 1_000_000 + (20 * 0.15 + 7 * 0.6) / 1_000_000),
-    )
+    expect(await run.result).toEqual({
+      output: 'ok',
+      usage: { inputTokens: 30, outputTokens: 12 },
+      stopReason: 'end',
+    })
   })
 
-  it('FR-B4: given a price table, when a model call fails after it was sent, then a usage event with the worst-case cost precedes run.error', async () => {
+  it('FR-B4: given any model, when a model call fails after it was sent, then a usage event with its worst case precedes run.error', async () => {
     const failing: ModelPort & { readonly requests: ModelRequest[] } = {
       id: 'test:failing',
       requests: [],
@@ -171,14 +190,12 @@ describe('budgets', () => {
       },
     }
     const errorPart = scriptedModel([[{ type: 'error', error: new Error('cut') }]])
-    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
     const runWith = async (model: ModelPort) =>
       collect(
         defineAgent({
           name: 'a',
           model,
-          budget: { maxSteps: 1, maxOutputTokens: 50, maxCost: eur(1) },
-          prices: { [model.id]: price },
+          budget: { maxSteps: 1, maxOutputTokens: 50 },
           ...settings(),
         }).run('Go'),
       )
@@ -190,11 +207,8 @@ describe('budgets', () => {
       const sent = model.requests[0]
       if (sent === undefined) throw new Error('the model was not called')
       const usage = { inputTokens: inputBound(sent), outputTokens: 50, estimated: true }
-      const cost = eur((usage.inputTokens * 0.15 + 50 * 0.6) / 1_000_000)
       expect(events.slice(-2).map((event) => event.type)).toEqual(['usage', 'run.error'])
-      expect(events.filter((event) => event.type === 'usage')).toEqual([
-        { type: 'usage', usage, cost },
-      ])
+      expect(events.filter((event) => event.type === 'usage')).toEqual([{ type: 'usage', usage }])
     }
 
     // A failure before any model call charges nothing.
@@ -210,8 +224,7 @@ describe('budgets', () => {
             },
           },
         ],
-        budget: { maxSteps: 1, maxCost: eur(1) },
-        prices: { [unused.id]: price },
+        budget: { maxSteps: 1 },
         ...settings(),
       }).run('Go'),
     )
@@ -220,7 +233,7 @@ describe('budgets', () => {
     expect(refused.at(-1)?.type).toBe('run.error')
   })
 
-  it('FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, under a price table, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error', async () => {
+  it('FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error', async () => {
     const unsent = new Error('no credential')
     const notSent = scriptedModel([[{ type: 'error', error: unsent, requestSent: false }]])
     const rejected: ModelPort = {
@@ -231,13 +244,11 @@ describe('budgets', () => {
       },
     }
     const sent = scriptedModel([[{ type: 'error', error: new Error('cut') }]])
-    const price = { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.6 }
     const runWith = async (model: ModelPort) => {
       const run = defineAgent({
         name: 'a',
         model,
-        budget: { maxSteps: 1, maxOutputTokens: 50, maxCost: eur(1) },
-        prices: { [model.id]: price },
+        budget: { maxSteps: 1, maxOutputTokens: 50 },
         ...settings(),
       }).run('Go')
       return { events: await collect(run), result: await run.result }
@@ -250,7 +261,6 @@ describe('budgets', () => {
         'step.started',
         'run.error',
       ])
-      expect(result.cost).toBeUndefined()
       expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
     }
 
@@ -259,25 +269,24 @@ describe('budgets', () => {
     if (request === undefined) throw new Error('the model was not called')
     const usage = { inputTokens: inputBound(request), outputTokens: 50, estimated: true }
     expect(charged.events.slice(-2)).toEqual([
-      { type: 'usage', usage, cost: eur((usage.inputTokens * 0.15 + 50 * 0.6) / 1_000_000) },
+      { type: 'usage', usage },
       { type: 'run.error', error: { name: 'Error', message: 'cut' } },
     ])
   })
 
-  it('FR-B5: given 200 scripts and budgets generated from a fixed seed, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, total cost ≤ maxCost and no model call starts without fitting the remaining budget', async () => {
+  it('FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound', async () => {
     const random = seeded(20261129)
     const stops = new Set<StopReason>()
+    let overruns = 0
     for (let index = 0; index < 200; index++) {
       const scenario = generate(random)
       const expected = oracle(scenario)
       const model = generatedModel(scenario.turns)
-      const prices = scenario.price ? { [model.id]: scenario.price } : {}
       const agent = defineAgent({
         name: 'a',
         model,
         tools: [look],
         budget: scenario.budget,
-        prices,
         ...settings(),
       })
 
@@ -289,96 +298,102 @@ describe('budgets', () => {
         model.requests.map((request) => request.maxOutputTokens),
         label,
       ).toEqual(expected.sent)
-      const { maxCost, maxInputTokens, maxOutputTokens } = scenario.budget
-      if (maxCost) expect(result.cost?.amount ?? 0, label).toBeLessThanOrEqual(maxCost.amount)
+      const { maxInputTokens, maxOutputTokens } = scenario.budget
       if (maxInputTokens !== undefined) {
         expect(result.usage.inputTokens, label).toBeLessThanOrEqual(maxInputTokens)
       }
       if (maxOutputTokens !== undefined) {
-        expect(result.usage.outputTokens, label).toBeLessThanOrEqual(maxOutputTokens)
+        expect(result.usage.outputTokens, label).toBeLessThanOrEqual(
+          maxOutputTokens + expected.excess,
+        )
+        if (result.usage.outputTokens > maxOutputTokens) overruns++
       }
       stops.add(expected.stop)
     }
     expect([...stops].sort()).toEqual(['budget', 'end', 'max_steps'])
+    expect(overruns).toBeGreaterThan(0)
   })
 
-  it('FR-B6: given a model that reports no usage, when the call ends, then it is charged at the worst case, the usage event has estimated: true, and maxCost is never exceeded', async () => {
-    const model = scriptedModel([
+  it('FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold', async () => {
+    const unreported = scriptedModel([
       lookTurn('c1', { inputTokens: 10, outputTokens: 5 }),
       lookTurn('c2'),
       lookTurn('c3'),
     ])
-    const maxCost = eur(1000)
-    const agent = defineAgent({
-      name: 'a',
-      model,
-      tools: [look],
-      budget: { maxSteps: 10, maxCost },
-      prices: { [model.id]: perToken },
-      ...settings(),
-    })
-
-    const run = agent.run('Go')
-    const usages = (await collect(run)).filter((event) => event.type === 'usage')
-    const result = await run.result
-
-    const unreported = model.requests[1]
-    const worstCase = {
-      inputTokens: unreported ? inputBound(unreported) : Number.NaN,
-      outputTokens: unreported?.maxOutputTokens ?? Number.NaN,
-    }
-    expect(usages).toEqual([
-      { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 }, cost: eur(20) },
-      {
-        type: 'usage',
-        usage: { ...worstCase, estimated: true },
-        cost: eur(worstCase.inputTokens + 2 * worstCase.outputTokens),
-      },
+    const invalid = scriptedModel([
+      lookTurn('c1', { inputTokens: 10, outputTokens: 5 }),
+      lookTurn('c2', { inputTokens: Number.NaN, outputTokens: 7 }),
+      lookTurn('c3', { inputTokens: -4, outputTokens: 2.5 }),
     ])
-    expect(worstCase.outputTokens).toBe(Math.floor((1000 - 20 - worstCase.inputTokens) / 2))
-    expect(result.stopReason).toBe('budget')
-    expect(result.usage.estimated).toBe(true)
-    expect(result.cost?.amount).toBeLessThanOrEqual(maxCost.amount)
+    const runWith = async (model: ScriptedModel) => {
+      const agent = defineAgent({
+        name: 'a',
+        model,
+        tools: [look],
+        budget: { maxSteps: 10, maxOutputTokens: 100 },
+        ...settings(),
+      })
+      const run = agent.run('Go')
+      const usages = (await collect(run)).flatMap((event) =>
+        event.type === 'usage' ? [event.usage] : [],
+      )
+      const bound = (call: number) => {
+        const request = model.requests[call]
+        if (request === undefined) throw new Error(`model call ${call + 1} was not made`)
+        return { inputTokens: inputBound(request), outputTokens: request.maxOutputTokens }
+      }
+      return { usages, result: await run.result, bound }
+    }
+
+    const missing = await runWith(unreported)
+    expect(missing.usages).toEqual([
+      { inputTokens: 10, outputTokens: 5 },
+      { ...missing.bound(1), estimated: true },
+    ])
+    expect(missing.bound(1).outputTokens).toBe(95)
+    expect(missing.result.stopReason).toBe('budget')
+    expect(missing.result.usage).toMatchObject({ outputTokens: 100, estimated: true })
+
+    const wrong = await runWith(invalid)
+    expect(wrong.usages).toEqual([
+      { inputTokens: 10, outputTokens: 5 },
+      { inputTokens: wrong.bound(1).inputTokens, outputTokens: 7, estimated: true },
+      { inputTokens: wrong.bound(2).inputTokens, outputTokens: 88, estimated: true },
+    ])
+    expect(wrong.result.stopReason).toBe('budget')
+    expect(wrong.result.usage).toMatchObject({ outputTokens: 100, estimated: true })
   })
 })
 
-type GeneratedTurn = { readonly tool: boolean; readonly usage?: { input: number; output: number } }
-type Scenario = {
-  readonly budget: Budget
-  readonly price?: Price
-  readonly turns: readonly GeneratedTurn[]
+type GeneratedTurn = {
+  readonly tool: boolean
+  readonly usage?: { input: number; output: number }
+  /** The reply reports its scripted output even beyond the request's bound. */
+  readonly ignoresBound?: boolean
 }
+type Scenario = { readonly budget: Budget; readonly turns: readonly GeneratedTurn[] }
 
 function generate(random: ReturnType<typeof seeded>): Scenario {
   const maybe = (probability: number, value: () => number) =>
     random.chance(probability) ? value() : undefined
   const maxSteps = random.int(1, 6)
   const maxInputTokens = maybe(0.4, () => random.int(100, 1500))
-  const maxOutputTokens = maybe(0.4, () => random.int(0, 120))
-  const price = random.chance(0.7)
-    ? {
-        currency: 'EUR',
-        inputPerMillion: random.int(0, 300) / 100,
-        outputPerMillion: random.int(1, 1200) / 100,
-      }
-    : undefined
-  const maxCost = price ? maybe(0.6, () => random.int(0, 4000) / 10_000_000) : undefined
+  const maxOutputTokens = maybe(0.6, () => random.int(0, 120))
   const turns = Array.from({ length: maxSteps }, (): GeneratedTurn => {
     const tool = random.chance(0.75)
-    return random.chance(0.7)
-      ? { tool, usage: { input: random.int(1, 60), output: random.int(1, 60) } }
-      : { tool }
+    if (!random.chance(0.7)) return { tool }
+    const usage = { input: random.int(1, 60), output: random.int(1, 60) }
+    return random.chance(0.2) ? { tool, usage, ignoresBound: true } : { tool, usage }
   })
   const budget: Budget = {
     maxSteps,
     ...(maxInputTokens === undefined ? {} : { maxInputTokens }),
     ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
-    ...(maxCost === undefined ? {} : { maxCost: eur(maxCost) }),
   }
-  return price ? { budget, price, turns } : { budget, turns }
+  return { budget, turns }
 }
 
-/** A model that follows its script and honours the request's output bound. */
+/** A model that follows its script and honours the request's output bound, unless told not to. */
 function generatedModel(turns: readonly GeneratedTurn[]) {
   const requests: ModelRequest[] = []
   const model: ModelPort = {
@@ -395,7 +410,8 @@ function generatedModel(turns: readonly GeneratedTurn[]) {
         yield { type: 'finish', finishReason }
         return
       }
-      const outputTokens = Math.min(turn.usage.output, request.maxOutputTokens ?? Infinity)
+      const bound = turn.ignoresBound === true ? Infinity : (request.maxOutputTokens ?? Infinity)
+      const outputTokens = Math.min(turn.usage.output, bound)
       yield { type: 'finish', finishReason, usage: { inputTokens: turn.usage.input, outputTokens } }
     },
   }
@@ -404,17 +420,16 @@ function generatedModel(turns: readonly GeneratedTurn[]) {
 
 /**
  * The expected stop and output bounds of a scenario, computed from ADR 0002, section 3, without
- * the core: byte lengths with `TextEncoder`, the largest fitting bound by binary search.
+ * the core: byte lengths with `TextEncoder`. `excess` sums the output tokens that replies
+ * reported beyond their request's bound.
  */
-function oracle({ budget, price, turns }: Scenario) {
+function oracle({ budget, turns }: Scenario) {
   const messages: unknown[] = [user]
   const sent: (number | undefined)[] = []
   let input = 0
   let output = 0
-  let spent = 0
-  const cost = (inputTokens: number, outputTokens: number) =>
-    price ? (inputTokens * price.inputPerMillion + outputTokens * price.outputPerMillion) / 1e6 : 0
-  const done = (stop: StopReason) => ({ stop, sent })
+  let excess = 0
+  const done = (stop: StopReason) => ({ stop, sent, excess })
   for (let step = 0; ; step++) {
     if (step >= budget.maxSteps) return done('max_steps')
     const request = {
@@ -427,30 +442,21 @@ function oracle({ budget, price, turns }: Scenario) {
     if (budget.maxInputTokens !== undefined && input + bound > budget.maxInputTokens) {
       return done('budget')
     }
-    let allowed = budget.maxOutputTokens === undefined ? Infinity : budget.maxOutputTokens - output
-    const max = budget.maxCost?.amount
-    if (max !== undefined && price) {
-      const fits = (n: number) => spent + cost(bound, n) <= max
-      let low = -1
-      let high = Math.ceil((max * 1e6) / price.outputPerMillion) + 2
-      while (high - low > 1) {
-        const middle = Math.floor((low + high) / 2)
-        if (middle >= 0 && fits(middle)) low = middle
-        else high = middle
-      }
-      allowed = Math.min(allowed, low)
-    }
+    const allowed =
+      budget.maxOutputTokens === undefined ? Infinity : budget.maxOutputTokens - output
     if (allowed < 1) return done('budget')
     sent.push(allowed === Infinity ? undefined : allowed)
     const turn = turns[step]
     if (turn === undefined) throw new Error('the scenario has fewer turns than steps')
+    const reported =
+      turn.usage && (turn.ignoresBound ? turn.usage.output : Math.min(turn.usage.output, allowed))
     const charged = turn.usage
-      ? [turn.usage.input, Math.min(turn.usage.output, allowed)]
+      ? [turn.usage.input, reported ?? 0]
       : [bound, allowed === Infinity ? 0 : allowed]
     const [inputTokens = 0, outputTokens = 0] = charged
     input += inputTokens
     output += outputTokens
-    if (price) spent += cost(inputTokens, outputTokens)
+    excess += Math.max(0, outputTokens - allowed)
     if (!turn.tool) return done('end')
     const callId = `c${step + 1}`
     messages.push(

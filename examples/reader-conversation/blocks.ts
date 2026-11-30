@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The fixed schema and the pure render of ADR 0006, section 7: the model fills the
 // application's blocks, and `render` compiles them into one A2UI surface. The model never

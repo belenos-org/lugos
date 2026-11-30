@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A TranscriptionRequest as a multipart form, and the verbose_json response as a transcript.
 import type { TranscriptionRequest, TranscriptionResponse, TranscriptionSegment } from '@lugos/core'

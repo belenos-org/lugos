@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The golden set of the reader conversation (FR-E2): the 30 questions of the golden-set example,
 // each asked through the Elysia plugin and the official AG-UI client, to an agent whose model is
@@ -9,7 +10,6 @@ import type { Agent, AgentEvent, FinishReason, ModelStreamPart, RunResult } from
 import {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
   defineScorer,
   type GoldenSetReport,
   noForbiddenSource,
@@ -32,7 +32,6 @@ import { catalog } from './catalog.ts'
 import { ask } from './client.ts'
 
 const MODEL_ID = 'fake:reader'
-const PRICES = { [MODEL_ID]: { currency: 'EUR', inputPerMillion: 0.5, outputPerMillion: 1.5 } }
 /** 2200-01-01T00:00:00Z, so that no client-side time comparison can ever see the past. */
 const START = Date.UTC(2200, 0, 1)
 
@@ -230,7 +229,6 @@ export async function runReaderGoldenSet(options: {
       model: fakeModel(script(question, outOfCorpus.indexOf(question)), { id: MODEL_ID }),
       search,
       grounded: options.grounded,
-      prices: PRICES,
       clock: fixedClock(START),
       ids: sequentialIds(`${question.id}-`),
     })
@@ -257,7 +255,6 @@ export async function runReaderGoldenSet(options: {
         }),
       ),
       a2uiValid,
-      costUnder({ amount: 0.002, currency: 'EUR' }),
     ],
   })
   return { report, payloads, answers, failures, guided, refused }

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The options of `aguiHandler` (ADR 0006, section 4), frozen at the end of M3 task T3a.
 import type { Agent, AgentEvent, Approvals, ModelPort, SerializedRunState } from '@lugos/core'

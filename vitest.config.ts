@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Node 22 run of the same test files that `bun test` runs (ADR 0001, section 4).
 // Vitest enforces the coverage thresholds, including branches, of the core and of the M2

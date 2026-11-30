@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The A2UI oracle judges the surfaces the reader conversation streams, against the example's own
 // catalogue: what `checkMessages` accepts in FR-E2, the official validator accepts too. The

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D2: every `ts` block of a package README is type-checked.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { AgentEvent } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
@@ -60,7 +61,7 @@ describe('runGoldenSet', () => {
 
   it('passes each scorer the run events and the result folded from them', async () => {
     const seen: unknown[] = []
-    const run = runOf([], { output: 'folded', cost: { amount: 0.5, currency: 'EUR' } })
+    const run = runOf([], { output: 'folded' })
     await runGoldenSet({
       cases: [{ id: 'q1' }],
       run: () => run.events,

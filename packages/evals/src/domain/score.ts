@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Scorer results and inputs (ADR 0004, section 5). A run is not scored rather than scored 0
 // when the scorer cannot judge it.

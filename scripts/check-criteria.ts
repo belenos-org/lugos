@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-criteria.ts [root] — exits 1 on a duplicated criterion ID or on a
 // criterion of a milestone in exit with no test named `<ID>:` (FR-A3); otherwise lists missing IDs.

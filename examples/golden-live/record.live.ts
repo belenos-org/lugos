@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // M3 D-3: records the golden set once against the real provider. It reaches the network, so
 // only `scripts/ci-local.sh record-golden` runs it, with bunfig.live.toml and SCW_SECRET_KEY

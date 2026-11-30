@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K5 (ADR 0002, section 9): committed cassettes, packages/*/test/cassettes/**/*.json and, since
 // ADR 0006 (section 11), examples/**/cassettes/**/*.json, must hold no key-like string. The

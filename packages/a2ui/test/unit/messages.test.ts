@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // checkMessages beyond FR-UI1 and FR-UI2: envelope shapes, odd components, hostile values and the
 // bounds on schema work.

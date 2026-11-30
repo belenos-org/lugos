@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // An EmbeddingRequest as an embeddings request body, and the response back in input order.
 import type { EmbeddingRequest, EmbeddingResponse } from '@lugos/core'

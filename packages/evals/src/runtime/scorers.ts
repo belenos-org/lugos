@@ -1,6 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// defineScorer and the five built-in scorers (ADR 0004, section 5).
-import type { Money } from '@lugos/core'
+// defineScorer and the four built-in scorers (ADR 0004, section 5).
 import {
   checkName,
   checkScore,
@@ -11,11 +11,9 @@ import {
 } from '../domain/score.ts'
 import {
   type CitedAccessor,
-  checkLimit,
   type Forbidden,
   scoreAbstention,
   scoreCitations,
-  scoreCost,
   scoreForbidden,
 } from '../domain/scorers.ts'
 
@@ -87,10 +85,4 @@ export function schemaValid(schema: ValidatingSchema): Scorer {
       return { score: issues === undefined ? 1 : 0 }
     },
   })
-}
-
-/** Scores 1 when the run's cost is within `limit`; a run without cost is not scored. */
-export function costUnder(limit: Money): Scorer {
-  const checked = checkLimit(limit)
-  return defineScorer({ name: 'costUnder', score: (input) => scoreCost(input, checked) })
 }

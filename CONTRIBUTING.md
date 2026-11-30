@@ -5,8 +5,17 @@ Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the engineering 
 ## Licence and sign-off (DCO)
 
 - lugos is released under CeCILL-C v1.0. By contributing, you agree that your contribution is released under the same licence.
+- Your contribution becomes an *Integrated Contribution* (CeCILL-C, Article 1): you keep your rights over it (Article 6.2), and it is distributed under CeCILL-C as part of lugos (Article 5.3.2). Git authorship plus the DCO sign-off record your name and the date of your change (Article 5.2).
 - Every commit must carry a `Signed-off-by:` line certifying the [Developer Certificate of Origin 1.1](https://developercertificate.org/). Add it with `git commit -s`. CI refuses commits without it.
-- Every source file (`.ts`, `.js`, `.mjs`) starts with `// SPDX-License-Identifier: CECILL-C`, and every `package.json` declares `"license": "CECILL-C"`.
+- Every source file (`.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`) starts with these two lines, in this order (the [REUSE](https://reuse.software/) convention), after a shebang if there is one:
+
+  ```ts
+  // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+  // SPDX-License-Identifier: CECILL-C
+  ```
+
+  Use them unchanged in new files: the copyright line names the maintainer and the contributors as a group, and Git history records who wrote what. `bun scripts/add-copyright.ts` adds a missing copyright line, and `bun run spdx` checks both lines.
+- Every `package.json` declares `"license": "CECILL-C"`, and every package directory holds byte-identical copies of the root `LICENSE` and `LICENSE.fr`, listed in its `files`, so that each npm archive carries the licence text. `bun run spdx` fails when a copy is missing or differs: copy the root files again.
 
 ## Workflow
 

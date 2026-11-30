@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Indexing that skips unchanged documents (ADR 0004, section 3): a document whose fingerprint
 // is unchanged is neither embedded nor written; a changed one is chunked, embedded whole and

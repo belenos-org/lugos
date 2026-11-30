@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A seeded pseudo-random generator (mulberry32) for generated test cases (ADR 0004, section 6).
 

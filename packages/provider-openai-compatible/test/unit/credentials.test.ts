@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Credential resolution at the edges: retries after a sent attempt, invalid values, other ports.
 import { fileURLToPath } from 'node:url'

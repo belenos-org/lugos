@@ -1,8 +1,8 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { AgentEvent } from '@lugos/core'
-import { LugosConfigError } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
-import { citationsInContext, costUnder, noForbiddenSource, schemaValid } from '../../src/index.ts'
+import { citationsInContext, noForbiddenSource, schemaValid } from '../../src/index.ts'
 import { found, passage, retrieval, runOf } from '../support/runs.ts'
 
 const testCase = { id: 'q1' }
@@ -94,16 +94,5 @@ describe('schemaValid', () => {
       },
     } as const
     expect(await schemaValid(strings).score({ case: testCase, ...runOf([]) })).toEqual({ score: 1 })
-  })
-})
-
-describe('costUnder', () => {
-  it('rejects an invalid limit and a cost in another currency', async () => {
-    expect(() => costUnder({ amount: -1, currency: 'EUR' })).toThrow(LugosConfigError)
-    expect(() => costUnder({ amount: Number.NaN, currency: 'EUR' })).toThrow(LugosConfigError)
-    const run = runOf([], { cost: { amount: 0.001, currency: 'USD' } })
-    await expect(
-      costUnder({ amount: 1, currency: 'EUR' }).score({ case: testCase, ...run }),
-    ).rejects.toBeInstanceOf(LugosConfigError)
   })
 })

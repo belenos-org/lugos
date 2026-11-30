@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Body checks beyond FR-AG7, and the shared client helper's own guarantee: a stream the official
 // client rejects fails the test.

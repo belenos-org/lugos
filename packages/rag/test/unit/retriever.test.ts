@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The retriever's configuration checks, a mandatory filter from the run's context, and the
 // retrieval tool's input validation and fail-closed tool errors.

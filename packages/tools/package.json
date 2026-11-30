@@ -5,6 +5,16 @@
   "description": "Tool definitions from a schema: the model sees its JSON Schema, input and output are validated, and each tool call is bounded in time and result size.",
   "type": "module",
   "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/tools#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "directory": "packages/tools"
+  },
+  "bugs": {
+    "url": "https://github.com/bioinfornatics/lugos/issues"
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
@@ -18,7 +28,9 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
   ],
   "dependencies": {
     "@lugos/core": "workspace:*"

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The shared client helper (M3 specification, criteria preamble): every stream a criterion
 // serves is also read in process by the official AG-UI client, which validates each event and

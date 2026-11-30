@@ -1,9 +1,9 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
-import { LugosConfigError, toSerializableError } from '../../src/domain/errors.ts'
+import { toSerializableError } from '../../src/domain/errors.ts'
 import { isJsonObject, isJsonValue } from '../../src/domain/json.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
-import { addMoney } from '../../src/domain/money.ts'
 import { resultFromEvents } from '../../src/domain/run-result.ts'
 import { addUsage, zeroUsage } from '../../src/domain/usage.ts'
 
@@ -29,18 +29,6 @@ describe('Usage', () => {
       estimated: true,
     })
     expect(addUsage({ ...a, estimated: true }, zeroUsage).estimated).toBe(true)
-  })
-})
-
-describe('Money', () => {
-  it('adds amounts of one currency and refuses to mix currencies', () => {
-    expect(addMoney({ amount: 1, currency: 'EUR' }, { amount: 0.5, currency: 'EUR' })).toEqual({
-      amount: 1.5,
-      currency: 'EUR',
-    })
-    expect(() => addMoney({ amount: 1, currency: 'EUR' }, { amount: 1, currency: 'USD' })).toThrow(
-      LugosConfigError,
-    )
   })
 })
 
@@ -96,9 +84,8 @@ describe('toSerializableError', () => {
 })
 
 describe('resultFromEvents', () => {
-  it('folds usage, cost, the stop reason, the output, an error and an interrupt state', () => {
+  it('folds usage, the stop reason, the output, an error and an interrupt state', () => {
     const usage = { inputTokens: 1, outputTokens: 1 }
-    const cost = { amount: 0.25, currency: 'EUR' }
     const state = {
       version: 1 as const,
       runId: 'r',
@@ -112,14 +99,13 @@ describe('resultFromEvents', () => {
     }
     expect(
       resultFromEvents([
-        { type: 'usage', usage, cost },
-        { type: 'usage', usage, cost },
+        { type: 'usage', usage },
+        { type: 'usage', usage },
         { type: 'interrupt', request: { requestId: 'q', reason: 'approve' }, state },
         { type: 'run.finished', stopReason: 'interrupted' },
       ]),
     ).toEqual({
       usage: { inputTokens: 2, outputTokens: 2 },
-      cost: { amount: 0.5, currency: 'EUR' },
       state,
       stopReason: 'interrupted',
     })

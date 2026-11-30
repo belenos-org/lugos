@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Credentials (ADR 0005): resolved at every attempt, merged case-insensitively, raced with abort.
 import { isRecord, ProviderError } from '../mapping/errors.ts'

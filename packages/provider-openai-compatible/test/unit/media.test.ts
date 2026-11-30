@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure wire mapping of embeddings and transcription: request bodies, forms and responses.
 import { describe, expect, it } from 'vitest'

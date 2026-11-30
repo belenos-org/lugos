@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The shell: configuration checks, ids, headers, network-error retries, aborts mid-stream, sleep.
 import { fileURLToPath } from 'node:url'

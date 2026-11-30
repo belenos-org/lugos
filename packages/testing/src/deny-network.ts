@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Refuses network access from tests (ADR 0002, section 9). Imports nothing from the core and
 // patches nothing on import: only a call to denyNetwork() replaces the globals.

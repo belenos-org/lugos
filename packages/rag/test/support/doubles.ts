@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Test doubles of lugos ports for the rag tests: an embedder that records its calls, a vector
 // port that records its writes, a vector port that ignores filters, and agent-run helpers.

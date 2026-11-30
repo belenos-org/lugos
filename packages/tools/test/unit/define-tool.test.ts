@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // defineTool edges: pass-through fields, coded errors, timeouts and configuration errors.
 import type { ToolContext } from '@lugos/core'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Markdown chunking and indexing that skips unchanged documents (ADR 0004, section 3): FR-R4
 // and FR-R5.

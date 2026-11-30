@@ -160,7 +160,7 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - `citationsInContext({ cited })`: the share of cited passage ids that were retrieved in that run. Retrieved ids come from `tool.result` events. The cited ids come from a caller accessor `cited(result) => readonly string[]`, because the answer's format (text, structured output, UI blocks) is the application's;
   - `noForbiddenSource`: 1 when no retrieved or cited passage matches the forbidden set or predicate;
   - `schemaValid`: the output validates against the given schema;
-  - `costUnder`: the run's cost is within a limit.
+  - ~~`costUnder`: the run's cost is within a limit.~~ Removed on 2026-11-30 with every cost ([ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)): a caller's own limit is a `defineScorer` over `result.usage`.
 - **Inputs.** Scorers take a run's events and its `RunResult`. They read passages through the documented citation shape (section 3), so `evals` needs no edge to `rag`.
   - They unwrap an edited result's `output` (section 4).
   - A retrieval result that was truncated (section 2) makes `citationsInContext` and `noForbiddenSource` return `notScored`, so a hidden passage can never pass.

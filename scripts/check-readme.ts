@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-readme.ts — type-checks every `ts` block of packages/*/README.md and
 // fails naming the README and line (FR-D2). Build first: blocks import @lugos/* from dist.

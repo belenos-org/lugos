@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // matchesFilter: own keys, strict equality, a missing key never matches (ADR 0004, section 3).
 import { describe, expect, it } from 'vitest'

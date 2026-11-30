@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type {
@@ -157,8 +158,6 @@ describe('interrupt and resume', () => {
 })
 
 describe('budgets across an interrupt and resume', () => {
-  // Each output token costs 1 EUR, input tokens are free: the cost is the output tokens.
-  const prices = { 'test:scripted': { currency: 'EUR', inputPerMillion: 0, outputPerMillion: 1e6 } }
   const send: Tool = {
     name: 'send',
     description: 'Sends.',
@@ -185,8 +184,7 @@ describe('budgets across an interrupt and resume', () => {
         name: 'payer',
         model,
         tools: [send],
-        budget: { maxSteps, maxCost: { amount: 10, currency: 'EUR' } },
-        prices,
+        budget: { maxSteps, maxOutputTokens: 10 },
         ids: sequentialIds(),
       })
     const first = await agent(scriptedModel([spending(spent)])).run('Pay.').result
@@ -195,11 +193,11 @@ describe('budgets across an interrupt and resume', () => {
     const model = scriptedModel(rest)
     const approvals = { [state.approvals[0]?.requestId ?? '']: { answer: 'approved' as const } }
     const second = await agent(model).run(undefined, { resume: state, approvals }).result
-    const total = (first.cost?.amount ?? 0) + (second.cost?.amount ?? 0)
+    const total = first.usage.outputTokens + second.usage.outputTokens
     return { second, total, requests: model.requests }
   }
 
-  it('a resumed run cannot exceed maxCost or maxSteps: it is bounded by what the interrupted run spent', async () => {
+  it('a resumed run cannot exceed maxOutputTokens or maxSteps: it is bounded by what the interrupted run used', async () => {
     const bounded = await across(8, 3, [textTurn(['Paid.'], 10, 2)])
     expect(bounded.requests.map((request) => request.maxOutputTokens)).toEqual([2])
     expect(bounded.total).toBeLessThanOrEqual(10)

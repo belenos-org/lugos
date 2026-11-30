@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-E3: an editor validates a summary from the A2UI approval surface. The official AG-UI client
 // runs the summarizer until it asks to publish; the server then restarts, reading its approval

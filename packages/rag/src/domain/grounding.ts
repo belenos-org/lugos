@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // What the grounding guard decides from (ADR 0006, section 8): the passage ids a run retrieved,
 // read from the `tool` parts of its transcript, and the cited ids that are not among them.

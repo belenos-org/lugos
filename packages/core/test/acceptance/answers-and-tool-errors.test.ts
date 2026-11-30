@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Answer-form approvals and coded tool errors (ADR 0004, sections 1, 2 and 4).
 import { describe, expect, it } from 'vitest'

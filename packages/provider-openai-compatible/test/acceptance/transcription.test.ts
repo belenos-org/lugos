@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-P8: transcription over hand-written cassettes of the OpenAI-compatible wire format, whose
 // multipart request bodies recordReplay matches part by part.

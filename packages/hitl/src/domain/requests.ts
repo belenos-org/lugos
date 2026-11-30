@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure rules of approval requests (ADR 0004, section 4): records from interrupts, expiry read
 // from the clock's time, idempotent answers, and the answers a run resumes with.

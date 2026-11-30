@@ -31,7 +31,6 @@ Abstention is scripted, so these numbers measure the guard, the filter and the s
 | `citationsInContext` | 1 (20 scored, 10 abstentions not scored) | 0.667 (30 scored) |
 | `abstainedCorrectly` | 1 (30) | 1 (30) |
 | `a2uiValid` (every surface passes `checkMessages`) | 1 (30) | 1 (30) |
-| `costUnder` 0.002 EUR | 1 (30) | 1 (30) |
 
 With the guard, the 10 draft citations are guided away before their tool call runs. Without it, they reach the reader's surface.
 

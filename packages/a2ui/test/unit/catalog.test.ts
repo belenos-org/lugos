@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // readCatalog beyond FR-UI4: local $defs, keyword values and the shape of the document.
 import type { JsonValue } from '@lugos/core'

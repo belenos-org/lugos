@@ -80,7 +80,9 @@ These facts were checked on 2026-11-29 against the npm registry (`https://regist
 ## Licence texts
 
 - `LICENSE` is identical to the SPDX `CECILL-C` reference text: whitespace-normalised comparison of the cecill.info and SPDX copies gives a ratio of 1.0. Its sha256 is `6d042f4f5610b9d37acceea18ff84877f5d47f8641acc59395dbba548dd4a7e7`.
-- `LICENSE.fr` was downloaded over plain HTTP from `http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.txt`. The HTTPS certificate chain did not validate on this machine, and the file could not be cross-checked. **Re-verify it** against the official site before the first public release.
+- `LICENSE.fr` was first downloaded over plain HTTP from `http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.txt`. Re-verified on 2026-11-30: `LICENSE.fr` is byte-identical (sha256 `e328dda9ae6787f22364662c28574af0599056a1381b5c798c274b63a4e455f4`) to cecill.info's `Licence_CeCILL-C_V1-fr.txt` fetched over HTTPS (certificate chain not validated on this machine) and over HTTP. `LICENSE` is likewise byte-identical to cecill.info's `Licence_CeCILL-C_V1-en.txt` fetched the same way (sha256 above). Both texts are "Version 1.0 du 2006-09-05".
+- CeCILL-C is free according to the FSF but **GPL-incompatible**: the FSF licence list (fetched 2026-11-30) says "it does not contain the explicit GPL-compatibility clause of the basic CeCILL. Please do not release software under this license." The SPDX licence list (release 2026-11-25) gives `CECILL-C` `isOsiApproved: false`, `isFsfLibre: true`.
+- The copyleft is scoped to the source code, not to files: an *Integrated Contribution* (Art. 1) covers "any or all modifications, corrections, translations, adaptations and/or new functions integrated into the Source Code", so new files added into lugos stay under CeCILL-C (Art. 5.3.2).
 
 ## Name availability (`lugos`)
 

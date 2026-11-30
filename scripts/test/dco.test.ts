@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-9: every commit carries a Developer Certificate of Origin sign-off.
 import { describe, expect, it } from 'vitest'

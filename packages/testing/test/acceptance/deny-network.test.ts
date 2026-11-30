@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K2: network denial, exercised through a scoped instance stacked on the suite-wide one.
 import { describe, expect, it } from 'vitest'

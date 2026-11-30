@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { JsonSchema } from './json.ts'
 import type { Message } from './messages.ts'
@@ -69,7 +70,7 @@ export function requestByteLength(
 
 /**
  * `requestByteLength(request)`, given the sum of the `jsonByteLength` of its messages: they are
- * not serialized again, so the cost does not grow with the transcript.
+ * not serialized again, so the work does not grow with the transcript.
  */
 export function requestBytes(
   request: Omit<ModelRequest, 'signal'> & { readonly signal?: AbortSignal },

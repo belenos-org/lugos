@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The approval surface (ADR 0006, sections 6 and 7) and the mapping of its actions. `render`
 // is pure: the same record always gives the same surface, and the application, never the model,

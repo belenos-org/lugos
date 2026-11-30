@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Writes the synthetic cassettes of FR-NET1, offline: `bun examples/reader-conversation/write-cassettes.ts <dir>`.
 // The provider's responses are written here by hand, in the chat-completions wire format; the

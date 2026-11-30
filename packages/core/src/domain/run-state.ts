@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { Budget } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
@@ -5,7 +6,6 @@ import type { JsonValue } from './json.ts'
 import type { Message } from './messages.ts'
 import type { FinishReason, ResponseFormat, ToolSpec } from './model-call.ts'
 import { jsonByteLength } from './model-call.ts'
-import type { Money, Price } from './money.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
 import { zeroUsage } from './usage.ts'
@@ -18,7 +18,6 @@ export type SerializedRunState = {
   readonly messages: readonly Message[]
   readonly step: number
   readonly usage: Usage
-  readonly cost?: Money
   readonly pendingToolCalls: readonly ToolCall[]
   readonly toolResults: readonly ToolResult[]
   readonly approvals: readonly ApprovalRequest[]
@@ -40,14 +39,12 @@ export type RunState = {
   readonly agent: string
   readonly startedAt: number
   readonly messages: readonly Message[]
-  /** The sum of the `jsonByteLength` of `messages`, kept so that a step's cost stays constant. */
+  /** The sum of the `jsonByteLength` of `messages`, kept so that a step's work stays constant. */
   readonly messageBytes: number
   readonly step: number
   readonly usage: Usage
-  readonly cost?: Money
   readonly reply: Reply
   readonly budget: Budget
-  readonly price?: Price
   /** The usage charged for the current model call when the provider reports none. */
   readonly worstCase: Usage
   readonly tools: readonly ToolSpec[]
@@ -70,13 +67,12 @@ export type RunState = {
 
 export const emptyReply: Reply = { text: '', toolCalls: [] }
 
-/** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
+/** The state before `start`: the agent's name, the run's first messages, budget, tools. */
 export function initialRunState(
   agent: string,
   messages: readonly Message[],
   setup: {
     readonly budget: Budget
-    readonly price?: Price
     readonly tools: readonly ToolSpec[]
     readonly hooks?: readonly HookName[]
     readonly format?: ResponseFormat
@@ -109,7 +105,7 @@ type Setup = Parameters<typeof initialRunState>[2]
 
 /** The state an interrupted run resumes from: its projection without the agent's setup. */
 export function serializeRunState(state: RunState): SerializedRunState {
-  const { runId, agent, messages, step, usage, cost, requests } = state
+  const { runId, agent, messages, step, usage, requests } = state
   return {
     version: 1,
     runId,
@@ -117,7 +113,6 @@ export function serializeRunState(state: RunState): SerializedRunState {
     messages,
     step,
     usage,
-    ...(cost && { cost }),
     pendingToolCalls: requests.flatMap((request) => (request.call ? [request.call] : [])),
     toolResults: state.results.flatMap((result) => (result ? [result] : [])),
     approvals: requests,
@@ -129,7 +124,7 @@ export function serializeRunState(state: RunState): SerializedRunState {
  * last assistant message; the results before the first unsettled one were already emitted.
  */
 export function restoreRunState(agent: string, saved: SerializedRunState, setup: Setup): RunState {
-  const { runId, messages, step, usage, cost, toolResults, approvals } = saved
+  const { runId, messages, step, usage, toolResults, approvals } = saved
   const last = messages.at(-1)
   const batch =
     saved.pendingToolCalls.length === 0 || last?.role !== 'assistant'
@@ -148,7 +143,6 @@ export function restoreRunState(agent: string, saved: SerializedRunState, setup:
     runId,
     step,
     usage,
-    ...(cost && { cost }),
     batch,
     results,
     emitted: open < 0 ? results.length : open,

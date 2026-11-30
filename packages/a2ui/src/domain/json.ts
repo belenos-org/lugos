@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // JSON data as A2UI sees it: bounded nesting, JSON Pointer places and UAX #31 identifiers.
 import type { JsonValue } from '@lugos/core'

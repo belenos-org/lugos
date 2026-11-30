@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-8: packages depend only on the edges allowed in dependency-graph.json (ADR 0001, section 7).
 // FR-A1, FR-A2, FR-A5: layers, purity and agent rules inside packages (ADR 0003, section 1).

@@ -22,7 +22,7 @@ Every reuse is checked in CI. Licences must be in the allow-list. `@ai-sdk/gatew
 ## Invariants (each must have tests)
 
 1. A run always ends with exactly one `run.finished` or `run.error` event. `stopReason` is one of `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`.
-2. Budgets are checked **before** each model call, using the worst case for output tokens, and **after**, using the actual usage. A run never starts a call that could exceed `maxCost`.
+2. Budgets are checked **before** each model call, using the worst case for output tokens, and **after**, using the reported usage, or the worst case of a count that is missing or invalid. A run never starts a model call whose input bound does not fit the input tokens left, or when no output token is left; a reply that reports more than its bound can overrun the output limit once. lugos computes no money: cost caps are the caller's `beforeModel` hooks, which read the usage so far (amended 2026-11-30, [ADR 0002, amendment of 2026-11-30](../decisions/0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)).
 3. No content from tools or retrieval is ever placed in the system or developer role. Untrusted content travels in tool-result or user parts only.
 4. The retriever's `mandatoryFilter` is AND-combined with any caller or model filter and cannot be removed. Property-based tests cover this.
 5. A serialized interrupted run can be resumed in another process and produces the same events as an uninterrupted run would have, given the same model script.
@@ -44,7 +44,7 @@ type AgentEvent =
   | { type: 'tool.result'; result: ToolResult }
   | { type: 'decision'; hook: HookName; decision: Decision }
   | { type: 'interrupt'; request: ApprovalRequest; state: SerializedRunState }
-  | { type: 'usage'; usage: Usage; cost?: Money }
+  | { type: 'usage'; usage: Usage }
   | { type: 'run.finished'; stopReason: StopReason; output?: unknown }
   | { type: 'run.error'; error: SerializableError }
 ```
@@ -78,7 +78,7 @@ These are targets. Exceeding one requires a note in the ADR of the milestone.
 
 1. **Parallel tool calls:** a concurrency limit, and the ordering of `tool.result` events (completion order or call order).
 2. **Structured output:** support both native JSON-schema mode and tool-forced mode? Which one by default for the Scaleway models?
-3. **Cost model:** keep a price table per model in configuration only; do not ship prices in code.
+3. ~~**Cost model:** keep a price table per model in configuration only; do not ship prices in code.~~ Settled on 2026-11-30 (G4): lugos computes no money; prices and cost caps are the caller's, in hooks.
 4. **Retries inside the agent loop:** decide where retries live. Proposal: in the provider only. The loop never retries silently.
 5. ~~**`Store` for workflow and hitl:** one shared interface or two.~~ Settled by [ADR 0004](../decisions/0004-tools-retrieval-approvals-scorers.md): one port per concern, `ApprovalStore` now, a workflow port in M5. Concurrency is optimistic, through a `version`.
 6. **Monorepo tooling:** Bun workspaces, plus build tool choice (`tsc -b` with project references, or `bun build` plus `tsc --emitDeclarationOnly`).

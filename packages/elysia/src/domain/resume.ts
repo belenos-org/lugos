@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The checks of a resume that read no store (ADR 0006, section 5, step 3): which answer each
 // entry gives, whether the entries name one run, and whether an answer contradicts a recorded

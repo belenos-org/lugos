@@ -1,20 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Scripted agents for the AG-UI tests: fixed clocks and ids, offline models, and the events of
 // one run collected in order.
-import type {
-  AgentConfig,
-  AgentEvent,
-  ModelPort,
-  ModelStreamPart,
-  PriceTable,
-  Tool,
-} from '@lugos/core'
+import type { AgentConfig, AgentEvent, ModelPort, ModelStreamPart, Tool } from '@lugos/core'
 import { defineAgent, LugosError } from '@lugos/core'
 import { type FakeModel, fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
-
-export const PRICES: PriceTable = {
-  'fake:model': { currency: 'EUR', inputPerMillion: 1, outputPerMillion: 2 },
-}
 
 /**
  * A reply that streams `deltas`, calls `calls` (name and input text), then finishes with
@@ -71,19 +61,18 @@ export function tool(name: string, output: unknown = { ok: true }, throws?: stri
 
 type Setup = Partial<Omit<AgentConfig, 'model' | 'name' | 'output'>>
 
-/** An agent over a scripted model, with a fixed clock, sequential ids and the price table. */
+/** An agent over a scripted model, with a fixed clock and sequential ids. */
 export function scripted(script: readonly (readonly ModelStreamPart[])[], setup: Setup = {}) {
   const model = fakeModel(script)
   return { model, agent: agentOver(model, setup) }
 }
 
-/** An agent over `model`, with a fixed clock, sequential ids and the price table. */
+/** An agent over `model`, with a fixed clock and sequential ids. */
 export function agentOver(model: ModelPort | FakeModel, setup: Setup = {}) {
   return defineAgent({
     name: 'assistant',
     model,
     budget: { maxSteps: 5 },
-    prices: PRICES,
     clock: fixedClock(0),
     ids: sequentialIds('lugos-'),
     ...setup,

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-UI3 and FR-UI5: the validators never throw, a2uiPayload makes the model repair an invalid
 // interface through output_invalid, and a2uiActivity carries only valid surfaces.

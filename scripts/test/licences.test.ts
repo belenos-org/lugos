@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-6: the licence allow-list and the package-name deny-list (ADR 0001, section 6).
 import { describe, expect, it } from 'vitest'

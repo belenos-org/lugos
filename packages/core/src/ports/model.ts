@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts'
 
@@ -6,7 +7,7 @@ import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts'
  * aborted, iteration rejects with `signal.reason`, unwrapped, and no further part follows.
  */
 export interface ModelPort {
-  /** `provider:model`, the key of the price table. */
+  /** `provider:model`: names the model in a per-run check and in the caller's own policies. */
   readonly id: string
   stream(request: ModelRequest): AsyncIterable<ModelStreamPart>
 }

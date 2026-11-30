@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // What a document's fingerprint covers (ADR 0004, section 3): its normalized text, the chunker
 // options and the embedding model id, and also its metadata, so that a metadata change (a

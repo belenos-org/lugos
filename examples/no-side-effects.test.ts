@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-C4 across every package: importing each entry point, building a provider, defining agents,
 // and (NFR-5) reading a catalogue, building an AG-UI handler and an Elysia plugin add no
@@ -7,7 +8,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 describe('no side effect on import', () => {
-  it('FR-C4: given maxCost without a price for model.id or with a different currency, when defineAgent is called after importing every package entry point, and readCatalog, aguiHandler and lugos are called, then it throws LugosConfigError, and the imports and calls add no globalThis key, start no timer and call no fetch', async () => {
+  it('FR-C4: given limits that are not a positive integer number of steps or non-negative integer token counts, when defineAgent is called after importing every package entry point, and readCatalog, aguiHandler and lugos are called, then it throws LugosConfigError, and the imports and calls add no globalThis key, start no timer and call no fetch', async () => {
     const keys = Reflect.ownKeys(globalThis)
     const spies = [
       vi.spyOn(globalThis, 'setTimeout'),
@@ -36,25 +37,12 @@ describe('no side effect on import', () => {
       apiKey: () => 'unused',
     })
     const models = [remote.chat('chat-model'), testing.fakeModel([], { id: 'fake:model' })]
-    const budget = { maxSteps: 1, maxCost: { amount: 0.02, currency: 'EUR' } }
-    const price = { inputPerMillion: 0.1, outputPerMillion: 0.3 }
     for (const model of models) {
-      expect(() => core.defineAgent({ name: 'a', model, budget })).toThrow(core.LugosConfigError)
-      expect(() =>
-        core.defineAgent({
-          name: 'a',
-          model,
-          budget,
-          prices: { [model.id]: { ...price, currency: 'USD' } },
-        }),
-      ).toThrow(core.LugosConfigError)
-      const agent = core.defineAgent({
-        name: 'a',
-        model,
-        budget,
-        prices: { [model.id]: { ...price, currency: 'EUR' } },
-        tools: [],
-      })
+      for (const budget of [{ maxSteps: 0 }, { maxSteps: 1, maxOutputTokens: -1 }]) {
+        expect(() => core.defineAgent({ name: 'a', model, budget })).toThrow(core.LugosConfigError)
+      }
+      const budget = { maxSteps: 1, maxOutputTokens: 100 }
+      const agent = core.defineAgent({ name: 'a', model, budget, tools: [] })
       expect(agent.name).toBe('a')
     }
     remote.embedding('embedding-model')

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure parts of the grounding guard and its middleware.
 import type { AssistantMessage, JsonValue, Message, StepContext } from '@lugos/core'
@@ -70,6 +71,7 @@ describe('groundedCitations', () => {
     runId: 'run-1',
     step: 2,
     messages,
+    usage: { inputTokens: 0, outputTokens: 0 },
     context: undefined,
   })
   const retrieved = [result('lookup', { abstain: false, passages: [passage('a#0')] })]

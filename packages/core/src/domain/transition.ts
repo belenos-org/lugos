@@ -1,6 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 
-import { costOf, outputAllowance } from './budget.ts'
+import { outputAllowance } from './budget.ts'
 import type { Approvals, Decision } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
@@ -9,7 +10,6 @@ import type { JsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { jsonByteLength, requestBytes } from './model-call.ts'
-import { addMoney } from './money.ts'
 import type { Reply, RunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
@@ -203,7 +203,7 @@ function callModel(state: RunState): Transition {
     responseFormat: state.format,
   }
   const inputTokens = requestBytes(input, state.messageBytes)
-  const allowed = outputAllowance(state.budget, state, state.price, inputTokens)
+  const allowed = outputAllowance(state.budget, state.usage, inputTokens)
   if (allowed < 1) return finish(state, 'budget')
   const bounded = Number.isFinite(allowed)
   const request = bounded ? { ...input, maxOutputTokens: allowed } : input
@@ -243,31 +243,32 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
 }
 
 /**
- * Charges the current model call: its reported usage, completed by its worst case. The call is
- * then over, so the state leaves `model`.
+ * Charges the current model call: its reported counts, each replaced by its worst case when it is
+ * missing or not a non-negative integer. The call is then over, so the state leaves `model`.
  */
 function charge(state: RunState): Transition {
-  const reported = state.reply.usage
+  const inputTokens = counted(state.reply.usage?.inputTokens)
+  const outputTokens = counted(state.reply.usage?.outputTokens)
   const usage: Usage =
-    reported?.inputTokens !== undefined && reported.outputTokens !== undefined
-      ? { inputTokens: reported.inputTokens, outputTokens: reported.outputTokens }
+    inputTokens !== undefined && outputTokens !== undefined
+      ? { inputTokens, outputTokens }
       : {
-          inputTokens: reported?.inputTokens ?? state.worstCase.inputTokens,
-          outputTokens: reported?.outputTokens ?? state.worstCase.outputTokens,
+          inputTokens: inputTokens ?? state.worstCase.inputTokens,
+          outputTokens: outputTokens ?? state.worstCase.outputTokens,
           estimated: true,
         }
-  const cost = state.price && costOf(usage, state.price)
   const next: RunState = {
     ...state,
     status: 'deciding',
     usage: addUsage(state.usage, usage),
-    ...(cost && { cost: state.cost ? addMoney(state.cost, cost) : cost }),
     reply: emptyReply,
   }
-  return {
-    state: next,
-    commands: [emit(cost ? { type: 'usage', usage, cost } : { type: 'usage', usage })],
-  }
+  return { state: next, commands: [emit({ type: 'usage', usage })] }
+}
+
+/** A reported token count, unless it is not a non-negative integer: a provider is not trusted. */
+function counted(tokens: number | undefined): number | undefined {
+  return tokens !== undefined && Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : undefined
 }
 
 /** Finish reasons of a reply the model did not complete; a stream without `finish` is one too. */

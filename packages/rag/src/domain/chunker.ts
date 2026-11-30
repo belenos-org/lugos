@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The Markdown chunker (ADR 0004, section 3): sections start at ATX headings outside fenced
 // code; a section is cut on paragraph, line and word boundaries into chunks of at most `size`

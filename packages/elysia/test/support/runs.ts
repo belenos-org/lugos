@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Scripted agents behind the plugin: per-run scripted models handed out by `start`, approval
 // tools that record what they ran, a clock the test moves (starting at 2200-01-01, so that the

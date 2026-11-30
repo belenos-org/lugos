@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The public API of @lugos/core. Only what this file exports is public.
 
@@ -34,7 +35,6 @@ export type {
   ToolSpec,
 } from './domain/model-call.ts'
 export { requestByteLength } from './domain/model-call.ts'
-export type { Money, Price, PriceTable } from './domain/money.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
 export type { SerializedRunState } from './domain/run-state.ts'

@@ -1,26 +1,31 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D1 (ADR 0002, section 10): each package's emitted declarations, concatenated into the
 // committed api/<package>.d.ts. Any difference is a public-API change.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listFiles, listPackages } from './dist.ts'
-import { SPDX_HEADER } from './spdx.ts'
+import { COPYRIGHT_HEADER, SPDX_HEADER } from './spdx.ts'
 
 export type DeclarationFile = { path: string; content: string }
 export type ApiDifference = { package: string; reason: string }
 
 const DECLARATION = /\.d\.[cm]?ts$/
 
-/** Concatenates declarations sorted by path, each under a `// <path>` line, after one SPDX header. */
+/**
+ * Concatenates declarations sorted by path, each under a `// <path>` line, after one copyright and
+ * SPDX header: the snapshot is a source file, so check-spdx requires both lines.
+ */
 export function concatDeclarations(files: readonly DeclarationFile[]): string {
   const sections = [...files]
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
     .map(({ path, content }) => {
       const lines = content.replace(/\r\n?/g, '\n').split('\n')
+      if (lines[0]?.trimEnd() === COPYRIGHT_HEADER) lines.shift()
       if (lines[0]?.trimEnd() === SPDX_HEADER) lines.shift()
       return `// ${path}\n${lines.join('\n').trimEnd()}`
     })
-  return `${[SPDX_HEADER, ...sections].join('\n')}\n`
+  return `${[COPYRIGHT_HEADER, SPDX_HEADER, ...sections].join('\n')}\n`
 }
 
 async function readDeclarations(distDirectory: string): Promise<DeclarationFile[]> {

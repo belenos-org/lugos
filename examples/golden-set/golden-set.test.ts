@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-SC5: the synthetic golden set runs offline, twice, into identical reports in which unscored
 // cases are counted apart, never as 0.
@@ -47,7 +48,6 @@ describe('golden-set example', () => {
       abstainedCorrectly: { mean: 1, scored: 30, notScored: 0 },
       citationsInContext: { mean: 1, scored: 20, notScored: 10 },
       noForbiddenSource: { mean: 1, scored: 30, notScored: 0 },
-      costUnder: { mean: 1, scored: 30, notScored: 0 },
       // Retrieval abstained on 8 of the 10 out-of-corpus questions; the 20 answerable ones are
       // not scored by this scorer, so its mean is over 10 cases, not 30.
       retrievalAbstained: { mean: 0.8, scored: 10, notScored: 20 },

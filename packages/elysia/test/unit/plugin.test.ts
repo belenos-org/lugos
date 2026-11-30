@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The plugin's shell beyond the criteria: a concurrent writer between the checks and the
 // writes, a record gone before its answer, the `activities` option and the route prefix.

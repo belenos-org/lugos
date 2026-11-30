@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // indexDocuments: metadata changes, empty documents, chunk metadata and invalid embedders.
 import type { EmbeddingPort } from '@lugos/core'

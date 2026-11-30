@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of createApprovals and memoryApprovalStore: configuration errors, edited and denied
 // answers, races on the store, and the edge cases of resume and queue.

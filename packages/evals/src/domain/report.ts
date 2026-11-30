@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Aggregates the scores of a golden set into a JSON report (ADR 0004, section 5).
 import { LugosConfigError } from '@lugos/core'

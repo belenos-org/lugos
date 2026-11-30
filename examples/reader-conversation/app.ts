@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The reader conversation: an Elysia app serving one agent over AG-UI. The agent searches the
 // published articles of the golden-set corpus, then shows its answer as A2UI blocks; the
@@ -72,7 +73,7 @@ export function readerAgent(
     readonly model: ModelPort
     readonly search: Tool
     readonly grounded?: boolean
-  } & Partial<Pick<AgentConfig, 'prices' | 'clock' | 'ids'>>,
+  } & Partial<Pick<AgentConfig, 'clock' | 'ids'>>,
 ): Agent<unknown, string> {
   const { model, search, grounded = true, ...rest } = options
   return defineAgent({

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure mapping beyond FR-AG1 to FR-AG3: interrupt outcomes, failures without a code,
 // consecutive messages and events that map to nothing.

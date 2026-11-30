@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Scripted turns and event helpers for running a defined tool through a real agent.
 import type { AgentEvent, JsonValue, ModelStreamPart, Tool, ToolResult } from '@lugos/core'

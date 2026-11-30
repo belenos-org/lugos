@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D1: each package's emitted declarations are snapshotted in api/<package>.d.ts.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,9 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { checkApi, concatDeclarations } from '../lib/api.ts'
 
 const HEADER = '// SPDX-License-Identifier: CECILL-C'
+const COPYRIGHT = '// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors'
 
 describe('concatDeclarations', () => {
-  it('sorts the files, labels each one and starts with the SPDX header', () => {
+  it('sorts the files, labels each one and starts with the copyright and SPDX headers', () => {
     expect(
       concatDeclarations([
         { path: 'sub/b.d.ts', content: 'export declare const b: 2;\n' },
@@ -17,6 +19,7 @@ describe('concatDeclarations', () => {
       ]),
     ).toBe(
       [
+        COPYRIGHT,
         HEADER,
         '// index.d.ts',
         'export * from "./sub/b.js";',
@@ -30,7 +33,15 @@ describe('concatDeclarations', () => {
   it('drops each file header and normalises newlines', () => {
     expect(
       concatDeclarations([{ path: 'index.d.ts', content: `${HEADER}\r\nexport {};\r\n\r\n` }]),
-    ).toBe(`${HEADER}\n// index.d.ts\nexport {};\n`)
+    ).toBe(`${COPYRIGHT}\n${HEADER}\n// index.d.ts\nexport {};\n`)
+  })
+
+  it('drops a file header that starts with the copyright line', () => {
+    expect(
+      concatDeclarations([
+        { path: 'index.d.ts', content: `${COPYRIGHT}\n${HEADER}\nexport {};\n` },
+      ]),
+    ).toBe(`${COPYRIGHT}\n${HEADER}\n// index.d.ts\nexport {};\n`)
   })
 })
 
@@ -63,7 +74,7 @@ describe('checkApi', () => {
     expect(await checkApi(root, { update: true })).toEqual([])
     expect(await checkApi(root, { update: false })).toEqual([])
     expect(readFileSync(join(root, 'api/alpha.d.ts'), 'utf8')).toBe(
-      `${HEADER}\n// index.d.ts\nexport declare const a: string;\n`,
+      `${COPYRIGHT}\n${HEADER}\n// index.d.ts\nexport declare const a: string;\n`,
     )
   })
 

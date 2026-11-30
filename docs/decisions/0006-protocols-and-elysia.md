@@ -69,7 +69,7 @@ The research found:
 | other `decision` | nothing: a decision's reason may describe the application's policy. What a `beforeTool` decision changes reaches the client through the tool result, as below |
 | `tool.call` | `TOOL_CALL_START { toolCallId, toolCallName, parentMessageId? }`, `TOOL_CALL_ARGS { delta: <the whole input JSON text> }`, `TOOL_CALL_END` |
 | `tool.result` | `TOOL_CALL_RESULT { messageId: '<callId>-result', toolCallId, content: <JSON text of the output>, role: 'tool' }`, then the caller's activity, if any (section 4) |
-| `usage` | `CUSTOM { name: 'lugos.usage', value: { usage, cost? } }` (G4) |
+| `usage` | `CUSTOM { name: 'lugos.usage', value: { usage } }` (G4; `cost?` removed by the [ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)) |
 | `interrupt` | nothing at once; collected for `RUN_FINISHED` |
 | `object.delta` | nothing (the core does not emit it) |
 | `run.finished` `end` | `RUN_FINISHED { outcome: { type: 'success' }, result? }`, with `result` set to the run's output whenever there is one |
@@ -80,7 +80,7 @@ The research found:
 - **Tool results reach the client exactly as they reach the model.** That includes error results with their message, a `beforeTool` deny (`{ code: 'denied', message: <reason> }`) and a `beforeTool` guide (a value holding the feedback). An application that must keep such text from the browser writes its reasons and tools accordingly; the README says so (D-2).
 - **`RUN_ERROR` messages are fixed.** The message is a constant text per code (`The run failed (<code>).`, or `The run failed.` without a code), never `run.error`'s own message, which may carry an adapter's internals. `code` is the error's code. The full error stays in the server's `RunResult`.
 - **Every `RUN_FINISHED`** carries `metadata.lugos.stopReason` (`end` on success), so a client can tell `budget` from `aborted`.
-- **Usage.** `RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's summed usage, **only when no term is estimated**. AG-UI forbids reporting an unknown count as 0, and an estimated `Usage` does not say which count was unknown. Cost travels only in `CUSTOM lugos.usage`.
+- **Usage.** `RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's summed usage, **only when no term is estimated**. AG-UI forbids reporting an unknown count as 0, and an estimated `Usage` does not say which count was unknown. ~~Cost travels only in `CUSTOM lugos.usage`.~~ Since the [ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism), no event carries a cost.
 - **Closing.** Before `RUN_FINISHED`, the fold closes the open text message and the open step. Tool calls are never left open: `START`, `ARGS` and `END` come together.
 - **Never sent:** the run state of an `interrupt` event (it holds the whole transcript, including the agent's instructions), decision reasons and feedback, the agent's instructions, and `run.error` messages.
 - **Two run ids (G6).** The AG-UI `runId` is chosen by the client and changes on resume; the lugos `runId` stays the same (glossary: *run*). `metadata.lugos.runId` is informative only: the server never looks a run up by an id the client sends, only by the requests the server recorded (section 5).

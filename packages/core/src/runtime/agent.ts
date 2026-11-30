@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { Budget } from '../domain/budget.ts'
@@ -7,7 +8,6 @@ import type { JsonSchema } from '../domain/json.ts'
 import { isJsonObject } from '../domain/json.ts'
 import type { Message } from '../domain/messages.ts'
 import type { ResponseFormat } from '../domain/model-call.ts'
-import type { PriceTable } from '../domain/money.ts'
 import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
 import type { Clock, IdGen } from '../ports/clock.ts'
@@ -43,7 +43,6 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly maxParallelTools?: number
   readonly middleware?: readonly Middleware<Context>[]
   readonly budget: Budget
-  readonly prices?: PriceTable
   readonly clock?: Clock
   readonly ids?: IdGen
   readonly output?: OutputSchema<Output>
@@ -123,9 +122,8 @@ function build<Context, Output>(
   format: ResponseFormat,
   answer: Answer<Output>,
 ): Agent<Context, Output> {
-  const { name, instructions, model, budget, prices, tools = [], middleware = [] } = config
+  const { name, instructions, model, budget, tools = [], middleware = [] } = config
   const { maxParallelTools = 4 } = config
-  const price = prices?.[model.id]
   if (!Number.isInteger(maxParallelTools) || maxParallelTools < 1) {
     throw new LugosConfigError(
       `maxParallelTools must be a positive integer, not ${maxParallelTools}`,
@@ -141,14 +139,6 @@ function build<Context, Output>(
   ] as const) {
     if (!Number.isInteger(tokens) || tokens < 0) {
       throw new LugosConfigError(`${limit} must be a non-negative integer, not ${tokens}`)
-    }
-  }
-  if (budget.maxCost) {
-    if (!price) throw new LugosConfigError(`maxCost is set but no price is given for ${model.id}`)
-    if (price.currency !== budget.maxCost.currency) {
-      throw new LugosConfigError(
-        `the price of ${model.id} is in ${price.currency} but maxCost is in ${budget.maxCost.currency}`,
-      )
     }
   }
   const clock = config.clock ?? systemClock
@@ -170,7 +160,7 @@ function build<Context, Output>(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
         )
       }
-      const setup = { budget, ...(price && { price }), tools: specs, hooks, format }
+      const setup = { budget, tools: specs, hooks, format }
       let state: RunState
       if (resume === undefined) {
         if (input === undefined)

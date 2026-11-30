@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-P7: embeddings over a hand-written cassette of the OpenAI-compatible wire format.
 import { fileURLToPath } from 'node:url'

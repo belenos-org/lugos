@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The Elysia plugin (ADR 0006, section 5): an AG-UI run route per agent through `aguiHandler`,
 // and an approval queue. Answers are written only by a resume, after every check passed.

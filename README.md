@@ -15,11 +15,11 @@
 - **Free software, all the way down.** Every package is released under the [CeCILL-C](#license) license. There is no "enterprise" edition, no feature locked behind a hosted service and no licence key.
 - **Zero telemetry and no implicit network calls.** lugos never sends anything anywhere on its own. Every outbound request goes through an adapter that *you* construct and pass in. There is no default model and no string that silently resolves to a remote gateway.
 - **Bun-first, Web-standard.** The core uses only Web-standard APIs such as `AbortSignal`, `TextEncoder` and `crypto.randomUUID`, with no `node:*` imports. It is tested on Bun and Node.
-- **Ports and adapters.** The core only knows interfaces: `ModelPort`, `EmbeddingPort`, `TranscriptionPort`, `VectorPort`, `ApprovalStore`, `Clock` and `IdGen` today, and more ports, such as a workflow `Store`, with the packages that need them. Your domain stays yours: lugos provides mechanisms, never business policies.
+- **Ports and adapters.** The core only knows interfaces: `ModelPort`, `EmbeddingPort`, `TranscriptionPort`, `VectorPort`, `ApprovalStore`, `Clock` and `IdGen` today, and more ports, such as a run store (M5), with the milestones that need them. Your domain stays yours: lugos provides mechanisms, never business policies.
 - **Small core, optional packages.** There is no central god-object. You install only what you use, and each package is independent.
 - **Events first.** Every run is a typed stream of events. The final result is derived from the stream, so streaming UIs, logs and tests all see the same thing.
 - **Deterministic by design.** Clock, ids and model are injectable. Record-and-replay cassettes and a scripted fake model make the whole test suite run offline.
-- **Budgets are first-class.** Every run has hard limits on steps, tokens and money, priced from your own price table, and stops with an explicit reason when one is reached.
+- **Budgets are first-class.** Every run has limits on steps and tokens and stops with an explicit reason when one is reached. lugos computes no money: prices, cost caps and quotas are your policy, applied in a hook that sees the run's usage.
 
 ---
 
@@ -35,22 +35,15 @@
 | [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities | M3 |
 | [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | M3 |
 | [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals answered through a resume | M3 |
-| [`@lugos/guardrails`](#lugos-guardrails) | Input, output and abstention guards; bounded retries; tripwires | planned (M4) |
-| [`@lugos/workflow`](#lugos-workflow) | Durable typed step graphs with suspend/resume and crash recovery | planned (M5) |
-| [`@lugos/memory`](#lugos-memory) | Threads, sliding windows and summaries, schema-based working memory, semantic recall | planned (M5) |
-| [`@lugos/multi-agent`](#lugos-multi-agent) | Agents as tools, hand-offs, bounded swarms, role-based teams | planned (M6) |
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); LLM judges, versioned datasets, Markdown reports, CI thresholds | M2, rest planned (M4) |
-| [`@lugos/optimize`](#lugos-optimize) | Offline optimisation of an agent's harness against golden datasets, with human adoption | planned (M7) |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry instrumentation following the `gen_ai.*` conventions | planned (M6) |
-| [`@lugos/mcp` and `@lugos/a2a`](#lugos-mcp-and-lugos-a2a) | Model Context Protocol client and server; Agent-to-Agent interoperability | planned (M6) |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry instrumentation following the pinned GenAI semantic conventions | planned (M6) |
+| [`@lugos/mcp` and `@lugos/a2a`](#lugos-mcp-and-lugos-a2a) | A Model Context Protocol client (M6) and an Agent-to-Agent client (M7) | planned (M6, M7) |
 | [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder and vector store, contract suites | M1, M2, M3 |
 
 ```text
 core  <- provider-openai-compatible
 core  <- tools
-core  <- guardrails, hitl, memory, rag, evals, otel, testing
-core  <- workflow <- multi-agent
-evals <- optimize
+core  <- hitl, rag, evals, otel, testing
 core  <- ag-ui, a2ui, mcp, a2a
 core + ag-ui + hitl <- elysia
 ```
@@ -91,17 +84,15 @@ const guide = defineAgent<Services>({
   instructions: 'Answer only from the tools. If nothing relevant is found, say so.',
   model: provider.chat('my-model'),
   tools: [findEvents],
-  budget: { maxSteps: 6, maxOutputTokens: 800, maxCost: { amount: 0.02, currency: 'EUR' } },
-  // Your own prices per million tokens, keyed by model id (example amounts). lugos ships none.
-  prices: { 'my-provider:my-model': { currency: 'EUR', inputPerMillion: 0.15, outputPerMillion: 0.35 } },
+  budget: { maxSteps: 6, maxOutputTokens: 800 },
 })
 
 const run = guide.run('What can I see in Paris on Saturday afternoon?', { context: services })
 for await (const event of run) {
   if (event.type === 'text.delta') console.log(event.delta)
 }
-const { output, usage, cost, stopReason } = await run.result
-console.log(output, usage, cost, stopReason)
+const { output, usage, stopReason } = await run.result
+console.log(output, usage, stopReason)
 ```
 
 ---
@@ -112,10 +103,10 @@ console.log(output, usage, cost, stopReason)
 
 The run loop: the model decides, tools act, middleware governs. See the [package README](packages/core/README.md) for the full API.
 
-- **`defineAgent`.** Name, static instructions, model, tools, middleware, optional typed output, budget, price table, and injectable `clock` and `ids`. It validates the configuration and performs no I/O.
+- **`defineAgent`.** Name, static instructions, model, tools, middleware, optional typed output, budget, and injectable `clock` and `ids`. It validates the configuration and performs no I/O.
 - **Model-driven tool loop.** The model chooses tools. The tool calls of one reply run concurrently (`maxParallelTools`, default 4), and their results go back to the model in call order until it answers or a limit is reached. An unknown tool, invalid input, a thrown error or a denial goes back to the model as a coded tool error `{ code, message }` (`unknown_tool`, `input_invalid`, `tool_failed`, `denied`, and `output_invalid` or `tool_timeout` from `@lugos/tools`); a tool can return one itself with `toolError(code, message)`.
 - **Tools receive the caller's context.** `agent.run(input, { context, signal, model? })` passes `context` to every tool as `ctx: { context, signal, step, callId }` and to every hook. There is no service locator: your services travel in `context`. `model` replaces the agent's model for one run, with the same `id`, for example to use the end user's own key.
-- **Budgets with prices.** `maxSteps`, `maxInputTokens`, `maxOutputTokens` and `maxCost`, with a price table keyed by model id. Before each model call, the request's `maxOutputTokens` is capped so that the worst case fits what remains; a model call that reports no usage is charged at its worst case and marked `estimated`, and a model call that was never sent (`requestSent: false`) is not charged. A run always ends with an explicit `stopReason`: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`.
+- **Budgets as a mechanism.** `maxSteps`, `maxInputTokens` and `maxOutputTokens`, checked before each model call against the usage counted so far; the request carries the output tokens left. A model call that reports no usage, or an invalid count, is charged at its worst case and marked `estimated`; a model call that was never sent (`requestSent: false`) is not charged. A reply that reports more than its bound is counted as reported, so the run can go over `maxOutputTokens` once, visibly in that call's `usage` event, and no further model call starts. Hooks see the run's usage (`ctx.usage`): a price cap or a quota is a `beforeModel` hook of yours that denies. A run always ends with an explicit `stopReason`: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`.
 - **Middleware decisions.** Hooks before and after every model call and every tool call. Each hook receives a `StepContext` and returns a `Decision`:
   - `proceed` lets the step run;
   - `deny` stops the step with a reason;
@@ -130,7 +121,7 @@ The run loop: the model decides, tools act, middleware governs. See the [package
 import type { AssistantMessage, Message, ModelRequest, ModelStreamPart, ToolCall, ToolResult } from '@lugos/core'
 
 export interface ModelPort {
-  readonly id: string // 'provider:model', the key of the price table
+  readonly id: string // 'provider:model'
   stream(request: ModelRequest): AsyncIterable<ModelStreamPart> // request.signal cancels it
 }
 
@@ -158,7 +149,7 @@ One adapter for any OpenAI-compatible inference API, whether hosted in the EU or
 - **Embeddings** in batches, returned in input order.
 - **Audio transcription** (`/audio/transcriptions`, multipart upload), for dictation and voice input.
 - **Resilience.** Retries with exponential backoff and jitter, `Retry-After` support, and cancellation through the request's signal.
-- **Usage reporting.** Reported tokens are mapped to `Usage`; the core turns them into money with your price table.
+- **Usage reporting.** Reported tokens are mapped to `Usage`.
 - **Bring your own `fetch`**, for proxies, tests, edge runtimes or request signing. No default URL, model or key.
 - **Authentication modes.** Credentials come only from the caller and are resolved before every attempt, retries included; they never reach events, `RunResult` or serialized run state.
   - *Application key:* `apiKey` returns the key, sent as `Authorization: Bearer <key>`.
@@ -217,90 +208,30 @@ Humans stay in charge of what matters. See the [package README](packages/hitl/RE
 - **Statuses.** A request moves from `pending` to exactly one of `approved`, `edited` (approved with a new input), `denied` or `expired`. The actor and time of each answer are recorded; repeating the same answer is harmless, and a different one is a conflict.
 - **Expiry needs no timer.** A pending request past its `expiresAt` reads as `expired` and resumes as denied.
 - **Survives a restart, resumes once.** Storage is any `ApprovalStore` adapter. The bundled `memoryApprovalStore` serializes with `toJSON()` and comes back with `memoryApprovalStore.fromJSON(json)`, so an approval given after a restart resumes the run with its original `runId`. Resuming claims the run by compare-and-set, so an approved tool never runs twice. `resumeOptions(runId, { agent })` reads a run recorded by another agent as missing, before any claim, so it never resumes with the wrong agent's tools.
-- *Planned (M5):* suspended workflows get their own port.
-
-### `@lugos/guardrails`
-
-*Planned (M4).*
-
-- **Input guards**: length, prompt-injection rules or classifiers, personal-data detection.
-- **Output guards**: schema validity, closed UI catalogues, mandatory citations.
-- **Abstention**: `abstainUnless(predicate, message)` returns a clear "I don't know" rather than an invention.
-- **Failure handling.** Bounded corrective retries (`maxRetries`), or tripwires that stop the run immediately.
-
-### `@lugos/workflow`
-
-*Planned (M5).*
-
-Durable, typed processes for anything longer than one conversation.
-
-- **Typed steps** composed with `then`, `branch`, `parallel` and `foreach`.
-- **Suspend/resume.** Steps that suspend have their own suspend and resume schemas, which makes them ideal for an editor's review.
-- **Durability.** A snapshot is saved at every transition, through a `Store` port with optimistic concurrency. Per-step idempotency keys allow recovery after a crash without double execution.
-
-```ts
-const scout = workflow({ id: 'topic-scout', input: z.object({ day: z.string() }), store })
-  .then(fetchFeeds)
-  .parallel([scoreFeeds, scoreAgenda])
-  .then(proposeTopics)
-  .then(step({ id: 'editor-review', suspend: Proposal, resume: Choice }))
-
-const run = await scout.start({ day: '2026-11-30' })
-await scout.resume(run.id, 'editor-review', { kept: ['t1'] })
-```
-
-### `@lugos/memory`
-
-*Planned (M5).*
-
-- **Threads** scoped by resource and thread.
-- **Context management.** A sliding window, with summarisation of older turns.
-- **Working memory.** A small, schema-validated profile that the agent maintains explicitly.
-- **Semantic recall** of past messages through `VectorPort`, with `topK`, surrounding range and scope.
-- **Opt-in and visible.** Memory is a middleware (`memoryMiddleware`). Nothing is remembered unless you plug it in.
-
-### `@lugos/multi-agent`
-
-*Planned (M6).*
-
-- **`asTool(agent)`** lets one agent call another as a tool. It is the simplest and preferred pattern.
-- **`handoff(agent)`** transfers the conversation to a specialist.
-- **`swarm`** runs agents that pass control among themselves, with a bounded number of hand-offs.
-- **`team`** runs role-based agents with goals, in a sequential or a manager-led process. It is built on `workflow`, so it is durable and resumable.
+- *Planned (M5):* durable runs get their own store, with leases and idempotency keys.
 
 ### `@lugos/evals`
 
 Measure an agent offline. See the [package README](packages/evals/README.md).
 
-- **Deterministic scorers:** `abstainedCorrectly`, `citationsInContext`, `noForbiddenSource`, `schemaValid` and `costUnder`, plus `defineScorer` for your own. A scorer reads a run's events and `RunResult` and returns a score in [0, 1].
+- **Deterministic scorers:** `abstainedCorrectly`, `citationsInContext`, `noForbiddenSource`, and `schemaValid`, plus `defineScorer` for your own. A scorer reads a run's events and `RunResult` and returns a score in [0, 1].
 - **Unscorable cases** are reported as *not scored*, never silently as zero.
 - **`runGoldenSet({ cases, run, scorers })`** runs the cases one after another and returns a JSON report with, per scorer, the mean over scored cases and the scored and not-scored counts. A deterministic run gives the same report every time.
 - **Example.** [`examples/golden-set`](examples/golden-set/README.md) runs a 30-question golden set offline, with a scripted model and a deterministic embedder.
-- *Planned (M4):* LLM judges such as `faithfulnessJudge`, `toolCallAccuracy`, versioned JSONL datasets, Markdown reports and CI thresholds.
-
-### `@lugos/optimize`
-
-*Planned (M7).*
-
-Agents improve offline, and humans decide what ships.
-
-- **What gets optimised.** The **harness specification** of an agent: system prompt, tool guidance, guards and examples. Model weights are never touched.
-- **Search loop.** Candidate variants are generated, tried on a training split and the best changes are combined. Gains are measured on a **separate validation split**.
-- **Accounting.** Every model call made during optimisation is recorded, with a hard cost limit.
-- **Human adoption.** The output is a versioned candidate with a readable diff and an evaluation report. It is adopted only after human review.
+- *Planned (M4):* the remaining evaluation features chosen in the M4 specification.
 
 ### `@lugos/otel`
 
 *Planned (M6).*
 
-- **Opt-in tracing** with the OpenTelemetry `gen_ai.*` semantic conventions.
+- **Opt-in tracing** following a pinned version of the OpenTelemetry GenAI semantic conventions.
 - **No bundled exporter.** You pass your own tracer. Message content is **not recorded** unless you enable it explicitly.
 
 ### `@lugos/ag-ui`
 
 Streams a run to any AG-UI 1.0 client. See the [package README](packages/ag-ui/README.md).
 
-- **`aguiEvents`** is a pure mapping of a run's events to AG-UI events, with the client's `threadId` and `runId`: text messages, steps, tool calls and results, usage and cost as `CUSTOM` events, and a clean end (`success`, `cancelled`, `interrupt` or `RUN_ERROR`). The same events always give the same AG-UI events.
+- **`aguiEvents`** is a pure mapping of a run's events to AG-UI events, with the client's `threadId` and `runId`: text messages, steps, tool calls and results, usage as a `CUSTOM` event, and a clean end (`success`, `cancelled`, `interrupt` or `RUN_ERROR`). The same events always give the same AG-UI events.
 - **`aguiHandler`** takes a `Request` whose body is a `RunAgentInput` and returns a `Response` streaming Server-Sent Events, one event per frame, on any Web-standard server. The application's `start` hook chooses the input, context and per-run model, or refuses with a `Response` such as 401 or 429.
 - **Interrupts and resumes.** An interrupted run ends with an AG-UI interrupt outcome, one interrupt per approval request, carrying the request's reason, its expiry and the tool's effect. A body with `resume` entries resumes the run; a resumed run is detached from the client, so an approved tool is never left half done.
 - **Activities.** An `activities` function turns events into `ACTIVITY_SNAPSHOT`s, for example A2UI surfaces.
@@ -317,10 +248,10 @@ Agents show interfaces that a renderer can trust. See the [package README](packa
 
 ### `@lugos/mcp` and `@lugos/a2a`
 
-*Planned (M6).*
+*Planned (M6, M7).*
 
-- **`@lugos/mcp`** provides a Model Context Protocol client, to use external tools, and server, to expose your tools. It is a separate optional package, because of its dependency footprint.
-- **`@lugos/a2a`** provides Agent-to-Agent protocol interoperability.
+- **`@lugos/mcp`** (M6) is a Model Context Protocol client for the 2026-07-28 specification, built on the official TypeScript client SDK: a server's tools become lugos tools, their annotations become effects, and a server's elicitation goes through an interrupt and a resume. It is a separate optional package, because of its dependency footprint.
+- **`@lugos/a2a`** (M7) is an Agent-to-Agent client: a remote agent's task becomes a tool, and `INPUT_REQUIRED` becomes an interrupt.
 
 ### `@lugos/testing`
 
@@ -423,9 +354,12 @@ See [AGENTS.md](AGENTS.md) for the engineering rules that apply to every contrib
 
 ## License
 
-lugos is free software released under the **CeCILL-C Free Software License Agreement, version 1.0** (SPDX: `CECILL-C`). CeCILL-C is designed for **libraries and components**:
+lugos is free software released under the **CeCILL-C Free Software License Agreement, version 1.0** (SPDX: `CECILL-C`). CeCILL-C is a weak-copyleft licence under French law, designed for **libraries and components**. Its boundary is lugos's source code, not the file or the way you link:
 
-- You may use lugos in software distributed under any licence, including proprietary software.
-- Modifications to lugos's own files must be released under CeCILL-C.
+- You may use lugos, modified or not, in software under any licence, including proprietary software (Articles 5.3.3 and 6.3). Keep lugos's notices and state, in a text easily accessible from your software's interface (an "About" or "Third-party licences" page, for example), that it uses lugos and that lugos is governed by CeCILL-C (Article 6.4).
+- If you distribute a modified lugos, your changes (including new code added into lugos) stay under CeCILL-C: identify and date them, and give access to their source code for as long as you distribute (Articles 5.2, 5.3.2 and 5.3.3). Every copy you distribute comes with the licence text (Articles 5.3.1 and 5.3.2); each npm package already contains `LICENSE` and `LICENSE.fr`.
+- CeCILL-C is free software according to the FSF, but it is not OSI-approved and is not compatible with the GNU GPL: a GPL-licensed program cannot incorporate lugos.
 
-The English text is in [LICENSE](LICENSE) and the French text in [LICENSE.fr](LICENSE.fr). Both versions are equally authentic. The agreement is governed by French law.
+The English text is in [LICENSE](LICENSE) and the French text in [LICENSE.fr](LICENSE.fr). Both versions are equally authoritative (Article 11.5). The agreement is governed by French law, and disputes go to the Paris courts (Article 13).
+
+This summary is not legal advice: the licence text prevails.

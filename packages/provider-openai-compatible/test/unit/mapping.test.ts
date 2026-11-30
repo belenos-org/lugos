@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure wire mapping: request bodies, SSE chunks to stream parts, error envelopes, retry delays.
 import type { ModelRequest } from '@lugos/core'

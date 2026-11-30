@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Reads retrieved passages from `tool.result` events through the citation shape
 // `{ abstain, passages }` (ADR 0004, section 3), so that evals needs no edge to rag.

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The pure checks of a resume: answers read from entries, the plan of a resume, the requests
 // rebuilt from pending records, and ISO 8601 times computed without the ambient clock.

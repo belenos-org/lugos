@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Unit tests of vectorPortContract and approvalStoreContract: a planted adapter fails the case
 // that names its violation.

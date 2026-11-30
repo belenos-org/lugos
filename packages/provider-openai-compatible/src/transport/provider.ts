@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The provider factory: validates the configuration and performs no I/O until a model is called.
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
@@ -15,7 +16,7 @@ import { embeddingModel, transcriptionModel } from './media.ts'
 export type OpenAICompatibleConfig = CredentialOptions & {
   /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
   readonly baseURL: string
-  /** The provider part of model ids (`<name>:<model>`), the price-table key. Default `openai-compatible`. */
+  /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
   readonly name?: string
   /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
   readonly fetch?: Fetch

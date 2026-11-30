@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Approvals that survive a restart (ADR 0004, section 4): FR-H1 to FR-H7, through real agent
 // runs, the reference memory store and the shared ApprovalStore contract.

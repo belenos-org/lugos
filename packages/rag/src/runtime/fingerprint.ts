@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The only file of the package that reaches the platform's crypto: SHA-256 through crypto.subtle,
 // which every Web-standard runtime provides.

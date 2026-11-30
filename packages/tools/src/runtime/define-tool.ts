@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // defineTool (ADR 0004, section 2): a core `Tool` from a schema, with output validation, a
 // timeout and a result size cap. Expected outcomes are coded tool errors, never exceptions.

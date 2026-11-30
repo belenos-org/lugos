@@ -36,6 +36,7 @@ Each choice below was compared with alternatives on 2026-11-29. Where a claim wa
   - Every source file (`.ts`, `.js`, `.mjs`) starts with `// SPDX-License-Identifier: CECILL-C`.
   - Every `package.json` declares `"license": "CECILL-C"`.
   - CeCILL-C is free according to the FSF but **not OSI-approved**. lugos is never described as OSI-approved.
+  - *Correction of 2026-11-30 (decision G6, option A: CeCILL-C alone).* CeCILL-C is also **GPL-incompatible (FSF)**: it lacks the GPL-compatibility clause of the basic CeCILL, so a GPL-licensed program cannot incorporate lugos. Its copyleft is scoped to lugos's source code, not to files: any modification or new function integrated into that code stays under CeCILL-C (Articles 1 and 5.3.2), while software that uses lugos without modifying it may take any licence (Articles 5.3.3 and 6.3). Every source file therefore also carries `// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors` above its licence line, and every package ships `LICENSE` and `LICENSE.fr` (Articles 5.3.1, 5.3.2 and 6.4; [decisions log](../context/decisions.md), 2026-11-30 at 11:05).
 - **MVP scope.** The MVP is M0 to M3, about 12.5 agent-weeks (range 9 to 17). Accepting this ADR confirms that scope.
 - **Abandonment criteria.** They are the six criteria in [plan.md](../context/plan.md#abandonment-criteria). They are reviewed at each milestone exit.
 

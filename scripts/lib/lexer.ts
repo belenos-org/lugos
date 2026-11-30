@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A small token lexer for the architecture checks (ADR 0003, section 1). It knows comments,
 // strings, template literals with nested `${}` and regular-expression literals, so that text

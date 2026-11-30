@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-P1 to FR-P6: chat over hand-written cassettes of the OpenAI-compatible SSE wire format.
 import { fileURLToPath } from 'node:url'

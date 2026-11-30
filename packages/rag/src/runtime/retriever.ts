@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The retriever and the retrieval tool (ADR 0004, section 3). The mandatory filter fails
 // closed: an empty one throws at construction or, from the run's context, fails the tool call.

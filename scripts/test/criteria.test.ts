@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-A3: every criterion of a milestone in exit has a test named `<ID>:` (ADR 0003, section 5).
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // RunOptions.model (ADR 0005, section 2): a per-run model, for example one holding a personal key.
 import { describe, expect, it } from 'vitest'
@@ -29,8 +30,7 @@ describe('a per-run model', () => {
       name: 'a',
       model: shared,
       tools: [send],
-      budget: { maxSteps: 3, maxCost: { amount: 1, currency: 'EUR' } },
-      prices: { [shared.id]: { currency: 'EUR', inputPerMillion: 1, outputPerMillion: 1 } },
+      budget: { maxSteps: 3, maxOutputTokens: 100 },
       clock: fixedClock(),
       ids: sequentialIds(),
     })
@@ -38,7 +38,7 @@ describe('a per-run model', () => {
     const paused = await agent.run('Send.', { model: personal }).result
     expect(personal.requests).toHaveLength(1)
     expect(shared.requests).toHaveLength(0)
-    expect(paused.cost?.currency).toBe('EUR')
+    expect(paused.usage).toEqual({ inputTokens: 10, outputTokens: 5 })
     if (paused.state === undefined) throw new Error('not interrupted')
 
     const state: SerializedRunState = JSON.parse(JSON.stringify(paused.state))

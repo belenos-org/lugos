@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // checkMessages (ADR 0006, section 6): one complete createSurface, checked against the closed
 // catalogue. Every problem is a value; nothing here throws, whatever the payload.

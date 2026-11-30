@@ -17,10 +17,9 @@ The model is a `fakeModel` scripted per question: it searches with the question,
 | `abstainedCorrectly` | The answer is the abstention sentence exactly for the 10 out-of-corpus questions. |
 | `citationsInContext` | Each cited passage was retrieved in that run. An abstention cites nothing, so it is not scored. |
 | `noForbiddenSource` | No draft passage was retrieved or cited. |
-| `costUnder` | Each run costs at most 0.001 EUR under the example's price table. |
 | `retrievalAbstained` | A `defineScorer` scorer: the search itself abstained on an out-of-corpus question. Answerable questions are not scored. |
 
-Report means cover scored cases only; unscored cases are counted apart, never as 0. Today's report: `abstainedCorrectly`, `noForbiddenSource` and `costUnder` score 1 over 30 cases; `citationsInContext` scores 1 over 20 cases, with 10 not scored; `retrievalAbstained` scores 0.8 over 10 cases, with 20 not scored. `hashEmbedder` counts shared words, not meaning, so two out-of-corpus questions still retrieve unrelated passages above `MIN_SIMILARITY`; the scripted model abstains anyway.
+Report means cover scored cases only; unscored cases are counted apart, never as 0. Today's report: `abstainedCorrectly` and `noForbiddenSource` score 1 over 30 cases; `citationsInContext` scores 1 over 20 cases, with 10 not scored; `retrievalAbstained` scores 0.8 over 10 cases, with 20 not scored. `hashEmbedder` counts shared words, not meaning, so two out-of-corpus questions still retrieve unrelated passages above `MIN_SIMILARITY`; the scripted model abstains anyway.
 
 ## Run it
 

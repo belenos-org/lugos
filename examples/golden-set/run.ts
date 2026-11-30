@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runs the golden set of the Orvane Library Cooperative offline: the corpus is indexed with the
 // deterministic embedder into the in-memory vector port, and each question is put to an agent
@@ -6,7 +7,6 @@ import { type AgentEvent, defineAgent, type RunResult } from '@lugos/core'
 import {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
   defineScorer,
   type GoldenSetReport,
   noForbiddenSource,
@@ -133,7 +133,6 @@ export async function runLibraryGoldenSet(): Promise<GoldenSetReport> {
         model: script(question),
         tools: [search],
         budget: { maxSteps: 4 },
-        prices: { [MODEL_ID]: { currency: 'EUR', inputPerMillion: 0.5, outputPerMillion: 1.5 } },
         clock: fixedClock(Date.UTC(2026, 10, 30)),
         ids: sequentialIds(`${question.id}-`),
       }).run(question.question),
@@ -141,7 +140,6 @@ export async function runLibraryGoldenSet(): Promise<GoldenSetReport> {
       abstainedCorrectly({ abstained: ({ result }) => result.output === ABSTENTION }),
       citationsInContext({ cited, tool: 'search' }),
       noForbiddenSource({ forbidden: draftPassageIds, cited, tool: 'search' }),
-      costUnder({ amount: 0.001, currency: 'EUR' }),
       // How often the retrieval itself abstained on the out-of-corpus questions: a measure of
       // MIN_SIMILARITY with this embedder. Answerable questions are not scored by it.
       defineScorer({

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A synthetic corpus written for lugos: the help pages of the Orvane Library Cooperative, an
 // invented library network. Drafts hold answers that are not public yet: the retriever's

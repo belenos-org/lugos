@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The contract half of FR-H7: approvalStoreContract passes against an in-memory fixture store
 // and fails its compare-and-set cases against a planted store that ignores `version`. FR-H7

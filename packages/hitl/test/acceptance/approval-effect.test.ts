@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Approval requests carry the tool's effect, and records keep the request's own reason (ADR 0006,
 // section 9): FR-H8, through real agent runs, the reference memory store and the shared contract.

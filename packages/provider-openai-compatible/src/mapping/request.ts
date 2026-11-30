@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A ModelRequest as a chat-completions request body.
 import type { JsonValue, Message, ModelRequest, TextPart, ToolChoice } from '@lugos/core'

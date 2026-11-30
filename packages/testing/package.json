@@ -5,6 +5,16 @@
   "description": "Deterministic test helpers: scripted models, fixed clocks and ids, network denial, cassettes and port contract suites.",
   "type": "module",
   "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/testing#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "directory": "packages/testing"
+  },
+  "bugs": {
+    "url": "https://github.com/bioinfornatics/lugos/issues"
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
@@ -26,7 +36,9 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
   ],
   "dependencies": {
     "@lugos/core": "workspace:*"

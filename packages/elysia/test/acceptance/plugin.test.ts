@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The Elysia plugin (ADR 0006, section 5): FR-EL1 to FR-EL7, through the package's entry point,
 // in process with `app.handle`. Each criterion names its seam: the official client, or raw

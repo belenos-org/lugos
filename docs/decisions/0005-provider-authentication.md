@@ -50,7 +50,7 @@ provider.chat(modelId, { apiKey?, headers? })          // per-model overrides; s
 
 ### 2. Personal keys: a per-run model
 
-- **`RunOptions.model?: ModelPort`** replaces the agent's model for that run. It must have the same `id`, so prices and budget checks still apply; a different `id` throws `LugosConfigError`.
+- **`RunOptions.model?: ModelPort`** replaces the agent's model for that run. It must have the same `id`, so ~~prices and~~ budget checks and a caller's policies keyed by model id still apply (prices removed by the [ADR 0002, amendment of 2026-11-30](0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)); a different `id` throws `LugosConfigError`.
 - **Usage:**
 
   ```ts

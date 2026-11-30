@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/passages.d.ts
 import type { AgentEvent, JsonValue } from '@lugos/core';
@@ -77,7 +78,7 @@ export declare function checkScore(name: string, result: ScoreResult): ScoreResu
 /** Throws on an empty name, which the golden-set report could not key. */
 export declare function checkName(name: string): string;
 // domain/scorers.d.ts
-import type { Money, RunResult } from '@lugos/core';
+import type { RunResult } from '@lugos/core';
 import { type Passage } from './passages.ts';
 import type { ScoredRun, ScoreResult, ScorerInput } from './score.ts';
 /** Reads the passage ids an answer cites; the answer's format is the application's. */
@@ -90,10 +91,6 @@ export declare function scoreCitations(input: ScorerInput, cited: CitedAccessor,
 export type Forbidden = readonly string[] | ((passage: Passage) => boolean);
 /** 1 when no retrieved passage, and no cited id, is forbidden. */
 export declare function scoreForbidden(input: ScorerInput, forbidden: Forbidden, cited?: CitedAccessor, tool?: string): ScoreResult;
-/** Throws unless `limit` is a finite, non-negative amount. */
-export declare function checkLimit(limit: Money): Money;
-/** 1 when the run's cost is within `limit`; a run without cost is not scored. */
-export declare function scoreCost(input: ScorerInput, limit: Money): ScoreResult;
 // index.d.ts
 export type { Passage } from './domain/passages.ts';
 export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts';
@@ -102,7 +99,7 @@ export type { CitedAccessor, Forbidden } from './domain/scorers.ts';
 export type { GoldenSet } from './runtime/golden-set.ts';
 export { runGoldenSet } from './runtime/golden-set.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';
-export { abstainedCorrectly, citationsInContext, costUnder, defineScorer, noForbiddenSource, schemaValid, } from './runtime/scorers.ts';
+export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource, schemaValid, } from './runtime/scorers.ts';
 // runtime/golden-set.d.ts
 import type { AgentEvent } from '@lugos/core';
 import { type GoldenSetReport } from '../domain/report.ts';
@@ -120,7 +117,6 @@ export type GoldenSet<Case extends EvalCase> = {
  */
 export declare function runGoldenSet<Case extends EvalCase>(set: GoldenSet<Case>): Promise<GoldenSetReport>;
 // runtime/scorers.d.ts
-import type { Money } from '@lugos/core';
 import { type EvalCase, type ScoredRun, type ScoreResult, type ScorerInput } from '../domain/score.ts';
 import { type CitedAccessor, type Forbidden } from '../domain/scorers.ts';
 /** A named scorer. `score` scores one run of a case, or reports it as not scored. */
@@ -160,5 +156,3 @@ export type ValidatingSchema = {
 };
 /** Scores 1 when the run's output validates against `schema`. */
 export declare function schemaValid(schema: ValidatingSchema): Scorer;
-/** Scores 1 when the run's cost is within `limit`; a run without cost is not scored. */
-export declare function costUnder(limit: Money): Scorer;

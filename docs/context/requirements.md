@@ -23,7 +23,7 @@ lugos must serve this consumer first **without containing any of its business ru
 | U3 | **Writing assistance in the studio**: rewrite suggestions shown as diffs, tone, SEO/GEO analysis | Structured output, streaming, budgets | The diff itself, which is computed by the editor library outside lugos; deterministic SEO rules |
 | U4 | **Dictation**: speech to text into the editor | Transcription adapter (`/v1/audio/transcriptions`, multipart) | Audio capture; retention (the audio is not stored) |
 | U5 | **Topic scout**: a scheduled agent reads RSS feeds and cultural agendas, then proposes topics for review | Workflow with suspend/resume and crash recovery, tools with declared effects | The schedule (cron in the application), the sources |
-| U6 | **Quality**: a weekly evaluation on golden datasets (30 questions, of which 10 are out of corpus) | Scorers (`abstainedCorrectly`, `noForbiddenSource`, `citationsInContext`, `schemaValid`, `costUnder`), reproducible reports | Thresholds, the dataset content |
+| U6 | **Quality**: a weekly evaluation on golden datasets (30 questions, of which 10 are out of corpus) | Scorers (`abstainedCorrectly`, `noForbiddenSource`, `citationsInContext`, `schemaValid`; ~~`costUnder`~~ removed on 2026-11-30, G4), reproducible reports | Thresholds, the dataset content |
 | U7 | **Later**: offline prompt and harness optimisation; memory; multi-agent teams; MCP and A2A interoperability; OpenTelemetry | The corresponding packages | — |
 
 ## Hard constraints
@@ -32,7 +32,7 @@ lugos must serve this consumer first **without containing any of its business ru
 - **Server framework.** Elysia 1.4.x (the consumer uses 1.4.32).
 - **No outbound request except through adapters supplied by the caller.** A network capture during tests must show only the configured provider and, optionally, the application's own OTel collector.
 - **No draft ever reaches a reader.** The mandatory filter must be impossible to bypass. Property tests are required.
-- **Budget.** The consumer's monthly AI budget target is about 80 € including VAT, with an expected spend of about 13 €. Every run has hard limits (steps, tokens, money), and per-call usage is exposed so that the application can keep a ledger.
+- **Budget.** The consumer's monthly AI budget target is about 80 € including VAT, with an expected spend of about 13 €. Every run has hard limits (steps, tokens), and per-call usage is exposed, in events and in the hook context, so that the application can keep a ledger and apply its own money cap in a `beforeModel` hook (amended 2026-11-30, G4: lugos computes no money).
 - **Privacy.** No message content in logs or traces by default. API keys are supplied through a callback, never stored by lugos.
 - **Accessibility of the streaming UI** is the application's job. lugos emits clean, ordered events so that the UI can announce progress politely.
 

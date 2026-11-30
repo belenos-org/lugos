@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-A4: the ModelPort contract passes against fakeModel and fails the ordering case against a
 // planted port that emits a part after finish.

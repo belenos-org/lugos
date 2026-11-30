@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Suite-wide network denial (FR-K2, ADR 0002 section 9), loaded by bunfig.toml [test] preload and
 // Vitest setupFiles. Every test must end with no new refused attempt, so each file ends with 0.

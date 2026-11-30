@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-deps.ts — exits 1 and lists every violation (FR-8, FR-A1, FR-A2, FR-A5).
 import { readFileSync } from 'node:fs'

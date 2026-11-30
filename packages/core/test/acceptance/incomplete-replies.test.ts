@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type { AgentEvent, FinishReason, ModelStreamPart, Tool } from '../../src/index.ts'

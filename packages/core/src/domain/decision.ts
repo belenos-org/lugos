@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { JsonValue } from './json.ts'
 import type { Effect, ToolCall } from './tool-call.ts'

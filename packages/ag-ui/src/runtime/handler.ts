@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The framework-agnostic AG-UI handler (ADR 0006, section 4): refusals before the run are HTTP
 // statuses with no stream; once the run starts, everything is an event, and failures are

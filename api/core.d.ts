@@ -1,28 +1,22 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/budget.d.ts
-import type { Money, Price } from './money.ts';
 import type { Usage } from './usage.ts';
-/** The limits of one run. Token limits are totals for the whole run. */
+/**
+ * The limits of one run. Token limits are totals for the whole run, checked before each model
+ * call against the counted usage. lugos computes no money: a cost cap is a `beforeModel` hook.
+ */
 export type Budget = {
     readonly maxSteps: number;
     readonly maxInputTokens?: number;
     readonly maxOutputTokens?: number;
-    readonly maxCost?: Money;
 };
-/** What a run has consumed so far; `cost` is known when the model has a price. */
-export type Spent = {
-    readonly usage: Usage;
-    readonly cost?: Money;
-};
-/** The cost of `usage` at `price`, whose amounts are per million tokens. */
-export declare function costOf(usage: Usage, price: Price): Money;
 /**
- * The output-token bound of a model call whose input bound is `inputBound`: the largest integer
- * within the remaining output tokens whose worst-case cost, added to the cost so far, stays
- * within `maxCost`. It is `Infinity` when nothing limits it, and 0 when the input bound exceeds
- * the remaining input tokens. Below 1, the model call must not start.
+ * The output-token bound of a model call whose input bound is `inputBound`: the output tokens
+ * left, `Infinity` without an output limit, and 0 when the input bound exceeds the input tokens
+ * left. Below 1, the model call must not start.
  */
-export declare function outputAllowance(budget: Budget, spent: Spent, price: Price | undefined, inputBound: number): number;
+export declare function outputAllowance(budget: Budget, used: Usage, inputBound: number): number;
 // domain/decision.d.ts
 import type { JsonValue } from './json.ts';
 import type { Effect, ToolCall } from './tool-call.ts';
@@ -92,7 +86,6 @@ export declare function toSerializableError(error: unknown): SerializableError;
 // domain/events.d.ts
 import type { ApprovalRequest, Decision, HookName } from './decision.ts';
 import type { SerializableError } from './errors.ts';
-import type { Money } from './money.ts';
 import type { SerializedRunState } from './run-state.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { Usage } from './usage.ts';
@@ -131,7 +124,6 @@ export type AgentEvent = {
 } | {
     readonly type: 'usage';
     readonly usage: Usage;
-    readonly cost?: Money;
 } | {
     readonly type: 'run.finished';
     readonly stopReason: StopReason;
@@ -261,7 +253,7 @@ export declare function requestByteLength(request: Omit<ModelRequest, 'signal'> 
 }): number;
 /**
  * `requestByteLength(request)`, given the sum of the `jsonByteLength` of its messages: they are
- * not serialized again, so the cost does not grow with the transcript.
+ * not serialized again, so the work does not grow with the transcript.
  */
 export declare function requestBytes(request: Omit<ModelRequest, 'signal'> & {
     readonly signal?: AbortSignal;
@@ -289,7 +281,6 @@ export declare function addMoney(a: Money, b: Money): Money;
 // domain/run-result.d.ts
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';
-import type { Money } from './money.ts';
 import type { SerializedRunState } from './run-state.ts';
 import type { Usage } from './usage.ts';
 /**
@@ -300,7 +291,6 @@ import type { Usage } from './usage.ts';
 export type RunResult<Output = unknown> = {
     readonly output?: Output;
     readonly usage: Usage;
-    readonly cost?: Money;
     readonly stopReason?: StopReason;
     readonly error?: SerializableError;
     readonly state?: SerializedRunState;
@@ -313,7 +303,6 @@ import type { ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolSpec } from './model-call.ts';
-import type { Money, Price } from './money.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
@@ -324,7 +313,6 @@ export type SerializedRunState = {
     readonly messages: readonly Message[];
     readonly step: number;
     readonly usage: Usage;
-    readonly cost?: Money;
     readonly pendingToolCalls: readonly ToolCall[];
     readonly toolResults: readonly ToolResult[];
     readonly approvals: readonly ApprovalRequest[];
@@ -344,14 +332,12 @@ export type RunState = {
     readonly agent: string;
     readonly startedAt: number;
     readonly messages: readonly Message[];
-    /** The sum of the `jsonByteLength` of `messages`, kept so that a step's cost stays constant. */
+    /** The sum of the `jsonByteLength` of `messages`, kept so that a step's work stays constant. */
     readonly messageBytes: number;
     readonly step: number;
     readonly usage: Usage;
-    readonly cost?: Money;
     readonly reply: Reply;
     readonly budget: Budget;
-    readonly price?: Price;
     /** The usage charged for the current model call when the provider reports none. */
     readonly worstCase: Usage;
     readonly tools: readonly ToolSpec[];
@@ -374,10 +360,9 @@ export type RunState = {
     };
 };
 export declare const emptyReply: Reply;
-/** The state before `start`: the agent's name, the run's first messages, budget, price, tools. */
+/** The state before `start`: the agent's name, the run's first messages, budget, tools. */
 export declare function initialRunState(agent: string, messages: readonly Message[], setup: {
     readonly budget: Budget;
-    readonly price?: Price;
     readonly tools: readonly ToolSpec[];
     readonly hooks?: readonly HookName[];
     readonly format?: ResponseFormat;
@@ -548,8 +533,9 @@ export type Transition = {
 export declare function transition(state: RunState, input: LoopInput): Transition;
 // domain/usage.d.ts
 /**
- * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was
- * not reported and its worst case was charged instead; a sum is estimated when any term is.
+ * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was not
+ * reported, or was not a non-negative integer, and its worst case was charged instead; a sum is
+ * estimated when any term is.
  */
 export type Usage = {
     readonly inputTokens: number;
@@ -575,7 +561,6 @@ export type { JsonSchema, JsonValue } from './domain/json.ts';
 export type { AssistantMessage, Message, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
 export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
 export { requestByteLength } from './domain/model-call.ts';
-export type { Money, Price, PriceTable } from './domain/money.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { SerializedRunState } from './domain/run-state.ts';
@@ -698,11 +683,16 @@ export interface EmbeddingPort {
 import type { Decision } from '../domain/decision.ts';
 import type { AssistantMessage, Message } from '../domain/messages.ts';
 import type { ToolCall, ToolResult } from '../domain/tool-call.ts';
-/** What a hook sees of the current step. */
+import type { Usage } from '../domain/usage.ts';
+/**
+ * What a hook sees of the current step. `usage` is the run's usage so far, the sum of its `usage`
+ * events, so that a `beforeModel` hook can apply the caller's own quota or price policy.
+ */
 export type StepContext<Context = unknown> = {
     readonly runId: string;
     readonly step: number;
     readonly messages: readonly Message[];
+    readonly usage: Usage;
     readonly context: Context;
 };
 /** Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest. */
@@ -719,7 +709,7 @@ import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts';
  * aborted, iteration rejects with `signal.reason`, unwrapped, and no further part follows.
  */
 export interface ModelPort {
-    /** `provider:model`, the key of the price table. */
+    /** `provider:model`: names the model in a per-run check and in the caller's own policies. */
     readonly id: string;
     stream(request: ModelRequest): AsyncIterable<ModelStreamPart>;
 }
@@ -816,7 +806,6 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import type { Budget } from '../domain/budget.ts';
 import type { Approvals } from '../domain/decision.ts';
 import type { JsonSchema } from '../domain/json.ts';
-import type { PriceTable } from '../domain/money.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
 import type { Middleware } from '../ports/middleware.ts';
@@ -845,7 +834,6 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly maxParallelTools?: number;
     readonly middleware?: readonly Middleware<Context>[];
     readonly budget: Budget;
-    readonly prices?: PriceTable;
     readonly clock?: Clock;
     readonly ids?: IdGen;
     readonly output?: OutputSchema<Output>;

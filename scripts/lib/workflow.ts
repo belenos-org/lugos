@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Static rules for the CI definition (ADR 0001, section 8). Line-based: no YAML parser needed.
 

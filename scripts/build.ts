@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/build.ts [--check]   or   node scripts/build.ts [--check]
 // Builds every package with `tsc -b tsconfig.build.json`, stamps the SPDX header on the emitted

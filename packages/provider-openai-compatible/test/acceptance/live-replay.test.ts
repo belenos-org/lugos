@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The live smoke cases (test/live/smoke.live.ts), replayed offline from the cassettes they
 // recorded against Scaleway Generative APIs under test/cassettes/live/<case>/. Each test sends

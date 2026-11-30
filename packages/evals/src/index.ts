@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The public API of @lugos/evals: deterministic scorers and golden-set reports (ADR 0004,
 // section 5). Only what this file exports is public.
@@ -11,7 +12,6 @@ export type { Scorer, ValidatingSchema } from './runtime/scorers.ts'
 export {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
   defineScorer,
   noForbiddenSource,
   schemaValid,

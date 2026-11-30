@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`@lugos/evals` scores agent runs with deterministic scorers (abstention, citations, forbidden sources, schema validity, cost) and runs golden sets into JSON reports. A scorer reads a run's events and its `RunResult`. It returns a score in [0, 1], or reports the run as *not scored* when it cannot judge it; a run that is not scored is counted apart, never as 0.
+`@lugos/evals` scores agent runs with deterministic scorers (abstention, citations, forbidden sources, schema validity) and runs golden sets into JSON reports. A scorer reads a run's events and its `RunResult`. It returns a score in [0, 1], or reports the run as *not scored* when it cannot judge it; a run that is not scored is counted apart, never as 0.
 
 Scorers read retrieved passages from `tool.result` events through the citation shape `{ abstain, passages: [{ id, documentId, content, similarity, source }] }`, so the package does not depend on any retrieval package. An edited tool result `{ editedInput, output }` is unwrapped. A truncated result `{ truncated: true, … }` may hide a passage, so `citationsInContext` and `noForbiddenSource` do not score that run.
 
@@ -25,7 +25,7 @@ import { defineAgent, type RunResult, type Tool } from '@lugos/core'
 import {
   abstainedCorrectly,
   citationsInContext,
-  costUnder,
+  defineScorer,
   type EvalCase,
   runGoldenSet,
 } from '@lugos/evals'
@@ -78,12 +78,15 @@ const report = await runGoldenSet({
       ),
       tools: [search],
       budget: { maxSteps: 4 },
-      prices: { 'fake:answerer': { currency: 'EUR', inputPerMillion: 0.2, outputPerMillion: 0.6 } },
     }).run(testCase.question),
   scorers: [
     abstainedCorrectly({ abstained: ({ result }) => result.output === 'I do not know.' }),
     citationsInContext({ cited, tool: 'search' }),
-    costUnder({ amount: 0.001, currency: 'EUR' }),
+    // A limit of the caller's own, here on output tokens: lugos computes no money.
+    defineScorer({
+      name: 'outputUnder',
+      score: ({ result }) => ({ score: result.usage.outputTokens <= 50 ? 1 : 0 }),
+    }),
   ],
 })
 
@@ -91,7 +94,7 @@ console.log(report.scorers)
 // {
 //   abstainedCorrectly: { mean: 1, scored: 2, notScored: 0 },
 //   citationsInContext: { mean: 1, scored: 1, notScored: 1 },   (q2 cites nothing)
-//   costUnder: { mean: 1, scored: 2, notScored: 0 },
+//   outputUnder: { mean: 1, scored: 2, notScored: 0 },
 // }
 ```
 
@@ -104,7 +107,6 @@ console.log(report.scorers)
 | `citationsInContext({ cited, tool? })` | The share of distinct passage ids returned by `cited(result)` that were retrieved in the run. No citation, or a truncated retrieval result, is not scored. |
 | `noForbiddenSource({ forbidden, cited?, tool? })` | 1 when no retrieved passage, and no cited id, is forbidden, else 0. `forbidden` is a list of passage ids or a predicate on a `Passage`. A truncated retrieval result is not scored. |
 | `schemaValid(schema)` | 1 when the run's output validates against a Standard Schema, else 0. |
-| `costUnder(limit)` | 1 when the run's `cost` is within the `Money` limit, else 0. A run without cost is not scored; another currency throws `LugosConfigError`. |
 | `runGoldenSet({ cases, run, scorers })` | Runs the cases one after another, folds each run's `RunResult` from its events, scores it and returns a JSON `GoldenSetReport`: `cases`, per scorer the `mean` over scored cases (`null` when none) with `scored` and `notScored` counts, and per-case `results`. Duplicate case ids or scorer names throw `LugosConfigError`. |
 
 Types: `Scorer`, `ScoreResult` (`{ score }` or `{ notScored: reason }`), `ScorerInput`, `ScoredRun`, `EvalCase` (`{ id, shouldAbstain? }`), `Passage`, `CitedAccessor`, `Forbidden`, `ValidatingSchema`, `GoldenSet`, `GoldenSetReport`, `ScorerSummary`, `CaseScores`.

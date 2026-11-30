@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The retriever and the retrieval tool (ADR 0004, section 3): FR-R1 to FR-R3.
 import type { FilterClause, JsonValue, VectorHit } from '@lugos/core'

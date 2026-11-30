@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { LugosError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'

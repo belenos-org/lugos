@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-R6 (contract half): the VectorPort contract passes against memoryVectorPort and fails the
 // filter case against a planted port that merges filter clauses into one object.
