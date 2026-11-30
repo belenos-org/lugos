@@ -156,7 +156,7 @@ The first consumer's reader conversation answers from published articles, as A2U
 
 | Package | Change | Non-test lines now | Estimate | Target |
 |---|---|---|---|---|
-| `core` | sections 1 to 4 and `isToolError` | 1,555 | ≈ 1,720 (+150 to +180) | 2,000; **growth capped at 180 lines**: a task that would pass it stops and reports |
+| `core` | sections 1 to 4 and `isToolError` | 1,555 | ≈ 1,720 (+150 to +180) | 2,000; **growth capped at 230 lines** (raised from 180 during T2c, decisions 13:30): a task that would pass it stops and reports |
 | `testing` | `conversationStoreContract`, `memoryConversationStore`, one `approvalStoreContract` case | 1,000 | ≈ 1,100 | **1,200** (raised from 1,100) |
 | `hitl` | `askTool`, `checkElicitation`, desk fields, `asker`, `release` | 304 | ≈ 440 | 700 |
 | `ag-ui` | `conversations`, `conversationId`, `release`, the request context of `interrupts`, elicitation interrupt | 481 | ≈ 535 | 600 |
@@ -248,5 +248,5 @@ Each is reversible and recorded here because a specialist could decide it from t
   - Stored outputs are JSON text in the history; a large card per exchange costs input tokens, bounded by `last` and `maxInputTokens`.
   - A conversation store that never settles holds its run open after the commit point.
   - Third-party approval stores must keep the new fields before upgrading (changeset).
-  - The core budget is tight (cap of 180 lines); the core owner stops and reports before passing it.
+  - The core budget is tight (cap of 230 lines, raised from 180 during T2c); the core owner stops and reports before passing it.
   - The `testing` package stays close to its target; the next port contract (M5's run store) will need the same discussion.

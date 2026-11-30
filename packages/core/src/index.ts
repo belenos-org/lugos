@@ -37,7 +37,7 @@ export type {
 export { requestByteLength } from './domain/model-call.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
-export type { SerializedRunState } from './domain/run-state.ts'
+export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts'
 export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
 export { isToolError, toolError } from './domain/tool-call.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
@@ -51,6 +51,7 @@ export type {
   StoredRun,
 } from './ports/approval-store.ts'
 export type { Clock, IdGen } from './ports/clock.ts'
+export type { ConversationStore } from './ports/conversation-store.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
 export type { Middleware, StepContext } from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'

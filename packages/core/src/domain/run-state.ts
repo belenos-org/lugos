@@ -10,6 +10,13 @@ import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
 import { zeroUsage } from './usage.ts'
 
+/** One finished run of a conversation: its input text and its decided output. */
+export type ConversationExchange = {
+  readonly runId: string
+  readonly input: string
+  readonly output: JsonValue
+}
+
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
 export type SerializedRunState = {
   readonly version: 1
@@ -23,6 +30,8 @@ export type SerializedRunState = {
   readonly approvals: readonly ApprovalRequest[]
   /** The end tool's value recorded before the interrupt, wrapped so that `null` is a value. */
   readonly endOutput?: { readonly value: JsonValue }
+  /** The conversation the run belongs to, and its input text, appended when it ends. */
+  readonly conversation?: { readonly id: string; readonly input: string }
 }
 
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
@@ -63,6 +72,8 @@ export type RunState = {
   readonly streamText: 'live' | 'held' | 'none'
   /** The end tool's last kept value in the batch, with its batch index (reply order wins). */
   readonly endOutput?: { readonly value: JsonValue; readonly index: number }
+  /** The conversation the run belongs to, and its input text, appended when it ends. */
+  readonly conversation?: { readonly id: string; readonly input: string }
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
   readonly batch: readonly ToolCall[]
   readonly results: readonly (ToolResult | null)[]
@@ -134,6 +145,7 @@ export function serializeRunState(state: RunState): SerializedRunState {
     toolResults: state.results.flatMap((result) => (result ? [result] : [])),
     approvals: requests,
     ...(state.endOutput && { endOutput: { value: state.endOutput.value } }),
+    ...(state.conversation && { conversation: state.conversation }),
   }
 }
 
@@ -172,5 +184,6 @@ export function restoreRunState(agent: string, saved: SerializedRunState, setup:
     emitted: open < 0 ? results.length : open,
     requests: approvals,
     ...(saved.endOutput && { endOutput: { value: saved.endOutput.value, index } }),
+    ...(saved.conversation && { conversation: saved.conversation }),
   }
 }

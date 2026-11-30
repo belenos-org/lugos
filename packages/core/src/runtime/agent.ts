@@ -11,6 +11,7 @@ import type { ResponseFormat, ToolChoice } from '../domain/model-call.ts'
 import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
 import type { Clock, IdGen } from '../ports/clock.ts'
+import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Middleware } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { Tool } from '../ports/tool.ts'
@@ -59,6 +60,9 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
 /**
  * `resume` continues an interrupted run, with an answer in `approvals` for each of its requests.
  * `model` replaces the agent's model for this run only; it must have the same `id`.
+ * `conversation` loads the last `last` exchanges (default 10) of conversation `id` before a new
+ * run, and appends the run's exchange when it ends with `end`. A resume takes the store only: it
+ * never loads, and appends under the id its state carries.
  */
 export type RunOptions<Context = unknown> = {
   /** The caller's own value, passed to tools and hooks. */
@@ -67,6 +71,11 @@ export type RunOptions<Context = unknown> = {
   readonly resume?: SerializedRunState
   readonly approvals?: Approvals
   readonly model?: ModelPort
+  readonly conversation?: {
+    readonly store: ConversationStore
+    readonly id?: string
+    readonly last?: number
+  }
 }
 
 /** An immutable agent definition. It holds no run state. */
@@ -195,7 +204,7 @@ function build<Context, Output>(
   return Object.freeze({
     name,
     run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output> {
-      const { resume, approvals = {}, model: runModel = model } = options ?? {}
+      const { resume, approvals = {}, model: runModel = model, conversation } = options ?? {}
       if (runModel.id !== model.id) {
         throw new LugosConfigError(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
@@ -208,7 +217,10 @@ function build<Context, Output>(
           throw new LugosConfigError('run needs an input or a state to resume')
         const messages: Message[] = [{ role: 'user', content: [{ type: 'text', text: input }] }]
         if (instructions !== undefined) messages.unshift({ role: 'system', content: instructions })
+        if (conversation && !conversation.id)
+          throw new LugosConfigError('a new run with a conversation needs a conversation.id')
         state = initialRunState(name, messages, setup)
+        if (conversation?.id) state = { ...state, conversation: { id: conversation.id, input } }
       } else {
         if (input !== undefined || resume.version !== 1) {
           throw new LugosConfigError('a resumed run takes no input and a state of version 1')
@@ -216,6 +228,10 @@ function build<Context, Output>(
         const missing = resume.approvals.find(({ requestId }) => approvals[requestId] === undefined)
         if (missing)
           throw new LugosConfigError(`no answer to approval request ${missing.requestId}`)
+        const saved = resume.conversation?.id
+        const id = conversation && (conversation.id ?? saved)
+        if (saved !== undefined && id !== saved)
+          throw new LugosConfigError(`resume conversation ${saved} with conversation: { store }`)
         state = restoreRunState(name, resume, setup)
       }
       const { checkOutput, typed } = answer()
@@ -224,6 +240,7 @@ function build<Context, Output>(
       const events = (async function* () {
         yield* runLoop({
           ...(checkOutput && { checkOutput }),
+          ...(conversation && { conversation }),
           model: runModel,
           tools,
           maxParallelTools,

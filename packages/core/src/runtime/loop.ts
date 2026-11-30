@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Decision } from '../domain/decision.ts'
+import type { SerializableError } from '../domain/errors.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
 import type { JsonValue } from '../domain/json.ts'
@@ -12,6 +13,7 @@ import { isToolError } from '../domain/tool-call.ts'
 import type { Command, Consult, LoopInput, RunnableToolCall } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
 import type { IdGen } from '../ports/clock.ts'
+import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { Tool } from '../ports/tool.ts'
@@ -27,12 +29,14 @@ export type LoopSetup = {
   readonly context: unknown
   readonly ids: IdGen
   readonly checkOutput?: OutputCheck
+  readonly conversation?: { readonly store: ConversationStore; readonly last?: number }
   readonly signal: AbortSignal
   readonly state: RunState
   readonly start: Extract<LoopInput, { type: 'start' }>
 }
 
 type RunTools = Extract<Command, { type: 'run-tools' }>
+type Converse = Extract<Command, { type: 'load-conversation' | 'append-conversation' }>
 type ToolSettled = Extract<LoopInput, { type: 'tool-settled' }>
 /** The outcomes of one command; the last one is returned, so the source is done when it is fed. */
 type Source = AsyncGenerator<LoopInput, LoopInput | undefined>
@@ -82,7 +86,9 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
                 ? consult(item)
                 : item.type === 'check-output'
                   ? checkOutput(item.value)
-                  : runTools(item),
+                  : item.type === 'run-tools'
+                    ? runTools(item)
+                    : converse(item),
           )
       }
     } finally {
@@ -164,13 +170,29 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   }
 
   /** Validates a structured answer; a validator that throws fails the run, an abort stops it. */
-  async function* checkOutput(value: unknown): Source {
+  async function* checkOutput(value: JsonValue): Source {
     const answer = await abortable(async () => setup.checkOutput?.(value))
     if (answer.type !== 'value') return answer
     const checked = answer.value ?? { value }
-    return checked.issues
-      ? { type: 'output-checked', value, issues: checked.issues.map((issue) => issue.message) }
-      : { type: 'output-checked', value: checked.value, issues: [] }
+    const issues = checked.issues?.map((issue) => issue.message) ?? []
+    const valid = checked.issues ? value : checked.value
+    return { type: 'output-checked', value: valid, parsed: value, issues }
+  }
+
+  /**
+   * Loads or appends a conversation; a store that rejects fails the run with
+   * `conversation_failed`. An append that started is awaited whatever the signal does.
+   */
+  async function* converse(command: Converse): Source {
+    const { store, last = 10 } = setup.conversation ?? {}
+    if (command.type === 'append-conversation') {
+      const { id, exchange, output } = command
+      const failed = await store?.append(id, exchange).then(() => undefined, toSerializableError)
+      return failed ? storeFailed(failed) : { type: 'appended', output }
+    }
+    const loaded = await abortable(async () => (await store?.load(command.id, { last })) ?? [])
+    if (loaded.type === 'failed') return storeFailed(loaded.error)
+    return loaded.type === 'value' ? { type: 'loaded', exchanges: loaded.value } : loaded
   }
 
   /**
@@ -238,6 +260,11 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   }
 
   return drive(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)
+}
+
+/** A conversation store's failure, as the run's error. */
+function storeFailed({ message }: SerializableError): LoopInput {
+  return { type: 'failed', error: { name: 'LugosError', message, code: 'conversation_failed' } }
 }
 
 /** Resolves `fired` with `null` when the signal fires; `stop` removes the listener. */

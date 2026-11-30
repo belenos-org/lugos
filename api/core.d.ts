@@ -287,6 +287,12 @@ import type { Message } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
+/** One finished run of a conversation: its input text and its decided output. */
+export type ConversationExchange = {
+    readonly runId: string;
+    readonly input: string;
+    readonly output: JsonValue;
+};
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
 export type SerializedRunState = {
     readonly version: 1;
@@ -301,6 +307,11 @@ export type SerializedRunState = {
     /** The end tool's value recorded before the interrupt, wrapped so that `null` is a value. */
     readonly endOutput?: {
         readonly value: JsonValue;
+    };
+    /** The conversation the run belongs to, and its input text, appended when it ends. */
+    readonly conversation?: {
+        readonly id: string;
+        readonly input: string;
     };
 };
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
@@ -342,6 +353,11 @@ export type RunState = {
     readonly endOutput?: {
         readonly value: JsonValue;
         readonly index: number;
+    };
+    /** The conversation the run belongs to, and its input text, appended when it ends. */
+    readonly conversation?: {
+        readonly id: string;
+        readonly input: string;
     };
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
     readonly batch: readonly ToolCall[];
@@ -418,7 +434,7 @@ import type { AgentEvent } from './events.ts';
 import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
-import type { RunState } from './run-state.ts';
+import type { ConversationExchange, RunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
@@ -426,7 +442,8 @@ import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts
  * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id and,
  * for a `beforeTool` hook, the tool's effect.
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
- * validator's answer, valid when it has no issue.
+ * validator's answer, valid when it has no issue, with the `parsed` JSON it was given. `loaded` and
+ * `appended` are the conversation store's answers; a store that rejects gives `failed`.
  */
 export type LoopInput = {
     readonly type: 'start';
@@ -447,6 +464,7 @@ export type LoopInput = {
 } | {
     readonly type: 'output-checked';
     readonly value: unknown;
+    readonly parsed: JsonValue;
     readonly issues: readonly string[];
 } | {
     readonly type: 'model-aborted';
@@ -462,6 +480,12 @@ export type LoopInput = {
     readonly decision: Decision;
     readonly requestId?: string;
     readonly effect?: Effect;
+} | {
+    readonly type: 'loaded';
+    readonly exchanges: readonly ConversationExchange[];
+} | {
+    readonly type: 'appended';
+    readonly output: unknown;
 };
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome = {
@@ -493,7 +517,10 @@ export type RunnableToolCall = {
     readonly name: string;
     readonly input: unknown;
 };
-/** A request from `transition` to the shell; `check-output` validates the parsed final answer. */
+/**
+ * A request from `transition` to the shell; `check-output` validates the parsed final answer.
+ * `append-conversation` is the commit point: once started, only the store's answer decides.
+ */
 export type Command = {
     readonly type: 'emit';
     readonly event: AgentEvent;
@@ -506,7 +533,15 @@ export type Command = {
     readonly calls: readonly RunnableToolCall[];
 } | {
     readonly type: 'check-output';
-    readonly value: unknown;
+    readonly value: JsonValue;
+} | {
+    readonly type: 'load-conversation';
+    readonly id: string;
+} | {
+    readonly type: 'append-conversation';
+    readonly id: string;
+    readonly exchange: ConversationExchange;
+    readonly output: unknown;
 } | Consult;
 /** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
 export type Consult = {
@@ -569,12 +604,13 @@ export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolC
 export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
-export type { SerializedRunState } from './domain/run-state.ts';
+export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts';
 export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
 export { isToolError, toolError } from './domain/tool-call.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
+export type { ConversationStore } from './ports/conversation-store.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
 export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
@@ -666,6 +702,19 @@ export interface Clock {
 /** The source of ids: runs, messages and approval requests. */
 export interface IdGen {
     next(): string;
+}
+// ports/conversation-store.d.ts
+import type { ConversationExchange } from '../domain/run-state.ts';
+/**
+ * Stores conversations as exchanges, so that a loaded history always starts with a user message.
+ * `load` returns the last `last` exchanges in append order, `[]` for an unknown id; ids are
+ * isolated from one another, and one `append` stores its exchange whole or not at all.
+ */
+export interface ConversationStore {
+    load(conversationId: string, query: {
+        readonly last: number;
+    }): Promise<readonly ConversationExchange[]>;
+    append(conversationId: string, exchange: ConversationExchange): Promise<void>;
 }
 // ports/embedding.d.ts
 export type EmbeddingRequest = {
@@ -815,6 +864,7 @@ import type { JsonSchema, JsonValue } from '../domain/json.ts';
 import type { ToolChoice } from '../domain/model-call.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
+import type { ConversationStore } from '../ports/conversation-store.ts';
 import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
@@ -856,6 +906,9 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
 /**
  * `resume` continues an interrupted run, with an answer in `approvals` for each of its requests.
  * `model` replaces the agent's model for this run only; it must have the same `id`.
+ * `conversation` loads the last `last` exchanges (default 10) of conversation `id` before a new
+ * run, and appends the run's exchange when it ends with `end`. A resume takes the store only: it
+ * never loads, and appends under the id its state carries.
  */
 export type RunOptions<Context = unknown> = {
     /** The caller's own value, passed to tools and hooks. */
@@ -864,6 +917,11 @@ export type RunOptions<Context = unknown> = {
     readonly resume?: SerializedRunState;
     readonly approvals?: Approvals;
     readonly model?: ModelPort;
+    readonly conversation?: {
+        readonly store: ConversationStore;
+        readonly id?: string;
+        readonly last?: number;
+    };
 };
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown, Output = unknown> {
@@ -905,6 +963,7 @@ import type { AgentEvent } from '../domain/events.ts';
 import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
 import type { IdGen } from '../ports/clock.ts';
+import type { ConversationStore } from '../ports/conversation-store.ts';
 import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { Tool } from '../ports/tool.ts';
@@ -918,6 +977,10 @@ export type LoopSetup = {
     readonly context: unknown;
     readonly ids: IdGen;
     readonly checkOutput?: OutputCheck;
+    readonly conversation?: {
+        readonly store: ConversationStore;
+        readonly last?: number;
+    };
     readonly signal: AbortSignal;
     readonly state: RunState;
     readonly start: Extract<LoopInput, {

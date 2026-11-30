@@ -10,7 +10,7 @@ import type { JsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { jsonByteLength, requestBytes } from './model-call.ts'
-import type { Reply, RunState } from './run-state.ts'
+import type { ConversationExchange, Reply, RunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
@@ -22,7 +22,8 @@ import { addUsage } from './usage.ts'
  * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id and,
  * for a `beforeTool` hook, the tool's effect.
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
- * validator's answer, valid when it has no issue.
+ * validator's answer, valid when it has no issue, with the `parsed` JSON it was given. `loaded` and
+ * `appended` are the conversation store's answers; a store that rejects gives `failed`.
  */
 export type LoopInput =
   | {
@@ -38,6 +39,7 @@ export type LoopInput =
   | {
       readonly type: 'output-checked'
       readonly value: unknown
+      readonly parsed: JsonValue
       readonly issues: readonly string[]
     }
   | { readonly type: 'model-aborted' }
@@ -50,6 +52,8 @@ export type LoopInput =
       readonly requestId?: string
       readonly effect?: Effect
     }
+  | { readonly type: 'loaded'; readonly exchanges: readonly ConversationExchange[] }
+  | { readonly type: 'appended'; readonly output: unknown }
 
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome =
@@ -71,7 +75,10 @@ export type RunnableToolCall = {
   readonly input: unknown
 }
 
-/** A request from `transition` to the shell; `check-output` validates the parsed final answer. */
+/**
+ * A request from `transition` to the shell; `check-output` validates the parsed final answer.
+ * `append-conversation` is the commit point: once started, only the store's answer decides.
+ */
 export type Command =
   | { readonly type: 'emit'; readonly event: AgentEvent }
   | { readonly type: 'call-model'; readonly request: Omit<ModelRequest, 'signal'> }
@@ -80,7 +87,14 @@ export type Command =
       readonly step: number
       readonly calls: readonly RunnableToolCall[]
     }
-  | { readonly type: 'check-output'; readonly value: unknown }
+  | { readonly type: 'check-output'; readonly value: JsonValue }
+  | { readonly type: 'load-conversation'; readonly id: string }
+  | {
+      readonly type: 'append-conversation'
+      readonly id: string
+      readonly exchange: ConversationExchange
+      readonly output: unknown
+    }
   | Consult
 
 /** A request to run one hook through the middleware chain; `step` is the step it belongs to. */
@@ -116,7 +130,7 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return fail(state, input.error, input.requestSent !== false)
     case 'output-checked':
       return input.issues.length === 0
-        ? finish(state, 'end', input.value)
+        ? end(state, input.value, input.parsed)
         : fail(state, invalidOutput(input.issues.join('; ')))
     case 'model-aborted': {
       // The model call was sent, so it is charged like a completed one; its reply is dropped.
@@ -126,6 +140,10 @@ export function transition(state: RunState, input: LoopInput): Transition {
     }
     case 'aborted':
       return finish(state, 'aborted')
+    case 'loaded':
+      return nextStep(withHistory(state, input.exchanges))
+    case 'appended':
+      return finish(state, 'end', input.output)
     case 'tool-settled':
       return settleTool(state, input.index, input.outcome)
     case 'decided': {
@@ -141,12 +159,15 @@ export function transition(state: RunState, input: LoopInput): Transition {
 function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): Transition {
   const { runId, at, approvals } = input
   const started = { ...state, runId, startedAt: at }
-  const next =
+  const id = state.conversation?.id
+  const next: Transition =
     input.aborted === true
       ? finish(started, 'aborted')
       : approvals
         ? resume(started, approvals)
-        : nextStep(started)
+        : id !== undefined
+          ? { state: started, commands: [{ type: 'load-conversation', id }] }
+          : nextStep(started)
   return {
     state: next.state,
     commands: [emit({ type: 'run.started', runId, agent: state.agent }), ...next.commands],
@@ -344,9 +365,9 @@ function keepReply(state: RunState, reply: Reply): Transition {
   }
   const next = withMessage(state, assistantMessage(reply))
   if (toolCalls.length > 0) return startTools(next, toolCalls)
-  if (state.format.type === 'text') return finish(next, 'end', text)
+  if (state.format.type === 'text') return end(next, text, text)
   try {
-    const value: unknown = JSON.parse(text)
+    const value: JsonValue = JSON.parse(text)
     return { state: next, commands: [{ type: 'check-output', value }] }
   } catch {
     return fail(next, invalidOutput('not valid JSON'))
@@ -549,7 +570,7 @@ function flushResults(state: RunState): Transition {
     state.requests.length > 0
       ? interrupt({ ...state, emitted })
       : state.endOutput
-        ? finish(answered, 'end', state.endOutput.value)
+        ? end(answered, state.endOutput.value, state.endOutput.value)
         : nextStep({ ...answered, batch: [], results: [], emitted: 0, edits: {} })
   return { state: next.state, commands: [...commands, ...next.commands] }
 }
@@ -578,6 +599,30 @@ function edited(state: RunState, callId: string, input: string): unknown {
 
 function errorResult(call: ToolCall, code: ToolErrorCode, message: string): ToolResult {
   return { callId: call.callId, name: call.name, kind: 'error', output: { code, message } }
+}
+
+/**
+ * Places the loaded exchanges after the system message and before the run's input: a user
+ * message, then an assistant message holding a string output as is, any other as its JSON text.
+ */
+function withHistory(state: RunState, exchanges: readonly ConversationExchange[]): RunState {
+  const history = exchanges.flatMap(({ input, output }): Message[] => {
+    const answer = typeof output === 'string' ? output : JSON.stringify(output)
+    return [
+      { role: 'user', content: [{ type: 'text', text: input }] },
+      { role: 'assistant', content: [{ type: 'text', text: answer }] },
+    ]
+  })
+  const messageBytes = history.reduce((sum, each) => sum + jsonByteLength(each), state.messageBytes)
+  return { ...state, messages: state.messages.toSpliced(-1, 0, ...history), messageBytes }
+}
+
+/** Ends with `end`, after appending the exchange when the run belongs to a conversation. */
+function end(state: RunState, output: unknown, stored: JsonValue): Transition {
+  if (state.conversation === undefined) return finish(state, 'end', output)
+  const { id, input } = state.conversation
+  const exchange = { runId: state.runId, input, output: stored }
+  return { state, commands: [{ type: 'append-conversation', id, exchange, output }] }
 }
 
 function finish(state: RunState, stopReason: StopReason, output?: unknown): Transition {
