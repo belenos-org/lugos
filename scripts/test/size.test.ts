@@ -44,10 +44,10 @@ describe('size report', () => {
     expect(SIZE_TARGETS).toEqual({
       core: 2000,
       'provider-openai-compatible': 800,
-      testing: 1200,
+      testing: 1320,
       tools: 500,
       rag: 900,
-      hitl: 700,
+      hitl: 850,
       evals: 400,
       'ag-ui': 600,
       a2ui: 400,

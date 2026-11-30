@@ -60,17 +60,14 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,000 LOC, no runtime code from dependencies |
 | `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 800 LOC |
 | `tools` | `core` only | ≤ 500 LOC |
-| `testing` | `core` | ≤ 800 LOC |
+| `testing` | `core` | ≤ 1,320 LOC (ADR 0008) |
 | `rag` | `core` | ≤ 900 LOC |
-| `hitl` | `core` | ≤ 700 LOC |
+| `hitl` | `core` | ≤ 850 LOC (ADR 0008) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
 | `mcp`, `a2a` (M6) | `core` + the official protocol SDK; flat packages, as ADR 0006 decides for M3 | — |
-| `workflow` | `core` | ≤ 1,500 LOC |
-| `memory`, `guardrails`, `evals`, `otel` | `core` | — |
-| `multi-agent` | `core`, `workflow` | — |
-| `optimize` | `core`, `evals` | — |
+| `evals`, `otel` | `core` | — |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 

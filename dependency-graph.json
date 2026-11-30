@@ -43,14 +43,6 @@
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
     },
-    "@lugos/guardrails": {
-      "lugos": ["@lugos/core"],
-      "external": []
-    },
-    "@lugos/memory": {
-      "lugos": ["@lugos/core"],
-      "external": []
-    },
     "@lugos/evals": {
       "lugos": ["@lugos/core"],
       "external": [],
@@ -82,18 +74,6 @@
     "@lugos/otel": {
       "lugos": ["@lugos/core"],
       "external": ["@opentelemetry/api"]
-    },
-    "@lugos/workflow": {
-      "lugos": ["@lugos/core"],
-      "external": []
-    },
-    "@lugos/multi-agent": {
-      "lugos": ["@lugos/core", "@lugos/workflow"],
-      "external": []
-    },
-    "@lugos/optimize": {
-      "lugos": ["@lugos/core", "@lugos/evals"],
-      "external": []
     }
   }
 }
