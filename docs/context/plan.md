@@ -9,7 +9,7 @@ Effort is in **agent-weeks**: a week of supervised work by a coding agent. These
 | **M0 — Foundations** | ADR 0001, workspace, tooling, CI, licence checks | 0.5 | ADR accepted by the maintainer. `bun install` and `bun test` green on an empty package. Licence scan and dependency-graph check run in CI and fail on a planted violation. `SECURITY.md`, `CONTRIBUTING.md`, changesets in place. Remote repository created **only with approval** |
 | **M1 — Core** | `core`, `testing`, `provider-openai-compatible` | 5.25 | Core coverage ≥ 90 % of lines and ≥ 85 % of branches. 0 outbound requests in the suite (`denyNetwork`). Example "agent + one tool" runs on Bun 1.4 and Node 22. Streaming, cancellation and budgets tested: a run stops with `budget` or `max_steps` in 100 % of limit cases. Chat, embeddings and transcription validated by cassettes, plus **one** live smoke test against Scaleway **with approval** |
 | **M2 — Tools, RAG, HITL** | `tools`, `rag`, `hitl`, basic scorers | 4.25 | The mandatory filter cannot be bypassed (property tests). An approval survives a process restart and the run resumes. The 30-question golden set runs offline in replay |
-| **M3 — MVP for the first consumer** | `elysia`, `protocols/ag-ui`, `protocols/a2ui`, examples "reader conversation" and "summary to validate" | 2.5 | A test Nuxt page receives AG-UI events. 0 citations of a draft. Correct abstention ≥ 90 % on out-of-corpus questions. 100 % of A2UI outputs valid against the closed catalogue. Network capture shows only the provider (and an optional OTel collector). No `@ai-sdk/gateway` or `@vercel/*` in the tree |
+| **M3 — MVP for the first consumer** | `elysia`, `ag-ui`, `a2ui` (flat packages, ADR 0006), examples "reader conversation" and "summary to validate" | 2.5 | The official AG-UI client receives the events in lugos's tests (the Nuxt page is tested in the first consumer's repository: lugos is a library and needs no full-stack framework). 0 citations of a draft. Correct abstention ≥ 90 % on out-of-corpus questions. 100 % of A2UI outputs valid against the closed catalogue. Network capture shows only the provider (and an optional OTel collector). No `@ai-sdk/gateway` or `@vercel/*` in the tree |
 | M4 — Quality | `evals` complete, `guardrails` | 2.75 | Reproducible evaluation reports (same seed, same score in replay). Indirect prompt injection planted in an article blocked in ≥ 95 % of cases |
 | M5 — Durable | `workflow`, `memory` | 6.5 | Scheduled topic scout resumes after a hard kill without double execution (idempotency tested). Optimistic concurrency of `Store` tested |
 | M6 — Interop | `multi-agent`, `protocols/mcp`, `protocols/a2a`, `otel` | 5.75 | Interop with the official MCP example server. OTel spans follow the `gen_ai.*` conventions. With OTel disabled: 0 spans and 0 exports |
@@ -391,7 +391,7 @@ The roadmap row for M3 is not changed by this specification. Each of its exit cr
 
 | Roadmap exit criterion | Shown by | Flag |
 |---|---|---|
-| A test Nuxt page receives AG-UI events | FR-EL1 and FR-EL3 (the official client, through the plugin, on Bun and Node); every stream criterion of FR-AG1 to FR-AG6 and FR-AG10 through the shared client helper | **Q1**: Nuxt cannot enter the tree. If the maintainer accepts the rewording, the Nuxt half moves to the consumer's repository |
+| A test Nuxt page receives AG-UI events | FR-EL1 and FR-EL3 (the official client, through the plugin, on Bun and Node); every stream criterion of FR-AG1 to FR-AG6 and FR-AG10 through the shared client helper | **Q1** settled on 2026-11-30 (option A): the Nuxt half belongs to the consumer's repository |
 | 0 citations of a draft | FR-R1, FR-R2 (M2), FR-G1, FR-E2 | — |
 | Correct abstention ≥ 90 % on out-of-corpus questions | FR-E2 (scripted, so not a measure of a model), D-3 | **Q2**: an honest measure needs the live recording |
 | 100 % of A2UI outputs valid against the closed catalogue | FR-UI1 to FR-UI6, FR-E2, FR-E3 | — |
@@ -425,7 +425,7 @@ The roadmap row for M3 is not changed by this specification. Each of its exit cr
 
 Recorded in ADR 0006 with their recommended defaults; the specification works with each default.
 
-- **Q1.** Reword the roadmap criterion "A test Nuxt page receives AG-UI events" to "The official AG-UI client receives the events in lugos's tests, and a Nuxt smoke test passes in the first consumer's repository"?
+- **Q1 (settled 2026-11-30, 09:26: option A).** Reword the roadmap criterion "A test Nuxt page receives AG-UI events" to "The official AG-UI client receives the events in lugos's tests, and a Nuxt smoke test passes in the first consumer's repository"?
 - **Q2.** Approve one live recording of the golden set against the provider (estimated within the free tier), replayed in CI (D-3)?
 - **Q3.** Does the reader conversation need follow-up questions in M3? The default is one turn per run.
 
