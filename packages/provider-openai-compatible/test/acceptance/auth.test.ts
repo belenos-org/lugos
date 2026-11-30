@@ -101,14 +101,25 @@ describe('provider authentication', () => {
 
   it("FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's", async () => {
     // A per-model key, for its model only.
-    const shared = cassettes('chat-text-final-usage')
-    const personal = cassettes('chat-text-final-usage')
-    const application = setup({ apiKey: () => 'app', fetch: shared.fetch }).provider
-    const overridden = setup({ apiKey: () => 'app', fetch: personal.fetch }).provider
-    await collect(application.chat(modelId).stream(textRequest()))
-    await collect(overridden.chat(modelId, { apiKey: () => 'mine' }).stream(textRequest()))
-    expect(authorizationOf(shared.sent)).toEqual(['Bearer app'])
-    expect(authorizationOf(personal.sent)).toEqual(['Bearer mine'])
+    // One cassette per model call, behind the provider's single fetch.
+    const replays = [1, 2, 3].map(() => cassettes('chat-text-final-usage'))
+    let next = 0
+    const fetch = (input: string | URL | Request, init?: RequestInit) => {
+      const replay = replays[next++]
+      if (replay === undefined) throw new Error('an unexpected model call was sent')
+      return replay.fetch(input, init)
+    }
+    const application = setup({ apiKey: () => 'app', fetch }).provider
+    const plain = application.chat(modelId)
+    const overridden = application.chat(modelId, { apiKey: () => 'mine' })
+    await collect(plain.stream(textRequest()))
+    await collect(overridden.stream(textRequest()))
+    await collect(plain.stream(textRequest()))
+    expect(authorizationOf(replays.flatMap(({ sent }) => sent))).toEqual([
+      'Bearer app',
+      'Bearer mine',
+      'Bearer app',
+    ])
 
     // Another header scheme, resolved per attempt.
     const scheme = cassettes('chat-text-final-usage')

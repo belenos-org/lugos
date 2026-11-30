@@ -26,6 +26,12 @@ const holds = (metadata: Metadata, filter: readonly FilterClause[]) =>
     ),
   )
 
+/** The same keys with the same values: the retriever may pass its own copy of a clause. */
+const sameClause = (a: FilterClause, b: FilterClause | undefined): boolean =>
+  b !== undefined &&
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.keys(a).every((key) => Object.hasOwn(b, key) && a[key] === b[key])
+
 describe('retriever', () => {
   it('FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError', async () => {
     const random = seededRandom(20261130)
@@ -70,7 +76,7 @@ describe('retriever', () => {
       const expected = [...mandatory, ...filter]
       if (
         sent.length !== expected.length ||
-        sent.some((sentClause, at) => sentClause !== expected[at])
+        sent.some((sentClause, at) => !sameClause(sentClause, expected[at]))
       ) {
         reorderings.push(`case ${index}: the port did not receive the concatenated clauses`)
       }

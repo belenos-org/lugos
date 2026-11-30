@@ -122,9 +122,17 @@ describe('defineTool', () => {
   })
 
   it('FR-TL4: given a result larger than maxResultBytes, including multi-byte and escape-heavy text, when it is returned, then it is { truncated, originalBytes, preview }, valid JSON, at most maxResultBytes once serialized, with no split character', async () => {
-    const texts = ['é🎭字'.repeat(200), '"\\\n\t\u0001'.repeat(200), 'a🎭"\\'.repeat(150)]
-    for (const [index, text] of texts.entries()) {
-      const maxResultBytes = 100 + index * 37
+    const texts = [
+      'é🎭字'.repeat(200),
+      '"\\\n\t\u0001'.repeat(200),
+      'a🎭"\\'.repeat(150),
+      '🎭'.repeat(300),
+    ]
+    // A sweep of caps, so that some cut lands inside a surrogate pair and inside an escape.
+    const cases = texts.flatMap((text) =>
+      Array.from({ length: 24 }, (_, step) => ({ text, maxResultBytes: 100 + step })),
+    )
+    for (const { text, maxResultBytes } of cases) {
       const big = defineTool({
         name: 'big',
         description: 'Returns a large text.',

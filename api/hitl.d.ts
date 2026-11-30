@@ -30,10 +30,10 @@ export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput,
     readonly record: ApprovalRecord;
 };
 /**
- * The answers a run resumes with, or the records still pending. A request without a record, or
- * an expired one, resumes as denied.
+ * The answers a run resumes with, or the records still pending. A request without a record, an
+ * expired one, or one whose record belongs to another run or tool call, resumes as denied.
  */
-export declare function answersFor(requests: readonly ApprovalRequest[], records: readonly (ApprovalRecord | undefined)[]): {
+export declare function answersFor(runId: string, requests: readonly ApprovalRequest[], stored: readonly (ApprovalRecord | undefined)[]): {
     readonly pending: readonly ApprovalRecord[];
 } | {
     readonly approvals: Approvals;

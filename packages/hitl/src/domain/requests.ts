@@ -105,13 +105,18 @@ function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
 }
 
 /**
- * The answers a run resumes with, or the records still pending. A request without a record, or
- * an expired one, resumes as denied.
+ * The answers a run resumes with, or the records still pending. A request without a record, an
+ * expired one, or one whose record belongs to another run or tool call, resumes as denied.
  */
 export function answersFor(
+  runId: string,
   requests: readonly ApprovalRequest[],
-  records: readonly (ApprovalRecord | undefined)[],
+  stored: readonly (ApprovalRecord | undefined)[],
 ): { readonly pending: readonly ApprovalRecord[] } | { readonly approvals: Approvals } {
+  const records = requests.map((request, index) => {
+    const record = stored[index]
+    return record?.runId === runId && record.callId === request.call?.callId ? record : undefined
+  })
   const pending = records.filter((record): record is ApprovalRecord => record?.status === 'pending')
   if (pending.length > 0) return { pending }
   return {

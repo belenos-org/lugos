@@ -18,14 +18,17 @@ export type Passage = {
 /** The result of retrieval: it abstains exactly when no passage remains. */
 export type Retrieval = { readonly abstain: boolean; readonly passages: readonly Passage[] }
 
-/** Returns a copy of a mandatory filter; throws `LugosConfigError` when it or a clause is empty. */
+/**
+ * Returns a frozen copy of a mandatory filter and of each clause, so a later change by the caller
+ * cannot empty it; throws `LugosConfigError` when it or a clause is empty.
+ */
 export function checkMandatory(filter: Filter): Filter {
   if (filter.length === 0 || filter.some((clause) => Object.keys(clause).length === 0)) {
     throw new LugosConfigError(
       'a mandatory filter needs at least one clause, and each clause at least one key',
     )
   }
-  return [...filter]
+  return filter.map((clause) => Object.freeze({ ...clause }))
 }
 
 /** The mandatory clauses followed by the others: a key of `extra` never replaces a mandatory one. */

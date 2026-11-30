@@ -104,6 +104,7 @@ export function createApprovals({
       const stored = await Promise.all(requests.map(({ requestId }) => store.get(requestId)))
       const now = clock.now()
       const answers = answersFor(
+        runId,
         requests,
         stored.map((record) => record && readAt(record, now)),
       )

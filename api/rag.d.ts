@@ -50,7 +50,10 @@ export type Retrieval = {
     readonly abstain: boolean;
     readonly passages: readonly Passage[];
 };
-/** Returns a copy of a mandatory filter; throws `LugosConfigError` when it or a clause is empty. */
+/**
+ * Returns a frozen copy of a mandatory filter and of each clause, so a later change by the caller
+ * cannot empty it; throws `LugosConfigError` when it or a clause is empty.
+ */
 export declare function checkMandatory(filter: Filter): Filter;
 /** The mandatory clauses followed by the others: a key of `extra` never replaces a mandatory one. */
 export declare const combine: (mandatory: Filter, extra: Filter) => Filter;

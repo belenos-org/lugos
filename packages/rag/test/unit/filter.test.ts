@@ -21,6 +21,14 @@ describe('checkMandatory', () => {
     expect(checkMandatory(filter)).toEqual(filter)
     expect(checkMandatory(filter)).not.toBe(filter)
   })
+
+  it('keeps its own copy of each clause, so a later change by the caller does not reach it', () => {
+    const clause: Record<string, string> = { status: 'published' }
+    const checked = checkMandatory([clause])
+    delete clause.status
+    expect(checked).toEqual([{ status: 'published' }])
+    expect(checked.every((copy) => Object.isFrozen(copy))).toBe(true)
+  })
 })
 
 describe('combine', () => {

@@ -166,6 +166,38 @@ describe('resumeOptions', () => {
       approvals: { [first.request.requestId]: { answer: 'denied' } },
     })
   })
+
+  it('resumes as denied a request whose stored record belongs to another run or tool call', async () => {
+    const store = memoryApprovalStore()
+    const approvals = createApprovals({ store, clock: fixedClock(0) })
+    const { first, runId } = await interruptedRun(['a'])
+    const { requestId } = first.request
+    const foreign = {
+      requestId,
+      assignees: [],
+      createdAt: 0,
+      expiresAt: DAY,
+      status: 'approved',
+      version: 1,
+    } as const
+    await store.put({ ...foreign, runId: 'other-run' })
+    expect(await approvals.record([first], options)).toEqual([
+      expect.objectContaining({ kind: 'conflict' }),
+    ])
+    expect(await approvals.resumeOptions(runId)).toMatchObject({
+      ready: true,
+      approvals: { [requestId]: { answer: 'denied' } },
+    })
+
+    const other = memoryApprovalStore()
+    const desk = createApprovals({ store: other, clock: fixedClock(0) })
+    await other.put({ ...foreign, runId, callId: 'another-call' })
+    await other.saveRun(runId, first.state)
+    expect(await desk.resumeOptions(runId)).toMatchObject({
+      ready: true,
+      approvals: { [requestId]: { answer: 'denied' } },
+    })
+  })
 })
 
 describe('queue and get', () => {
