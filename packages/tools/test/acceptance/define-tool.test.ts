@@ -228,4 +228,17 @@ describe('defineTool', () => {
     expect(refused?.kind).toBe('error')
     expect(codeOf(refused)).toBe('output_invalid')
   })
+
+  it("FR-IK2: given defineTool with effect: 'external' and idempotent: true; the same without idempotent, when the tools are built, then the first tool's idempotent is true; the second's is undefined", () => {
+    const notify = {
+      name: 'notify',
+      description: 'Notifies a subscriber.',
+      input: z.object({}),
+      effect: 'external',
+      execute: () => 'sent',
+    } as const
+    expect(defineTool({ ...notify, idempotent: true }).idempotent).toBe(true)
+    expect(defineTool(notify).idempotent).toBeUndefined()
+    expect('idempotent' in defineTool(notify)).toBe(false)
+  })
 })

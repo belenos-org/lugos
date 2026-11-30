@@ -10,7 +10,7 @@ import type { JsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { jsonByteLength, requestBytes } from './model-call.ts'
-import type { ConversationExchange, Reply, RunState } from './run-state.ts'
+import type { ConversationExchange, Reply, RunState, SerializedRunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
@@ -53,7 +53,10 @@ export type LoopInput =
       readonly effect?: Effect
     }
   | { readonly type: 'loaded'; readonly exchanges: readonly ConversationExchange[] }
-  | { readonly type: 'appended'; readonly output: unknown }
+  | { readonly type: 'appended'; readonly output: unknown; readonly parsed: JsonValue }
+  | { readonly type: 'saved' }
+  | { readonly type: 'lease-lost' }
+  | { readonly type: 'store-failed'; readonly message: string }
 
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome =
@@ -68,6 +71,29 @@ export type ToolOutcome =
       readonly elicitation?: Elicitation
     }
 
+/** A journal entry of a `write` or `external` tool call, by idempotency key. */
+export type JournalEntry = {
+  readonly key: string
+  /** The approval that allowed this attempt: the `requestId` of an approved unknown-outcome request. */
+  readonly attempt?: string
+  /** Absent while the tool call's outcome is unknown. */
+  readonly outcome?: Extract<ToolOutcome, { readonly type: 'returned' | 'coded' | 'threw' }>
+}
+
+/** How a run ended: its stop reason, with its output as JSON data for `end`, or its error. */
+export type RunEnd =
+  | { readonly stopReason: StopReason; readonly output?: JsonValue }
+  | { readonly error: SerializableError }
+
+/** What a save point writes (ADR 0008, section 2). */
+export type Save =
+  | {
+      readonly point: 'created' | 'model' | 'reply' | 'interrupt'
+      readonly state: SerializedRunState
+    }
+  | { readonly point: 'begin' | 'settle'; readonly entry: JournalEntry }
+  | { readonly point: 'end'; readonly state: SerializedRunState; readonly end: RunEnd }
+
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
  * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
@@ -77,6 +103,8 @@ export type RunnableToolCall = {
   readonly approved?: boolean
   readonly answer?: JsonValue
   readonly index: number
+  /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
+  readonly key: string
   readonly callId: string
   readonly name: string
   readonly input: unknown
@@ -85,9 +113,11 @@ export type RunnableToolCall = {
 /**
  * A request from `transition` to the shell; `check-output` validates the parsed final answer.
  * `append-conversation` is the commit point: once started, only the store's answer decides.
+ * A `save` is never abortable, and no command is issued after it until it is applied.
  */
 export type Command =
   | { readonly type: 'emit'; readonly event: AgentEvent }
+  | { readonly type: 'save'; readonly save: Save }
   | { readonly type: 'call-model'; readonly request: Omit<ModelRequest, 'signal'> }
   | {
       readonly type: 'run-tools'
@@ -125,6 +155,15 @@ const emit = (event: AgentEvent): Command => ({ type: 'emit', event })
 
 /** The pure agent loop: every decision on run state and event order is taken here. */
 export function transition(state: RunState, input: LoopInput): Transition {
+  if (input.type === 'saved') {
+    // The held commands run up to the next save, which holds the rest in turn.
+    const upTo = state.after.findIndex((command) => command.type === 'save') + 1 || Infinity
+    return {
+      state: { ...state, after: state.after.slice(upTo) },
+      commands: state.after.slice(0, upTo),
+    }
+  }
+  if (input.type === 'lease-lost' || input.type === 'store-failed') return unsaved(state, input)
   if (state.status === 'finished') return { state, commands: [] }
   switch (input.type) {
     case 'start':
@@ -150,7 +189,7 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'loaded':
       return nextStep(withHistory(state, input.exchanges))
     case 'appended':
-      return finish(state, 'end', input.output)
+      return finish(state, 'end', input.output, input.parsed)
     case 'tool-settled':
       return settleTool(state, input.index, input.outcome)
     case 'decided': {
@@ -163,22 +202,50 @@ export function transition(state: RunState, input: LoopInput): Transition {
   }
 }
 
+/** Starts a run; a new one is created at its first save point, before `run.started`. */
 function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): Transition {
   const { runId, at, approvals } = input
   const started = { ...state, runId, startedAt: at }
-  const id = state.conversation?.id
-  const next: Transition =
-    input.aborted === true
-      ? finish(started, 'aborted')
-      : approvals
-        ? resume(started, approvals)
-        : id !== undefined
-          ? { state: started, commands: [{ type: 'load-conversation', id }] }
-          : nextStep(started)
-  return {
-    state: next.state,
-    commands: [emit({ type: 'run.started', runId, agent: state.agent }), ...next.commands],
+  const began = emit({ type: 'run.started', runId, agent: state.agent })
+  if (input.aborted === true) {
+    // A run aborted before it starts saves nothing.
+    const aborted = emit({ type: 'run.finished', stopReason: 'aborted' })
+    return { state: { ...started, status: 'finished' }, commands: [began, aborted] }
   }
+  const id = state.conversation?.id
+  const next: Transition = approvals
+    ? resume(started, approvals)
+    : id !== undefined
+      ? { state: started, commands: [{ type: 'load-conversation', id }] }
+      : nextStep(started)
+  const then = { state: next.state, commands: [began, ...next.commands] }
+  if (approvals) return then
+  return saving({ point: 'created', state: serializeRunState(started, { point: 'created' }) }, then)
+}
+
+/** Issues a save; the commands of `then` wait in the state until it is applied. */
+function saving(save: Save, then: Transition): Transition {
+  const after = [...then.commands, ...then.state.after]
+  return { state: { ...then.state, after }, commands: [{ type: 'save', save }] }
+}
+
+/**
+ * Ends an execution whose save was fenced out or failed, without saving again; `run.started`
+ * still comes first when the created save held it.
+ */
+function unsaved(
+  state: RunState,
+  input: Extract<LoopInput, { type: 'lease-lost' | 'store-failed' }>,
+): Transition {
+  const started = state.after.filter(
+    (each) => each.type === 'emit' && each.event.type === 'run.started',
+  )
+  const error: SerializableError =
+    input.type === 'store-failed'
+      ? { name: 'LugosError', message: input.message, code: 'run_store_failed' }
+      : { name: 'LugosError', message: 'another execution holds the run', code: 'lease_lost' }
+  const failed = emit({ type: 'run.error', error })
+  return { state: { ...state, status: 'finished', after: [] }, commands: [...started, failed] }
 }
 
 /**
@@ -241,10 +308,14 @@ function callModel(state: RunState): Transition {
   const request = bounded ? { ...input, maxOutputTokens: allowed } : input
   const worstCase = { inputTokens, outputTokens: bounded ? allowed : 0 }
   const next: RunState = { ...state, status: 'model', step: state.step + 1, worstCase }
-  return {
-    state: next,
-    commands: [emit({ type: 'step.started', step: next.step }), { type: 'call-model', request }],
-  }
+  const saved = serializeRunState(next, { point: 'model', worstCase })
+  return saving(
+    { point: 'model', state: saved },
+    {
+      state: next,
+      commands: [emit({ type: 'step.started', step: next.step }), { type: 'call-model', request }],
+    },
+  )
 }
 
 function receivePart(state: RunState, messageId: string, part: ModelStreamPart): Transition {
@@ -354,27 +425,30 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
 }
 
 /**
- * Keeps the reply: its tool calls start, or the run ends with its text. A structured answer is
- * parsed here, then validated by the shell; it is never retried. In tool-only answer mode, a
- * reply without tool calls is dropped and fails the run with `tool_call_missing`.
+ * Keeps the reply, saved before its held text: its tool calls start, or the run ends with its
+ * text. A structured answer is parsed here, then validated by the shell; it is never retried. In
+ * tool-only answer mode, a reply without tool calls is dropped and fails with `tool_call_missing`.
  */
 function afterReply(state: RunState, reply: Reply): Transition {
-  const kept = keepReply(state, reply)
-  const { messageId = '', text } = reply
-  if (state.streamText !== 'held' || text === '') return kept
-  const delta = emit({ type: 'text.delta', messageId, delta: text })
-  return { state: kept.state, commands: [delta, ...kept.commands] }
-}
-
-function keepReply(state: RunState, reply: Reply): Transition {
-  const { text, toolCalls } = reply
+  const { messageId = '', text, toolCalls } = reply
   if (toolCalls.length === 0 && state.endOn !== undefined) {
     const message = `the reply calls no tool, and only the end tool ${state.endOn} ends the run`
     return fail(state, { name: 'LugosError', message, code: 'tool_call_missing' })
   }
   const next = withMessage(state, assistantMessage(reply))
+  const kept = keepReply(next, reply)
+  const held = state.streamText === 'held' && text !== ''
+  const delta = held ? [emit({ type: 'text.delta', messageId, delta: text })] : []
+  const saved = serializeRunState(next, { point: 'reply' })
+  return saving(
+    { point: 'reply', state: saved },
+    { state: kept.state, commands: [...delta, ...kept.commands] },
+  )
+}
+
+function keepReply(next: RunState, { text, toolCalls }: Reply): Transition {
   if (toolCalls.length > 0) return startTools(next, toolCalls)
-  if (state.format.type === 'text') return end(next, text, text)
+  if (next.format.type === 'text') return end(next, text, text)
   try {
     const value: JsonValue = JSON.parse(text)
     return { state: next, commands: [{ type: 'check-output', value }] }
@@ -504,7 +578,8 @@ function gate(state: RunState, answers?: { readonly [callId: string]: JsonValue 
     if (!state.cleared.includes(index)) return []
     const answer = answers?.[callId]
     const asked = { ...(answers && { approved: true }), ...(answer !== undefined && { answer }) }
-    return [{ ...asked, index, callId, name, input: edited(state, callId, input) }]
+    const key = `${state.runId}:${state.step}:${index}`
+    return [{ ...asked, index, key, callId, name, input: edited(state, callId, input) }]
   })
   const flushed = flushResults({ ...state, status: 'tools', cleared: [] })
   const run: Command[] = calls.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls }]
@@ -590,12 +665,13 @@ function open(state: RunState, index: number): boolean {
   )
 }
 
-/** Emits one `interrupt` per approval request, each with the state to resume from. */
+/** Saves the interrupt state, then emits one `interrupt` per approval request with it. */
 function interrupt(state: RunState): Transition {
   const saved = serializeRunState(state)
-  const ended = finish(state, 'interrupted')
   const asked = state.requests.map((request) => emit({ type: 'interrupt', request, state: saved }))
-  return { state: ended.state, commands: [...asked, ...ended.commands] }
+  const ended = emit({ type: 'run.finished', stopReason: 'interrupted' })
+  const then = { state: { ...state, status: 'finished' as const }, commands: [...asked, ended] }
+  return saving({ point: 'interrupt', state: saved }, then)
 }
 
 /** The input a cleared tool call runs with: the approver's edit, else the model's. */
@@ -625,18 +701,26 @@ function withHistory(state: RunState, exchanges: readonly ConversationExchange[]
 
 /** Ends with `end`, after appending the exchange when the run belongs to a conversation. */
 function end(state: RunState, output: unknown, stored: JsonValue): Transition {
-  if (state.conversation === undefined) return finish(state, 'end', output)
+  if (state.conversation === undefined) return finish(state, 'end', output, stored)
   const { id, input } = state.conversation
   const exchange = { runId: state.runId, input, output: stored }
   return { state, commands: [{ type: 'append-conversation', id, exchange, output }] }
 }
 
-function finish(state: RunState, stopReason: StopReason, output?: unknown): Transition {
+/** Saves the end, with the output as JSON data (`parsed`), then emits `run.finished`. */
+function finish(
+  state: RunState,
+  stopReason: StopReason,
+  output?: unknown,
+  parsed?: JsonValue,
+): Transition {
   const event: AgentEvent =
     output === undefined
       ? { type: 'run.finished', stopReason }
       : { type: 'run.finished', stopReason, output }
-  return { state: { ...state, status: 'finished' }, commands: [emit(event)] }
+  const end = parsed === undefined ? { stopReason } : { stopReason, output: parsed }
+  const then = { state: { ...state, status: 'finished' as const }, commands: [emit(event)] }
+  return saving({ point: 'end', state: serializeRunState(state), end }, then)
 }
 
 /**
@@ -645,8 +729,13 @@ function finish(state: RunState, stopReason: StopReason, output?: unknown): Tran
  */
 function fail(state: RunState, error: SerializableError, sent = true): Transition {
   const charged = state.status === 'model' && sent ? charge(state) : { state, commands: [] }
-  return {
-    state: { ...charged.state, status: 'finished' },
-    commands: [...charged.commands, emit({ type: 'run.error', error })],
+  const failed = {
+    state: { ...charged.state, status: 'finished' as const },
+    commands: [emit({ type: 'run.error', error })],
   }
+  const saved = saving(
+    { point: 'end', state: serializeRunState(charged.state), end: { error } },
+    failed,
+  )
+  return { state: saved.state, commands: [...charged.commands, ...saved.commands] }
 }

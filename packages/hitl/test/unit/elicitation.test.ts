@@ -83,7 +83,13 @@ describe('checkElicitation', () => {
 describe('askTool', () => {
   const tool = askTool({ name: 'clarify', description: 'Asks.' })
   const requestedSchema = form({ n: { type: 'integer' } }, ['n'])
-  const ctx = { context: undefined, signal: new AbortController().signal, step: 1, callId: 'c' }
+  const ctx = {
+    context: undefined,
+    signal: new AbortController().signal,
+    step: 1,
+    callId: 'c',
+    idempotencyKey: 'run-1:1:0',
+  }
 
   it('takes its name and description, and refuses an answer its form does not accept', async () => {
     expect(tool).toMatchObject({ name: 'clarify', description: 'Asks.', effect: 'read' })

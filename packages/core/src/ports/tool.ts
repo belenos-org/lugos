@@ -11,6 +11,8 @@ export type ToolContext<Context = unknown> = {
   readonly signal: AbortSignal
   readonly step: number
   readonly callId: string
+  /** `runId:step:index`, stable across an interrupt, a resume and a recovery: forward it to the service. */
+  readonly idempotencyKey: string
   /** The user's answer: set only when a resumed, approved elicitation call runs. */
   readonly answer?: JsonValue
 }
@@ -30,6 +32,8 @@ export interface Tool<Input = unknown, Context = unknown> {
   readonly inputSchema: JsonSchema
   readonly validate?: StandardSchemaV1<unknown, Input>
   readonly effect: Effect
+  /** True when executing it again with the same idempotency key has no further effect. */
+  readonly idempotent?: boolean
   readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>
   /** What to ask the user for the validated input; a call to such a tool always interrupts. */
   elicitation?(input: Input): Elicitation

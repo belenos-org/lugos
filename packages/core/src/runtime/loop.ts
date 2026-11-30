@@ -10,12 +10,13 @@ import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
 import { isToolError } from '../domain/tool-call.ts'
-import type { Command, Consult, LoopInput, RunnableToolCall } from '../domain/transition.ts'
+import type { Command, Consult, LoopInput, RunnableToolCall, Save } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
 import type { IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
+import type { SavePort } from '../ports/run-store.ts'
 import type { Tool } from '../ports/tool.ts'
 
 /** Validates a parsed structured answer. */
@@ -30,6 +31,7 @@ export type LoopSetup = {
   readonly ids: IdGen
   readonly checkOutput?: OutputCheck
   readonly conversation?: { readonly store: ConversationStore; readonly last?: number }
+  readonly durable?: SavePort
   readonly signal: AbortSignal
   readonly state: RunState
   readonly start: Extract<LoopInput, { type: 'start' }>
@@ -46,7 +48,8 @@ const aborted: LoopInput = { type: 'aborted' }
 /**
  * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
  * until the state machine reaches a terminal event. It tells an abort from a failure by
- * `signal.aborted` alone, and does not run a command once the signal fired.
+ * `signal.aborted` alone, and does not run a command once the signal fired, nor once the run is
+ * finished, but `emit` and the save in flight.
  */
 export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   let state = setup.state
@@ -77,6 +80,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
           if (outcome.done !== true) work.push(item)
           if (outcome.value !== undefined) feed(outcome.value)
         } else if (item.type === 'emit') yield item.event
+        else if (item.type === 'save') feed(await saveAt(item.save))
+        else if (state.status === 'finished') continue
         else if (setup.signal.aborted) feed(aborted)
         else
           work.push(
@@ -179,6 +184,17 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     return { type: 'output-checked', value: valid, parsed: value, issues }
   }
 
+  /** Executes a save point: at once without a port; a port that rejects or throws fails the run. */
+  async function saveAt(save: Save): Promise<LoopInput> {
+    if (setup.durable === undefined) return { type: 'saved' }
+    try {
+      const { kind } = await setup.durable.save(save)
+      return { type: kind === 'ok' ? 'saved' : 'lease-lost' }
+    } catch (error) {
+      return { type: 'store-failed', message: toSerializableError(error).message }
+    }
+  }
+
   /**
    * Loads or appends a conversation; a store that rejects fails the run with
    * `conversation_failed`. An append that started is awaited whatever the signal does.
@@ -188,7 +204,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     if (command.type === 'append-conversation') {
       const { id, exchange, output } = command
       const failed = await store?.append(id, exchange).then(() => undefined, toSerializableError)
-      return failed ? storeFailed(failed) : { type: 'appended', output }
+      return failed ? storeFailed(failed) : { type: 'appended', output, parsed: exchange.output }
     }
     const loaded = await abortable(async () => (await store?.load(command.id, { last })) ?? [])
     if (loaded.type === 'failed') return storeFailed(loaded.error)
@@ -244,7 +260,14 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       }
       const { context, signal } = setup
       const answer = call.answer !== undefined && { answer: call.answer }
-      const ctx = { context, signal, step, callId: call.callId, ...answer }
+      const ctx = {
+        context,
+        signal,
+        step,
+        callId: call.callId,
+        idempotencyKey: call.key,
+        ...answer,
+      }
       const asks =
         call.approved !== true &&
         (tool.elicitation !== undefined ||

@@ -6,8 +6,22 @@ import type { JsonValue } from '../../src/domain/json.ts'
 import { requestByteLength } from '../../src/domain/model-call.ts'
 import type { RunState } from '../../src/domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../../src/domain/run-state.ts'
-import type { Command, Consult, LoopInput } from '../../src/domain/transition.ts'
-import { transition } from '../../src/domain/transition.ts'
+import type { Command, Consult, LoopInput, Transition } from '../../src/domain/transition.ts'
+import { transition as decide } from '../../src/domain/transition.ts'
+
+/**
+ * `transition` as a run without a store sees it: each save is answered at once, as the shell
+ * does, and leaves the command list. The save points are tested through the save port.
+ */
+function transition(state: RunState, input: LoopInput): Transition {
+  let next = decide(state, input)
+  const commands: Command[] = []
+  for (;;) {
+    commands.push(...next.commands.filter((command) => command.type !== 'save'))
+    if (next.commands.at(-1)?.type !== 'save') return { state: next.state, commands }
+    next = decide(next.state, { type: 'saved' })
+  }
+}
 
 const user = { role: 'user' as const, content: [{ type: 'text' as const, text: 'Hi' }] }
 const look = { name: 'look', description: 'Looks.', inputSchema: { type: 'object' } }
@@ -205,7 +219,7 @@ describe('transition', () => {
     expect(commands.at(-1)).toEqual({
       type: 'run-tools',
       step: 1,
-      calls: [{ index: 0, callId: 'c1', name: 'look', input: { at: 1 } }],
+      calls: [{ index: 0, key: 'r:1:0', callId: 'c1', name: 'look', input: { at: 1 } }],
     })
     expect(state).toMatchObject({ status: 'tools', emitted: 0 })
     expect(state.results).toEqual([
@@ -513,8 +527,8 @@ describe('transition with middleware', () => {
         type: 'run-tools',
         step: 1,
         calls: [
-          { index: 0, callId: 'c1', name: 'look', input: {} },
-          { index: 2, callId: 'c3', name: 'look', input: { a: 1 } },
+          { index: 0, key: 'r:1:0', callId: 'c1', name: 'look', input: {} },
+          { index: 2, key: 'r:1:2', callId: 'c3', name: 'look', input: { a: 1 } },
         ],
       },
     ])
@@ -633,7 +647,9 @@ describe('transition with interrupts', () => {
       {
         type: 'run-tools',
         step: 1,
-        calls: [{ index: 0, callId: 'c1', name: 'look', input: { to: 1 }, approved: true }],
+        calls: [
+          { index: 0, key: 'r:1:0', callId: 'c1', name: 'look', input: { to: 1 }, approved: true },
+        ],
       },
     ])
     const denied = {
@@ -676,7 +692,7 @@ describe('transition with interrupts', () => {
       expect(commands.at(-1)).toEqual({
         type: 'run-tools',
         step: 1,
-        calls: [{ index: 0, callId: 'c1', name: 'look', input, approved: true }],
+        calls: [{ index: 0, key: 'r:1:0', callId: 'c1', name: 'look', input, approved: true }],
       })
       const settled = transition(state, {
         type: 'tool-settled',

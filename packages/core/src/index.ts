@@ -41,6 +41,7 @@ export { resultFromEvents } from './domain/run-result.ts'
 export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts'
 export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
 export { isToolError, toolError } from './domain/tool-call.ts'
+export type { JournalEntry, RunEnd, Save } from './domain/transition.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
 export type {
   ApprovalRecord,
@@ -56,6 +57,7 @@ export type { ConversationStore } from './ports/conversation-store.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
 export type { Middleware, StepContext } from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'
+export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts'
 export type { Tool, ToolContext } from './ports/tool.ts'
 export type {
   TranscriptionPort,

@@ -48,7 +48,8 @@ import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts';
  * What `defineTool` needs. `input` types the value `execute` receives once validated; `output`,
  * when set, validates what `execute` returns. `timeoutMs` bounds a tool call with the signal
  * `timeoutSignal` returns (default `AbortSignal.timeout`); `maxResultBytes` caps the UTF-8 size
- * of the result's JSON text.
+ * of the result's JSON text. `idempotent` declares that executing the tool again with the same
+ * `ctx.idempotencyKey` has no further effect.
  */
 export type ToolDefinition<Input = unknown, Context = unknown> = {
     readonly name: string;
@@ -56,6 +57,7 @@ export type ToolDefinition<Input = unknown, Context = unknown> = {
     readonly input: ToolInputSchema<Input>;
     readonly output?: ToolValidator;
     readonly effect: Effect;
+    readonly idempotent?: boolean;
     readonly needsApproval?: Tool<Input, Context>['needsApproval'];
     readonly timeoutMs?: number;
     readonly timeoutSignal?: (ms: number) => AbortSignal;

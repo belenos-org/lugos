@@ -14,6 +14,7 @@ import type { Clock, IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Middleware } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
+import type { SavePort } from '../ports/run-store.ts'
 import type { Tool } from '../ports/tool.ts'
 import { systemClock } from './clock.ts'
 import { randomIds } from './ids.ts'
@@ -62,7 +63,8 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
  * `model` replaces the agent's model for this run only; it must have the same `id`.
  * `conversation` loads the last `last` exchanges (default 10) of conversation `id` before a new
  * run, and appends the run's exchange when it ends with `end`. A resume takes the store only: it
- * never loads, and appends under the id its state carries.
+ * never loads, and appends under the id its state carries. `durable` makes the run durable: it
+ * writes its record at each save point through the port; a checkpoint resumes only with it.
  */
 export type RunOptions<Context = unknown> = {
   /** The caller's own value, passed to tools and hooks. */
@@ -76,6 +78,7 @@ export type RunOptions<Context = unknown> = {
     readonly id?: string
     readonly last?: number
   }
+  readonly durable?: SavePort
 }
 
 /** An immutable agent definition. It holds no run state. */
@@ -204,7 +207,13 @@ function build<Context, Output>(
   return Object.freeze({
     name,
     run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output> {
-      const { resume, approvals = {}, model: runModel = model, conversation } = options ?? {}
+      const {
+        resume,
+        approvals = {},
+        model: runModel = model,
+        conversation,
+        durable,
+      } = options ?? {}
       if (runModel.id !== model.id) {
         throw new LugosConfigError(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
@@ -234,6 +243,10 @@ function build<Context, Output>(
         const id = conversation && (conversation.id ?? saved)
         if (saved !== undefined && id !== saved)
           throw new LugosConfigError(`resume conversation ${saved} with conversation: { store }`)
+        if (resume.saved && !durable)
+          throw new LugosConfigError(
+            'a checkpoint resumes only with durable, whose journal it needs',
+          )
         state = restoreRunState(name, resume, setup)
       }
       const last = conversation?.last ?? 1
@@ -247,6 +260,7 @@ function build<Context, Output>(
         yield* runLoop({
           ...(checkOutput && { checkOutput }),
           ...(conversation && { conversation }),
+          ...(durable && { durable }),
           model: runModel,
           tools,
           maxParallelTools,

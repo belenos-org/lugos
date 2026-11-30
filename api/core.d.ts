@@ -296,6 +296,7 @@ import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
+import type { Command } from './transition.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
 /** One finished run of a conversation: its input text and its decided output. */
 export type ConversationExchange = {
@@ -322,6 +323,11 @@ export type SerializedRunState = {
     readonly conversation?: {
         readonly id: string;
         readonly input: string;
+    };
+    /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
+    readonly saved?: {
+        readonly point: 'created' | 'model' | 'reply';
+        readonly worstCase?: Usage;
     };
 };
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
@@ -382,6 +388,8 @@ export type RunState = {
     readonly edits: {
         readonly [callId: string]: JsonValue;
     };
+    /** The commands held until the save in flight is applied, in order. */
+    readonly after: readonly Command[];
 };
 export declare const emptyReply: Reply;
 /** The state before `start`: the agent's name, the run's first messages, budget, tools. */
@@ -395,8 +403,8 @@ export declare function initialRunState(agent: string, messages: readonly Messag
     readonly streamText?: 'live' | 'held' | 'none';
 }): RunState;
 type Setup = Parameters<typeof initialRunState>[2];
-/** The state an interrupted run resumes from: its projection without the agent's setup. */
-export declare function serializeRunState(state: RunState): SerializedRunState;
+/** The state a run resumes from: its projection without the agent's setup; `saved` marks a checkpoint. */
+export declare function serializeRunState(state: RunState, saved?: SerializedRunState['saved']): SerializedRunState;
 /**
  * Restores a serialized state under the agent's setup. A pending batch is the tool calls of the
  * last assistant message; the results before the first unsettled one were already emitted.
@@ -440,11 +448,11 @@ export {};
 // domain/transition.d.ts
 import type { Approvals, Decision, Elicitation } from './decision.ts';
 import type { SerializableError } from './errors.ts';
-import type { AgentEvent } from './events.ts';
+import type { AgentEvent, StopReason } from './events.ts';
 import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
-import type { ConversationExchange, RunState } from './run-state.ts';
+import type { ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
@@ -496,6 +504,14 @@ export type LoopInput = {
 } | {
     readonly type: 'appended';
     readonly output: unknown;
+    readonly parsed: JsonValue;
+} | {
+    readonly type: 'saved';
+} | {
+    readonly type: 'lease-lost';
+} | {
+    readonly type: 'store-failed';
+    readonly message: string;
 };
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome = {
@@ -517,6 +533,35 @@ export type ToolOutcome = {
     readonly effect: Effect;
     readonly elicitation?: Elicitation;
 };
+/** A journal entry of a `write` or `external` tool call, by idempotency key. */
+export type JournalEntry = {
+    readonly key: string;
+    /** The approval that allowed this attempt: the `requestId` of an approved unknown-outcome request. */
+    readonly attempt?: string;
+    /** Absent while the tool call's outcome is unknown. */
+    readonly outcome?: Extract<ToolOutcome, {
+        readonly type: 'returned' | 'coded' | 'threw';
+    }>;
+};
+/** How a run ended: its stop reason, with its output as JSON data for `end`, or its error. */
+export type RunEnd = {
+    readonly stopReason: StopReason;
+    readonly output?: JsonValue;
+} | {
+    readonly error: SerializableError;
+};
+/** What a save point writes (ADR 0008, section 2). */
+export type Save = {
+    readonly point: 'created' | 'model' | 'reply' | 'interrupt';
+    readonly state: SerializedRunState;
+} | {
+    readonly point: 'begin' | 'settle';
+    readonly entry: JournalEntry;
+} | {
+    readonly point: 'end';
+    readonly state: SerializedRunState;
+    readonly end: RunEnd;
+};
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
  * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
@@ -526,6 +571,8 @@ export type RunnableToolCall = {
     readonly approved?: boolean;
     readonly answer?: JsonValue;
     readonly index: number;
+    /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
+    readonly key: string;
     readonly callId: string;
     readonly name: string;
     readonly input: unknown;
@@ -533,10 +580,14 @@ export type RunnableToolCall = {
 /**
  * A request from `transition` to the shell; `check-output` validates the parsed final answer.
  * `append-conversation` is the commit point: once started, only the store's answer decides.
+ * A `save` is never abortable, and no command is issued after it until it is applied.
  */
 export type Command = {
     readonly type: 'emit';
     readonly event: AgentEvent;
+} | {
+    readonly type: 'save';
+    readonly save: Save;
 } | {
     readonly type: 'call-model';
     readonly request: Omit<ModelRequest, 'signal'>;
@@ -620,6 +671,7 @@ export { resultFromEvents } from './domain/run-result.ts';
 export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts';
 export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
 export { isToolError, toolError } from './domain/tool-call.ts';
+export type { JournalEntry, RunEnd, Save } from './domain/transition.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
@@ -627,6 +679,7 @@ export type { ConversationStore } from './ports/conversation-store.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
 export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
+export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts';
 export type { Tool, ToolContext } from './ports/tool.ts';
 export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
 export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts';
@@ -786,6 +839,72 @@ export interface ModelPort {
     readonly id: string;
     stream(request: ModelRequest): AsyncIterable<ModelStreamPart>;
 }
+// ports/run-store.d.ts
+import type { SerializedRunState } from '../domain/run-state.ts';
+import type { JournalEntry, RunEnd, Save } from '../domain/transition.ts';
+/** The right to execute a run and write its record; it has expired once `expiresAt ≤ now`. */
+export type Lease = {
+    readonly owner: string;
+    readonly version: number;
+    readonly expiresAt: number;
+};
+/** What a run store holds for one run (ADR 0008, section 1). JSON-safe. */
+export type RunRecord = {
+    readonly runId: string;
+    readonly state: SerializedRunState;
+    readonly status: 'running' | 'interrupted' | 'ended';
+    readonly end?: RunEnd;
+    /** The fencing token: only `acquire` increments it. */
+    readonly version: number;
+    readonly lease?: Omit<Lease, 'version'>;
+    readonly journal: readonly JournalEntry[];
+};
+/** One write to a run record under its lease. */
+export type RunWrite = {
+    readonly state?: SerializedRunState;
+    readonly status?: RunRecord['status'];
+    readonly end?: RunEnd;
+    /** Replaces the journal entry with the same key, or adds it. */
+    readonly entry?: JournalEntry;
+    /** The renewed expiry, or `null` to release the lease. */
+    readonly expiresAt: number | null;
+};
+/**
+ * Keeps one record per run, implemented by an adapter. Conflicts and lost leases are values, and
+ * the store never reads a clock.
+ * - `create` stores a new record; when the run id exists it writes nothing and gives `conflict`.
+ * - `acquire` succeeds only when `version` is current, the record is not `ended` and its lease is
+ *   absent or expired at `now`: it increments `version`, sets the lease and the status `running`.
+ * - `write` applies `update` only when the record is not `ended` and holds a lease with the given
+ *   owner at the given version, else gives `lost`; it never changes `version`.
+ * - Concurrent writes of distinct journal entries both persist; an `ended` record never changes.
+ */
+export interface RunStore {
+    create(record: RunRecord): Promise<{
+        readonly kind: 'ok' | 'conflict';
+    }>;
+    load(runId: string): Promise<RunRecord | undefined>;
+    acquire(runId: string, version: number, lease: Omit<Lease, 'version'>, now: number): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: RunRecord;
+    } | {
+        readonly kind: 'missing';
+    }>;
+    write(runId: string, lease: Omit<Lease, 'expiresAt'>, update: RunWrite): Promise<{
+        readonly kind: 'ok' | 'lost';
+    }>;
+}
+/**
+ * The port through which a durable run's shell executes its save points (ADR 0008, section 2). A
+ * run has at most one save in flight. A misused port answers `lost`; it never throws.
+ */
+export interface SavePort {
+    /** The journal the run starts with: empty for a new run, the record's for a resume. */
+    readonly journal: readonly JournalEntry[];
+    save(save: Save): Promise<{
+        readonly kind: 'ok' | 'lost';
+    }>;
+}
 // ports/tool.d.ts
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Elicitation } from '../domain/decision.ts';
@@ -797,6 +916,8 @@ export type ToolContext<Context = unknown> = {
     readonly signal: AbortSignal;
     readonly step: number;
     readonly callId: string;
+    /** `runId:step:index`, stable across an interrupt, a resume and a recovery: forward it to the service. */
+    readonly idempotencyKey: string;
     /** The user's answer: set only when a resumed, approved elicitation call runs. */
     readonly answer?: JsonValue;
 };
@@ -814,6 +935,8 @@ export interface Tool<Input = unknown, Context = unknown> {
     readonly inputSchema: JsonSchema;
     readonly validate?: StandardSchemaV1<unknown, Input>;
     readonly effect: Effect;
+    /** True when executing it again with the same idempotency key has no further effect. */
+    readonly idempotent?: boolean;
     readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>;
     /** What to ask the user for the validated input; a call to such a tool always interrupts. */
     elicitation?(input: Input): Elicitation;
@@ -890,6 +1013,7 @@ import type { Clock, IdGen } from '../ports/clock.ts';
 import type { ConversationStore } from '../ports/conversation-store.ts';
 import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
+import type { SavePort } from '../ports/run-store.ts';
 import type { Tool } from '../ports/tool.ts';
 import type { RunHandle } from './run-handle.ts';
 /**
@@ -931,7 +1055,8 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
  * `model` replaces the agent's model for this run only; it must have the same `id`.
  * `conversation` loads the last `last` exchanges (default 10) of conversation `id` before a new
  * run, and appends the run's exchange when it ends with `end`. A resume takes the store only: it
- * never loads, and appends under the id its state carries.
+ * never loads, and appends under the id its state carries. `durable` makes the run durable: it
+ * writes its record at each save point through the port; a checkpoint resumes only with it.
  */
 export type RunOptions<Context = unknown> = {
     /** The caller's own value, passed to tools and hooks. */
@@ -945,6 +1070,7 @@ export type RunOptions<Context = unknown> = {
         readonly id?: string;
         readonly last?: number;
     };
+    readonly durable?: SavePort;
 };
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown, Output = unknown> {
@@ -989,6 +1115,7 @@ import type { IdGen } from '../ports/clock.ts';
 import type { ConversationStore } from '../ports/conversation-store.ts';
 import type { Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
+import type { SavePort } from '../ports/run-store.ts';
 import type { Tool } from '../ports/tool.ts';
 /** Validates a parsed structured answer. */
 export type OutputCheck = (value: unknown) => Promise<StandardSchemaV1.Result<unknown>>;
@@ -1004,6 +1131,7 @@ export type LoopSetup = {
         readonly store: ConversationStore;
         readonly last?: number;
     };
+    readonly durable?: SavePort;
     readonly signal: AbortSignal;
     readonly state: RunState;
     readonly start: Extract<LoopInput, {
@@ -1013,7 +1141,8 @@ export type LoopSetup = {
 /**
  * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
  * until the state machine reaches a terminal event. It tells an abort from a failure by
- * `signal.aborted` alone, and does not run a command once the signal fired.
+ * `signal.aborted` alone, and does not run a command once the signal fired, nor once the run is
+ * finished, but `emit` and the save in flight.
  */
 export declare function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent>;
 // runtime/run-handle.d.ts

@@ -12,6 +12,7 @@ const ctx = (signal = new AbortController().signal): ToolContext => ({
   signal,
   step: 1,
   callId: 'call-1',
+  idempotencyKey: 'run-1:1:0',
 })
 const base = { name: 'probe', description: 'Probe.', input: z.object({}) } as const
 
