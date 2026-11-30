@@ -13,7 +13,7 @@ import { embeddingModel, transcriptionModel } from './media.ts'
  * `authorization` header, requests carry no `Authorization` header.
  */
 export type OpenAICompatibleConfig = CredentialOptions & {
-  /** The API root, for example `https://api.scaleway.ai/v1`. Required: there is no default. */
+  /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
   readonly baseURL: string
   /** The provider part of model ids (`<name>:<model>`), the price-table key. Default `openai-compatible`. */
   readonly name?: string

@@ -1,6 +1,6 @@
 # @lugos/rag
 
-> **Status: pre-alpha, not published.** Milestone M2 is in progress: retrieval, chunking and indexing.
+> **Status: pre-alpha, not published.** Milestone M2: retrieval, chunking and indexing.
 
 ## Purpose
 

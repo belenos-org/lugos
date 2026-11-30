@@ -1,6 +1,6 @@
 # @lugos/provider-openai-compatible
 
-> **Status: pre-alpha, not published.** Chat, embeddings and transcription arrive in milestone M1.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes.
 
 ## Purpose
 
@@ -21,12 +21,12 @@ import { openAICompatible } from '@lugos/provider-openai-compatible'
 
 declare function readSecret(name: string): string // your secret store, read at each request
 
-const scaleway = openAICompatible({
-  name: 'scaleway',
-  baseURL: 'https://api.scaleway.ai/v1',
-  apiKey: () => readSecret('SCALEWAY_API_KEY'),
+const provider = openAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://inference.example.com/v1',
+  apiKey: () => readSecret('INFERENCE_API_KEY'),
 })
-const model = scaleway.chat('mistral-small-3.2-24b-instruct-2506') // id 'scaleway:mistral-small-3.2-24b-instruct-2506'
+const model = provider.chat('my-chat-model') // id 'my-provider:my-chat-model'
 
 for await (const part of model.stream({
   messages: [{ role: 'user', content: [{ type: 'text', text: 'Say hello.' }] }],
@@ -49,20 +49,20 @@ import { openAICompatible } from '@lugos/provider-openai-compatible'
 declare function readSecret(name: string): string // your secret store, read at each request
 declare const recording: Uint8Array // audio bytes, for example read from a file
 
-const scaleway = openAICompatible({
-  name: 'scaleway',
-  baseURL: 'https://api.scaleway.ai/v1',
-  apiKey: () => readSecret('SCALEWAY_API_KEY'),
+const provider = openAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://inference.example.com/v1',
+  apiKey: () => readSecret('INFERENCE_API_KEY'),
 })
 const signal = new AbortController().signal
 
-const { embeddings, usage } = await scaleway
-  .embedding('bge-multilingual-gemma2')
+const { embeddings, usage } = await provider
+  .embedding('my-embedding-model')
   .embed({ values: ['first text', 'second text'], signal })
 console.log(embeddings.length, usage?.inputTokens) // one vector per value, in input order
 
-const { text, segments } = await scaleway
-  .transcription('whisper-large-v3')
+const { text, segments } = await provider
+  .transcription('my-transcription-model')
   .transcribe({ audio: recording, mediaType: 'audio/wav', language: 'fr', signal })
 console.log(text, segments.length) // segments is empty when the endpoint returns none
 ```
@@ -91,9 +91,9 @@ declare function fetchToken(signal: AbortSignal): Promise<string> // your token 
 
 // An application key, an async token, another header scheme, and a local server with no key.
 const shared = openAICompatible({
-  baseURL: 'https://api.scaleway.ai/v1',
-  name: 'scaleway',
-  apiKey: () => readSecret('SCALEWAY_API_KEY'),
+  baseURL: 'https://inference.example.com/v1',
+  name: 'my-provider',
+  apiKey: () => readSecret('INFERENCE_API_KEY'),
 })
 const withToken = openAICompatible({
   baseURL: 'https://llm.example.org/v1',
@@ -107,7 +107,7 @@ const local = openAICompatible({ baseURL: 'http://localhost:8080/v1' })
 console.log(withToken.chat('m').id, withHeader.chat('m').id, local.chat('m').id)
 
 // A personal key per run: same model id, credentials of the end user.
-const modelId = 'mistral-small-3.2-24b-instruct-2506'
+const modelId = 'my-chat-model'
 const agent = defineAgent({ name: 'assistant', model: shared.chat(modelId), budget: { maxSteps: 4 } })
 const userId = 'user-42'
 const run = agent.run('Say hello.', { model: shared.chat(modelId, { apiKey: () => keyOf(userId) }) })

@@ -1,6 +1,6 @@
 # @lugos/testing
 
-> **Status: pre-alpha, not published.** The M2 API is in progress.
+> **Status: pre-alpha, not published.** Milestones M1 and M2.
 
 ## Purpose
 

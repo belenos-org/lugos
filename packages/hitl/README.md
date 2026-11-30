@@ -1,6 +1,6 @@
 # @lugos/hitl
 
-> **Status: pre-alpha, not published.** Milestone M2 is in progress: approval requests that survive a restart.
+> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart.
 
 ## Purpose
 

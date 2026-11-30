@@ -1,6 +1,6 @@
 # @lugos/evals
 
-> **Status: pre-alpha, not published.** Milestone M2 is in progress: deterministic scorers and golden-set reports.
+> **Status: pre-alpha, not published.** Milestone M2: deterministic scorers and golden-set reports.
 
 ## Purpose
 
