@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runner-agnostic contract suites for VectorPort and ApprovalStore adapters (ADR 0004, sections
-// 1, 3 and 4). Cases throw an Error naming the broken rule; they import no test runner.
+// 1, 3 and 4) and ConversationStore adapters (ADR 0007, section 3). Cases throw an Error naming
+// the broken rule; they import no test runner.
 import type {
   ApprovalRecord,
   ApprovalStore,
+  ConversationExchange,
+  ConversationStore,
   Filter,
   SerializedRunState,
   VectorPort,
@@ -410,6 +413,85 @@ export function approvalStoreContract(
           (await store.forRun(runId)).map((record) => record.requestId).sort(byName)
         expectSame('forRun run-1', await forRun('run-1'), ['a', 'b'])
         expectSame('forRun of an unknown run', await forRun('unknown'), [])
+      },
+    },
+  ]
+}
+
+const exchange = (
+  runId: string,
+  output: ConversationExchange['output'] = `answer to ${runId}`,
+) => ({
+  runId,
+  input: `question of ${runId}`,
+  output,
+})
+
+/** Appends `exchanges` to `conversationId`, one after the other. */
+async function appendAll(
+  store: ConversationStore,
+  conversationId: string,
+  exchanges: readonly ConversationExchange[],
+): Promise<void> {
+  for (const item of exchanges) await store.append(conversationId, item)
+}
+
+/**
+ * The ConversationStore contract cases. `makeStore()` returns a fresh, empty store; each case
+ * calls it once. `last` is always a positive integer, as the core passes it.
+ */
+export function conversationStoreContract(
+  makeStore: () => ConversationStore | Promise<ConversationStore>,
+): ContractCase[] {
+  return [
+    {
+      name: 'load: returns the exchanges whole, in append order',
+      async run() {
+        const store = await makeStore()
+        const exchanges = [
+          exchange('run-1'),
+          exchange('run-2', { answer: 'Paris', sources: ['doc#0'], score: 0.5, final: true }),
+          exchange('run-3', null),
+        ]
+        await appendAll(store, 'conv-1', exchanges)
+        expectSame('load', await store.load('conv-1', { last: 10 }), exchanges)
+      },
+    },
+    {
+      name: 'load: returns the last `last` exchanges, in append order',
+      async run() {
+        const store = await makeStore()
+        const exchanges = ['run-1', 'run-2', 'run-3', 'run-4'].map((runId) => exchange(runId))
+        await appendAll(store, 'conv-1', exchanges)
+        expectSame(
+          'load of the last 2',
+          await store.load('conv-1', { last: 2 }),
+          exchanges.slice(2),
+        )
+        expectSame('load of the last 4', await store.load('conv-1', { last: 4 }), exchanges)
+      },
+    },
+    {
+      name: 'load: ids are isolated: each id returns only the exchanges appended to it',
+      async run() {
+        const store = await makeStore()
+        await appendAll(store, 'conv-a', [exchange('a-1')])
+        await appendAll(store, 'conv-b', [exchange('b-1')])
+        await appendAll(store, 'conv-a', [exchange('a-2')])
+        expectSame('load of conv-a', await store.load('conv-a', { last: 10 }), [
+          exchange('a-1'),
+          exchange('a-2'),
+        ])
+        expectSame('load of conv-b', await store.load('conv-b', { last: 10 }), [exchange('b-1')])
+      },
+    },
+    {
+      name: 'load: an unknown id returns [], in an empty store and beside other conversations',
+      async run() {
+        const store = await makeStore()
+        expectSame('load from an empty store', await store.load('unknown', { last: 10 }), [])
+        await appendAll(store, 'conv-1', [exchange('run-1')])
+        expectSame('load of an unknown id', await store.load('unknown', { last: 10 }), [])
       },
     },
   ]

@@ -1,11 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Unit tests of vectorPortContract and approvalStoreContract: a planted adapter fails the case
-// that names its violation.
-import type { ApprovalStore, VectorPort } from '@lugos/core'
+// Unit tests of vectorPortContract, approvalStoreContract and conversationStoreContract: a
+// planted adapter fails the case that names its violation.
+import type { ApprovalStore, ConversationStore, VectorPort } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
-import { approvalStoreContract, vectorPortContract } from '../../src/contracts.ts'
-import { memoryVectorPort } from '../../src/index.ts'
+import {
+  approvalStoreContract,
+  conversationStoreContract,
+  vectorPortContract,
+} from '../../src/contracts.ts'
+import { memoryConversationStore, memoryVectorPort } from '../../src/index.ts'
 import { fixtureApprovalStore } from '../support/memory-approval-store.ts'
 
 type Case = { readonly name: string; run(): Promise<void> }
@@ -32,6 +36,12 @@ const approvalStore = (edit: (inner: ApprovalStore) => Partial<ApprovalStore>) =
   const inner = fixtureApprovalStore()
   return { ...inner, ...edit(inner) }
 }
+
+const conversationStore =
+  (edit: (inner: ConversationStore) => Partial<ConversationStore>) => () => {
+    const inner = memoryConversationStore()
+    return { ...inner, ...edit(inner) }
+  }
 
 describe('vectorPortContract', () => {
   it.each([
@@ -174,3 +184,51 @@ function fixtureRecord() {
     version: 0,
   }
 }
+
+describe('conversationStoreContract', () => {
+  it('passes against memoryConversationStore', async () => {
+    expect(await failing(conversationStoreContract(memoryConversationStore))).toEqual([])
+  })
+
+  it.each([
+    [
+      'load: returns the exchanges whole, in append order',
+      conversationStore((inner) => ({
+        load: async (id, query) => [...(await inner.load(id, query))].reverse(),
+      })),
+    ],
+    [
+      'load: returns the exchanges whole, in append order',
+      conversationStore((inner) => ({
+        // Stores a JSON output as its text.
+        load: async (id, query) =>
+          (await inner.load(id, query)).map((exchange) => ({
+            ...exchange,
+            output:
+              typeof exchange.output === 'string'
+                ? exchange.output
+                : JSON.stringify(exchange.output),
+          })),
+      })),
+    ],
+    [
+      'load: returns the last `last` exchanges, in append order',
+      conversationStore((inner) => ({ load: (id) => inner.load(id, { last: 1_000 }) })),
+    ],
+    [
+      'load: ids are isolated: each id returns only the exchanges appended to it',
+      conversationStore((inner) => ({ append: (_id, exchange) => inner.append('one', exchange) })),
+    ],
+    [
+      'load: an unknown id returns [], in an empty store and beside other conversations',
+      conversationStore((inner) => ({
+        load: async (id, query) => {
+          const exchanges = await inner.load(id, query)
+          return exchanges.length > 0 ? exchanges : inner.load('conv-1', query)
+        },
+      })),
+    ],
+  ])('fails "%s" for a store that breaks it', async (name, makeStore) => {
+    expect(await failing(conversationStoreContract(makeStore))).toContain(name)
+  })
+})

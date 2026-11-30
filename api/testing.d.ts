@@ -23,7 +23,14 @@ export declare const modelPortScenarios: readonly ModelPortScenario[];
  * `scenario.request`. Each case calls it once.
  */
 export declare function modelPortContract(makePort: (scenario: ModelPortScenario) => ModelPort): ContractCase[];
-export { approvalStoreContract, vectorPortContract } from './store-contracts.ts';
+export { approvalStoreContract, conversationStoreContract, vectorPortContract, } from './store-contracts.ts';
+// conversations.d.ts
+import type { ConversationStore } from '@lugos/core';
+/**
+ * A `ConversationStore` held in memory: `load` returns the last `last` exchanges of the id (a
+ * positive integer, as the core passes it), in append order, and `[]` for an unknown id.
+ */
+export declare function memoryConversationStore(): ConversationStore;
 // deny-network.d.ts
 /** One refused network access. */
 export type NetworkAttempt = {
@@ -119,6 +126,7 @@ export declare function fakeModel(script: readonly Turn[], options?: {
 export declare function fixedClock(start: number, step?: number): Clock;
 /** Ids `<prefix>1`, `<prefix>2`, and so on; `prefix` defaults to `id-`. */
 export declare function sequentialIds(prefix?: string): IdGen;
+export { memoryConversationStore } from './conversations.ts';
 export { type SeededRandom, seededRandom } from './random.ts';
 export { hashEmbedder, memoryVectorPort } from './vectors.ts';
 // random.d.ts
@@ -134,7 +142,7 @@ export type SeededRandom = {
 /** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
 export declare function seededRandom(seed: number): SeededRandom;
 // store-contracts.d.ts
-import type { ApprovalStore, VectorPort } from '@lugos/core';
+import type { ApprovalStore, ConversationStore, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
 /**
  * The VectorPort contract cases. `makePort()` returns a fresh, empty port of 3-dimensional
@@ -146,6 +154,11 @@ export declare function vectorPortContract(makePort: () => VectorPort | Promise<
  * it once. Expiry is not the store's: it lists a pending record whatever its `expiresAt`.
  */
 export declare function approvalStoreContract(makeStore: () => ApprovalStore | Promise<ApprovalStore>): ContractCase[];
+/**
+ * The ConversationStore contract cases. `makeStore()` returns a fresh, empty store; each case
+ * calls it once. `last` is always a positive integer, as the core passes it.
+ */
+export declare function conversationStoreContract(makeStore: () => ConversationStore | Promise<ConversationStore>): ContractCase[];
 // vectors.d.ts
 import { type EmbeddingPort, type VectorPort } from '@lugos/core';
 /**

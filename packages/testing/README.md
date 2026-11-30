@@ -86,6 +86,24 @@ for (const { name, run } of vectorPortContract(memoryVectorPort)) {
 }
 ```
 
+An in-memory conversation store, then the `ConversationStore` contract:
+
+```ts runnable
+import { memoryConversationStore } from '@lugos/testing'
+import { conversationStoreContract } from '@lugos/testing/contracts'
+
+const conversations = memoryConversationStore()
+await conversations.append('ana/thread-1', { runId: 'run-1', input: 'Hi', output: 'Hello.' })
+await conversations.append('ana/thread-1', { runId: 'run-2', input: 'Score?', output: { score: 3 } })
+console.log(await conversations.load('ana/thread-1', { last: 1 })) // [ { runId: 'run-2', … } ]
+console.log(await conversations.load('bob/thread-1', { last: 10 })) // []
+
+for (const { name, run } of conversationStoreContract(memoryConversationStore)) {
+  await run()
+  console.log('passed:', name)
+}
+```
+
 Network denial and cassettes:
 
 ```ts
@@ -115,6 +133,7 @@ denial.restore()
 | `modelPortContract(makePort)` | `@lugos/testing/contracts` | The `ModelPort` contract as runner-agnostic `{ name, run }` cases. `makePort(scenario)` returns a fresh port answering that scenario. Cases: for each scenario, a completed stream's last part is its only `finish` or `error` part; the tool-call scenario yields a `tool-call` part whose input is a string; with a signal aborted before the model call, iteration rejects with the signal's reason, unwrapped, before any `text-delta` or `tool-call` part; `id` is a non-empty `provider:model` string. |
 | `vectorPortContract(makePort)` | `@lugos/testing/contracts` | The `VectorPort` contract as runner-agnostic cases. `makePort()` returns a fresh, empty port of 3-dimensional vectors. Cases: a query returns only hits whose metadata satisfies every clause; conflicting clauses on one key return nothing; a missing key never matches, not even `null`, and values compare strictly; `replaceDocument` replaces the old chunks with the new ones together, even for a query issued while it runs; `fingerprint` is the last one stored and `undefined` once deleted; `deleteDocument` removes the document's chunks and only those; `query` filters first, returns at most `topK` hits, by similarity descending, equal similarities by id. |
 | `approvalStoreContract(makeStore)` | `@lugos/testing/contracts` | The `ApprovalStore` contract as runner-agnostic cases. `makeStore()` returns a fresh, empty store. Cases: `put` of an existing `requestId` returns `conflict` with the stored record and never overwrites it; a record keeps its `effect` and `requestReason` through `answer` and every read, apart from the answer's `reason`; `answer` with the current version applies the update and increments the version, with a stale version returns `conflict` and changes nothing (compare-and-set), and for an unknown id returns `missing`; `saveRun` keeps the latest state, unclaimed, with a new version; `claimRun` claims the current version once, and returns `conflict` for a second claim or a stale version; `pendingFor` lists pending records by `createdAt`, for one assignee or all, whatever their `expiresAt` (expiry is computed by the caller, not the store); `forRun` lists the run's records. |
+| `conversationStoreContract(makeStore)` | `@lugos/testing/contracts` | The `ConversationStore` contract as runner-agnostic cases. `makeStore()` returns a fresh, empty store. Cases: `load` returns the exchanges whole (a JSON `output` included), in append order; it returns the last `last` exchanges (a positive integer), still in append order; ids are isolated, each returning only the exchanges appended to it; an unknown id returns `[]`. |
 | `modelPortScenarios`, `ModelPortScenario`, `ContractCase` | `@lugos/testing/contracts` | The fixed scenarios (`text reply`, `tool-call reply`): a `request` without its signal, and a `reply` that passes every case. Record provider cassettes for exactly these requests. |
 | `denyNetwork()` | `@lugos/testing/deny-network` | Replaces the global `fetch`, `WebSocket` and `EventSource` with stand-ins that refuse and record each attempt. Returns `{ attempts, restore }`. Instances stack; restore them in reverse order. Nothing is patched on import. |
 | `NetworkDenial`, `NetworkAttempt` | `@lugos/testing/deny-network` | The returned handle and one refused attempt (`api`, `target`). |
@@ -123,6 +142,7 @@ denial.restore()
 | `seededRandom(seed)` | `@lugos/testing` | A deterministic pseudo-random generator (mulberry32): `next()` in [0, 1), `int(min, max)` inclusive, `pick(items)` (throws on an empty array). The same seed gives the same sequence. Type `SeededRandom`. |
 | `hashEmbedder({ dimensions, id? })` | `@lugos/testing` | An `EmbeddingPort` that hashes each lower-cased letter-and-digit token into one of `dimensions` buckets, with a sign from the hash, and L2-normalises the vector; a text without tokens gives a zero vector. It honours a request's `dimensions`, reports the token count as `usage.inputTokens`, and throws `LugosConfigError` unless `dimensions` is a positive integer. `id` defaults to `hash:<dimensions>`. |
 | `memoryVectorPort()` | `@lugos/testing` | A `VectorPort` in memory: `matchesFilter` from `@lugos/core` for filters, cosine similarity (0 against a zero vector), equal similarities ordered by id. A query vector of another size rejects. |
+| `memoryConversationStore()` | `@lugos/testing` | A `ConversationStore` in memory: one list of exchanges per conversation id, in append order. `load` returns the last `last` of them (a positive integer, as the core passes it), and `[]` for an unknown id. |
 | `findKeyLike(text)` | `@lugos/testing` | The key-like strings in `text`: bearer tokens, `sk-` keys, UUID-shaped keys, long hex or base64 strings. |
 
 Recording replaces `Authorization`, `api-key`, `x-api-key`, token and cookie headers, the headers named in `redactHeaders` (case-insensitive), and every key-like value in URLs, bodies and headers, with `[REDACTED]`, in recorded requests and responses alike. Requests match after the same redaction.
@@ -132,7 +152,7 @@ A multipart body is read from its bytes, so the boundary never matters and each 
 ## Non-goals
 
 - `hashEmbedder` captures shared words, not meaning: it is for deterministic tests, not for retrieval quality.
-- `memoryVectorPort` scans every record on each query; it is a test double, not a storage engine. The reference in-memory approval store ships with `@lugos/hitl`.
+- `memoryVectorPort` scans every record on each query, and `memoryConversationStore` keeps every exchange until it is dropped; both are test doubles, not storage engines: a durable conversation store is the application's. The reference in-memory approval store ships with `@lugos/hitl`.
 - `fakeModel` replays turns as given: it neither checks nor repairs them, so it can also play a faulty port.
 - The contract checks that a tool-call input is a string; that it is the model's text byte for byte is for the adapter's own mapping tests.
 - No telemetry and no network call of its own: only `record` mode reaches a service, through the fetch function you pass or the global one.
