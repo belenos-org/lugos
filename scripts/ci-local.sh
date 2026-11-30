@@ -8,13 +8,15 @@
 # `dco` reads the history with the host's git (the slim images have no git).
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
 # SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
+# `live` runs test/live/smoke.live.ts of provider-openai-compatible; `live <case>` runs
+# test/live/<case>.live.ts instead, for a case named in LIVE_CASES only (no arbitrary path).
 # `record-golden` records the golden set once against the provider (M3 D-3), under the same rules.
 #
 # `test-node` runs Vitest with the coverage thresholds on the oldest supported Node (22);
 # `test-node24` and `test-node26` run the same suite, without coverage, on the newer LTS lines.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|all|live|record-golden]
-#        (default: all)
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|all|live [case]|record-golden]
+#        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
 set -eu
@@ -71,12 +73,21 @@ test_node_latest() {
   run --network=none "$2" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run'
 }
 
-LIVE_TEST='./packages/provider-openai-compatible/test/live/smoke.live.ts'
-LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live'
+LIVE_DIR='./packages/provider-openai-compatible/test/live'
+LIVE_CASES='smoke completion-tokens'
 
+# live [case]: the case file and the folder its cassettes go to, from the allow-list only.
 live() {
-  stage live
-  need_key live
+  case "${1:-smoke}" in
+    smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live' ;;
+    completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live-m4' ;;
+    *)
+      echo "unknown live case: $1 (expected one of: $LIVE_CASES)" >&2
+      exit 2
+      ;;
+  esac
+  stage "live ${1:-smoke}"
+  need_key "live${1:+ $1}"
   # `-e NAME` without a value copies the variable from this environment: no value on the
   # command line, in the process list or on disk.
   options='-e SCW_SECRET_KEY'
@@ -141,7 +152,7 @@ case "${1:-all}" in
   test-node26) test_node_latest test-node26 "$NODE26_IMAGE" ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
     test_node_latest test-node26 "$NODE26_IMAGE" ;;
-  live) live ;;
+  live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
     echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, all, live or record-golden)" >&2
