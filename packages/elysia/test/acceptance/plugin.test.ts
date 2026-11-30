@@ -341,6 +341,8 @@ describe('FR-EL5', () => {
     h.next(toolTurn(['publish', 'archive']))
     const [d, e] = (await h.newRun('agui-d')).interrupts.map((interrupt) => interrupt.id)
     const answers = [resolved(d ?? ''), resolved(e ?? '')]
+    const invalid = await h.resume([resolved(d ?? '', { answer: 'maybe' })], { agent: 'rival' })
+    expect(invalid.status).toBe(404)
     const wrong = await h.resume(answers, { agent: 'rival' })
     expect(wrong.status).toBe(404)
     expect(wrong.headers.get('content-type')).not.toBe('text/event-stream')

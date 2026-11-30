@@ -104,9 +104,14 @@ function resumer<Context>(
     if (actor instanceof Response) return actor
     const entries = body.resume ?? []
     const records = await Promise.all(entries.map((entry) => desk.get(entry.interruptId)))
+    // A run of another agent reads as unknown before any other check, so this route reveals
+    // nothing about it.
+    const runIds = new Set(records.flatMap((record) => (record ? [record.runId] : [])))
+    for (const runId of runIds) {
+      if ((await desk.runAgent(runId)) !== agent) return refuse(404)
+    }
     const plan = planResume(entries, records, actor)
     if ('status' in plan) return refuse(plan.status)
-    if ((await desk.runAgent(plan.runId)) !== agent) return refuse(404)
     for (const { record } of plan.answers) {
       if ((await canAnswer(actor, record)) !== true) return refuse(403)
     }
