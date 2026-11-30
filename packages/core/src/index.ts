@@ -38,7 +38,7 @@ export type { Money, Price, PriceTable } from './domain/money.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
 export type { SerializedRunState } from './domain/run-state.ts'
-export type { ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
+export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
 export { toolError } from './domain/tool-call.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
 export type {
@@ -54,7 +54,7 @@ export type { Clock, IdGen } from './ports/clock.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
 export type { Middleware, StepContext } from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'
-export type { Effect, Tool, ToolContext } from './ports/tool.ts'
+export type { Tool, ToolContext } from './ports/tool.ts'
 export type {
   TranscriptionPort,
   TranscriptionRequest,

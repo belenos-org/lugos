@@ -35,7 +35,7 @@ export function interruptsOf(events: AgentEvent | readonly AgentEvent[]): Interr
   return found
 }
 
-/** One pending record per interrupt, created at `now`. */
+/** One pending record per interrupt, created at `now`, with the request's effect and reason. */
 export function newRecords(
   interrupts: readonly InterruptEvent[],
   { assignees, ttlMs }: RecordOptions,
@@ -44,10 +44,12 @@ export function newRecords(
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
     throw new LugosConfigError(`ttlMs must be a positive number of milliseconds, not ${ttlMs}`)
   }
-  return interrupts.map(({ request: { requestId, call }, state }) => ({
+  return interrupts.map(({ request: { requestId, reason, call, effect }, state }) => ({
     requestId,
     runId: state.runId,
     ...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),
+    ...(effect && { effect }),
+    requestReason: reason,
     assignees: [...assignees],
     createdAt: now,
     expiresAt: now + ttlMs,

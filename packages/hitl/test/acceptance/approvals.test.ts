@@ -39,6 +39,8 @@ describe('createApprovals', () => {
         callId: `call-${name}-${index + 1}`,
         toolName: name,
         input: { to: name },
+        effect: 'external',
+        requestReason: `${name} needs approval`,
         assignees: ['ana', 'bob'],
         createdAt: 5_000,
         expiresAt: 65_000,

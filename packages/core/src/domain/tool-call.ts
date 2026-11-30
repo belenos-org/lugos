@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: CECILL-C
 import type { JsonValue } from './json.ts'
 
+/** What a tool does to the world. */
+export type Effect = 'read' | 'write' | 'external'
+
 /** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
 export type ToolCall = {
   readonly callId: string

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { JsonValue } from '../domain/json.ts'
 import type { SerializedRunState } from '../domain/run-state.ts'
-import type { Effect } from './tool.ts'
+import type { Effect } from '../domain/tool-call.ts'
 
 /** `pending` moves to exactly one terminal status, which never changes. */
 export type ApprovalStatus = 'pending' | 'approved' | 'edited' | 'denied' | 'expired'
@@ -23,7 +23,9 @@ export type ApprovalRecord = {
   readonly status: ApprovalStatus
   readonly answeredBy?: string
   readonly answeredAt?: number
+  /** The answer's reason; `requestReason` is the request's own. */
   readonly reason?: string
+  readonly requestReason?: string
   readonly editedInput?: JsonValue
   /** Incremented by the store on each accepted answer. */
   readonly version: number

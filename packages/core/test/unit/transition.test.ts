@@ -532,7 +532,7 @@ describe('transition with interrupts', () => {
     const asked = transition(batch().state, {
       type: 'tool-settled',
       index: 0,
-      outcome: { type: 'approval', requestId: 'q1' },
+      outcome: { type: 'approval', requestId: 'q1', effect: 'read' },
     })
     expect(asked.commands).toEqual([])
     const { state, commands } = transition(asked.state, {
@@ -540,7 +540,7 @@ describe('transition with interrupts', () => {
       index: 1,
       outcome: { type: 'returned', value: 'seen' },
     })
-    const request = { requestId: 'q1', reason: 'look needs approval', call: send }
+    const request = { requestId: 'q1', reason: 'look needs approval', call: send, effect: 'read' }
     const usage = { inputTokens: expect.any(Number), outputTokens: 0, estimated: true }
     expect(commands).toEqual([
       {
@@ -565,7 +565,7 @@ describe('transition with interrupts', () => {
     ])
   })
 
-  it('turns an interrupt from beforeModel or beforeTool into a request with the id the shell gave', () => {
+  it('turns an interrupt from beforeModel or beforeTool into a request with the id the shell gave, and the tool effect for beforeTool', () => {
     const before = started(1, ['beforeModel'])
     const fromModel = transition(before.state, {
       type: 'decided',
@@ -574,8 +574,10 @@ describe('transition with interrupts', () => {
       requestId: 'q1',
     })
     expect(kinds(fromModel.commands)).toEqual(['decision', 'interrupt', 'run.finished'])
-    expect(fromModel.commands[1]).toMatchObject({
-      event: { request: { requestId: 'q1', reason: 'confirm' }, state: { step: 0 } },
+    expect(fromModel.commands[1]).toMatchObject({ event: { state: { step: 0 } } })
+    expect(fromModel.commands[1]).toHaveProperty('event.request', {
+      requestId: 'q1',
+      reason: 'confirm',
     })
 
     const tools = batch(['beforeTool'])
@@ -587,6 +589,7 @@ describe('transition with interrupts', () => {
         consult: first,
         decision: { kind: 'interrupt', reason: 'sure?' },
         requestId: 'q2',
+        effect: 'write',
       },
       { type: 'decided', consult: second, decision: { kind: 'proceed' } },
     ])
@@ -596,14 +599,22 @@ describe('transition with interrupts', () => {
       index: 1,
       outcome: { type: 'returned', value: 'seen' },
     })
-    expect(done.commands[0]).toMatchObject({
-      event: { type: 'interrupt', request: { requestId: 'q2', reason: 'sure?', call: send } },
+    expect(done.commands[0]).toMatchObject({ event: { type: 'interrupt' } })
+    expect(done.commands[0]).toHaveProperty('event.request', {
+      requestId: 'q2',
+      reason: 'sure?',
+      call: send,
+      effect: 'write',
     })
   })
 
   it('resumes a restored state: an approved tool call runs without a new approval, a denied one gets a denied result', () => {
     const interrupted = feed(batch().state, [
-      { type: 'tool-settled', index: 0, outcome: { type: 'approval', requestId: 'q1' } },
+      {
+        type: 'tool-settled',
+        index: 0,
+        outcome: { type: 'approval', requestId: 'q1', effect: 'read' },
+      },
       { type: 'tool-settled', index: 1, outcome: { type: 'returned', value: 'seen' } },
     ]).commands.find((command) => command.type === 'emit' && command.event.type === 'interrupt')
     if (interrupted?.type !== 'emit' || interrupted.event.type !== 'interrupt')
@@ -637,7 +648,11 @@ describe('transition with interrupts', () => {
 
   it('runs an approved call with its edited input and wraps a value only; a coded outcome keeps its code', () => {
     const interrupted = feed(batch().state, [
-      { type: 'tool-settled', index: 0, outcome: { type: 'approval', requestId: 'q1' } },
+      {
+        type: 'tool-settled',
+        index: 0,
+        outcome: { type: 'approval', requestId: 'q1', effect: 'read' },
+      },
       { type: 'tool-settled', index: 1, outcome: { type: 'returned', value: 'seen' } },
     ]).commands.find((command) => command.type === 'emit' && command.event.type === 'interrupt')
     if (interrupted?.type !== 'emit' || interrupted.event.type !== 'interrupt')

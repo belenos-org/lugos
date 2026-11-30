@@ -25,14 +25,18 @@ export declare function costOf(usage: Usage, price: Price): Money;
 export declare function outputAllowance(budget: Budget, spent: Spent, price: Price | undefined, inputBound: number): number;
 // domain/decision.d.ts
 import type { JsonValue } from './json.ts';
-import type { ToolCall } from './tool-call.ts';
+import type { Effect, ToolCall } from './tool-call.ts';
 /** A point where middleware is consulted. */
 export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool';
-/** A request for an outside answer. Resume answers it by `requestId`. */
+/**
+ * A request for an outside answer. Resume answers it by `requestId`. A request about a tool call
+ * carries the tool's `effect`.
+ */
 export type ApprovalRequest = {
     readonly requestId: string;
     readonly reason: string;
     readonly call?: ToolCall;
+    readonly effect?: Effect;
 };
 /**
  * A human's answer to an approval request: approved, possibly with an edited `input` for the
@@ -377,6 +381,8 @@ export declare function restoreRunState(agent: string, saved: SerializedRunState
 export {};
 // domain/tool-call.d.ts
 import type { JsonValue } from './json.ts';
+/** What a tool does to the world. */
+export type Effect = 'read' | 'write' | 'external';
 /** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
 export type ToolCall = {
     readonly callId: string;
@@ -414,11 +420,12 @@ import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
 import type { RunState } from './run-state.ts';
-import type { ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
+import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
- * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
+ * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id and,
+ * for a `beforeTool` hook, the tool's effect.
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
  * validator's answer, valid when it has no issue.
  */
@@ -455,6 +462,7 @@ export type LoopInput = {
     readonly consult: Consult;
     readonly decision: Decision;
     readonly requestId?: string;
+    readonly effect?: Effect;
 };
 /** How the shell's run of one tool call ended: validation, then execution. */
 export type ToolOutcome = {
@@ -473,6 +481,7 @@ export type ToolOutcome = {
 } | {
     readonly type: 'approval';
     readonly requestId: string;
+    readonly effect: Effect;
 };
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
@@ -558,7 +567,7 @@ export type { Money, Price, PriceTable } from './domain/money.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { SerializedRunState } from './domain/run-state.ts';
-export type { ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
+export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
 export { toolError } from './domain/tool-call.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
@@ -566,7 +575,7 @@ export type { Clock, IdGen } from './ports/clock.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
 export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
-export type { Effect, Tool, ToolContext } from './ports/tool.ts';
+export type { Tool, ToolContext } from './ports/tool.ts';
 export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
 export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts';
 export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts';
@@ -575,7 +584,7 @@ export type { RunHandle } from './runtime/run-handle.ts';
 // ports/approval-store.d.ts
 import type { JsonValue } from '../domain/json.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
-import type { Effect } from './tool.ts';
+import type { Effect } from '../domain/tool-call.ts';
 /** `pending` moves to exactly one terminal status, which never changes. */
 export type ApprovalStatus = 'pending' | 'approved' | 'edited' | 'denied' | 'expired';
 /**
@@ -595,7 +604,9 @@ export type ApprovalRecord = {
     readonly status: ApprovalStatus;
     readonly answeredBy?: string;
     readonly answeredAt?: number;
+    /** The answer's reason; `requestReason` is the request's own. */
     readonly reason?: string;
+    readonly requestReason?: string;
     readonly editedInput?: JsonValue;
     /** Incremented by the store on each accepted answer. */
     readonly version: number;
@@ -703,8 +714,7 @@ export interface ModelPort {
 // ports/tool.d.ts
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { JsonSchema } from '../domain/json.ts';
-/** What a tool does to the world. */
-export type Effect = 'read' | 'write' | 'external';
+import type { Effect } from '../domain/tool-call.ts';
 /** What a tool receives besides its input. `context` is the caller's own value. */
 export type ToolContext<Context = unknown> = {
     readonly context: Context;

@@ -86,7 +86,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       return
     }
     const requestId = decision.kind === 'interrupt' && { requestId: setup.ids.next() }
-    yield { type: 'decided', consult: command, decision, ...requestId }
+    const effect = command.hook === 'beforeTool' && tools.get(command.call.name)?.effect
+    yield { type: 'decided', consult: command, decision, ...requestId, ...(effect && { effect }) }
   }
 
   /**
@@ -191,7 +192,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         (typeof tool.needsApproval === 'function'
           ? await tool.needsApproval(input, ctx)
           : tool.needsApproval === true)
-      if (asks) return settled({ type: 'approval', requestId: setup.ids.next() })
+      if (asks)
+        return settled({ type: 'approval', requestId: setup.ids.next(), effect: tool.effect })
       const value: unknown = await tool.execute(input, ctx)
       if (isToolError(value))
         return settled({ type: 'coded', code: value.code, message: value.message })

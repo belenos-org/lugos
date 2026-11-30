@@ -12,14 +12,15 @@ import { requestByteLength } from './model-call.ts'
 import { addMoney } from './money.ts'
 import type { Reply, RunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
-import type { ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
+import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
 import { addUsage } from './usage.ts'
 
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
- * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id.
+ * A `start` with `approvals` resumes a restored state; a `decided` interrupt carries its id and,
+ * for a `beforeTool` hook, the tool's effect.
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
  * validator's answer, valid when it has no issue.
  */
@@ -47,6 +48,7 @@ export type LoopInput =
       readonly consult: Consult
       readonly decision: Decision
       readonly requestId?: string
+      readonly effect?: Effect
     }
 
 /** How the shell's run of one tool call ended: validation, then execution. */
@@ -55,7 +57,7 @@ export type ToolOutcome =
   | { readonly type: 'threw'; readonly error: SerializableError }
   | { readonly type: 'coded'; readonly code: ToolErrorCode; readonly message: string }
   | { readonly type: 'invalid'; readonly issues: readonly string[] }
-  | { readonly type: 'approval'; readonly requestId: string }
+  | { readonly type: 'approval'; readonly requestId: string; readonly effect: Effect }
 
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
@@ -126,7 +128,7 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return settleTool(state, input.index, input.outcome)
     case 'decided': {
       const { consult, decision } = input
-      const then = decide(state, consult, decision, input.requestId ?? '')
+      const then = decide(state, consult, decision, input.requestId ?? '', input.effect)
       if (decision.kind === 'proceed') return then
       const noted = emit({ type: 'decision', hook: consult.hook, decision })
       return { state: then.state, commands: [noted, ...then.commands] }
@@ -325,6 +327,7 @@ function decide(
   consult: Consult,
   decision: Decision,
   requestId: string,
+  effect: Effect | undefined,
 ): Transition {
   if (decision.kind === 'interrupt' && consult.hook.startsWith('after')) {
     const message = `${consult.hook} cannot interrupt a run`
@@ -348,7 +351,7 @@ function decide(
       if (decision.kind === 'deny' || decision.kind === 'guide') {
         return gate(withResult(state, index, decidedResult(call, decision)))
       }
-      const request = { requestId, reason: decision.reason, call }
+      const request = { requestId, reason: decision.reason, call, ...(effect && { effect }) }
       return gate({ ...state, requests: [...state.requests, request] })
     }
     case 'afterTool': {
@@ -441,7 +444,8 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   if (outcome.type === 'approval') {
-    const request = { requestId: outcome.requestId, reason: `${call.name} needs approval`, call }
+    const { requestId, effect } = outcome
+    const request = { requestId, reason: `${call.name} needs approval`, call, effect }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   const editedInput = state.edits[call.callId]

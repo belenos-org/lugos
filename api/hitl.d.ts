@@ -17,7 +17,7 @@ export type AnswerInput = ApprovalAnswer & {
 };
 /** The `interrupt` events among one event or a run's events; they must share one run. */
 export declare function interruptsOf(events: AgentEvent | readonly AgentEvent[]): InterruptEvent[];
-/** One pending record per interrupt, created at `now`. */
+/** One pending record per interrupt, created at `now`, with the request's effect and reason. */
 export declare function newRecords(interrupts: readonly InterruptEvent[], { assignees, ttlMs }: RecordOptions, now: number): ApprovalRecord[];
 /** The record as read at `now`: a pending request past its `expiresAt` reads as `expired`. */
 export declare function readAt(record: ApprovalRecord, now: number): ApprovalRecord;

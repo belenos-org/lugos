@@ -187,7 +187,7 @@ describe('the shell', () => {
     }
   })
 
-  it('asks a needsApproval predicate with the validated input, and interrupts from beforeTool with a fresh id', async () => {
+  it('asks a needsApproval predicate with the validated input, and interrupts from beforeTool with a fresh id, both with the tool effect', async () => {
     const asked: unknown[] = []
     const send: Tool<{ readonly to: string }> = {
       name: 'send',
@@ -225,7 +225,7 @@ describe('the shell', () => {
     ])
     expect(events.filter((event) => event.type === 'tool.result')).toHaveLength(1)
     expect(events.at(-2)).toMatchObject({
-      request: { requestId: 'i3', reason: 'send needs approval' },
+      request: { requestId: 'i3', reason: 'send needs approval', effect: 'external' },
     })
 
     const ask: Middleware = { beforeTool: () => ({ kind: 'interrupt', reason: 'check' }) }
@@ -239,7 +239,11 @@ describe('the shell', () => {
     }).run('x')
     expect(await again.result).toMatchObject({
       stopReason: 'interrupted',
-      state: { approvals: [{ requestId: 'same', reason: 'check', call: { callId: 'c1' } }] },
+      state: {
+        approvals: [
+          { requestId: 'same', reason: 'check', call: { callId: 'c1' }, effect: 'external' },
+        ],
+      },
     })
   })
 

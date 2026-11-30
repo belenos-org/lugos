@@ -265,6 +265,28 @@ export function approvalStoreContract(
       },
     },
     {
+      name: 'put: keeps the effect and the requestReason, through answer and every read, apart from the answer reason',
+      async run() {
+        const store = await makeStore()
+        const record = request({ requestReason: 'send_email needs approval' })
+        await putAll(store, [record])
+        expectSame('get', await store.get('req-1'), record)
+        expectSame('pendingFor', await store.pendingFor({}), [record])
+        const update = {
+          status: 'denied',
+          answeredBy: 'ana',
+          answeredAt: 2_000,
+          reason: 'Not today.',
+        } as const
+        const answered = { ...record, ...update, version: 1 }
+        expectSame('answer', await store.answer('req-1', 0, update), {
+          kind: 'ok',
+          record: answered,
+        })
+        expectSame('forRun', await store.forRun('run-1'), [answered])
+      },
+    },
+    {
       name: 'answer: with the current version, applies the update and increments the version',
       async run() {
         const store = await makeStore()

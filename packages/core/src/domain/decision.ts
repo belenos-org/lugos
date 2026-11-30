@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: CECILL-C
 import type { JsonValue } from './json.ts'
-import type { ToolCall } from './tool-call.ts'
+import type { Effect, ToolCall } from './tool-call.ts'
 
 /** A point where middleware is consulted. */
 export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool'
 
-/** A request for an outside answer. Resume answers it by `requestId`. */
+/**
+ * A request for an outside answer. Resume answers it by `requestId`. A request about a tool call
+ * carries the tool's `effect`.
+ */
 export type ApprovalRequest = {
   readonly requestId: string
   readonly reason: string
   readonly call?: ToolCall
+  readonly effect?: Effect
 }
 
 /**

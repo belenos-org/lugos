@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { JsonSchema } from '../domain/json.ts'
-
-/** What a tool does to the world. */
-export type Effect = 'read' | 'write' | 'external'
+import type { Effect } from '../domain/tool-call.ts'
 
 /** What a tool receives besides its input. `context` is the caller's own value. */
 export type ToolContext<Context = unknown> = {
