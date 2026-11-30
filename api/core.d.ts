@@ -260,24 +260,6 @@ export declare function requestBytes(request: Omit<ModelRequest, 'signal'> & {
 }, messageBytes: number): number;
 /** The UTF-8 byte length of `JSON.stringify(value)`. */
 export declare function jsonByteLength(value: unknown): number;
-// domain/money.d.ts
-/** An amount in one currency, for example `{ amount: 0.02, currency: 'EUR' }`. */
-export type Money = {
-    readonly amount: number;
-    readonly currency: string;
-};
-/** The caller's prices for one model, per million input and output tokens. */
-export type Price = {
-    readonly currency: string;
-    readonly inputPerMillion: number;
-    readonly outputPerMillion: number;
-};
-/** Prices keyed by `ModelPort.id`. lugos ships no prices. */
-export type PriceTable = {
-    readonly [modelId: string]: Price;
-};
-/** Adds two amounts. Mixing currencies is a configuration error. */
-export declare function addMoney(a: Money, b: Money): Money;
 // domain/run-result.d.ts
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';

@@ -1,16 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/build.ts [--check]   or   node scripts/build.ts [--check]
-// Builds every package with `tsc -b tsconfig.build.json`, stamps the SPDX header on the emitted
+// Empties every package's `dist` (so a deleted source leaves no stale declaration in the API
+// snapshot), builds every package with `tsc -b tsconfig.build.json`, stamps the SPDX header on the emitted
 // files that lack it (lugos-fxs.16), then fails naming any emitted file still without it.
 // `--check` skips the build and only checks. Only node:* APIs, so it runs under Bun and Node.
 import { spawnSync } from 'node:child_process'
+import { readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkDist, stampDist } from './lib/dist.ts'
 
 const root = process.cwd()
 
 if (!process.argv.includes('--check')) {
+  for (const dir of readdirSync(join(root, 'packages'))) {
+    rmSync(join(root, 'packages', dir, 'dist'), { recursive: true, force: true })
+  }
   const tsc = join(root, 'node_modules/typescript/bin/tsc')
   const build = spawnSync(process.execPath, [tsc, '-b', 'tsconfig.build.json'], {
     cwd: root,
