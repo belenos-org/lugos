@@ -1,14 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Runner-agnostic contract suites for VectorPort and ApprovalStore adapters (ADR 0004, sections
-// 1, 3 and 4) and ConversationStore adapters (ADR 0007, section 3). Cases throw an Error naming
-// the broken rule; they import no test runner.
+// 1, 3 and 4), ConversationStore adapters (ADR 0007, section 3; ADR 0008, section 6) and RunStore
+// adapters (ADR 0008, section 1). Cases throw an Error naming the broken rule; they import no test
+// runner.
 import type {
   ApprovalRecord,
   ApprovalStore,
   ConversationExchange,
   ConversationStore,
   Filter,
+  JournalEntry,
+  RunRecord,
+  RunStore,
   SerializedRunState,
   VectorPort,
   VectorRecord,
@@ -533,6 +537,183 @@ export function conversationStoreContract(
         expectSame('load from an empty store', await store.load('unknown', { last: 10 }), [])
         await appendAll(store, 'conv-1', [exchange('run-1')])
         expectSame('load of an unknown id', await store.load('unknown', { last: 10 }), [])
+      },
+    },
+    {
+      name: 'append: an exchange with the same runId as a stored one stores nothing, and the first is kept',
+      async run() {
+        const store = await makeStore()
+        const first = [exchange('run-1'), exchange('run-2')]
+        await appendAll(store, 'conv-1', [...first, exchange('run-1', 'answer of a retry')])
+        expectSame('load', await store.load('conv-1', { last: 10 }), first)
+      },
+    },
+  ]
+}
+
+/** Whether `value` is JSON data, and so equal to itself after a JSON round trip. */
+const isJson = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null
+    ? Object.getPrototypeOf(value) === (Array.isArray(value) ? Array : Object).prototype &&
+      Object.values(value).every(isJson)
+    : value === null || ['string', 'boolean'].includes(typeof value) || Number.isFinite(value)
+
+/** Loads a record, failing unless it is JSON data. */
+async function load(store: RunStore, runId = 'run-1'): Promise<RunRecord | undefined> {
+  const record = await store.load(runId)
+  if (!isJson(record ?? null)) throw new Error(`load(${runId}) changes in a JSON round trip`)
+  return record
+}
+
+const runRecord = (fields: Partial<RunRecord> = {}): RunRecord => ({
+  runId: 'run-1',
+  state: runState('run-1', 1),
+  status: 'running',
+  version: 0,
+  lease: { owner: 'a', expiresAt: 100 },
+  journal: [],
+  ...fields,
+})
+
+const returned = (key: string, attempt?: string): JournalEntry => ({
+  key,
+  ...(attempt === undefined ? {} : { attempt }),
+  outcome: { type: 'returned', value: { id: key, sent: [1, 2] } },
+})
+
+async function journal(store: RunStore): Promise<JournalEntry[]> {
+  return [...((await load(store))?.journal ?? [])].sort((a, b) => byName(a.key, b.key))
+}
+
+/**
+ * The RunStore contract cases. `makeStore()` returns a fresh, empty store; each case calls it
+ * once. Every loaded record must equal itself after a JSON round trip; journal order is free.
+ */
+export function runStoreContract(makeStore: () => RunStore | Promise<RunStore>): ContractCase[] {
+  const lease = { owner: 'a', version: 0 }
+  const lost = { kind: 'lost' }
+  return [
+    {
+      name: 'create: stores a new record, which load returns whole, unchanged by a JSON round trip; an existing runId gives conflict and is not overwritten',
+      async run() {
+        const store = await makeStore()
+        expectSame('load of an unknown run', await load(store), undefined)
+        const record = runRecord({ journal: [returned('k1', 'req-1'), { key: 'k2' }] })
+        expectSame('create', await store.create(record), { kind: 'ok' })
+        expectSame('load', await load(store), record)
+        const other = runRecord({ state: runState('run-1', 2), version: 5 })
+        expectSame('create of an existing runId', await store.create(other), { kind: 'conflict' })
+        expectSame('load after a conflict', await load(store), record)
+      },
+    },
+    {
+      name: 'acquire: with the current version and a free or expired lease, increments the version, sets the lease and the status running; an unknown run gives missing',
+      async run() {
+        const store = await makeStore()
+        const { lease: _, ...free } = runRecord({ status: 'interrupted', version: 3 })
+        await store.create(free)
+        const b = { ...free, version: 4, status: 'running', lease: { owner: 'b', expiresAt: 200 } }
+        const acquired = await store.acquire('run-1', 3, b.lease, 50)
+        expectSame('acquire', acquired, { kind: 'ok', record: b })
+        expectSame('load after acquire', await load(store), b)
+        const c = { ...b, version: 5, lease: { owner: 'c', expiresAt: 300 } }
+        const expired = await store.acquire('run-1', 4, c.lease, 200)
+        expectSame('acquire at expiresAt', expired, { kind: 'ok', record: c })
+        const missing = await store.acquire('run-2', 0, c.lease, 0)
+        expectSame('acquire of an unknown run', missing, { kind: 'missing' })
+      },
+    },
+    {
+      name: 'acquire: compare-and-set: a live lease or a stale version gives conflict with the stored record and changes nothing',
+      async run() {
+        const store = await makeStore()
+        const record = runRecord({ version: 2 })
+        await store.create(record)
+        const conflict = { kind: 'conflict', record }
+        const b = { owner: 'b', expiresAt: 300 }
+        expectSame('acquire of a live lease', await store.acquire('run-1', 2, b, 99), conflict)
+        const stale = await store.acquire('run-1', 1, b, 100)
+        expectSame('acquire with a stale version', stale, conflict)
+        expectSame('load after the conflicts', await load(store), record)
+      },
+    },
+    {
+      name: 'write: under the lease, applies the update and renews or releases the lease without changing the version',
+      async run() {
+        const store = await makeStore()
+        await store.create(runRecord())
+        const state = runState('run-1', 2)
+        const update = { state, status: 'interrupted', expiresAt: 150 } as const
+        expectSame('write', await store.write('run-1', lease, update), { kind: 'ok' })
+        const renewed = runRecord({ state, status: update.status })
+        expectSame('load', await load(store), { ...renewed, lease: { owner: 'a', expiresAt: 150 } })
+        const release = await store.write('run-1', lease, { expiresAt: null })
+        expectSame('release', release, { kind: 'ok' })
+        const { lease: _, ...released } = renewed
+        expectSame('load after release', await load(store), released)
+        const late = await store.write('run-1', lease, { expiresAt: 200 })
+        expectSame('write after release', late, lost)
+      },
+    },
+    {
+      name: 'write: fencing: after a takeover, a write with the old owner or version gives lost and changes nothing',
+      async run() {
+        const store = await makeStore()
+        await store.create(runRecord())
+        const taken = await store.acquire('run-1', 0, { owner: 'b', expiresAt: 300 }, 100)
+        if (taken.kind !== 'ok') throw new Error(`acquire of an expired lease gave ${taken.kind}`)
+        const update = { status: 'ended', end: { stopReason: 'end' }, expiresAt: null } as const
+        const olds = [lease, { owner: 'a', version: 1 }, { owner: 'b', version: 0 }]
+        const writes = await Promise.all(olds.map((old) => store.write('run-1', old, update)))
+        expectSame('writes with an old owner or version', writes, [lost, lost, lost])
+        expectSame('load after the fenced writes', await load(store), taken.record)
+        const unknown = await store.write('run-2', lease, update)
+        expectSame('write of an unknown run', unknown, lost)
+      },
+    },
+    {
+      name: 'ended: an ended record never changes: write gives lost, even under its lease, and acquire gives conflict',
+      async run() {
+        const store = await makeStore()
+        await store.create(runRecord())
+        const end = { stopReason: 'end', output: { answer: 'Paris', sources: ['doc#0'] } } as const
+        await store.write('run-1', lease, { status: 'ended', end, expiresAt: 100 })
+        const ended = runRecord({ status: 'ended', end })
+        expectSame('load', await load(store), ended)
+        const write = await store.write('run-1', lease, { status: 'running', expiresAt: 200 })
+        expectSame('write of an ended run', write, lost)
+        const acquire = await store.acquire('run-1', 0, { owner: 'b', expiresAt: 300 }, 1_000)
+        expectSame('acquire of an ended run', acquire, { kind: 'conflict', record: ended })
+        expectSame('load after the refusals', await load(store), ended)
+      },
+    },
+    {
+      name: 'write: a journal entry replaces the one with the same key, or is added, whole with its attempt and outcome',
+      async run() {
+        const store = await makeStore()
+        await store.create(runRecord())
+        const coded = { type: 'coded', code: 'tool_failed', message: 'quota' } as const
+        const threw = { type: 'threw', error: { name: 'Error', message: 'down' } } as const
+        const entries = [
+          { key: 'k1', attempt: 'req-1' },
+          returned('k1', 'req-1'),
+          { key: 'k2', outcome: coded },
+          { key: 'k3', outcome: threw },
+        ]
+        for (const entry of entries) await store.write('run-1', lease, { entry, expiresAt: 100 })
+        expectSame('journal', await journal(store), entries.slice(1))
+        expectSame('state', (await load(store))?.state, runState('run-1', 1))
+      },
+    },
+    {
+      name: 'write: concurrent writes of distinct journal entries under one lease both persist',
+      async run() {
+        const store = await makeStore()
+        await store.create(runRecord())
+        const entries = [returned('k1'), returned('k2')]
+        const all = entries.map((entry) => store.write('run-1', lease, { entry, expiresAt: 100 }))
+        expectSame('writes', await Promise.all(all), [{ kind: 'ok' }, { kind: 'ok' }])
+        expectSame('journal', await journal(store), entries)
       },
     },
   ]

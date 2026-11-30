@@ -163,5 +163,6 @@ export function modelPortContract(
 export {
   approvalStoreContract,
   conversationStoreContract,
+  runStoreContract,
   vectorPortContract,
 } from './store-contracts.ts'

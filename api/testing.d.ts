@@ -23,12 +23,13 @@ export declare const modelPortScenarios: readonly ModelPortScenario[];
  * `scenario.request`. Each case calls it once.
  */
 export declare function modelPortContract(makePort: (scenario: ModelPortScenario) => ModelPort): ContractCase[];
-export { approvalStoreContract, conversationStoreContract, vectorPortContract, } from './store-contracts.ts';
+export { approvalStoreContract, conversationStoreContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
 // conversations.d.ts
 import type { ConversationStore } from '@lugos/core';
 /**
  * A `ConversationStore` held in memory: `load` returns the last `last` exchanges of the id (a
- * positive integer, as the core passes it), in append order, and `[]` for an unknown id.
+ * positive integer, as the core passes it), in append order, and `[]` for an unknown id. `append`
+ * stores nothing when the id already holds an exchange with the same `runId`.
  */
 export declare function memoryConversationStore(): ConversationStore;
 // deny-network.d.ts
@@ -142,7 +143,7 @@ export type SeededRandom = {
 /** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
 export declare function seededRandom(seed: number): SeededRandom;
 // store-contracts.d.ts
-import type { ApprovalStore, ConversationStore, VectorPort } from '@lugos/core';
+import type { ApprovalStore, ConversationStore, RunStore, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
 /**
  * The VectorPort contract cases. `makePort()` returns a fresh, empty port of 3-dimensional
@@ -159,6 +160,11 @@ export declare function approvalStoreContract(makeStore: () => ApprovalStore | P
  * calls it once. `last` is always a positive integer, as the core passes it.
  */
 export declare function conversationStoreContract(makeStore: () => ConversationStore | Promise<ConversationStore>): ContractCase[];
+/**
+ * The RunStore contract cases. `makeStore()` returns a fresh, empty store; each case calls it
+ * once. Every loaded record must equal itself after a JSON round trip; journal order is free.
+ */
+export declare function runStoreContract(makeStore: () => RunStore | Promise<RunStore>): ContractCase[];
 // vectors.d.ts
 import { type EmbeddingPort, type VectorPort } from '@lugos/core';
 /**

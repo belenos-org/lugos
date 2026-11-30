@@ -5,7 +5,8 @@ import type { ConversationExchange, ConversationStore } from '@lugos/core'
 
 /**
  * A `ConversationStore` held in memory: `load` returns the last `last` exchanges of the id (a
- * positive integer, as the core passes it), in append order, and `[]` for an unknown id.
+ * positive integer, as the core passes it), in append order, and `[]` for an unknown id. `append`
+ * stores nothing when the id already holds an exchange with the same `runId`.
  */
 export function memoryConversationStore(): ConversationStore {
   const conversations = new Map<string, ConversationExchange[]>()
@@ -14,7 +15,9 @@ export function memoryConversationStore(): ConversationStore {
       return (conversations.get(conversationId) ?? []).slice(-last)
     },
     async append(conversationId, exchange) {
-      conversations.set(conversationId, [...(conversations.get(conversationId) ?? []), exchange])
+      const held = conversations.get(conversationId) ?? []
+      if (held.some((stored) => stored.runId === exchange.runId)) return
+      conversations.set(conversationId, [...held, exchange])
     },
   }
 }
