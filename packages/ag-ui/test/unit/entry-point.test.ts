@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CECILL-C
-// The package skeleton: its entry point resolves and exports nothing yet.
+// The package resolves through its published entry point and exports exactly its public API.
 import { describe, expect, it } from 'vitest'
 
-describe('@lugos/ag-ui skeleton', () => {
-  it('resolves its entry point, which exports nothing yet', async () => {
+describe('@lugos/ag-ui entry point', () => {
+  it('exports aguiEvents and aguiHandler', async () => {
     const entry = await import('@lugos/ag-ui')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual(['aguiEvents', 'aguiHandler'])
   })
 })

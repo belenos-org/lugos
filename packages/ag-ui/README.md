@@ -1,10 +1,16 @@
 # @lugos/ag-ui
 
-> **Status: pre-alpha, not published.** Milestone M3. The M3 API is in progress: this package exports nothing yet.
+> **Status: pre-alpha, not published.** Milestone M3. The mapping, the SSE framing and new runs are in place; resumes, interrupt recording and activities arrive with the next M3 task (see *Current limits*).
 
 ## Purpose
 
-Streams a lugos run to any AG-UI client: a pure mapping of the run's events to AG-UI events, Server-Sent Events framing and a request handler for any Web-standard server.
+Streams a lugos run to any AG-UI 1.0 client:
+
+- **`aguiEvents`**, a pure mapping of a run's `AgentEvent`s to AG-UI events: the same events always give the same AG-UI events, with no clock, no ids and no I/O;
+- **Server-Sent Events framing**, one event per frame: `data: ` + the event's JSON text + a blank line;
+- **`aguiHandler`**, a request handler for any Web-standard server: it takes a `Request` whose body is a `RunAgentInput` and returns a `Response`.
+
+The only runtime dependencies are `@lugos/core` and `@ag-ui/core`, which brings the event types and no dependency of its own.
 
 ## Install
 
@@ -14,15 +20,142 @@ Not published yet. Once it is published:
 bun add @lugos/ag-ui
 ```
 
+## Minimal example
+
+A scripted run served to an in-process request, offline:
+
+```ts runnable
+import { aguiHandler } from '@lugos/ag-ui'
+import { defineAgent } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+
+const agent = defineAgent({
+  name: 'assistant',
+  model: fakeModel([
+    [
+      { type: 'text-delta', delta: 'Hello, reader.' },
+      { type: 'finish', finishReason: { unified: 'stop' } },
+    ],
+  ]),
+  budget: { maxSteps: 2 },
+})
+
+// One AG-UI run is one lugos run: `start` chooses its input, here the last user message.
+const handle = aguiHandler({
+  agent,
+  start: ({ body }) => {
+    const last = body.messages.findLast((message) => message.role === 'user')
+    return typeof last?.content === 'string'
+      ? { input: last.content }
+      : new Response('No question.', { status: 400 })
+  },
+})
+
+const response = await handle(
+  new Request('http://localhost/agents/assistant/runs', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+    body: JSON.stringify({
+      threadId: 'thread-1',
+      runId: 'run-1',
+      messages: [{ id: 'm1', role: 'user', content: 'Hi' }],
+      tools: [],
+      context: [],
+    }),
+  }),
+)
+console.log(response.headers.get('content-type')) // text/event-stream
+console.log(await response.text()) // data: {"type":"RUN_STARTED",…} … data: {"type":"RUN_FINISHED",…}
+```
+
+Mount `handle` on any server that passes a `Request` and sends back the `Response`, for example a `POST` route; `@lugos/elysia` does it for Elysia apps.
+
 ## API surface
 
-None yet. The API arrives with milestone M3.
+| Export | What it does |
+|---|---|
+| `aguiEvents(events, { threadId, runId, interrupts? })` | Maps a run's events to AG-UI events with the client's `threadId` and `runId`. `interrupts` gives the recorded `expiresAt` of each request, by `requestId` |
+| `aguiHandler(options)` | Returns `(request: Request) => Promise<Response>`, which checks the body, asks `start`, runs the agent and streams its AG-UI events |
+| `AguiHandlerOptions`, `AguiStart`, `AguiStartContext`, `AguiRequestContext`, `AguiResume`, `AguiPending`, `AguiActivity`, `InterruptEvent`, `RecordedInterrupts`, `Awaitable` | The handler's options and the values its hooks take and return |
+| `AguiRunInput`, `AguiMessage`, `AguiResumeEntry` | A `RunAgentInput` body after lugos's structural check |
+| `AguiEventsOptions` | The options of `aguiEvents` |
+
+### The handler's options
+
+```ts
+import type {
+  AguiActivity,
+  AguiPending,
+  AguiRequestContext,
+  AguiResume,
+  AguiStart,
+  AguiStartContext,
+  Awaitable,
+  InterruptEvent,
+  RecordedInterrupts,
+} from '@lugos/ag-ui'
+import type { Agent, AgentEvent } from '@lugos/core'
+
+export type AguiHandlerOptions<Context = unknown> = {
+  readonly agent: Agent<Context>
+  readonly start: (ctx: AguiStartContext) => Awaitable<Response | AguiStart<Context>>
+  readonly resume?: (
+    ctx: AguiRequestContext,
+  ) => Awaitable<Response | AguiResume<Context> | AguiPending>
+  readonly interrupts?: (events: readonly InterruptEvent[]) => Awaitable<RecordedInterrupts>
+  readonly activities?: (event: AgentEvent) => AguiActivity | undefined
+}
+```
+
+- **`start({ request, body, resuming })`** returns `{ input, context?, model? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only.
+- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model? }`), the requests still pending (`{ pending }`), or a `Response`. It calls `start` itself, with `resuming: true`.
+- **`interrupts(events)`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. The interrupt outcome is announced only once it resolves.
+- **`activities(event)`** turns an event into an `ACTIVITY_SNAPSHOT` (`{ messageId, activityType, content, replace? }`), emitted right after that event's own AG-UI events. It is structural, so any package can supply it.
+
+### Requests and responses
+
+- A body that is not JSON or not a `RunAgentInput` gets 400: `threadId` and `runId` must be non-empty strings, `messages` an array of objects with a string `role`, and `resume` entries need a string `interruptId` and a `status` of `resolved` or `cancelled`. Other keys are kept for `start` and never reach the model.
+- A new run whose `start` gives no `input` gets 400. A hook that throws gets 500 with a generic body.
+- Once the run starts, everything is an event: the response is `200` with `content-type: text/event-stream` and `cache-control: no-cache`, and a failure ends the stream with `RUN_ERROR`.
+- A new run stops when the request's signal aborts or when the reader cancels the response body.
+
+### The mapping
+
+| lugos event | AG-UI events |
+|---|---|
+| `run.started` | `RUN_STARTED` with the client's `threadId` and `runId`; the lugos run id is in `metadata.lugos.runId` |
+| `step.started` | `STEP_FINISHED` for the open step, then `STEP_STARTED { stepName: 'step-<n>' }` |
+| `text.delta` | `TEXT_MESSAGE_START` (role `assistant`) for a new message, then `TEXT_MESSAGE_CONTENT`; any other event ends the open message first |
+| `usage` | `CUSTOM { name: 'lugos.usage', value: { usage, cost? } }` |
+| `decision` of `afterModel` that guides or denies a reply that streamed text | `CUSTOM { name: 'lugos.discarded', value: { messageId } }`; other decisions map to nothing |
+| `tool.call` | `TOOL_CALL_START`, `TOOL_CALL_ARGS` with the whole input JSON text, `TOOL_CALL_END` |
+| `tool.result` | `TOOL_CALL_RESULT { messageId: '<callId>-result', content: <JSON text of the output> }` |
+| `run.finished` | `RUN_FINISHED` with outcome `success` (and the output as `result`) for `end`, `interrupt` for `interrupted`, `cancelled` otherwise, and `metadata.lugos.stopReason` |
+| `run.error` | `RUN_ERROR { message: 'The run failed (<code>).', code }`, and nothing after it |
+
+`RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; cost travels only in `lugos.usage`. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
+
+## What reaches the browser
+
+- **Tool results reach the client exactly as they reach the model**, including error messages, a `beforeTool` deny's reason and a `beforeTool` guide's feedback. An application that must keep such text from the browser writes its tools and reasons accordingly.
+- **Never sent:** the run state of an interrupt (it holds the whole transcript and the agent's instructions), decision reasons and `afterModel` feedback, the agent's instructions, and `run.error` messages, which may carry an adapter's internals. The full error stays in the server's `RunResult`.
+- **Client input is untrusted:** the body's `tools`, `context`, `state` and `forwardedProps` never reach the model; only `start` sees them. The input `start` returns becomes a user message, never system content.
+
+## Deployment notes
+
+- **A proxy must not buffer the response**: configure it to pass `text/event-stream` through as it arrives. The handler sends no keep-alive comments.
+- **The request body size limit is the server's configuration**: the handler reads whatever body the server hands it.
+
+## Current limits
+
+Until the next M3 task, the handler serves new runs only: a body with `resume` entries gets 400, an interrupted run ends with `RUN_ERROR` code `interrupt_not_recorded`, and `activities` is not called. The options type above is final.
 
 ## Non-goals
 
 - No server and no framework binding: the handler takes a `Request` and returns a `Response`.
 - No keep-alive timer and no protocol-buffer encoding.
 - No business policy: who may start or resume a run is decided by the caller's hooks.
+- No frontend tools, shared state or message snapshots; one AG-UI run is one lugos run with one input.
 - No default provider, no network call of its own and no telemetry.
 
 ## Licence
