@@ -287,4 +287,33 @@ describe('openAICompatible chat', () => {
     expect(textOf(parts)).toBe('Hello, wor')
     expect(parts.at(-1)).toEqual({ type: 'finish', finishReason: { unified: 'interrupted' } })
   })
+
+  it("FR-RV3: given openAICompatible over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts", async () => {
+    const scoped = denyNetwork()
+    try {
+      const request: ModelRequest = { ...textRequest(), maxOutputTokens: 64 }
+      const completion = cassettes('chat-max-completion-tokens')
+      const chosen = provider({ fetch: completion.fetch, maxTokensField: 'max_completion_tokens' })
+      const chosenParts = await collect(chosen.chat.stream(request))
+      const defaults = cassettes('chat-max-tokens')
+      const fallback = provider({ fetch: defaults.fetch })
+      const fallbackParts = await collect(fallback.chat.stream(request))
+
+      expect(completion.sent[0]?.body).toHaveProperty('max_completion_tokens', 64)
+      expect(completion.sent[0]?.body).not.toHaveProperty('max_tokens')
+      expect(defaults.sent[0]?.body).toHaveProperty('max_tokens', 64)
+      expect(defaults.sent[0]?.body).not.toHaveProperty('max_completion_tokens')
+      expect([textOf(chosenParts), textOf(fallbackParts)]).toEqual([
+        'Hello, world.',
+        'Hello, world.',
+      ])
+      expect(() =>
+        // @ts-expect-error 'max_output' is not a maxTokensField.
+        openAICompatible({ baseURL, maxTokensField: 'max_output' }),
+      ).toThrow(LugosConfigError)
+      expect(scoped.attempts).toEqual([])
+    } finally {
+      scoped.restore()
+    }
+  })
 })

@@ -3,6 +3,7 @@
 // The provider factory: validates the configuration and performs no I/O until a model is called.
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
+import type { MaxTokensField } from '../mapping/request.ts'
 import { chatModel } from './chat.ts'
 import type { CredentialOptions } from './credentials.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
@@ -26,6 +27,8 @@ export type OpenAICompatibleConfig = CredentialOptions & {
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>
   /** A number in [0, 1) for retry jitter. Default `Math.random`. */
   readonly random?: () => number
+  /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`. */
+  readonly maxTokensField?: MaxTokensField
 }
 
 /** Each model takes optional credentials, applied after the provider's for that model only. */
@@ -66,11 +69,16 @@ function idOf(modelId: string): string {
 
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
 export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider {
-  const { name = 'openai-compatible', maxRetries = 2 } = config
+  const { name = 'openai-compatible', maxRetries = 2, maxTokensField = 'max_tokens' } = config
   if (!Number.isInteger(maxRetries) || maxRetries < 0) {
     throw new LugosConfigError('openAICompatible: maxRetries must be a non-negative integer')
   }
   if (name === '') throw new LugosConfigError('openAICompatible: name must not be empty')
+  if (maxTokensField !== 'max_tokens' && maxTokensField !== 'max_completion_tokens') {
+    throw new LugosConfigError(
+      "openAICompatible: maxTokensField must be 'max_tokens' or 'max_completion_tokens'",
+    )
+  }
   const transport: Transport = {
     baseURL: baseURLOf(config.baseURL),
     credentials: [credentialsOf('openAICompatible', config)],
@@ -89,7 +97,7 @@ export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatib
         }
   return {
     chat(modelId, credentials) {
-      return chatModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
+      return chatModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId, maxTokensField)
     },
     embedding(modelId, credentials) {
       return embeddingModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)

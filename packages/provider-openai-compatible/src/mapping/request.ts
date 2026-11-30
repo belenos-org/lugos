@@ -53,8 +53,15 @@ function messagesOf(message: Message): JsonObject[] {
 const toolChoiceOf = (choice: ToolChoice): JsonValue =>
   typeof choice === 'string' ? choice : { type: 'function', function: { name: choice.name } }
 
+/** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */
+export type MaxTokensField = 'max_tokens' | 'max_completion_tokens'
+
 /** The streamed chat-completions body for `modelId`. Options left unset are omitted. */
-export function chatBody(modelId: string, request: ModelRequest): JsonObject {
+export function chatBody(
+  modelId: string,
+  request: ModelRequest,
+  maxTokensField: MaxTokensField,
+): JsonObject {
   const { tools, responseFormat, maxOutputTokens, temperature, seed } = request
   return {
     model: modelId,
@@ -80,7 +87,7 @@ export function chatBody(modelId: string, request: ModelRequest): JsonObject {
           },
         }
       : {}),
-    ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
+    ...(maxOutputTokens === undefined ? {} : { [maxTokensField]: maxOutputTokens }),
     ...(temperature === undefined ? {} : { temperature }),
     ...(seed === undefined ? {} : { seed }),
     stream: true,

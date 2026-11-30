@@ -62,8 +62,10 @@ import type { JsonValue, ModelRequest } from '@lugos/core';
 export type JsonObject = {
     readonly [key: string]: JsonValue;
 };
+/** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */
+export type MaxTokensField = 'max_tokens' | 'max_completion_tokens';
 /** The streamed chat-completions body for `modelId`. Options left unset are omitted. */
-export declare function chatBody(modelId: string, request: ModelRequest): JsonObject;
+export declare function chatBody(modelId: string, request: ModelRequest, maxTokensField: MaxTokensField): JsonObject;
 // mapping/retry.d.ts
 /**
  * Milliseconds to wait before retry number `attempt` (0 for the first retry). A `Retry-After` in
@@ -120,9 +122,10 @@ export declare function transcriptionForm(modelId: string, request: Omit<Transcr
 export declare function transcriptionResponseOf(status: number, value: unknown): TranscriptionResponse | ProviderError;
 // transport/chat.d.ts
 import type { ModelPort } from '@lugos/core';
+import { type MaxTokensField } from '../mapping/request.ts';
 import { type Transport } from './http.ts';
 /** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
-export declare function chatModel(transport: Transport, id: string, modelId: string): ModelPort;
+export declare function chatModel(transport: Transport, id: string, modelId: string, maxTokensField: MaxTokensField): ModelPort;
 // transport/credentials.d.ts
 import { ProviderError } from '../mapping/errors.ts';
 /** A value the caller supplies on demand, synchronously or not. `signal` is the request's. */
@@ -190,6 +193,7 @@ export declare function embeddingModel(transport: Transport, id: string, modelId
 export declare function transcriptionModel(transport: Transport, id: string, modelId: string): TranscriptionPort;
 // transport/provider.d.ts
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core';
+import type { MaxTokensField } from '../mapping/request.ts';
 import type { CredentialOptions } from './credentials.ts';
 import { type Fetch } from './http.ts';
 /**
@@ -210,6 +214,8 @@ export type OpenAICompatibleConfig = CredentialOptions & {
     readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
     /** A number in [0, 1) for retry jitter. Default `Math.random`. */
     readonly random?: () => number;
+    /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`. */
+    readonly maxTokensField?: MaxTokensField;
 };
 /** Each model takes optional credentials, applied after the provider's for that model only. */
 export type OpenAICompatibleProvider = {

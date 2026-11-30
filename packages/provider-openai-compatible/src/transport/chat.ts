@@ -4,7 +4,7 @@
 import type { ModelPort, ModelRequest, ModelStreamPart } from '@lugos/core'
 import { createParser } from 'eventsource-parser'
 import { ProviderError } from '../mapping/errors.ts'
-import { chatBody } from '../mapping/request.ts'
+import { chatBody, type MaxTokensField } from '../mapping/request.ts'
 import { endOfStream, initialChunkState, readEvent } from '../mapping/stream.ts'
 import { post, type Transport } from './http.ts'
 
@@ -29,11 +29,12 @@ async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<string>
 async function* streamChat(
   transport: Transport,
   modelId: string,
+  maxTokensField: MaxTokensField,
   request: ModelRequest,
 ): AsyncGenerator<ModelStreamPart> {
   const { signal } = request
   signal.throwIfAborted()
-  const body = JSON.stringify(chatBody(modelId, request))
+  const body = JSON.stringify(chatBody(modelId, request, maxTokensField))
   const response = await post(transport, '/chat/completions', body, 'text/event-stream', signal)
   if ('failure' in response) {
     yield { type: 'error', error: response.failure, requestSent: response.requestSent }
@@ -66,6 +67,11 @@ async function* streamChat(
 }
 
 /** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
-export function chatModel(transport: Transport, id: string, modelId: string): ModelPort {
-  return { id, stream: (request) => streamChat(transport, modelId, request) }
+export function chatModel(
+  transport: Transport,
+  id: string,
+  modelId: string,
+  maxTokensField: MaxTokensField,
+): ModelPort {
+  return { id, stream: (request) => streamChat(transport, modelId, maxTokensField, request) }
 }

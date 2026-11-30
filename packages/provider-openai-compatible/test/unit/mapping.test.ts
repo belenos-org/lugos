@@ -19,37 +19,41 @@ const base: ModelRequest = {
 
 describe('chatBody', () => {
   it('maps every message role and part', () => {
-    const body = chatBody('m', {
-      ...base,
-      messages: [
-        { role: 'system', content: 'Be brief.' },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: 'a' },
-            { type: 'text', text: 'b' },
-          ],
-        },
-        {
-          role: 'assistant',
-          content: [
-            { type: 'text', text: 'Checking.' },
-            { type: 'tool-call', callId: 'c1', name: 'f', input: '{"x":1}' },
-          ],
-        },
-        {
-          role: 'tool',
-          content: [
-            { type: 'tool-result', callId: 'c1', name: 'f', kind: 'value', output: { y: 2 } },
-            { type: 'tool-result', callId: 'c2', name: 'g', kind: 'error', output: 'boom' },
-          ],
-        },
-        {
-          role: 'assistant',
-          content: [{ type: 'tool-call', callId: 'c3', name: 'h', input: '{' }],
-        },
-      ],
-    })
+    const body = chatBody(
+      'm',
+      {
+        ...base,
+        messages: [
+          { role: 'system', content: 'Be brief.' },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'a' },
+              { type: 'text', text: 'b' },
+            ],
+          },
+          {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: 'Checking.' },
+              { type: 'tool-call', callId: 'c1', name: 'f', input: '{"x":1}' },
+            ],
+          },
+          {
+            role: 'tool',
+            content: [
+              { type: 'tool-result', callId: 'c1', name: 'f', kind: 'value', output: { y: 2 } },
+              { type: 'tool-result', callId: 'c2', name: 'g', kind: 'error', output: 'boom' },
+            ],
+          },
+          {
+            role: 'assistant',
+            content: [{ type: 'tool-call', callId: 'c3', name: 'h', input: '{' }],
+          },
+        ],
+      },
+      'max_tokens',
+    )
     expect(body.messages).toEqual([
       { role: 'system', content: 'Be brief.' },
       {
@@ -75,7 +79,7 @@ describe('chatBody', () => {
   })
 
   it('always streams with usage and omits unset options', () => {
-    expect(chatBody('m', base)).toEqual({
+    expect(chatBody('m', base, 'max_tokens')).toEqual({
       model: 'm',
       messages: [],
       stream: true,
@@ -89,11 +93,15 @@ describe('chatBody', () => {
     ['required', 'required'],
     [{ type: 'tool', name: 'f' } as const, { type: 'function', function: { name: 'f' } }],
   ] as const)('maps toolChoice %j when tools are present', (choice, wire) => {
-    const body = chatBody('m', {
-      ...base,
-      toolChoice: choice,
-      tools: [{ name: 'f', description: 'd', inputSchema: { type: 'object' } }],
-    })
+    const body = chatBody(
+      'm',
+      {
+        ...base,
+        toolChoice: choice,
+        tools: [{ name: 'f', description: 'd', inputSchema: { type: 'object' } }],
+      },
+      'max_tokens',
+    )
     expect(body.tool_choice).toEqual(wire)
     expect(body.tools).toEqual([
       {
