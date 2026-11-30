@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { Budget } from '../domain/budget.ts'
-import type { Approvals, HookName } from '../domain/decision.ts'
+import type { ApprovalAnswer, ApprovalRequest, Approvals, HookName } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
 import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import { isJsonObject, isJsonValue } from '../domain/json.ts'
@@ -225,14 +225,20 @@ function build<Context, Output>(
         if (input !== undefined || resume.version !== 1) {
           throw new LugosConfigError('a resumed run takes no input and a state of version 1')
         }
-        const missing = resume.approvals.find(({ requestId }) => approvals[requestId] === undefined)
-        if (missing)
-          throw new LugosConfigError(`no answer to approval request ${missing.requestId}`)
+        const unfit = resume.approvals.find(
+          (request) => !fits(request, approvals[request.requestId]),
+        )
+        if (unfit)
+          throw new LugosConfigError(`no answer to approval request ${unfit.requestId} fits it`)
         const saved = resume.conversation?.id
         const id = conversation && (conversation.id ?? saved)
         if (saved !== undefined && id !== saved)
           throw new LugosConfigError(`resume conversation ${saved} with conversation: { store }`)
         state = restoreRunState(name, resume, setup)
+      }
+      const last = conversation?.last ?? 1
+      if (!Number.isInteger(last) || last < 1) {
+        throw new LugosConfigError(`conversation.last must be a positive integer, not ${last}`)
       }
       const { checkOutput, typed } = answer()
       const stop = new AbortController()
@@ -260,4 +266,17 @@ function build<Context, Output>(
       return createRunHandle(events, typed, () => stop.abort())
     },
   })
+}
+
+/**
+ * Whether an answer fits its request: an elicitation is approved with `content` and no `input`,
+ * or denied; any other request takes neither `content` nor `action`.
+ */
+function fits({ elicitation }: ApprovalRequest, answer: ApprovalAnswer | undefined): boolean {
+  if (answer?.answer === 'approved') {
+    return elicitation
+      ? answer.input === undefined && answer.content !== undefined
+      : answer.content === undefined
+  }
+  return answer !== undefined && (elicitation !== undefined || answer.action === undefined)
 }

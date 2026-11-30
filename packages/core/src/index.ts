@@ -8,6 +8,7 @@ export type {
   ApprovalRequest,
   Approvals,
   Decision,
+  Elicitation,
   HookName,
 } from './domain/decision.ts'
 export type { SerializableError } from './domain/errors.ts'

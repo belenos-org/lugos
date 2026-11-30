@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { JsonSchema } from '../domain/json.ts'
+import type { Elicitation } from '../domain/decision.ts'
+import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import type { Effect } from '../domain/tool-call.ts'
 
 /** What a tool receives besides its input. `context` is the caller's own value. */
@@ -10,6 +11,8 @@ export type ToolContext<Context = unknown> = {
   readonly signal: AbortSignal
   readonly step: number
   readonly callId: string
+  /** The user's answer: set only when a resumed, approved elicitation call runs. */
+  readonly answer?: JsonValue
 }
 
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
@@ -28,5 +31,7 @@ export interface Tool<Input = unknown, Context = unknown> {
   readonly validate?: StandardSchemaV1<unknown, Input>
   readonly effect: Effect
   readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>
+  /** What to ask the user for the validated input; a call to such a tool always interrupts. */
+  elicitation?(input: Input): Elicitation
   execute(input: Input, ctx: ToolContext<Context>): unknown
 }

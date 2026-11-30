@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 
 import { outputAllowance } from './budget.ts'
-import type { Approvals, Decision } from './decision.ts'
+import type { Approvals, Decision, Elicitation } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
@@ -61,14 +61,21 @@ export type ToolOutcome =
   | { readonly type: 'threw'; readonly error: SerializableError }
   | { readonly type: 'coded'; readonly code: ToolErrorCode; readonly message: string }
   | { readonly type: 'invalid'; readonly issues: readonly string[] }
-  | { readonly type: 'approval'; readonly requestId: string; readonly effect: Effect }
+  | {
+      readonly type: 'approval'
+      readonly requestId: string
+      readonly effect: Effect
+      readonly elicitation?: Elicitation
+    }
 
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
- * is `approved`, the shell first asks the tool's `needsApproval`.
+ * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
+ * the content of an approved elicitation, passed to the tool as `ctx.answer`.
  */
 export type RunnableToolCall = {
   readonly approved?: boolean
+  readonly answer?: JsonValue
   readonly index: number
   readonly callId: string
   readonly name: string
@@ -181,6 +188,7 @@ function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): T
 function resume(state: RunState, approvals: Approvals): Transition {
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
+  const answers: { [callId: string]: JsonValue } = {}
   if (first !== undefined && first.call === undefined) {
     return approvals[first.requestId]?.answer === 'approved'
       ? callModel(next)
@@ -201,9 +209,10 @@ function resume(state: RunState, approvals: Approvals): Transition {
     }
     const edits =
       answer.input === undefined ? next.edits : { ...next.edits, [call.callId]: answer.input }
+    if (answer.content !== undefined) answers[call.callId] = answer.content
     next = { ...next, cleared: [...next.cleared, index], edits }
   }
-  return gate(next, true)
+  return gate(next, answers)
 }
 
 /** Starts the next step, unless the run has used all its steps; `beforeModel` runs first. */
@@ -484,23 +493,19 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
   return { state: flushed.state, commands: [...calls, ...flushed.commands, ...consults] }
 }
 
-/** Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell. */
-function gate(state: RunState, approved = false): Transition {
+/**
+ * Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell. On a
+ * resume, `answers` holds the elicitation answers, and every cleared call is approved.
+ */
+function gate(state: RunState, answers?: { readonly [callId: string]: JsonValue }): Transition {
   const undecided = state.results.some((_, at) => open(state, at) && !state.cleared.includes(at))
   if (state.status !== 'deciding' || undecided) return { state, commands: [] }
-  const calls = state.batch.flatMap(({ callId, name, input }, index) =>
-    state.cleared.includes(index)
-      ? [
-          {
-            ...(approved && { approved }),
-            index,
-            callId,
-            name,
-            input: edited(state, callId, input),
-          },
-        ]
-      : [],
-  )
+  const calls = state.batch.flatMap(({ callId, name, input }, index) => {
+    if (!state.cleared.includes(index)) return []
+    const answer = answers?.[callId]
+    const asked = { ...(answers && { approved: true }), ...(answer !== undefined && { answer }) }
+    return [{ ...asked, index, callId, name, input: edited(state, callId, input) }]
+  })
   const flushed = flushResults({ ...state, status: 'tools', cleared: [] })
   const run: Command[] = calls.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls }]
   return { state: flushed.state, commands: [...flushed.commands, ...run] }
@@ -510,8 +515,9 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   if (outcome.type === 'approval') {
-    const { requestId, effect } = outcome
-    const request = { requestId, reason: `${call.name} needs approval`, call, effect }
+    const { requestId, effect, elicitation } = outcome
+    const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
+    const request = { requestId, reason, call, effect, ...(elicitation && { elicitation }) }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   const editedInput = state.edits[call.callId]

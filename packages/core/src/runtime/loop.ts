@@ -242,14 +242,20 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         }
         input = checked.value
       }
-      const ctx = { context: setup.context, signal: setup.signal, step, callId: call.callId }
+      const { context, signal } = setup
+      const answer = call.answer !== undefined && { answer: call.answer }
+      const ctx = { context, signal, step, callId: call.callId, ...answer }
       const asks =
         call.approved !== true &&
-        (typeof tool.needsApproval === 'function'
-          ? await tool.needsApproval(input, ctx)
-          : tool.needsApproval === true)
-      if (asks)
-        return settled({ type: 'approval', requestId: setup.ids.next(), effect: tool.effect })
+        (tool.elicitation !== undefined ||
+          (typeof tool.needsApproval === 'function'
+            ? await tool.needsApproval(input, ctx)
+            : tool.needsApproval === true))
+      if (asks) {
+        const elicitation = tool.elicitation?.(input)
+        const approval = { requestId: setup.ids.next(), effect: tool.effect }
+        return settled({ type: 'approval', ...approval, ...(elicitation && { elicitation }) })
+      }
       const value: unknown = await tool.execute(input, ctx)
       if (isToolError(value))
         return settled({ type: 'coded', code: value.code, message: value.message })

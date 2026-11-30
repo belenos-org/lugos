@@ -18,30 +18,40 @@ export type Budget = {
  */
 export declare function outputAllowance(budget: Budget, used: Usage, inputBound: number): number;
 // domain/decision.d.ts
-import type { JsonValue } from './json.ts';
+import type { JsonSchema, JsonValue } from './json.ts';
 import type { Effect, ToolCall } from './tool-call.ts';
 /** A point where middleware is consulted. */
 export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool';
+/** What a tool asks the user, with MCP's field names; lugos does not read `requestedSchema`. */
+export type Elicitation = {
+    readonly message: string;
+    readonly requestedSchema: JsonSchema;
+};
 /**
  * A request for an outside answer. Resume answers it by `requestId`. A request about a tool call
- * carries the tool's `effect`.
+ * carries the tool's `effect`; an `elicitation` asks the user a question instead of an approval.
  */
 export type ApprovalRequest = {
     readonly requestId: string;
     readonly reason: string;
     readonly call?: ToolCall;
     readonly effect?: Effect;
+    readonly elicitation?: Elicitation;
 };
 /**
  * A human's answer to an approval request: approved, possibly with an edited `input` for the
- * tool call, or denied, possibly with a `reason` sent back to the model.
+ * tool call, or denied, possibly with a `reason` sent back to the model. An elicitation is
+ * approved with its `content` and no `input`, or denied with MCP's `action`; other requests
+ * take neither.
  */
 export type ApprovalAnswer = {
     readonly answer: 'approved';
     readonly input?: JsonValue;
+    readonly content?: JsonValue;
 } | {
     readonly answer: 'denied';
     readonly reason?: string;
+    readonly action?: 'decline' | 'cancel';
 };
 /** The answers to approval requests, by `requestId`, given when a run resumes. */
 export type Approvals = {
@@ -428,7 +438,7 @@ export declare function toolError(code: ToolErrorCode, message: string): ToolErr
 export declare function isToolError(value: unknown): value is ToolError;
 export {};
 // domain/transition.d.ts
-import type { Approvals, Decision } from './decision.ts';
+import type { Approvals, Decision, Elicitation } from './decision.ts';
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent } from './events.ts';
 import type { JsonValue } from './json.ts';
@@ -505,13 +515,16 @@ export type ToolOutcome = {
     readonly type: 'approval';
     readonly requestId: string;
     readonly effect: Effect;
+    readonly elicitation?: Elicitation;
 };
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
- * is `approved`, the shell first asks the tool's `needsApproval`.
+ * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
+ * the content of an approved elicitation, passed to the tool as `ctx.answer`.
  */
 export type RunnableToolCall = {
     readonly approved?: boolean;
+    readonly answer?: JsonValue;
     readonly index: number;
     readonly callId: string;
     readonly name: string;
@@ -592,7 +605,7 @@ export declare const zeroUsage: Usage;
 export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
-export type { ApprovalAnswer, ApprovalRequest, Approvals, Decision, HookName, } from './domain/decision.ts';
+export type { ApprovalAnswer, ApprovalRequest, Approvals, Decision, Elicitation, HookName, } from './domain/decision.ts';
 export type { SerializableError } from './domain/errors.ts';
 export { LugosConfigError, LugosError } from './domain/errors.ts';
 export type { AgentEvent, StopReason } from './domain/events.ts';
@@ -621,6 +634,7 @@ export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/age
 export { defineAgent } from './runtime/agent.ts';
 export type { RunHandle } from './runtime/run-handle.ts';
 // ports/approval-store.d.ts
+import type { Elicitation } from '../domain/decision.ts';
 import type { JsonValue } from '../domain/json.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Effect } from '../domain/tool-call.ts';
@@ -647,11 +661,15 @@ export type ApprovalRecord = {
     readonly reason?: string;
     readonly requestReason?: string;
     readonly editedInput?: JsonValue;
+    /** The question of an elicitation request, and its answer: MCP's `content` and `action`. */
+    readonly elicitation?: Elicitation;
+    readonly content?: JsonValue;
+    readonly action?: 'accept' | 'decline' | 'cancel';
     /** Incremented by the store on each accepted answer. */
     readonly version: number;
 };
 /** The answer fields an `answer` writes. */
-export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> & Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'reason' | 'editedInput'>>;
+export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> & Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'reason' | 'editedInput' | 'content' | 'action'>>;
 /** The latest state of a run, with its version and whether a resume claimed it. */
 export type StoredRun = {
     readonly state: SerializedRunState;
@@ -770,7 +788,8 @@ export interface ModelPort {
 }
 // ports/tool.d.ts
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { JsonSchema } from '../domain/json.ts';
+import type { Elicitation } from '../domain/decision.ts';
+import type { JsonSchema, JsonValue } from '../domain/json.ts';
 import type { Effect } from '../domain/tool-call.ts';
 /** What a tool receives besides its input. `context` is the caller's own value. */
 export type ToolContext<Context = unknown> = {
@@ -778,6 +797,8 @@ export type ToolContext<Context = unknown> = {
     readonly signal: AbortSignal;
     readonly step: number;
     readonly callId: string;
+    /** The user's answer: set only when a resumed, approved elicitation call runs. */
+    readonly answer?: JsonValue;
 };
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
 type ApprovalPredicate<Input, Context> = {
@@ -794,6 +815,8 @@ export interface Tool<Input = unknown, Context = unknown> {
     readonly validate?: StandardSchemaV1<unknown, Input>;
     readonly effect: Effect;
     readonly needsApproval?: boolean | ApprovalPredicate<Input, Context>;
+    /** What to ask the user for the validated input; a call to such a tool always interrupts. */
+    elicitation?(input: Input): Elicitation;
     execute(input: Input, ctx: ToolContext<Context>): unknown;
 }
 export {};

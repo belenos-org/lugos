@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+
+import type { Elicitation } from '../domain/decision.ts'
 import type { JsonValue } from '../domain/json.ts'
 import type { SerializedRunState } from '../domain/run-state.ts'
 import type { Effect } from '../domain/tool-call.ts'
@@ -28,13 +30,22 @@ export type ApprovalRecord = {
   readonly reason?: string
   readonly requestReason?: string
   readonly editedInput?: JsonValue
+  /** The question of an elicitation request, and its answer: MCP's `content` and `action`. */
+  readonly elicitation?: Elicitation
+  readonly content?: JsonValue
+  readonly action?: 'accept' | 'decline' | 'cancel'
   /** Incremented by the store on each accepted answer. */
   readonly version: number
 }
 
 /** The answer fields an `answer` writes. */
 export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> &
-  Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'reason' | 'editedInput'>>
+  Partial<
+    Pick<
+      ApprovalRecord,
+      'answeredBy' | 'answeredAt' | 'reason' | 'editedInput' | 'content' | 'action'
+    >
+  >
 
 /** The latest state of a run, with its version and whether a resume claimed it. */
 export type StoredRun = {
