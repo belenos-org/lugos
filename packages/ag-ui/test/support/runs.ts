@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: CECILL-C
 // Scripted agents for the AG-UI tests: fixed clocks and ids, offline models, and the events of
 // one run collected in order.
-import type { AgentConfig, AgentEvent, ModelPort, ModelStreamPart, Tool } from '@lugos/core'
+import type {
+  AgentConfig,
+  AgentEvent,
+  Elicitation,
+  JsonValue,
+  ModelPort,
+  ModelStreamPart,
+  Tool,
+} from '@lugos/core'
 import { defineAgent, LugosError } from '@lugos/core'
 import { type FakeModel, fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 
@@ -56,6 +64,41 @@ export function tool(name: string, output: unknown = { ok: true }, throws?: stri
       if (throws !== undefined) throw new Error(throws)
       return output
     },
+  }
+}
+
+/** Narrows a value to JSON data. */
+function isJson(value: unknown): value is JsonValue {
+  if (value === null || ['boolean', 'number', 'string'].includes(typeof value)) return true
+  return Array.isArray(value) ? value.every(isJson) : isJsonObject(value)
+}
+
+/** Narrows a value to a JSON object. */
+function isJsonObject(value: unknown): value is { readonly [key: string]: JsonValue } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  return Object.values(value).every(isJson)
+}
+
+/** The `{ message, requestedSchema }` of an `ask` input, or `undefined`. */
+function elicitationOf(input: unknown): Elicitation | undefined {
+  if (typeof input !== 'object' || input === null) return undefined
+  if (!('message' in input) || typeof input.message !== 'string') return undefined
+  if (!('requestedSchema' in input) || !isJsonObject(input.requestedSchema)) return undefined
+  return { message: input.message, requestedSchema: input.requestedSchema }
+}
+
+/**
+ * A minimal `ask` tool: its input is `{ message, requestedSchema }`, which it asks as is, and it
+ * returns the user's answer as MCP's `ElicitResult`.
+ */
+export function ask(name = 'ask'): Tool {
+  return {
+    name,
+    description: 'Asks the user.',
+    inputSchema: { type: 'object' },
+    effect: 'read',
+    elicitation: (input) => elicitationOf(input) ?? { message: '?', requestedSchema: {} },
+    execute: (_input, ctx) => ({ action: 'accept', content: ctx.answer ?? null }),
   }
 }
 

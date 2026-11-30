@@ -6,27 +6,14 @@
 import type { Agent } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { aguiHandler } from '../../src/index.ts'
-import { type Frame, type Handler, parseFrames, runClient, typesOf } from '../support/client.ts'
+import { type Frame, runRecorded, typesOf } from '../support/client.ts'
 import { reply, scripted, tool } from '../support/runs.ts'
 
 const IDS = { threadId: 't1', runId: 'r1' }
 
-/**
- * The agent served with the same input every time, and the client's run with the frames of the
- * body it read: the handler's response is cloned before the client reads it.
- */
-async function clientRun(agent: Agent) {
-  const handler = aguiHandler({ agent, start: () => ({ input: 'Question' }) })
-  const bodies: Promise<string>[] = []
-  const recording: Handler = async (request) => {
-    const response = await handler(request)
-    bodies.push(response.clone().text())
-    return response
-  }
-  const client = await runClient(recording, IDS)
-  const text = (await Promise.all(bodies)).join('')
-  return { client, text, frames: parseFrames(text) }
-}
+/** The agent served with the same input every time, run by the client and recorded. */
+const clientRun = (agent: Agent) =>
+  runRecorded(aguiHandler({ agent, start: () => ({ input: 'Question' }) }), IDS)
 
 const isText = (frame: Frame) => frame.type.startsWith('TEXT_MESSAGE_')
 

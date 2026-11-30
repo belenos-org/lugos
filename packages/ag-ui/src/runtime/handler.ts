@@ -6,7 +6,7 @@
 import type { AGUIEvent } from '@ag-ui/core'
 import type { AgentEvent, RunOptions } from '@lugos/core'
 import { sseFrame } from '../domain/framing.ts'
-import { type AguiRunInput, readRunInput } from '../domain/input.ts'
+import { readRunInput } from '../domain/input.ts'
 import {
   activityEvent,
   initialMapping,
@@ -14,7 +14,12 @@ import {
   pendingEvents,
   type RecordedInterrupts,
 } from '../domain/mapping.ts'
-import type { AguiHandlerOptions, InterruptEvent } from './options.ts'
+import type {
+  AguiHandlerOptions,
+  AguiRequestContext,
+  AguiResume,
+  InterruptEvent,
+} from './options.ts'
 
 const SSE_HEADERS = { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }
 
@@ -36,9 +41,10 @@ const BROKEN: AgentEvent = { type: 'run.error', error: { name: 'Error', message:
 async function record<Context>(
   options: AguiHandlerOptions<Context>,
   events: readonly InterruptEvent[],
+  ctx: AguiRequestContext,
 ): Promise<RecordedInterrupts | undefined> {
   try {
-    return await options.interrupts?.(events)
+    return await options.interrupts?.(events, ctx)
   } catch {
     return undefined
   }
@@ -51,11 +57,11 @@ async function record<Context>(
  */
 async function pump<Context>(
   run: AsyncIterable<AgentEvent>,
-  body: AguiRunInput,
+  ctx: AguiRequestContext,
   options: AguiHandlerOptions<Context>,
   write: (frames: readonly AGUIEvent[]) => void,
 ) {
-  let state = initialMapping(body.threadId, body.runId)
+  let state = initialMapping(ctx.body.threadId, ctx.body.runId)
   const interrupts: InterruptEvent[] = []
   const held: AGUIEvent[] = []
   const emit = (event: AgentEvent, recorded?: RecordedInterrupts, last: AGUIEvent[] = []) => {
@@ -74,7 +80,7 @@ async function pump<Context>(
         held.push(...own)
         emit(event)
       } else if (event.type === 'run.finished' && event.stopReason === 'interrupted') {
-        const recorded = await record(options, interrupts)
+        const recorded = await record(options, interrupts, ctx)
         if (recorded === undefined) emit(NOT_RECORDED)
         else emit(event, recorded, [...held, ...own])
       } else {
@@ -93,7 +99,7 @@ async function pump<Context>(
  */
 function eventStream<Context>(
   run: AsyncIterable<AgentEvent>,
-  body: AguiRunInput,
+  ctx: AguiRequestContext,
   options: AguiHandlerOptions<Context>,
   cancel: () => void,
 ): ReadableStream<Uint8Array> {
@@ -104,7 +110,7 @@ function eventStream<Context>(
       const write = (frames: readonly AGUIEvent[]) => {
         for (const frame of open ? frames : []) controller.enqueue(encoder.encode(sseFrame(frame)))
       }
-      void pump(run, body, options, write).then(() => {
+      void pump(run, ctx, options, write).then(() => {
         if (open) controller.close()
       })
     },
@@ -127,6 +133,13 @@ function extras<Context>(given: {
   }
 }
 
+/** Gives up the claim on a stored run; a failure leaves it claimed, and the 500 still goes. */
+async function release(resumed: Pick<AguiResume, 'release'>) {
+  try {
+    await resumed.release?.()
+  } catch {}
+}
+
 /**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
  * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
@@ -144,6 +157,7 @@ export function aguiHandler<Context = unknown>(
     const resume = body.resume !== undefined && body.resume.length > 0 ? options.resume : null
     if (resume === undefined) return refusal(400, 'This endpoint does not resume runs.')
     const cancelled = new AbortController()
+    const store = options.conversations
     let run: AsyncIterable<AgentEvent>
     try {
       if (resume === null) {
@@ -151,7 +165,9 @@ export function aguiHandler<Context = unknown>(
         if (started instanceof Response) return started
         if (started.input === undefined) return refusal(400, 'The request gives no input to run.')
         const signal = AbortSignal.any([request.signal, cancelled.signal])
-        run = options.agent.run(started.input, { signal, ...extras(started) })
+        const { conversationId: id } = started
+        const conversation = store && id !== undefined ? { conversation: { store, id } } : {}
+        run = options.agent.run(started.input, { signal, ...conversation, ...extras(started) })
       } else {
         const resumed = await resume({ request, body })
         if (resumed instanceof Response) return resumed
@@ -159,13 +175,27 @@ export function aguiHandler<Context = unknown>(
           const frames = pendingEvents(body, resumed.pending, resumed.runId)
           return new Response(frames.map(sseFrame).join(''), { headers: SSE_HEADERS })
         }
+        // A resume never gets a conversation id: it extends the one its stored run carries.
         const { resume: state, approvals } = resumed
-        run = options.agent.run(undefined, { resume: state, approvals, ...extras(resumed) })
+        const conversation = store ? { conversation: { store } } : {}
+        try {
+          run = options.agent.run(undefined, {
+            resume: state,
+            approvals,
+            ...conversation,
+            ...extras(resumed),
+          })
+        } catch (error) {
+          await release(resumed)
+          throw error
+        }
       }
     } catch {
       return refusal(500, 'The run could not start.')
     }
     const onCancel = resume === null ? () => cancelled.abort() : () => {}
-    return new Response(eventStream(run, body, options, onCancel), { headers: SSE_HEADERS })
+    return new Response(eventStream(run, { request, body }, options, onCancel), {
+      headers: SSE_HEADERS,
+    })
   }
 }

@@ -5,7 +5,13 @@
 // of its own, no I/O: the same events always give the same AG-UI events.
 import type { AGUIEvent, Interrupt, RunFinishedOutcome } from '@ag-ui/core'
 import { EventType, PROTOCOL_VERSION } from '@ag-ui/core'
-import type { AgentEvent, ApprovalRequest, SerializableError, StopReason } from '@lugos/core'
+import type {
+  AgentEvent,
+  ApprovalRequest,
+  JsonSchema,
+  SerializableError,
+  StopReason,
+} from '@lugos/core'
 import { resultFromEvents } from '@lugos/core'
 
 /** The `expiresAt` the application recorded for each request, by `requestId`. */
@@ -73,15 +79,44 @@ function usageOf(state: MappingState) {
   return estimated === true ? {} : { usage: [{ inputTokens, outputTokens }] }
 }
 
+/**
+ * What an elicitation's answer must be, the resume payload: MCP's `ElicitResult`, accepted with
+ * `content` that `requestedSchema` describes, or declined or cancelled (ADR 0007, section 4).
+ */
+function responseSchemaOf(requestedSchema: JsonSchema): JsonSchema {
+  return {
+    oneOf: [
+      {
+        type: 'object',
+        properties: { action: { const: 'accept' }, content: requestedSchema },
+        required: ['action', 'content'],
+        additionalProperties: false,
+      },
+      {
+        type: 'object',
+        properties: { action: { enum: ['decline', 'cancel'] } },
+        required: ['action'],
+        additionalProperties: false,
+      },
+    ],
+  }
+}
+
 function interruptOf(request: ApprovalRequest, recorded: RecordedInterrupts | undefined) {
-  const expiresAt = recorded?.[request.requestId]?.expiresAt
+  const { requestId, call, effect, elicitation } = request
+  const expiresAt = recorded?.[requestId]?.expiresAt
+  const lugos = {
+    ...(effect === undefined ? {} : { effect }),
+    ...(elicitation === undefined ? {} : { requestedSchema: elicitation.requestedSchema }),
+  }
   const interrupt: Interrupt = {
-    id: request.requestId,
-    reason: request.call === undefined ? 'approval' : 'tool_approval',
-    message: request.reason,
-    ...(request.call === undefined ? {} : { toolCallId: request.call.callId }),
+    id: requestId,
+    reason: elicitation ? 'elicitation' : call ? 'tool_approval' : 'approval',
+    message: elicitation?.message ?? request.reason,
+    ...(call === undefined ? {} : { toolCallId: call.callId }),
+    ...(elicitation && { responseSchema: responseSchemaOf(elicitation.requestedSchema) }),
     ...(expiresAt === undefined ? {} : { expiresAt }),
-    ...(request.effect === undefined ? {} : { metadata: { lugos: { effect: request.effect } } }),
+    ...(Object.keys(lugos).length === 0 ? {} : { metadata: { lugos } }),
   }
   return interrupt
 }

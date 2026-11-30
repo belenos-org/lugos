@@ -1,6 +1,6 @@
 # @lugos/ag-ui
 
-> **Status: pre-alpha, not published.** Milestone M3: the mapping, the SSE framing and the handler, with resumes, interrupt recording and activities.
+> **Status: pre-alpha, not published.** Milestone M4: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations and elicitation interrupts.
 
 ## Purpose
 
@@ -94,7 +94,7 @@ import type {
   InterruptEvent,
   RecordedInterrupts,
 } from '@lugos/ag-ui'
-import type { Agent, AgentEvent } from '@lugos/core'
+import type { Agent, AgentEvent, ConversationStore } from '@lugos/core'
 
 export type AguiHandlerOptions<Context = unknown> = {
   readonly agent: Agent<Context>
@@ -102,20 +102,32 @@ export type AguiHandlerOptions<Context = unknown> = {
   readonly resume?: (
     ctx: AguiRequestContext,
   ) => Awaitable<Response | AguiResume<Context> | AguiPending>
-  readonly interrupts?: (events: readonly InterruptEvent[]) => Awaitable<RecordedInterrupts>
+  readonly interrupts?: (
+    events: readonly InterruptEvent[],
+    ctx: AguiRequestContext,
+  ) => Awaitable<RecordedInterrupts>
   readonly activities?: (event: AgentEvent) => AguiActivity | undefined
+  readonly conversations?: ConversationStore
 }
 ```
 
-- **`start({ request, body, resuming })`** returns `{ input, context?, model? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only.
-- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model? }`), the requests still pending (`{ pending: [{ request, expiresAt? }], runId? }`), or a `Response`. It calls `start` itself, with `resuming: true`; the resumed run uses the `context` and `model` it returns and never inherits them. A `pending` result streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId` when given), then `RUN_FINISHED` with an interrupt outcome listing those requests; nothing runs. Without `resume`, a body with `resume` entries gets 400.
-- **`interrupts(events)`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. Nothing that depends on the interrupts is written before it resolves: the interrupt activities, then `RUN_FINISHED`. A client abort never cancels it. Without the hook, or when it fails, the run ends with `RUN_ERROR` code `interrupt_not_recorded` and no interrupt activity: an interrupt nobody can resume must not look resumable.
+- **`start({ request, body, resuming })`** returns `{ input, context?, model?, conversationId? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only; `conversationId` names the run's conversation (see below).
+- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model?, release? }`), the requests still pending (`{ pending: [{ request, expiresAt? }], runId? }`), or a `Response`. It calls `start` itself, with `resuming: true`; the resumed run uses the `context` and `model` it returns and never inherits them. A `pending` result streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId` when given), then `RUN_FINISHED` with an interrupt outcome listing those requests; nothing runs. Without `resume`, a body with `resume` entries gets 400.
+- **`release()`**, when the `resume` hook gives it, gives up the claim on the stored run. The handler calls it only when `agent.run` throws on that resume (for example, a per-run model with another id), and awaits it before answering 500; the answers stay recorded, so the same resume can be sent again. A `release` that fails still gets 500. It is never called once the run has started, whatever its outcome.
+- **`interrupts(events, { request, body })`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. It receives the request context of the AG-UI run whose execution raised the interrupts: the new run, or the resume that interrupted again; an application binds an elicitation to the user of that request (ADR 0007). Nothing that depends on the interrupts is written before it resolves: the interrupt activities, then `RUN_FINISHED`. A client abort never cancels it. Without the hook, or when it fails, the run ends with `RUN_ERROR` code `interrupt_not_recorded` and no interrupt activity: an interrupt nobody can resume must not look resumable.
 - **`activities(event)`** turns an event into an `ACTIVITY_SNAPSHOT` (`{ messageId, activityType, content, replace? }`), emitted right after that event's own AG-UI events, before a terminal one. It is structural, so any package can supply it.
+
+### Conversations
+
+- **`conversations`** is a `ConversationStore` (for example `memoryConversationStore()` from `@lugos/testing`, or the application's durable adapter). A new run whose `start` returns a `conversationId` runs with `conversation: { store, id }`: it loads the conversation's last 10 exchanges before its first step and appends its own when it ends with `end`. Without a `conversationId`, or without `conversations`, the store is never called.
+- **The conversation id is the application's.** The handler never derives it from the client's `threadId`, which the client chooses: derive it from the authenticated user and the thread, with an unambiguous encoding such as `JSON.stringify([user, threadId])`.
+- **A resume never gets an id**: it runs with `conversation: { store }` and appends to the conversation of the run it resumes, which its stored state carries. `AguiResume` has no `conversationId`, so an id that `start` returns when `resuming` reaches nothing.
+- Client `messages` are not history: the only assistant messages a model receives come from the run itself and from the store.
 
 ### Requests and responses
 
 - A body that is not JSON or not a `RunAgentInput` gets 400: `threadId` and `runId` must be non-empty strings, `messages` an array of objects with a string `role`, and `resume` entries need a string `interruptId` and a `status` of `resolved` or `cancelled`. Other keys are kept for `start` and never reach the model.
-- A new run whose `start` gives no `input` gets 400. A hook that throws gets 500 with a generic body.
+- A new run whose `start` gives no `input` gets 400. A hook that throws, or an `agent.run` that refuses its options (an empty `conversationId`, a resume without `conversations` of a run that has a conversation), gets 500 with a generic body.
 - Once the run starts, everything is an event: the response is `200` with `content-type: text/event-stream` and `cache-control: no-cache`, and a failure ends the stream with `RUN_ERROR`.
 - A new run stops when the request's signal aborts or when the reader cancels the response body.
 - **A resumed run is detached from the client**: neither signal stops it, because an approved `write` tool must not be left half done once its run was claimed. The handler reads the run to its end and drops the frames nobody reads; a tool that needs cancellation handles its own `AbortSignal`. Its budget still applies.
@@ -136,9 +148,22 @@ export type AguiHandlerOptions<Context = unknown> = {
 
 `RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; an estimated usage travels only in `lugos.usage`. lugos computes no money, so no event carries a cost. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
 
+An elicitation request (a tool with `elicitation`, such as `askTool` in `@lugos/hitl`) maps to `reason: 'elicitation'`, with `message` = the elicitation's message, `toolCallId`, the recorded `expiresAt`, `metadata.lugos.effect`, the bare form in `metadata.lugos.requestedSchema`, and a `responseSchema` that describes the whole resume payload, MCP's `ElicitResult`:
+
+```json
+{ "oneOf": [
+  { "type": "object", "properties": { "action": { "const": "accept" }, "content": <requestedSchema> },
+    "required": ["action", "content"], "additionalProperties": false },
+  { "type": "object", "properties": { "action": { "enum": ["decline", "cancel"] } },
+    "required": ["action"], "additionalProperties": false } ] }
+```
+
+A generic client that builds its payload from `responseSchema` therefore sends what lugos accepts.
+
 ## What reaches the browser
 
 - **Tool results reach the client exactly as they reach the model**, including error messages, a `beforeTool` deny's reason and a `beforeTool` guide's feedback. An application that must keep such text from the browser writes its tools and reasons accordingly.
+- **An elicitation's `message` and `requestedSchema` reach the client as the elicitation tool returned them**, usually from the model's input: the user reviews the form before answering, and a form must never ask for passwords, keys, tokens or payment credentials.
 - **Tool-only answer mode and held text keep reply text from the client.** With `endOn`, no reply text is sent: no `TEXT_MESSAGE_*` event, the end tool's value is `RUN_FINISHED`'s `result`, and a reply with text only ends the stream with `RUN_ERROR` code `tool_call_missing`. With `streamText: 'held'`, a reply's text is sent only once `afterModel` lets it through, as one `TEXT_MESSAGE_START`, one `TEXT_MESSAGE_CONTENT` and one `TEXT_MESSAGE_END` before its tool calls; a guided or denied reply sends nothing, not even `lugos.discarded`.
 - **Never sent:** the run state of an interrupt (it holds the whole transcript and the agent's instructions), decision reasons and `afterModel` feedback, the agent's instructions, and `run.error` messages, which may carry an adapter's internals. The full error stays in the server's `RunResult`.
 - **Client input is untrusted:** the body's `tools`, `context`, `state` and `forwardedProps` never reach the model; only `start` sees them. The input `start` returns becomes a user message, never system content.

@@ -72,6 +72,29 @@ export async function runClient(
   return { events, messages: agent.messages, result: done.result }
 }
 
+/**
+ * Runs the official client against `handler` and also returns what the handler received and
+ * sent: each request, and the frames of the body the client read, cloned before it read them, so
+ * that a check sees the very frames the client consumed.
+ */
+export async function runRecorded(
+  handler: Handler,
+  ids: { readonly threadId: string; readonly runId: string },
+  input: ClientInput = {},
+) {
+  const requests: Request[] = []
+  const bodies: Promise<string>[] = []
+  const recording: Handler = async (request) => {
+    requests.push(request)
+    const response = await handler(request)
+    bodies.push(response.clone().text())
+    return response
+  }
+  const client = await runClient(recording, ids, input)
+  const text = (await Promise.all(bodies)).join('')
+  return { client, requests, text, frames: parseFrames(text) }
+}
+
 /** A raw request with a JSON body, as the client would post it, aborted by `signal`. */
 export function runRequest(body: unknown, signal?: AbortSignal): Request {
   return new Request(RUN_URL, {
