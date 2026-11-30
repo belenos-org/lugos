@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://inference.example.invalid/v1/chat/completions",
+    "headers": {
+      "accept": "text/event-stream",
+      "authorization": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": "{\"messages\":[{\"content\":\"Search the published articles first. Then call the answer tool once: paragraphs that answer from the passages, and a citation block for each passage you used. When the passages do not answer the question, send one abstention block. Then end with a short sentence.\",\"role\":\"system\"},{\"content\":\"How many days does a loan last?\",\"role\":\"user\"}],\"model\":\"reader-model\",\"stream\":true,\"stream_options\":{\"include_usage\":true},\"tool_choice\":\"auto\",\"tools\":[{\"function\":{\"description\":\"Searches the indexed documents. Returns passages to answer from and cite by id, or abstain: true when nothing relevant enough was found.\",\"name\":\"search\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"filter\":{\"additionalProperties\":{\"type\":[\"string\",\"number\",\"boolean\",\"null\"]},\"description\":\"Optional metadata values every passage must have.\",\"type\":\"object\"},\"query\":{\"description\":\"What to search for.\",\"type\":\"string\"}},\"required\":[\"query\"],\"type\":\"object\"}},\"type\":\"function\"},{\"function\":{\"description\":\"Shows the answer to the reader: paragraphs, then one citation block per passage used, by its id. When the passages do not answer the question, one abstention block only.\",\"name\":\"answer\",\"parameters\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"blocks\":{\"items\":{\"oneOf\":[{\"properties\":{\"text\":{\"minLength\":1,\"type\":\"string\"},\"type\":{\"const\":\"paragraph\",\"type\":\"string\"}},\"required\":[\"type\",\"text\"],\"type\":\"object\"},{\"properties\":{\"passageId\":{\"minLength\":1,\"type\":\"string\"},\"type\":{\"const\":\"citation\",\"type\":\"string\"}},\"required\":[\"type\",\"passageId\"],\"type\":\"object\"},{\"properties\":{\"text\":{\"minLength\":1,\"type\":\"string\"},\"type\":{\"const\":\"abstention\",\"type\":\"string\"}},\"required\":[\"type\",\"text\"],\"type\":\"object\"}]},\"minItems\":1,\"type\":\"array\"}},\"required\":[\"blocks\"],\"type\":\"object\"}},\"type\":\"function\"}]}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream; charset=utf-8"
+    },
+    "body": "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":7258118400,\"model\":\"reader-model\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":7258118400,\"model\":\"reader-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_search\",\"type\":\"function\",\"function\":{\"name\":\"search\",\"arguments\":\"{\\\"query\\\":\\\"How many days does a loan last?\\\"}\"}}]},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":7258118400,\"model\":\"reader-model\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"tool_calls\"}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":7258118400,\"model\":\"reader-model\",\"choices\":[],\"usage\":{\"prompt_tokens\":310,\"completion_tokens\":18,\"total_tokens\":328}}\n\ndata: [DONE]\n\n"
+  }
+}
