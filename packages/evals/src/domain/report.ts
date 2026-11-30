@@ -55,3 +55,8 @@ export function buildReport(
     results,
   }
 }
+
+/** The own entries of `record` sorted by key in code-unit order, whatever their insertion order. */
+export function byName<T>(record: { readonly [name: string]: T }): readonly [string, T][] {
+  return Object.entries(record).sort(([a], [b]) => (a < b ? -1 : 1))
+}

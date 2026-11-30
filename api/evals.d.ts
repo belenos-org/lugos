@@ -1,5 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/dataset.d.ts
+import type { EvalCase } from './score.ts';
+/** A case read from JSONL: an `EvalCase` with whatever other fields its line holds. */
+export type JsonCase = EvalCase & {
+    readonly [field: string]: unknown;
+};
+/**
+ * Reads one JSON object per line, in file order; blank lines are skipped. A line that is not a
+ * JSON object, has no string `id`, has a non-boolean `shouldAbstain` or repeats an `id` throws
+ * `LugosConfigError` naming its line (counted from 1).
+ */
+export declare function readCases(text: string): readonly JsonCase[];
+// domain/markdown.d.ts
+import { type GoldenSetReport } from './report.ts';
+/**
+ * Renders `report` as Markdown: the case count, one row per scorer with its mean (three
+ * decimals, `no scored case` when none), scored and not-scored counts, then one row per case.
+ */
+export declare function formatReport(report: GoldenSetReport): string;
 // domain/passages.d.ts
 import type { AgentEvent, JsonValue } from '@lugos/core';
 /** A retrieved passage, as the retrieval tool returns it. */
@@ -51,6 +70,10 @@ export type GoldenSetReport = {
 export declare function checkUnique(what: string, names: readonly string[]): void;
 /** Builds the report of `results`, scored by the scorers named `scorers`. */
 export declare function buildReport(scorers: readonly string[], results: readonly CaseScores[]): GoldenSetReport;
+/** The own entries of `record` sorted by key in code-unit order, whatever their insertion order. */
+export declare function byName<T>(record: {
+    readonly [name: string]: T;
+}): readonly [string, T][];
 // domain/score.d.ts
 import type { AgentEvent, RunResult } from '@lugos/core';
 /** A score in [0, 1], or the reason why the run was not scored. Not scored is never 0. */
@@ -91,11 +114,41 @@ export declare function scoreCitations(input: ScorerInput, cited: CitedAccessor,
 export type Forbidden = readonly string[] | ((passage: Passage) => boolean);
 /** 1 when no retrieved passage, and no cited id, is forbidden. */
 export declare function scoreForbidden(input: ScorerInput, forbidden: Forbidden, cited?: CitedAccessor, tool?: string): ScoreResult;
+// domain/thresholds.d.ts
+import { type GoldenSetReport } from './report.ts';
+/**
+ * One scorer's threshold: its mean over scored cases, the minimum, and whether the mean reaches
+ * it. A scorer with no scored case has `mean: null` and fails with `reason`.
+ */
+export type ThresholdCheck = {
+    readonly scorer: string;
+    readonly minimum: number;
+} & ({
+    readonly mean: number;
+    readonly passed: boolean;
+} | {
+    readonly mean: null;
+    readonly passed: false;
+    readonly reason: 'no scored case';
+});
+/**
+ * Checks each `{ [scorer]: minimum }` against the report's means, sorted by scorer name.
+ * Not-scored cases never count as 0. A threshold naming a scorer the report lacks throws
+ * `LugosConfigError`.
+ */
+export declare function checkThresholds(report: GoldenSetReport, thresholds: {
+    readonly [scorer: string]: number;
+}): readonly ThresholdCheck[];
 // index.d.ts
+export type { JsonCase } from './domain/dataset.ts';
+export { readCases } from './domain/dataset.ts';
+export { formatReport } from './domain/markdown.ts';
 export type { Passage } from './domain/passages.ts';
 export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts';
 export type { EvalCase, ScoredRun, ScoreResult, ScorerInput } from './domain/score.ts';
 export type { CitedAccessor, Forbidden } from './domain/scorers.ts';
+export type { ThresholdCheck } from './domain/thresholds.ts';
+export { checkThresholds } from './domain/thresholds.ts';
 export type { GoldenSet } from './runtime/golden-set.ts';
 export { runGoldenSet } from './runtime/golden-set.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';

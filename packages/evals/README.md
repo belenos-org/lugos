@@ -1,10 +1,12 @@
 # @lugos/evals
 
-> **Status: pre-alpha, not published.** Milestone M2: deterministic scorers and golden-set reports.
+> **Status: pre-alpha, not published.** Milestones M2 and M4: deterministic scorers, golden-set reports, JSONL datasets, Markdown reports and CI thresholds.
 
 ## Purpose
 
 `@lugos/evals` scores agent runs with deterministic scorers (abstention, citations, forbidden sources, schema validity) and runs golden sets into JSON reports. A scorer reads a run's events and its `RunResult`. It returns a score in [0, 1], or reports the run as *not scored* when it cannot judge it; a run that is not scored is counted apart, never as 0.
+
+Datasets are JSONL text that the application versions with its code and reads itself: `readCases` parses the text and touches no file system. `formatReport` renders a report as deterministic Markdown, and `checkThresholds` checks each scorer's mean against a minimum and returns values: failing a CI job on them is the caller's script.
 
 Scorers read retrieved passages from `tool.result` events through the citation shape `{ abstain, passages: [{ id, documentId, content, similarity, source }] }`, so the package does not depend on any retrieval package. An edited tool result `{ editedInput, output }` is unwrapped. A truncated result `{ truncated: true, … }` may hide a passage, so `citationsInContext` and `noForbiddenSource` do not score that run.
 
@@ -98,6 +100,40 @@ console.log(report.scorers)
 // }
 ```
 
+## Datasets, Markdown reports and thresholds
+
+```ts runnable
+import { checkThresholds, defineScorer, formatReport, readCases, runGoldenSet } from '@lugos/evals'
+
+// In an application: `await readFile('golden-set.jsonl', 'utf8')`. One JSON object per line.
+const cases = readCases('{"id":"q1","shouldAbstain":false}\n{"id":"q2"}\n')
+
+const report = await runGoldenSet({
+  cases,
+  // A hand-built run: started, then finished with an answer.
+  run: (testCase) => [
+    { type: 'run.started', runId: `run-${testCase.id}`, agent: 'answerer' },
+    { type: 'run.finished', stopReason: 'end', output: 'An answer.' },
+  ],
+  scorers: [
+    defineScorer({
+      name: 'answered',
+      score: ({ case: testCase, result }) =>
+        testCase.shouldAbstain === undefined
+          ? { notScored: 'no label' }
+          : { score: result.output === undefined ? 0 : 1 },
+    }),
+  ],
+})
+
+console.log(formatReport(report))
+// # Golden-set report … | answered | 1.000 | 1 | 1 | … | q2 | not scored |
+
+// A CI script fails the job on any check that did not pass.
+const failed = checkThresholds(report, { answered: 0.9 }).filter((check) => !check.passed)
+if (failed.length > 0) throw new Error(`below threshold: ${failed.map((check) => check.scorer).join(', ')}`)
+```
+
 ## API surface
 
 | Export | What it does |
@@ -109,13 +145,18 @@ console.log(report.scorers)
 | `schemaValid(schema)` | 1 when the run's output validates against a Standard Schema, else 0. |
 | `runGoldenSet({ cases, run, scorers })` | Runs the cases one after another, folds each run's `RunResult` from its events, scores it and returns a JSON `GoldenSetReport`: `cases`, per scorer the `mean` over scored cases (`null` when none) with `scored` and `notScored` counts, and per-case `results`. Duplicate case ids or scorer names throw `LugosConfigError`. |
 
-Types: `Scorer`, `ScoreResult` (`{ score }` or `{ notScored: reason }`), `ScorerInput`, `ScoredRun`, `EvalCase` (`{ id, shouldAbstain? }`), `Passage`, `CitedAccessor`, `Forbidden`, `ValidatingSchema`, `GoldenSet`, `GoldenSetReport`, `ScorerSummary`, `CaseScores`.
+| `readCases(text)` | Reads JSONL text: one JSON object per line, in file order; blank lines are skipped. A line that is not a JSON object, has no string `id`, has a non-boolean `shouldAbstain` or repeats an `id` throws `LugosConfigError` naming its line (from 1). Returns `JsonCase`s: an `EvalCase` with the line's other fields as `unknown`, for the caller to check. |
+| `formatReport(report)` | Renders a `GoldenSetReport` as Markdown: the case count, scorers sorted by name (code-unit order) with their mean to three decimals (`no scored case` when none) and their scored and not-scored counts, then one row per case in the report's order, each score to three decimals or `not scored`. No date, no environment value: the same report gives the same bytes. |
+| `checkThresholds(report, { [scorer]: minimum })` | Returns one `ThresholdCheck` per threshold, sorted by scorer name: `{ scorer, mean, minimum, passed }`, `passed` when the mean reaches the minimum. Not-scored cases never count as 0; a scorer with no scored case fails with `mean: null` and `reason: 'no scored case'`. A threshold naming a scorer the report lacks throws `LugosConfigError`. |
+
+Types: `Scorer`, `ScoreResult` (`{ score }` or `{ notScored: reason }`), `ScorerInput`, `ScoredRun`, `EvalCase` (`{ id, shouldAbstain? }`), `Passage`, `CitedAccessor`, `Forbidden`, `ValidatingSchema`, `GoldenSet`, `GoldenSetReport`, `ScorerSummary`, `CaseScores`, `JsonCase`, `ThresholdCheck`.
 
 Without `tool`, every tool result with the citation shape counts as retrieval, and any truncated tool result makes the citation scorers return not scored. Name the retrieval tool to read only its results.
 
 ## Non-goals
 
-- No LLM judges, JSONL datasets, Markdown reports or CI thresholds yet.
+- No packaged LLM judge: a scorer is an asynchronous function, so a caller writes one with `defineScorer` over its own model.
+- No file reading: the caller reads the dataset and writes the report.
 - No network call of its own: runs and models are the caller's.
 - No default provider, no network call of its own and no telemetry.
 
