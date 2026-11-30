@@ -139,6 +139,7 @@ export type AguiHandlerOptions<Context = unknown> = {
 ## What reaches the browser
 
 - **Tool results reach the client exactly as they reach the model**, including error messages, a `beforeTool` deny's reason and a `beforeTool` guide's feedback. An application that must keep such text from the browser writes its tools and reasons accordingly.
+- **Tool-only answer mode and held text keep reply text from the client.** With `endOn`, no reply text is sent: no `TEXT_MESSAGE_*` event, the end tool's value is `RUN_FINISHED`'s `result`, and a reply with text only ends the stream with `RUN_ERROR` code `tool_call_missing`. With `streamText: 'held'`, a reply's text is sent only once `afterModel` lets it through, as one `TEXT_MESSAGE_START`, one `TEXT_MESSAGE_CONTENT` and one `TEXT_MESSAGE_END` before its tool calls; a guided or denied reply sends nothing, not even `lugos.discarded`.
 - **Never sent:** the run state of an interrupt (it holds the whole transcript and the agent's instructions), decision reasons and `afterModel` feedback, the agent's instructions, and `run.error` messages, which may carry an adapter's internals. The full error stays in the server's `RunResult`.
 - **Client input is untrusted:** the body's `tools`, `context`, `state` and `forwardedProps` never reach the model; only `start` sees them. The input `start` returns becomes a user message, never system content.
 
