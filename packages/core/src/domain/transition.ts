@@ -218,14 +218,14 @@ function callModel(state: RunState): Transition {
 }
 
 function receivePart(state: RunState, messageId: string, part: ModelStreamPart): Transition {
-  const reply = state.reply
+  const reply = { ...state.reply, messageId }
   switch (part.type) {
     case 'text-delta': {
-      // In tool-only answer mode, text reaches the transcript but never an event.
+      // Held text waits for `afterModel`; in tool-only answer mode, text never reaches an event.
       const delta = emit({ type: 'text.delta', messageId, delta: part.delta })
       return {
         state: { ...state, reply: { ...reply, text: reply.text + part.delta } },
-        commands: state.endOn === undefined ? [delta] : [],
+        commands: state.streamText === 'live' ? [delta] : [],
       }
     }
     case 'tool-call': {
@@ -329,6 +329,14 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
  * reply without tool calls is dropped and fails the run with `tool_call_missing`.
  */
 function afterReply(state: RunState, reply: Reply): Transition {
+  const kept = keepReply(state, reply)
+  const { messageId = '', text } = reply
+  if (state.streamText !== 'held' || text === '') return kept
+  const delta = emit({ type: 'text.delta', messageId, delta: text })
+  return { state: kept.state, commands: [delta, ...kept.commands] }
+}
+
+function keepReply(state: RunState, reply: Reply): Transition {
   const { text, toolCalls } = reply
   if (toolCalls.length === 0 && state.endOn !== undefined) {
     const message = `the reply calls no tool, and only the end tool ${state.endOn} ends the run`

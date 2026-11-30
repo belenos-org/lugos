@@ -38,7 +38,11 @@ const isCard = (value: unknown): Card | undefined =>
     : undefined
 
 /** The tools of the answer channel: `search`, `answer` (which may need approval) and `publish`. */
-function toolbox(answerNeedsApproval = false, beforeFirst?: Promise<void>, onSecond?: () => void) {
+function toolbox(
+  answerNeedsApproval: Tool<Card>['needsApproval'] = false,
+  beforeFirst?: Promise<void>,
+  onSecond?: () => void,
+) {
   const ran: string[] = []
   const search: Tool = {
     name: 'search',
@@ -82,7 +86,7 @@ type Options = Partial<Pick<AgentConfig, 'toolChoice' | 'streamText' | 'middlewa
   /** Without an end tool: the run ends with text. */
   readonly textMode?: boolean
   readonly maxSteps?: number
-  readonly answerNeedsApproval?: boolean
+  readonly answerNeedsApproval?: Tool<Card>['needsApproval']
   readonly beforeFirst?: Promise<void>
   readonly onSecond?: () => void
 }
@@ -311,5 +315,31 @@ describe('the answer channel', () => {
       stopReason: 'end',
       output: { card: 'card' },
     })
+  })
+
+  it('keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one', async () => {
+    const guideThird: Middleware = {
+      beforeTool: (_ctx, call) =>
+        call.callId === 'c3' ? { kind: 'guide', feedback: 'Not now.' } : { kind: 'proceed' },
+    }
+    const { agent } = answering(
+      [
+        toolTurn([
+          call('c1', 'answer', '{"text":"early"}'),
+          call('c2', 'answer', '{"text":"approved"}'),
+          call('c3', 'answer', '{"text":"guided"}'),
+        ]),
+      ],
+      {
+        answerNeedsApproval: (input: Card) => input.text === 'approved',
+        middleware: [guideThird],
+      },
+    )
+    const paused = await agent.run('Three answers.').result
+    const saved: SerializedRunState = JSON.parse(JSON.stringify(paused.state))
+    expect(saved.endOutput).toEqual({ value: { card: 'early' } })
+    const approvals = { [saved.approvals[0]?.requestId ?? '']: { answer: 'approved' } } as const
+    const resumed = await agent.run(undefined, { resume: saved, approvals }).result
+    expect(resumed).toMatchObject({ stopReason: 'end', output: { card: 'approved' } })
   })
 })

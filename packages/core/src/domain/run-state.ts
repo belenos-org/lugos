@@ -27,6 +27,8 @@ export type SerializedRunState = {
 
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
+  /** The id of the model call's parts, kept so that held text is emitted with it. */
+  readonly messageId?: string
   readonly text: string
   readonly toolCalls: readonly ToolCall[]
   readonly usage?: ReportedUsage
@@ -57,6 +59,8 @@ export type RunState = {
   readonly toolChoice: ToolChoice
   /** The end tool's name; with it, the run is in tool-only answer mode. */
   readonly endOn: string | undefined
+  /** `live` emits text as it arrives, `held` once `afterModel` proceeds, `none` never. */
+  readonly streamText: 'live' | 'held' | 'none'
   /** The end tool's last kept value in the batch, with its batch index (reply order wins). */
   readonly endOutput?: { readonly value: JsonValue; readonly index: number }
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
@@ -85,6 +89,7 @@ export function initialRunState(
     readonly format?: ResponseFormat
     readonly toolChoice?: ToolChoice
     readonly endOn?: string | undefined
+    readonly streamText?: 'live' | 'held' | 'none'
   },
 ): RunState {
   return {
@@ -102,6 +107,7 @@ export function initialRunState(
     format: { type: 'text' },
     toolChoice: 'auto',
     endOn: undefined,
+    streamText: 'live',
     ...setup,
     batch: [],
     results: [],
@@ -150,9 +156,11 @@ export function restoreRunState(agent: string, saved: SerializedRunState, setup:
     (call) => toolResults.find((result) => result.callId === call.callId) ?? null,
   )
   const open = results.indexOf(null)
-  // The recorded end value came from the last end tool call that settled with a value.
+  // The recorded end value came from the last end tool call that settled with that value: a
+  // later one with another value was guided. A resume settles no edited call before it.
+  const value = JSON.stringify(saved.endOutput?.value)
   const index = batch.findLastIndex(
-    (call, at) => call.name === setup.endOn && results[at]?.kind === 'value',
+    (call, at) => call.name === setup.endOn && JSON.stringify(results[at]?.output) === value,
   )
   return {
     ...initialRunState(agent, messages, setup),

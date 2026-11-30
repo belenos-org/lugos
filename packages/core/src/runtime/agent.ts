@@ -37,7 +37,8 @@ export type OutputSchema<Output = unknown> =
  * request (default `'auto'`, or `'required'` with `endOn`). `endOn` names the end tool: its
  * returned value, once `afterTool` lets it through, ends the run as `output`, and the run is in
  * tool-only answer mode: no text event, and a reply without tool calls fails with
- * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`.
+ * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`; without it, `'held'` emits a
+ * reply's text as one `text.delta` once `afterModel` proceeds, and nothing otherwise.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly name: string
@@ -179,6 +180,8 @@ function build<Context, Output>(
   if (endOn !== undefined && config.streamText === 'live') {
     throw new LugosConfigError("streamText cannot be 'live' with endOn")
   }
+  const streamText: RunState['streamText'] =
+    endOn === undefined ? (config.streamText ?? 'live') : 'none'
   const clock = config.clock ?? systemClock
   const ids = config.ids ?? randomIds
   const hookNames: readonly HookName[] = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool']
@@ -198,7 +201,7 @@ function build<Context, Output>(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
         )
       }
-      const setup = { budget, tools: specs, hooks, format, toolChoice, endOn }
+      const setup = { budget, tools: specs, hooks, format, toolChoice, endOn, streamText }
       let state: RunState
       if (resume === undefined) {
         if (input === undefined)

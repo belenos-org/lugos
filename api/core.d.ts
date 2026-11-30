@@ -305,6 +305,8 @@ export type SerializedRunState = {
 };
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
+    /** The id of the model call's parts, kept so that held text is emitted with it. */
+    readonly messageId?: string;
     readonly text: string;
     readonly toolCalls: readonly ToolCall[];
     readonly usage?: ReportedUsage;
@@ -334,6 +336,8 @@ export type RunState = {
     readonly toolChoice: ToolChoice;
     /** The end tool's name; with it, the run is in tool-only answer mode. */
     readonly endOn: string | undefined;
+    /** `live` emits text as it arrives, `held` once `afterModel` proceeds, `none` never. */
+    readonly streamText: 'live' | 'held' | 'none';
     /** The end tool's last kept value in the batch, with its batch index (reply order wins). */
     readonly endOutput?: {
         readonly value: JsonValue;
@@ -362,6 +366,7 @@ export declare function initialRunState(agent: string, messages: readonly Messag
     readonly format?: ResponseFormat;
     readonly toolChoice?: ToolChoice;
     readonly endOn?: string | undefined;
+    readonly streamText?: 'live' | 'held' | 'none';
 }): RunState;
 type Setup = Parameters<typeof initialRunState>[2];
 /** The state an interrupted run resumes from: its projection without the agent's setup. */
@@ -830,7 +835,8 @@ export type OutputSchema<Output = unknown> = (StandardSchemaV1<unknown, Output> 
  * request (default `'auto'`, or `'required'` with `endOn`). `endOn` names the end tool: its
  * returned value, once `afterTool` lets it through, ends the run as `output`, and the run is in
  * tool-only answer mode: no text event, and a reply without tool calls fails with
- * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`.
+ * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`; without it, `'held'` emits a
+ * reply's text as one `text.delta` once `afterModel` proceeds, and nothing otherwise.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly name: string;
