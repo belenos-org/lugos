@@ -38,6 +38,34 @@ describe('seededRandom', () => {
 })
 
 describe('hashEmbedder', () => {
+  it('computes lengths with plain arithmetic, so every runtime gives the same digits', async () => {
+    // Math.hypot's precision is left to each engine; a sum of squares and Math.sqrt are exact
+    // IEEE 754 operations, identical on Bun and Node. [0, 0, 3, 1, 2] is a vector whose
+    // Math.hypot differs from that in the last digit.
+    const plainLength = (vector: readonly number[]) =>
+      Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0))
+    const embedder = hashEmbedder({ dimensions: 5 })
+    const words = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu'.split(' ')
+    const text = words.flatMap((word, index) => Array<string>((index % 3) + 1).fill(word)).join(' ')
+    const single = await embedder.embed({ values: words, signal })
+    const raw = new Array<number>(5).fill(0)
+    words.forEach((_, index) => {
+      const unit = single.embeddings[index] ?? []
+      unit.forEach((value, at) => {
+        raw[at] = (raw[at] ?? 0) + value * ((index % 3) + 1)
+      })
+    })
+    const [vector] = (await embedder.embed({ values: [text], signal })).embeddings
+    expect(vector).toEqual(raw.map((value) => value / plainLength(raw)))
+
+    const v = [0, 0, 3, 1, 2]
+    const port = memoryVectorPort()
+    const chunks = [{ id: 'v', documentId: 'v', content: 'v', metadata: {}, vector: v }]
+    await port.replaceDocument({ documentId: 'v', fingerprint: 'f', chunks })
+    const [hit] = await port.query({ vector: v, topK: 1, filter: [] })
+    expect(hit?.similarity).toBe(14 / (plainLength(v) * plainLength(v)))
+  })
+
   it('embeds each value deterministically into an L2-normalised vector of the given size, in input order', async () => {
     const embedder = hashEmbedder({ dimensions: 64 })
     expect(embedder.id).toBe('hash:64')

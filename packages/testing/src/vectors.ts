@@ -25,8 +25,15 @@ function fnv1a(token: string): number {
   return hash >>> 0
 }
 
+/**
+ * The Euclidean length as a sum of squares and `Math.sqrt`, both exact IEEE 754 operations:
+ * `Math.hypot` leaves its precision to each engine, so its last digit differs between runtimes.
+ */
+const lengthOf = (vector: readonly number[]) =>
+  Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0))
+
 function normalise(vector: number[]): number[] {
-  const length = Math.hypot(...vector)
+  const length = lengthOf(vector)
   return length === 0 ? vector : vector.map((value) => value / length)
 }
 
@@ -73,7 +80,7 @@ function cosine(a: readonly number[], b: readonly number[]): number {
     )
   }
   const dot = a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0)
-  const lengths = Math.hypot(...a) * Math.hypot(...b)
+  const lengths = lengthOf(a) * lengthOf(b)
   return lengths === 0 ? 0 : dot / lengths
 }
 
