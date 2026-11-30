@@ -1,0 +1,28 @@
+{
+  "name": "@lugos/elysia",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An Elysia plugin that serves lugos agents over AG-UI, with approvals answered through resume.",
+  "type": "module",
+  "license": "CECILL-C",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "dependencies": {
+    "@lugos/ag-ui": "workspace:*",
+    "@lugos/core": "workspace:*",
+    "@lugos/hitl": "workspace:*"
+  },
+  "peerDependencies": {
+    "elysia": ">=1.4.32 <2"
+  }
+}

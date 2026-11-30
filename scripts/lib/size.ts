@@ -25,6 +25,9 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   rag: 900,
   hitl: 700,
   evals: 400,
+  'ag-ui': 600,
+  a2ui: 400,
+  elysia: 400,
 }
 
 const SOURCE = /\.[cm]?tsx?$/

@@ -17,7 +17,7 @@
   ```
 
 - **Node 22** for the compatibility job: `docker.io/library/node:22.23.5-bookworm-slim`, pinned by digest.
-- **One command for every gate:** `scripts/ci-local.sh [install|check|test-bun|test-node|all]`. It runs the pinned images, which are listed with their digests in ADR 0001 §3 and in the script. Every stage after `install` runs with `--network=none`.
+- **One command for every gate:** `scripts/ci-local.sh [install|check|test-bun|test-node|all]`. It runs the pinned images, which are listed with their digests in ADR 0001 §3 and in the script. Every stage after `install` runs with `--network=none`. The `install` stage is frozen (`--frozen-lockfile`); after an approved dependency change, refresh `bun.lock` with a plain `bun install` in the same pinned Bun image, with network, then rerun the stage.
 - **Version pins.** Pin the base images by tag in the docs and by digest in CI. Pin dependencies to exact versions, through the lockfile committed.
 - **Python is not used by lugos.**
 

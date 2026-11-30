@@ -50,6 +50,9 @@ const AMBIENT_FORBIDDEN = ['Date', 'performance', 'crypto']
 const FORBIDDEN_MODULES = new Set(['utils', 'helpers'])
 const AMBIENT_REASON = 'in the runtime outside the Clock and IdGen implementations'
 const DOUBLES_REASON = 'test doubles exist only for lugos ports (rule: test doubles)'
+/** Test-only oracles that patch globals on import: only `*.oracle.test.ts` files may load them. */
+const ORACLES = new Set(['@a2ui/agent'])
+const ORACLE_FILE = /\.oracle\.test\.ts$/
 
 // --- Reading dependency-graph.json and manifests without type assertions ---
 
@@ -326,20 +329,32 @@ function checkTestDoubles(path: string, tokens: readonly Token[], report: Report
     report(`${path}:${line} ${what}; ${DOUBLES_REASON}`)
 }
 
+/** ADR 0006, section 12: an oracle is imported only by a `*.oracle.test.ts` file. */
+function checkOracles(path: string, tokens: readonly Token[], report: Report) {
+  if (ORACLE_FILE.test(path)) return
+  for (const { specifier, line } of importSpecifiers(tokens)) {
+    if (!ORACLES.has(packageOf(specifier))) continue
+    report(
+      `${path}:${line} imports ${specifier}, an oracle that patches globals on import, outside a *.oracle.test.ts file (rule: oracles)`,
+    )
+  }
+}
+
 function checkPackage(context: Context, files: readonly SourceFile[]) {
   for (const { path, content } of files) {
     const tokens = tokenize(content)
     checkPlacement(context, path)
     checkImports(context, path, tokens)
     checkAmbient(context, path, tokens)
+    checkOracles(path, tokens, context.report)
     if (isTestFile(path)) checkTestDoubles(path, tokens, context.report)
   }
 }
 
 /**
  * Checks packages against the graph: allowed edges, test-only edges, entry points, layers,
- * purity, ambient time and randomness, module names and test doubles. Example files (paths
- * from the repository root) get the test-double rule.
+ * purity, ambient time and randomness, module names, test doubles and oracles. Example files
+ * (paths from the repository root) get the test-double and oracle rules.
  */
 export function checkGraph(
   graph: Graph,
@@ -364,7 +379,11 @@ export function checkGraph(
     checkPackage(context, files)
   }
   const reportExample = (reason: string) => violations.push({ package: 'examples', reason })
-  for (const { path, content } of examples) checkTestDoubles(path, tokenize(content), reportExample)
+  for (const { path, content } of examples) {
+    const tokens = tokenize(content)
+    checkTestDoubles(path, tokens, reportExample)
+    checkOracles(path, tokens, reportExample)
+  }
   return violations
 }
 

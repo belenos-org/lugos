@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CECILL-C
-// FR-K5 (ADR 0002, section 9): committed cassettes, packages/*/test/cassettes/**/*.json, must hold no
-// key-like string. The patterns are the ones the recorder redacts.
+// FR-K5 (ADR 0002, section 9): committed cassettes, packages/*/test/cassettes/**/*.json and, since
+// ADR 0006 (section 11), examples/**/cassettes/**/*.json, must hold no key-like string. The
+// patterns are the ones the recorder redacts.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { findKeyLike } from '../../packages/testing/src/index.ts'
@@ -20,13 +21,27 @@ async function jsonFiles(directory: string): Promise<string[]> {
   return nested.flat()
 }
 
+/** The JSON files of every `cassettes` folder under `directory`, dependencies excluded. */
+async function nestedCassettes(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
+  const nested = await Promise.all(
+    entries.map((entry) => {
+      const path = join(directory, entry.name)
+      if (!entry.isDirectory() || entry.name === 'node_modules') return Promise.resolve([])
+      return entry.name === 'cassettes' ? jsonFiles(path) : nestedCassettes(path)
+    }),
+  )
+  return nested.flat()
+}
+
 /** Scans every cassette under `root` and returns those that contain a key-like string. */
 export async function checkCassettes(root: string): Promise<CassetteViolation[]> {
   const packages = await readdir(join(root, 'packages')).catch((): string[] => [])
   const files = (
-    await Promise.all(
-      packages.map((name) => jsonFiles(join(root, 'packages', name, 'test', 'cassettes'))),
-    )
+    await Promise.all([
+      ...packages.map((name) => jsonFiles(join(root, 'packages', name, 'test', 'cassettes'))),
+      nestedCassettes(join(root, 'examples')),
+    ])
   )
     .flat()
     .sort()

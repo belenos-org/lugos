@@ -21,6 +21,15 @@
     },
     {
       "path": "packages/evals/tsconfig.build.json"
+    },
+    {
+      "path": "packages/ag-ui/tsconfig.build.json"
+    },
+    {
+      "path": "packages/a2ui/tsconfig.build.json"
+    },
+    {
+      "path": "packages/elysia/tsconfig.build.json"
     }
   ]
 }

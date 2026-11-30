@@ -48,6 +48,9 @@ describe('size report', () => {
       rag: 900,
       hitl: 700,
       evals: 400,
+      'ag-ui': 600,
+      a2ui: 400,
+      elysia: 400,
     })
   })
 

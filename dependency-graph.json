@@ -1,5 +1,5 @@
 {
-  "$comment": "Allowed dependency edges (ADR 0001, section 7) and in-package architecture (ADR 0003, section 1). 'lugos' lists allowed @lugos/* packages and 'external' allowed third-party packages (dependencies, peers and optional dependencies). 'test' lists @lugos/* packages that only the package's test files may import. 'layers' orders the src/ subfolders from inner to outer: a file imports only its own layer or inner ones. 'pure' lists layers that must stay synchronous and free of ambient time, randomness and I/O. 'ambient' lists the only runtime files allowed to read the clock or randomness (the Clock and IdGen implementations). A package missing here fails the check: adding one needs an ADR. The protocol packages and the elysia edge to the AG-UI protocol are added by the M3 ADR.",
+  "$comment": "Allowed dependency edges (ADR 0001, section 7) and in-package architecture (ADR 0003, section 1). 'lugos' lists allowed @lugos/* packages and 'external' allowed third-party packages (dependencies, peers and optional dependencies). 'test' lists @lugos/* packages that only the package's test files may import. 'layers' orders the src/ subfolders from inner to outer: a file imports only its own layer or inner ones. 'pure' lists layers that must stay synchronous and free of ambient time, randomness and I/O. 'ambient' lists the only runtime files allowed to read the clock or randomness (the Clock and IdGen implementations). A package missing here fails the check: adding one needs an ADR.",
   "packages": {
     "@lugos/core": {
       "lugos": [],
@@ -58,6 +58,27 @@
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
     },
+    "@lugos/ag-ui": {
+      "lugos": ["@lugos/core"],
+      "external": ["@ag-ui/core"],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
+    },
+    "@lugos/a2ui": {
+      "lugos": ["@lugos/core"],
+      "external": [],
+      "test": ["@lugos/testing", "@lugos/tools"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
+    },
+    "@lugos/elysia": {
+      "lugos": ["@lugos/core", "@lugos/hitl", "@lugos/ag-ui"],
+      "external": ["elysia"],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
+    },
     "@lugos/otel": {
       "lugos": ["@lugos/core"],
       "external": ["@opentelemetry/api"]
@@ -73,10 +94,6 @@
     "@lugos/optimize": {
       "lugos": ["@lugos/core", "@lugos/evals"],
       "external": []
-    },
-    "@lugos/elysia": {
-      "lugos": ["@lugos/core", "@lugos/hitl"],
-      "external": ["elysia"]
     }
   }
 }

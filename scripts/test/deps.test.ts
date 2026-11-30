@@ -309,6 +309,50 @@ describe('test doubles', () => {
   })
 })
 
+describe('oracle imports', () => {
+  const ORACLE_REASON =
+    'imports @a2ui/agent, an oracle that patches globals on import, outside a *.oracle.test.ts file (rule: oracles)'
+
+  it('accepts @a2ui/agent and its subpaths in *.oracle.test.ts files, in packages and examples', () => {
+    const files = [
+      { path: 'test/acceptance/catalog.oracle.test.ts', content: "import '@a2ui/agent'" },
+      {
+        path: 'test/unit/surface.oracle.test.ts',
+        content: "const agent = await import('@a2ui/agent/catalog')",
+      },
+    ]
+    const examples = [
+      { path: 'examples/ui/surface.oracle.test.ts', content: "import { x } from '@a2ui/agent'" },
+    ]
+    expect(checkGraph(graph, [core(), tools({ files })], examples)).toEqual([])
+  })
+
+  it('refuses @a2ui/agent and its subpaths in any other file, in packages and examples', () => {
+    const files = [
+      { path: 'test/unit/surface.test.ts', content: "import { x } from '@a2ui/agent'" },
+      { path: 'test/unit/oracle.ts', content: "export * from '@a2ui/agent/catalog'" },
+      { path: 'test/unit/helper.oracle.ts', content: "const a = await import('@a2ui/agent')" },
+    ]
+    const examples = [{ path: 'examples/ui/run.test.ts', content: "import '@a2ui/agent'" }]
+    expect(checkGraph(graph, [core(), tools({ files })], examples)).toEqual([
+      { package: '@lugos/tools', reason: `test/unit/surface.test.ts:1 ${ORACLE_REASON}` },
+      {
+        package: '@lugos/tools',
+        reason: `test/unit/oracle.ts:1 ${ORACLE_REASON.replace('@a2ui/agent', '@a2ui/agent/catalog')}`,
+      },
+      { package: '@lugos/tools', reason: `test/unit/helper.oracle.ts:1 ${ORACLE_REASON}` },
+      { package: 'examples', reason: `examples/ui/run.test.ts:1 ${ORACLE_REASON}` },
+    ])
+  })
+
+  it('does not mistake another @a2ui package or a lookalike name for the oracle', () => {
+    const files = [
+      { path: 'test/unit/a.test.ts', content: "import '@a2ui/agents'\nimport '@a2ui/lit'" },
+    ]
+    expect(checkGraph(graph, [core(), tools({ files })])).toEqual([])
+  })
+})
+
 describe('parseGraph', () => {
   it('reads the repository graph', () => {
     const text = readFileSync(new URL('../../dependency-graph.json', import.meta.url), 'utf8')
