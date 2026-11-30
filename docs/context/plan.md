@@ -1,28 +1,30 @@
 # Plan
 
-Effort is in **agent-weeks**: a week of supervised work by a coding agent. These are estimates, not measurements. The uncertainty ranges from ×0.75 to ×1.4. Maintainer review time comes on top, at about 20–30 %.
+Effort was first estimated in **agent-weeks**. The unit proved meaningless: M0 to M3, estimated at 12.5 agent-weeks, took about two days of supervised agent work (adversarial review of 2026-11-30). From M4 on, a milestone has a relative **size** (S, M, L) instead, used only to order the work.
+
+The roadmap from M4 on was re-baselined on 2026-11-30 (decisions 11:05): lugos keeps only criteria it can test itself, and follows the standards of the Agentic AI Foundation (MCP, A2A, AGENTS.md, Agent Skills, Open Responses) where they cover a concern. Properties of a model, a corpus or an application (abstention rate, injection block rate, a scheduled scout) belong to the consumer's evaluation.
 
 ## Milestones and exit criteria
 
-| Milestone | Scope | Effort | Exit criteria (all must hold) |
+| Milestone | Scope | Effort (agent-weeks to M3, size from M4) | Exit criteria (all must hold) |
 |---|---|---|---|
 | **M0 — Foundations** | ADR 0001, workspace, tooling, CI, licence checks | 0.5 | ADR accepted by the maintainer. `bun install` and `bun test` green on an empty package. Licence scan and dependency-graph check run in CI and fail on a planted violation. `SECURITY.md`, `CONTRIBUTING.md`, changesets in place. Remote repository created **only with approval** |
 | **M1 — Core** | `core`, `testing`, `provider-openai-compatible` | 5.25 | Core coverage ≥ 90 % of lines and ≥ 85 % of branches. 0 outbound requests in the suite (`denyNetwork`). Example "agent + one tool" runs on Bun 1.4 and Node 22. Streaming, cancellation and budgets tested: a run stops with `budget` or `max_steps` in 100 % of limit cases. Chat, embeddings and transcription validated by cassettes, plus **one** live smoke test against Scaleway **with approval** |
 | **M2 — Tools, RAG, HITL** | `tools`, `rag`, `hitl`, basic scorers | 4.25 | The mandatory filter cannot be bypassed (property tests). An approval survives a process restart and the run resumes. The 30-question golden set runs offline in replay |
 | **M3 — MVP for the first consumer** | `elysia`, `ag-ui`, `a2ui` (flat packages, ADR 0006), examples "reader conversation" and "summary to validate" | 2.5 | The official AG-UI client receives the events in lugos's tests (the Nuxt page is tested in the first consumer's repository: lugos is a library and needs no full-stack framework). 0 citations of a draft. 100 % of A2UI outputs valid against the closed catalogue. Network capture shows only the provider (and an optional OTel collector). No `@ai-sdk/gateway` or `@vercel/*` in the tree |
-| M4 — Quality | `evals` complete, `guardrails` | 2.75 | Reproducible evaluation reports (same seed, same score in replay). Indirect prompt injection planted in an article blocked in ≥ 95 % of cases |
-| M5 — Durable | `workflow`, `memory` | 6.5 | Scheduled topic scout resumes after a hard kill without double execution (idempotency tested). Optimistic concurrency of `Store` tested |
-| M6 — Interop | `multi-agent`, `protocols/mcp`, `protocols/a2a`, `otel` | 5.75 | Interop with the official MCP example server. OTel spans follow the `gen_ai.*` conventions. With OTel disabled: 0 spans and 0 exports |
-| M7 — Optimisation | `optimize` | 3.5 | Gains measured on the validation split, not the training split. A candidate is adopted only after human review of its diff. The cost ledger stays within `maxCost` |
-| M8 — 1.0 | Stabilisation | 2 | API frozen (type report). Guides for each package. 5 examples executed in CI. SBOM and licences clean. npm publication **with approval** |
+| M4 — Trusted conversation | `core`: tool choice, end on a tool, text held until `afterModel` decides, usage in the hook context, budget reduced to a mechanism (G4, done ahead of the milestone as an amendment of M1); a conversation store port with a memory implementation; an `ask` tool for elicitation answered only by a resume (shapes of the MCP 2026-07-28 form elicitation); `evals` completed; review leftovers (`lugos-nhn`, `lugos-1n9`, `lugos-hxd`, `lugos-lbm`) | L | In tool-only answer mode, a reply in free text cannot end a run and reaches no client. With held text, nothing is streamed before `afterModel` decides. A follow-up is answered from the stored conversation, and an ambiguous one ends in an elicitation answered by a resume. History sent by a client never reaches the model as assistant or tool messages. An evaluation report is identical across two replays |
+| M5 — Durable runs | A run store port with leases, idempotency keys for `write` and `external` tools, and run statuses mapped to MCP tasks and A2A task states | M | A run killed at any command resumes without running a `write` tool twice (idempotency tested at every kill point). A stranded claim expires and the run can be resumed. The status mapping is tested against both specifications |
+| M6 — Standards interop | `@lugos/mcp` (client of MCP 2026-07-28, on the official TypeScript client SDK), `@lugos/otel` (pinned GenAI semantic conventions) | M | The MCP client passes the applicable official conformance scenarios against an in-process server built with the official server SDK; tool annotations map to effects; a server elicitation goes through an interrupt and a resume. OTel spans follow the pinned conventions; with OTel disabled, 0 spans and 0 exports; message content is off by default |
+| M7 — More standards | An Open Responses provider adapter and an A2A client (each dependency needs the maintainer's yes) | M | The Open Responses adapter passes the provider contract suite on cassettes. The A2A client completes a task against an in-process server built with the official SDK, and `INPUT_REQUIRED` becomes an interrupt |
+| M8 — 1.0 | Stabilisation | S | API frozen (type report). Guides for each package. A standards conformance table (which version of each standard, which parts). `LICENSE` and `LICENSE.fr` in every npm archive. Tested on Node 22, 24 and 26 and on Bun. SBOM and licences clean. npm publication **with approval** |
 
-**MVP = M0 to M3, about 12.5 agent-weeks** (range 9 to 17). Full version: about 33 agent-weeks (25 to 45). Maintenance afterwards: 15–25 % per year.
+**MVP = M0 to M3**, accepted on 2026-11-30. Dropped on 2026-11-30 (decisions 11:05): `guardrails` (an application policy, applied through hooks), `workflow` and `memory` (replaced by the run store and the conversation store), `multi-agent` and `optimize` (no criterion of the first consumer needs them). AG-UI and A2UI stay; the Agentic AI Foundation's UI standard, MCP Apps, is considered only when a consumer needs it.
 
 ## Abandonment criteria
 
 Stop building lugos and fall back to "a thin layer of our own ports over existing permissive libraries", after reporting to the maintainer, if any of these holds:
 
-1. The MVP exceeds **17 agent-weeks**, or M3 slips by more than 50 %.
+1. ~~The MVP exceeds 17 agent-weeks, or M3 slips by more than 50 %.~~ Passed: the MVP was accepted on 2026-11-30.
 2. A thinner alternative reaches the same M3 criteria with at least **40 % less adapter code**.
 3. Maintaining lugos takes more than **25 %** of the first consumer's development time over two quarters.
 4. After 12 months there is no second user or external contributor, **and** lugos brings nothing beyond the first consumer.

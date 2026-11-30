@@ -22,7 +22,14 @@ These need the maintainer's explicit "yes" in the current conversation, because 
 - rewriting history, or rewriting a published version (fix forward instead);
 - accepting a milestone, and product decisions.
 
-Anything else, decide yourself: identify the domains a question touches, ask what their best practitioners would do, and if that settles it, decide, record the decision in [decisions.md](docs/context/decisions.md) and continue.
+Anything else, decide yourself. Before asking a clarifying question:
+
+1. Name the decision, the skills it needs and the information that is missing.
+2. Ask whether an experienced specialist could decide reliably from the context, the sources you can reach and established practice. Check those sources when they can fill the gap.
+3. If you can decide, do so and continue. When several options are valid and the choice is reversible, take the one that best serves the maintainer's goal, and state the assumption when it has a concrete effect.
+4. Ask only when information or a preference that the maintainer alone holds changes the result significantly, or when his authorisation is needed. Then ask the narrowest question and go on with whatever does not depend on the answer.
+
+Record each decision in [decisions.md](docs/context/decisions.md).
 
 Code starts only from an approved specification and its ADRs. The agent may approve those of milestones M2 to M8 under the conditions of the delegated-approval entry in [decisions.md](docs/context/decisions.md).
 
@@ -41,7 +48,7 @@ The gates encode decisions:
 
 | Gate | Why it exists |
 |---|---|
-| SPDX header `// SPDX-License-Identifier: CECILL-C` on every source file, `"license": "CECILL-C"` in every manifest | CeCILL-C applies per file |
+| SPDX header `// SPDX-License-Identifier: CECILL-C` on every source file, `"license": "CECILL-C"` in every manifest | Every source file is part of the CeCILL-C Software; the header names the licence and the copyright holders of each file, as cecill.info recommends |
 | Licence allow-list over the whole tree, dev tools included (hence `vite` 7) | "100 % free" must hold for whoever builds lugos |
 | `dependency-graph.json` edges and entry-point-only imports (`check-deps`); in-package layers and purity from M1 | It is the architecture (ADRs 0001 and 0003) |
 | No `node:*` import in `packages/core` | The core runs on any Web-standard runtime; runtime-specific code belongs in an adapter |
@@ -59,7 +66,7 @@ These rules come from [ADR 0002](docs/decisions/0002-core-runtime-and-provider-c
 - **Time, ids and randomness come from `Clock` and `IdGen`**, in `runtime` and in tests too. The purity check (from M1) only covers the inner layers, and one `Date.now()` breaks replay and equality across a resume.
 - **Results derive from events.** `RunResult`, logs and UI streams are folds over `AgentEvent`. Never add a side channel that can disagree with the stream.
 - **Use the [glossary](docs/context/glossary.md) words.** Write *model call* or *tool call*, never just *call*, and *step*, keeping *turn* for test-model scripts. A new concept gets its glossary entry in the same change. Provider wire names such as `choices` and `finish_reason` stay in the provider's `mapping` layer.
-- **Amounts and token counts go through `Money`, `Usage` and `Budget`**, never raw numbers: the budget guarantee depends on one place computing cost.
+- **Token counts go through `Usage` and `Budget`**, never raw numbers: the step and token limits depend on one place counting them. lugos computes no money: prices, cost caps and quotas are the caller's policy, applied through hooks (decisions 11:05, G4).
 - **Expected outcomes are values.** Stop reasons, error tool results and `run.error` are values, and the shell turns adapter failures into values at the port boundary. Throw only for configuration or programming errors (`LugosConfigError` and other `LugosError` subclasses with a stable `code`).
 - **Extend through interfaces and functions, never subclassing.** Data that crosses a boundary (events, run state, errors) is `readonly` and JSON-safe, because it is serialized for resume and streamed to clients. `src/index.ts` and the other `exports` entries are the only barrel files.
 - **Build only what a criterion needs.** Add no port, option, overload, generic parameter, module or abstraction that no criterion asks for. The core budget is about 2,000 non-test lines, with no global state and no `utils` modules.

@@ -411,11 +411,11 @@ Each example runs offline in CI, with scripted models.
 | M1 (accepted) | `core`, `testing`, `provider-openai-compatible`, the `agent-with-tool` example |
 | M2 (accepted) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
 | M3 (accepted) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
-| M4 | `evals` complete, `guardrails` |
-| M5 | `workflow`, `memory` |
-| M6 | `multi-agent`, `mcp`, `a2a`, `otel` |
-| M7 | `optimize` |
-| M8 | API freeze, guides, `1.0` |
+| M4 | Trusted conversation: tool-only answers, held text, a conversation store, elicitation through a resume, `evals` complete |
+| M5 | Durable runs: a run store with leases and idempotency keys |
+| M6 | `mcp` (client of MCP 2026-07-28) and `otel` |
+| M7 | An Open Responses provider adapter and an A2A client |
+| M8 | API freeze, guides, a standards conformance table, `1.0` |
 
 ## Contributing
 
