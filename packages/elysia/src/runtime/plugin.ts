@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The Elysia plugin (ADR 0006, section 5): an AG-UI run route per agent through `aguiHandler`,
-// and an approval queue. Answers are written only by a resume, after every check passed.
+// The Elysia plugin (ADR 0006, section 5; ADR 0007, sections 3, 4 and 6): an AG-UI run route
+// per agent through `aguiHandler`, and an approval queue. Answers are written only by a resume,
+// after every check passed; an elicitation is bound to the actor of the request that raised it.
 import {
   type AguiHandlerOptions,
   type AguiPending,
@@ -12,7 +13,13 @@ import {
   type InterruptEvent,
   type RecordedInterrupts,
 } from '@lugos/ag-ui'
-import { type Agent, type ApprovalAnswer, type ApprovalRecord, LugosConfigError } from '@lugos/core'
+import {
+  type Agent,
+  type ApprovalAnswer,
+  type ApprovalRecord,
+  type ConversationStore,
+  LugosConfigError,
+} from '@lugos/core'
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl'
 import { Elysia } from 'elysia'
 import { isoTime, planResume, requestOf } from '../domain/resume.ts'
@@ -20,12 +27,18 @@ import { isoTime, planResume, requestOf } from '../domain/resume.ts'
 /**
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
  * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
- *   sent as is; it runs before any lookup.
+ *   sent as is; it runs before any lookup. When a run interrupts, it also resolves the asker
+ *   from the request whose execution raised the interrupts; if it returns a `Response` or
+ *   throws, nothing is recorded and the run ends with `interrupt_not_recorded`.
  * - `canAnswer` sees the answer the actor would give, `{ answer: 'approved', input? }` (an
- *   `input` edits the tool call) or `{ answer: 'denied', reason? }`, so the application decides
- *   whether this actor may approve, edit or deny this request. It consents only by returning (or
- *   resolving to) exactly `true`; any other value refuses with 403, and a throw gives 500.
- * - `assign` gives the assignees and time to live of an interrupted run's requests.
+ *   `input` edits the tool call), `{ answer: 'approved', content }` (an elicitation accepted),
+ *   or `{ answer: 'denied', reason?, action? }`, so the application decides whether this actor
+ *   may approve, edit or deny this request. It consents only by returning (or resolving to)
+ *   exactly `true`; any other value refuses with 403, and a throw gives 500. An elicitation
+ *   answered by anyone but its asker gets 403 before `canAnswer` is asked.
+ * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
+ *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
+ *   that actor alone, whatever `assign` returns.
  */
 export type LugosApprovals = {
   readonly desk: ApprovalDesk
@@ -35,19 +48,23 @@ export type LugosApprovals = {
     record: ApprovalRecord,
     answer: ApprovalAnswer,
   ) => Awaitable<unknown>
-  readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>
+  readonly assign: (
+    interrupts: readonly InterruptEvent[],
+    context: { readonly request: Request; readonly actor: string },
+  ) => Awaitable<RecordOptions>
 }
 
 /**
  * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
- * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function and
- * an optional route prefix.
+ * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function, the
+ * optional conversation store passed to every handler and an optional route prefix.
  */
 export type LugosOptions<Context = unknown> = {
   readonly agents: { readonly [name: string]: Agent<Context> }
   readonly start: AguiHandlerOptions<Context>['start']
   readonly approvals?: LugosApprovals
   readonly activities?: AguiHandlerOptions<Context>['activities']
+  readonly conversations?: ConversationStore
   readonly prefix?: string
 }
 
@@ -135,6 +152,7 @@ function resumer<Context>(
       return {
         resume: ready.resume,
         approvals: ready.approvals,
+        release: () => desk.release(plan.runId, ready.version),
         ...(context !== undefined && { context }),
         ...(model !== undefined && { model }),
       }
@@ -150,10 +168,20 @@ function resumer<Context>(
   }
 }
 
-/** The `interrupts` hook of `aguiHandler`: records the requests, returns their `expiresAt`. */
-function recorder({ desk, assign }: LugosApprovals) {
-  return async (events: readonly InterruptEvent[]): Promise<RecordedInterrupts> => {
-    const writes = await desk.record(events, await assign(events))
+/**
+ * The `interrupts` hook of `aguiHandler`: resolves the asker from the request that raised the
+ * interrupts, records the requests, and returns their `expiresAt`. Without an asker it throws,
+ * so nothing is recorded and the handler ends the run with `interrupt_not_recorded`.
+ */
+function recorder({ desk, actor: actorOf, assign }: LugosApprovals) {
+  return async (
+    events: readonly InterruptEvent[],
+    { request }: AguiRequestContext,
+  ): Promise<RecordedInterrupts> => {
+    const actor = await actorOf(request)
+    if (actor instanceof Response) throw new Error('the asker is not resolved')
+    const options = await assign(events, { request, actor })
+    const writes = await desk.record(events, { ...options, asker: actor })
     return Object.fromEntries(
       writes.map(({ record }) => [record.requestId, { expiresAt: isoTime(record.expiresAt) }]),
     )
@@ -168,7 +196,7 @@ function recorder({ desk, assign }: LugosApprovals) {
  * for a missing approvals hook or two agents with the same name.
  */
 export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string> {
-  const { agents, start, approvals, activities, prefix = '' } = options
+  const { agents, start, approvals, activities, conversations, prefix = '' } = options
   checkApprovals(approvals)
   checkNames(agents)
   const handlers = new Map(
@@ -182,6 +210,7 @@ export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia
           interrupts: recorder(approvals),
         }),
         ...(activities !== undefined && { activities }),
+        ...(conversations !== undefined && { conversations }),
       }),
     ]),
   )

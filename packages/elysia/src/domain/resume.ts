@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The checks of a resume that read no store (ADR 0006, section 5, step 3): which answer each
-// entry gives, whether the entries name one run, and whether an answer contradicts a recorded
-// one. Pure: the plugin reads the records and writes the answers.
+// entry gives, whether the entries name one run, whether the actor is an elicitation's asker,
+// and whether an answer contradicts a recorded one. Pure: the plugin reads the records and
+// writes the answers.
 import type { AguiResumeEntry } from '@lugos/ag-ui'
-import type { ApprovalAnswer, ApprovalRecord, ApprovalRequest, JsonValue } from '@lugos/core'
+import type {
+  ApprovalAnswer,
+  ApprovalRecord,
+  ApprovalRequest,
+  Elicitation,
+  JsonValue,
+} from '@lugos/core'
+import { checkElicitation } from '@lugos/hitl'
 
 const isRecord = (value: unknown): value is { readonly [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -21,13 +29,30 @@ const onlyKeys = (value: object, keys: readonly string[]) =>
   Object.keys(value).every((key) => keys.includes(key))
 
 /**
- * The answer an entry gives: a `resolved` payload `{ answer: 'approved', input? }` or
- * `{ answer: 'denied', reason? }` with no other key, and `cancelled` as denied with the reason
+ * The answer an entry gives to a request. For an elicitation, a `resolved` payload is MCP's
+ * `ElicitResult` with no other key: `{ action: 'accept', content }` whose `content` the form
+ * accepts, or `{ action: 'decline' | 'cancel' }`; `cancelled` is the action `cancel`. For any
+ * other request, a `resolved` payload is `{ answer: 'approved', input? }` or
+ * `{ answer: 'denied', reason? }` with no other key, and `cancelled` is denied with the reason
  * `cancelled`. Anything else gives `undefined`.
  */
-export function answerOf(entry: AguiResumeEntry): ApprovalAnswer | undefined {
-  if (entry.status === 'cancelled') return { answer: 'denied', reason: 'cancelled' }
+export function answerOf(
+  entry: AguiResumeEntry,
+  elicitation?: Elicitation,
+): ApprovalAnswer | undefined {
   const { payload } = entry
+  if (elicitation !== undefined) {
+    if (entry.status === 'cancelled') return { answer: 'denied', action: 'cancel' }
+    if (!isRecord(payload)) return undefined
+    const { action, content } = payload
+    if (action === 'accept' && onlyKeys(payload, ['action', 'content']) && isJson(content)) {
+      const issues = checkElicitation(elicitation.requestedSchema, content)
+      return issues.length === 0 ? { answer: 'approved', content } : undefined
+    }
+    const declined = action === 'decline' || action === 'cancel'
+    return declined && onlyKeys(payload, ['action']) ? { answer: 'denied', action } : undefined
+  }
+  if (entry.status === 'cancelled') return { answer: 'denied', reason: 'cancelled' }
   if (!isRecord(payload)) return undefined
   const { answer, input, reason } = payload
   if (answer === 'approved' && onlyKeys(payload, ['answer', 'input'])) {
@@ -59,15 +84,22 @@ function sameJson(a: unknown, b: unknown): boolean {
 
 /**
  * Whether `answer` by `actor` differs from the answer recorded on `record`, by the same rule as
- * `@lugos/hitl`: the status, the actor and the edited input. Pending and expired records hold
- * no answer.
+ * `@lugos/hitl`: the status, the actor, the action, the edited input and the content. Pending
+ * and expired records hold no answer.
  */
 function contradicts(record: ApprovalRecord, answer: ApprovalAnswer, actor: string): boolean {
   if (record.status === 'pending' || record.status === 'expired') return false
-  const input = answer.answer === 'approved' ? answer.input : undefined
-  const status = answer.answer === 'denied' ? 'denied' : input === undefined ? 'approved' : 'edited'
+  const denied = answer.answer === 'denied'
+  const input = denied ? undefined : answer.input
+  const content = denied ? undefined : answer.content
+  const status = denied ? 'denied' : input === undefined ? 'approved' : 'edited'
+  const action = denied ? answer.action : content === undefined ? undefined : 'accept'
   return (
-    record.status !== status || record.answeredBy !== actor || !sameJson(record.editedInput, input)
+    record.status !== status ||
+    record.answeredBy !== actor ||
+    record.action !== action ||
+    !sameJson(record.editedInput, input) ||
+    !sameJson(record.content, content)
   )
 }
 
@@ -79,15 +111,16 @@ export type PlannedAnswer = {
 
 /**
  * Checks the entries against the records read for them, in order: an unknown request gives 404;
- * a repeated request, requests of two runs or an invalid payload give 400; an answer that
- * contradicts a recorded one gives 409. Otherwise, the run to resume and the answers to write.
+ * a repeated request, requests of two runs or an invalid payload give 400; an elicitation
+ * answered by anyone but its assignees (its asker) gives 403; an answer that contradicts a
+ * recorded one gives 409. Otherwise, the run to resume and the answers to write.
  */
 export function planResume(
   entries: readonly AguiResumeEntry[],
   records: readonly (ApprovalRecord | undefined)[],
   actor: string,
 ):
-  | { readonly status: 400 | 404 | 409 }
+  | { readonly status: 400 | 403 | 404 | 409 }
   | { readonly runId: string; readonly answers: readonly PlannedAnswer[] } {
   const known = records.filter((record) => record !== undefined)
   if (known.length < entries.length) return { status: 404 }
@@ -98,9 +131,12 @@ export function planResume(
   const answers: PlannedAnswer[] = []
   for (const [index, record] of known.entries()) {
     const entry = entries[index]
-    const answer = entry && answerOf(entry)
+    const answer = entry && answerOf(entry, record.elicitation)
     if (answer === undefined) return { status: 400 }
     answers.push({ record, answer })
+  }
+  if (known.some((record) => record.elicitation && !record.assignees.includes(actor))) {
+    return { status: 403 }
   }
   if (answers.some(({ record, answer }) => contradicts(record, answer, actor))) {
     return { status: 409 }
@@ -110,7 +146,7 @@ export function planResume(
 
 /** The request a pending record was recorded from, as an AG-UI interrupt lists it. */
 export function requestOf(record: ApprovalRecord): ApprovalRequest {
-  const { requestId, requestReason, callId, toolName, input, effect } = record
+  const { requestId, requestReason, callId, toolName, input, effect, elicitation } = record
   return {
     requestId,
     reason: requestReason ?? '',
@@ -119,6 +155,7 @@ export function requestOf(record: ApprovalRecord): ApprovalRequest {
         call: { callId, name: toolName, input: JSON.stringify(input ?? null) },
       }),
     ...(effect !== undefined && { effect }),
+    ...(elicitation !== undefined && { elicitation }),
   }
 }
 

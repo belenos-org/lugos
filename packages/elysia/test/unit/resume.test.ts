@@ -105,6 +105,84 @@ describe('planResume', () => {
   })
 })
 
+describe('elicitation answers', () => {
+  const elicitation = {
+    message: 'Which book?',
+    requestedSchema: {
+      type: 'object',
+      properties: { title: { type: 'string' } },
+      required: ['title'],
+    },
+  }
+  const asked = (fields: Partial<ApprovalRecord> = {}) =>
+    record({ elicitation, assignees: ['alice'], ...fields })
+
+  it.each([
+    [
+      { interruptId: 'q1', status: 'cancelled' as const },
+      { answer: 'denied', action: 'cancel' },
+    ],
+    [
+      entry({ action: 'accept', content: { title: 'Dune' } }),
+      { answer: 'approved', content: { title: 'Dune' } },
+    ],
+    [entry({ action: 'decline' }), { answer: 'denied', action: 'decline' }],
+    [entry({ action: 'cancel' }), { answer: 'denied', action: 'cancel' }],
+  ])('reads an ElicitResult %#', (given, expected) => {
+    expect(answerOf(given, elicitation)).toEqual(expected)
+  })
+
+  it.each([
+    undefined,
+    { title: 'Dune' },
+    { action: 'accept' },
+    { action: 'accept', content: { title: 3 } },
+    { action: 'accept', content: { title: 'Dune' }, note: 'extra key' },
+    { action: 'accept', content: () => 1 },
+    { action: 'decline', reason: 'No.' },
+    { action: 'refuse' },
+    { answer: 'approved' },
+  ])('refuses the elicitation payload %#', (payload) => {
+    expect(answerOf(entry(payload), elicitation)).toBeUndefined()
+  })
+
+  it('gives 403 to an actor who is not the asker, after the payload checks and before 409', () => {
+    const accept = entry({ action: 'accept', content: { title: 'Dune' } })
+    expect(planResume([entry({ title: 'Dune' })], [asked()], 'bob')).toEqual({ status: 400 })
+    expect(planResume([accept], [asked()], 'bob')).toEqual({ status: 403 })
+    const done = asked({ status: 'approved', answeredBy: 'alice', content: { title: 'Dune' } })
+    expect(planResume([accept], [done], 'bob')).toEqual({ status: 403 })
+    expect(planResume([accept], [asked()], 'alice')).toEqual({
+      runId: 'run-1',
+      answers: [{ record: asked(), answer: { answer: 'approved', content: { title: 'Dune' } } }],
+    })
+  })
+
+  it('compares the content and the action with the recorded answer', () => {
+    const accepted = asked({
+      status: 'approved',
+      answeredBy: 'alice',
+      action: 'accept',
+      content: { title: 'Dune' },
+    })
+    const declined = asked({
+      status: 'denied',
+      answeredBy: 'alice',
+      action: 'decline',
+      reason: 'declined',
+    })
+    const accept = (title: string) => entry({ action: 'accept', content: { title } })
+    expect(planResume([accept('Dune')], [accepted], 'alice')).toMatchObject({ runId: 'run-1' })
+    expect(planResume([accept('Emma')], [accepted], 'alice')).toEqual({ status: 409 })
+    expect(planResume([entry({ action: 'decline' })], [declined], 'alice')).toMatchObject({
+      runId: 'run-1',
+    })
+    expect(planResume([entry({ action: 'cancel' })], [declined], 'alice')).toEqual({
+      status: 409,
+    })
+  })
+})
+
 describe('requestOf', () => {
   it('rebuilds a tool request with its call and effect, and a middleware request without', () => {
     const tool = record({
@@ -121,6 +199,25 @@ describe('requestOf', () => {
       effect: 'write',
     })
     expect(requestOf(record())).toEqual({ requestId: 'q1', reason: '' })
+  })
+
+  it('rebuilds an elicitation request with its question', () => {
+    const elicitation = { message: 'Which book?', requestedSchema: { type: 'object' } }
+    const asked = record({
+      callId: 'call-ask',
+      toolName: 'ask',
+      input: { message: 'Which book?' },
+      effect: 'read',
+      requestReason: 'ask',
+      elicitation,
+    })
+    expect(requestOf(asked)).toEqual({
+      requestId: 'q1',
+      reason: 'ask',
+      call: { callId: 'call-ask', name: 'ask', input: '{"message":"Which book?"}' },
+      effect: 'read',
+      elicitation,
+    })
   })
 })
 

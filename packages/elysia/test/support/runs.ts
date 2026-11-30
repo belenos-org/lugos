@@ -12,12 +12,13 @@ import {
   type ApprovalStore,
   type Clock,
   defineAgent,
+  type Elicitation,
   type Message,
   type ModelPort,
   type ModelStreamPart,
   type Tool,
 } from '@lugos/core'
-import { createApprovals, memoryApprovalStore, type RecordOptions } from '@lugos/hitl'
+import { askTool, createApprovals, memoryApprovalStore, type RecordOptions } from '@lugos/hitl'
 import { type FakeModel, fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { type LugosApprovals, lugos } from '../../src/index.ts'
@@ -67,6 +68,66 @@ export function toolTurn(names: readonly string[], input: unknown = { text: 'dra
       usage: { inputTokens: 4, outputTokens: 2 },
     } satisfies ModelStreamPart,
   ]
+}
+
+/** A reply that makes each tool call `{ name, input }`, with the call id `call-<name>`. */
+export function callTurn(...calls: readonly { readonly name: string; readonly input: unknown }[]) {
+  return [
+    ...calls.map(
+      ({ name, input }): ModelStreamPart => ({
+        type: 'tool-call',
+        callId: `call-${name}`,
+        name,
+        input: JSON.stringify(input),
+      }),
+    ),
+    {
+      type: 'finish',
+      finishReason: { unified: 'tool-calls' },
+      usage: { inputTokens: 4, outputTokens: 2 },
+    } satisfies ModelStreamPart,
+  ]
+}
+
+/** An MCP form with a required string, a required integer and an optional single-select. */
+export const FORM = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', minLength: 1 },
+    copies: { type: 'integer', minimum: 1 },
+    format: { type: 'string', enum: ['paper', 'ebook'] },
+  },
+  required: ['title', 'copies'],
+} as const
+
+/** The input of an `ask` call with `FORM`. */
+export const ASK = { message: 'Which book, and how many copies?', requestedSchema: FORM }
+
+/** Content that `FORM` accepts. */
+export const CONTENT = { title: 'Dune', copies: 2, format: 'paper' }
+
+/**
+ * The `ask` tool of `@lugos/hitl`, which records each run of its `execute` in `started` and
+ * `ran`, and an `answer` end tool that returns its input.
+ */
+function askTools(log: { readonly started: string[]; readonly ran: Ran[] }) {
+  const ask = askTool()
+  const logged: Tool<Elicitation> = {
+    ...ask,
+    execute(input, ctx) {
+      log.started.push(ask.name)
+      log.ran.push({ name: ask.name, input, marker: '', aborted: ctx.signal.aborted })
+      return ask.execute(input, ctx)
+    },
+  }
+  const answer: Tool<unknown, Ctx> = {
+    name: 'answer',
+    description: 'Gives the answer.',
+    inputSchema: { type: 'object' },
+    effect: 'read',
+    execute: (input) => input,
+  }
+  return [logged, answer]
 }
 
 /** A clock double that reads the time the test sets. */
@@ -166,13 +227,16 @@ export type HarnessSetup = {
   readonly prefix?: string
   /** Also serves the agent `rival`, with tools of the same names that log to `rivalLog`. */
   readonly rival?: boolean
+  /** Adds the logged `ask` tool and the `answer` end tool, with `endOn: 'answer'`. */
+  readonly ask?: boolean
 }
 
 /**
  * An app serving the agent `writer` through the plugin, with a memory approval store and a
  * movable clock at 2200-01-01. Each run takes the next model queued with `next`; the agent's own
  * model has no script, so a run without a queued model fails. The actor is the `x-actor` header,
- * else 401; `canAnswer`, `assign` and the `start` refusal on resume are mutable policies.
+ * else 401; `actor`, `canAnswer`, `assign` and the `start` refusal on resume are mutable
+ * policies.
  */
 export function harness(setup: HarnessSetup = {}) {
   const {
@@ -183,6 +247,7 @@ export function harness(setup: HarnessSetup = {}) {
     activities,
     prefix = '',
     rival = false,
+    ask = false,
   } = setup
   const clock = movableClock(FUTURE)
   const store = memoryApprovalStore()
@@ -194,21 +259,33 @@ export function harness(setup: HarnessSetup = {}) {
   const queue: ModelPort[] = []
   const starts: boolean[] = []
   const policy: {
+    actor: (request: Request) => Awaitable<string | Response>
     canAnswer: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => unknown
-    assign: (events: readonly InterruptEvent[]) => Awaitable<RecordOptions>
+    assign: (
+      events: readonly InterruptEvent[],
+      context: { readonly request: Request; readonly actor: string },
+    ) => Awaitable<RecordOptions>
     refuseResume?: Response
   } = {
+    actor: (request) => request.headers.get('x-actor') ?? new Response(null, { status: 401 }),
     canAnswer: (actor) => actor === 'editor',
     assign: () => ({ assignees: ['editor'], ttlMs: DAY }),
   }
-  const writer = defineAgent<Ctx>({
+  const writerTools = [
+    ...tools.map((name) => approvalTool(name, log, wait)),
+    ...(ask ? askTools(log) : []),
+  ]
+  const writerConfig = {
     name: 'writer',
     model: fakeModel([]),
-    tools: tools.map((name) => approvalTool(name, log, wait)),
+    tools: writerTools,
     budget: { maxSteps: 6 },
     clock: fixedClock(0),
     ids: sequentialIds('lugos-'),
-  })
+  }
+  const writer = ask
+    ? defineAgent<Ctx>({ ...writerConfig, endOn: 'answer' })
+    : defineAgent<Ctx>(writerConfig)
   const others = rival
     ? {
         rival: defineAgent<Ctx>({
@@ -223,9 +300,9 @@ export function harness(setup: HarnessSetup = {}) {
     : {}
   const hooks: LugosApprovals = {
     desk,
-    actor: (request) => request.headers.get('x-actor') ?? new Response(null, { status: 401 }),
+    actor: (request) => policy.actor(request),
     canAnswer: (actor, record, answer) => policy.canAnswer(actor, record, answer),
-    assign: (events) => policy.assign(events),
+    assign: (events, context) => policy.assign(events, context),
   }
   const start = ({ resuming }: AguiStartContext) => {
     starts.push(resuming)
@@ -254,10 +331,20 @@ export function harness(setup: HarnessSetup = {}) {
     return model
   }
 
-  /** Posts a raw new run; returns the response, its frames and the interrupts it lists. */
-  async function newRun(runId: string, signal?: AbortSignal) {
+  /**
+   * Posts a raw new run as `actor` (default `author`); returns the response, its frames and the
+   * interrupts it lists.
+   */
+  async function newRun(
+    runId: string,
+    options: { readonly signal?: AbortSignal; readonly actor?: string } = {},
+  ) {
+    const { signal, actor = 'author' } = options
     const response = await app.handle(
-      rawRequest(`${prefix}/agents/writer/runs`, newRunBody(runId), signal ? { signal } : {}),
+      rawRequest(`${prefix}/agents/writer/runs`, newRunBody(runId), {
+        actor,
+        ...(signal === undefined ? {} : { signal }),
+      }),
     )
     return { response, ...(await framesOf(response)) }
   }

@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: CECILL-C
 // domain/resume.d.ts
 import type { AguiResumeEntry } from '@lugos/ag-ui';
-import type { ApprovalAnswer, ApprovalRecord, ApprovalRequest } from '@lugos/core';
+import type { ApprovalAnswer, ApprovalRecord, ApprovalRequest, Elicitation } from '@lugos/core';
 /**
- * The answer an entry gives: a `resolved` payload `{ answer: 'approved', input? }` or
- * `{ answer: 'denied', reason? }` with no other key, and `cancelled` as denied with the reason
+ * The answer an entry gives to a request. For an elicitation, a `resolved` payload is MCP's
+ * `ElicitResult` with no other key: `{ action: 'accept', content }` whose `content` the form
+ * accepts, or `{ action: 'decline' | 'cancel' }`; `cancelled` is the action `cancel`. For any
+ * other request, a `resolved` payload is `{ answer: 'approved', input? }` or
+ * `{ answer: 'denied', reason? }` with no other key, and `cancelled` is denied with the reason
  * `cancelled`. Anything else gives `undefined`.
  */
-export declare function answerOf(entry: AguiResumeEntry): ApprovalAnswer | undefined;
+export declare function answerOf(entry: AguiResumeEntry, elicitation?: Elicitation): ApprovalAnswer | undefined;
 /** One answer to write: the request and what it answers. */
 export type PlannedAnswer = {
     readonly record: ApprovalRecord;
@@ -16,11 +19,12 @@ export type PlannedAnswer = {
 };
 /**
  * Checks the entries against the records read for them, in order: an unknown request gives 404;
- * a repeated request, requests of two runs or an invalid payload give 400; an answer that
- * contradicts a recorded one gives 409. Otherwise, the run to resume and the answers to write.
+ * a repeated request, requests of two runs or an invalid payload give 400; an elicitation
+ * answered by anyone but its assignees (its asker) gives 403; an answer that contradicts a
+ * recorded one gives 409. Otherwise, the run to resume and the answers to write.
  */
 export declare function planResume(entries: readonly AguiResumeEntry[], records: readonly (ApprovalRecord | undefined)[], actor: string): {
-    readonly status: 400 | 404 | 409;
+    readonly status: 400 | 403 | 404 | 409;
 } | {
     readonly runId: string;
     readonly answers: readonly PlannedAnswer[];
@@ -37,29 +41,38 @@ export type { LugosApprovals, LugosOptions } from './runtime/plugin.ts';
 export { lugos } from './runtime/plugin.ts';
 // runtime/plugin.d.ts
 import { type AguiHandlerOptions, type Awaitable, type InterruptEvent } from '@lugos/ag-ui';
-import { type Agent, type ApprovalAnswer, type ApprovalRecord } from '@lugos/core';
+import { type Agent, type ApprovalAnswer, type ApprovalRecord, type ConversationStore } from '@lugos/core';
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
 import { Elysia } from 'elysia';
 /**
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
  * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
- *   sent as is; it runs before any lookup.
+ *   sent as is; it runs before any lookup. When a run interrupts, it also resolves the asker
+ *   from the request whose execution raised the interrupts; if it returns a `Response` or
+ *   throws, nothing is recorded and the run ends with `interrupt_not_recorded`.
  * - `canAnswer` sees the answer the actor would give, `{ answer: 'approved', input? }` (an
- *   `input` edits the tool call) or `{ answer: 'denied', reason? }`, so the application decides
- *   whether this actor may approve, edit or deny this request. It consents only by returning (or
- *   resolving to) exactly `true`; any other value refuses with 403, and a throw gives 500.
- * - `assign` gives the assignees and time to live of an interrupted run's requests.
+ *   `input` edits the tool call), `{ answer: 'approved', content }` (an elicitation accepted),
+ *   or `{ answer: 'denied', reason?, action? }`, so the application decides whether this actor
+ *   may approve, edit or deny this request. It consents only by returning (or resolving to)
+ *   exactly `true`; any other value refuses with 403, and a throw gives 500. An elicitation
+ *   answered by anyone but its asker gets 403 before `canAnswer` is asked.
+ * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
+ *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
+ *   that actor alone, whatever `assign` returns.
  */
 export type LugosApprovals = {
     readonly desk: ApprovalDesk;
     readonly actor: (request: Request) => Awaitable<string | Response>;
     readonly canAnswer: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => Awaitable<unknown>;
-    readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>;
+    readonly assign: (interrupts: readonly InterruptEvent[], context: {
+        readonly request: Request;
+        readonly actor: string;
+    }) => Awaitable<RecordOptions>;
 };
 /**
  * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
- * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function and
- * an optional route prefix.
+ * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function, the
+ * optional conversation store passed to every handler and an optional route prefix.
  */
 export type LugosOptions<Context = unknown> = {
     readonly agents: {
@@ -68,6 +81,7 @@ export type LugosOptions<Context = unknown> = {
     readonly start: AguiHandlerOptions<Context>['start'];
     readonly approvals?: LugosApprovals;
     readonly activities?: AguiHandlerOptions<Context>['activities'];
+    readonly conversations?: ConversationStore;
     readonly prefix?: string;
 };
 /**

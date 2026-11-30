@@ -158,7 +158,10 @@ describe('FR-EL2', () => {
     d.next(toolTurn(['publish', 'archive']))
     const stopper = new AbortController()
     const interrupting = await d.app.handle(
-      rawRequest('/agents/writer/runs', newRunBody('r-d'), { signal: stopper.signal }),
+      rawRequest('/agents/writer/runs', newRunBody('r-d'), {
+        signal: stopper.signal,
+        actor: 'author',
+      }),
     )
     const drained = interrupting.text().catch(() => '')
     await assigning.promise

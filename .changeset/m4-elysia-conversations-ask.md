@@ -1,0 +1,4 @@
+---
+'@lugos/elysia': minor
+---
+Add `conversations` (a `ConversationStore` passed to every agent's handler). Bind elicitations to their asker: when a run interrupts, `actor` resolves the asker from the request that raised it (a `Response` or throw ends the run with `interrupt_not_recorded`, recording nothing), and `assign` receives a second argument `{ request, actor }`. Elicitation resumes take MCP's `ElicitResult` (`{ action: 'accept', content }` checked with `checkElicitation`, or `{ action: 'decline' | 'cancel' }`); invalid payloads get 400 and answers from anyone but the asker get 403, before `canAnswer`, writing nothing. A claimed run that fails to start is released, so the same resume can be retried. Breaking: `assign`'s signature gains the context argument, and the new-run path now calls `actor` when a run interrupts.
