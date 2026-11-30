@@ -22,6 +22,9 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Approval request status** | `pending`, then exactly one of `approved`, `edited`, `denied` or `expired`. Terminal statuses never change. *Denied*, never *rejected*. | — |
 | **Assignee** | Who may answer an approval request. The application decides who that is. | — |
 | **Approval store** | The port that persists approval requests and the latest state of their runs. | — |
+| **Approval desk** | The object `createApprovals` returns: it records, answers, queues and resumes approval requests over an approval store. | The approval store |
+| **Time to live** | `ttlMs`: how long a request stays answerable. From its `expiresAt` on, a pending request reads as `expired`; no timer is involved. | — |
+| **Queue** | An assignee's pending approval requests, by creation time. | — |
 | **Claim** | Taking the right to resume a run, by compare-and-set, so that it resumes once. | — |
 | **Retry** | Repeating a failed HTTP request inside a provider. The agent loop never retries. | A resume |
 | **Budget** | The limits of one run: `maxSteps`, and optionally input tokens, output tokens and cost. | — |
@@ -38,7 +41,8 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Tool error** | A coded error result `{ code, message }`: `input_invalid`, `output_invalid`, `tool_timeout`, `tool_failed`, `unknown_tool` or `denied`. A tool produces one by returning `toolError(code, message)`. | A `run.error` |
 | **Document** | A unit of content the application indexes, identified by `documentId`. | — |
 | **Chunk** | A piece of a document produced by the chunker and embedded on its own. | A passage |
-| **Fingerprint** | The SHA-256 of a document's normalized text, the chunker options and the embedding model id. Unchanged fingerprint, no re-embedding. | — |
+| **Fingerprint** | The SHA-256 of a document's normalized text, its metadata (canonical JSON), the chunker options and the embedding model id. Unchanged fingerprint, no re-embedding. | — |
+| **Heading path** | The titles of the Markdown headings a chunk sits under, outermost first. Stored in the chunk's metadata as `headingPath`. | — |
 | **Passage** | A chunk returned by retrieval to the model, with its `similarity` and `source`. Also what a citation points to. | The run's *context* value |
 | **Similarity** | How close a passage is to the query; higher is better. | A scorer's *score* |
 | **Filter clause** | Equality conditions on metadata keys. A **filter** is a list of clauses that must all hold. | — |

@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: CECILL-C
+// The pure rules of approval requests (ADR 0004, section 4): records from interrupts, expiry read
+// from the clock's time, idempotent answers, and the answers a run resumes with.
+import type {
+  AgentEvent,
+  ApprovalAnswer,
+  ApprovalRecord,
+  ApprovalRequest,
+  Approvals,
+  ApprovalUpdate,
+  JsonValue,
+} from '@lugos/core'
+import { LugosConfigError } from '@lugos/core'
+
+/** An `interrupt` event: an approval request and the state to resume from. */
+export type InterruptEvent = Extract<AgentEvent, { readonly type: 'interrupt' }>
+
+/** Who may answer the requests of an interrupt, and how long they stay answerable. */
+export type RecordOptions = {
+  readonly assignees: readonly string[]
+  /** Milliseconds from the time of `record`; a request expires once `expiresAt` is reached. */
+  readonly ttlMs: number
+}
+
+/** A human's answer, with the actor recorded as `answeredBy`. */
+export type AnswerInput = ApprovalAnswer & { readonly actor: string }
+
+/** The `interrupt` events among one event or a run's events; they must share one run. */
+export function interruptsOf(events: AgentEvent | readonly AgentEvent[]): InterruptEvent[] {
+  const list = 'type' in events ? [events] : events
+  const found = list.flatMap((event) => (event.type === 'interrupt' ? [event] : []))
+  if (new Set(found.map((event) => event.state.runId)).size > 1) {
+    throw new LugosConfigError('record takes the interrupts of one run at a time')
+  }
+  return found
+}
+
+/** One pending record per interrupt, created at `now`. */
+export function newRecords(
+  interrupts: readonly InterruptEvent[],
+  { assignees, ttlMs }: RecordOptions,
+  now: number,
+): ApprovalRecord[] {
+  if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+    throw new LugosConfigError(`ttlMs must be a positive number of milliseconds, not ${ttlMs}`)
+  }
+  return interrupts.map(({ request: { requestId, call }, state }) => ({
+    requestId,
+    runId: state.runId,
+    ...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),
+    assignees: [...assignees],
+    createdAt: now,
+    expiresAt: now + ttlMs,
+    status: 'pending',
+    version: 0,
+  }))
+}
+
+/** The model's input as JSON, or its text when it does not parse. */
+function parsed(input: string): JsonValue {
+  try {
+    return JSON.parse(input)
+  } catch {
+    return input
+  }
+}
+
+/** The record as read at `now`: a pending request past its `expiresAt` reads as `expired`. */
+export function readAt(record: ApprovalRecord, now: number): ApprovalRecord {
+  return record.status === 'pending' && now >= record.expiresAt
+    ? { ...record, status: 'expired' }
+    : record
+}
+
+/** What an answer does to a record read at `now`: write an update, or return an outcome. */
+export function decideAnswer(
+  record: ApprovalRecord,
+  input: AnswerInput,
+  now: number,
+):
+  | { readonly kind: 'write'; readonly update: ApprovalUpdate }
+  | { readonly kind: 'ok' | 'conflict' | 'expired'; readonly record: ApprovalRecord } {
+  const update = updateFor(input, now)
+  if (record.status === 'pending') return { kind: 'write', update }
+  if (record.status === 'expired') return { kind: 'expired', record }
+  const same =
+    record.status === update.status &&
+    record.answeredBy === update.answeredBy &&
+    sameJson(record.editedInput, update.editedInput)
+  return { kind: same ? 'ok' : 'conflict', record }
+}
+
+function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
+  const answered = { answeredBy: input.actor, answeredAt: now }
+  if (input.answer === 'denied') {
+    return {
+      status: 'denied',
+      ...answered,
+      ...(input.reason !== undefined && { reason: input.reason }),
+    }
+  }
+  return input.input === undefined
+    ? { status: 'approved', ...answered }
+    : { status: 'edited', ...answered, editedInput: input.input }
+}
+
+/**
+ * The answers a run resumes with, or the records still pending. A request without a record, or
+ * an expired one, resumes as denied.
+ */
+export function answersFor(
+  requests: readonly ApprovalRequest[],
+  records: readonly (ApprovalRecord | undefined)[],
+): { readonly pending: readonly ApprovalRecord[] } | { readonly approvals: Approvals } {
+  const pending = records.filter((record): record is ApprovalRecord => record?.status === 'pending')
+  if (pending.length > 0) return { pending }
+  return {
+    approvals: Object.fromEntries(
+      requests.map(({ requestId }, index) => [requestId, answerOf(records[index])]),
+    ),
+  }
+}
+
+function answerOf(record: ApprovalRecord | undefined): ApprovalAnswer {
+  switch (record?.status) {
+    case 'approved':
+      return { answer: 'approved' }
+    case 'edited':
+      return {
+        answer: 'approved',
+        ...(record.editedInput !== undefined && { input: record.editedInput }),
+      }
+    case 'expired':
+      return { answer: 'denied', reason: 'expired' }
+    default:
+      return { answer: 'denied', ...(record?.reason !== undefined && { reason: record.reason }) }
+  }
+}
+
+/** Deep equality of JSON data, whatever the key order. */
+export function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameJson(Reflect.get(a, key), Reflect.get(b, key)))
+  )
+}

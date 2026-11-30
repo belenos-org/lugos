@@ -1,3 +1,147 @@
 // SPDX-License-Identifier: CECILL-C
+// domain/chunker.d.ts
+/** Sizes in Unicode code points; `overlap` is below `size`. */
+export type ChunkOptions = {
+    readonly size: number;
+    readonly overlap: number;
+};
+/** A piece of a document, with the titles of the headings it sits under, outermost first. */
+export type Chunk = {
+    readonly content: string;
+    readonly headingPath: readonly string[];
+};
+/** Throws `LugosConfigError` unless `size` is a positive integer and `overlap` an integer in [0, size). */
+export declare function checkChunkOptions({ size, overlap }: ChunkOptions): void;
+/**
+ * Cuts a Markdown document into chunks, in document order. The same text and options always
+ * give the same chunks. Throws `LugosConfigError` for invalid options, such as `overlap ≥ size`.
+ */
+export declare function chunkMarkdown(markdown: string, options: ChunkOptions): readonly Chunk[];
+// domain/document.d.ts
+import type { JsonValue } from '@lugos/core';
+import type { ChunkOptions } from './chunker.ts';
+/** A document to index. Its `metadata` is copied to each of its chunks. */
+export type SourceDocument = {
+    readonly documentId: string;
+    readonly text: string;
+    readonly metadata?: {
+        readonly [key: string]: JsonValue;
+    };
+};
+/** NFC, with LF line endings. */
+export declare const normalizeText: (text: string) => string;
+/** The text whose SHA-256 is the fingerprint of `document`, whose text is already normalized. */
+export declare function fingerprintSource(document: SourceDocument, chunking: ChunkOptions, embeddingModel: string): string;
+// domain/filter.d.ts
+import type { Filter, JsonValue, VectorHit } from '@lugos/core';
+/** A retrieved passage: the citation shape that scorers read from `tool.result` events. */
+export type Passage = {
+    readonly id: string;
+    readonly documentId: string;
+    readonly content: string;
+    readonly similarity: number;
+    /** The metadata the caller chose to expose, through the retriever's `sourceKeys`. */
+    readonly source: {
+        readonly [key: string]: JsonValue;
+    };
+};
+/** The result of retrieval: it abstains exactly when no passage remains. */
+export type Retrieval = {
+    readonly abstain: boolean;
+    readonly passages: readonly Passage[];
+};
+/** Returns a copy of a mandatory filter; throws `LugosConfigError` when it or a clause is empty. */
+export declare function checkMandatory(filter: Filter): Filter;
+/** The mandatory clauses followed by the others: a key of `extra` never replaces a mandatory one. */
+export declare const combine: (mandatory: Filter, extra: Filter) => Filter;
+/**
+ * The passages among `hits`: those whose metadata satisfies `filter`, by similarity descending
+ * and equal similarities by `id`, at most `topK`, then those at or above `minSimilarity`.
+ */
+export declare function select(hits: readonly VectorHit[], filter: Filter, options: {
+    readonly topK: number;
+    readonly minSimilarity: number | undefined;
+    readonly sourceKeys: readonly string[];
+}): Retrieval;
 // index.d.ts
-export {};
+export type { Chunk, ChunkOptions } from './domain/chunker.ts';
+export { chunkMarkdown } from './domain/chunker.ts';
+export type { SourceDocument } from './domain/document.ts';
+export type { Passage, Retrieval } from './domain/filter.ts';
+export type { IndexOptions, IndexReport } from './runtime/indexing.ts';
+export { indexDocuments } from './runtime/indexing.ts';
+export type { MandatoryFilter, RetrievalInput, RetrieveOptions, Retriever, RetrieverOptions, } from './runtime/retriever.ts';
+export { retrievalTool, retriever } from './runtime/retriever.ts';
+// runtime/fingerprint.d.ts
+/** The SHA-256 of the UTF-8 encoding of `text`, in lower-case hexadecimal. */
+export declare function sha256(text: string): Promise<string>;
+// runtime/indexing.d.ts
+import type { EmbeddingPort, VectorPort } from '@lugos/core';
+import { type ChunkOptions } from '../domain/chunker.ts';
+import { type SourceDocument } from '../domain/document.ts';
+export type IndexOptions = {
+    readonly embedder: EmbeddingPort;
+    readonly vectors: VectorPort;
+    readonly chunking: ChunkOptions;
+    readonly documents: readonly SourceDocument[];
+    readonly signal?: AbortSignal;
+};
+/** The ids of the documents that were indexed and of those left unchanged, in input order. */
+export type IndexReport = {
+    readonly indexed: readonly string[];
+    readonly unchanged: readonly string[];
+};
+/**
+ * Indexes `documents` one after another. Each chunk gets the id `${documentId}#${index}` and the
+ * document's metadata plus its `headingPath`. Throws `LugosConfigError` for invalid chunk
+ * options, and `LugosError` (`embedding_invalid`) when the embedder returns a wrong count.
+ */
+export declare function indexDocuments(options: IndexOptions): Promise<IndexReport>;
+// runtime/retriever.d.ts
+import type { EmbeddingPort, Filter, FilterClause, Tool, VectorPort } from '@lugos/core';
+import { type Retrieval } from '../domain/filter.ts';
+/** A filter, or a function of the run's `context` that returns one. */
+export type MandatoryFilter<Context = unknown> = Filter | ((context: Context) => Filter);
+export type RetrieverOptions<Context = unknown> = {
+    readonly embedder: EmbeddingPort;
+    readonly vectors: VectorPort;
+    readonly mandatoryFilter: MandatoryFilter<Context>;
+    /** The most passages a retrieval returns. */
+    readonly topK: number;
+    /** No default: calibrate it for the embedding model on out-of-corpus questions. */
+    readonly minSimilarity?: number;
+    /** The metadata keys copied to each passage's `source`; none by default. */
+    readonly sourceKeys?: readonly string[];
+};
+/** `filter` adds clauses to the mandatory ones; `context` feeds a mandatory filter function. */
+export type RetrieveOptions<Context = unknown> = {
+    readonly filter?: Filter;
+    readonly context?: Context;
+    readonly signal?: AbortSignal;
+};
+export interface Retriever<Context = unknown> {
+    retrieve(query: string, options?: RetrieveOptions<Context>): Promise<Retrieval>;
+}
+/**
+ * A retriever: it embeds the query, queries `vectors` with the mandatory clauses followed by
+ * `options.filter`, checks every hit against them again and keeps the passages (see `select`).
+ * Throws `LugosConfigError` for an empty mandatory filter or clause, a `topK` that is not a
+ * positive integer or a `minSimilarity` that is not a finite number; `retrieve` rejects with it
+ * when a mandatory filter function returns an empty filter or has no `context`.
+ */
+export declare function retriever<Context = unknown>(options: RetrieverOptions<Context>): Retriever<Context>;
+/** What the model sends to the retrieval tool: a query and an optional filter clause. */
+export type RetrievalInput = {
+    readonly query: string;
+    readonly filter?: FilterClause;
+};
+/**
+ * The retriever as a `read` tool for the model. Its result is the citation shape
+ * `{ abstain, passages }`; the model's `filter` adds a clause to the mandatory ones and can never
+ * replace them. A mandatory filter function that fails gives a `tool_failed` tool error.
+ * `name` defaults to `search`.
+ */
+export declare function retrievalTool<Context = unknown>(retriever: Retriever<Context>, options?: {
+    readonly name?: string;
+    readonly description?: string;
+}): Tool<RetrievalInput, Context>;

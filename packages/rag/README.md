@@ -1,10 +1,14 @@
 # @lugos/rag
 
-> **Status: pre-alpha, not published.** The M2 API is in progress: this package exports nothing yet.
+> **Status: pre-alpha, not published.** Milestone M2 is in progress: retrieval, chunking and indexing.
 
 ## Purpose
 
-Retrieves passages that satisfy a mandatory filter nothing can bypass, cites them, and abstains when nothing is relevant enough. It also chunks Markdown and indexes documents, skipping unchanged ones.
+`@lugos/rag` retrieves passages that satisfy a mandatory filter nothing can bypass, returns them in a shape the model can cite, and abstains when nothing is relevant enough. It also chunks Markdown and indexes documents, skipping the ones that did not change.
+
+- **Mandatory filter.** A retriever always applies its mandatory filter. The query sent to the `VectorPort` is the mandatory clauses followed by the caller's or the model's clauses: filters are concatenated, never merged, so a key the model sets cannot replace a mandatory one, and conflicting values return nothing. Every hit is checked against the filter again, so even an adapter that ignores filters cannot leak a passage. An empty mandatory filter, or an empty clause, throws `LugosConfigError`.
+- **Abstention.** Passages are the hits at or above `minSimilarity`, by similarity descending (equal similarities by `id`), at most `topK`. When none remains, the result is `{ abstain: true, passages: [] }`.
+- **Fingerprints.** A document is re-embedded only when its fingerprint changes: the SHA-256 of its text (NFC, LF line endings), its metadata, the chunk options and the embedding model id. A changed document is chunked, embedded whole and replaced atomically.
 
 ## Install
 
@@ -14,15 +18,79 @@ Not published yet. Once it is published:
 bun add @lugos/rag
 ```
 
+## Minimal example
+
+An agent that answers from published articles only, run offline with the deterministic embedder, the in-memory vector port and a scripted model from `@lugos/testing`:
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { indexDocuments, retrievalTool, retriever } from '@lugos/rag'
+import { fakeModel, hashEmbedder, memoryVectorPort } from '@lugos/testing'
+
+const embedder = hashEmbedder({ dimensions: 64 })
+const vectors = memoryVectorPort()
+
+await indexDocuments({
+  embedder,
+  vectors,
+  chunking: { size: 800, overlap: 100 },
+  documents: [
+    { documentId: 'tides', text: '# Tides\n\nTides follow the Moon.', metadata: { status: 'published', title: 'Tides' } },
+    { documentId: 'storms', text: '# Storms\n\nA draft about storms.', metadata: { status: 'draft', title: 'Storms' } },
+  ],
+})
+
+const search = retrievalTool(
+  retriever({
+    embedder,
+    vectors,
+    mandatoryFilter: [{ status: 'published' }],
+    topK: 3,
+    minSimilarity: 0.2, // calibrate it for your embedding model
+    sourceKeys: ['title'],
+  }),
+)
+
+const agent = defineAgent({
+  name: 'reader',
+  model: fakeModel([
+    [
+      { type: 'tool-call', callId: 'call-1', name: 'search', input: JSON.stringify({ query: 'What drives the tides?' }) },
+      { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 20, outputTokens: 5 } },
+    ],
+    [
+      { type: 'text-delta', delta: 'The Moon [tides#0].' },
+      { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 40, outputTokens: 8 } },
+    ],
+  ]),
+  tools: [search],
+  budget: { maxSteps: 4 },
+})
+
+for await (const event of agent.run('What drives the tides?')) {
+  if (event.type === 'tool.result') console.log(event.result.output)
+}
+// { abstain: false, passages: [{ id: 'tides#0', documentId: 'tides', content: 'Tides follow the Moon.', similarity: …, source: { title: 'Tides' } }] }
+```
+
 ## API surface
 
-None yet. The API arrives with milestone M2.
+| Export | What it does |
+|---|---|
+| `retriever({ embedder, vectors, mandatoryFilter, topK, minSimilarity?, sourceKeys? })` | Returns a `Retriever` whose `retrieve(query, { filter?, context?, signal? })` resolves to a `Retrieval` `{ abstain, passages }`. `mandatoryFilter` is a `Filter` or a function of the run's `context`; `sourceKeys` lists the metadata keys copied to each passage's `source` (none by default). Throws `LugosConfigError` for an empty mandatory filter or clause, a `topK` that is not a positive integer or a `minSimilarity` that is not finite; `retrieve` rejects with it when a mandatory filter function has no `context` or returns an empty filter. |
+| `retrievalTool(retriever, { name?, description? })` | The retriever as a `read` tool, named `search` by default. The model sends `{ query, filter? }`, where `filter` is one clause of scalar values added after the mandatory ones. The result is the citation shape `{ abstain, passages }`. A mandatory filter function that fails gives a `tool_failed` tool error and retrieves nothing. |
+| `chunkMarkdown(markdown, { size, overlap })` | Cuts Markdown into `Chunk`s `{ content, headingPath }`: sections start at ATX headings outside fenced code and are cut on paragraph, line and word boundaries to at most `size` code points. Consecutive chunks of a section overlap by at most `overlap` code points, on a word boundary. Fenced code is never split; a fenced block or a word longer than `size` is one chunk on its own. Deterministic. Throws `LugosConfigError` unless `size` is a positive integer and `overlap` an integer in [0, `size`). |
+| `indexDocuments({ embedder, vectors, chunking, documents, signal? })` | Indexes `SourceDocument`s `{ documentId, text, metadata? }` and resolves to `{ indexed, unchanged }`. An unchanged fingerprint makes no embedding call and no write; a changed document is replaced atomically with chunk ids `${documentId}#${index}` and metadata `{ ...metadata, headingPath }`. Rejects with `LugosError` `embedding_invalid` when the embedder returns a wrong number of embeddings. |
+
+Types: `Retriever`, `RetrieverOptions`, `RetrieveOptions`, `MandatoryFilter`, `Retrieval`, `Passage` (`{ id, documentId, content, similarity, source }`), `RetrievalInput`, `Chunk`, `ChunkOptions`, `SourceDocument`, `IndexOptions`, `IndexReport`. `Filter`, `FilterClause`, `matchesFilter`, `VectorPort` and `EmbeddingPort` come from `@lugos/core`.
+
+Retrieved passages travel to the model in `tool` parts only, as untrusted content. Embedding calls made by retrieval and indexing are not charged to a run's budget.
 
 ## Non-goals
 
-- No vector store: the caller passes a `VectorPort` adapter.
-- No default similarity threshold: it depends on the embedding model and is calibrated by the caller.
-- No reranking, hybrid search or token-based chunking.
+- No vector store: the caller passes a `VectorPort` adapter, which `vectorPortContract` from `@lugos/testing/contracts` checks.
+- No default similarity threshold: it depends on the embedding model and is calibrated by the caller on out-of-corpus questions.
+- No re-embedding of changed chunks only, no plain-text or token-based chunker, no reranking or hybrid search.
 - No default provider, no network call of its own and no telemetry.
 
 ## Licence

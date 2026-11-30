@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: CECILL-C
+// Unit tests of createApprovals and memoryApprovalStore: configuration errors, edited and denied
+// answers, races on the store, and the edge cases of resume and queue.
+import { LugosConfigError } from '@lugos/core'
+import { fixedClock } from '@lugos/testing'
+import { describe, expect, it } from 'vitest'
+import { sameJson } from '../../src/domain/requests.ts'
+import { createApprovals, memoryApprovalStore } from '../../src/index.ts'
+import { interruptedRun, movableClock } from '../support/runs.ts'
+
+const DAY = 86_400_000
+const options = { assignees: ['ana'], ttlMs: DAY }
+
+async function recorded(names: readonly string[] = ['send_email']) {
+  const store = memoryApprovalStore()
+  const clock = movableClock(1_000)
+  const approvals = createApprovals({ store, clock })
+  const run = await interruptedRun(names)
+  await approvals.record(run.events, options)
+  const ids = run.asked.map((event) => event.request.requestId)
+  return { ...run, store, clock, approvals, ids }
+}
+
+describe('record', () => {
+  it('rejects a time to live that is not a positive number, and interrupts of two runs', async () => {
+    const approvals = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) })
+    const one = await interruptedRun(['a'], 'one-')
+    const two = await interruptedRun(['a'], 'two-')
+    for (const ttlMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(approvals.record(one.events, { assignees: [], ttlMs })).rejects.toThrow(
+        LugosConfigError,
+      )
+    }
+    await expect(approvals.record([one.first, two.first], options)).rejects.toThrow(
+      LugosConfigError,
+    )
+  })
+
+  it('stores nothing for events without an interrupt', async () => {
+    const store = memoryApprovalStore()
+    const approvals = createApprovals({ store, clock: fixedClock(0) })
+    const run = await interruptedRun(['a'])
+    const others = run.events.filter((event) => event.type !== 'interrupt')
+    expect(await approvals.record(others, options)).toEqual([])
+    expect(store.toJSON()).toEqual({ runs: [], records: [] })
+  })
+
+  it('records a middleware interrupt without tool call fields, and keeps an input that is not JSON as text', async () => {
+    const store = memoryApprovalStore()
+    const approvals = createApprovals({ store, clock: fixedClock(0) })
+    const { first } = await interruptedRun(['a'])
+    const middleware = { ...first, request: { requestId: 'mw-1', reason: 'Check the plan.' } }
+    const call = { callId: 'raw-1', name: 'a', input: 'not json' }
+    const raw = { ...first, request: { requestId: 'raw-1', reason: 'a needs approval', call } }
+    const writes = await approvals.record([middleware, raw], options)
+    expect(writes.map(({ record }) => record)).toEqual([
+      expect.not.objectContaining({ callId: expect.anything() }),
+      expect.objectContaining({ callId: 'raw-1', toolName: 'a', input: 'not json' }),
+    ])
+  })
+
+  it('returns conflict for a requestId already stored, without overwriting it', async () => {
+    const { approvals, events, store, ids } = await recorded()
+    const before = await store.get(ids[0] ?? '')
+    const writes = await approvals.record(events, { assignees: ['bob'], ttlMs: 5 })
+    expect(writes).toEqual([{ kind: 'conflict', record: before }])
+  })
+})
+
+describe('answer', () => {
+  it('returns missing for an unknown request', async () => {
+    const { approvals } = await recorded()
+    expect(await approvals.answer('unknown', { actor: 'ana', answer: 'approved' })).toEqual({
+      kind: 'missing',
+    })
+  })
+
+  it('records an edited input, repeats it idempotently whatever the key order, and resumes with it', async () => {
+    const { approvals, ids, runId } = await recorded()
+    const id = ids[0] ?? ''
+    const edit = { to: 'b@example.invalid', cc: ['c'] } as const
+    const first = await approvals.answer(id, { actor: 'ana', answer: 'approved', input: edit })
+    expect(first).toMatchObject({ kind: 'ok', record: { status: 'edited', editedInput: edit } })
+    const reordered = { cc: ['c'], to: 'b@example.invalid' }
+    expect(
+      await approvals.answer(id, { actor: 'ana', answer: 'approved', input: reordered }),
+    ).toEqual(first)
+    const other = await approvals.answer(id, { actor: 'ana', answer: 'approved', input: {} })
+    expect(other.kind).toBe('conflict')
+    expect(await approvals.answer(id, { actor: 'ana', answer: 'approved' })).toMatchObject({
+      kind: 'conflict',
+    })
+    expect(await approvals.resumeOptions(runId)).toMatchObject({
+      ready: true,
+      approvals: { [id]: { answer: 'approved', input: edit } },
+    })
+  })
+
+  it('records a denial with its reason, and resumes with it', async () => {
+    const { approvals, ids, runId } = await recorded(['a', 'b'])
+    const [a = '', b = ''] = ids
+    await approvals.answer(a, { actor: 'ana', answer: 'denied', reason: 'Not today.' })
+    const denied = await approvals.answer(b, { actor: 'ana', answer: 'denied' })
+    expect(denied).toMatchObject({ kind: 'ok', record: { status: 'denied' } })
+    expect('record' in denied && 'reason' in denied.record).toBe(false)
+    const ready = await approvals.resumeOptions(runId)
+    expect('approvals' in ready && ready.approvals).toEqual({
+      [a]: { answer: 'denied', reason: 'Not today.' },
+      [b]: { answer: 'denied' },
+    })
+  })
+
+  it('settles concurrent answers on the store version: the same answer is ok twice, a different one conflicts', async () => {
+    const { approvals, ids } = await recorded(['a', 'b'])
+    const [a = '', b = ''] = ids
+    const same = await Promise.all([
+      approvals.answer(a, { actor: 'ana', answer: 'approved' }),
+      approvals.answer(a, { actor: 'ana', answer: 'approved' }),
+    ])
+    expect(same.map(({ kind }) => kind)).toEqual(['ok', 'ok'])
+    const different = await Promise.all([
+      approvals.answer(b, { actor: 'ana', answer: 'approved' }),
+      approvals.answer(b, { actor: 'bob', answer: 'denied' }),
+    ])
+    expect(different.map(({ kind }) => kind)).toEqual(['ok', 'conflict'])
+  })
+
+  it('returns conflict when the store reports a newer version of a still pending record', async () => {
+    const inner = memoryApprovalStore()
+    const store = {
+      ...inner,
+      answer: async (requestId: string) => {
+        const record = await inner.get(requestId)
+        return record === undefined
+          ? { kind: 'missing' as const }
+          : { kind: 'conflict' as const, record }
+      },
+    }
+    const approvals = createApprovals({ store, clock: fixedClock(0) })
+    const { events, first } = await interruptedRun(['a'])
+    await approvals.record(events, options)
+    const outcome = await approvals.answer(first.request.requestId, {
+      actor: 'ana',
+      answer: 'approved',
+    })
+    expect(outcome).toMatchObject({ kind: 'conflict', record: { status: 'pending' } })
+  })
+})
+
+describe('resumeOptions', () => {
+  it('returns missing for an unknown run, and claimed once a caller resumed it', async () => {
+    const { approvals, ids, runId } = await recorded()
+    expect(await approvals.resumeOptions('unknown')).toEqual({ ready: false, reason: 'missing' })
+    await approvals.answer(ids[0] ?? '', { actor: 'ana', answer: 'approved' })
+    expect((await approvals.resumeOptions(runId)).ready).toBe(true)
+    expect(await approvals.resumeOptions(runId)).toEqual({ ready: false, reason: 'claimed' })
+  })
+
+  it('resumes a request that has no record as denied', async () => {
+    const store = memoryApprovalStore()
+    const approvals = createApprovals({ store, clock: fixedClock(0) })
+    const { first, runId } = await interruptedRun(['a'])
+    await store.saveRun(runId, first.state)
+    expect(await approvals.resumeOptions(runId)).toMatchObject({
+      ready: true,
+      approvals: { [first.request.requestId]: { answer: 'denied' } },
+    })
+  })
+})
+
+describe('queue and get', () => {
+  it('leave out expired requests from the queue, and read unknown requests as undefined', async () => {
+    const { approvals, clock, ids } = await recorded()
+    expect((await approvals.queue({ assignee: 'ana' })).map((r) => r.requestId)).toEqual(ids)
+    clock.set(1_000 + DAY)
+    expect(await approvals.queue({ assignee: 'ana' })).toEqual([])
+    expect(await approvals.get('unknown')).toBeUndefined()
+  })
+})
+
+describe('memoryApprovalStore', () => {
+  it('restores from its JSON form what it held, claims included', async () => {
+    const { store, ids, runId, approvals } = await recorded()
+    await approvals.answer(ids[0] ?? '', { actor: 'ana', answer: 'approved' })
+    await approvals.resumeOptions(runId)
+    const restored = memoryApprovalStore.fromJSON(JSON.parse(JSON.stringify(store)))
+    expect(restored.toJSON()).toEqual(store.toJSON())
+    expect(await restored.loadRun(runId)).toMatchObject({ claimed: true })
+  })
+})
+
+describe('sameJson', () => {
+  it('compares JSON data deeply', () => {
+    expect(sameJson({ a: [1, { b: null }] }, { a: [1, { b: null }] })).toBe(true)
+    expect(sameJson([1], { 0: 1 })).toBe(false)
+    expect(sameJson({ a: 1 }, { a: 1, b: 2 })).toBe(false)
+    expect(sameJson({ a: 1, c: 2 }, { a: 1, b: 2 })).toBe(false)
+    expect(sameJson(null, {})).toBe(false)
+    expect(sameJson(1, 2)).toBe(false)
+  })
+})

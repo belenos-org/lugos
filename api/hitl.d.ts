@@ -1,3 +1,112 @@
 // SPDX-License-Identifier: CECILL-C
+// domain/requests.d.ts
+import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate } from '@lugos/core';
+/** An `interrupt` event: an approval request and the state to resume from. */
+export type InterruptEvent = Extract<AgentEvent, {
+    readonly type: 'interrupt';
+}>;
+/** Who may answer the requests of an interrupt, and how long they stay answerable. */
+export type RecordOptions = {
+    readonly assignees: readonly string[];
+    /** Milliseconds from the time of `record`; a request expires once `expiresAt` is reached. */
+    readonly ttlMs: number;
+};
+/** A human's answer, with the actor recorded as `answeredBy`. */
+export type AnswerInput = ApprovalAnswer & {
+    readonly actor: string;
+};
+/** The `interrupt` events among one event or a run's events; they must share one run. */
+export declare function interruptsOf(events: AgentEvent | readonly AgentEvent[]): InterruptEvent[];
+/** One pending record per interrupt, created at `now`. */
+export declare function newRecords(interrupts: readonly InterruptEvent[], { assignees, ttlMs }: RecordOptions, now: number): ApprovalRecord[];
+/** The record as read at `now`: a pending request past its `expiresAt` reads as `expired`. */
+export declare function readAt(record: ApprovalRecord, now: number): ApprovalRecord;
+/** What an answer does to a record read at `now`: write an update, or return an outcome. */
+export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput, now: number): {
+    readonly kind: 'write';
+    readonly update: ApprovalUpdate;
+} | {
+    readonly kind: 'ok' | 'conflict' | 'expired';
+    readonly record: ApprovalRecord;
+};
+/**
+ * The answers a run resumes with, or the records still pending. A request without a record, or
+ * an expired one, resumes as denied.
+ */
+export declare function answersFor(requests: readonly ApprovalRequest[], records: readonly (ApprovalRecord | undefined)[]): {
+    readonly pending: readonly ApprovalRecord[];
+} | {
+    readonly approvals: Approvals;
+};
+/** Deep equality of JSON data, whatever the key order. */
+export declare function sameJson(a: unknown, b: unknown): boolean;
 // index.d.ts
-export {};
+export type { AnswerInput, RecordOptions } from './domain/requests.ts';
+export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts';
+export { createApprovals } from './runtime/approvals.ts';
+export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts';
+export { memoryApprovalStore } from './runtime/memory-store.ts';
+// runtime/approvals.d.ts
+import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, SerializedRunState } from '@lugos/core';
+import { type AnswerInput, type RecordOptions } from '../domain/requests.ts';
+/** The outcome of `answer`: `conflict` and `expired` carry the record as read. */
+export type AnswerOutcome = {
+    readonly kind: 'ok' | 'conflict' | 'expired';
+    readonly record: ApprovalRecord;
+} | {
+    readonly kind: 'missing';
+};
+/** What `resumeOptions` returns; `ready: true` means this caller claimed the run. */
+export type ResumeReadiness = {
+    readonly ready: true;
+    readonly resume: SerializedRunState;
+    readonly approvals: Approvals;
+} | {
+    readonly ready: false;
+    readonly pending: readonly ApprovalRecord[];
+} | {
+    readonly ready: false;
+    readonly reason: 'claimed' | 'missing';
+};
+/** Records, answers, queues and resumes approval requests. Every time comes from `clock`. */
+export interface ApprovalDesk {
+    /**
+     * Stores the requests of a run's `interrupt` events, pending, and the run's latest state once.
+     * Returns one write per request: `conflict` when its `requestId` was already stored.
+     */
+    record(events: AgentEvent | readonly AgentEvent[], options: RecordOptions): Promise<readonly ApprovalWrite[]>;
+    /** The record as read now, so an overdue pending request reads as `expired`. */
+    get(requestId: string): Promise<ApprovalRecord | undefined>;
+    /** Answers a pending request; repeating the same answer returns the same record. */
+    answer(requestId: string, input: AnswerInput): Promise<AnswerOutcome>;
+    /** The options to resume the run with once every request of its latest state is answered. */
+    resumeOptions(runId: string): Promise<ResumeReadiness>;
+    /** The assignee's pending requests, by creation time; expired ones are left out. */
+    queue(query: {
+        readonly assignee: string;
+    }): Promise<readonly ApprovalRecord[]>;
+}
+export declare function createApprovals({ store, clock, }: {
+    readonly store: ApprovalStore;
+    readonly clock: Clock;
+}): ApprovalDesk;
+// runtime/memory-store.d.ts
+import type { ApprovalRecord, ApprovalStore, StoredRun } from '@lugos/core';
+/** The JSON form of a memory store, as `toJSON` returns it and `fromJSON` reads it. */
+export type MemoryApprovalStoreJSON = {
+    readonly runs: readonly (StoredRun & {
+        readonly runId: string;
+    })[];
+    readonly records: readonly ApprovalRecord[];
+};
+/** An in-memory `ApprovalStore` that serializes to JSON. */
+export type MemoryApprovalStore = ApprovalStore & {
+    toJSON(): MemoryApprovalStoreJSON;
+};
+/**
+ * Returns an empty in-memory `ApprovalStore`. `memoryApprovalStore.fromJSON(json)` returns one
+ * holding what a store's `toJSON()` returned, for example after a `JSON.stringify` round trip.
+ */
+export declare const memoryApprovalStore: (() => MemoryApprovalStore) & {
+    fromJSON(json: MemoryApprovalStoreJSON): MemoryApprovalStore;
+};

@@ -94,7 +94,7 @@ M2 turns the M1 core into something the first consumer can use for its reader co
   - Each chunk keeps its heading path in metadata.
   - A recursive plain-text chunker is deferred.
 - **Indexing that skips unchanged documents.**
-  - `indexDocuments` computes a fingerprint: SHA-256, through `crypto.subtle`, of the normalized text (NFC, LF line endings), the chunker options and the embedding model id.
+  - `indexDocuments` computes a fingerprint: SHA-256, through `crypto.subtle`, of the normalized text (NFC, LF line endings), the document's metadata as canonical JSON, the chunker options and the embedding model id. (Metadata added during M2 T6, see decisions.md 03:10, 30 Nov: otherwise a document whose status changes but whose text does not would stay indexed with its old metadata.)
   - An unchanged fingerprint embeds nothing.
   - A changed document is re-chunked, re-embedded **whole** and replaced atomically. Chunk ids are `${documentId}#${index}`.
   - Re-embedding only the changed chunks is deferred: articles are small, and the whole-document rule removes every stale-chunk case.

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: CECILL-C
-// The public API of @lugos/hitl. Only what this file exports is public; it is empty until
-// the M2 task that implements the package.
-export {}
+// The public API of @lugos/hitl. Only what this file exports is public.
+
+export type { AnswerInput, RecordOptions } from './domain/requests.ts'
+export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts'
+export { createApprovals } from './runtime/approvals.ts'
+export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts'
+export { memoryApprovalStore } from './runtime/memory-store.ts'

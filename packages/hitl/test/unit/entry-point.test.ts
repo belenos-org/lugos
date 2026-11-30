@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: CECILL-C
-// The package skeleton: its entry point resolves and exports nothing yet.
+// The package resolves through its published entry point and exports exactly its public API.
 import { describe, expect, it } from 'vitest'
 
-describe('@lugos/hitl skeleton', () => {
-  it('resolves its entry point, which exports nothing yet', async () => {
+describe('@lugos/hitl entry point', () => {
+  it('exports createApprovals and memoryApprovalStore', async () => {
     const entry = await import('@lugos/hitl')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual(['createApprovals', 'memoryApprovalStore'])
+    expect(typeof entry.memoryApprovalStore.fromJSON).toBe('function')
   })
 })

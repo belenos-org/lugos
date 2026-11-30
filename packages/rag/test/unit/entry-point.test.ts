@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: CECILL-C
-// The package skeleton: its entry point resolves and exports nothing yet.
+// The package resolves through its published entry point and exports exactly its public API.
 import { describe, expect, it } from 'vitest'
 
-describe('@lugos/rag skeleton', () => {
-  it('resolves its entry point, which exports nothing yet', async () => {
+describe('@lugos/rag entry point', () => {
+  it('exports the retriever, the retrieval tool, the chunker and indexDocuments', async () => {
     const entry = await import('@lugos/rag')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual([
+      'chunkMarkdown',
+      'indexDocuments',
+      'retrievalTool',
+      'retriever',
+    ])
   })
 })
