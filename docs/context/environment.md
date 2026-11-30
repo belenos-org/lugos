@@ -46,7 +46,7 @@ Local commits on `main` are fine.
 
 ## Live smoke test
 
-The `live` stage (M1 D-3, ADR 0002 §9) is the only one with network access. It is never part of `all` or of CI. Only the maintainer runs it, because it calls Scaleway with his key.
+The `live` stage (M1 D-3, ADR 0002 §9) and `record-golden` (below) are the only stages besides `install` with network access. Neither is part of `all` or of CI. Only the maintainer runs them, because they call Scaleway with his key.
 
 ```bash
 read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; unset SCW_SECRET_KEY
@@ -58,5 +58,22 @@ read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh live; un
 - **What runs.** `packages/provider-openai-compatible/test/live/smoke.live.ts`, under `bunfig.live.toml`, which has no `denyNetwork` preload. Its name does not match `*.test.ts`, so `bun test` and Vitest never pick it up. It makes six small requests: an agent with one tool (two chat model calls, `maxSteps` 3, `maxOutputTokens` 200), one JSON-schema chat, one raw `json_schema.strict` probe, embeddings of two strings, and the transcription of one second of a generated tone.
 - **What it writes.** Real cassettes in `packages/provider-openai-compatible/test/cassettes/live/<case>/`, and `observations.json` beside them, which answers the "still unverified" list of ADR 0002: usage in the stream, `strict` accepted, `verbose_json` segments, and the rate-limit header *names*. The same observations are logged as `[live]` lines.
 - **Afterwards:** run `scripts/ci-local.sh check` (its secret scan covers the cassettes) and read the observations. Then an agent turns the live cassettes into replay tests that replace the hand-written ones, and updates ADR 0002 and `facts.md`. Commit nothing before the check passes.
+
+## Live golden-set recording
+
+The `record-golden` stage (M3 D-3, approved on 2026-11-30 for one recording) follows the same rules as `live`: it has network access, the maintainer runs it with his key, the variables are passed by name, it uses `bunfig.live.toml`, and it is never part of `all` or CI. Without the key it exits with status 2.
+
+```bash
+read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY
+```
+
+- **What runs.** `examples/golden-live/record.live.ts`, a script rather than a test file. It indexes the golden-set corpus with `qwen3-embedding-8b`, then asks the 30 questions through the reader conversation (Elysia plugin and AG-UI client) to `mistral-small-3.2-24b-instruct-2506`. It makes about 90 chat requests and 50 embedding requests, roughly 100,000 tokens, which is about 0.02 €. The bound is 0.01 € of chat per question.
+- **What it writes.** `examples/golden-live/cassettes/index/` and `cassettes/<question id>/`, and `report.json`, which gives the scores, the out-of-corpus abstention rate, draft citations, usage and cost. Project ids in cassette names become the placeholder `00000000-0000-4000-8000-000000000000`. If any written file holds the key or the project id, the script exits with status 1.
+- **Afterwards:**
+  1. Run `scripts/ci-local.sh check`.
+  2. Rename `examples/golden-live/golden-live.test.ts.pending` to `golden-live.test.ts`. It is the offline replay test.
+  3. Run `scripts/ci-local.sh all`.
+
+  If out-of-corpus abstention is below 90 %, the test named after the roadmap criterion fails. Report that result; do not adjust anything to make it pass.
 
 Machine-specific notes (research tips, the first consumer's repository) are in the private `local.md`.

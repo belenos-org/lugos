@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: CECILL-C
 #
 # Single definition of the lugos quality gates (ADR 0001, section 8).
-# Every stage runs in a pinned container. Only `install` has network access.
+# Every stage runs in a pinned container. Only `install`, `live` and `record-golden` have network access.
 # Every stage that checks or tests the code builds first (ADR 0002, section 10),
 # so a clean run never sees a stale dist/.
 # `dco` reads the history with the host's git (the slim images have no git).
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
 # SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
+# `record-golden` records the golden set once against the provider (M3 D-3), under the same rules.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all|live]   (default: all)
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|all|live|record-golden]   (default: all)
 # Set CONTAINER=docker to use docker instead of podman.
 
 set -eu
@@ -83,6 +84,29 @@ live() {
   return "$status"
 }
 
+RECORD_GOLDEN='./examples/golden-live/record.live.ts'
+GOLDEN_LIVE='examples/golden-live'
+
+record_golden() {
+  stage record-golden
+  if [ -z "${SCW_SECRET_KEY:-}" ]; then
+    echo 'record-golden: SCW_SECRET_KEY is not set. Run: read -rs SCW_SECRET_KEY && export SCW_SECRET_KEY && scripts/ci-local.sh record-golden; unset SCW_SECRET_KEY' >&2
+    exit 2
+  fi
+  # As in `live`: variables passed by name only, and bunfig.live.toml, without denyNetwork.
+  options='-e SCW_SECRET_KEY'
+  if [ -n "${SCW_PROJECT_ID:-}" ]; then options="$options -e SCW_PROJECT_ID"; fi
+  if [ -n "${LUGOS_LIVE_BASE_URL:-}" ]; then options="$options -e LUGOS_LIVE_BASE_URL"; fi
+  # report.json is then formatted as Biome expects (Biome collapses JSON.stringify's short arrays).
+  status=0
+  run "$options" "$BUN_IMAGE" sh -c \
+    "bun scripts/build.ts && bun --config=./bunfig.live.toml $RECORD_GOLDEN; s=\$?; bunx biome format --write $GOLDEN_LIVE/report.json >/dev/null 2>&1; exit \$s" ||
+    status=$?
+  printf '\nrecord-golden: cassettes and report.json written under %s/\n' "$GOLDEN_LIVE"
+  echo 'record-golden: next, run "scripts/ci-local.sh check" (secret scan of the cassettes) before committing them.'
+  return "$status"
+}
+
 case "${1:-all}" in
   dco) dco ;;
   install) install ;;
@@ -91,8 +115,9 @@ case "${1:-all}" in
   test-node) test_node ;;
   all) dco && install && check && test_bun && test_node ;;
   live) live ;;
+  record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, all or live)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, all, live or record-golden)" >&2
     exit 2
     ;;
 esac
