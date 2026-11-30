@@ -93,6 +93,8 @@ export type Consult = { readonly type: 'consult'; readonly step: number } & (
       readonly index: number
       readonly call: ToolCall
       readonly result: ToolResult
+      /** The end tool's returned value, kept only if `afterTool` proceeds. */
+      readonly end?: { readonly value: JsonValue }
     }
 )
 
@@ -199,7 +201,7 @@ function callModel(state: RunState): Transition {
   const input = {
     messages: state.messages,
     tools: state.tools,
-    toolChoice: 'auto' as const,
+    toolChoice: state.toolChoice,
     responseFormat: state.format,
   }
   const inputTokens = requestBytes(input, state.messageBytes)
@@ -218,11 +220,14 @@ function callModel(state: RunState): Transition {
 function receivePart(state: RunState, messageId: string, part: ModelStreamPart): Transition {
   const reply = state.reply
   switch (part.type) {
-    case 'text-delta':
+    case 'text-delta': {
+      // In tool-only answer mode, text reaches the transcript but never an event.
+      const delta = emit({ type: 'text.delta', messageId, delta: part.delta })
       return {
         state: { ...state, reply: { ...reply, text: reply.text + part.delta } },
-        commands: [emit({ type: 'text.delta', messageId, delta: part.delta })],
+        commands: state.endOn === undefined ? [delta] : [],
       }
+    }
     case 'tool-call': {
       const call = { callId: part.callId, name: part.name, input: part.input }
       return {
@@ -320,11 +325,16 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
 
 /**
  * Keeps the reply: its tool calls start, or the run ends with its text. A structured answer is
- * parsed here, then validated by the shell; it is never retried.
+ * parsed here, then validated by the shell; it is never retried. In tool-only answer mode, a
+ * reply without tool calls is dropped and fails the run with `tool_call_missing`.
  */
 function afterReply(state: RunState, reply: Reply): Transition {
-  const next = withMessage(state, assistantMessage(reply))
   const { text, toolCalls } = reply
+  if (toolCalls.length === 0 && state.endOn !== undefined) {
+    const message = `the reply calls no tool, and only the end tool ${state.endOn} ends the run`
+    return fail(state, { name: 'LugosError', message, code: 'tool_call_missing' })
+  }
+  const next = withMessage(state, assistantMessage(reply))
   if (toolCalls.length > 0) return startTools(next, toolCalls)
   if (state.format.type === 'text') return finish(next, 'end', text)
   try {
@@ -377,9 +387,10 @@ function decide(
       return gate({ ...state, requests: [...state.requests, request] })
     }
     case 'afterTool': {
-      const result =
-        decision.kind === 'proceed' ? consult.result : decidedResult(consult.call, decision)
-      return flushResults(withResult(state, consult.index, result))
+      const proceed = decision.kind === 'proceed'
+      const result = proceed ? consult.result : decidedResult(consult.call, decision)
+      const next = kept(state, consult.index, proceed && consult.end)
+      return flushResults(withResult(next, consult.index, result))
     }
   }
 }
@@ -489,7 +500,11 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
         : outcome.type === 'threw'
           ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
           : errorResult(call, 'input_invalid', `Invalid input: ${outcome.issues.join('; ')}`)
-  if (!state.hooks.includes('afterTool')) return flushResults(withResult(state, index, result))
+  // Only a value the end tool returned can end the run; `afterTool` still decides last.
+  const end = outcome.type === 'returned' && call.name === state.endOn && { value: outcome.value }
+  if (!state.hooks.includes('afterTool')) {
+    return flushResults(withResult(kept(state, index, end), index, result))
+  }
   const consult: Consult = {
     type: 'consult',
     hook: 'afterTool',
@@ -497,8 +512,15 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
     index,
     call,
     result,
+    ...(end && { end }),
   }
   return { state, commands: [consult] }
+}
+
+/** Records an end value, unless a later call of the batch, in reply order, already did. */
+function kept(state: RunState, index: number, end?: { readonly value: JsonValue } | false) {
+  if (!end || (state.endOutput?.index ?? -1) > index) return state
+  return { ...state, endOutput: { value: end.value, index } }
 }
 
 /** Emits settled results in call order; once the batch is complete, sends them to the model. */
@@ -513,16 +535,14 @@ function flushResults(state: RunState): Transition {
   const content = state.results.flatMap((result) =>
     result === null ? [] : [{ type: 'tool-result' as const, ...result }],
   )
+  const answered = withMessage(state, { role: 'tool', content })
+  // A recorded end value ends the run once the batch is flushed, before any step limit.
   const next =
     state.requests.length > 0
       ? interrupt({ ...state, emitted })
-      : nextStep({
-          ...withMessage(state, { role: 'tool', content }),
-          batch: [],
-          results: [],
-          emitted: 0,
-          edits: {},
-        })
+      : state.endOutput
+        ? finish(answered, 'end', state.endOutput.value)
+        : nextStep({ ...answered, batch: [], results: [], emitted: 0, edits: {} })
   return { state: next.state, commands: [...commands, ...next.commands] }
 }
 

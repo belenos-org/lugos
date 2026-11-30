@@ -284,7 +284,7 @@ import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
-import type { FinishReason, ResponseFormat, ToolSpec } from './model-call.ts';
+import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
@@ -298,6 +298,10 @@ export type SerializedRunState = {
     readonly pendingToolCalls: readonly ToolCall[];
     readonly toolResults: readonly ToolResult[];
     readonly approvals: readonly ApprovalRequest[];
+    /** The end tool's value recorded before the interrupt, wrapped so that `null` is a value. */
+    readonly endOutput?: {
+        readonly value: JsonValue;
+    };
 };
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
@@ -327,6 +331,14 @@ export type RunState = {
     readonly format: ResponseFormat;
     /** The hooks that at least one middleware implements. */
     readonly hooks: readonly HookName[];
+    readonly toolChoice: ToolChoice;
+    /** The end tool's name; with it, the run is in tool-only answer mode. */
+    readonly endOn: string | undefined;
+    /** The end tool's last kept value in the batch, with its batch index (reply order wins). */
+    readonly endOutput?: {
+        readonly value: JsonValue;
+        readonly index: number;
+    };
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
     readonly batch: readonly ToolCall[];
     readonly results: readonly (ToolResult | null)[];
@@ -348,6 +360,8 @@ export declare function initialRunState(agent: string, messages: readonly Messag
     readonly tools: readonly ToolSpec[];
     readonly hooks?: readonly HookName[];
     readonly format?: ResponseFormat;
+    readonly toolChoice?: ToolChoice;
+    readonly endOn?: string | undefined;
 }): RunState;
 type Setup = Parameters<typeof initialRunState>[2];
 /** The state an interrupted run resumes from: its projection without the agent's setup. */
@@ -389,6 +403,7 @@ export type ToolError = {
 };
 /** What a tool returns to produce a coded error result `{ code, message }` without throwing. */
 export declare function toolError(code: ToolErrorCode, message: string): ToolError;
+/** True for a value `toolError` made; a plain `{ code, message }` object is not one. */
 export declare function isToolError(value: unknown): value is ToolError;
 export {};
 // domain/transition.d.ts
@@ -506,6 +521,10 @@ export type Consult = {
     readonly index: number;
     readonly call: ToolCall;
     readonly result: ToolResult;
+    /** The end tool's returned value, kept only if `afterTool` proceeds. */
+    readonly end?: {
+        readonly value: JsonValue;
+    };
 });
 export type Transition = {
     readonly state: RunState;
@@ -547,7 +566,7 @@ export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { SerializedRunState } from './domain/run-state.ts';
 export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
-export { toolError } from './domain/tool-call.ts';
+export { isToolError, toolError } from './domain/tool-call.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
@@ -787,7 +806,8 @@ export interface VectorPort {
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import type { Budget } from '../domain/budget.ts';
 import type { Approvals } from '../domain/decision.ts';
-import type { JsonSchema } from '../domain/json.ts';
+import type { JsonSchema, JsonValue } from '../domain/json.ts';
+import type { ToolChoice } from '../domain/model-call.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
 import type { Middleware } from '../ports/middleware.ts';
@@ -806,7 +826,11 @@ export type OutputSchema<Output = unknown> = (StandardSchemaV1<unknown, Output> 
  * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
  * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
  * `middleware` hooks run in declaration order. With `output`, the final answer is JSON that the
- * schema validates, and it becomes the run's typed `output`.
+ * schema validates, and it becomes the run's typed `output`. `toolChoice` applies to every model
+ * request (default `'auto'`, or `'required'` with `endOn`). `endOn` names the end tool: its
+ * returned value, once `afterTool` lets it through, ends the run as `output`, and the run is in
+ * tool-only answer mode: no text event, and a reply without tool calls fails with
+ * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly name: string;
@@ -819,6 +843,9 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly clock?: Clock;
     readonly ids?: IdGen;
     readonly output?: OutputSchema<Output>;
+    readonly toolChoice?: ToolChoice;
+    readonly endOn?: string;
+    readonly streamText?: 'live' | 'held';
 };
 /**
  * `resume` continues an interrupted run, with an answer in `approvals` for each of its requests.
@@ -840,14 +867,24 @@ export interface Agent<Context = unknown, Output = unknown> {
 }
 /**
  * Validates the configuration and returns an agent. It performs no I/O and starts nothing. The
- * output of a run is its final text, or, with `output`, the value the schema validated.
+ * output of a run is its final text, with `output` the value the schema validated, and with
+ * `endOn` the value the end tool returned; when `endOn` may or may not be set, it is JSON.
  */
 export declare function defineAgent<Context = unknown>(config: AgentConfig<Context> & {
+    readonly endOn: string;
     readonly output?: undefined;
+}): Agent<Context, JsonValue>;
+export declare function defineAgent<Context = unknown>(config: AgentConfig<Context> & {
+    readonly output?: undefined;
+    readonly endOn?: undefined;
 }): Agent<Context, string>;
 export declare function defineAgent<Context = unknown, Output = unknown>(config: AgentConfig<Context, Output> & {
     readonly output: OutputSchema<Output>;
+    readonly endOn?: undefined;
 }): Agent<Context, Output>;
+export declare function defineAgent<Context = unknown>(config: AgentConfig<Context> & {
+    readonly output?: undefined;
+}): Agent<Context, JsonValue>;
 // runtime/clock.d.ts
 import type { Clock } from '../ports/clock.ts';
 /** The default `Clock`: the system time. The only file of the core that reads it. */

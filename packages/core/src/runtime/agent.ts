@@ -4,10 +4,10 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import type { Budget } from '../domain/budget.ts'
 import type { Approvals, HookName } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
-import type { JsonSchema } from '../domain/json.ts'
-import { isJsonObject } from '../domain/json.ts'
+import type { JsonSchema, JsonValue } from '../domain/json.ts'
+import { isJsonObject, isJsonValue } from '../domain/json.ts'
 import type { Message } from '../domain/messages.ts'
-import type { ResponseFormat } from '../domain/model-call.ts'
+import type { ResponseFormat, ToolChoice } from '../domain/model-call.ts'
 import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
 import type { Clock, IdGen } from '../ports/clock.ts'
@@ -33,7 +33,11 @@ export type OutputSchema<Output = unknown> =
  * What `defineAgent` needs. `clock` and `ids` default to the system time and random UUIDs;
  * `maxParallelTools` bounds the tool calls of one reply that run at the same time (default 4).
  * `middleware` hooks run in declaration order. With `output`, the final answer is JSON that the
- * schema validates, and it becomes the run's typed `output`.
+ * schema validates, and it becomes the run's typed `output`. `toolChoice` applies to every model
+ * request (default `'auto'`, or `'required'` with `endOn`). `endOn` names the end tool: its
+ * returned value, once `afterTool` lets it through, ends the run as `output`, and the run is in
+ * tool-only answer mode: no text event, and a reply without tool calls fails with
+ * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly name: string
@@ -46,6 +50,9 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly clock?: Clock
   readonly ids?: IdGen
   readonly output?: OutputSchema<Output>
+  readonly toolChoice?: ToolChoice
+  readonly endOn?: string
+  readonly streamText?: 'live' | 'held'
 }
 
 /**
@@ -76,18 +83,35 @@ type Answer<Output> = () => {
 
 /**
  * Validates the configuration and returns an agent. It performs no I/O and starts nothing. The
- * output of a run is its final text, or, with `output`, the value the schema validated.
+ * output of a run is its final text, with `output` the value the schema validated, and with
+ * `endOn` the value the end tool returned; when `endOn` may or may not be set, it is JSON.
  */
 export function defineAgent<Context = unknown>(
-  config: AgentConfig<Context> & { readonly output?: undefined },
+  config: AgentConfig<Context> & { readonly endOn: string; readonly output?: undefined },
+): Agent<Context, JsonValue>
+export function defineAgent<Context = unknown>(
+  config: AgentConfig<Context> & { readonly output?: undefined; readonly endOn?: undefined },
 ): Agent<Context, string>
 export function defineAgent<Context = unknown, Output = unknown>(
-  config: AgentConfig<Context, Output> & { readonly output: OutputSchema<Output> },
+  config: AgentConfig<Context, Output> & {
+    readonly output: OutputSchema<Output>
+    readonly endOn?: undefined
+  },
 ): Agent<Context, Output>
+export function defineAgent<Context = unknown>(
+  config: AgentConfig<Context> & { readonly output?: undefined },
+): Agent<Context, JsonValue>
 export function defineAgent<Context, Output>(
   config: AgentConfig<Context, Output>,
-): Agent<Context, string> | Agent<Context, Output> {
-  const { output } = config
+): Agent<Context, string> | Agent<Context, JsonValue> | Agent<Context, Output> {
+  const { output, endOn } = config
+  if (endOn !== undefined && output !== undefined) {
+    throw new LugosConfigError('endOn and output exclude each other: the end tool gives the output')
+  }
+  if (endOn !== undefined) {
+    const typed = (value: unknown) => (isJsonValue(value) ? value : undefined)
+    return build(config, { type: 'text' }, () => ({ typed }))
+  }
   if (output === undefined) {
     const typed = (value: unknown) => (typeof value === 'string' ? value : undefined)
     return build(config, { type: 'text' }, () => ({ typed }))
@@ -141,6 +165,20 @@ function build<Context, Output>(
       throw new LugosConfigError(`${limit} must be a non-negative integer, not ${tokens}`)
     }
   }
+  const { endOn, toolChoice = endOn === undefined ? 'auto' : 'required' } = config
+  // A run that must call a tool can only end through an end tool, which 'none' cannot call.
+  if (toolChoice === (endOn === undefined ? 'required' : 'none')) {
+    throw new LugosConfigError("toolChoice 'required' needs endOn, and 'none' excludes it")
+  }
+  if (typeof toolChoice === 'object' && toolChoice.name !== endOn) {
+    throw new LugosConfigError(`toolChoice may name only the end tool, not ${toolChoice.name}`)
+  }
+  if (endOn !== undefined && !tools.some((tool) => tool.name === endOn)) {
+    throw new LugosConfigError(`endOn names an unknown tool: ${endOn}`)
+  }
+  if (endOn !== undefined && config.streamText === 'live') {
+    throw new LugosConfigError("streamText cannot be 'live' with endOn")
+  }
   const clock = config.clock ?? systemClock
   const ids = config.ids ?? randomIds
   const hookNames: readonly HookName[] = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool']
@@ -160,7 +198,7 @@ function build<Context, Output>(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
         )
       }
-      const setup = { budget, tools: specs, hooks, format }
+      const setup = { budget, tools: specs, hooks, format, toolChoice, endOn }
       let state: RunState
       if (resume === undefined) {
         if (input === undefined)

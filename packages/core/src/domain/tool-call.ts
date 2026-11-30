@@ -46,6 +46,7 @@ export function toolError(code: ToolErrorCode, message: string): ToolError {
   return { code, message, [brand]: true }
 }
 
+/** True for a value `toolError` made; a plain `{ code, message }` object is not one. */
 export function isToolError(value: unknown): value is ToolError {
   return typeof value === 'object' && value !== null && brand in value
 }

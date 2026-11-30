@@ -3,7 +3,7 @@
 // defineTool (ADR 0004, section 2): a core `Tool` from a schema, with output validation, a
 // timeout and a result size cap. Expected outcomes are coded tool errors, never exceptions.
 import type { Effect, Tool, ToolContext } from '@lugos/core'
-import { LugosConfigError, toolError } from '@lugos/core'
+import { isToolError, LugosConfigError, toolError } from '@lugos/core'
 import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts'
 import { readInputSchema } from '../domain/schema.ts'
 import { minimumResultBytes, truncate, utf8Length } from '../domain/truncation.ts'
@@ -87,7 +87,7 @@ export function defineTool<Input, Context = unknown>(
     ...(needsApproval === undefined ? {} : { needsApproval }),
     async execute(input, ctx) {
       let value = await bounded(input, ctx)
-      if (isCodedError(value)) return value
+      if (isToolError(value)) return value
       if (output) {
         const checked = await output['~standard'].validate(value)
         if (checked.issues) {
@@ -104,20 +104,4 @@ export function defineTool<Input, Context = unknown>(
     },
   }
   return tool
-}
-
-/**
- * A value `toolError` made. Its brand is private to the core, but it is a symbol key, which no
- * JSON value has: such a value with a string `code` and `message` passes through unchanged.
- */
-function isCodedError(value: unknown): boolean {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'code' in value &&
-    typeof value.code === 'string' &&
-    'message' in value &&
-    typeof value.message === 'string' &&
-    Object.getOwnPropertySymbols(value).length > 0
-  )
 }

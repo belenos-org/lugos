@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // defineTool (ADR 0004, section 2): FR-TL1 to FR-TL6, through a real agent run.
-import { LugosConfigError, toolError } from '@lugos/core'
+import { isToolError, LugosConfigError, toolError } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { defineTool } from '../../src/index.ts'
@@ -200,5 +200,32 @@ describe('defineTool', () => {
     })
     await collect(agentCalling(plan, '{"city":"Paris"}').agent.run('Plan.'))
     expect(received).toEqual(['Paris', '1', 'Paris'])
+  })
+
+  it("FR-RV1: given isToolError imported from @lugos/core, a defineTool tool with an output schema that returns toolError('tool_failed', …) and one that returns a plain { code: 'tool_failed', message } object its schema refuses, when isToolError is called and the tools run, then isToolError is true for toolError values and false for the plain object, null and a string, the first tool's error result reaches the model unchanged and the second gets output_invalid", async () => {
+    const plain = { code: 'tool_failed', message: 'The source is down.' }
+    expect(isToolError(toolError('tool_failed', 'The source is down.'))).toBe(true)
+    for (const value of [plain, null, 'tool_failed']) expect(isToolError(value)).toBe(false)
+
+    const fetching = (value: unknown) =>
+      defineTool({
+        name: 'fetch',
+        description: 'Fetches a page.',
+        input: z.object({}),
+        output: z.object({ title: z.string() }),
+        effect: 'read',
+        execute: () => value,
+      })
+    const coded = agentCalling(fetching(toolError('tool_failed', 'The source is down.')), '{}')
+    const [failed] = results(await collect(coded.agent.run('Fetch.')))
+    expect(failed).toMatchObject({ kind: 'error', output: plain })
+    expect(JSON.stringify(coded.model.requests[1]?.messages.at(-1))).toContain(
+      JSON.stringify(plain),
+    )
+
+    const pretending = agentCalling(fetching(plain), '{}')
+    const [refused] = results(await collect(pretending.agent.run('Fetch.')))
+    expect(refused?.kind).toBe('error')
+    expect(codeOf(refused)).toBe('output_invalid')
   })
 })
