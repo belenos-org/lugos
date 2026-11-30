@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M3 are accepted; M4 (trusted conversation) is in exit, awaiting acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M4 are accepted. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -375,7 +375,7 @@ Each example runs offline in CI, with scripted models.
 | M1 (accepted) | `core`, `testing`, `provider-openai-compatible`, the `agent-with-tool` example |
 | M2 (accepted) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
 | M3 (accepted) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
-| M4 (in exit) | Trusted conversation: tool-only answers, held text, a conversation store, elicitation through a resume, `evals`: JSONL datasets, Markdown reports and CI thresholds |
+| M4 (accepted) | Trusted conversation: tool-only answers, held text, a conversation store, elicitation through a resume, `evals`: JSONL datasets, Markdown reports and CI thresholds |
 | M5 | Durable runs: a run store with leases and idempotency keys |
 | M6 | `mcp` (client of MCP 2026-07-28) and `otel` |
 | M7 | An Open Responses provider adapter and an A2A client |

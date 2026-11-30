@@ -463,7 +463,7 @@ Rules:
 
 ## M4 — specification
 
-**Status:** in exit
+**Status:** done (accepted by the maintainer on 2026-11-30 at 16:31, after the independent judge: accept with findings, 75/100, F1 to F4 fixed)
 
 The design decisions are in [ADR 0007](../decisions/0007-trusted-conversation.md), proposed on 2026-11-30, revised the same day after an independent review (verdict "revise"; every finding applied) and accepted after its delta review ("approve with changes", C1 to C3 applied). The agent approved this specification under the delegation of 2026-11-29; the maintainer accepts the milestone and answers the two questions below. G4 (budget as a mechanism, `StepContext.usage`) and G6, listed in the roadmap row, already landed as amendments of M1 (decisions 11:40 and 11:45) and are not repeated here.
 
