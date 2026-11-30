@@ -5,7 +5,7 @@
 // writes component trees, ids or bindings, and citations stay data that the grounding guard
 // and the scorers read without parsing text.
 import type { A2uiPayload } from '@lugos/a2ui'
-import type { AgentEvent, AssistantMessage, JsonValue } from '@lugos/core'
+import type { AssistantMessage, JsonValue } from '@lugos/core'
 import { z } from 'zod'
 import { CATALOG_ID } from './catalog.ts'
 
@@ -90,34 +90,25 @@ export function citedInReply(reply: AssistantMessage): readonly string[] {
   })
 }
 
-/** The A2UI payloads the run showed: the `a2ui_operations` of each value result of the answer tool. */
-export function shownPayloads(events: readonly AgentEvent[]): readonly unknown[] {
-  return events.flatMap((event) => {
-    if (event.type !== 'tool.result') return []
-    const { name, kind, output } = event.result
-    return name === ANSWER_TOOL && kind === 'value' && isRecord(output)
-      ? [output.a2ui_operations]
-      : []
+/** The components of the card an answer holds: the `createSurface` of its A2UI payload. */
+export function cardComponents(answer: unknown): readonly Fields[] {
+  const operations = listOf(isRecord(answer) ? answer.a2ui_operations : undefined)
+  return operations.flatMap((message) => {
+    const surface = isRecord(message) ? message.createSurface : undefined
+    return listOf(isRecord(surface) ? surface.components : undefined).filter(isRecord)
   })
 }
 
-/** The components of every surface the run showed, one list per surface. */
-export const shownSurfaces = (events: readonly AgentEvent[]): readonly (readonly Fields[])[] =>
-  shownPayloads(events).flatMap((payload) =>
-    listOf(payload).map((message) => {
-      const surface = isRecord(message) ? message.createSurface : undefined
-      return listOf(isRecord(surface) ? surface.components : undefined).filter(isRecord)
-    }),
+/** The passage ids an answer's card cites, in order. */
+export const citedInCard = (answer: unknown): readonly string[] =>
+  cardComponents(answer).flatMap((item) =>
+    item.component === 'Citation' && typeof item.passageId === 'string' ? [item.passageId] : [],
   )
 
-/** The passage ids cited on the surfaces the run showed, in order. */
-export const citedOnSurfaces = (events: readonly AgentEvent[]): readonly string[] =>
-  shownSurfaces(events).flatMap((components) =>
-    components.flatMap((item) =>
-      item.component === 'Citation' && typeof item.passageId === 'string' ? [item.passageId] : [],
-    ),
-  )
+/** The application's abstention rule: the answer's card holds an abstention. */
+export const abstainedInCard = (answer: unknown): boolean =>
+  cardComponents(answer).some((item) => item.component === 'Abstention')
 
-/** The application's abstention rule: the last surface shown is an abstention. */
-export const abstainedOnSurface = (events: readonly AgentEvent[]): boolean =>
-  (shownSurfaces(events).at(-1) ?? []).some((item) => item.component === 'Abstention')
+/** The texts of an answer's card: its paragraphs or its abstention. */
+export const textsInCard = (answer: unknown): readonly string[] =>
+  cardComponents(answer).flatMap((item) => (typeof item.text === 'string' ? [item.text] : []))

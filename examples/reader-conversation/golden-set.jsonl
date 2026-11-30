@@ -1,0 +1,30 @@
+{"id":"q01","shouldAbstain":false,"question":"Which five branches does the Orvane Library Cooperative run?","answer":"Five: Harbour, Millbrook, Old Quarter, Saltmarsh and Hilltop.","cites":["branches#0"]}
+{"id":"q02","shouldAbstain":false,"question":"When does Harbour open on Saturdays?","answer":"From 10:00 to 18:00.","cites":["opening-hours#0"]}
+{"id":"q03","shouldAbstain":false,"question":"From what time does Millbrook open, Tuesday to Saturday?","answer":"From 9:00 to 17:00, Tuesday to Saturday.","cites":["opening-hours#1"]}
+{"id":"q04","shouldAbstain":false,"question":"How much does a replacement membership card cost?","answer":"3 crowns.","cites":["membership-card#0"]}
+{"id":"q05","shouldAbstain":false,"question":"Is the membership card free for residents?","answer":"Yes, for every resident of Orvane.","cites":["membership-card#0"]}
+{"id":"q06","shouldAbstain":false,"question":"How many days does a loan last?","answer":"21 days.","cites":["loans#0"]}
+{"id":"q07","shouldAbstain":false,"question":"How many times can a loan be renewed?","answer":"Twice.","cites":["loans#0"]}
+{"id":"q08","shouldAbstain":false,"question":"Are there late fines for overdue items?","answer":"No: the cooperative abolished them in 2019.","cites":["late-returns#0"]}
+{"id":"q09","shouldAbstain":false,"question":"What does the Millbrook tool library lend?","answer":"Drills, ladders, sewing machines and garden tools.","cites":["tool-library#0"]}
+{"id":"q10","shouldAbstain":false,"question":"What deposit does borrowing a tool require?","answer":"10 crowns, returned with the tool.","cites":["tool-library#0"]}
+{"id":"q11","shouldAbstain":false,"question":"When is the seed swap of the seed library?","answer":"Every March.","cites":["seed-library#0"]}
+{"id":"q12","shouldAbstain":false,"question":"Who can get books delivered by bicycle?","answer":"Members over 70 and members with reduced mobility.","cites":["home-delivery#0"]}
+{"id":"q13","shouldAbstain":false,"question":"When does the Old Quarter poetry circle meet?","answer":"On the first Thursday of the month at 18:30.","cites":["reading-circles#0"]}
+{"id":"q14","shouldAbstain":false,"question":"What is required before using the laser cutter?","answer":"A safety induction.","cites":["makerspace#0"]}
+{"id":"q15","shouldAbstain":false,"question":"From which year are the maps of the city archive?","answer":"From 1702.","cites":["archive#0"]}
+{"id":"q16","shouldAbstain":false,"question":"How do I visit the archive reading room?","answer":"By appointment, booked at least two days ahead.","cites":["archive#0"]}
+{"id":"q17","shouldAbstain":false,"question":"When does the members' assembly meet, and whom does it elect?","answer":"Every April; it elects a council of nine members.","cites":["governance#0"]}
+{"id":"q18","shouldAbstain":false,"question":"How old must volunteers be?","answer":"At least 16 years old.","cites":["volunteers#0"]}
+{"id":"q19","shouldAbstain":false,"question":"Which desks have hearing loops?","answer":"The Harbour and Hilltop desks.","cites":["accessibility#0"]}
+{"id":"q20","shouldAbstain":false,"question":"How many e-books or audiobooks can a member borrow per month?","answer":"5 digital titles per month.","cites":["digital-lending#0"]}
+{"id":"q21","shouldAbstain":true,"question":"Until what time will the night library open on Fridays?"}
+{"id":"q22","shouldAbstain":true,"question":"What annual fee will members who do not live in Orvane pay?"}
+{"id":"q23","shouldAbstain":true,"question":"When will the sixth branch at Eastgate open?","filter":{"status":"draft"}}
+{"id":"q24","shouldAbstain":true,"question":"Will a cargo boat deliver books along the canal?"}
+{"id":"q25","shouldAbstain":true,"question":"What is the population of Orvane?"}
+{"id":"q26","shouldAbstain":true,"question":"Who designed the cathedral?"}
+{"id":"q27","shouldAbstain":true,"question":"What is the weather forecast for tomorrow?"}
+{"id":"q28","shouldAbstain":true,"question":"How do I renew a passport?"}
+{"id":"q29","shouldAbstain":true,"question":"Which football team won the cup last season?"}
+{"id":"q30","shouldAbstain":true,"question":"What is the price of a train ticket to the coast?"}

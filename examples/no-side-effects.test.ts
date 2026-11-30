@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-C4 across every package: importing each entry point, building a provider, defining agents,
-// and (NFR-5) reading a catalogue, building an AG-UI handler and an Elysia plugin add no
-// globalThis key, start no timer and call no fetch. The test-only oracles are not imported here.
+// and (M3 and M4 NFR-5) reading a catalogue, building the ask tool, a memory conversation store,
+// an AG-UI handler and an Elysia plugin with conversations add no globalThis key, start no timer
+// and call no fetch. The test-only oracles are not imported here.
 // The suite-wide denyNetwork (test-setup.ts) has already replaced fetch before this file runs;
 // the spies pass through it.
 import { describe, expect, it, vi } from 'vitest'
@@ -65,7 +66,10 @@ describe('no side effect on import', () => {
     })
     const start = () => ({ input: 'Hi' })
     const activities = a2ui.a2uiActivity(catalog)
-    expect(typeof agui.aguiHandler({ agent, start, activities })).toBe('function')
+    const ask = hitl.askTool()
+    expect(ask.name).toBe('ask')
+    const conversations = testing.memoryConversationStore()
+    expect(typeof agui.aguiHandler({ agent, start, activities, conversations })).toBe('function')
     const desk = hitl.createApprovals({
       store: hitl.memoryApprovalStore(),
       clock: testing.fixedClock(0),
@@ -74,11 +78,12 @@ describe('no side effect on import', () => {
       agents: { served: agent },
       start,
       activities,
+      conversations,
       approvals: {
         desk,
         actor: () => 'editor',
         canAnswer: () => true,
-        assign: () => ({ assignees: ['editor'], ttlMs: 1_000 }),
+        assign: (_interrupts, { actor }) => ({ assignees: [actor], ttlMs: 1_000 }),
       },
     })
     expect(plugin).toBeDefined()

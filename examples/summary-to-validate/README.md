@@ -10,7 +10,7 @@ An agent drafts the summary of an article and asks to publish it. Publishing has
   - `entryForAction(action)` maps an action, with its bindings resolved by the renderer, to an AG-UI resume entry: `{ answer: 'approved', input: { summary } }` or `{ answer: 'denied', reason }`. Any other action maps to nothing.
 - **`app.ts`**: the application.
   - `summaryAgent({ model, publish })` has one tool, `publishSummary`, which calls the caller's `publish` once approved.
-  - `summaryApp({ agent, store, clock, roleOf })` is the Elysia app: `lugos({ agents, start, approvals, activities })`. Only the `editor` role may answer, each request is assigned to `editor` for seven days, and `roleOf` is the application's session. `approvalActivity` sends the surface of each interrupt to the client as an A2UI activity, once it passes `checkMessages`.
+  - `summaryApp({ agent, store, clock, roleOf })` is the Elysia app: `lugos({ agents, start, approvals, activities })`. Only the `editor` role may answer, each request is assigned to `editor` for seven days, and `roleOf` is the application's session. A new run without a session gets 401 before anything runs: when a run interrupts, the plugin resolves the actor of the request that raised it, and records nothing for an anonymous one. `approvalActivity` sends the surface of each interrupt to the client as an A2UI activity, once it passes `checkMessages`.
 
 The caller passes every adapter: the model, the approval store, the clock, the session and the publisher.
 

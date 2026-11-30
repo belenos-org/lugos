@@ -95,8 +95,10 @@ function lastUserText(messages: readonly AguiMessage[]): string | undefined {
 /**
  * The Elysia app: `POST /agents/summarizer/runs` over AG-UI, and `GET /approvals`, the editor's
  * queue. `roleOf` is the application's session: the caller's role, or undefined when the
- * request is not authenticated. Only an `editor` may answer; each request is assigned to
- * `editor` for `REVIEW_TTL_MS`, by the times of `clock`.
+ * request is not authenticated. A new run needs a session (401 otherwise): the plugin also
+ * resolves the actor of the request that raised an interrupt, and would record nothing for an
+ * anonymous one. Only an `editor` may answer; each request is assigned to `editor` for
+ * `REVIEW_TTL_MS`, by the times of `clock`.
  */
 export function summaryApp(options: {
   readonly agent: Agent<unknown>
@@ -108,8 +110,9 @@ export function summaryApp(options: {
   return new Elysia().use(
     lugos({
       agents: { summarizer: agent },
-      start: ({ body, resuming }) => {
+      start: ({ request, body, resuming }) => {
         if (resuming) return {}
+        if (roleOf(request) === undefined) return new Response(null, { status: 401 })
         const input = lastUserText(body.messages)
         return input === undefined
           ? new Response('An article to summarize is required.', { status: 400 })

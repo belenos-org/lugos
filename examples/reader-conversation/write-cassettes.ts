@@ -5,16 +5,19 @@
 // request bodies are the ones the example sends. `recordReplay` writes each exchange with its
 // secret headers redacted. No real service is called: the fetch it records from is the function
 // below, passed explicitly.
+
+import { memoryApprovalStore } from '@lugos/hitl'
 import { openAICompatible } from '@lugos/provider-openai-compatible'
 import {
   fixedClock,
   hashEmbedder,
+  memoryConversationStore,
   memoryVectorPort,
   recordReplay,
   sequentialIds,
 } from '@lugos/testing'
 import { librarySearch, readerAgent, readerApp } from './app.ts'
-import { ask } from './client.ts'
+import { ask, readerOf } from './client.ts'
 
 const MODEL = 'reader-model'
 
@@ -53,13 +56,10 @@ const toolCall = (id: string, name: string, input: object, prompt: number, compl
   chunk(choice({}, 'tool_calls')) +
   end(prompt, completion)
 
-const text = (content: string, prompt: number, completion: number) =>
-  chunk(choice({ role: 'assistant', content: '' }, null)) +
-  chunk(choice({ content }, null)) +
-  chunk(choice({}, 'stop')) +
-  end(prompt, completion)
-
-/** The provider's three replies: search, show the answer citing the passage, then close. */
+/**
+ * The provider's two replies in tool-only mode: search, then show the answer citing the
+ * passage, which ends the run.
+ */
 const replies = [
   toolCall('call_search', 'search', { query: 'How many days does a loan last?' }, 310, 18),
   toolCall(
@@ -74,7 +74,6 @@ const replies = [
     640,
     36,
   ),
-  text('The answer is on the card.', 820, 8),
 ]
 
 const dir = process.argv[2]
@@ -98,13 +97,17 @@ const search = await librarySearch({
   embedder: hashEmbedder({ dimensions: 256 }),
   vectors: memoryVectorPort(),
 })
+const clock = fixedClock(Date.UTC(2200, 0, 1))
 const app = readerApp(
-  readerAgent({
-    model: provider.chat(MODEL),
-    search,
-    clock: fixedClock(Date.UTC(2200, 0, 1)),
-    ids: sequentialIds('net-'),
-  }),
+  readerAgent({ model: provider.chat(MODEL), search, clock, ids: sequentialIds('net-') }),
+  {
+    conversations: memoryConversationStore(),
+    approvals: memoryApprovalStore(),
+    clock,
+    readerOf,
+  },
 )
 const seen = await ask(app, 'How many days does a loan last?', 'net1')
-console.log(seen.failure?.message ?? `${next} exchanges written to ${dir}: ${seen.answer}`)
+console.log(
+  seen.failure?.message ?? `${next} exchanges written to ${dir}: ${JSON.stringify(seen.result)}`,
+)
