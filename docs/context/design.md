@@ -10,8 +10,8 @@ The public feature description is in [../../README.md](../../README.md). This pa
 | Chat and embeddings over an OpenAI-compatible API | Delegate to `@ai-sdk/openai-compatible` **or** write a small adapter on `fetch` and `eventsource-parser`. Decide in M1 with a spike; the default is our own adapter if `@ai-sdk/openai-compatible` brings anything not allowed | `@ai-sdk/openai-compatible` 3.0.96 does not depend on the gateway, but check its dependency tree in CI |
 | Audio transcription | **Own adapter** (`fetch`, `FormData`, about 150 lines) | `@ai-sdk/openai-compatible` has no transcription model |
 | Schemas | **Standard Schema** (`@standard-schema/spec`, types only). Validators that implement Standard JSON Schema provide the conversion, so no validator is a dependency (ADR 0004) | Validator-agnostic |
-| AG-UI | Reuse `@ag-ui/core` and `@ag-ui/encoder` | Official, MIT |
-| A2UI | Reuse `@a2ui/agent` | Official, Apache-2.0. Its conformance to A2UI 1.0 is to be verified |
+| AG-UI | **Reversed by [ADR 0006](../decisions/0006-protocols-and-elysia.md):** reuse `@ag-ui/core` only (types, `EventType`, `PROTOCOL_VERSION`); the SSE framing is written in lugos and `@ag-ui/encoder` is dropped; `@ag-ui/client` is a test-only oracle | `@ag-ui/core` has no dependency; the encoder pulls `zod`, `protobuf` and a `protoc` downloader for one line of framing |
+| A2UI | **Reversed by [ADR 0006](../decisions/0006-protocols-and-elysia.md):** lugos's own dependency-free validator over the caller's closed catalogue; `@a2ui/agent` is a test-only oracle, in `*.oracle.test.ts` files | `@a2ui/agent` is correct on the probed cases but defines globals on import, throws instead of returning values and weighs about 41 MB |
 | MCP | Reuse `@modelcontextprotocol/sdk`, in a **separate optional package** | It installs express, hono, cors and jose |
 | A2A | Reuse `@a2a-js/sdk`, in a separate optional package | Official, Apache-2.0 |
 | OpenTelemetry | Only `@opentelemetry/api`. No exporter | Opt-in. The application supplies its tracer |
@@ -49,7 +49,7 @@ type AgentEvent =
   | { type: 'run.error'; error: SerializableError }
 ```
 
-Mapping to AG-UI is done in `@lugos/protocols/ag-ui`, never in the core. The exact AG-UI event names are to be read from `@ag-ui/core` before mapping (unverified, see [facts.md](facts.md)).
+Mapping to AG-UI is done in `@lugos/ag-ui`, never in the core. The mapping table is in [ADR 0006](../decisions/0006-protocols-and-elysia.md), section 3; the AG-UI event names are in [facts.md](facts.md).
 
 ## Package boundaries and dependency budget
 
@@ -63,8 +63,10 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `testing` | `core` | ≤ 800 LOC |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 700 LOC |
-| `elysia` | `core`, `hitl`, `protocols/ag-ui`; `elysia` as a peer | ≤ 600 LOC |
-| `protocols/*` | `core` + its official protocol SDK | — |
+| `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
+| `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
+| `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
+| `mcp`, `a2a` (M6) | `core` + the official protocol SDK; flat packages, as ADR 0006 decides for M3 | — |
 | `workflow` | `core` | ≤ 1,500 LOC |
 | `memory`, `guardrails`, `evals`, `otel` | `core` | — |
 | `multi-agent` | `core`, `workflow` | — |

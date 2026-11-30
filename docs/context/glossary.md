@@ -54,3 +54,16 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Golden set** | A fixed list of cases (questions with expectations) run to measure an agent. | — |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |
+| **Request reason** | Why an approval request was raised: the text the runtime or a middleware gives, stored as `requestReason` on the record ([ADR 0006](../decisions/0006-protocols-and-elysia.md), section 9). | The reason of a denied answer (`reason`) |
+| **Grounding guard** | The `groundedCitations` middleware: it guides the model when a reply cites a passage id that was not retrieved in the same run. | The mandatory filter |
+| **Discarded reply** | A model reply that an `afterModel` `guide` or `deny` decision throws away. It was already streamed, so the AG-UI stream follows the decision with `CUSTOM { name: 'lugos.discarded', value: { messageId } }`. | A denied tool call |
+| **AG-UI run** | One AG-UI request and its event stream, identified by the `runId` the client chooses. Resuming an interrupted run is a new AG-UI run of the **same** lugos run; a resumed run is detached from the client and finishes even if the client leaves. | A run |
+| **Interrupt outcome** | The end of an AG-UI run that waits for answers: `RUN_FINISHED` listing one AG-UI interrupt per pending approval request, whose `id` is the `requestId`. | An abort |
+| **Start hook** | The application's function that turns an AG-UI request into a run's input, context and per-run model, or refuses it with an HTTP response. | A middleware hook |
+| **Activity** | A piece of interface attached to an AG-UI run (`ACTIVITY_SNAPSHOT`), produced by the caller's `activities` function from an event; in M3, an A2UI surface. | A text message |
+| **A2UI message** | One agent-to-renderer message of A2UI v1.0, such as `createSurface`. A **payload** is a list of them, carried as `{ a2ui_operations }`; in M3 it holds exactly one `createSurface`. | An agent event |
+| **Surface** | One rendered A2UI interface, identified by its `surfaceId`: a flat list of components with exactly one root `root`. | A component |
+| **Closed catalogue** | The application's A2UI catalogue, read with `readCatalog`: the only components, properties and functions a surface may use. Anything it does not declare is refused. | The basic catalogue of A2UI |
+| **Integrity rules** | The checks a surface must pass beyond its schema: one root, unique identifier-shaped ids, resolved references, everything reachable from the root, no cycle, allowed parents and children. | Schema validation |
+| **Block** | A unit of an answer that the application defines and the model fills, such as `AnswerCard` or `Citation`. A pure **render** function compiles blocks into an A2UI payload. | A component |
+| **Oracle** | A reference implementation used only in tests to judge lugos's output, never shipped: `@ag-ui/client` for AG-UI streams, `@a2ui/agent` for A2UI payloads. | A contract suite |
