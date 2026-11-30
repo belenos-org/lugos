@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: CECILL-C
 // The public API of @lugos/hitl. Only what this file exports is public.
 
+export { checkElicitation } from './domain/elicitation.ts'
 export type { AnswerInput, RecordOptions } from './domain/requests.ts'
 export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts'
 export { createApprovals } from './runtime/approvals.ts'
+export { askTool } from './runtime/ask-tool.ts'
 export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts'
 export { memoryApprovalStore } from './runtime/memory-store.ts'

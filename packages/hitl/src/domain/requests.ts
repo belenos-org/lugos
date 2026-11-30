@@ -13,15 +13,20 @@ import type {
   SerializedRunState,
 } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
+import { checkElicitation } from './elicitation.ts'
 
 /** An `interrupt` event: an approval request and the state to resume from. */
 export type InterruptEvent = Extract<AgentEvent, { readonly type: 'interrupt' }>
 
-/** Who may answer the requests of an interrupt, and how long they stay answerable. */
+/**
+ * Who may answer the requests of an interrupt, and how long they stay answerable. An elicitation
+ * request is assigned to its `asker` alone, the user it asks; recording one needs `asker`.
+ */
 export type RecordOptions = {
   readonly assignees: readonly string[]
   /** Milliseconds from the time of `record`; a request expires once `expiresAt` is reached. */
   readonly ttlMs: number
+  readonly asker?: string
 }
 
 /** A human's answer, with the actor recorded as `answeredBy`. */
@@ -40,24 +45,32 @@ export function interruptsOf(events: AgentEvent | readonly AgentEvent[]): Interr
 /** One pending record per interrupt, created at `now`, with the request's effect and reason. */
 export function newRecords(
   interrupts: readonly InterruptEvent[],
-  { assignees, ttlMs }: RecordOptions,
+  { assignees, ttlMs, asker }: RecordOptions,
   now: number,
 ): ApprovalRecord[] {
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
     throw new LugosConfigError(`ttlMs must be a positive number of milliseconds, not ${ttlMs}`)
   }
-  return interrupts.map(({ request: { requestId, reason, call, effect }, state }) => ({
-    requestId,
-    runId: state.runId,
-    ...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),
-    ...(effect && { effect }),
-    requestReason: reason,
-    assignees: [...assignees],
-    createdAt: now,
-    expiresAt: now + ttlMs,
-    status: 'pending',
-    version: 0,
-  }))
+  return interrupts.map(({ request: { requestId, reason, call, effect, elicitation }, state }) => {
+    let owners = [...assignees]
+    if (elicitation) {
+      if (asker === undefined) throw new LugosConfigError('an elicitation is recorded with asker')
+      owners = [asker]
+    }
+    return {
+      requestId,
+      runId: state.runId,
+      ...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),
+      ...(effect && { effect }),
+      ...(elicitation && { elicitation }),
+      requestReason: reason,
+      assignees: owners,
+      createdAt: now,
+      expiresAt: now + ttlMs,
+      status: 'pending',
+      version: 0,
+    }
+  })
 }
 
 /** The model's input as JSON, or its text when it does not parse. */
@@ -76,32 +89,62 @@ export function readAt(record: ApprovalRecord, now: number): ApprovalRecord {
     : record
 }
 
-/** What an answer does to a record read at `now`: write an update, or return an outcome. */
+/**
+ * What an answer does to a record read at `now`: write an update, or return an outcome. An
+ * elicitation answered by anyone but its assignees is `forbidden`; an answer that does not fit
+ * its request (see `fits`) is `invalid`.
+ */
 export function decideAnswer(
   record: ApprovalRecord,
   input: AnswerInput,
   now: number,
 ):
   | { readonly kind: 'write'; readonly update: ApprovalUpdate }
-  | { readonly kind: 'ok' | 'conflict' | 'expired'; readonly record: ApprovalRecord } {
+  | { readonly kind: 'ok' | 'conflict' | 'expired'; readonly record: ApprovalRecord }
+  | { readonly kind: 'invalid' | 'forbidden' } {
+  if (record.elicitation && !record.assignees.includes(input.actor)) return { kind: 'forbidden' }
+  if (!fits(record, input)) return { kind: 'invalid' }
   const update = updateFor(input, now)
   if (record.status === 'pending') return { kind: 'write', update }
   if (record.status === 'expired') return { kind: 'expired', record }
   const same =
     record.status === update.status &&
     record.answeredBy === update.answeredBy &&
-    sameJson(record.editedInput, update.editedInput)
+    record.action === update.action &&
+    sameJson(record.editedInput, update.editedInput) &&
+    sameJson(record.content, update.content)
   return { kind: same ? 'ok' : 'conflict', record }
 }
 
+/**
+ * An elicitation is approved with `content` that its form accepts and no `input`, or denied;
+ * any other request takes neither `content` nor `action`.
+ */
+function fits({ elicitation }: ApprovalRecord, input: AnswerInput): boolean {
+  if (input.answer === 'denied') return elicitation !== undefined || input.action === undefined
+  if (elicitation === undefined) return input.content === undefined
+  return (
+    input.input === undefined &&
+    input.content !== undefined &&
+    checkElicitation(elicitation.requestedSchema, input.content).length === 0
+  )
+}
+
+/** A declined or cancelled elicitation keeps MCP's `action`, with reason `declined` or `cancelled`. */
 function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
   const answered = { answeredBy: input.actor, answeredAt: now }
   if (input.answer === 'denied') {
+    const { action, reason } = input
     return {
       status: 'denied',
       ...answered,
-      ...(input.reason !== undefined && { reason: input.reason }),
+      ...(action !== undefined
+        ? { action, reason: action === 'decline' ? 'declined' : 'cancelled' }
+        : reason !== undefined && { reason }),
     }
+  }
+  if (input.content !== undefined) {
+    return { status: 'approved', ...answered, content: input.content, action: 'accept' }
   }
   return input.input === undefined
     ? { status: 'approved', ...answered }
@@ -141,7 +184,10 @@ export function answersFor(
 function answerOf(record: ApprovalRecord | undefined): ApprovalAnswer {
   switch (record?.status) {
     case 'approved':
-      return { answer: 'approved' }
+      return {
+        answer: 'approved',
+        ...(record.content !== undefined && { content: record.content }),
+      }
     case 'edited':
       return {
         answer: 'approved',
@@ -150,7 +196,13 @@ function answerOf(record: ApprovalRecord | undefined): ApprovalAnswer {
     case 'expired':
       return { answer: 'denied', reason: 'expired' }
     default:
-      return { answer: 'denied', ...(record?.reason !== undefined && { reason: record.reason }) }
+      return {
+        answer: 'denied',
+        ...(record?.reason !== undefined && { reason: record.reason }),
+        ...((record?.action === 'decline' || record?.action === 'cancel') && {
+          action: record.action,
+        }),
+      }
   }
 }
 

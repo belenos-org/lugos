@@ -23,17 +23,24 @@ import {
   sameJson,
 } from '../domain/requests.ts'
 
-/** The outcome of `answer`: `conflict` and `expired` carry the record as read. */
+/**
+ * The outcome of `answer`: `conflict` and `expired` carry the record as read. `invalid` and
+ * `forbidden` wrote nothing.
+ */
 export type AnswerOutcome =
   | { readonly kind: 'ok' | 'conflict' | 'expired'; readonly record: ApprovalRecord }
-  | { readonly kind: 'missing' }
+  | { readonly kind: 'missing' | 'invalid' | 'forbidden' }
 
-/** What `resumeOptions` returns; `ready: true` means this caller claimed the run. */
+/**
+ * What `resumeOptions` returns; `ready: true` means this caller claimed the run, at `version`,
+ * which `release` takes.
+ */
 export type ResumeReadiness =
   | {
       readonly ready: true
       readonly resume: SerializedRunState
       readonly approvals: Approvals
+      readonly version: number
     }
   | { readonly ready: false; readonly pending: readonly ApprovalRecord[] }
   | { readonly ready: false; readonly reason: 'claimed' | 'missing' }
@@ -50,13 +57,23 @@ export interface ApprovalDesk {
   ): Promise<readonly ApprovalWrite[]>
   /** The record as read now, so an overdue pending request reads as `expired`. */
   get(requestId: string): Promise<ApprovalRecord | undefined>
-  /** Answers a pending request; repeating the same answer returns the same record. */
+  /**
+   * Answers a pending request; repeating the same answer returns the same record. An elicitation
+   * is answered only by its asker, else `forbidden`, approved with `content` its form accepts
+   * (stored with `action: 'accept'`) or denied, possibly with MCP's `action`. Other requests
+   * take neither `content` nor `action`. An answer that does not fit is `invalid`.
+   */
   answer(requestId: string, input: AnswerInput): Promise<AnswerOutcome>
   /**
    * The options to resume the run with once every request of its latest state is answered. With
    * `agent`, a run that another agent recorded reads as `missing` and stays unclaimed.
    */
   resumeOptions(runId: string, options?: { readonly agent?: string }): Promise<ResumeReadiness>
+  /**
+   * Gives up a claim that `resumeOptions` took at `version` and whose run could not start: when
+   * the run is still claimed at that version, saves its state again, unclaimed. The answers stay.
+   */
+  release(runId: string, version: number): Promise<void>
   /** The name of the agent whose state the store holds for the run; undefined for none. */
   runAgent(runId: string): Promise<string | undefined>
   /** The assignee's pending requests, by creation time; expired ones are left out. */
@@ -120,7 +137,13 @@ export function createApprovals({
       if ('pending' in answers) return { ready: false, pending: answers.pending }
       const claim = await store.claimRun(runId, run.version)
       if (claim.kind !== 'ok') return { ready: false, reason: 'claimed' }
-      return { ready: true, resume: claim.run.state, approvals: answers.approvals }
+      const { state, version } = claim.run
+      return { ready: true, resume: state, approvals: answers.approvals, version }
+    },
+
+    async release(runId, version) {
+      const run = await store.loadRun(runId)
+      if (run?.claimed === true && run.version === version) await store.saveRun(runId, run.state)
     },
 
     async runAgent(runId) {
