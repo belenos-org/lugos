@@ -12,7 +12,7 @@ import { defineAgent, LugosConfigError, LugosError } from '../../src/index.ts'
 import { deferred, scriptedModel, textTurn, toolTurn } from '../support/scripted-model.ts'
 
 describe('the shell', () => {
-  it('uses random ids by default and hands the rest of the stream to result after a break', async () => {
+  it('uses random ids by default and aborts the rest of the run after a break before result is read', async () => {
     const run = defineAgent({
       name: 'a',
       model: scriptedModel([textTurn(['a', 'b'])]),
@@ -25,7 +25,7 @@ describe('the shell', () => {
     }
     expect(first[0]).toMatchObject({ type: 'run.started', agent: 'a' })
     expect(first[0]?.type === 'run.started' && first[0].runId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(await run.result).toMatchObject({ stopReason: 'end', output: 'ab' })
+    expect(await run.result).toMatchObject({ stopReason: 'aborted' })
   })
 
   it('turns a failing model call into run.error and stops reading after an error part', async () => {

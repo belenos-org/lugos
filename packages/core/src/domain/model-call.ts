@@ -63,8 +63,27 @@ export type ModelStreamPart =
 export function requestByteLength(
   request: Omit<ModelRequest, 'signal'> & { readonly signal?: AbortSignal },
 ): number {
-  const text = JSON.stringify(request, function (this: unknown, key: string, value: unknown) {
-    return this === request && key === 'signal' ? undefined : value
+  const messageBytes = request.messages.reduce((sum, message) => sum + jsonByteLength(message), 0)
+  return requestBytes(request, messageBytes)
+}
+
+/**
+ * `requestByteLength(request)`, given the sum of the `jsonByteLength` of its messages: they are
+ * not serialized again, so the cost does not grow with the transcript.
+ */
+export function requestBytes(
+  request: Omit<ModelRequest, 'signal'> & { readonly signal?: AbortSignal },
+  messageBytes: number,
+): number {
+  const rest = { ...request, messages: [] }
+  const text = JSON.stringify(rest, function (this: unknown, key: string, value: unknown) {
+    return this === rest && key === 'signal' ? undefined : value
   })
-  return new TextEncoder().encode(text).length
+  const separators = Math.max(0, request.messages.length - 1)
+  return new TextEncoder().encode(text).length + messageBytes + separators
+}
+
+/** The UTF-8 byte length of `JSON.stringify(value)`. */
+export function jsonByteLength(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length
 }

@@ -13,14 +13,19 @@ export interface RunHandle<Output = unknown> extends AsyncIterable<AgentEvent> {
   readonly result: Promise<RunResult<Output>>
 }
 
-/** `typed` recognises the output of the folded events as the agent's `Output`. */
+/**
+ * `typed` recognises the output of the folded events as the agent's `Output`; `stop` aborts the
+ * run, for a consumer that stops iterating before `result` is read.
+ */
 export function createRunHandle<Output>(
   source: AsyncIterator<AgentEvent>,
   typed: (output: unknown) => Output | undefined,
+  stop: () => void = () => {},
 ): RunHandle<Output> {
   const seen: AgentEvent[] = []
   let consumer: 'none' | 'iterator' | 'result' = 'none'
   let result: Promise<RunResult<Output>> | undefined
+  let ended = false
   let release = () => {}
   const released = new Promise<void>((resolve) => {
     release = resolve
@@ -33,6 +38,7 @@ export function createRunHandle<Output>(
       return { done: true, value: undefined }
     }
     seen.push(next.value)
+    ended ||= next.value.type === 'run.finished' || next.value.type === 'run.error'
     return next
   }
   const drain = async (): Promise<RunResult<Output>> => {
@@ -53,8 +59,13 @@ export function createRunHandle<Output>(
       consumer = 'iterator'
       return {
         next: pull,
-        // Breaking out of the loop hands the rest of the stream to `result`.
+        // Breaking out of the loop hands the rest of the stream to `result` once it is read;
+        // before, it aborts a run that has not ended and drains it, which closes the model stream.
         return: async () => {
+          if (result === undefined) {
+            if (!ended) stop()
+            while ((await pull()).done !== true) {}
+          }
           release()
           return { done: true, value: undefined }
         },

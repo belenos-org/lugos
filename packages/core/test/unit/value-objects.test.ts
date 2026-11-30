@@ -58,6 +58,25 @@ describe('requestByteLength', () => {
       requestByteLength(request),
     )
   })
+
+  it('counts every message and separator of a longer transcript, and a request without messages', () => {
+    const text = (value: string) => [{ type: 'text' as const, text: value }]
+    const request = {
+      responseFormat: { type: 'text' as const },
+      messages: [
+        { role: 'system' as const, content: 'Ünïcode "quoted"\n' },
+        { role: 'user' as const, content: text('😀 \u2028') },
+        { role: 'assistant' as const, content: text('ok') },
+      ],
+      tools: [],
+      toolChoice: 'auto' as const,
+    }
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+    expect(requestByteLength(request)).toBe(bytes(request))
+    expect(requestByteLength({ ...request, messages: [] })).toBe(
+      bytes({ ...request, messages: [] }),
+    )
+  })
 })
 
 describe('toSerializableError', () => {

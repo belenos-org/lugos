@@ -3,7 +3,8 @@ import type { Budget } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
 import type { JsonValue } from './json.ts'
 import type { Message } from './messages.ts'
-import type { ResponseFormat, ToolSpec } from './model-call.ts'
+import type { FinishReason, ResponseFormat, ToolSpec } from './model-call.ts'
+import { jsonByteLength } from './model-call.ts'
 import type { Money, Price } from './money.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
@@ -23,11 +24,12 @@ export type SerializedRunState = {
   readonly approvals: readonly ApprovalRequest[]
 }
 
-/** The model reply being streamed in the current step. */
+/** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
   readonly text: string
   readonly toolCalls: readonly ToolCall[]
   readonly usage?: ReportedUsage
+  readonly finishReason?: FinishReason
 }
 
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
@@ -38,6 +40,8 @@ export type RunState = {
   readonly agent: string
   readonly startedAt: number
   readonly messages: readonly Message[]
+  /** The sum of the `jsonByteLength` of `messages`, kept so that a step's cost stays constant. */
+  readonly messageBytes: number
   readonly step: number
   readonly usage: Usage
   readonly cost?: Money
@@ -84,6 +88,7 @@ export function initialRunState(
     agent,
     startedAt: 0,
     messages,
+    messageBytes: messages.reduce((sum, message) => sum + jsonByteLength(message), 0),
     step: 0,
     usage: zeroUsage,
     reply: emptyReply,

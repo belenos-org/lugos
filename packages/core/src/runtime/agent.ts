@@ -131,6 +131,18 @@ function build<Context, Output>(
       `maxParallelTools must be a positive integer, not ${maxParallelTools}`,
     )
   }
+  const { maxSteps, maxInputTokens = 0, maxOutputTokens = 0 } = budget
+  if (!Number.isInteger(maxSteps) || maxSteps < 1) {
+    throw new LugosConfigError(`maxSteps must be a positive integer, not ${maxSteps}`)
+  }
+  for (const [limit, tokens] of [
+    ['maxInputTokens', maxInputTokens],
+    ['maxOutputTokens', maxOutputTokens],
+  ] as const) {
+    if (!Number.isInteger(tokens) || tokens < 0) {
+      throw new LugosConfigError(`${limit} must be a non-negative integer, not ${tokens}`)
+    }
+  }
   if (budget.maxCost) {
     if (!price) throw new LugosConfigError(`maxCost is set but no price is given for ${model.id}`)
     if (price.currency !== budget.maxCost.currency) {
@@ -176,6 +188,8 @@ function build<Context, Output>(
         state = restoreRunState(name, resume, setup)
       }
       const { checkOutput, typed } = answer()
+      const stop = new AbortController()
+      const signal = options?.signal ? AbortSignal.any([options.signal, stop.signal]) : stop.signal
       const events = (async function* () {
         yield* runLoop({
           ...(checkOutput && { checkOutput }),
@@ -185,7 +199,7 @@ function build<Context, Output>(
           middleware,
           context: options?.context,
           ids,
-          signal: options?.signal ?? new AbortController().signal,
+          signal,
           state,
           start: {
             type: 'start',
@@ -195,7 +209,7 @@ function build<Context, Output>(
           },
         })
       })()
-      return createRunHandle(events, typed)
+      return createRunHandle(events, typed, () => stop.abort())
     },
   })
 }

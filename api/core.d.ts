@@ -259,6 +259,15 @@ export type ModelStreamPart = {
 export declare function requestByteLength(request: Omit<ModelRequest, 'signal'> & {
     readonly signal?: AbortSignal;
 }): number;
+/**
+ * `requestByteLength(request)`, given the sum of the `jsonByteLength` of its messages: they are
+ * not serialized again, so the cost does not grow with the transcript.
+ */
+export declare function requestBytes(request: Omit<ModelRequest, 'signal'> & {
+    readonly signal?: AbortSignal;
+}, messageBytes: number): number;
+/** The UTF-8 byte length of `JSON.stringify(value)`. */
+export declare function jsonByteLength(value: unknown): number;
 // domain/money.d.ts
 /** An amount in one currency, for example `{ amount: 0.02, currency: 'EUR' }`. */
 export type Money = {
@@ -303,7 +312,7 @@ import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
-import type { ResponseFormat, ToolSpec } from './model-call.ts';
+import type { FinishReason, ResponseFormat, ToolSpec } from './model-call.ts';
 import type { Money, Price } from './money.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
@@ -320,11 +329,12 @@ export type SerializedRunState = {
     readonly toolResults: readonly ToolResult[];
     readonly approvals: readonly ApprovalRequest[];
 };
-/** The model reply being streamed in the current step. */
+/** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
     readonly text: string;
     readonly toolCalls: readonly ToolCall[];
     readonly usage?: ReportedUsage;
+    readonly finishReason?: FinishReason;
 };
 /** The state of the pure loop state machine. Plain data, so that a run can be serialized. */
 export type RunState = {
@@ -334,6 +344,8 @@ export type RunState = {
     readonly agent: string;
     readonly startedAt: number;
     readonly messages: readonly Message[];
+    /** The sum of the `jsonByteLength` of `messages`, kept so that a step's cost stays constant. */
+    readonly messageBytes: number;
     readonly step: number;
     readonly usage: Usage;
     readonly cost?: Money;
@@ -916,5 +928,8 @@ import type { RunResult } from '../domain/run-result.ts';
 export interface RunHandle<Output = unknown> extends AsyncIterable<AgentEvent> {
     readonly result: Promise<RunResult<Output>>;
 }
-/** `typed` recognises the output of the folded events as the agent's `Output`. */
-export declare function createRunHandle<Output>(source: AsyncIterator<AgentEvent>, typed: (output: unknown) => Output | undefined): RunHandle<Output>;
+/**
+ * `typed` recognises the output of the folded events as the agent's `Output`; `stop` aborts the
+ * run, for a consumer that stops iterating before `result` is read.
+ */
+export declare function createRunHandle<Output>(source: AsyncIterator<AgentEvent>, typed: (output: unknown) => Output | undefined, stop?: () => void): RunHandle<Output>;

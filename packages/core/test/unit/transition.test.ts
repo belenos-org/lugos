@@ -177,6 +177,7 @@ describe('transition', () => {
     const checked = feed(json, [
       { type: 'start', runId: 'r', at: 7 },
       { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta: '{}' } },
+      { type: 'model-part', messageId: 'm', part: { type: 'finish', finishReason: stop } },
       { type: 'model-ended' },
       { type: 'failed', error },
     ])
@@ -346,6 +347,7 @@ describe('transition', () => {
 describe('transition with middleware', () => {
   const text = (delta: string): LoopInput[] => [
     { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta } },
+    { type: 'model-part', messageId: 'm', part: { type: 'finish', finishReason: stop } },
     { type: 'model-ended' },
   ]
 
@@ -727,6 +729,8 @@ describe('transition with interrupts', () => {
     expect(resume('denied')).toEqual(['run.started', 'run.finished'])
   })
 })
+
+const stop = { unified: 'stop' } as const
 
 function toolCalls(...calls: readonly (readonly [string, string, string])[]): LoopInput[] {
   return [

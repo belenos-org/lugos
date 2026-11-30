@@ -6,9 +6,9 @@ import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
-import type { AssistantMessage } from './messages.ts'
+import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
-import { requestByteLength } from './model-call.ts'
+import { jsonByteLength, requestBytes } from './model-call.ts'
 import { addMoney } from './money.ts'
 import type { Reply, RunState } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
@@ -202,7 +202,7 @@ function callModel(state: RunState): Transition {
     toolChoice: 'auto' as const,
     responseFormat: state.format,
   }
-  const inputTokens = requestByteLength(input)
+  const inputTokens = requestBytes(input, state.messageBytes)
   const allowed = outputAllowance(state.budget, state, state.price, inputTokens)
   if (allowed < 1) return finish(state, 'budget')
   const bounded = Number.isFinite(allowed)
@@ -230,11 +230,13 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
         commands: [],
       }
     }
-    case 'finish':
+    case 'finish': {
+      const finished = { ...reply, finishReason: part.finishReason }
       return {
-        state: { ...state, reply: part.usage ? { ...reply, usage: part.usage } : reply },
+        state: { ...state, reply: part.usage ? { ...finished, usage: part.usage } : finished },
         commands: [],
       }
+    }
     case 'error':
       return fail(state, toSerializableError(part.error), part.requestSent !== false)
   }
@@ -268,7 +270,26 @@ function charge(state: RunState): Transition {
   }
 }
 
+/** Finish reasons of a reply the model did not complete; a stream without `finish` is one too. */
+const incomplete: readonly (string | undefined)[] = [
+  undefined,
+  'length',
+  'content-filter',
+  'error',
+  'interrupted',
+]
+
+/**
+ * Ends a model call. An incomplete reply is charged, then fails the run with `model_incomplete`:
+ * its text is not an answer and its tool calls do not run.
+ */
 function endModelCall(state: RunState): Transition {
+  const reason = state.reply.finishReason?.unified
+  if (incomplete.includes(reason)) {
+    const detail = reason === undefined ? 'no finish part' : `finish reason: ${reason}`
+    const message = `the model reply is incomplete (${detail})`
+    return fail(state, { name: 'LugosError', message, code: 'model_incomplete' })
+  }
   const charged = charge(state)
   const then = state.hooks.includes('afterModel')
     ? {
@@ -301,7 +322,7 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
  * parsed here, then validated by the shell; it is never retried.
  */
 function afterReply(state: RunState, reply: Reply): Transition {
-  const next: RunState = { ...state, messages: [...state.messages, assistantMessage(reply)] }
+  const next = withMessage(state, assistantMessage(reply))
   const { text, toolCalls } = reply
   if (toolCalls.length > 0) return startTools(next, toolCalls)
   if (state.format.type === 'text') return finish(next, 'end', text)
@@ -363,8 +384,12 @@ function decide(
 }
 
 function withFeedback(state: RunState, feedback: string): RunState {
-  const message = { role: 'user' as const, content: [{ type: 'text' as const, text: feedback }] }
-  return { ...state, messages: [...state.messages, message] }
+  return withMessage(state, { role: 'user', content: [{ type: 'text', text: feedback }] })
+}
+
+function withMessage(state: RunState, message: Message): RunState {
+  const messageBytes = state.messageBytes + jsonByteLength(message)
+  return { ...state, messages: [...state.messages, message], messageBytes }
 }
 
 /** A denial becomes a denied result; guidance becomes the result's value. */
@@ -491,8 +516,7 @@ function flushResults(state: RunState): Transition {
     state.requests.length > 0
       ? interrupt({ ...state, emitted })
       : nextStep({
-          ...state,
-          messages: [...state.messages, { role: 'tool', content }],
+          ...withMessage(state, { role: 'tool', content }),
           batch: [],
           results: [],
           emitted: 0,

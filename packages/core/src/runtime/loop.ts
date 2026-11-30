@@ -33,7 +33,10 @@ export type LoopSetup = {
 
 type RunTools = Extract<Command, { type: 'run-tools' }>
 type ToolSettled = Extract<LoopInput, { type: 'tool-settled' }>
-type Aborted = Extract<LoopInput, { type: 'aborted' }>
+/** The outcomes of one command; the last one is returned, so the source is done when it is fed. */
+type Source = AsyncGenerator<LoopInput, LoopInput | undefined>
+
+const aborted: LoopInput = { type: 'aborted' }
 
 /**
  * The shell: it executes the commands of `transition` and feeds their outcomes back as inputs,
@@ -44,31 +47,53 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   let state = setup.state
   const tools = new Map(setup.tools.map((tool) => [tool.name, tool]))
 
-  async function* feed(input: LoopInput): AsyncGenerator<AgentEvent> {
-    const next = transition(state, input)
-    state = next.state
-    for (const command of next.commands) {
-      if (command.type === 'emit') yield command.event
-      else if (setup.signal.aborted) yield* feed({ type: 'aborted' })
-      else {
-        const outcomes =
-          command.type === 'call-model'
-            ? callModel(command.request)
-            : command.type === 'consult'
-              ? consult(command)
-              : command.type === 'check-output'
-                ? checkOutput(command.value)
-                : runTools(command)
-        for await (const outcome of outcomes) yield* feed(outcome)
+  /**
+   * Feeds inputs to `transition` without recursion, so the stack does not grow with the steps. A work
+   * stack holds the commands left and the sources still open; each outcome's commands run before
+   * the next outcome is awaited. Once the run is finished, or when the consumer stops, the open
+   * sources are closed.
+   */
+  async function* drive(first: LoopInput): AsyncGenerator<AgentEvent> {
+    const work: (Command | Source)[] = []
+    const feed = (input: LoopInput) => {
+      const next = transition(state, input)
+      state = next.state
+      work.push(...next.commands.toReversed())
+    }
+    feed(first)
+    try {
+      for (let item = work.pop(); item !== undefined; item = work.pop()) {
+        if ('next' in item) {
+          if (state.status === 'finished') {
+            await item.return(undefined)
+            continue
+          }
+          const outcome = await item.next()
+          if (outcome.done !== true) work.push(item)
+          if (outcome.value !== undefined) feed(outcome.value)
+        } else if (item.type === 'emit') yield item.event
+        else if (setup.signal.aborted) feed(aborted)
+        else
+          work.push(
+            item.type === 'call-model'
+              ? callModel(item.request)
+              : item.type === 'consult'
+                ? consult(item)
+                : item.type === 'check-output'
+                  ? checkOutput(item.value)
+                  : runTools(item),
+          )
       }
+    } finally {
+      for (const item of work) if ('next' in item) await item.return(undefined)
     }
   }
 
   /**
    * Runs a hook through the middleware in declaration order, up to the first non-`proceed`. A
-   * hook that throws fails the run.
+   * hook that throws fails the run; on abort, the run stops waiting for the hook.
    */
-  async function* consult(command: Consult): AsyncGenerator<LoopInput> {
+  async function* consult(command: Consult): Source {
     const ctx = {
       runId: state.runId,
       step: command.step,
@@ -76,25 +101,38 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       context: setup.context,
     }
     let decision: Decision = { kind: 'proceed' }
-    try {
-      for (const middleware of setup.middleware) {
-        decision = (await ask(middleware, command, ctx)) ?? decision
-        if (decision.kind !== 'proceed') break
-      }
-    } catch (error) {
-      yield { type: 'failed', error: toSerializableError(error) }
-      return
+    for (const middleware of setup.middleware) {
+      const answer = await abortable(() => ask(middleware, command, ctx))
+      if (answer.type !== 'value') return answer
+      decision = answer.value ?? decision
+      if (decision.kind !== 'proceed') break
     }
     const requestId = decision.kind === 'interrupt' && { requestId: setup.ids.next() }
     const effect = command.hook === 'beforeTool' && tools.get(command.call.name)?.effect
-    yield { type: 'decided', consult: command, decision, ...requestId, ...(effect && { effect }) }
+    return { type: 'decided', consult: command, decision, ...requestId, ...(effect && { effect }) }
+  }
+
+  /** Settles with the value `work` gives, or with `aborted`, or with `failed` when it throws. */
+  async function abortable<T>(
+    work: () => T | Promise<T>,
+  ): Promise<{ readonly type: 'value'; readonly value: Awaited<T> } | LoopInput> {
+    const abort = abortion(setup.signal)
+    try {
+      const done = (async () => ({ type: 'value' as const, value: await work() }))()
+      const settled = await Promise.race([abort.fired.then(() => aborted), done])
+      return setup.signal.aborted ? aborted : settled
+    } catch (error) {
+      return setup.signal.aborted ? aborted : { type: 'failed', error: toSerializableError(error) }
+    } finally {
+      abort.stop()
+    }
   }
 
   /**
    * Streams one model call. On abort it stops waiting for the next part, so a model that ignores
    * its signal cannot hold the run; the stream is closed without waiting for it.
    */
-  async function* callModel(request: Omit<ModelRequest, 'signal'>): AsyncGenerator<LoopInput> {
+  async function* callModel(request: Omit<ModelRequest, 'signal'>): Source {
     const messageId = setup.ids.next()
     const abort = abortion(setup.signal)
     const parts = setup.model.stream({ ...request, signal: setup.signal })[Symbol.asyncIterator]()
@@ -108,40 +146,36 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
           break
         }
         yield { type: 'model-part', messageId, part: next.value }
-        if (state.status === 'finished') return
       }
     } catch (error) {
       open = false
       if (!setup.signal.aborted) {
         // An adapter says that the request was never sent with `requestSent: false`.
         const requestSent = Reflect.get(Object(error), 'requestSent') !== false
-        yield { type: 'failed', error: toSerializableError(error), requestSent }
-        return
+        return { type: 'failed', error: toSerializableError(error), requestSent }
       }
     } finally {
       abort.stop()
       if (open) parts.return?.().catch(() => {})
     }
-    yield { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
+    return { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
   }
 
-  /** Validates a structured answer; a validator that throws fails the run. */
-  async function* checkOutput(value: unknown): AsyncGenerator<LoopInput> {
-    try {
-      const checked = (await setup.checkOutput?.(value)) ?? { value }
-      yield checked.issues
-        ? { type: 'output-checked', value, issues: checked.issues.map((issue) => issue.message) }
-        : { type: 'output-checked', value: checked.value, issues: [] }
-    } catch (error) {
-      yield { type: 'failed', error: toSerializableError(error) }
-    }
+  /** Validates a structured answer; a validator that throws fails the run, an abort stops it. */
+  async function* checkOutput(value: unknown): Source {
+    const answer = await abortable(async () => setup.checkOutput?.(value))
+    if (answer.type !== 'value') return answer
+    const checked = answer.value ?? { value }
+    return checked.issues
+      ? { type: 'output-checked', value, issues: checked.issues.map((issue) => issue.message) }
+      : { type: 'output-checked', value: checked.value, issues: [] }
   }
 
   /**
    * Runs at most `maxParallelTools` tool calls at a time and yields them as they settle. On abort
    * it stops waiting, so a tool that ignores its signal cannot hold the run; late results are lost.
    */
-  async function* runTools({ step, calls }: RunTools): AsyncGenerator<ToolSettled | Aborted> {
+  async function* runTools({ step, calls }: RunTools): Source {
     const waiting = [...calls]
     const running = new Map<number, Promise<ToolSettled>>()
     const launch = () => {
@@ -156,12 +190,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       launch()
       while (running.size > 0) {
         const settled = await Promise.race([abort.fired, ...running.values()])
-        if (settled === null || setup.signal.aborted) {
-          yield { type: 'aborted' }
-          return
-        }
+        if (settled === null || setup.signal.aborted) return aborted
         running.delete(settled.index)
         launch()
+        if (running.size === 0) return settled
         yield settled
       }
     } finally {
@@ -203,7 +235,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     }
   }
 
-  return feed(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)
+  return drive(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)
 }
 
 /** Resolves `fired` with `null` when the signal fires; `stop` removes the listener. */
