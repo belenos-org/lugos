@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M2 are accepted, and M3 is implemented and in exit, awaiting acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and the first part of `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M3 are accepted; the roadmap from M4 on is being re-baselined on the standards of the Agentic AI Foundation. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and the first part of `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -339,7 +339,7 @@ See the [package README](packages/testing/README.md).
 Mounts agents in an Elysia 1.4 application. See the [package README](packages/elysia/README.md).
 
 - **Runs.** `POST <prefix>/agents/:name/runs` is the AG-UI endpoint of each agent, served by `aguiHandler`: a new run, cancelled when the client disconnects, or the resume of an interrupted run when the body carries `resume` entries.
-- **Approvals.** `GET <prefix>/approvals` returns the caller's queue. Answers are written only by a resume, after every check: the actor first, then the named requests, then `canAnswer` for each one. A run resumes once, and only on its own agent's route.
+- **Approvals.** `GET <prefix>/approvals` returns the caller's queue. Answers are written only by a resume, after every check: the actor first, then the named requests, then `canAnswer(actor, record, answer)` for each one, which sees the planned answer so an application can allow approving but refuse editing. A run resumes once, and only on its own agent's route.
 - **Fail closed.** `actor`, `canAnswer` and `assign` are required with `approvals`, and only `true` from `canAnswer` consents. Without `approvals`, an interrupt that nobody could answer ends the run with `RUN_ERROR` `interrupt_not_recorded`.
 - **No state of its own.** The approval store is the caller's adapter; sessions, rate limiting and body size limits stay in the application.
 
@@ -410,7 +410,7 @@ Each example runs offline in CI, with scripted models.
 | M0 (accepted) | Decisions, repository, CI, licence checks |
 | M1 (accepted) | `core`, `testing`, `provider-openai-compatible`, the `agent-with-tool` example |
 | M2 (accepted) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
-| M3 (in exit) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
+| M3 (accepted) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
 | M4 | `evals` complete, `guardrails` |
 | M5 | `workflow`, `memory` |
 | M6 | `multi-agent`, `mcp`, `a2a`, `otel` |
