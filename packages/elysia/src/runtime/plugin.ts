@@ -32,8 +32,9 @@ export type LugosApprovals = {
 }
 
 /**
- * The plugin's options: the agents served by name, the `start` hook of `aguiHandler`, the
- * optional approvals, the optional `activities` function and an optional route prefix.
+ * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
+ * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function and
+ * an optional route prefix.
  */
 export type LugosOptions<Context = unknown> = {
   readonly agents: { readonly [name: string]: Agent<Context> }
@@ -64,6 +65,23 @@ function checkApprovals(approvals: LugosApprovals | undefined) {
     if (approvals[hook] === undefined) {
       throw new LugosConfigError(`lugos: approvals.${hook} is required.`)
     }
+  }
+}
+
+/**
+ * Throws `LugosConfigError` naming an agent name served twice: a run resumes only on the route
+ * of the agent whose name its stored state records, so two agents sharing a name would accept
+ * each other's resumes.
+ */
+function checkNames<Context>(agents: LugosOptions<Context>['agents']) {
+  const seen = new Set<string>()
+  for (const { name } of Object.values(agents)) {
+    if (seen.has(name)) {
+      throw new LugosConfigError(
+        `lugos: two agents are named '${name}'; agent names must be distinct.`,
+      )
+    }
+    seen.add(name)
   }
 }
 
@@ -132,11 +150,13 @@ function recorder({ desk, assign }: LugosApprovals) {
  * Returns an Elysia plugin serving each agent at `POST <prefix>/agents/<name>/runs` over AG-UI
  * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
  * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
- * makes no network call: the approval store is the caller's adapter.
+ * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
+ * for a missing approvals hook or two agents with the same name.
  */
 export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string> {
   const { agents, start, approvals, activities, prefix = '' } = options
   checkApprovals(approvals)
+  checkNames(agents)
   const handlers = new Map(
     Object.entries(agents).map(([name, agent]) => [
       name,

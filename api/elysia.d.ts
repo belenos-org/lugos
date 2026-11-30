@@ -54,8 +54,9 @@ export type LugosApprovals = {
     readonly assign: (interrupts: readonly InterruptEvent[]) => Awaitable<RecordOptions>;
 };
 /**
- * The plugin's options: the agents served by name, the `start` hook of `aguiHandler`, the
- * optional approvals, the optional `activities` function and an optional route prefix.
+ * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
+ * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function and
+ * an optional route prefix.
  */
 export type LugosOptions<Context = unknown> = {
     readonly agents: {
@@ -70,6 +71,7 @@ export type LugosOptions<Context = unknown> = {
  * Returns an Elysia plugin serving each agent at `POST <prefix>/agents/<name>/runs` over AG-UI
  * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
  * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
- * makes no network call: the approval store is the caller's adapter.
+ * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
+ * for a missing approvals hook or two agents with the same name.
  */
 export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;

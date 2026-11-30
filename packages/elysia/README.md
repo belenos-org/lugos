@@ -119,7 +119,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 
 | Option | Required | What it is |
 |---|---|---|
-| `agents` | yes | The agents, by the name used in the route |
+| `agents` | yes | The agents, by the name used in the route. Their `defineAgent` names must be distinct: two agents with the same name throw `LugosConfigError` naming it |
 | `start(ctx)` | yes | `aguiHandler`'s `start` hook: returns `{ input?, context?, model? }` or a `Response`. It sees `{ request, body, resuming }`; on a resume it gives the run's `context` and `model`, since a resumed run inherits neither |
 | `approvals.desk` | with `approvals` | An `ApprovalDesk` from `createApprovals({ store, clock })` in `@lugos/hitl` |
 | `approvals.actor(request)` | with `approvals` | The caller, as a string, or a `Response` sent as is (for example 401) |
@@ -134,7 +134,7 @@ Without `approvals`, the queue route is not mounted, resume requests get 400, an
 
 - **Approvals fail closed.** `actor`, `canAnswer` and `assign` are required: building the plugin without one throws `LugosConfigError` naming it. `canAnswer` consents only by returning exactly `true`; any other value, such as `'yes'` or `1`, refuses with 403, and a throw gives 500 with nothing written.
 - **The client's ids are never trusted.** The AG-UI `runId` is chosen by the client and is never used to look anything up. A resume reaches a stored run only through the request ids it names, checked as above; a new-run body that repeats an earlier run id starts a new lugos run.
-- **A run resumes only on its own agent's route.** A resume posted to another agent's route gets 404, as an unknown run would, and the run stays resumable on its own route; it never runs with the other agent's tools. This check comes at step 7, so answers written at step 6 by an actor who passed `canAnswer` stay written: they are legitimate answers, and the resume on the run's own route uses them. Agents served by one plugin need distinct `name`s, since the stored state records the agent's `name`.
+- **A run resumes only on its own agent's route.** A resume posted to another agent's route gets 404, as an unknown run would, and the run stays resumable on its own route; it never runs with the other agent's tools. This check comes at step 7, so answers written at step 6 by an actor who passed `canAnswer` stay written: they are legitimate answers, and the resume on the run's own route uses them. The stored state records the agent's `defineAgent` name, so two agents sharing one would accept each other's resumes: building the plugin with two agents of the same name throws `LugosConfigError` naming it.
 - **What reaches the browser.** Tool results reach the client as they reach the model, including error messages, deny reasons and guide feedback: write tools and policies with that in mind. Run state, instructions, decision reasons and `run.error` messages never leave the server.
 - **Proxies and heartbeats.** A proxy in front of the app must not buffer `text/event-stream` responses. The plugin sends no keep-alive comment; configure idle timeouts accordingly.
 - **Body size.** The request body size limit is the server's configuration (for example Elysia's or the reverse proxy's), not the plugin's.

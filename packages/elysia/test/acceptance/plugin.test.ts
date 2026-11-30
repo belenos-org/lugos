@@ -408,7 +408,7 @@ describe('FR-EL6', () => {
 })
 
 describe('FR-EL7', () => {
-  it('FR-EL7: given approvals missing actor, canAnswer or assign, and a plugin without approvals, when the plugin is built, the client runs an unknown agent, and raw requests ask for GET /approvals, send a resume and run an interrupting agent, then each missing hook throws LugosConfigError naming it, the unknown agent gets 404 with no event, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded', async () => {
+  it('FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, the client runs an unknown agent, and raw requests ask for GET /approvals, send a resume and run an interrupting agent, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded', async () => {
     const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(FUTURE) })
     const actor = () => 'editor'
     const canAnswer = () => true
@@ -441,6 +441,12 @@ describe('FR-EL7', () => {
       expect(build).toThrow(LugosConfigError)
       expect(build).toThrow(hook)
     }
+
+    // Runs resume only on the route of the agent whose name the stored state records.
+    const twin = () => defineAgent({ name: 'twin', model: fakeModel([]), budget: { maxSteps: 2 } })
+    const shared = () => lugos({ agents: { first: twin(), second: twin() }, start })
+    expect(shared).toThrow(LugosConfigError)
+    expect(shared).toThrow("'twin'")
 
     const h = harness({ approvals: false })
     const unknown = clientFor(h.app, 'ghost')
