@@ -229,7 +229,7 @@ Rules:
 
 ## M2 — specification
 
-**Status:** in exit
+**Status:** done
 
 The design decisions are in [ADR 0004](../decisions/0004-tools-retrieval-approvals-scorers.md) (tools, retrieval, approvals, scorers) and [ADR 0005](../decisions/0005-provider-authentication.md) (authentication modes). The agent approves this specification under the delegation of 2026-11-29 after an independent review; the maintainer accepts the milestone.
 
