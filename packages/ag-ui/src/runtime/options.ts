@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: CECILL-C
 // The options of `aguiHandler` (ADR 0006, section 4), frozen at the end of M3 task T3a.
-import type {
-  Agent,
-  AgentEvent,
-  ApprovalRequest,
-  Approvals,
-  ModelPort,
-  SerializedRunState,
-} from '@lugos/core'
+import type { Agent, AgentEvent, Approvals, ModelPort, SerializedRunState } from '@lugos/core'
 import type { AguiRunInput } from '../domain/input.ts'
-import type { RecordedInterrupts } from '../domain/mapping.ts'
+import type { AguiActivity, AguiPendingRequest, RecordedInterrupts } from '../domain/mapping.ts'
 
 /** A value, or a promise of it. */
 export type Awaitable<T> = T | Promise<T>
@@ -44,20 +37,13 @@ export type AguiResume<Context = unknown> = {
   readonly model?: ModelPort
 }
 
-/** Requests still waiting for an answer: streamed as an interrupt outcome, nothing runs. */
+/**
+ * Requests still waiting for an answer: streamed as an interrupt outcome, and nothing runs.
+ * `runId`, the lugos run id of the requests, goes into `RUN_STARTED`'s `metadata.lugos.runId`.
+ */
 export type AguiPending = {
-  readonly pending: readonly {
-    readonly request: ApprovalRequest
-    readonly expiresAt?: string
-  }[]
-}
-
-/** An `ACTIVITY_SNAPSHOT` to emit after an event's own AG-UI events. */
-export type AguiActivity = {
-  readonly messageId: string
-  readonly activityType: string
-  readonly content: { readonly [key: string]: unknown }
-  readonly replace?: boolean
+  readonly pending: readonly AguiPendingRequest[]
+  readonly runId?: string
 }
 
 /**

@@ -1,6 +1,6 @@
 # @lugos/ag-ui
 
-> **Status: pre-alpha, not published.** Milestone M3. The mapping, the SSE framing and new runs are in place; resumes, interrupt recording and activities arrive with the next M3 task (see *Current limits*).
+> **Status: pre-alpha, not published.** Milestone M3: the mapping, the SSE framing and the handler, with resumes, interrupt recording and activities.
 
 ## Purpose
 
@@ -76,7 +76,7 @@ Mount `handle` on any server that passes a `Request` and sends back the `Respons
 |---|---|
 | `aguiEvents(events, { threadId, runId, interrupts? })` | Maps a run's events to AG-UI events with the client's `threadId` and `runId`. `interrupts` gives the recorded `expiresAt` of each request, by `requestId` |
 | `aguiHandler(options)` | Returns `(request: Request) => Promise<Response>`, which checks the body, asks `start`, runs the agent and streams its AG-UI events |
-| `AguiHandlerOptions`, `AguiStart`, `AguiStartContext`, `AguiRequestContext`, `AguiResume`, `AguiPending`, `AguiActivity`, `InterruptEvent`, `RecordedInterrupts`, `Awaitable` | The handler's options and the values its hooks take and return |
+| `AguiHandlerOptions`, `AguiStart`, `AguiStartContext`, `AguiRequestContext`, `AguiResume`, `AguiPending`, `AguiPendingRequest`, `AguiActivity`, `InterruptEvent`, `RecordedInterrupts`, `Awaitable` | The handler's options and the values its hooks take and return |
 | `AguiRunInput`, `AguiMessage`, `AguiResumeEntry` | A `RunAgentInput` body after lugos's structural check |
 | `AguiEventsOptions` | The options of `aguiEvents` |
 
@@ -108,9 +108,9 @@ export type AguiHandlerOptions<Context = unknown> = {
 ```
 
 - **`start({ request, body, resuming })`** returns `{ input, context?, model? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only.
-- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model? }`), the requests still pending (`{ pending }`), or a `Response`. It calls `start` itself, with `resuming: true`.
-- **`interrupts(events)`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. The interrupt outcome is announced only once it resolves.
-- **`activities(event)`** turns an event into an `ACTIVITY_SNAPSHOT` (`{ messageId, activityType, content, replace? }`), emitted right after that event's own AG-UI events. It is structural, so any package can supply it.
+- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model? }`), the requests still pending (`{ pending: [{ request, expiresAt? }], runId? }`), or a `Response`. It calls `start` itself, with `resuming: true`; the resumed run uses the `context` and `model` it returns and never inherits them. A `pending` result streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId` when given), then `RUN_FINISHED` with an interrupt outcome listing those requests; nothing runs. Without `resume`, a body with `resume` entries gets 400.
+- **`interrupts(events)`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. Nothing that depends on the interrupts is written before it resolves: the interrupt activities, then `RUN_FINISHED`. A client abort never cancels it. Without the hook, or when it fails, the run ends with `RUN_ERROR` code `interrupt_not_recorded` and no interrupt activity: an interrupt nobody can resume must not look resumable.
+- **`activities(event)`** turns an event into an `ACTIVITY_SNAPSHOT` (`{ messageId, activityType, content, replace? }`), emitted right after that event's own AG-UI events, before a terminal one. It is structural, so any package can supply it.
 
 ### Requests and responses
 
@@ -118,6 +118,7 @@ export type AguiHandlerOptions<Context = unknown> = {
 - A new run whose `start` gives no `input` gets 400. A hook that throws gets 500 with a generic body.
 - Once the run starts, everything is an event: the response is `200` with `content-type: text/event-stream` and `cache-control: no-cache`, and a failure ends the stream with `RUN_ERROR`.
 - A new run stops when the request's signal aborts or when the reader cancels the response body.
+- **A resumed run is detached from the client**: neither signal stops it, because an approved `write` tool must not be left half done once its run was claimed. The handler reads the run to its end and drops the frames nobody reads; a tool that needs cancellation handles its own `AbortSignal`. Its budget still applies.
 
 ### The mapping
 
@@ -145,10 +146,6 @@ export type AguiHandlerOptions<Context = unknown> = {
 
 - **A proxy must not buffer the response**: configure it to pass `text/event-stream` through as it arrives. The handler sends no keep-alive comments.
 - **The request body size limit is the server's configuration**: the handler reads whatever body the server hands it.
-
-## Current limits
-
-Until the next M3 task, the handler serves new runs only: a body with `resume` entries gets 400, an interrupted run ends with `RUN_ERROR` code `interrupt_not_recorded`, and `activities` is not called. The options type above is final.
 
 ## Non-goals
 

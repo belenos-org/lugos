@@ -2,11 +2,18 @@
 // The framework-agnostic AG-UI handler (ADR 0006, section 4): refusals before the run are HTTP
 // statuses with no stream; once the run starts, everything is an event, and failures are
 // `RUN_ERROR`.
-import type { AgentEvent } from '@lugos/core'
+import type { AGUIEvent } from '@ag-ui/core'
+import type { AgentEvent, RunOptions } from '@lugos/core'
 import { sseFrame } from '../domain/framing.ts'
-import { readRunInput } from '../domain/input.ts'
-import { initialMapping, type MappingState, mapEvent } from '../domain/mapping.ts'
-import type { AguiHandlerOptions } from './options.ts'
+import { type AguiRunInput, readRunInput } from '../domain/input.ts'
+import {
+  activityEvent,
+  initialMapping,
+  mapEvent,
+  pendingEvents,
+  type RecordedInterrupts,
+} from '../domain/mapping.ts'
+import type { AguiHandlerOptions, InterruptEvent } from './options.ts'
 
 const SSE_HEADERS = { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }
 
@@ -15,44 +22,117 @@ function refusal(status: number, text: string): Response {
   return new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
 }
 
-/** Until the run state is recorded by the `interrupts` hook, an interrupt cannot be resumed. */
+/** An interrupt that no hook recorded cannot be resumed, so it must not look resumable. */
 const NOT_RECORDED: AgentEvent = {
   type: 'run.error',
   error: { name: 'LugosError', message: 'interrupt_not_recorded', code: 'interrupt_not_recorded' },
 }
 
-/** The run's events as SSE frames. Cancelling the body calls `cancel`. */
-function eventStream(
-  events: AsyncIterable<AgentEvent>,
-  mapping: MappingState,
+/** A failure of the run's own stream, which the core never produces on purpose. */
+const BROKEN: AgentEvent = { type: 'run.error', error: { name: 'Error', message: 'broken' } }
+
+/** The recorded interrupts, or `undefined` when there is no hook or it fails. */
+async function record<Context>(
+  options: AguiHandlerOptions<Context>,
+  events: readonly InterruptEvent[],
+): Promise<RecordedInterrupts | undefined> {
+  try {
+    return await options.interrupts?.(events)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Maps the run's events and writes their frames until the terminal one. The run is consumed to
+ * its end even when nobody reads any more: `write` then drops the frames. Interrupts are
+ * announced, with their activities, only once the `interrupts` hook recorded them.
+ */
+async function pump<Context>(
+  run: AsyncIterable<AgentEvent>,
+  body: AguiRunInput,
+  options: AguiHandlerOptions<Context>,
+  write: (frames: readonly AGUIEvent[]) => void,
+) {
+  let state = initialMapping(body.threadId, body.runId)
+  const interrupts: InterruptEvent[] = []
+  const held: AGUIEvent[] = []
+  const emit = (event: AgentEvent, recorded?: RecordedInterrupts, last: AGUIEvent[] = []) => {
+    const mapped = mapEvent(state, event, recorded)
+    state = mapped.state
+    // An activity follows its event's frames, except a terminal frame, which stays last.
+    const cut = state.ended ? -1 : mapped.events.length
+    write([...mapped.events.slice(0, cut), ...last, ...mapped.events.slice(cut)])
+  }
+  try {
+    for await (const event of run) {
+      const activity = options.activities?.(event)
+      const own = activity === undefined ? [] : [activityEvent(activity)]
+      if (event.type === 'interrupt') {
+        interrupts.push(event)
+        held.push(...own)
+        emit(event)
+      } else if (event.type === 'run.finished' && event.stopReason === 'interrupted') {
+        const recorded = await record(options, interrupts)
+        if (recorded === undefined) emit(NOT_RECORDED)
+        else emit(event, recorded, [...held, ...own])
+      } else {
+        emit(event, undefined, own)
+      }
+      if (state.ended) return
+    }
+  } catch {
+    emit(BROKEN)
+  }
+}
+
+/**
+ * The run's events as SSE frames. Cancelling the body calls `cancel`; frames written after it
+ * are dropped while the run goes on to its end.
+ */
+function eventStream<Context>(
+  run: AsyncIterable<AgentEvent>,
+  body: AguiRunInput,
+  options: AguiHandlerOptions<Context>,
   cancel: () => void,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder()
-  const iterator = events[Symbol.asyncIterator]()
-  let state = mapping
+  let open = true
   return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      // Pull until one frame is written: an event may map to none.
-      for (;;) {
-        const next = await iterator.next()
-        if (next.done) return controller.close()
-        const event = next.value
-        const interrupted = event.type === 'run.finished' && event.stopReason === 'interrupted'
-        const mapped = mapEvent(state, interrupted ? NOT_RECORDED : event)
-        state = mapped.state
-        for (const frame of mapped.events) controller.enqueue(encoder.encode(sseFrame(frame)))
-        if (state.ended) return controller.close()
-        if (mapped.events.length > 0) return
+    start(controller) {
+      const write = (frames: readonly AGUIEvent[]) => {
+        for (const frame of open ? frames : []) controller.enqueue(encoder.encode(sseFrame(frame)))
       }
+      void pump(run, body, options, write).then(() => {
+        if (open) controller.close()
+      })
     },
-    cancel,
+    cancel() {
+      open = false
+      cancel()
+    },
   })
+}
+
+/** What a hook gives the run besides its input. */
+function extras<Context>(given: {
+  readonly context?: Context
+  readonly model?: RunOptions['model']
+}) {
+  const { context, model } = given
+  return {
+    ...(context === undefined ? {} : { context }),
+    ...(model === undefined ? {} : { model }),
+  }
 }
 
 /**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
- * `Response`. An invalid body gets 400, a `start` hook's `Response` is sent as is, a hook that
- * throws gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
+ * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
+ * gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
+ * - A new run stops when the request's signal aborts or the reader cancels the body.
+ * - A resumed run is detached: it runs to its end whatever the client does, since an approved
+ *   tool must not be left half done once its run was claimed.
  */
 export function aguiHandler<Context = unknown>(
   options: AguiHandlerOptions<Context>,
@@ -60,27 +140,31 @@ export function aguiHandler<Context = unknown>(
   return async (request) => {
     const body = readRunInput(await request.json().catch(() => undefined))
     if (body === undefined) return refusal(400, 'The body is not a valid RunAgentInput.')
-    if (body.resume !== undefined && body.resume.length > 0) {
-      return refusal(400, 'This endpoint does not resume runs.')
-    }
+    const resume = body.resume !== undefined && body.resume.length > 0 ? options.resume : null
+    if (resume === undefined) return refusal(400, 'This endpoint does not resume runs.')
     const cancelled = new AbortController()
     let run: AsyncIterable<AgentEvent>
     try {
-      const started = await options.start({ request, body, resuming: false })
-      if (started instanceof Response) return started
-      const { input, context, model } = started
-      if (input === undefined) return refusal(400, 'The request gives no input to run.')
-      run = options.agent.run(input, {
-        signal: AbortSignal.any([request.signal, cancelled.signal]),
-        ...(context === undefined ? {} : { context }),
-        ...(model === undefined ? {} : { model }),
-      })
+      if (resume === null) {
+        const started = await options.start({ request, body, resuming: false })
+        if (started instanceof Response) return started
+        if (started.input === undefined) return refusal(400, 'The request gives no input to run.')
+        const signal = AbortSignal.any([request.signal, cancelled.signal])
+        run = options.agent.run(started.input, { signal, ...extras(started) })
+      } else {
+        const resumed = await resume({ request, body })
+        if (resumed instanceof Response) return resumed
+        if ('pending' in resumed) {
+          const frames = pendingEvents(body, resumed.pending, resumed.runId)
+          return new Response(frames.map(sseFrame).join(''), { headers: SSE_HEADERS })
+        }
+        const { resume: state, approvals } = resumed
+        run = options.agent.run(undefined, { resume: state, approvals, ...extras(resumed) })
+      }
     } catch {
       return refusal(500, 'The run could not start.')
     }
-    const stream = eventStream(run, initialMapping(body.threadId, body.runId), () =>
-      cancelled.abort(),
-    )
-    return new Response(stream, { headers: SSE_HEADERS })
+    const onCancel = resume === null ? () => cancelled.abort() : () => {}
+    return new Response(eventStream(run, body, options, onCancel), { headers: SSE_HEADERS })
   }
 }

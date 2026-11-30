@@ -2,11 +2,15 @@
 // The public API of @lugos/ag-ui. Only what this file exports is public.
 
 export type { AguiMessage, AguiResumeEntry, AguiRunInput } from './domain/input.ts'
-export type { AguiEventsOptions, RecordedInterrupts } from './domain/mapping.ts'
+export type {
+  AguiActivity,
+  AguiEventsOptions,
+  AguiPendingRequest,
+  RecordedInterrupts,
+} from './domain/mapping.ts'
 export { aguiEvents } from './domain/mapping.ts'
 export { aguiHandler } from './runtime/handler.ts'
 export type {
-  AguiActivity,
   AguiHandlerOptions,
   AguiPending,
   AguiRequestContext,

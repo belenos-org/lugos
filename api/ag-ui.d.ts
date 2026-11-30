@@ -51,6 +51,20 @@ export type AguiEventsOptions = {
 type UsageEvent = Extract<AgentEvent, {
     readonly type: 'usage';
 }>;
+/** An `ACTIVITY_SNAPSHOT` to emit after an event's own AG-UI events. */
+export type AguiActivity = {
+    readonly messageId: string;
+    readonly activityType: string;
+    readonly content: {
+        readonly [key: string]: unknown;
+    };
+    readonly replace?: boolean;
+};
+/** A request still waiting for an answer, with its recorded expiry. */
+export type AguiPendingRequest = {
+    readonly request: ApprovalRequest;
+    readonly expiresAt?: string;
+};
 /** What the fold remembers between events. Plain data. */
 export type MappingState = {
     readonly threadId: string;
@@ -81,25 +95,38 @@ export declare function mapEvent(state: MappingState, event: AgentEvent, recorde
  * feedback, instructions and error messages are never part of the result.
  */
 export declare function aguiEvents(events: Iterable<AgentEvent>, options: AguiEventsOptions): AGUIEvent[];
+/** The `ACTIVITY_SNAPSHOT` of an activity. */
+export declare function activityEvent(activity: AguiActivity): AGUIEvent;
+/**
+ * A run that does not run: `RUN_STARTED`, then `RUN_FINISHED` with an interrupt outcome listing
+ * the requests still pending, as AG-UI allows when a resume does not answer them all.
+ */
+export declare function pendingEvents(ids: {
+    readonly threadId: string;
+    readonly runId: string;
+}, pending: readonly AguiPendingRequest[], lugosRunId?: string): AGUIEvent[];
 export {};
 // index.d.ts
 export type { AguiMessage, AguiResumeEntry, AguiRunInput } from './domain/input.ts';
-export type { AguiEventsOptions, RecordedInterrupts } from './domain/mapping.ts';
+export type { AguiActivity, AguiEventsOptions, AguiPendingRequest, RecordedInterrupts, } from './domain/mapping.ts';
 export { aguiEvents } from './domain/mapping.ts';
 export { aguiHandler } from './runtime/handler.ts';
-export type { AguiActivity, AguiHandlerOptions, AguiPending, AguiRequestContext, AguiResume, AguiStart, AguiStartContext, Awaitable, InterruptEvent, } from './runtime/options.ts';
+export type { AguiHandlerOptions, AguiPending, AguiRequestContext, AguiResume, AguiStart, AguiStartContext, Awaitable, InterruptEvent, } from './runtime/options.ts';
 // runtime/handler.d.ts
 import type { AguiHandlerOptions } from './options.ts';
 /**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
- * `Response`. An invalid body gets 400, a `start` hook's `Response` is sent as is, a hook that
- * throws gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
+ * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
+ * gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
+ * - A new run stops when the request's signal aborts or the reader cancels the body.
+ * - A resumed run is detached: it runs to its end whatever the client does, since an approved
+ *   tool must not be left half done once its run was claimed.
  */
 export declare function aguiHandler<Context = unknown>(options: AguiHandlerOptions<Context>): (request: Request) => Promise<Response>;
 // runtime/options.d.ts
-import type { Agent, AgentEvent, ApprovalRequest, Approvals, ModelPort, SerializedRunState } from '@lugos/core';
+import type { Agent, AgentEvent, Approvals, ModelPort, SerializedRunState } from '@lugos/core';
 import type { AguiRunInput } from '../domain/input.ts';
-import type { RecordedInterrupts } from '../domain/mapping.ts';
+import type { AguiActivity, AguiPendingRequest, RecordedInterrupts } from '../domain/mapping.ts';
 /** A value, or a promise of it. */
 export type Awaitable<T> = T | Promise<T>;
 /** An `interrupt` event of a run: an approval request and the state to resume from. */
@@ -131,21 +158,13 @@ export type AguiResume<Context = unknown> = {
     readonly context?: Context;
     readonly model?: ModelPort;
 };
-/** Requests still waiting for an answer: streamed as an interrupt outcome, nothing runs. */
+/**
+ * Requests still waiting for an answer: streamed as an interrupt outcome, and nothing runs.
+ * `runId`, the lugos run id of the requests, goes into `RUN_STARTED`'s `metadata.lugos.runId`.
+ */
 export type AguiPending = {
-    readonly pending: readonly {
-        readonly request: ApprovalRequest;
-        readonly expiresAt?: string;
-    }[];
-};
-/** An `ACTIVITY_SNAPSHOT` to emit after an event's own AG-UI events. */
-export type AguiActivity = {
-    readonly messageId: string;
-    readonly activityType: string;
-    readonly content: {
-        readonly [key: string]: unknown;
-    };
-    readonly replace?: boolean;
+    readonly pending: readonly AguiPendingRequest[];
+    readonly runId?: string;
 };
 /**
  * The options of `aguiHandler`.

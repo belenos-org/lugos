@@ -24,6 +24,17 @@ export type AguiEventsOptions = {
 
 type UsageEvent = Extract<AgentEvent, { readonly type: 'usage' }>
 
+/** An `ACTIVITY_SNAPSHOT` to emit after an event's own AG-UI events. */
+export type AguiActivity = {
+  readonly messageId: string
+  readonly activityType: string
+  readonly content: { readonly [key: string]: unknown }
+  readonly replace?: boolean
+}
+
+/** A request still waiting for an answer, with its recorded expiry. */
+export type AguiPendingRequest = { readonly request: ApprovalRequest; readonly expiresAt?: string }
+
 /** What the fold remembers between events. Plain data. */
 export type MappingState = {
   readonly threadId: string
@@ -113,6 +124,17 @@ function terminal(
   }
 }
 
+/** `RUN_STARTED` with the client's ids; the lugos run id, when known, only in its metadata. */
+function started(state: MappingState, lugosRunId: string | undefined): AGUIEvent {
+  return {
+    type: EventType.RUN_STARTED,
+    threadId: state.threadId,
+    runId: state.runId,
+    protocolVersion: PROTOCOL_VERSION,
+    ...(lugosRunId === undefined ? {} : { metadata: { lugos: { runId: lugosRunId } } }),
+  }
+}
+
 function textDelta(
   state: MappingState,
   event: Extract<AgentEvent, { readonly type: 'text.delta' }>,
@@ -135,18 +157,7 @@ function textDelta(
 function others(state: MappingState, event: AgentEvent, recorded?: RecordedInterrupts): Mapped {
   switch (event.type) {
     case 'run.started':
-      return {
-        state,
-        events: [
-          {
-            type: EventType.RUN_STARTED,
-            threadId: state.threadId,
-            runId: state.runId,
-            protocolVersion: PROTOCOL_VERSION,
-            metadata: { lugos: { runId: event.runId } },
-          },
-        ],
-      }
+      return { state, events: [started(state, event.runId)] }
     case 'step.started': {
       const { reply: _discarded, ...rest } = state
       return {
@@ -247,4 +258,41 @@ export function aguiEvents(events: Iterable<AgentEvent>, options: AguiEventsOpti
     out.push(...mapped.events)
   }
   return out
+}
+
+/** The `ACTIVITY_SNAPSHOT` of an activity. */
+export function activityEvent(activity: AguiActivity): AGUIEvent {
+  const { messageId, activityType, content, replace } = activity
+  return {
+    type: EventType.ACTIVITY_SNAPSHOT,
+    messageId,
+    activityType,
+    content,
+    ...(replace === undefined ? {} : { replace }),
+  }
+}
+
+/**
+ * A run that does not run: `RUN_STARTED`, then `RUN_FINISHED` with an interrupt outcome listing
+ * the requests still pending, as AG-UI allows when a resume does not answer them all.
+ */
+export function pendingEvents(
+  ids: { readonly threadId: string; readonly runId: string },
+  pending: readonly AguiPendingRequest[],
+  lugosRunId?: string,
+): AGUIEvent[] {
+  const state = {
+    ...initialMapping(ids.threadId, ids.runId),
+    requests: pending.map((p) => p.request),
+  }
+  const recorded: RecordedInterrupts = Object.fromEntries(
+    pending.map(({ request, expiresAt }) => [
+      request.requestId,
+      expiresAt === undefined ? {} : { expiresAt },
+    ]),
+  )
+  return [
+    started(state, lugosRunId),
+    terminal(state, { type: 'run.finished', stopReason: 'interrupted' }, recorded),
+  ]
 }
