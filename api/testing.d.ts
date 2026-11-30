@@ -22,6 +22,7 @@ export declare const modelPortScenarios: readonly ModelPortScenario[];
  * `scenario.request`. Each case calls it once.
  */
 export declare function modelPortContract(makePort: (scenario: ModelPortScenario) => ModelPort): ContractCase[];
+export { approvalStoreContract, vectorPortContract } from './store-contracts.ts';
 // deny-network.d.ts
 /** One refused network access. */
 export type NetworkAttempt = {
@@ -49,6 +50,11 @@ export type RecordReplayOptions = {
     readonly mode: 'replay' | 'record';
     /** Record mode only: the fetch that reaches the real service. Defaults to the global fetch. */
     readonly fetch?: Fetch;
+    /**
+     * More header names to redact, case-insensitive, in recorded requests and responses, besides
+     * `authorization`, `api-key`, `x-api-key`, token and cookie headers.
+     */
+    readonly redactHeaders?: readonly string[];
 };
 /**
  * One part of a recorded multipart body: a text field, or a file kept as its size and SHA-256
@@ -89,7 +95,8 @@ export declare function findKeyLike(text: string): string[];
  * whose method, URL and normalized body match, and rejects when none does. A multipart body
  * matches part by part, whatever its boundary, and a file part by its name, media type, size
  * and SHA-256 digest; its bytes are never written. Record calls
- * `options.fetch` and writes each exchange, with secret headers and key-like values redacted.
+ * `options.fetch` and writes each exchange, with secret headers (and `options.redactHeaders`)
+ * and key-like values redacted, in requests and responses.
  */
 export declare function recordReplay(options: RecordReplayOptions): Fetch;
 /** One scripted reply: the parts a single model call yields, in order. */
@@ -111,3 +118,48 @@ export declare function fakeModel(script: readonly Turn[], options?: {
 export declare function fixedClock(start: number, step?: number): Clock;
 /** Ids `<prefix>1`, `<prefix>2`, and so on; `prefix` defaults to `id-`. */
 export declare function sequentialIds(prefix?: string): IdGen;
+export { type SeededRandom, seededRandom } from './random.ts';
+export { hashEmbedder, memoryVectorPort } from './vectors.ts';
+// random.d.ts
+/** A deterministic sequence of pseudo-random draws. */
+export type SeededRandom = {
+    /** A float in [0, 1). */
+    next(): number;
+    /** An integer in [min, max]. */
+    int(min: number, max: number): number;
+    /** One element of a non-empty array; throws on an empty one. */
+    pick<T>(items: readonly T[]): T;
+};
+/** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
+export declare function seededRandom(seed: number): SeededRandom;
+// store-contracts.d.ts
+import type { ApprovalStore, VectorPort } from '@lugos/core';
+import type { ContractCase } from './contracts.ts';
+/**
+ * The VectorPort contract cases. `makePort()` returns a fresh, empty port of 3-dimensional
+ * vectors; each case calls it once.
+ */
+export declare function vectorPortContract(makePort: () => VectorPort | Promise<VectorPort>): ContractCase[];
+/**
+ * The ApprovalStore contract cases. `makeStore()` returns a fresh, empty store; each case calls
+ * it once. Expiry is not the store's: it lists a pending record whatever its `expiresAt`.
+ */
+export declare function approvalStoreContract(makeStore: () => ApprovalStore | Promise<ApprovalStore>): ContractCase[];
+// vectors.d.ts
+import { type EmbeddingPort, type VectorPort } from '@lugos/core';
+/**
+ * An `EmbeddingPort` that hashes each token of a text into one of `dimensions` buckets, with a
+ * sign taken from the hash, and L2-normalises the result. Texts sharing tokens get close vectors,
+ * whatever their case and punctuation; a text without tokens gets a zero vector. No model, no
+ * network: the same text always gives the same vector. `id` defaults to `hash:<dimensions>`.
+ */
+export declare function hashEmbedder(options: {
+    readonly dimensions: number;
+    readonly id?: string;
+}): EmbeddingPort;
+/**
+ * A `VectorPort` held in memory. `query` keeps the records whose metadata satisfies the filter,
+ * as `matchesFilter` defines it, scores them by cosine similarity (0 against a zero vector), and
+ * returns at most `topK`, by similarity descending, equal similarities by `id`.
+ */
+export declare function memoryVectorPort(): VectorPort;

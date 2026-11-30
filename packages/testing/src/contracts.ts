@@ -158,3 +158,5 @@ export function modelPortContract(
   }
   return [...ordering, toolCall, abort, id]
 }
+
+export { approvalStoreContract, vectorPortContract } from './store-contracts.ts'

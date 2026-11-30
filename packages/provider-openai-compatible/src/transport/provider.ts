@@ -3,20 +3,22 @@
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 import { chatModel } from './chat.ts'
+import type { CredentialOptions } from './credentials.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
 import { embeddingModel, transcriptionModel } from './media.ts'
 
-export type OpenAICompatibleConfig = {
+/**
+ * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
+ * `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `authorization` header, requests carry no `Authorization` header.
+ */
+export type OpenAICompatibleConfig = CredentialOptions & {
   /** The API root, for example `https://api.scaleway.ai/v1`. Required: there is no default. */
   readonly baseURL: string
-  /** Returns the API key. Called at every HTTP request, never at construction. */
-  readonly apiKey: () => string
   /** The provider part of model ids (`<name>:<model>`), the price-table key. Default `openai-compatible`. */
   readonly name?: string
   /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
   readonly fetch?: Fetch
-  /** Extra headers sent with every request; they override the provider's own. */
-  readonly headers?: Readonly<Record<string, string>>
   /** Retries after a network error, 408, 409, 429 or 5xx. Default 2. */
   readonly maxRetries?: number
   /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
@@ -25,13 +27,14 @@ export type OpenAICompatibleConfig = {
   readonly random?: () => number
 }
 
+/** Each model takes optional credentials, applied after the provider's for that model only. */
 export type OpenAICompatibleProvider = {
   /** A streaming chat model, with id `<name>:<modelId>`. */
-  chat(modelId: string): ModelPort
+  chat(modelId: string, credentials?: CredentialOptions): ModelPort
   /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
-  embedding(modelId: string): EmbeddingPort
+  embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort
   /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
-  transcription(modelId: string): TranscriptionPort
+  transcription(modelId: string, credentials?: CredentialOptions): TranscriptionPort
 }
 
 function baseURLOf(baseURL: unknown): string {
@@ -39,6 +42,20 @@ function baseURLOf(baseURL: unknown): string {
     throw new LugosConfigError('openAICompatible: baseURL must be an absolute URL')
   }
   return baseURL.replace(/\/+$/, '')
+}
+
+/** Checks the credential options' types; their values are read only at each request. */
+function credentialsOf(where: string, options: CredentialOptions | undefined): CredentialOptions {
+  const { apiKey, headers } = options ?? {}
+  if (apiKey !== undefined && typeof apiKey !== 'function') {
+    throw new LugosConfigError(`${where}: apiKey must be a function returning the key`)
+  }
+  const isHeaders =
+    typeof headers === 'function' || (typeof headers === 'object' && headers !== null)
+  if (headers !== undefined && !isHeaders) {
+    throw new LugosConfigError(`${where}: headers must be an object or a function returning one`)
+  }
+  return { ...(apiKey && { apiKey }), ...(headers && { headers }) }
 }
 
 function idOf(modelId: string): string {
@@ -49,31 +66,35 @@ function idOf(modelId: string): string {
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
 export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider {
   const { name = 'openai-compatible', maxRetries = 2 } = config
-  if (typeof config.apiKey !== 'function') {
-    throw new LugosConfigError('openAICompatible: apiKey must be a function returning the key')
-  }
   if (!Number.isInteger(maxRetries) || maxRetries < 0) {
     throw new LugosConfigError('openAICompatible: maxRetries must be a non-negative integer')
   }
   if (name === '') throw new LugosConfigError('openAICompatible: name must not be empty')
   const transport: Transport = {
     baseURL: baseURLOf(config.baseURL),
-    apiKey: config.apiKey,
+    credentials: [credentialsOf('openAICompatible', config)],
     fetch: config.fetch,
-    headers: config.headers ?? {},
     maxRetries,
     sleep: config.sleep ?? abortableSleep,
     random: config.random ?? Math.random,
   }
+  /** The transport of one model: the provider's, with that model's credentials applied last. */
+  const scoped = (credentials: CredentialOptions | undefined): Transport =>
+    credentials === undefined
+      ? transport
+      : {
+          ...transport,
+          credentials: [...transport.credentials, credentialsOf('openAICompatible', credentials)],
+        }
   return {
-    chat(modelId) {
-      return chatModel(transport, `${name}:${idOf(modelId)}`, modelId)
+    chat(modelId, credentials) {
+      return chatModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
     },
-    embedding(modelId) {
-      return embeddingModel(transport, `${name}:${idOf(modelId)}`, modelId)
+    embedding(modelId, credentials) {
+      return embeddingModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
     },
-    transcription(modelId) {
-      return transcriptionModel(transport, `${name}:${idOf(modelId)}`, modelId)
+    transcription(modelId, credentials) {
+      return transcriptionModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
     },
   }
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CECILL-C
 // index.d.ts
-export type { ProviderErrorOptions } from './mapping/errors.ts';
+export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.ts';
 export { ProviderError } from './mapping/errors.ts';
+export type { CredentialOptions, Resolvable } from './transport/credentials.ts';
 export type { Fetch } from './transport/http.ts';
 export type { OpenAICompatibleConfig, OpenAICompatibleProvider } from './transport/provider.ts';
 export { openAICompatible } from './transport/provider.ts';
@@ -21,7 +22,11 @@ export declare function embeddingResponseOf(status: number, value: unknown, coun
 import { LugosError } from '@lugos/core';
 /** Whether a failure with this status is worth retrying. Status 0 means no HTTP response. */
 export declare function isRetryableStatus(status: number): boolean;
+/** `credentials_unavailable` when the caller's credentials could not be resolved. */
+export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable';
 export type ProviderErrorOptions = {
+    /** Default `provider_error`. */
+    readonly code?: ProviderErrorCode;
     readonly status: number;
     readonly message: string;
     readonly providerCode?: string;
@@ -29,12 +34,15 @@ export type ProviderErrorOptions = {
 };
 /**
  * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
- * `transcribe`. `code` is always `provider_error`. `status` is the HTTP status, or 0 when no
- * response arrived (a network error). `providerCode` is the provider's own error code or type,
- * when it sent one. `retryable` tells whether the status is one the provider retries.
+ * `transcribe`. `code` is `provider_error`, or `credentials_unavailable` when the caller's
+ * credentials could not be resolved, in which case no request was sent. `status` is the HTTP
+ * status, or 0 when no response arrived. `providerCode` is the provider's own error code or type,
+ * when it sent one. `retryable` tells whether the provider retries such a failure: never for
+ * credentials.
  */
 export declare class ProviderError extends LugosError {
     readonly name: string;
+    readonly code: ProviderErrorCode;
     readonly status: number;
     readonly providerCode?: string;
     readonly retryable: boolean;
@@ -114,29 +122,56 @@ import type { ModelPort } from '@lugos/core';
 import { type Transport } from './http.ts';
 /** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
 export declare function chatModel(transport: Transport, id: string, modelId: string): ModelPort;
+// transport/credentials.d.ts
+import { ProviderError } from '../mapping/errors.ts';
+/** A value the caller supplies on demand, synchronously or not. `signal` is the request's. */
+export type Resolvable<T> = (options: {
+    readonly signal: AbortSignal;
+}) => T | Promise<T>;
+/** One source of credentials: the provider's own options, or a model's overrides. */
+export type CredentialOptions = {
+    /** Returns the key sent as `Authorization: Bearer <key>`, resolved at every attempt. */
+    readonly apiKey?: Resolvable<string>;
+    /** Headers sent with every request, static or resolved at every attempt; applied after `apiKey`. */
+    readonly headers?: Readonly<Record<string, string>> | Resolvable<Readonly<Record<string, string>>>;
+};
+/**
+ * The headers of one attempt: each source in order, a later one winning whatever the case of its
+ * names, then `content-type` and `accept`, which stay the adapter's. A failing source gives a
+ * `credentials_unavailable` ProviderError whose message holds no header value. Rejects with
+ * `signal.reason`, unwrapped, when the signal aborts while a source is being resolved.
+ */
+export declare function headersFor(sources: readonly CredentialOptions[], body: string | FormData, accept: string, signal: AbortSignal): Promise<Headers | ProviderError>;
 // transport/http.d.ts
 import { ProviderError } from '../mapping/errors.ts';
+import { type CredentialOptions } from './credentials.ts';
 /** The shape of `fetch` the provider calls. */
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 /** The resolved provider configuration that every request uses. */
 export type Transport = {
     readonly baseURL: string;
-    readonly apiKey: () => string;
+    /** The provider's credentials, then a model's overrides: later sources win. */
+    readonly credentials: readonly CredentialOptions[];
     readonly fetch: Fetch | undefined;
-    readonly headers: Readonly<Record<string, string>>;
     readonly maxRetries: number;
     readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
     readonly random: () => number;
 };
 /** Waits `ms` milliseconds, or rejects with `signal.reason` as soon as the signal aborts. */
 export declare function abortableSleep(ms: number, signal: AbortSignal): Promise<void>;
+/** A failed post, and whether any request of it was sent (the core charges only those). */
+export type Failure = {
+    readonly failure: ProviderError;
+    readonly requestSent: boolean;
+};
 /**
- * Posts a JSON string or a multipart form to `baseURL + path`. Resolves to the first 2xx
- * response, or to the ProviderError of the last failure once retries are exhausted or the failure
- * is not retryable. Rejects with `signal.reason`, unwrapped, when the signal aborts. The key and
- * the fetch function are read at every attempt.
+ * Posts a JSON string or a multipart form to `baseURL + path`, accepting `accept`. Resolves to
+ * the first 2xx response, or to the Failure of the last attempt once retries are exhausted or the
+ * failure is not retryable. Credentials that cannot be resolved fail at once, without a request.
+ * Rejects with `signal.reason`, unwrapped, when the signal aborts. The credentials and the fetch
+ * function are read at every attempt.
  */
-export declare function post(transport: Transport, path: string, body: string | FormData, signal: AbortSignal): Promise<Response | ProviderError>;
+export declare function post(transport: Transport, path: string, body: string | FormData, accept: string, signal: AbortSignal): Promise<Response | Failure>;
 /**
  * Posts like `post`, then reads the 2xx body as JSON. Throws the ProviderError of a failure or of
  * a body that is not JSON, and `signal.reason`, unwrapped, when the signal aborts.
@@ -154,18 +189,20 @@ export declare function embeddingModel(transport: Transport, id: string, modelId
 export declare function transcriptionModel(transport: Transport, id: string, modelId: string): TranscriptionPort;
 // transport/provider.d.ts
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core';
+import type { CredentialOptions } from './credentials.ts';
 import { type Fetch } from './http.ts';
-export type OpenAICompatibleConfig = {
+/**
+ * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
+ * `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `authorization` header, requests carry no `Authorization` header.
+ */
+export type OpenAICompatibleConfig = CredentialOptions & {
     /** The API root, for example `https://api.scaleway.ai/v1`. Required: there is no default. */
     readonly baseURL: string;
-    /** Returns the API key. Called at every HTTP request, never at construction. */
-    readonly apiKey: () => string;
     /** The provider part of model ids (`<name>:<model>`), the price-table key. Default `openai-compatible`. */
     readonly name?: string;
     /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
     readonly fetch?: Fetch;
-    /** Extra headers sent with every request; they override the provider's own. */
-    readonly headers?: Readonly<Record<string, string>>;
     /** Retries after a network error, 408, 409, 429 or 5xx. Default 2. */
     readonly maxRetries?: number;
     /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
@@ -173,13 +210,14 @@ export type OpenAICompatibleConfig = {
     /** A number in [0, 1) for retry jitter. Default `Math.random`. */
     readonly random?: () => number;
 };
+/** Each model takes optional credentials, applied after the provider's for that model only. */
 export type OpenAICompatibleProvider = {
     /** A streaming chat model, with id `<name>:<modelId>`. */
-    chat(modelId: string): ModelPort;
+    chat(modelId: string, credentials?: CredentialOptions): ModelPort;
     /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
-    embedding(modelId: string): EmbeddingPort;
+    embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort;
     /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
-    transcription(modelId: string): TranscriptionPort;
+    transcription(modelId: string, credentials?: CredentialOptions): TranscriptionPort;
 };
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
 export declare function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider;

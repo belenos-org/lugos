@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CECILL-C
-// The package skeleton: its entry point resolves and exports nothing yet.
+// The entry point exports exactly the public API.
 import { describe, expect, it } from 'vitest'
 
-describe('@lugos/tools skeleton', () => {
-  it('resolves its entry point, which exports nothing yet', async () => {
+describe('@lugos/tools entry point', () => {
+  it('exports defineTool and nothing else at run time', async () => {
     const entry = await import('@lugos/tools')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual(['defineTool'])
   })
 })

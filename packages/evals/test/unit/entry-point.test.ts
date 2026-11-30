@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: CECILL-C
-// The package skeleton: its entry point resolves and exports nothing yet.
+// The package resolves through its published entry point and exports exactly its public API.
 import { describe, expect, it } from 'vitest'
 
-describe('@lugos/evals skeleton', () => {
-  it('resolves its entry point, which exports nothing yet', async () => {
+describe('@lugos/evals entry point', () => {
+  it('exports the scorers, defineScorer and runGoldenSet', async () => {
     const entry = await import('@lugos/evals')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual([
+      'abstainedCorrectly',
+      'citationsInContext',
+      'costUnder',
+      'defineScorer',
+      'noForbiddenSource',
+      'runGoldenSet',
+      'schemaValid',
+    ])
   })
 })

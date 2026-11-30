@@ -15,6 +15,11 @@ export type RecordReplayOptions = {
   readonly mode: 'replay' | 'record'
   /** Record mode only: the fetch that reaches the real service. Defaults to the global fetch. */
   readonly fetch?: Fetch
+  /**
+   * More header names to redact, case-insensitive, in recorded requests and responses, besides
+   * `authorization`, `api-key`, `x-api-key`, token and cookie headers.
+   */
+  readonly redactHeaders?: readonly string[]
 }
 
 /**
@@ -151,11 +156,15 @@ async function multipart(request: Request): Promise<CassetteFormField[] | undefi
   return undefined
 }
 
-function headersOf(headers: Headers, skip: RegExp): Record<string, string> {
+function headersOf(
+  headers: Headers,
+  skip: RegExp,
+  secret: ReadonlySet<string>,
+): Record<string, string> {
   const result: Record<string, string> = {}
   headers.forEach((value, name) => {
     if (skip.test(name)) return
-    result[name] = SECRET_HEADER.test(name) ? REDACTED : redact(value)
+    result[name] = SECRET_HEADER.test(name) || secret.has(name) ? REDACTED : redact(value)
   })
   return result
 }
@@ -237,10 +246,12 @@ const replayed = ({ status, headers, body }: Cassette['response']) =>
  * whose method, URL and normalized body match, and rejects when none does. A multipart body
  * matches part by part, whatever its boundary, and a file part by its name, media type, size
  * and SHA-256 digest; its bytes are never written. Record calls
- * `options.fetch` and writes each exchange, with secret headers and key-like values redacted.
+ * `options.fetch` and writes each exchange, with secret headers (and `options.redactHeaders`)
+ * and key-like values redacted, in requests and responses.
  */
 export function recordReplay(options: RecordReplayOptions): Fetch {
   const { dir, mode } = options
+  const secret = new Set(options.redactHeaders?.map((name) => name.toLowerCase()))
   let loaded: Promise<Cassette[]> | undefined
   const used = new Set<Cassette>()
   let count = 0
@@ -278,12 +289,12 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
       request: {
         method,
         url,
-        headers: headersOf(request.headers, /^$/),
+        headers: headersOf(request.headers, /^$/, secret),
         body,
       },
       response: {
         status: upstream.status,
-        headers: headersOf(upstream.headers, UNREPLAYABLE_HEADER),
+        headers: headersOf(upstream.headers, UNREPLAYABLE_HEADER, secret),
         body: redact(text),
       },
     }
@@ -354,3 +365,6 @@ export function sequentialIds(prefix = 'id-'): IdGen {
   let count = 0
   return { next: () => `${prefix}${++count}` }
 }
+
+export { type SeededRandom, seededRandom } from './random.ts'
+export { hashEmbedder, memoryVectorPort } from './vectors.ts'

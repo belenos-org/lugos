@@ -1,4 +1,18 @@
 // SPDX-License-Identifier: CECILL-C
-// The public API of @lugos/evals. Only what this file exports is public; it is empty until
-// the M2 task that implements the package.
-export {}
+// The public API of @lugos/evals: deterministic scorers and golden-set reports (ADR 0004,
+// section 5). Only what this file exports is public.
+export type { Passage } from './domain/passages.ts'
+export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts'
+export type { EvalCase, ScoredRun, ScoreResult, ScorerInput } from './domain/score.ts'
+export type { CitedAccessor, Forbidden } from './domain/scorers.ts'
+export type { GoldenSet } from './runtime/golden-set.ts'
+export { runGoldenSet } from './runtime/golden-set.ts'
+export type { Scorer, ValidatingSchema } from './runtime/scorers.ts'
+export {
+  abstainedCorrectly,
+  citationsInContext,
+  costUnder,
+  defineScorer,
+  noForbiddenSource,
+  schemaValid,
+} from './runtime/scorers.ts'

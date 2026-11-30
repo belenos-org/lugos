@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: CECILL-C
-// The public API of @lugos/tools. Only what this file exports is public; it is empty until
-// the M2 task that implements the package.
-export {}
+// The public API of @lugos/tools. Only what this file exports is public.
+export type { ToolInputSchema, ToolValidator } from './domain/schema.ts'
+export type { TruncatedResult } from './domain/truncation.ts'
+export type { ToolDefinition } from './runtime/define-tool.ts'
+export { defineTool } from './runtime/define-tool.ts'

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-An adapter for OpenAI-compatible endpoints. It turns a chat-completions endpoint into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, reads the key at every request and makes no network call until a model is called.
+An adapter for OpenAI-compatible endpoints. It turns a chat-completions endpoint into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
 
 ## Install
 
@@ -67,21 +67,71 @@ const { text, segments } = await scaleway
 console.log(text, segments.length) // segments is empty when the endpoint returns none
 ```
 
+## Authentication
+
+Credentials are supplied only by the caller, as callbacks or static headers. They are resolved before every attempt, retries included, and never reach events, `RunResult` or serialized run state.
+
+- **Application key.** `apiKey` returns the key, synchronously or asynchronously, and is sent as `Authorization: Bearer <key>`. Read it from your secret store inside the callback.
+- **Personal key per run.** Build a model with its own credentials, `provider.chat(modelId, { apiKey })`, and pass it as `RunOptions.model`. It must have the same `id` as the agent's model. The key lives only in your closure; a resumed run gets its key from the model you pass again.
+- **Short-lived tokens.** An asynchronous `apiKey` or `headers` callback can fetch or refresh a token. Caching it is up to the callback. Each callback receives `{ signal }`, the request's signal, and an abort ends the model call even while it is pending.
+- **Other header schemes and tenant headers.** `headers`, an object or a callback returning one, is applied after `apiKey`, so `{ 'api-key': key }` or `{ 'x-api-key': key }` works without `apiKey`. Request signing can be done in a `fetch` you pass.
+- **No authentication.** Without `apiKey` and without an `authorization` header, requests carry no `Authorization` header, for local servers or trusted gateways.
+
+Headers are merged case-insensitively in this order, a later source winning: provider `apiKey`, provider `headers`, model `apiKey`, model `headers`. The adapter sets `content-type` and `accept` last.
+
+When a credential cannot be resolved (the callback throws or rejects, or `apiKey` returns an empty or non-string value), no request is sent and nothing is retried: the model call fails with a `ProviderError` of code `credentials_unavailable`, `retryable: false`, with the original error as `cause` and no header value in its message. In a stream, the `error` part carries `requestSent: false` when no attempt was sent, so the agent charges nothing for that model call.
+
+```ts
+import { defineAgent } from '@lugos/core'
+import { openAICompatible } from '@lugos/provider-openai-compatible'
+
+declare function readSecret(name: string): string // your secret store
+declare function keyOf(userId: string): Promise<string> // your per-user key store
+declare function fetchToken(signal: AbortSignal): Promise<string> // your token endpoint
+
+// An application key, an async token, another header scheme, and a local server with no key.
+const shared = openAICompatible({
+  baseURL: 'https://api.scaleway.ai/v1',
+  name: 'scaleway',
+  apiKey: () => readSecret('SCALEWAY_API_KEY'),
+})
+const withToken = openAICompatible({
+  baseURL: 'https://llm.example.org/v1',
+  apiKey: ({ signal }) => fetchToken(signal),
+})
+const withHeader = openAICompatible({
+  baseURL: 'https://llm.example.org/v1',
+  headers: () => ({ 'api-key': readSecret('LLM_API_KEY') }),
+})
+const local = openAICompatible({ baseURL: 'http://localhost:8080/v1' })
+console.log(withToken.chat('m').id, withHeader.chat('m').id, local.chat('m').id)
+
+// A personal key per run: same model id, credentials of the end user.
+const modelId = 'mistral-small-3.2-24b-instruct-2506'
+const agent = defineAgent({ name: 'assistant', model: shared.chat(modelId), budget: { maxSteps: 4 } })
+const userId = 'user-42'
+const run = agent.run('Say hello.', { model: shared.chat(modelId, { apiKey: () => keyOf(userId) }) })
+console.log((await run.result).output)
+```
+
 ## API surface
 
 | Export | Kind | Description |
 |---|---|---|
-| `openAICompatible(config)` | function | Returns an `OpenAICompatibleProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, an invalid `maxRetries` or an empty `name`. Performs no I/O. |
-| `OpenAICompatibleConfig` | type | `baseURL` (required), `apiKey: () => string` (required, called at every HTTP request), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `headers?` (sent with every request, overriding the adapter's own), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests). |
-| `OpenAICompatibleProvider` | type | `chat(modelId)` returns a `ModelPort`, `embedding(modelId)` an `EmbeddingPort` and `transcription(modelId)` a `TranscriptionPort`. Each `id` is `<name>:<modelId>`, the key of the price table. Each throws `LugosConfigError` for an empty `modelId`. |
-| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`, so `code` is always `'provider_error'`. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
-| `ProviderErrorOptions` | type | The `ProviderError` constructor options. |
+| `openAICompatible(config)` | function | Returns an `OpenAICompatibleProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries` or an empty `name`. Performs no I/O. |
+| `OpenAICompatibleConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests). |
+| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` returns a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`, the key of the price table. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
+| `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
+| `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
+| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
+| `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable'`. |
+| `ProviderErrorOptions` | type | The `ProviderError` constructor options, `code?` defaulting to `'provider_error'`. |
 | `Fetch` | type | The shape of the `fetch` function the adapter calls. |
 
 Behaviour of `chat(modelId).stream(request)`:
 
 - It posts to `<baseURL>/chat/completions` with `stream: true` and `stream_options: { include_usage: true }`. `responseFormat: json` becomes `response_format: { type: 'json_schema', json_schema: { name: 'output', schema } }`; `maxOutputTokens` becomes `max_tokens`.
-- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope.
+- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent.
 - Text deltas come out as they arrive. Tool calls, assembled by `index` and passed through unmodified, and the `finish` part come at the end. Usage is the last one reported. A stream that ends without `[DONE]` and without a finish reason finishes with `{ unified: 'interrupted' }`.
 - When `request.signal` aborts, iteration rejects with `signal.reason`, unwrapped, and no further part comes out. An abort is never retried.
 
@@ -100,6 +150,7 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 ## Non-goals
 
 - No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one.
+- No token caching, refresh or request signing of its own: those belong in your callbacks or your `fetch`.
 - No default provider, model, URL or key, and no prices: the core computes cost from the reported tokens.
 - No non-streaming mode, no legacy completions endpoint and no Responses API.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.

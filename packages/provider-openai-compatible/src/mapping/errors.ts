@@ -7,7 +7,12 @@ export function isRetryableStatus(status: number): boolean {
   return status === 0 || status === 408 || status === 409 || status === 429 || status >= 500
 }
 
+/** `credentials_unavailable` when the caller's credentials could not be resolved. */
+export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable'
+
 export type ProviderErrorOptions = {
+  /** Default `provider_error`. */
+  readonly code?: ProviderErrorCode
   readonly status: number
   readonly message: string
   readonly providerCode?: string
@@ -16,22 +21,26 @@ export type ProviderErrorOptions = {
 
 /**
  * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
- * `transcribe`. `code` is always `provider_error`. `status` is the HTTP status, or 0 when no
- * response arrived (a network error). `providerCode` is the provider's own error code or type,
- * when it sent one. `retryable` tells whether the status is one the provider retries.
+ * `transcribe`. `code` is `provider_error`, or `credentials_unavailable` when the caller's
+ * credentials could not be resolved, in which case no request was sent. `status` is the HTTP
+ * status, or 0 when no response arrived. `providerCode` is the provider's own error code or type,
+ * when it sent one. `retryable` tells whether the provider retries such a failure: never for
+ * credentials.
  */
 export class ProviderError extends LugosError {
   override readonly name: string = 'ProviderError'
+  declare readonly code: ProviderErrorCode
   readonly status: number
   readonly providerCode?: string
   readonly retryable: boolean
 
   constructor(options: ProviderErrorOptions) {
-    super('provider_error', options.message)
+    const { code = 'provider_error' } = options
+    super(code, options.message)
     if (options.cause !== undefined) this.cause = options.cause
     this.status = options.status
     if (options.providerCode !== undefined) this.providerCode = options.providerCode
-    this.retryable = isRetryableStatus(options.status)
+    this.retryable = code === 'provider_error' && isRetryableStatus(options.status)
   }
 }
 

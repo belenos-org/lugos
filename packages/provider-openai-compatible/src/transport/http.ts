@@ -2,6 +2,7 @@
 // HTTP to the provider: one POST, retried on network errors, 408, 409, 429 and 5xx (ADR 0002, §8).
 import { errorFromResponse, ProviderError } from '../mapping/errors.ts'
 import { retryDelay } from '../mapping/retry.ts'
+import { type CredentialOptions, headersFor } from './credentials.ts'
 
 /** The shape of `fetch` the provider calls. */
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -9,9 +10,9 @@ export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promi
 /** The resolved provider configuration that every request uses. */
 export type Transport = {
   readonly baseURL: string
-  readonly apiKey: () => string
+  /** The provider's credentials, then a model's overrides: later sources win. */
+  readonly credentials: readonly CredentialOptions[]
   readonly fetch: Fetch | undefined
-  readonly headers: Readonly<Record<string, string>>
   readonly maxRetries: number
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>
   readonly random: () => number
@@ -36,28 +37,22 @@ export function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-type Failure = { readonly failure: ProviderError; readonly retryAfter: string | null }
+type Attempted = { readonly failure: ProviderError; readonly retryAfter: string | null }
+
+/** A failed post, and whether any request of it was sent (the core charges only those). */
+export type Failure = { readonly failure: ProviderError; readonly requestSent: boolean }
 
 async function attempt(
   transport: Transport,
   path: string,
   body: string | FormData,
+  headers: Headers,
   signal: AbortSignal,
-): Promise<Response | Failure> {
+): Promise<Response | Attempted> {
   const send = transport.fetch ?? globalThis.fetch
   let response: Response
   try {
-    response = await send(`${transport.baseURL}${path}`, {
-      method: 'POST',
-      headers: {
-        // A FormData body sets its own multipart content type, with its boundary.
-        ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}),
-        authorization: `Bearer ${transport.apiKey()}`,
-        ...transport.headers,
-      },
-      body,
-      signal,
-    })
+    response = await send(`${transport.baseURL}${path}`, { method: 'POST', headers, body, signal })
   } catch (cause) {
     signal.throwIfAborted()
     const message = cause instanceof Error ? cause.message : String(cause)
@@ -71,23 +66,30 @@ async function attempt(
 }
 
 /**
- * Posts a JSON string or a multipart form to `baseURL + path`. Resolves to the first 2xx
- * response, or to the ProviderError of the last failure once retries are exhausted or the failure
- * is not retryable. Rejects with `signal.reason`, unwrapped, when the signal aborts. The key and
- * the fetch function are read at every attempt.
+ * Posts a JSON string or a multipart form to `baseURL + path`, accepting `accept`. Resolves to
+ * the first 2xx response, or to the Failure of the last attempt once retries are exhausted or the
+ * failure is not retryable. Credentials that cannot be resolved fail at once, without a request.
+ * Rejects with `signal.reason`, unwrapped, when the signal aborts. The credentials and the fetch
+ * function are read at every attempt.
  */
 export async function post(
   transport: Transport,
   path: string,
   body: string | FormData,
+  accept: string,
   signal: AbortSignal,
-): Promise<Response | ProviderError> {
+): Promise<Response | Failure> {
   for (let retries = 0; ; retries++) {
     signal.throwIfAborted()
-    const outcome = await attempt(transport, path, body, signal)
+    const headers = await headersFor(transport.credentials, body, accept, signal)
+    // Every earlier attempt was sent, so only a failure of the first one leaves nothing sent.
+    if (headers instanceof ProviderError) return { failure: headers, requestSent: retries > 0 }
+    const outcome = await attempt(transport, path, body, headers, signal)
     if (!('failure' in outcome)) return outcome
     const { failure, retryAfter } = outcome
-    if (!failure.retryable || retries >= transport.maxRetries) return failure
+    if (!failure.retryable || retries >= transport.maxRetries) {
+      return { failure, requestSent: true }
+    }
     await transport.sleep(retryDelay(retries, retryAfter, transport.random()), signal)
   }
 }
@@ -102,8 +104,8 @@ export async function postForJson(
   body: string | FormData,
   signal: AbortSignal,
 ): Promise<{ readonly status: number; readonly value: unknown }> {
-  const response = await post(transport, path, body, signal)
-  if (response instanceof ProviderError) throw response
+  const response = await post(transport, path, body, 'application/json', signal)
+  if ('failure' in response) throw response.failure
   let text: string
   try {
     text = await response.text()

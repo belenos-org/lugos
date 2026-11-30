@@ -98,6 +98,38 @@ describe('recordReplay', () => {
     expect(written).not.toContain(keyLike)
   })
 
+  it('FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files', async () => {
+    const dir = tempDir()
+    // Short, plain values: only header redaction can remove them, not the key-like scan.
+    const secrets = {
+      authorization: 'Basic plain-authz',
+      'api-key': 'plain-api-key',
+      'x-api-key': 'plain-x-api-key',
+      'X-Tenant-Secret': 'plain-tenant',
+    }
+    const upstream = async () => new Response('ok', { status: 200, headers: secrets })
+    const record = recordReplay({
+      dir,
+      mode: 'record',
+      fetch: upstream,
+      redactHeaders: ['x-tenant-secret'],
+    })
+
+    await record('https://api.example.invalid/v1/chat', {
+      method: 'POST',
+      headers: { ...secrets, 'content-type': 'application/json' },
+      body: '{}',
+    })
+
+    const files = readdirSync(dir)
+    expect(files).toHaveLength(1)
+    const written = readFileSync(join(dir, files[0] ?? ''), 'utf8')
+    const cassette = JSON.parse(written)
+    expect(cassette.request.headers['x-tenant-secret']).toBe('[REDACTED]')
+    expect(cassette.response.headers['x-tenant-secret']).toBe('[REDACTED]')
+    for (const value of Object.values(secrets)) expect(written).not.toContain(value)
+  })
+
   it('matches a multipart request field by field whatever its boundary, and not when the file differs', async () => {
     const dir = tempDir()
     const record = recordReplay({ dir, mode: 'record', fetch: async () => new Response('ok') })

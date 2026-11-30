@@ -1,22 +1,74 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** The M2 API is in progress: this package exports nothing yet.
+> **Status: pre-alpha, not published.** The M2 API is in progress.
 
 ## Purpose
 
-Defines a tool from a schema once: the model sees its JSON Schema, its input and output are validated, and each tool call is bounded in time and result size.
+Defines a tool from a schema once: the model sees its JSON Schema, its input and output are validated, and each tool call is bounded in time and result size. `defineTool` returns a plain `Tool` from `@lugos/core`, so any agent accepts it.
 
 ## Install
 
 Not published yet. Once it is published:
 
 ```sh
-bun add @lugos/tools
+bun add @lugos/tools @lugos/core
+```
+
+`@lugos/tools` has no runtime dependency besides `@lugos/core`. Bring your own schema library: any Standard Schema that also implements Standard JSON Schema works, such as `zod` 4.
+
+## Example
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+import { defineTool } from '@lugos/tools'
+import { z } from 'zod'
+
+const findEvents = defineTool({
+  name: 'find_events',
+  description: 'List published cultural events in a city.',
+  input: z.object({ city: z.string(), limit: z.number().int().default(3) }),
+  output: z.array(z.string()),
+  effect: 'read',
+  timeoutMs: 2_000,
+  maxResultBytes: 4_000,
+  // `city` is a string and `limit` a number: the input type comes from the schema.
+  execute: async ({ city, limit }) => [`Jazz night in ${city}`, `${city} museum late opening`].slice(0, limit),
+})
+
+console.log(findEvents.inputSchema.$schema) // 'https://json-schema.org/draft/2020-12/schema'
+
+// A scripted model, so the example runs offline.
+const model = fakeModel([
+  [
+    { type: 'tool-call', callId: 'call-1', name: 'find_events', input: '{"city":"Paris"}' },
+    { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 40, outputTokens: 12 } },
+  ],
+  [
+    { type: 'text-delta', delta: 'Try the jazz night.' },
+    { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 70, outputTokens: 6 } },
+  ],
+])
+const guide = defineAgent({ name: 'guide', model, tools: [findEvents], budget: { maxSteps: 4 } })
+
+const run = guide.run('What can I see in Paris tonight?')
+for await (const event of run) {
+  if (event.type === 'tool.result') console.log(event.result.output) // the two events
+}
+console.log((await run.result).output) // 'Try the jazz night.'
 ```
 
 ## API surface
 
-None yet. The API arrives with milestone M2.
+| Export | Kind | Description |
+|---|---|---|
+| `defineTool(definition)` | function | Returns a core `Tool` whose `inputSchema` is the input schema's draft-2020-12 **input** form (defaults are optional there) and whose `validate` is the schema, so the core refuses invalid input with an `input_invalid` error result before `execute` runs. `effect` and `needsApproval` pass through unchanged. Throws `LugosConfigError` for a schema without a JSON Schema form, a `timeoutMs` that is not a positive number, or a `maxResultBytes` that is not an integer of at least 64. |
+| `ToolDefinition.input` | option | A `ToolInputSchema`: a Standard Schema that also implements Standard JSON Schema, or `{ schema, validate }`, a JSON Schema plus a Standard Schema validator. `execute` receives the validated value, typed from the schema. |
+| `ToolDefinition.output` | option | A `ToolValidator` (any Standard Schema). A value it refuses goes back to the model as an error result `{ code: 'output_invalid', message }`, and the run continues; a valid value is replaced by the validated one. |
+| `ToolDefinition.timeoutMs`, `timeoutSignal` | options | When the signal `timeoutSignal(timeoutMs)` returns fires (default `AbortSignal.timeout`), the tool's own signal, which also follows the run's signal, is aborted and the tool call returns `{ code: 'tool_timeout', message }` at once, even if `execute` ignores its signal; the run continues. Inject `timeoutSignal` for deterministic tests. A run abort still ends the run with `aborted`. |
+| `ToolDefinition.maxResultBytes` | option | When the UTF-8 size of the result's JSON text exceeds it, the result becomes a `TruncatedResult { truncated: true, originalBytes, preview }`: valid JSON, at most `maxResultBytes` once serialized, whose `preview` is the longest prefix of the JSON text that fits and never splits a character. |
+| `ToolDefinition.execute(input, ctx)` | method | The tool's work, with the core's `ToolContext { context, signal, step, callId }`. It may return a value, a promise, or `toolError(code, message)` from `@lugos/core`, which passes through unchanged. |
+| `ToolDefinition`, `ToolInputSchema`, `ToolValidator`, `TruncatedResult` | types | The definition, its schemas and the truncated result. |
 
 ## Non-goals
 

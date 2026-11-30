@@ -32,14 +32,10 @@ async function* streamChat(
 ): AsyncGenerator<ModelStreamPart> {
   const { signal } = request
   signal.throwIfAborted()
-  const response = await post(
-    transport,
-    '/chat/completions',
-    JSON.stringify(chatBody(modelId, request)),
-    signal,
-  )
-  if (response instanceof ProviderError) {
-    yield { type: 'error', error: response }
+  const body = JSON.stringify(chatBody(modelId, request))
+  const response = await post(transport, '/chat/completions', body, 'text/event-stream', signal)
+  if ('failure' in response) {
+    yield { type: 'error', error: response.failure, requestSent: response.requestSent }
     return
   }
   let state = initialChunkState
