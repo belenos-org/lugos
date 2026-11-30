@@ -218,7 +218,7 @@ The M3 scope is what the fixed-schema pattern (section 7) needs: one complete su
   - **Which requests have one:** every request about a tool call, `needsApproval` or a `beforeTool` interrupt (a `beforeTool` hook only sees calls to known tools). A `beforeModel` interrupt has no call and no effect.
 - **Records:** `ApprovalRecord` gains `requestReason?: string`, the request's own reason; its existing `reason` stays the answer's. `@lugos/hitl` fills `effect` and `requestReason` when recording.
 - **Contract:** `approvalStoreContract` gains a case checking that a store keeps both fields. This is **breaking for third-party stores** that drop unknown fields; the changeset says so.
-- **API snapshots changed:** `api/core.d.ts`, `api/hitl.d.ts` and `api/testing.d.ts`.
+- **API snapshots changed:** `api/core.d.ts` and `api/hitl.d.ts`. The testing package changes behaviour only (a new `approvalStoreContract` case), so `api/testing.d.ts` stays the same (corrected during T2b).
 - **AG-UI:** `Interrupt.metadata.lugos.effect` carries the effect.
 - **Why now:** the editor decides from what the tool does and why it stopped; both reach the approval surface only through these fields. Adding them before the consumer integrates avoids a breaking change later. The cost is about ten core lines (core: 1,539 of 2,000).
 - **`lugos-hxd` (`isToolError`) is not included:** no M3 criterion needs it; the guard reads `ToolResult.kind`.
