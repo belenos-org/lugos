@@ -1,5 +1,6 @@
 # Private session notes (never committed)
 docs/context/local.md
+docs/context/local/
 
 # Dependencies and build output
 node_modules/
