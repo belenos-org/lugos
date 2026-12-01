@@ -23,6 +23,15 @@
 
 ---
 
+## lugos and belisama
+
+- **A sibling project.** [belisama](https://github.com/belenos-org/belisama) is a free editing library on ProseMirror, for structured articles, by the same maintainer.
+- **The same promises.** Both are released under the same licence and follow the same rules: no toll, no telemetry, ports and adapters, so that every outside service goes through an adapter the application supplies. Both live in the [`belenos-org`](https://github.com/belenos-org) organisation, which gathers the free-software projects that share these promises.
+- **Independent.** lugos never depends on belisama. Only belisama's optional package `@belisama/ai` may build on lugos; the rest of belisama works without it. Each keeps its own npm scope: `@lugos/*` and `@belisama/*`.
+- **Where to meet.** Issues and proposals for lugos go to [`belenos-org/lugos`](https://github.com/belenos-org/lugos/issues), and those for belisama to its own repository. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+---
+
 ## Packages
 
 | Package | Purpose | Status |
