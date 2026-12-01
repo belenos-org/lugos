@@ -18,6 +18,7 @@ import type {
   AguiHandlerOptions,
   AguiRequestContext,
   AguiResume,
+  AguiUnrecorded,
   InterruptEvent,
 } from './options.ts'
 
@@ -122,15 +123,23 @@ function eventStream<Context>(
 }
 
 /** What a hook gives the run besides its input. */
-function extras<Context>(given: {
-  readonly context?: Context
-  readonly model?: RunOptions['model']
-}) {
-  const { context, model } = given
+function extras<Context>(given: Pick<RunOptions<Context>, 'context' | 'model' | 'durable'>) {
+  const { context, model, durable } = given
   return {
     ...(context === undefined ? {} : { context }),
     ...(model === undefined ? {} : { model }),
+    ...(durable === undefined ? {} : { durable }),
   }
+}
+
+/** Unrecorded interrupt events, replayed as the run that raised them ends: nothing runs. */
+async function* replayed(
+  agent: string,
+  { unrecorded, runId }: AguiUnrecorded,
+): AsyncGenerator<AgentEvent> {
+  yield { type: 'run.started', runId, agent }
+  yield* unrecorded
+  yield { type: 'run.finished', stopReason: 'interrupted' }
 }
 
 /** Gives up the claim on a stored run; a failure leaves it claimed, and the 500 still goes. */
@@ -147,6 +156,7 @@ async function release(resumed: Pick<AguiResume, 'release'>) {
  * - A new run stops when the request's signal aborts or the reader cancels the body.
  * - A resumed run is detached: it runs to its end whatever the client does, since an approved
  *   tool must not be left half done once its run was claimed.
+ * - Unrecorded interrupt events are recorded and streamed as the run that raised them ends.
  */
 export function aguiHandler<Context = unknown>(
   options: AguiHandlerOptions<Context>,
@@ -175,19 +185,23 @@ export function aguiHandler<Context = unknown>(
           const frames = pendingEvents(body, resumed.pending, resumed.runId)
           return new Response(frames.map(sseFrame).join(''), { headers: SSE_HEADERS })
         }
-        // A resume never gets a conversation id: it extends the one its stored run carries.
-        const { resume: state, approvals } = resumed
-        const conversation = store ? { conversation: { store } } : {}
-        try {
-          run = options.agent.run(undefined, {
-            resume: state,
-            approvals,
-            ...conversation,
-            ...extras(resumed),
-          })
-        } catch (error) {
-          await release(resumed)
-          throw error
+        if ('unrecorded' in resumed) {
+          run = replayed(options.agent.name, resumed)
+        } else {
+          // A resume never gets a conversation id: it extends the one its stored run carries.
+          const { resume: state, approvals } = resumed
+          const conversation = store ? { conversation: { store } } : {}
+          try {
+            run = options.agent.run(undefined, {
+              resume: state,
+              approvals,
+              ...conversation,
+              ...extras(resumed),
+            })
+          } catch (error) {
+            await release(resumed)
+            throw error
+          }
         }
       }
     } catch {

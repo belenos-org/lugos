@@ -112,7 +112,7 @@ export type { AguiMessage, AguiResumeEntry, AguiRunInput } from './domain/input.
 export type { AguiActivity, AguiEventsOptions, AguiPendingRequest, RecordedInterrupts, } from './domain/mapping.ts';
 export { aguiEvents } from './domain/mapping.ts';
 export { aguiHandler } from './runtime/handler.ts';
-export type { AguiHandlerOptions, AguiPending, AguiRequestContext, AguiResume, AguiStart, AguiStartContext, Awaitable, InterruptEvent, } from './runtime/options.ts';
+export type { AguiHandlerOptions, AguiPending, AguiRequestContext, AguiResume, AguiStart, AguiStartContext, AguiUnrecorded, Awaitable, InterruptEvent, } from './runtime/options.ts';
 // runtime/handler.d.ts
 import type { AguiHandlerOptions } from './options.ts';
 /**
@@ -122,10 +122,11 @@ import type { AguiHandlerOptions } from './options.ts';
  * - A new run stops when the request's signal aborts or the reader cancels the body.
  * - A resumed run is detached: it runs to its end whatever the client does, since an approved
  *   tool must not be left half done once its run was claimed.
+ * - Unrecorded interrupt events are recorded and streamed as the run that raised them ends.
  */
 export declare function aguiHandler<Context = unknown>(options: AguiHandlerOptions<Context>): (request: Request) => Promise<Response>;
 // runtime/options.d.ts
-import type { Agent, AgentEvent, Approvals, ConversationStore, ModelPort, SerializedRunState } from '@lugos/core';
+import type { Agent, AgentEvent, Approvals, ConversationStore, ModelPort, SavePort, SerializedRunState } from '@lugos/core';
 import type { AguiRunInput } from '../domain/input.ts';
 import type { AguiActivity, AguiPendingRequest, RecordedInterrupts } from '../domain/mapping.ts';
 /** A value, or a promise of it. */
@@ -147,18 +148,21 @@ export type AguiStartContext = AguiRequestContext & {
  * How to run: the run's input (required for a new run, ignored on a resume), the caller's
  * `context` for tools and hooks, and a per-run `model`. `conversationId` names the conversation
  * a new run loads and extends in the handler's `conversations` store; it is the application's
- * own id, never derived from the client's `threadId`, and a resume never takes one.
+ * own id, never derived from the client's `threadId`, and a resume never takes one. `durable`
+ * makes the new run durable; a resume runs with its own `durable`, never this one.
  */
 export type AguiStart<Context = unknown> = {
     readonly input?: string;
     readonly context?: Context;
     readonly model?: ModelPort;
     readonly conversationId?: string;
+    readonly durable?: SavePort;
 };
 /**
  * A stored run to resume, with an answer for each of its requests. `release` gives up the claim
  * on the stored run: the handler calls it when `agent.run` throws, before answering 500, and
- * never otherwise.
+ * never otherwise. `durable` is the save port over the claimed run, which a durable run needs to
+ * resume.
  */
 export type AguiResume<Context = unknown> = {
     readonly resume: SerializedRunState;
@@ -166,6 +170,7 @@ export type AguiResume<Context = unknown> = {
     readonly context?: Context;
     readonly model?: ModelPort;
     readonly release?: () => Awaitable<void>;
+    readonly durable?: SavePort;
 };
 /**
  * Requests still waiting for an answer: streamed as an interrupt outcome, and nothing runs.
@@ -176,10 +181,20 @@ export type AguiPending = {
     readonly runId?: string;
 };
 /**
+ * The interrupt events of a durable run whose requests were never recorded: the handler records
+ * them through `interrupts` with the request context, as after a run that interrupts, and streams
+ * the interrupt outcome; nothing runs. `runId` is the lugos run id of the requests.
+ */
+export type AguiUnrecorded = {
+    readonly unrecorded: readonly InterruptEvent[];
+    readonly runId: string;
+};
+/**
  * The options of `aguiHandler`.
  * - `start` decides whether and how a new run starts; a `Response` (for example 401 or 429) is
  *   sent as is and nothing runs.
- * - `resume` handles a body with `resume` entries; without it, such a body gets 400.
+ * - `resume` handles a body with `resume` entries; without it, such a body gets 400. It gives
+ *   the run to resume, the requests still pending, or the unrecorded interrupt events.
  * - `interrupts` records the requests of an interrupted run and returns their `expiresAt`;
  *   without it, or when it fails, the run ends with `RUN_ERROR` `interrupt_not_recorded`. It
  *   receives the request context of the AG-UI run whose execution raised them.
@@ -191,7 +206,7 @@ export type AguiPending = {
 export type AguiHandlerOptions<Context = unknown> = {
     readonly agent: Agent<Context>;
     readonly start: (ctx: AguiStartContext) => Awaitable<Response | AguiStart<Context>>;
-    readonly resume?: (ctx: AguiRequestContext) => Awaitable<Response | AguiResume<Context> | AguiPending>;
+    readonly resume?: (ctx: AguiRequestContext) => Awaitable<Response | AguiResume<Context> | AguiPending | AguiUnrecorded>;
     readonly interrupts?: (events: readonly InterruptEvent[], ctx: AguiRequestContext) => Awaitable<RecordedInterrupts>;
     readonly activities?: (event: AgentEvent) => AguiActivity | undefined;
     readonly conversations?: ConversationStore;

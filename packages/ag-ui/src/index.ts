@@ -18,6 +18,7 @@ export type {
   AguiResume,
   AguiStart,
   AguiStartContext,
+  AguiUnrecorded,
   Awaitable,
   InterruptEvent,
 } from './runtime/options.ts'

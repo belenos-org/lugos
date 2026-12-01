@@ -1,6 +1,6 @@
 # @lugos/ag-ui
 
-> **Status: pre-alpha, not published.** Milestone M4: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations and elicitation interrupts.
+> **Status: pre-alpha, not published.** Milestone M5: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations, elicitation interrupts and durable runs.
 
 ## Purpose
 
@@ -76,7 +76,7 @@ Mount `handle` on any server that passes a `Request` and sends back the `Respons
 |---|---|
 | `aguiEvents(events, { threadId, runId, interrupts? })` | Maps a run's events to AG-UI events with the client's `threadId` and `runId`. `interrupts` gives the recorded `expiresAt` of each request, by `requestId` |
 | `aguiHandler(options)` | Returns `(request: Request) => Promise<Response>`, which checks the body, asks `start`, runs the agent and streams its AG-UI events |
-| `AguiHandlerOptions`, `AguiStart`, `AguiStartContext`, `AguiRequestContext`, `AguiResume`, `AguiPending`, `AguiPendingRequest`, `AguiActivity`, `InterruptEvent`, `RecordedInterrupts`, `Awaitable` | The handler's options and the values its hooks take and return |
+| `AguiHandlerOptions`, `AguiStart`, `AguiStartContext`, `AguiRequestContext`, `AguiResume`, `AguiPending`, `AguiUnrecorded`, `AguiPendingRequest`, `AguiActivity`, `InterruptEvent`, `RecordedInterrupts`, `Awaitable` | The handler's options and the values its hooks take and return |
 | `AguiRunInput`, `AguiMessage`, `AguiResumeEntry` | A `RunAgentInput` body after lugos's structural check |
 | `AguiEventsOptions` | The options of `aguiEvents` |
 
@@ -90,6 +90,7 @@ import type {
   AguiResume,
   AguiStart,
   AguiStartContext,
+  AguiUnrecorded,
   Awaitable,
   InterruptEvent,
   RecordedInterrupts,
@@ -101,7 +102,7 @@ export type AguiHandlerOptions<Context = unknown> = {
   readonly start: (ctx: AguiStartContext) => Awaitable<Response | AguiStart<Context>>
   readonly resume?: (
     ctx: AguiRequestContext,
-  ) => Awaitable<Response | AguiResume<Context> | AguiPending>
+  ) => Awaitable<Response | AguiResume<Context> | AguiPending | AguiUnrecorded>
   readonly interrupts?: (
     events: readonly InterruptEvent[],
     ctx: AguiRequestContext,
@@ -111,8 +112,8 @@ export type AguiHandlerOptions<Context = unknown> = {
 }
 ```
 
-- **`start({ request, body, resuming })`** returns `{ input, context?, model?, conversationId? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only; `conversationId` names the run's conversation (see below).
-- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model?, release? }`), the requests still pending (`{ pending: [{ request, expiresAt? }], runId? }`), or a `Response`. It calls `start` itself, with `resuming: true`; the resumed run uses the `context` and `model` it returns and never inherits them. A `pending` result streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId` when given), then `RUN_FINISHED` with an interrupt outcome listing those requests; nothing runs. Without `resume`, a body with `resume` entries gets 400.
+- **`start({ request, body, resuming })`** returns `{ input, context?, model?, conversationId?, durable? }` to run, or a `Response` (for example 401 or 429) that is sent as is; nothing runs then. `context` reaches the agent's tools and hooks; `model` replaces the agent's model for this run only; `conversationId` names the run's conversation (see below); `durable` makes a new run durable (see below).
+- **`resume({ request, body })`** handles a body with `resume` entries: it returns the stored run with an answer for each request (`{ resume, approvals, context?, model?, release?, durable? }`), the requests still pending (`{ pending: [{ request, expiresAt? }], runId? }`), the interrupt events of a durable run whose requests were never recorded (`{ unrecorded: events, runId }`), or a `Response`. It calls `start` itself, with `resuming: true`; the resumed run uses the `context` and `model` it returns and never inherits them. A `pending` result streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId` when given), then `RUN_FINISHED` with an interrupt outcome listing those requests; nothing runs. Without `resume`, a body with `resume` entries gets 400.
 - **`release()`**, when the `resume` hook gives it, gives up the claim on the stored run. The handler calls it only when `agent.run` throws on that resume (for example, a per-run model with another id), and awaits it before answering 500; the answers stay recorded, so the same resume can be sent again. A `release` that fails still gets 500. It is never called once the run has started, whatever its outcome.
 - **`interrupts(events, { request, body })`** records the requests of an interrupted run and returns each one's `expiresAt`, by `requestId`. It receives the request context of the AG-UI run whose execution raised the interrupts: the new run, or the resume that interrupted again; an application binds an elicitation to the user of that request (ADR 0007). Nothing that depends on the interrupts is written before it resolves: the interrupt activities, then `RUN_FINISHED`. A client abort never cancels it. Without the hook, or when it fails, the run ends with `RUN_ERROR` code `interrupt_not_recorded` and no interrupt activity: an interrupt nobody can resume must not look resumable.
 - **`activities(event)`** turns an event into an `ACTIVITY_SNAPSHOT` (`{ messageId, activityType, content, replace? }`), emitted right after that event's own AG-UI events, before a terminal one. It is structural, so any package can supply it.
@@ -123,6 +124,13 @@ export type AguiHandlerOptions<Context = unknown> = {
 - **The conversation id is the application's.** The handler never derives it from the client's `threadId`, which the client chooses: derive it from the authenticated user and the thread, with an unambiguous encoding such as `JSON.stringify([user, threadId])`.
 - **A resume never gets an id**: it runs with `conversation: { store }` and appends to the conversation of the run it resumes, which its stored state carries. `AguiResume` has no `conversationId`, so an id that `start` returns when `resuming` reaches nothing.
 - Client `messages` are not history: the only assistant messages a model receives come from the run itself and from the store.
+
+### Durable runs
+
+- **`durable`** is a `SavePort` (ADR 0008), such as the one `desk.durableRun()` or `resumeOptions` of `@lugos/hitl` gives. A new run whose `start` returns one runs with `durable`: its record is created before `RUN_STARTED` is written. A resume runs with the `durable` its `resume` hook returns, the save port over the claimed run, which a checkpoint needs to resume; a `durable` that `start` returns when `resuming` is never used, so a hook that passes on `start`'s answer sets its own `durable` after it.
+- **Aborting a durable run ends it for good**, and a client disconnect aborts a new run: a graceful shutdown must not abort its requests. A resumed run is detached, as always.
+- **`{ unrecorded: events, runId }`** answers a resume of a durable run that interrupted but whose requests were never recorded (the process died in between): the handler runs `interrupts` on those events with this request's context, exactly as after a run that interrupts, then streams `RUN_STARTED` (with `runId` as `metadata.lugos.runId`) and `RUN_FINISHED` with the interrupt outcome listing them; nothing runs and no model call is made. When `interrupts` is missing or fails, the stream ends with `RUN_ERROR` `interrupt_not_recorded`, as for a run.
+- **An unknown outcome** (a `write` or `external` tool that may have run before a process died, and that is not `idempotent`) is an interrupt with `reason: 'outcome_unknown'`, `message` = the request's reason, `toolCallId`, `metadata.lugos.effect` and `metadata.lugos.idempotencyKey`, the key the tool received: approved, the tool runs again with that key; denied, the model receives the tool error `tool_outcome_unknown`.
 
 ### Requests and responses
 
@@ -146,7 +154,7 @@ export type AguiHandlerOptions<Context = unknown> = {
 | `run.finished` | `RUN_FINISHED` with outcome `success` (and the output as `result`) for `end`, `interrupt` for `interrupted`, `cancelled` otherwise, and `metadata.lugos.stopReason` |
 | `run.error` | `RUN_ERROR { message: 'The run failed (<code>).', code }`, and nothing after it |
 
-`RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; an estimated usage travels only in `lugos.usage`. lugos computes no money, so no event carries a cost. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
+`RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; an estimated usage travels only in `lugos.usage`. lugos computes no money, so no event carries a cost. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`), `outcome_unknown` (see *Durable runs*) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
 
 An elicitation request (a tool with `elicitation`, such as `askTool` in `@lugos/hitl`) maps to `reason: 'elicitation'`, with `message` = the elicitation's message, `toolCallId`, the recorded `expiresAt`, `metadata.lugos.effect`, the bare form in `metadata.lugos.requestedSchema`, and a `responseSchema` that describes the whole resume payload, MCP's `ElicitResult`:
 
