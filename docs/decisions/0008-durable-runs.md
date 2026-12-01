@@ -227,7 +227,7 @@ A **recovery** is an execution that continues a run from its latest saved state 
 
 - **M6** (MCP client): a server may send an elicitation during a `tools/call`. Mapping it to an interrupt and a resume needs an interrupt raised **from inside a running tool call**, whose resume continues that call; the core cannot do this today (a tool either returns or throws).
 - **M7** (A2A client): a remote task in `TASK_STATE_INPUT_REQUIRED` needs the same mid-tool interrupt.
-- Both land in `transition()` and `ToolOutcome`, and will need core lines after M5 (an estimate is M6's ADR to make). **If the core would pass its 2,000-line target, the target is revisited by an ADR, never met by compressing code.**
+- Both land in `transition()` and `ToolOutcome`, and will need core lines after M5 (an estimate is M6's ADR to make). **If the core would pass its 2,000-line target (2,300 since [ADR 0009](0009-core-size-target.md)), the target is revisited by an ADR, never met by compressing code.**
 
 ### 10. Where the code lives, dependencies and size
 
@@ -250,7 +250,7 @@ A **recovery** is an execution that continues a run from its latest saved state 
 | `tools` | `idempotent` passed through | 163 | ≈ 165 | 500 |
 
 - **If the core cap is threatened**, what gives way, in order: first, any shell mechanics that are not a decision move to `hitl`'s `SavePort` adapter (the design already puts the store calls, the lease and its renewal there); second, `saved.worstCase` is recomputed from the restored request instead of stored. If the cap still cannot hold, the core owner stops and reports, and the target is revisited by ADR (section 9), never met by compressing code.
-- **Tripwire.** After T2a, the core owner reports the measured core growth. If T2a alone grew the core by more than 110 lines, the work stops before T2b and the ADR that revisits the target is opened then, not in the middle of T2b.
+- **Tripwire.** After T2a, the core owner reports the measured core growth. If T2a alone grew the core by more than 110 lines, the work stops before T2b and the ADR that revisits the target is opened then, not in the middle of T2b. *(The tripwire fired: T2a added 153 lines. [ADR 0009](0009-core-size-target.md), accepted on 2026-12-01, sets the core target at 2,300, M5's cap at 280 lines with a stop at 1,990 during T2b, and at most 250 core lines for M6 to M8.)*
 - **No new runtime or development dependency.** The coordinator changes `scripts/lib/size.ts` and `scripts/test/size.test.ts` (testing 1,320, hitl 850), `dependency-graph.json` and `design.md` (placeholders) in the specification task, as recorded design changes.
 
 ### 11. Tests: the kill-point harness
@@ -356,7 +356,7 @@ None. The roadmap amendment (section 12, assumption 1) is reported in the milest
   - A lease shorter than the gaps between save points produces takeovers and unknown-outcome requests; the READMEs say how to size it.
   - Two writes per step add store latency to every step of a durable run.
   - An approved retry may run while the dead owner's call is somehow still running elsewhere; the human approved it, and an idempotent service is the real protection.
-  - The core budget is tight (cap of 200 lines, about 1,950 of 2,000 after M5, with M6 and M7 needs known); section 10 says what gives way, and the target is revisited by ADR rather than by compressing code.
+  - The core budget is tight (cap of 200 lines, raised to 280 by [ADR 0009](0009-core-size-target.md) with a target of 2,300; about 1,950 of 2,000 estimated after M5, with M6 and M7 needs known); section 10 says what gives way, and the target is revisited by ADR rather than by compressing code.
   - Third-party conversation and approval stores must follow the new contract cases before upgrading (changesets).
 
 ## Revision of 2026-11-30

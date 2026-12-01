@@ -13,8 +13,10 @@ import { checkDist, stampDist } from './lib/dist.ts'
 const root = process.cwd()
 
 if (!process.argv.includes('--check')) {
-  for (const dir of readdirSync(join(root, 'packages'))) {
-    rmSync(join(root, 'packages', dir, 'dist'), { recursive: true, force: true })
+  for (const entry of readdirSync(join(root, 'packages'), { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      rmSync(join(root, 'packages', entry.name, 'dist'), { recursive: true, force: true })
+    }
   }
   const tsc = join(root, 'node_modules/typescript/bin/tsc')
   const build = spawnSync(process.execPath, [tsc, '-b', 'tsconfig.build.json'], {

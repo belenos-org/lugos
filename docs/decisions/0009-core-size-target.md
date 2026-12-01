@@ -1,7 +1,7 @@
 # ADR 0009 — Core size target
 
-- **Status:** Proposed (agent, 2026-11-30), reviewed independently (approve with changes, all applied). **Awaiting the maintainer's yes**, because AGENTS.md states the core budget and "a small core" is one of lugos's promises.
-- **Decider:** the maintainer, on the agent's proposal.
+- **Status:** Accepted by the maintainer on 2026-12-01 ("oui change la taille AGENTS.md"). Proposed by the agent on 2026-11-30 and reviewed independently (approve with changes, all applied).
+- **Decider:** the maintainer, on the agent's proposal, because AGENTS.md states the core budget and "a small core" is one of lugos's promises.
 - **Sources:** [AGENTS.md](../../AGENTS.md) ("The core budget is about 2,000 non-test lines"), [design.md](../context/design.md#package-boundaries-and-dependency-budget), [ADR 0003](0003-code-and-test-architecture.md) (decisions in the pure `transition()`), [ADR 0007](0007-trusted-conversation.md) section 10, [ADR 0008](0008-durable-runs.md) sections 9 and 10, `scripts/lib/size.ts` and `scripts/report-size.ts`, the M5 T2a report and its independent review of 2026-11-30.
 
 ## Context
@@ -46,5 +46,5 @@ Caps were raised mid-milestone twice in a row (M4: 180 to 230; M5: now). Estimat
 
 ## Consequences
 
-- On the maintainer's yes: `scripts/lib/size.ts` and `scripts/test/size.test.ts` read `core: 2300`; `design.md` (core row) reads "≤ 2,300 LOC (ADR 0009)"; AGENTS.md as in decision 1; the M5 specification's NFR-3 and rules, ADR 0008 section 9 (line 230), section 10 (the size table) and its line 359 read the 280-line cap, the 1,990-line stop and the 2,300 target.
-- Until then, T2b proceeds locally with the duplication removed, and is committed once the maintainer has answered. If he says no, M5's scope is renegotiated with him before T2b lands.
+- Applied on 2026-12-01: `scripts/lib/size.ts` and `scripts/test/size.test.ts` read `core: 2300`; `design.md` (core row) reads "≤ 2,300 LOC (ADR 0009)"; AGENTS.md as in decision 1; the M5 specification's NFR-3 and rules, ADR 0008 section 9 (line 230), section 10 (the size table) and its line 359 read the 280-line cap, the 1,990-line stop and the 2,300 target.
+- T2b, held locally until the answer, lands after it (core 2,017 lines, below the 2,030 cap).

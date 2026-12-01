@@ -1,6 +1,6 @@
 # Contributing to lugos
 
-Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the engineering contract for every contributor, human or AI agent. This page covers the practical steps.
+Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the engineering contract for every contributor, human or AI agent, and it points to the `AGENTS.md` of each folder, which you read before changing that folder. This page covers the practical steps.
 
 ## Licence and sign-off (DCO)
 

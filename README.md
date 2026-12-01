@@ -383,7 +383,7 @@ Each example runs offline in CI, with scripted models.
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md) for the engineering rules that apply to every contributor, human or AI. Contributions are accepted under the project licence, with a `Signed-off-by` line (DCO).
+See [AGENTS.md](AGENTS.md) and the `AGENTS.md` of the folder you change for the engineering rules that apply to every contributor, human or AI. Contributions are accepted under the project licence, with a `Signed-off-by` line (DCO).
 
 ## License
 

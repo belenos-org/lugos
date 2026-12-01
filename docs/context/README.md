@@ -2,7 +2,7 @@
 
 This folder gives a new working session (human or AI agent) everything it needs to build lugos without access to the conversations that produced it. Read it in this order:
 
-1. [../../AGENTS.md](../../AGENTS.md) — the engineering contract (non-negotiable rules).
+1. [../../AGENTS.md](../../AGENTS.md) — the engineering contract (non-negotiable rules), with an `AGENTS.md` in each folder for the rules that concern it.
 2. [decisions.md](decisions.md) — what the maintainer has decided, with dates. These decisions are not to be reopened without asking.
 3. [requirements.md](requirements.md) — what the first consumer needs, and what is out of scope.
 4. [design.md](design.md) — the package design, the build-versus-reuse choices and the event model. The words used in code and docs are defined in [glossary.md](glossary.md).

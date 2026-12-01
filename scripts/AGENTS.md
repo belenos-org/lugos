@@ -1,0 +1,37 @@
+# AGENTS.md — scripts
+
+Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts are the gates: changing one is a design decision, proposed as such, never a way to turn a check green.
+
+## The local pipeline
+
+`scripts/ci-local.sh <stage>` runs each stage in a pinned container:
+
+| Stage | What it runs | Network |
+|---|---|---|
+| `dco` | sign-off of every commit | no |
+| `install` | frozen-lockfile install | yes |
+| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria | no |
+| `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
+| `all` | every stage above; run it before each commit | `install` only |
+| `live [smoke\|completion-tokens]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt | yes |
+
+Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exit code. The build empties each package's `dist/`, so two builds at once can fail each other; re-run before blaming the code.
+
+## Why each gate exists
+
+| Gate | Why it exists |
+|---|---|
+| SPDX copyright and licence lines on every source file, `"license": "CECILL-C"` and the licence copies in every package | Every source file is part of the CeCILL-C Software; the header names the licence and the copyright holders of each file, as cecill.info recommends, and copies travel with every archive |
+| Licence allow-list over the whole tree, dev tools included (hence `vite` 7) | "100 % free" must hold for whoever builds lugos |
+| `dependency-graph.json` edges, entry-point-only imports, in-package layers and purity (`check-deps`) | It is the architecture (ADRs 0001 and 0003) |
+| No `node:*` import in `packages/core` | The core runs on any Web-standard runtime |
+| Core coverage of 90 % of lines and 85 % of branches, measured by Vitest on Node | `bun test` does not measure branches |
+| `--network=none` containers and a suite-wide `denyNetwork()` | Tests are deterministic and offline |
+| Actions pinned by SHA, images by digest | The build must be reproducible |
+| Size targets (`lib/size.ts`), reported by `report-size` | A small core and small packages are a promise; a target changes only by ADR |
+
+## Writing scripts
+
+- Scripts are TypeScript and use only `node:*` APIs, so they run under Bun and Node alike. Shell is limited to `ci-local.sh`.
+- Each check fails naming the file and the rule, and has tests under `test/` that plant the violation it catches.
+- Passing a key into a container goes by variable name only (`-e NAME`), never by value on a command line or on disk.
