@@ -78,7 +78,10 @@ type Proc = ReturnType<typeof processIn>
 function newRun(world: Setting, proc: Proc) {
   const durable = proc.process.durable(proc.desk.durableRun())
   const run = consume(
-    proc.agent.run(INPUT, { conversation: { store: proc.process.conversations, id: THREAD }, durable }),
+    proc.agent.run(INPUT, {
+      conversation: { store: proc.process.conversations, id: THREAD },
+      durable,
+    }),
   )
   world.executions.push(run.events)
   return { runId: `p${proc.number}-1`, run }
@@ -190,7 +193,10 @@ async function firstProcess(world: Setting, stop?: Stop) {
   const halted = await untilEndOrHalt(run, proc.process)
   if (!halted && world.publishNeedsApproval) {
     const recorded = proc.desk.record(interruptsOf(run.events), RECORDING)
-    const late = await Promise.race([recorded.then(() => false), proc.process.halted.then(() => true)])
+    const late = await Promise.race([
+      recorded.then(() => false),
+      proc.process.halted.then(() => true),
+    ])
     return { proc, runId, run, halted: late }
   }
   return { proc, runId, run, halted }
@@ -211,18 +217,24 @@ async function uncrashed(publishNeedsApproval: boolean) {
   }
 }
 
-function expectKillPoints(boundaries: Process['boundaries'], points: readonly string[]) {
-  const commands = new Set(boundaries.map((boundary) => boundary.command))
-  for (const command of [
-    'call-model',
-    'consult',
-    'run-tools',
-    'load-conversation',
-    'append-conversation',
-    'save',
-  ] as const) {
-    expect(commands.has(command), command).toBe(true)
-  }
+/** Every command type the plain scenario issues but `emit` (FR-KP1). */
+const COMMANDS = [
+  'call-model',
+  'consult',
+  'run-tools',
+  'load-conversation',
+  'append-conversation',
+  'save',
+] as const
+
+/** The boundaries hold each of `commands`, and the before and after of each of `points`. */
+function expectKillPoints(
+  boundaries: Process['boundaries'],
+  points: readonly string[],
+  commands: readonly (typeof COMMANDS)[number][] = [],
+) {
+  const issued = new Set(boundaries.map((boundary) => boundary.command))
+  for (const command of commands) expect(issued.has(command), command).toBe(true)
   for (const port of points) {
     for (const side of ['before', 'after'] as const) {
       expect(
@@ -234,10 +246,12 @@ function expectKillPoints(boundaries: Process['boundaries'], points: readonly st
 }
 
 describe('kill points (outer checks)', () => {
-  it('FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish\'s execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run\'s terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions\' usage events is at least the uncrashed run\'s and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts', async () => {
+  it("FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts", async () => {
     const reference = await uncrashed(false)
-    const saves = ['created', 'model', 'reply', 'begin', 'settle', 'end'].map((point) => `save:${point}`)
-    expectKillPoints(reference.boundaries, [...saves, 'execute:publish'])
+    const saves = ['created', 'model', 'reply', 'begin', 'settle', 'end'].map(
+      (point) => `save:${point}`,
+    )
+    expectKillPoints(reference.boundaries, [...saves, 'execute:publish'], COMMANDS)
     const N = reference.boundaries.length
 
     for (const sweep of ['approved', 'denied'] as const) {
@@ -260,8 +274,13 @@ describe('kill points (outer checks)', () => {
         if (end.read === 'ended') expect(world.executions, at).toHaveLength(1)
         expect([...world.world.effects], at).toEqual([`${end.runId}:1:2`])
         expect(world.world.published.length, at).toBeLessThanOrEqual(1 + world.unknown.approved)
-        expect(new Set(world.world.published).size, at).toBe(Math.min(1, world.world.published.length))
-        expect(exchangesOf(world).map((exchange) => exchange.runId), at).toEqual([end.runId])
+        expect(new Set(world.world.published).size, at).toBe(
+          Math.min(1, world.world.published.length),
+        )
+        expect(
+          exchangesOf(world).map((exchange) => exchange.runId),
+          at,
+        ).toEqual([end.runId])
         if (world.unknown.denied > 0) expect(modelSaw(world, 'tool_outcome_unknown'), at).toBe(true)
         const usage = summedUsage(world.executions)
         expect(usage.inputTokens, at).toBeGreaterThanOrEqual(reference.usage.inputTokens)
@@ -273,7 +292,7 @@ describe('kill points (outer checks)', () => {
     }
   })
 
-  it('FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run\'s requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer', async () => {
+  it("FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run's requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer", async () => {
     const reference = await uncrashed(true)
     expectKillPoints(reference.boundaries, ['save:interrupt', 'approvals.put'])
     const N = reference.boundaries.length
@@ -291,9 +310,10 @@ describe('kill points (outer checks)', () => {
         const read = await second.desk.resumeOptions(first.runId, { agent: AGENT })
         expect(read, at).toMatchObject({ ready: false, reason: 'unrecorded' })
         const asked = 'requests' in read ? read.requests : []
-        expect(asked.map((event) => event.request.requestId), at).toEqual(
-          before.state.approvals.map((request) => request.requestId),
-        )
+        expect(
+          asked.map((event) => event.request.requestId),
+          at,
+        ).toEqual(before.state.approvals.map((request) => request.requestId))
       }
       const end = await recover(world, second, first.runId, 'approved')
       expect(end.outcome, at).toEqual(UNCRASHED)
@@ -303,7 +323,7 @@ describe('kill points (outer checks)', () => {
     }
   })
 
-  it('FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process\'s RunEnd', async () => {
+  it("FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd", async () => {
     const N = (await uncrashed(false)).boundaries.length
 
     for (const sweep of ['approved', 'denied'] as const) {
@@ -344,18 +364,23 @@ describe('kill points (outer checks)', () => {
           expect(world.db.runs.get(end.runId), at).toBe(settled)
           expect(saves(), at).toBe(savesBeforeWaking)
         } else {
-          expect(outcomeOf(woken), at).toEqual({ error: expect.objectContaining({ code: 'lease_lost' }) })
+          expect(outcomeOf(woken), at).toEqual({
+            error: expect.objectContaining({ code: 'lease_lost' }),
+          })
           expect(world.db.runs.get(end.runId), at).toBe(settled)
           expect([...world.world.effects], at).toEqual([`${end.runId}:1:2`])
           expect(world.world.published.length, at).toBeLessThanOrEqual(1 + world.unknown.approved)
-          expect(exchanges.map((exchange) => exchange.runId), at).toEqual([end.runId])
+          expect(
+            exchanges.map((exchange) => exchange.runId),
+            at,
+          ).toEqual([end.runId])
           expect(readRecord(world.db, end.runId)?.end, at).toEqual(UNCRASHED)
         }
       }
     }
   })
 
-  it('FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: \'claimed\' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended', async () => {
+  it("FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended", async () => {
     /** The run interrupted for publish's approval, recorded and answered approved. */
     async function approvedRun() {
       const world = setting(true)
@@ -392,7 +417,10 @@ describe('kill points (outer checks)', () => {
 
     for (let n = 1; n <= N; n++) {
       const { world, runId } = await approvedRun()
-      const { proc, run: execution } = await resumeIn(world, runId, { kind: 'kill', at: offset + n })
+      const { proc, run: execution } = await resumeIn(world, runId, {
+        kind: 'kill',
+        at: offset + n,
+      })
       const at = stoppedAt(proc, `n = ${n}`)
       expect(await untilEndOrHalt(execution, proc.process), at).toBe(true)
       const before = readRecord(world.db, runId)
@@ -439,7 +467,7 @@ describe('kill points (outer checks)', () => {
       world.executions.push(recovery.events)
       const events = await recovery.done
       const asked = interruptsOf(events)
-      let outcome = outcomeOf(events)
+      let outcome: Awaited<ReturnType<typeof recover>>['outcome'] = outcomeOf(events)
       if (asked.length > 0) {
         await second.desk.record(asked, RECORDING)
         await answer(world, second, requestsAsRecords(asked), 'approved')
