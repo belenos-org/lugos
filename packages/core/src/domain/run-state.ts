@@ -7,7 +7,7 @@ import type { Message } from './messages.ts'
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts'
 import { jsonByteLength } from './model-call.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
-import type { Command } from './transition.ts'
+import type { Command, JournalEntry } from './transition.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
 import { zeroUsage } from './usage.ts'
 
@@ -34,8 +34,11 @@ export type SerializedRunState = {
   /** The conversation the run belongs to, and its input text, appended when it ends. */
   readonly conversation?: { readonly id: string; readonly input: string }
   /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
-  readonly saved?: { readonly point: 'created' | 'model' | 'reply'; readonly worstCase?: Usage }
+  readonly saved?: { readonly point: CheckpointPoint }
 }
+
+/** The save points that write a checkpoint: a new run's first state, before a model call, a reply. */
+export type CheckpointPoint = 'created' | 'model' | 'reply'
 
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
@@ -90,6 +93,8 @@ export type RunState = {
   readonly edits: { readonly [callId: string]: JsonValue }
   /** The commands held until the save in flight is applied, in order. */
   readonly after: readonly Command[]
+  /** The journal a durable run started with, by idempotency key. */
+  readonly journal: readonly JournalEntry[]
 }
 
 export const emptyReply: Reply = { text: '', toolCalls: [] }
@@ -132,16 +137,14 @@ export function initialRunState(
     requests: [],
     edits: {},
     after: [],
+    journal: [],
   }
 }
 
 type Setup = Parameters<typeof initialRunState>[2]
 
 /** The state a run resumes from: its projection without the agent's setup; `saved` marks a checkpoint. */
-export function serializeRunState(
-  state: RunState,
-  saved?: SerializedRunState['saved'],
-): SerializedRunState {
+export function serializeRunState(state: RunState, point?: CheckpointPoint): SerializedRunState {
   const { runId, agent, messages, step, usage, requests } = state
   return {
     version: 1,
@@ -155,7 +158,7 @@ export function serializeRunState(
     approvals: requests,
     ...(state.endOutput && { endOutput: { value: state.endOutput.value } }),
     ...(state.conversation && { conversation: state.conversation }),
-    ...(saved && { saved }),
+    ...(point && { saved: { point } }),
   }
 }
 

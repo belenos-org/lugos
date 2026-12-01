@@ -1,6 +1,6 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** Milestone M2.
+> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`.
 
 ## Purpose
 
@@ -62,12 +62,13 @@ console.log((await run.result).output) // 'Try the jazz night.'
 
 | Export | Kind | Description |
 |---|---|---|
-| `defineTool(definition)` | function | Returns a core `Tool` whose `inputSchema` is the input schema's draft-2020-12 **input** form (defaults are optional there) and whose `validate` is the schema, so the core refuses invalid input with an `input_invalid` error result before `execute` runs. `effect` and `needsApproval` pass through unchanged. Throws `LugosConfigError` for a schema without a JSON Schema form, a `timeoutMs` that is not a positive number, or a `maxResultBytes` that is not an integer of at least 64. |
+| `defineTool(definition)` | function | Returns a core `Tool` whose `inputSchema` is the input schema's draft-2020-12 **input** form (defaults are optional there) and whose `validate` is the schema, so the core refuses invalid input with an `input_invalid` error result before `execute` runs. `effect`, `needsApproval` and `idempotent` pass through unchanged. Throws `LugosConfigError` for a schema without a JSON Schema form, a `timeoutMs` that is not a positive number, or a `maxResultBytes` that is not an integer of at least 64. |
 | `ToolDefinition.input` | option | A `ToolInputSchema`: a Standard Schema that also implements Standard JSON Schema, or `{ schema, validate }`, a JSON Schema plus a Standard Schema validator. `execute` receives the validated value, typed from the schema. |
 | `ToolDefinition.output` | option | A `ToolValidator` (any Standard Schema). A value it refuses goes back to the model as an error result `{ code: 'output_invalid', message }`, and the run continues; a valid value is replaced by the validated one. Give the end tool of an agent with `endOn` an output schema: only a value it accepts can end the run. |
 | `ToolDefinition.timeoutMs`, `timeoutSignal` | options | When the signal `timeoutSignal(timeoutMs)` returns fires (default `AbortSignal.timeout`), the tool's own signal, which also follows the run's signal, is aborted and the tool call returns `{ code: 'tool_timeout', message }` at once, even if `execute` ignores its signal; the run continues. Inject `timeoutSignal` for deterministic tests. A run abort still ends the run with `aborted`. |
 | `ToolDefinition.maxResultBytes` | option | When the UTF-8 size of the result's JSON text exceeds it, the result becomes a `TruncatedResult { truncated: true, originalBytes, preview }`: valid JSON, at most `maxResultBytes` once serialized, whose `preview` is the longest prefix of the JSON text that fits and never splits a character. |
-| `ToolDefinition.execute(input, ctx)` | method | The tool's work, with the core's `ToolContext { context, signal, step, callId }`. It may return a value, a promise, or `toolError(code, message)` from `@lugos/core`, which passes through unchanged, past the output schema and the size cap; `isToolError` from `@lugos/core` is the test. A plain `{ code, message }` object is a value, checked by the output schema. |
+| `ToolDefinition.execute(input, ctx)` | method | The tool's work, with the core's `ToolContext { context, signal, step, callId, idempotencyKey }`; `idempotencyKey` is `runId:step:index`, stable across an interrupt, a resume and a recovery of a durable run: forward it to the service, for example as an HTTP `Idempotency-Key` header. It may return a value, a promise, or `toolError(code, message)` from `@lugos/core`, which passes through unchanged, past the output schema and the size cap; `isToolError` from `@lugos/core` is the test. A plain `{ code, message }` object is a value, checked by the output schema. |
+| `ToolDefinition.idempotent` | option | Declare `true` only when executing the tool again with the same `ctx.idempotencyKey` has no further effect, because the tool or its service deduplicates by key. In a durable run (`RunOptions.durable` in `@lugos/core`), an unknown outcome then runs the tool again with the same key instead of asking a human. |
 | `ToolDefinition`, `ToolInputSchema`, `ToolValidator`, `TruncatedResult` | types | The definition, its schemas and the truncated result. |
 
 ## Non-goals

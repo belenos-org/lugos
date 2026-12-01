@@ -31,6 +31,7 @@ export type ToolErrorCode =
   | 'tool_failed'
   | 'unknown_tool'
   | 'denied'
+  | 'tool_outcome_unknown'
 
 const brand: unique symbol = Symbol('lugos.toolError')
 

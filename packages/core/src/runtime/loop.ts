@@ -10,7 +10,14 @@ import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
 import { isToolError } from '../domain/tool-call.ts'
-import type { Command, Consult, LoopInput, RunnableToolCall, Save } from '../domain/transition.ts'
+import type {
+  Command,
+  Consult,
+  LoopInput,
+  RunnableToolCall,
+  Save,
+  ToolOutcome,
+} from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
 import type { IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
@@ -37,9 +44,7 @@ export type LoopSetup = {
   readonly start: Extract<LoopInput, { type: 'start' }>
 }
 
-type RunTools = Extract<Command, { type: 'run-tools' }>
 type Converse = Extract<Command, { type: 'load-conversation' | 'append-conversation' }>
-type ToolSettled = Extract<LoopInput, { type: 'tool-settled' }>
 /** The outcomes of one command; the last one is returned, so the source is done when it is fed. */
 type Source = AsyncGenerator<LoopInput, LoopInput | undefined>
 
@@ -54,6 +59,10 @@ const aborted: LoopInput = { type: 'aborted' }
 export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   let state = setup.state
   const tools = new Map(setup.tools.map((tool) => [tool.name, tool]))
+  /** The tool calls waiting for a slot and those running, shared by every `run-tools` command. */
+  const waiting: { readonly call: RunnableToolCall; readonly step: number }[] = []
+  const running = new Map<RunnableToolCall, Promise<readonly [RunnableToolCall, LoopInput]>>()
+  let pumping = false
 
   /**
    * Feeds inputs to `transition` without recursion, so the stack does not grow with the steps. A work
@@ -83,7 +92,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         else if (item.type === 'save') feed(await saveAt(item.save))
         else if (state.status === 'finished') continue
         else if (setup.signal.aborted) feed(aborted)
-        else
+        else if (item.type === 'run-tools') {
+          // A begun call executes before new calls are checked.
+          for (const call of item.calls) waiting[call.begun ? 'unshift' : 'push']({ call, ...item })
+          if (!pumping) work.push(pump())
+          pumping = true
+        } else
           work.push(
             item.type === 'call-model'
               ? callModel(item.request)
@@ -91,9 +105,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
                 ? consult(item)
                 : item.type === 'check-output'
                   ? checkOutput(item.value)
-                  : item.type === 'run-tools'
-                    ? runTools(item)
-                    : converse(item),
+                  : converse(item),
           )
       }
     } finally {
@@ -212,44 +224,50 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   }
 
   /**
-   * Runs at most `maxParallelTools` tool calls at a time and yields them as they settle. On abort
-   * it stops waiting, so a tool that ignores its signal cannot hold the run; late results are lost.
+   * Runs at most `maxParallelTools` tool calls at a time, those of every `run-tools` command, and
+   * yields their outcomes as they settle. On abort it stops waiting, so a tool that ignores its
+   * signal cannot hold the run; late results are lost, as are those of a finished run.
    */
-  async function* runTools({ step, calls }: RunTools): Source {
-    const waiting = [...calls]
-    const running = new Map<number, Promise<ToolSettled>>()
-    const launch = () => {
-      while (running.size < setup.maxParallelTools) {
-        const call = waiting.shift()
-        if (call === undefined) return
-        running.set(call.index, runTool(call, step))
-      }
-    }
+  async function* pump(): Source {
     const abort = abortion(setup.signal)
     try {
-      launch()
-      while (running.size > 0) {
+      for (;;) {
+        for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) {
+          const { call, step } = next
+          running.set(
+            call,
+            runTool(call, step).then((input) => [call, input] as const),
+          )
+          if (running.size >= setup.maxParallelTools) break
+        }
         const settled = await Promise.race([abort.fired, ...running.values()])
         if (settled === null || setup.signal.aborted) return aborted
-        running.delete(settled.index)
-        launch()
-        if (running.size === 0) return settled
-        yield settled
+        running.delete(settled[0])
+        if (running.size === 0 && waiting.length === 0) return settled[1]
+        yield settled[1]
       }
     } finally {
       abort.stop()
+      pumping = false
     }
   }
 
-  async function runTool(call: RunnableToolCall, step: number): Promise<ToolSettled> {
-    const settled = (outcome: ToolSettled['outcome']): ToolSettled => ({
+  async function runTool(call: RunnableToolCall, step: number): Promise<LoopInput> {
+    const { index, begun } = call
+    const settled = (outcome: ToolOutcome): LoopInput => ({
       type: 'tool-settled',
-      index: call.index,
+      index,
       outcome,
+      ...(begun && { begun }),
     })
     try {
       const tool = tools.get(call.name)
       if (tool === undefined) throw new LugosError('tool_unknown', `no tool named ${call.name}`)
+      // A call that may have run is neither validated nor executed: `transition` decides.
+      if (call.unknown) {
+        const { effect, idempotent = false } = tool
+        return settled({ type: 'unknown', requestId: setup.ids.next(), effect, idempotent })
+      }
       let input = call.input
       if (tool.validate) {
         const checked = await tool.validate['~standard'].validate(input)
@@ -259,17 +277,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         input = checked.value
       }
       const { context, signal } = setup
+      const { callId, key: idempotencyKey } = call
       const answer = call.answer !== undefined && { answer: call.answer }
-      const ctx = {
-        context,
-        signal,
-        step,
-        callId: call.callId,
-        idempotencyKey: call.key,
-        ...answer,
-      }
+      const ctx = { context, signal, step, callId, idempotencyKey, ...answer }
       const asks =
         call.approved !== true &&
+        begun === undefined &&
         (tool.elicitation !== undefined ||
           (typeof tool.needsApproval === 'function'
             ? await tool.needsApproval(input, ctx)
@@ -278,6 +291,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         const elicitation = tool.elicitation?.(input)
         const approval = { requestId: setup.ids.next(), effect: tool.effect }
         return settled({ type: 'approval', ...approval, ...(elicitation && { elicitation }) })
+      }
+      // A durable run saves the begin of a `write` or `external` call before it executes.
+      if (setup.durable && tool.effect !== 'read' && begun === undefined) {
+        return { type: 'tool-checked', call }
       }
       const value: unknown = await tool.execute(input, ctx)
       if (isToolError(value))

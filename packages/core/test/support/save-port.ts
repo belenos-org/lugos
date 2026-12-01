@@ -4,7 +4,7 @@
 // test consumed before it, and answers `ok`, `lost`, a rejection or a throw at a chosen save.
 import type { AgentEvent, JournalEntry, Save, SavePort } from '../../src/index.ts'
 
-export type SaveAnswer = 'ok' | 'lost' | 'reject' | 'throw'
+export type SaveAnswer = 'ok' | 'lost' | 'reject' | 'throw' | 'never'
 
 export type SavePortDouble = SavePort & {
   /** Each save, with the number of events consumed through `collect` before it was made. */
@@ -13,7 +13,10 @@ export type SavePortDouble = SavePort & {
   collect(events: AsyncIterable<AgentEvent>): Promise<AgentEvent[]>
 }
 
-/** `answer` decides each save's answer from the save and its index; `log` gets `save:<point>`. */
+/**
+ * `answer` decides each save's answer from the save and its index (`never` leaves it unsettled);
+ * `log` gets `save:<point>`, with `:<key>` for a journal entry.
+ */
 export function savePort(
   options: {
     readonly answer?: (save: Save, index: number) => SaveAnswer
@@ -29,9 +32,10 @@ export function savePort(
     save(save) {
       const answer = options.answer?.(save, saves.length) ?? 'ok'
       saves.push({ save, yielded })
-      options.log?.push(`save:${save.point}`)
+      options.log?.push(`save:${save.point}${'entry' in save ? `:${save.entry.key}` : ''}`)
       if (answer === 'throw') throw new Error('the run store is down')
       if (answer === 'reject') return Promise.reject(new Error('the run store is down'))
+      if (answer === 'never') return new Promise(() => {})
       return Promise.resolve({ kind: answer })
     },
     async collect(events) {

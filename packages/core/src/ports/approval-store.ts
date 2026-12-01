@@ -34,6 +34,8 @@ export type ApprovalRecord = {
   readonly elicitation?: Elicitation
   readonly content?: JsonValue
   readonly action?: 'accept' | 'decline' | 'cancel'
+  /** The idempotency key of a tool call that may have run, whose retry this request decides. */
+  readonly outcomeUnknown?: { readonly key: string }
   /** Incremented by the store on each accepted answer. */
   readonly version: number
 }

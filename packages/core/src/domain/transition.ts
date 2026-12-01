@@ -10,7 +10,13 @@ import type { JsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { jsonByteLength, requestBytes } from './model-call.ts'
-import type { ConversationExchange, Reply, RunState, SerializedRunState } from './run-state.ts'
+import type {
+  CheckpointPoint,
+  ConversationExchange,
+  Reply,
+  RunState,
+  SerializedRunState,
+} from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
@@ -32,6 +38,8 @@ export type LoopInput =
       readonly at: number
       readonly aborted?: boolean
       readonly approvals?: Approvals
+      /** Continues from a checkpoint; `messageId` is for the kept reply's held text. */
+      readonly recovering?: { readonly point: CheckpointPoint; readonly messageId: string }
     }
   | { readonly type: 'model-part'; readonly messageId: string; readonly part: ModelStreamPart }
   | { readonly type: 'model-ended' }
@@ -44,7 +52,14 @@ export type LoopInput =
     }
   | { readonly type: 'model-aborted' }
   | { readonly type: 'aborted' }
-  | { readonly type: 'tool-settled'; readonly index: number; readonly outcome: ToolOutcome }
+  | {
+      readonly type: 'tool-settled'
+      readonly index: number
+      readonly outcome: ToolOutcome
+      /** The journal entry saved before the call executed. */
+      readonly begun?: JournalEntry
+    }
+  | { readonly type: 'tool-checked'; readonly call: RunnableToolCall }
   | {
       readonly type: 'decided'
       readonly consult: Consult
@@ -70,6 +85,12 @@ export type ToolOutcome =
       readonly effect: Effect
       readonly elicitation?: Elicitation
     }
+  | {
+      readonly type: 'unknown'
+      readonly requestId: string
+      readonly effect: Effect
+      readonly idempotent: boolean
+    }
 
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
 export type JournalEntry = {
@@ -87,10 +108,7 @@ export type RunEnd =
 
 /** What a save point writes (ADR 0008, section 2). */
 export type Save =
-  | {
-      readonly point: 'created' | 'model' | 'reply' | 'interrupt'
-      readonly state: SerializedRunState
-    }
+  | { readonly point: CheckpointPoint | 'interrupt'; readonly state: SerializedRunState }
   | { readonly point: 'begin' | 'settle'; readonly entry: JournalEntry }
   | { readonly point: 'end'; readonly state: SerializedRunState; readonly end: RunEnd }
 
@@ -105,6 +123,12 @@ export type RunnableToolCall = {
   readonly index: number
   /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
   readonly key: string
+  /** The approval of an unknown outcome that allows this attempt. */
+  readonly attempt?: string
+  /** Set once its begin is saved: the shell executes it without asking again. */
+  readonly begun?: JournalEntry
+  /** The call may have run: the shell answers `unknown` without validating or executing it. */
+  readonly unknown?: boolean
   readonly callId: string
   readonly name: string
   readonly input: unknown
@@ -190,8 +214,17 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return nextStep(withHistory(state, input.exchanges))
     case 'appended':
       return finish(state, 'end', input.output, input.parsed)
-    case 'tool-settled':
-      return settleTool(state, input.index, input.outcome)
+    case 'tool-checked':
+      return begin(state, input.call)
+    case 'tool-settled': {
+      const { index, outcome, begun } = input
+      const settled = settleTool(state, index, outcome)
+      // A journaled outcome reaches the run only once its settle is saved.
+      if (begun === undefined || !('value' in outcome || 'code' in outcome || 'error' in outcome)) {
+        return settled
+      }
+      return saving({ point: 'settle', entry: { ...begun, outcome } }, settled)
+    }
     case 'decided': {
       const { consult, decision } = input
       const then = decide(state, consult, decision, input.requestId ?? '', input.effect)
@@ -206,21 +239,57 @@ export function transition(state: RunState, input: LoopInput): Transition {
 function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): Transition {
   const { runId, at, approvals } = input
   const started = { ...state, runId, startedAt: at }
-  const began = emit({ type: 'run.started', runId, agent: state.agent })
+  const began: AgentEvent = { type: 'run.started', runId, agent: state.agent }
+  // A run aborted before it starts saves nothing.
   if (input.aborted === true) {
-    // A run aborted before it starts saves nothing.
-    const aborted = emit({ type: 'run.finished', stopReason: 'aborted' })
-    return { state: { ...started, status: 'finished' }, commands: [began, aborted] }
+    return ended(started, began, { type: 'run.finished', stopReason: 'aborted' })
   }
+  const next: Transition = input.recovering
+    ? recover(started, input.recovering)
+    : approvals
+      ? resume(started, approvals)
+      : firstStep(started)
+  const then = { state: next.state, commands: [emit(began), ...next.commands] }
+  return approvals ? then : checkpoint('created', started, then)
+}
+
+/** A new run's first step: a conversation run loads its history first. */
+function firstStep(state: RunState): Transition {
   const id = state.conversation?.id
-  const next: Transition = approvals
-    ? resume(started, approvals)
-    : id !== undefined
-      ? { state: started, commands: [{ type: 'load-conversation', id }] }
-      : nextStep(started)
-  const then = { state: next.state, commands: [began, ...next.commands] }
-  if (approvals) return then
-  return saving({ point: 'created', state: serializeRunState(started, { point: 'created' }) }, then)
+  return id === undefined
+    ? nextStep(state)
+    : { state, commands: [{ type: 'load-conversation', id }] }
+}
+
+/** Continues from the latest checkpoint after a process death (ADR 0008, section 5). */
+function recover(
+  state: RunState,
+  { point, messageId }: NonNullable<Extract<LoopInput, { type: 'start' }>['recovering']>,
+): Transition {
+  if (point === 'created') return firstStep(state)
+  if (point === 'model') {
+    // The lost model call was sent: it is charged its recomputed worst case and is not a step.
+    const charged = charge({ ...state, worstCase: nextCall(state)?.worstCase ?? state.worstCase })
+    const next = nextStep({ ...charged.state, step: state.step - 1 })
+    return { state: next.state, commands: [...charged.commands, ...next.commands] }
+  }
+  const last = state.messages.at(-1)
+  const parts = last?.role === 'assistant' ? last.content : []
+  const text = parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('')
+  const toolCalls = parts.flatMap((part) =>
+    part.type === 'tool-call' ? [{ callId: part.callId, name: part.name, input: part.input }] : [],
+  )
+  return continueReply(state, { messageId, text, toolCalls })
+}
+
+/** Saves a checkpoint of `state` at `point`; the commands of `then` wait until it is applied. */
+function checkpoint(point: CheckpointPoint, state: RunState, then: Transition): Transition {
+  return saving({ point, state: serializeRunState(state, point) }, then)
+}
+
+/** Finishes the run with these last events. */
+function ended(state: RunState, ...events: AgentEvent[]): Transition {
+  return { state: { ...state, status: 'finished' }, commands: events.map(emit) }
 }
 
 /** Issues a save; the commands of `then` wait in the state until it is applied. */
@@ -237,15 +306,14 @@ function unsaved(
   state: RunState,
   input: Extract<LoopInput, { type: 'lease-lost' | 'store-failed' }>,
 ): Transition {
-  const started = state.after.filter(
-    (each) => each.type === 'emit' && each.event.type === 'run.started',
+  const started = state.after.flatMap((each) =>
+    each.type === 'emit' && each.event.type === 'run.started' ? [each.event] : [],
   )
   const error: SerializableError =
     input.type === 'store-failed'
       ? { name: 'LugosError', message: input.message, code: 'run_store_failed' }
       : { name: 'LugosError', message: 'another execution holds the run', code: 'lease_lost' }
-  const failed = emit({ type: 'run.error', error })
-  return { state: { ...state, status: 'finished', after: [] }, commands: [...started, failed] }
+  return ended({ ...state, after: [] }, ...started, { type: 'run.error', error })
 }
 
 /**
@@ -256,6 +324,7 @@ function resume(state: RunState, approvals: Approvals): Transition {
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
   const answers: { [callId: string]: JsonValue } = {}
+  const attempts: { [callId: string]: string } = {}
   if (first !== undefined && first.call === undefined) {
     return approvals[first.requestId]?.answer === 'approved'
       ? callModel(next)
@@ -267,19 +336,21 @@ function resume(state: RunState, approvals: Approvals): Transition {
     const answer = approvals[request.requestId]
     if (call === undefined) continue
     if (answer?.answer !== 'approved') {
-      next = withResult(
-        next,
-        index,
-        denied(call, answer?.reason ?? 'The approver denied this call.'),
-      )
+      // A denied retry tells the model that the call may have run (ADR 0008, section 4).
+      const reason = answer?.reason ?? 'The approver denied this call.'
+      const result = request.outcomeUnknown
+        ? errorResult(call, 'tool_outcome_unknown', reason)
+        : denied(call, reason)
+      next = withResult(next, index, result)
       continue
     }
+    if (request.outcomeUnknown) attempts[call.callId] = request.requestId
     const edits =
       answer.input === undefined ? next.edits : { ...next.edits, [call.callId]: answer.input }
     if (answer.content !== undefined) answers[call.callId] = answer.content
     next = { ...next, cleared: [...next.cleared, index], edits }
   }
-  return gate(next, answers)
+  return gate(next, answers, attempts)
 }
 
 /** Starts the next step, unless the run has used all its steps; `beforeModel` runs first. */
@@ -291,10 +362,10 @@ function nextStep(state: RunState): Transition {
 }
 
 /**
- * Calls the model, unless the call's worst case does not fit the remaining budget. The input
- * bound excludes `maxOutputTokens`.
+ * The next model call's request and worst case, or nothing when the worst case does not fit the
+ * remaining budget. The input bound excludes `maxOutputTokens`.
  */
-function callModel(state: RunState): Transition {
+function nextCall(state: RunState) {
   const input = {
     messages: state.messages,
     tools: state.tools,
@@ -303,19 +374,21 @@ function callModel(state: RunState): Transition {
   }
   const inputTokens = requestBytes(input, state.messageBytes)
   const allowed = outputAllowance(state.budget, state.usage, inputTokens)
-  if (allowed < 1) return finish(state, 'budget')
+  if (allowed < 1) return undefined
   const bounded = Number.isFinite(allowed)
   const request = bounded ? { ...input, maxOutputTokens: allowed } : input
-  const worstCase = { inputTokens, outputTokens: bounded ? allowed : 0 }
+  return { request, worstCase: { inputTokens, outputTokens: bounded ? allowed : 0 } }
+}
+
+/** Calls the model, unless the call's worst case does not fit the remaining budget. */
+function callModel(state: RunState): Transition {
+  const planned = nextCall(state)
+  if (planned === undefined) return finish(state, 'budget')
+  const { request, worstCase } = planned
   const next: RunState = { ...state, status: 'model', step: state.step + 1, worstCase }
-  const saved = serializeRunState(next, { point: 'model', worstCase })
-  return saving(
-    { point: 'model', state: saved },
-    {
-      state: next,
-      commands: [emit({ type: 'step.started', step: next.step }), { type: 'call-model', request }],
-    },
-  )
+  const call: Command = { type: 'call-model', request }
+  const started = emit({ type: 'step.started', step: next.step })
+  return checkpoint('model', next, { state: next, commands: [started, call] })
 }
 
 function receivePart(state: RunState, messageId: string, part: ModelStreamPart): Transition {
@@ -430,20 +503,21 @@ function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
  * tool-only answer mode, a reply without tool calls is dropped and fails with `tool_call_missing`.
  */
 function afterReply(state: RunState, reply: Reply): Transition {
-  const { messageId = '', text, toolCalls } = reply
-  if (toolCalls.length === 0 && state.endOn !== undefined) {
+  if (reply.toolCalls.length === 0 && state.endOn !== undefined) {
     const message = `the reply calls no tool, and only the end tool ${state.endOn} ends the run`
     return fail(state, { name: 'LugosError', message, code: 'tool_call_missing' })
   }
   const next = withMessage(state, assistantMessage(reply))
+  return checkpoint('reply', next, continueReply(next, reply))
+}
+
+/** Continues from a kept reply: its held text, then its tool calls or its output. */
+function continueReply(next: RunState, reply: Reply): Transition {
   const kept = keepReply(next, reply)
-  const held = state.streamText === 'held' && text !== ''
-  const delta = held ? [emit({ type: 'text.delta', messageId, delta: text })] : []
-  const saved = serializeRunState(next, { point: 'reply' })
-  return saving(
-    { point: 'reply', state: saved },
-    { state: kept.state, commands: [...delta, ...kept.commands] },
-  )
+  const { messageId = '', text } = reply
+  if (next.streamText !== 'held' || text === '') return kept
+  const delta = emit({ type: 'text.delta', messageId, delta: text })
+  return { state: kept.state, commands: [delta, ...kept.commands] }
 }
 
 function keepReply(next: RunState, { text, toolCalls }: Reply): Transition {
@@ -568,22 +642,64 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
 }
 
 /**
- * Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell. On a
- * resume, `answers` holds the elicitation answers, and every cleared call is approved.
+ * Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell, but
+ * settles those whose outcome the journal holds. On a resume, `answers` holds the elicitation
+ * answers and `attempts` the approved unknown outcomes, and every cleared call is approved.
  */
-function gate(state: RunState, answers?: { readonly [callId: string]: JsonValue }): Transition {
+function gate(
+  state: RunState,
+  answers?: { readonly [callId: string]: JsonValue },
+  attempts?: { readonly [callId: string]: string },
+): Transition {
   const undecided = state.results.some((_, at) => open(state, at) && !state.cleared.includes(at))
   if (state.status !== 'deciding' || undecided) return { state, commands: [] }
-  const calls = state.batch.flatMap(({ callId, name, input }, index) => {
-    if (!state.cleared.includes(index)) return []
+  const calls: RunnableToolCall[] = []
+  const journaled: [number, ToolOutcome][] = []
+  for (const [index, call] of state.batch.entries()) {
+    if (!state.cleared.includes(index)) continue
+    const entry = state.journal.find(({ key }) => key === keyOf(state, index))
+    if (entry?.outcome) {
+      journaled.push([index, entry.outcome])
+      continue
+    }
+    const { callId } = call
     const answer = answers?.[callId]
+    const attempt = attempts?.[callId]
+    // A begun call may have run: only an approval not yet attempted runs it again.
+    const unknown = entry !== undefined && (attempt === undefined || entry.attempt === attempt)
     const asked = { ...(answers && { approved: true }), ...(answer !== undefined && { answer }) }
-    const key = `${state.runId}:${state.step}:${index}`
-    return [{ ...asked, index, key, callId, name, input: edited(state, callId, input) }]
-  })
-  const flushed = flushResults({ ...state, status: 'tools', cleared: [] })
+    const retry = unknown ? { unknown } : attempt && { attempt }
+    calls.push({ ...runnable(state, index, call), ...asked, ...retry })
+  }
+  let next = flushResults({ ...state, status: 'tools', cleared: [] })
+  for (const [index, outcome] of journaled) {
+    const settled = settleTool(next.state, index, outcome)
+    next = { state: settled.state, commands: [...next.commands, ...settled.commands] }
+  }
   const run: Command[] = calls.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls }]
-  return { state: flushed.state, commands: [...flushed.commands, ...run] }
+  return { state: next.state, commands: [...next.commands, ...run] }
+}
+
+/** The idempotency key of a tool call of the current batch. */
+function keyOf(state: RunState, index: number): string {
+  return `${state.runId}:${state.step}:${index}`
+}
+
+/** A tool call of the batch as the shell runs it. */
+function runnable(state: RunState, index: number, call: ToolCall): RunnableToolCall {
+  const { callId, name, input } = call
+  return { index, key: keyOf(state, index), callId, name, input: edited(state, callId, input) }
+}
+
+/** Saves the begin of a checked `write` or `external` tool call, then has the shell execute it. */
+function begin(state: RunState, call: RunnableToolCall): Transition {
+  const entry = { key: call.key, ...(call.attempt && { attempt: call.attempt }) }
+  const execute: Command = {
+    type: 'run-tools',
+    step: state.step,
+    calls: [{ ...call, begun: entry }],
+  }
+  return saving({ point: 'begin', entry }, { state, commands: [execute] })
 }
 
 function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
@@ -594,6 +710,17 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
     const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
     const request = { requestId, reason, call, effect, ...(elicitation && { elicitation }) }
     return flushResults({ ...state, requests: [...state.requests, request] })
+  }
+  if (outcome.type === 'unknown') {
+    // An idempotent tool runs again with the same key; any other call waits for a human.
+    if (outcome.idempotent) return begin(state, runnable(state, index, call))
+    const { requestId, effect } = outcome
+    const reason = `${call.name} may have run: its outcome is unknown`
+    const outcomeUnknown = { key: keyOf(state, index) }
+    return flushResults({
+      ...state,
+      requests: [...state.requests, { requestId, reason, call, effect, outcomeUnknown }],
+    })
   }
   const editedInput = state.edits[call.callId]
   const result: ToolResult =
@@ -668,9 +795,12 @@ function open(state: RunState, index: number): boolean {
 /** Saves the interrupt state, then emits one `interrupt` per approval request with it. */
 function interrupt(state: RunState): Transition {
   const saved = serializeRunState(state)
-  const asked = state.requests.map((request) => emit({ type: 'interrupt', request, state: saved }))
-  const ended = emit({ type: 'run.finished', stopReason: 'interrupted' })
-  const then = { state: { ...state, status: 'finished' as const }, commands: [...asked, ended] }
+  const asked = state.requests.map((request) => ({
+    type: 'interrupt' as const,
+    request,
+    state: saved,
+  }))
+  const then = ended(state, ...asked, { type: 'run.finished', stopReason: 'interrupted' })
   return saving({ point: 'interrupt', state: saved }, then)
 }
 
@@ -719,8 +849,7 @@ function finish(
       ? { type: 'run.finished', stopReason }
       : { type: 'run.finished', stopReason, output }
   const end = parsed === undefined ? { stopReason } : { stopReason, output: parsed }
-  const then = { state: { ...state, status: 'finished' as const }, commands: [emit(event)] }
-  return saving({ point: 'end', state: serializeRunState(state), end }, then)
+  return saving({ point: 'end', state: serializeRunState(state), end }, ended(state, event))
 }
 
 /**
@@ -729,13 +858,8 @@ function finish(
  */
 function fail(state: RunState, error: SerializableError, sent = true): Transition {
   const charged = state.status === 'model' && sent ? charge(state) : { state, commands: [] }
-  const failed = {
-    state: { ...charged.state, status: 'finished' as const },
-    commands: [emit({ type: 'run.error', error })],
-  }
-  const saved = saving(
-    { point: 'end', state: serializeRunState(charged.state), end: { error } },
-    failed,
-  )
+  const failed = ended(charged.state, { type: 'run.error', error })
+  const end = { point: 'end' as const, state: serializeRunState(charged.state), end: { error } }
+  const saved = saving(end, failed)
   return { state: saved.state, commands: [...charged.commands, ...saved.commands] }
 }

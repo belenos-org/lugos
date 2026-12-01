@@ -37,6 +37,10 @@ export type ApprovalRequest = {
     readonly call?: ToolCall;
     readonly effect?: Effect;
     readonly elicitation?: Elicitation;
+    /** Set when the call may have run: approving it runs it again with the same idempotency key. */
+    readonly outcomeUnknown?: {
+        readonly key: string;
+    };
 };
 /**
  * A human's answer to an approval request: approved, possibly with an edited `input` for the
@@ -296,7 +300,7 @@ import type { JsonValue } from './json.ts';
 import type { Message } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
-import type { Command } from './transition.ts';
+import type { Command, JournalEntry } from './transition.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
 /** One finished run of a conversation: its input text and its decided output. */
 export type ConversationExchange = {
@@ -326,10 +330,11 @@ export type SerializedRunState = {
     };
     /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
     readonly saved?: {
-        readonly point: 'created' | 'model' | 'reply';
-        readonly worstCase?: Usage;
+        readonly point: CheckpointPoint;
     };
 };
+/** The save points that write a checkpoint: a new run's first state, before a model call, a reply. */
+export type CheckpointPoint = 'created' | 'model' | 'reply';
 /** The model reply being streamed in the current step; `finishReason` comes with its `finish` part. */
 export type Reply = {
     /** The id of the model call's parts, kept so that held text is emitted with it. */
@@ -390,6 +395,8 @@ export type RunState = {
     };
     /** The commands held until the save in flight is applied, in order. */
     readonly after: readonly Command[];
+    /** The journal a durable run started with, by idempotency key. */
+    readonly journal: readonly JournalEntry[];
 };
 export declare const emptyReply: Reply;
 /** The state before `start`: the agent's name, the run's first messages, budget, tools. */
@@ -404,7 +411,7 @@ export declare function initialRunState(agent: string, messages: readonly Messag
 }): RunState;
 type Setup = Parameters<typeof initialRunState>[2];
 /** The state a run resumes from: its projection without the agent's setup; `saved` marks a checkpoint. */
-export declare function serializeRunState(state: RunState, saved?: SerializedRunState['saved']): SerializedRunState;
+export declare function serializeRunState(state: RunState, point?: CheckpointPoint): SerializedRunState;
 /**
  * Restores a serialized state under the agent's setup. A pending batch is the tool calls of the
  * last assistant message; the results before the first unsettled one were already emitted.
@@ -432,7 +439,7 @@ export type ToolResult = {
     readonly output: JsonValue;
 };
 /** The code of a tool error. */
-export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'denied';
+export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'denied' | 'tool_outcome_unknown';
 declare const brand: unique symbol;
 /** A coded error, as a tool returns it; its private brand tells it apart from a value. */
 export type ToolError = {
@@ -452,7 +459,7 @@ import type { AgentEvent, StopReason } from './events.ts';
 import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart } from './model-call.ts';
-import type { ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
+import type { CheckpointPoint, ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
@@ -469,6 +476,11 @@ export type LoopInput = {
     readonly at: number;
     readonly aborted?: boolean;
     readonly approvals?: Approvals;
+    /** Continues from a checkpoint; `messageId` is for the kept reply's held text. */
+    readonly recovering?: {
+        readonly point: CheckpointPoint;
+        readonly messageId: string;
+    };
 } | {
     readonly type: 'model-part';
     readonly messageId: string;
@@ -492,6 +504,11 @@ export type LoopInput = {
     readonly type: 'tool-settled';
     readonly index: number;
     readonly outcome: ToolOutcome;
+    /** The journal entry saved before the call executed. */
+    readonly begun?: JournalEntry;
+} | {
+    readonly type: 'tool-checked';
+    readonly call: RunnableToolCall;
 } | {
     readonly type: 'decided';
     readonly consult: Consult;
@@ -532,6 +549,11 @@ export type ToolOutcome = {
     readonly requestId: string;
     readonly effect: Effect;
     readonly elicitation?: Elicitation;
+} | {
+    readonly type: 'unknown';
+    readonly requestId: string;
+    readonly effect: Effect;
+    readonly idempotent: boolean;
 };
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
 export type JournalEntry = {
@@ -552,7 +574,7 @@ export type RunEnd = {
 };
 /** What a save point writes (ADR 0008, section 2). */
 export type Save = {
-    readonly point: 'created' | 'model' | 'reply' | 'interrupt';
+    readonly point: CheckpointPoint | 'interrupt';
     readonly state: SerializedRunState;
 } | {
     readonly point: 'begin' | 'settle';
@@ -573,6 +595,12 @@ export type RunnableToolCall = {
     readonly index: number;
     /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
     readonly key: string;
+    /** The approval of an unknown outcome that allows this attempt. */
+    readonly attempt?: string;
+    /** Set once its begin is saved: the shell executes it without asking again. */
+    readonly begun?: JournalEntry;
+    /** The call may have run: the shell answers `unknown` without validating or executing it. */
+    readonly unknown?: boolean;
     readonly callId: string;
     readonly name: string;
     readonly input: unknown;
@@ -718,6 +746,10 @@ export type ApprovalRecord = {
     readonly elicitation?: Elicitation;
     readonly content?: JsonValue;
     readonly action?: 'accept' | 'decline' | 'cancel';
+    /** The idempotency key of a tool call that may have run, whose retry this request decides. */
+    readonly outcomeUnknown?: {
+        readonly key: string;
+    };
     /** Incremented by the store on each accepted answer. */
     readonly version: number;
 };
@@ -779,7 +811,9 @@ import type { ConversationExchange } from '../domain/run-state.ts';
 /**
  * Stores conversations as exchanges, so that a loaded history always starts with a user message.
  * `load` returns the last `last` exchanges in append order, `[]` for an unknown id; ids are
- * isolated from one another, and one `append` stores its exchange whole or not at all.
+ * isolated from one another, and one `append` stores its exchange whole or not at all. An `append`
+ * whose `exchange.runId` the conversation already holds stores nothing and resolves, so that an
+ * append repeated after a crash keeps one exchange per run (ADR 0008, section 6).
  */
 export interface ConversationStore {
     load(conversationId: string, query: {

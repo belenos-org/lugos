@@ -103,7 +103,7 @@ const stateOf = (save: Save | undefined): SerializedRunState | undefined =>
   save && 'state' in save ? save.state : undefined
 
 describe('durable runs: save points', () => {
-  it("FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model with saved.worstCase before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event", async () => {
+  it("FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event", async () => {
     const durable = scenario()
     const events = await durable.port.collect(durable.run())
     const { saves } = durable.port
@@ -130,10 +130,7 @@ describe('durable runs: save points', () => {
       { role: 'user', content: [{ type: 'text', text: 'Find the title.' }] },
     ])
     for (const model of [model1, model2]) {
-      expect(stateOf(model?.save)?.saved).toEqual({
-        point: 'model',
-        worstCase: expect.objectContaining({ inputTokens: expect.any(Number) }),
-      })
+      expect(stateOf(model?.save)?.saved).toEqual({ point: 'model' })
     }
     const delta = indexOf(events, 'text.delta')
     expect(delta).toBeGreaterThan(-1)
@@ -291,7 +288,7 @@ describe('durable runs: idempotency keys', () => {
     textTurn(['Done.']),
   ]
 
-  it(`FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are \`\${runId}:1:0\`, \`\${runId}:1:1\` and \`\${runId}:2:0\`; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index`, async () => {
+  it("FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index", async () => {
     const { keys, agent } = keyed([...twoThenOne, ...twoThenOne])
     const first = (await agent.run('Go.').result).stopReason
     expect(first).toBe('end')

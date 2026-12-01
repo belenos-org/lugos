@@ -19,6 +19,8 @@ export type ApprovalRequest = {
   readonly call?: ToolCall
   readonly effect?: Effect
   readonly elicitation?: Elicitation
+  /** Set when the call may have run: approving it runs it again with the same idempotency key. */
+  readonly outcomeUnknown?: { readonly key: string }
 }
 
 /**

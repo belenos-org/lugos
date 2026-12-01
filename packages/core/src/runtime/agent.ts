@@ -249,6 +249,7 @@ function build<Context, Output>(
           )
         state = restoreRunState(name, resume, setup)
       }
+      if (durable) state = { ...state, journal: durable.journal }
       const last = conversation?.last ?? 1
       if (!Number.isInteger(last) || last < 1) {
         throw new LugosConfigError(`conversation.last must be a positive integer, not ${last}`)
@@ -274,6 +275,9 @@ function build<Context, Output>(
             runId: resume?.runId ?? ids.next(),
             at: clock.now(),
             ...(resume && { approvals }),
+            ...(resume?.saved && {
+              recovering: { point: resume.saved.point, messageId: ids.next() },
+            }),
           },
         })
       })()
@@ -284,13 +288,14 @@ function build<Context, Output>(
 
 /**
  * Whether an answer fits its request: an elicitation is approved with `content` and no `input`,
- * or denied; any other request takes neither `content` nor `action`.
+ * or denied; any other request takes neither `content` nor `action`, and the retry of an unknown
+ * outcome, which keeps its idempotency key, takes no `input`.
  */
-function fits({ elicitation }: ApprovalRequest, answer: ApprovalAnswer | undefined): boolean {
+function fits(request: ApprovalRequest, answer: ApprovalAnswer | undefined): boolean {
+  const { elicitation, outcomeUnknown } = request
   if (answer?.answer === 'approved') {
-    return elicitation
-      ? answer.input === undefined && answer.content !== undefined
-      : answer.content === undefined
+    if (elicitation) return answer.input === undefined && answer.content !== undefined
+    return answer.content === undefined && (!outcomeUnknown || answer.input === undefined)
   }
   return answer !== undefined && (elicitation !== undefined || answer.action === undefined)
 }
