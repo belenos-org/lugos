@@ -51,7 +51,8 @@ export function newRecords(
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
     throw new LugosConfigError(`ttlMs must be a positive number of milliseconds, not ${ttlMs}`)
   }
-  return interrupts.map(({ request: { requestId, reason, call, effect, elicitation }, state }) => {
+  return interrupts.map(({ request, state }) => {
+    const { requestId, reason, call, effect, elicitation, outcomeUnknown } = request
     let owners = [...assignees]
     if (elicitation) {
       if (asker === undefined) throw new LugosConfigError('an elicitation is recorded with asker')
@@ -63,6 +64,7 @@ export function newRecords(
       ...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),
       ...(effect && { effect }),
       ...(elicitation && { elicitation }),
+      ...(outcomeUnknown && { outcomeUnknown }),
       requestReason: reason,
       assignees: owners,
       createdAt: now,
@@ -118,10 +120,11 @@ export function decideAnswer(
 
 /**
  * An elicitation is approved with `content` that its form accepts and no `input`, or denied;
- * any other request takes neither `content` nor `action`.
+ * any other request takes neither `content` nor `action`, and an unknown outcome no `input`.
  */
-function fits({ elicitation }: ApprovalRecord, input: AnswerInput): boolean {
+function fits({ elicitation, outcomeUnknown }: ApprovalRecord, input: AnswerInput): boolean {
   if (input.answer === 'denied') return elicitation !== undefined || input.action === undefined
+  if (outcomeUnknown !== undefined && input.input !== undefined) return false
   if (elicitation === undefined) return input.content === undefined
   return (
     input.input === undefined &&
@@ -159,19 +162,26 @@ export function resumableBy(state: SerializedRunState, agent: string | undefined
   return agent === undefined || state.agent === agent
 }
 
-/**
- * The answers a run resumes with, or the records still pending. A request without a record, an
- * expired one, or one whose record belongs to another run or tool call, resumes as denied.
- */
-export function answersFor(
+/** Each request's stored record, or undefined when it has none or one of another run or call. */
+export function recordsFor(
   runId: string,
   requests: readonly ApprovalRequest[],
   stored: readonly (ApprovalRecord | undefined)[],
-): { readonly pending: readonly ApprovalRecord[] } | { readonly approvals: Approvals } {
-  const records = requests.map((request, index) => {
+): (ApprovalRecord | undefined)[] {
+  return requests.map((request, index) => {
     const record = stored[index]
     return record?.runId === runId && record.callId === request.call?.callId ? record : undefined
   })
+}
+
+/**
+ * The answers a run resumes with, or the records still pending, from `recordsFor`'s records. A
+ * request without a record, or with an expired one, resumes as denied.
+ */
+export function answersFor(
+  requests: readonly ApprovalRequest[],
+  records: readonly (ApprovalRecord | undefined)[],
+): { readonly pending: readonly ApprovalRecord[] } | { readonly approvals: Approvals } {
   const pending = records.filter((record): record is ApprovalRecord => record?.status === 'pending')
   if (pending.length > 0) return { pending }
   return {

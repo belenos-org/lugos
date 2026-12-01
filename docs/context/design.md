@@ -62,7 +62,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `tools` | `core` only | ≤ 500 LOC |
 | `testing` | `core` | ≤ 1,320 LOC (ADR 0008) |
 | `rag` | `core` | ≤ 900 LOC |
-| `hitl` | `core` | ≤ 850 LOC (ADR 0008) |
+| `hitl` | `core` | ≤ 900 LOC (ADR 0008, amended 2026-12-01) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |

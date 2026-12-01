@@ -11,8 +11,16 @@ export type {
   RunStatus,
 } from './domain/task-status.ts'
 export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts'
-export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts'
+export type {
+  AnswerOutcome,
+  ApprovalDesk,
+  DurableDesk,
+  DurableReadiness,
+  DurableRuns,
+  ResumeReadiness,
+} from './runtime/approvals.ts'
 export { createApprovals } from './runtime/approvals.ts'
 export { askTool } from './runtime/ask-tool.ts'
+export { memoryRunStore } from './runtime/memory-run-store.ts'
 export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts'
 export { memoryApprovalStore } from './runtime/memory-store.ts'

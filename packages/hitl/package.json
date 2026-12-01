@@ -2,7 +2,7 @@
   "name": "@lugos/hitl",
   "version": "0.0.0",
   "private": true,
-  "description": "Approval requests that survive a restart: records, answers, queues and resume options over an ApprovalStore.",
+  "description": "Approvals, elicitation and durable runs: approval requests that survive a restart, questions to the user, and runs recovered under leases.",
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",

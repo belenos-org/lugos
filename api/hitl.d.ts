@@ -61,11 +61,13 @@ export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput,
  * else only the state that agent recorded. Any other agent reads it as missing.
  */
 export declare function resumableBy(state: SerializedRunState, agent: string | undefined): boolean;
+/** Each request's stored record, or undefined when it has none or one of another run or call. */
+export declare function recordsFor(runId: string, requests: readonly ApprovalRequest[], stored: readonly (ApprovalRecord | undefined)[]): (ApprovalRecord | undefined)[];
 /**
- * The answers a run resumes with, or the records still pending. A request without a record, an
- * expired one, or one whose record belongs to another run or tool call, resumes as denied.
+ * The answers a run resumes with, or the records still pending, from `recordsFor`'s records. A
+ * request without a record, or with an expired one, resumes as denied.
  */
-export declare function answersFor(runId: string, requests: readonly ApprovalRequest[], stored: readonly (ApprovalRecord | undefined)[]): {
+export declare function answersFor(requests: readonly ApprovalRequest[], records: readonly (ApprovalRecord | undefined)[]): {
     readonly pending: readonly ApprovalRecord[];
 } | {
     readonly approvals: Approvals;
@@ -113,14 +115,15 @@ export { checkElicitation } from './domain/elicitation.ts';
 export type { AnswerInput, RecordOptions } from './domain/requests.ts';
 export type { A2aTaskState, FinishedStopReason, McpTaskStatus, RunStatus, } from './domain/task-status.ts';
 export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts';
-export type { AnswerOutcome, ApprovalDesk, ResumeReadiness } from './runtime/approvals.ts';
+export type { AnswerOutcome, ApprovalDesk, DurableDesk, DurableReadiness, DurableRuns, ResumeReadiness, } from './runtime/approvals.ts';
 export { createApprovals } from './runtime/approvals.ts';
 export { askTool } from './runtime/ask-tool.ts';
+export { memoryRunStore } from './runtime/memory-run-store.ts';
 export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts';
 export { memoryApprovalStore } from './runtime/memory-store.ts';
 // runtime/approvals.d.ts
-import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, SerializedRunState } from '@lugos/core';
-import { type AnswerInput, type RecordOptions } from '../domain/requests.ts';
+import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, IdGen, RunEnd, RunStore, SavePort, SerializedRunState } from '@lugos/core';
+import { type AnswerInput, type InterruptEvent, type RecordOptions } from '../domain/requests.ts';
 /**
  * The outcome of `answer`: `conflict` and `expired` carry the record as read. `invalid` and
  * `forbidden` wrote nothing.
@@ -133,19 +136,44 @@ export type AnswerOutcome = {
 };
 /**
  * What `resumeOptions` returns; `ready: true` means this caller claimed the run, at `version`,
- * which `release` takes.
+ * which `release` takes. A desk with `runs` also gives `durable`, the save port of the resumed
+ * run, and the reasons `unrecorded` (the interrupt events of a run whose requests have no
+ * approval record yet) and `ended` (the run's stored end).
  */
 export type ResumeReadiness = {
     readonly ready: true;
     readonly resume: SerializedRunState;
     readonly approvals: Approvals;
     readonly version: number;
+    readonly durable?: SavePort;
 } | {
     readonly ready: false;
     readonly pending: readonly ApprovalRecord[];
 } | {
     readonly ready: false;
     readonly reason: 'claimed' | 'missing';
+} | {
+    readonly ready: false;
+    readonly reason: 'unrecorded';
+    readonly requests: readonly InterruptEvent[];
+} | {
+    readonly ready: false;
+    readonly reason: 'ended';
+    readonly end: RunEnd;
+};
+/** What the `resumeOptions` of a desk with `runs` returns: a ready run has its `durable` port. */
+export type DurableReadiness = (Extract<ResumeReadiness, {
+    readonly ready: true;
+}> & {
+    readonly durable: SavePort;
+}) | Exclude<ResumeReadiness, {
+    readonly ready: true;
+}>;
+/** Where a desk keeps durable runs: a run store, the lease owners' ids and the lease length. */
+export type DurableRuns = {
+    readonly store: RunStore;
+    readonly ids: IdGen;
+    readonly leaseMs: number;
 };
 /** Records, answers, queues and resumes approval requests. Every time comes from `clock`. */
 export interface ApprovalDesk {
@@ -182,10 +210,24 @@ export interface ApprovalDesk {
         readonly assignee: string;
     }): Promise<readonly ApprovalRecord[]>;
 }
-export declare function createApprovals({ store, clock, }: {
+/** A desk created with `runs`: run state lives in its run store, under leases. */
+export interface DurableDesk extends ApprovalDesk {
+    /** The save port of a new run, to pass as `durable` to `agent.run`; one port per run. */
+    durableRun(): SavePort;
+    resumeOptions(runId: string, options?: {
+        readonly agent?: string;
+    }): Promise<DurableReadiness>;
+}
+type DeskOptions = {
     readonly store: ApprovalStore;
     readonly clock: Clock;
-}): ApprovalDesk;
+    readonly runs?: DurableRuns;
+};
+export declare function createApprovals(options: DeskOptions & {
+    readonly runs: DurableRuns;
+}): DurableDesk;
+export declare function createApprovals(options: DeskOptions): ApprovalDesk;
+export {};
 // runtime/ask-tool.d.ts
 import type { Elicitation, Tool } from '@lugos/core';
 /**
@@ -198,6 +240,13 @@ export declare function askTool(options?: {
     readonly name?: string;
     readonly description?: string;
 }): Tool<Elicitation>;
+// runtime/memory-run-store.d.ts
+import type { RunStore } from '@lugos/core';
+/**
+ * Returns an empty in-memory `RunStore`, for tests and single-process applications. Each method
+ * reads, decides and writes without awaiting, so concurrent writes never lose one another.
+ */
+export declare function memoryRunStore(): RunStore;
 // runtime/memory-store.d.ts
 import type { ApprovalRecord, ApprovalStore, StoredRun } from '@lugos/core';
 /** The JSON form of a memory store, as `toJSON` returns it and `fromJSON` reads it. */
@@ -218,3 +267,13 @@ export type MemoryApprovalStore = ApprovalStore & {
 export declare const memoryApprovalStore: (() => MemoryApprovalStore) & {
     fromJSON(json: MemoryApprovalStoreJSON): MemoryApprovalStore;
 };
+// runtime/save-port.d.ts
+import type { Clock, JournalEntry, Lease, RunStore, SavePort } from '@lugos/core';
+/**
+ * The port of a run held under `lease`: a new run's port (no `runId`) takes its run from its
+ * created save; a resumed run's port refuses a created save. A misused port answers `lost`.
+ */
+export declare function savePort(runs: {
+    readonly store: RunStore;
+    readonly leaseMs: number;
+}, clock: Clock, lease: Omit<Lease, 'expiresAt'>, journal: readonly JournalEntry[], runId?: string): SavePort;

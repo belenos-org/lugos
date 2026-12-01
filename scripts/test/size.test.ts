@@ -47,7 +47,7 @@ describe('size report', () => {
       testing: 1320,
       tools: 500,
       rag: 900,
-      hitl: 850,
+      hitl: 900,
       evals: 400,
       'ag-ui': 600,
       a2ui: 400,

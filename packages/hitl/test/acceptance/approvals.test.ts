@@ -247,4 +247,22 @@ describe('memoryApprovalStore', () => {
     expect(compareAndSet).toHaveLength(2)
     expect(failed).toEqual(compareAndSet)
   })
+
+  it('FR-DU3: given approvalStoreContract, when it runs against a planted store that drops outcomeUnknown, then the planted store fails the new case; memoryApprovalStore passes it', async () => {
+    const cases = approvalStoreContract(memoryApprovalStore)
+    const kept = cases.map((c) => c.name).filter((name) => /^put: keeps outcomeUnknown/.test(name))
+    expect(kept).toHaveLength(1)
+    expect((await outcomes(cases)).filter((outcome) => !outcome.passed)).toEqual([])
+
+    const dropping = (): ApprovalStore => {
+      const inner = memoryApprovalStore()
+      return {
+        ...inner,
+        put: ({ outcomeUnknown: _, ...record }) => inner.put(record),
+      }
+    }
+    const planted = await outcomes(approvalStoreContract(dropping))
+    const failed = planted.filter((outcome) => !outcome.passed).map((outcome) => outcome.name)
+    expect(failed).toEqual(kept)
+  })
 })

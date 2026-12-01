@@ -24,7 +24,7 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   testing: 1320,
   tools: 500,
   rag: 900,
-  hitl: 850,
+  hitl: 900,
   evals: 400,
   'ag-ui': 600,
   a2ui: 400,
