@@ -336,6 +336,21 @@ export function approvalStoreContract(
       },
     },
     {
+      name: 'put: keeps outcomeUnknown, through answer and every read',
+      async run() {
+        const store = await makeStore()
+        const record = request({ effect: 'write', outcomeUnknown: { key: 'run-1:1:0' } })
+        await putAll(store, [record])
+        expectSame('get', await store.get('req-1'), record)
+        expectSame('pendingFor', await store.pendingFor({}), [record])
+        const update = { status: 'approved', answeredBy: 'ana' } as const
+        const answered = { ...record, ...update, version: 1 }
+        const answer = await store.answer('req-1', 0, update)
+        expectSame('answer', answer, { kind: 'ok', record: answered })
+        expectSame('forRun', await store.forRun('run-1'), [answered])
+      },
+    },
+    {
       name: 'answer: with the current version, applies the update and increments the version',
       async run() {
         const store = await makeStore()

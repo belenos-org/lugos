@@ -5,7 +5,9 @@
 // itself runs against @lugos/hitl's memoryApprovalStore, in that package. The contract half of
 // FR-H8: a planted store that drops `effect` or `requestReason` fails the case that keeps them.
 // The planted-store half of FR-ASK4 (whose test runs in @lugos/hitl): a planted store that drops
-// `elicitation`, `content` or `action` fails the case that keeps them.
+// `elicitation`, `content` or `action` fails the case that keeps them. The planted-store half of
+// FR-DU3 (whose test runs against memoryApprovalStore in @lugos/hitl): a planted store that drops
+// `outcomeUnknown` fails the case that keeps it.
 import type { ApprovalRecord, ApprovalStore } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { approvalStoreContract, type ContractCase } from '../../src/contracts.ts'
@@ -114,5 +116,25 @@ describe('approvalStoreContract', () => {
         field,
       ).toHaveLength(1)
     }
+  })
+
+  it('given approvalStoreContract, when it runs against a planted store that drops outcomeUnknown, then the planted store fails the case that keeps it, and the fixture passes it', async () => {
+    const without = (record: ApprovalRecord): ApprovalRecord => {
+      const { outcomeUnknown: _, ...kept } = record
+      return kept
+    }
+    const dropping = (): ApprovalStore => {
+      const inner = fixtureApprovalStore()
+      return { ...inner, put: (record) => inner.put(without(record)) }
+    }
+    const kept = /^put: keeps outcomeUnknown/
+    const fixture = await outcomes(approvalStoreContract(fixtureApprovalStore))
+    expect(fixture.filter((outcome) => kept.test(outcome.name))).toEqual([
+      { name: expect.stringMatching(kept), passed: true },
+    ])
+    const planted = await outcomes(approvalStoreContract(dropping))
+    expect(planted.filter((outcome) => !outcome.passed).map((outcome) => outcome.name)).toEqual([
+      expect.stringMatching(kept),
+    ])
   })
 })
