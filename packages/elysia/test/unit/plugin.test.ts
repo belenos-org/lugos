@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The plugin's shell beyond the criteria: a concurrent writer between the checks and the
-// writes, a record gone before its answer, the `activities` option and the route prefix.
+// writes, a record gone before its answer, the `activities` option, the route prefix, and a
+// pending unknown-outcome request listed again.
 import type { ApprovalStore } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
+import { afterBegin, durableWorld } from '../support/durable.ts'
 import { framesOf, harness, resolved, textTurn, toolTurn } from '../support/runs.ts'
 
 /** A store double that runs `before` once, just before the first `answer` reaches `inner`. */
@@ -105,5 +107,35 @@ describe('lugos', () => {
       new Request('http://lugos.test/ai/approvals', { headers: { 'x-actor': 'editor' } }),
     )
     expect(queue.status).toBe(200)
+  })
+
+  it('lists a pending unknown-outcome request again with its kind and idempotency key', async () => {
+    const w = durableWorld()
+    const a = w.instance('a')
+    a.next(toolTurn(['publish']))
+    const [request] = (await framesOf(await a.newRun('r1'))).interrupts
+    const entries = [resolved(request?.id ?? '')]
+    const runId = (await w.record(request?.id ?? ''))?.runId ?? ''
+    a.killAfter(afterBegin)
+    await Promise.race([a.killed, a.resume(entries, 'r2').then((response) => response.text())])
+    w.clock.set((await w.lease(runId))?.expiresAt ?? 0)
+    const b = w.instance('b')
+    const [unknown] = (await framesOf(await b.resume(entries, 'r3'))).interrupts
+
+    const listed = await framesOf(await b.resume(entries, 'r4'))
+
+    expect(listed.finished).toMatchObject({
+      outcome: {
+        type: 'interrupt',
+        interrupts: [
+          {
+            id: unknown?.id,
+            reason: 'outcome_unknown',
+            metadata: { lugos: { effect: 'write', idempotencyKey: `${runId}:1:0` } },
+          },
+        ],
+      },
+    })
+    expect(w.log.started).toEqual([])
   })
 })

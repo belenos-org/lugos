@@ -19,7 +19,8 @@ export type PlannedAnswer = {
 };
 /**
  * Checks the entries against the records read for them, in order: an unknown request gives 404;
- * a repeated request, requests of two runs or an invalid payload give 400; an elicitation
+ * a repeated request, requests of two runs, an invalid payload or an `input` on an
+ * unknown-outcome request (a retry under the same idempotency key) give 400; an elicitation
  * answered by anyone but its assignees (its asker) gives 403; an answer that contradicts a
  * recorded one gives 409. Otherwise, the run to resume and the answers to write.
  */
@@ -29,7 +30,10 @@ export declare function planResume(entries: readonly AguiResumeEntry[], records:
     readonly runId: string;
     readonly answers: readonly PlannedAnswer[];
 };
-/** The request a pending record was recorded from, as an AG-UI interrupt lists it. */
+/**
+ * The request a pending record was recorded from, as an AG-UI interrupt lists it, with its kind:
+ * an elicitation keeps its question, an unknown-outcome request its idempotency key.
+ */
 export declare function requestOf(record: ApprovalRecord): ApprovalRequest;
 /**
  * Milliseconds since the Unix epoch in ISO 8601 UTC, as `toISOString` writes them for years 0 to

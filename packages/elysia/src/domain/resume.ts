@@ -111,7 +111,8 @@ export type PlannedAnswer = {
 
 /**
  * Checks the entries against the records read for them, in order: an unknown request gives 404;
- * a repeated request, requests of two runs or an invalid payload give 400; an elicitation
+ * a repeated request, requests of two runs, an invalid payload or an `input` on an
+ * unknown-outcome request (a retry under the same idempotency key) give 400; an elicitation
  * answered by anyone but its assignees (its asker) gives 403; an answer that contradicts a
  * recorded one gives 409. Otherwise, the run to resume and the answers to write.
  */
@@ -133,6 +134,9 @@ export function planResume(
     const entry = entries[index]
     const answer = entry && answerOf(entry, record.elicitation)
     if (answer === undefined) return { status: 400 }
+    if (record.outcomeUnknown && answer.answer === 'approved' && answer.input !== undefined) {
+      return { status: 400 }
+    }
     answers.push({ record, answer })
   }
   if (known.some((record) => record.elicitation && !record.assignees.includes(actor))) {
@@ -144,9 +148,13 @@ export function planResume(
   return { runId, answers }
 }
 
-/** The request a pending record was recorded from, as an AG-UI interrupt lists it. */
+/**
+ * The request a pending record was recorded from, as an AG-UI interrupt lists it, with its kind:
+ * an elicitation keeps its question, an unknown-outcome request its idempotency key.
+ */
 export function requestOf(record: ApprovalRecord): ApprovalRequest {
-  const { requestId, requestReason, callId, toolName, input, effect, elicitation } = record
+  const { requestId, requestReason, callId, toolName, input, effect, elicitation, outcomeUnknown } =
+    record
   return {
     requestId,
     reason: requestReason ?? '',
@@ -156,6 +164,7 @@ export function requestOf(record: ApprovalRecord): ApprovalRequest {
       }),
     ...(effect !== undefined && { effect }),
     ...(elicitation !== undefined && { elicitation }),
+    ...(outcomeUnknown !== undefined && { outcomeUnknown }),
   }
 }
 

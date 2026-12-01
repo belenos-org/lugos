@@ -8,6 +8,7 @@ import {
   type AguiPending,
   type AguiRequestContext,
   type AguiResume,
+  type AguiUnrecorded,
   type Awaitable,
   aguiHandler,
   type InterruptEvent,
@@ -126,7 +127,9 @@ function resumer<Context>(
   return async ({
     request,
     body,
-  }: AguiRequestContext): Promise<Response | AguiResume<Context> | AguiPending> => {
+  }: AguiRequestContext): Promise<
+    Response | AguiResume<Context> | AguiPending | AguiUnrecorded
+  > => {
     const actor = await actorOf(request)
     if (actor instanceof Response) return actor
     const entries = body.resume ?? []
@@ -152,15 +155,20 @@ function resumer<Context>(
     const ready = await desk.resumeOptions(plan.runId, { agent })
     if (ready.ready) {
       const { context, model } = started
+      const { resume, approvals, version, durable } = ready
       return {
-        resume: ready.resume,
-        approvals: ready.approvals,
-        release: () => desk.release(plan.runId, ready.version),
+        resume,
+        approvals,
+        release: () => desk.release(plan.runId, version),
+        ...(durable !== undefined && { durable }),
         ...(context !== undefined && { context }),
         ...(model !== undefined && { model }),
       }
     }
-    if ('reason' in ready) return refuse(ready.reason === 'claimed' ? 409 : 404)
+    // Interrupts saved but never recorded go through `interrupts` again: the asker is this actor.
+    if ('requests' in ready) return { unrecorded: ready.requests, runId: plan.runId }
+    // A live lease or an ended run gives 409.
+    if ('reason' in ready) return refuse(ready.reason === 'missing' ? 404 : 409)
     return {
       runId: plan.runId,
       pending: ready.pending.map((record) => ({

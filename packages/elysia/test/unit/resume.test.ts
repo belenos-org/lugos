@@ -71,6 +71,18 @@ describe('planResume', () => {
     expect(planResume([entry({ answer: 'yes' })], [record()], 'editor')).toEqual({ status: 400 })
   })
 
+  it('gives 400 to an edited input on an unknown-outcome request, and plans the other answers', () => {
+    const unknown = record({ outcomeUnknown: { key: 'run-1:1:0' } })
+    const edited = entry({ answer: 'approved', input: { text: 'other' } })
+    expect(planResume([edited], [unknown], 'editor')).toEqual({ status: 400 })
+    for (const payload of [{ answer: 'approved' }, { answer: 'denied', reason: 'No.' }]) {
+      expect(planResume([entry(payload)], [unknown], 'editor')).toEqual({
+        runId: 'run-1',
+        answers: [{ record: unknown, answer: payload }],
+      })
+    }
+  })
+
   it('plans pending and expired requests, and an answer equal to the recorded one', () => {
     const approve = entry({ answer: 'approved' })
     expect(planResume([approve], [record()], 'editor')).toEqual({
@@ -217,6 +229,26 @@ describe('requestOf', () => {
       call: { callId: 'call-ask', name: 'ask', input: '{"message":"Which book?"}' },
       effect: 'read',
       elicitation,
+    })
+  })
+})
+
+describe('requestOf, unknown outcomes', () => {
+  it('rebuilds an unknown-outcome request with its key', () => {
+    const unknown = record({
+      callId: 'call-1',
+      toolName: 'publish',
+      input: { text: 'draft' },
+      effect: 'write',
+      requestReason: 'publish may have run: its outcome is unknown',
+      outcomeUnknown: { key: 'run-1:1:0' },
+    })
+    expect(requestOf(unknown)).toEqual({
+      requestId: 'q1',
+      reason: 'publish may have run: its outcome is unknown',
+      call: { callId: 'call-1', name: 'publish', input: '{"text":"draft"}' },
+      effect: 'write',
+      outcomeUnknown: { key: 'run-1:1:0' },
     })
   })
 })
