@@ -1,6 +1,6 @@
 # @lugos/hitl
 
-> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in progress): durable runs under leases in a `RunStore`, unknown-outcome requests, and a run's status derived from its run record, mapped to MCP Tasks and A2A task states.
+> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in exit): durable runs under leases in a `RunStore`, unknown-outcome requests, and a run's status derived from its run record, mapped to MCP Tasks and A2A task states.
 
 ## Purpose
 

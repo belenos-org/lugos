@@ -597,7 +597,7 @@ Rules:
 
 ## M5 — specification
 
-**Status:** approved (agent, 2026-11-30)
+**Status:** in exit (since 2026-12-01, T9; approved by the agent on 2026-11-30; awaiting the independent judge and the maintainer's acceptance)
 
 The design decisions are in [ADR 0008](../decisions/0008-durable-runs.md), proposed on 2026-11-30 and revised the same day after an independent review (verdict "revise": B1 to B3, I1 to I8, M1 to M10, all applied), then accepted after its delta review ("approve with changes": C1 to C6 and M-d1 to M-d6, all applied). The agent approved this specification and the ADR under the delegation of 2026-11-29 (19:33); the maintainer accepts the milestone. The research behind them is the M5 research of 2026-11-30 (primary sources: the MCP Tasks extension `ext-tasks` at `cc9aaac`, A2A `v1.0.1`, Temporal, DBOS, Restate, Kleppmann).
 
