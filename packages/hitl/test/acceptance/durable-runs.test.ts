@@ -110,7 +110,18 @@ describe('memoryRunStore', () => {
 
 describe('the desk with runs', () => {
   it("FR-LS4: given a desk with runs: { store: memoryRunStore(), ids, leaseMs: 1000 } and a stored run whose lease expires at T; a durableRun() port reused for a second run, one used to resume, and a resume port used for a new run, when resumeOptions is called at T − 1 and at T; the old owner then saves through its port; release with the acquired version, then with a stale one; each misused port saves, then at T − 1 it gives claimed; at T it is ready, with expiresAt T + 1,000, version one more and the next IdGen id as owner; the old owner's save answers lost; the first release removes the lease and the second changes nothing. Each misused port answers lost to its first unfitting save and throws nothing; the store is unchanged", async () => {
-    const { clock, runs, desk } = durableDesk()
+    // The store counts its writes: a fencing store refuses a stale write anyway, so only the count
+    // shows that a stale release does not try one.
+    const inner = memoryRunStore()
+    let writes = 0
+    const counting: RunStore = {
+      ...inner,
+      write(...args) {
+        writes++
+        return inner.write(...args)
+      },
+    }
+    const { clock, runs, desk } = durableDesk({ runs: counting })
     const T = clock.now() + LEASE_MS
     const events = await collect(scenario(clock, true).run(INPUT))
     const [asked] = interrupts(events)
@@ -137,6 +148,15 @@ describe('the desk with runs', () => {
     expect(released?.lease).toBeUndefined()
     await desk.release(runId, ready.version - 1)
     expect(await runs.load(runId)).toEqual(released)
+    // A stale release while a newer lease is live changes nothing either.
+    const newer = await desk.resumeOptions(runId)
+    expect(newer).toMatchObject({ ready: true, version: ready.version + 1 })
+    const live = await runs.load(runId)
+    expect(live?.lease).toEqual({ owner: 'lease-3', expiresAt: T + LEASE_MS })
+    const writesBefore = writes
+    await desk.release(runId, ready.version)
+    expect(await runs.load(runId)).toEqual(live)
+    expect(writes).toBe(writesBefore)
 
     const before = JSON.stringify(await runs.load(runId))
     const other = { ...state, runId: 'run-other' }
@@ -156,6 +176,28 @@ describe('the desk with runs', () => {
     expect(JSON.stringify(await runs.load(runId))).toBe(before)
     expect(JSON.stringify(await runs.load('run-other'))).toBe(reusedRecord)
     expect(await runs.load('run-third')).toBeUndefined()
+  })
+
+  it('keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost', async () => {
+    const { clock, runs, desk } = durableDesk()
+    const events = await collect(scenario(clock, true).run(INPUT, { durable: desk.durableRun() }))
+    const runId = runIdIn(events)
+    const asked = interrupts(events)
+    await desk.record(asked, RECORDING)
+    await desk.answer(asked[0]?.request.requestId ?? '', { actor: 'editor', answer: 'approved' })
+    const before = JSON.stringify(await runs.load(runId))
+
+    expect(await desk.resumeOptions(runId, { agent: 'another-agent' })).toEqual({
+      ready: false,
+      reason: 'missing',
+    })
+    expect(JSON.stringify(await runs.load(runId))).toBe(before)
+
+    const state = asked[0]?.state
+    if (state === undefined) throw new Error('the run was not interrupted')
+    expect(await desk.durableRun().save({ point: 'created', state })).toEqual({ kind: 'lost' })
+    expect(JSON.stringify(await runs.load(runId))).toBe(before)
+    expect(await desk.resumeOptions(runId, { agent: AGENT })).toMatchObject({ ready: true })
   })
 
   it("FR-DU1: given an approval store double that records its calls; a desk with runs; a scenario run started with durable: desk.durableRun() and interrupted for publish's approval, when the interrupt is recorded, runAgent and resumeOptions are called before and after the answer, then the run store holds a record created with a lease from the desk's ids and clock; the approval store receives put and get but no saveRun, loadRun or claimRun; runAgent gives the agent's name from the record; before the answer resumeOptions lists the pending request; after it, it is ready with the answers and a durable port whose journal is the record's", async () => {

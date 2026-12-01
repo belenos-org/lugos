@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 // FR-C4 across every package: importing each entry point, building a provider, defining agents,
 // and (M3 and M4 NFR-5) reading a catalogue, building the ask tool, a memory conversation store,
-// an AG-UI handler and an Elysia plugin with conversations add no globalThis key, start no timer
-// and call no fetch. The test-only oracles are not imported here.
+// an AG-UI handler and an Elysia plugin with conversations, and (M5 NFR-5) a desk with runs, a
+// handler and a plugin whose new runs are durable add no globalThis key, start no timer and call
+// no fetch. The test-only oracles are not imported here.
 // The suite-wide denyNetwork (test-setup.ts) has already replaced fetch before this file runs;
 // the spies pass through it.
 import { describe, expect, it, vi } from 'vitest'
@@ -87,6 +88,30 @@ describe('no side effect on import', () => {
       },
     })
     expect(plugin).toBeDefined()
+    // The same with durable runs (M5 NFR-5): a desk with runs, a handler and a plugin whose new
+    // runs are durable.
+    const durableDesk = hitl.createApprovals({
+      store: hitl.memoryApprovalStore(),
+      clock: testing.fixedClock(0),
+      runs: { store: hitl.memoryRunStore(), ids: testing.sequentialIds('lease-'), leaseMs: 1_000 },
+    })
+    const durableStart = ({ resuming }: { readonly resuming: boolean }) => ({
+      input: 'Hi',
+      ...(!resuming && { durable: durableDesk.durableRun() }),
+    })
+    expect(typeof agui.aguiHandler({ agent, start: durableStart, conversations })).toBe('function')
+    const durablePlugin = elysia.lugos({
+      agents: { served: agent },
+      start: durableStart,
+      conversations,
+      approvals: {
+        desk: durableDesk,
+        actor: () => 'editor',
+        canAnswer: () => true,
+        assign: (_interrupts, { actor }) => ({ assignees: [actor], ttlMs: 1_000 }),
+      },
+    })
+    expect(durablePlugin).toBeDefined()
 
     expect(typeof denial.denyNetwork).toBe('function')
     expect(contracts.modelPortScenarios.length).toBeGreaterThan(0)

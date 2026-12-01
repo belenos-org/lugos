@@ -181,6 +181,42 @@ describe('durable runs: the journal', () => {
     expect(most).toBeGreaterThan(1)
   })
 
+  it('journals an external tool call that is not idempotent like a write call: a begin save precedes its execute, a settle save follows it, and a begun entry recovers as an unknown outcome', async () => {
+    const notifier = (turns: Turns, log: string[]) =>
+      defineAgent({
+        name: 'notifier',
+        model: scriptedModel(turns),
+        tools: [logged('notify', log, { effect: 'external' })],
+        budget: { maxSteps: 2 },
+        clock: fixedClock(),
+        ids: sequentialIds(),
+      })
+    const log: string[] = []
+    const port = savePort({ log })
+    const turns = [toolTurn([['c1', 'notify', '{}']]), textTurn(['Sent.'])]
+    const events = await port.collect(notifier(turns, log).run('Notify.', { durable: port }))
+    expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'end' })
+    const key = 'id-1:1:0'
+    expect(log.filter((entry) => entry.startsWith('notify') || entry.endsWith(key))).toEqual([
+      `save:begin:${key}`,
+      'notify',
+      'notify:done',
+      `save:settle:${key}`,
+    ])
+
+    const reply = port.saves.find(({ save }) => save.point === 'reply')?.save
+    if (reply === undefined || !('state' in reply)) throw new Error('no reply checkpoint')
+    const recoveredLog: string[] = []
+    const recoveredPort = savePort({ journal: [{ key }] })
+    const recovered = await recoveredPort.collect(
+      notifier([], recoveredLog).run(undefined, { resume: reply.state, durable: recoveredPort }),
+    )
+    expect(interruptsOf(recovered).map((event) => event.request)).toMatchObject([
+      { outcomeUnknown: { key }, effect: 'external', call: { callId: 'c1', name: 'notify' } },
+    ])
+    expect(recoveredLog).toEqual([])
+  })
+
   it("FR-IK4: given a checkpoint at saved.point: 'reply' whose reply calls lookup and publish, with durable.journal holding publish's entry with a returned outcome V; the same with a coded outcome, when each is resumed, then publish's needsApproval and execute are not called and no begin is saved for it; the model's next request holds V (then the coded error) as publish's result; lookup executes once; the run ends end", async () => {
     const { state, key } = await replyCheckpoint()
     const outcomes = [
@@ -388,6 +424,48 @@ describe('durable runs: recovery from a checkpoint', () => {
         expect(resumed.model.requests).toHaveLength(0)
       }
     }
+  })
+
+  it('recovers a conversation run from its created checkpoint by loading its history before the first model call', async () => {
+    const prior = { runId: 'r0', input: 'Earlier?', output: 'Earlier.' }
+    const build = () => {
+      const model = scriptedModel([textTurn(['Now.'])])
+      const store = conversationStore()
+      store.exchanges.set('t', [prior])
+      const agent = defineAgent({
+        name: 'chatter',
+        model,
+        budget: { maxSteps: 1 },
+        clock: fixedClock(),
+        ids: sequentialIds(),
+      })
+      return { model, store, agent }
+    }
+    const original = build()
+    const port = savePort()
+    await port.collect(
+      original.agent.run('Now?', {
+        durable: port,
+        conversation: { store: original.store, id: 't' },
+      }),
+    )
+    const created = port.saves.find(({ save }) => save.point === 'created')?.save
+    if (created === undefined || !('state' in created)) throw new Error('no created checkpoint')
+
+    const recovered = build()
+    const recoveredPort = savePort()
+    const events = await recoveredPort.collect(
+      recovered.agent.run(undefined, {
+        resume: created.state,
+        durable: recoveredPort,
+        conversation: { store: recovered.store },
+      }),
+    )
+    expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'end' })
+    expect(recovered.store.calls[0]).toEqual({ method: 'load', id: 't', query: { last: 10 } })
+    const sent = JSON.stringify(recovered.model.requests[0]?.messages)
+    expect(sent).toContain('Earlier?')
+    expect(recovered.model.requests[0]?.messages).toEqual(original.model.requests[0]?.messages)
   })
 
   it("FR-KP3: given reply checkpoints of: a text reply with streamText: 'held'; the same with live text; a JSON reply of an agent with an output schema; an endOn reply calling the end tool; each run uncrashed for comparison, when each is resumed, then no model call is made. The held run emits the held text.delta once and the live run emits none, both ending end with the text; the JSON run checks the output again and ends with the uncrashed output; the endOn run runs the end tool and ends with its value; each appends one exchange", async () => {
