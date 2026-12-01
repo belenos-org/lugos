@@ -6,14 +6,14 @@
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/bioinfornatics/lugos/tree/main/packages/hitl#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/hitl#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bioinfornatics/lugos.git",
+    "url": "git+https://github.com/belenos-org/lugos.git",
     "directory": "packages/hitl"
   },
   "bugs": {
-    "url": "https://github.com/bioinfornatics/lugos/issues"
+    "url": "https://github.com/belenos-org/lugos/issues"
   },
   "sideEffects": false,
   "engines": {

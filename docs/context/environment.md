@@ -2,7 +2,8 @@
 
 ## Machine and paths
 
-- Repository: `github.com/bioinfornatics/lugos`, branch `main`, public.
+- Repository: `github.com/belenos-org/lugos`, branch `main`, public. It moved from the personal account `bioinfornatics` to the `belenos-org` organisation on 2026-12-01; GitHub redirects the old links, but the old name is retired, so always use the new one.
+- Local working copy: `~/Codes/me/belenos-org/lugos` since 2026-12-01. A symbolic link keeps the old path `~/Codes/me/lugos` working; mount the real path in containers, since SELinux relabelling (`:Z`) through a link can misbehave.
 - OS: Linux (GNOME on Wayland). The shell is bash.
 - Containers: **podman**, rootless. Mount with `:Z` (SELinux).
 
@@ -25,7 +26,8 @@
 
 - **Git author:** `PhD Jonathan MERCIER <jonathan@mercier.paris>` (personal). Commits carry `Signed-off-by` (`git commit -s`).
 - **GitHub CLI:** `gh` is logged in on the **personal** account `bioinfornatics` (switched by the maintainer on 2026-11-29). Check `gh auth status` before any remote operation. Never use the professional account for this project.
-- **npm:** check `npm whoami` and the registry (`https://registry.npmjs.org/`) before anything related to publishing. Never publish to a company registry.
+- **GitHub organisation:** the repository belongs to `belenos-org`, which gathers the maintainer's free-software projects with no toll (lugos and belisama); `bioinfornatics` is its administrator. Two-factor authentication is not required in the organisation for now, by the maintainer's choice, to be revisited before a second member joins or before the first publication. The belisama repository is not touched from lugos sessions.
+- **npm:** check `npm whoami` and the registry (`https://registry.npmjs.org/`) before anything related to publishing. Never publish to a company registry. npm scopes stay separate per project: `@lugos/*` for lugos, `@belisama/*` for belisama; the organisation is not an npm scope.
 
 ## Actions that need explicit approval
 
