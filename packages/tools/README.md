@@ -4,6 +4,8 @@
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/blob/main/packages/tools/test/usage/), one complete offline program per task (define a tool from a schema, validate its output, bound it in time, cap its result, ask approval, fix a refused definition).
+
 ## Purpose
 
 Defines a tool from a schema once: the model sees its JSON Schema, its input and output are validated, and each tool call is bounded in time and result size. `defineTool` returns a plain `Tool` from `@lugos/core`, so any agent accepts it.
