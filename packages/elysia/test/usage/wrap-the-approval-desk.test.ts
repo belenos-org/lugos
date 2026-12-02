@@ -89,7 +89,7 @@ function newsroom(wrap: (desk: ApprovalDesk) => ApprovalDesk) {
 }
 
 describe('wrap the approval desk', () => {
-  it('given a desk wrapped with a publishing freeze that refuses every answer as forbidden, when the editor approves, then 403, the request stays pending and nothing runs; once the freeze is lifted, the same approval runs the tool', async () => {
+  it('given a desk wrapped with a publishing freeze that refuses every answer as forbidden, and desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), when the editor approves, then 403, 400, 404 and 409 with nothing run and the request still pending; once the freeze is lifted, the same approval runs the tool', async () => {
     let frozen = true
     const shop = newsroom((desk) => ({
       ...desk,
@@ -108,33 +108,33 @@ describe('wrap the approval desk', () => {
     expect(approved.status).toBe(200)
     expect(await approved.text()).toContain('"outcome":{"type":"success"}')
     expect(shop.ran).toEqual([{ slug: 'harbour' }])
-  })
 
-  it('given a desk that refuses the answer as invalid, finds the record gone (missing), or meets another writer first (conflict), when the editor approves, then 400, 404 and 409, and nothing runs', async () => {
+    // Other refusals a desk may give, each with its status.
     const refusals: [AnswerOutcome, number][] = [
       [{ kind: 'invalid' }, 400],
       [{ kind: 'missing' }, 404],
     ]
     for (const [outcome, status] of refusals) {
-      const shop = newsroom((desk) => ({ ...desk, answer: async () => outcome }))
-      const id = await shop.interrupted()
+      const refusing = newsroom((desk) => ({ ...desk, answer: async () => outcome }))
+      const pending = await refusing.interrupted()
 
-      expect((await shop.approve(id)).status).toBe(status)
-      expect(shop.ran).toEqual([])
+      expect((await refusing.approve(pending)).status).toBe(status)
+      expect((await refusing.desk.get(pending))?.status).toBe('pending')
+      expect(refusing.ran).toEqual([])
     }
 
     // Another reviewer denies the request between the plugin's checks and its write.
-    const shop = newsroom((desk) => ({
+    const raced = newsroom((desk) => ({
       ...desk,
       answer: async (requestId, input) => {
         await desk.answer(requestId, { answer: 'denied', reason: 'No.', actor: 'chief' })
         return desk.answer(requestId, input)
       },
     }))
-    const id = await shop.interrupted()
+    const denied = await raced.interrupted()
 
-    expect((await shop.approve(id)).status).toBe(409)
-    expect(await shop.desk.get(id)).toMatchObject({ status: 'denied', answeredBy: 'chief' })
-    expect(shop.ran).toEqual([])
+    expect((await raced.approve(denied)).status).toBe(409)
+    expect(await raced.desk.get(denied)).toMatchObject({ status: 'denied', answeredBy: 'chief' })
+    expect(raced.ran).toEqual([])
   })
 })

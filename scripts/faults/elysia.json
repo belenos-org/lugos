@@ -355,5 +355,26 @@
     "find": "return app.get('/approvals', async ({ request }) => {",
     "replace": "return app.get(`${prefix}/approvals`, async ({ request }) => {",
     "guarantee": "The queue is served at GET <prefix>/approvals, under the same prefix as the run route (README, Routes; Options, prefix: a path prefix for both routes); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-iso-time-era-end",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "- Math.floor(doe / 146_096)) / 365,",
+    "replace": ") / 365,",
+    "guarantee": "An interrupt's expiresAt is the record's expiry in ISO 8601 as toISOString writes it, on every date: here the last day of a 400-year era (README, Routes: expiresAt; a 29 February such as 2000-02-29)."
+  },
+  {
+    "id": "min-can-answer-not-awaited",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
+    "replace": "if (canAnswer(actor, record, answer) !== true) return refuse(403)",
+    "guarantee": "canAnswer may answer asynchronously: 'only true, awaited, consents' (README, Options, approvals.canAnswer)."
+  },
+  {
+    "id": "min-conversations-need-approvals",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(conversations !== undefined && { conversations }),",
+    "replace": "...(conversations !== undefined && approvals !== undefined && { conversations }),",
+    "guarantee": "A ConversationStore is passed to every handler, with or without approvals (README, Options, conversations)."
   }
 ]
