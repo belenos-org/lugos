@@ -7,7 +7,7 @@
 import { defineAgent } from '@lugos/core'
 import { lugos } from '@lugos/elysia'
 import { askTool, createApprovals, memoryApprovalStore } from '@lugos/hitl'
-import { fakeModel } from '@lugos/testing'
+import { fakeModel, fixedClock } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { describe, expect, it } from 'vitest'
 
@@ -58,7 +58,7 @@ function bookshop() {
       agents: { assistant },
       start: ({ resuming }) => (resuming ? {} : { input: 'I want to order a book.' }),
       approvals: {
-        desk: createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } }),
+        desk: createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) }),
         actor: (request) => request.headers.get('x-user') ?? new Response(null, { status: 401 }),
         // The application's policy, asked only once every check of the answer has passed.
         canAnswer: (actor) => {
@@ -101,7 +101,7 @@ function bookshop() {
 }
 
 describe('ask the user through a form', () => {
-  it("given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled", async () => {
+  it('given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result', async () => {
     const shop = bookshop()
 
     const run = await shop.post('alice', {})

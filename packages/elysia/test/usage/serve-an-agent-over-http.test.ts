@@ -9,7 +9,7 @@
 import { defineAgent, LugosConfigError, type Tool } from '@lugos/core'
 import { type LugosOptions, lugos } from '@lugos/elysia'
 import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
-import { fakeModel } from '@lugos/testing'
+import { fakeModel, fixedClock } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { describe, expect, it } from 'vitest'
 
@@ -115,8 +115,8 @@ describe('serve an agent over HTTP', () => {
     expect((await post('reader', JSON.stringify({ messages: 'not AG-UI' }))).status).toBe(400)
   })
 
-  it('FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded', async () => {
-    const desk = createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } })
+  it('FR-EL7: given approvals missing a hook, two agents with one name, and a plugin without approvals, when it is built and used, then the missing hooks and the shared name throw LugosConfigError, an unknown agent gets 404, and without approvals the queue is 404, a resume 400 and an interrupt a RUN_ERROR', async () => {
+    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) })
     const hooks = {
       actor: () => 'editor',
       canAnswer: () => true,
@@ -232,7 +232,7 @@ describe('serve an agent over HTTP', () => {
         tools: [publishing(name)],
         budget: { maxSteps: 4 },
       })
-    const desk = createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } })
+    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) })
     const app = new Elysia().use(
       lugos({
         agents: { writer: agentOf('writer'), translator: agentOf('translator') },

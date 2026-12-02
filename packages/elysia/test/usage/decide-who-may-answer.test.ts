@@ -16,7 +16,7 @@ import {
 } from '@lugos/core'
 import { type LugosApprovals, lugos } from '@lugos/elysia'
 import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
-import { fakeModel } from '@lugos/testing'
+import { fakeModel, fixedClock } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
@@ -80,7 +80,7 @@ function newsroom(
     budget: { maxSteps: 4 },
   })
   const approvals: LugosApprovals = {
-    desk: createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } }),
+    desk: createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) }),
     // Your session lookup; a header stands in for it here.
     actor: (request) => request.headers.get('x-user') ?? new Response(null, { status: 401 }),
     canAnswer,
@@ -149,7 +149,7 @@ function newsroom(
 }
 
 describe('decide who may answer', () => {
-  it("given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input", async () => {
+  it('given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool', async () => {
     // `canAnswer` sees the answer the actor would give: here, editors may approve as is only.
     const approveOnly = (actor: string, _record: ApprovalRecord, answer: ApprovalAnswer) =>
       actor === 'editor' && answer.answer === 'approved' && answer.input === undefined
@@ -189,7 +189,7 @@ describe('decide who may answer', () => {
     expect(approved.finished).toMatchObject({ type: 'RUN_FINISHED', outcome: { type: 'success' } })
   })
 
-  it('given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded', async () => {
+  it('given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded', async () => {
     // The hooks may answer asynchronously, for example from a database; TypeScript checks them.
     expectTypeOf<LugosApprovals['actor']>().returns.toEqualTypeOf<
       string | Response | Promise<string | Response>

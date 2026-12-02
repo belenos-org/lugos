@@ -4,7 +4,8 @@
 // rule of the newsroom, and know what the browser gets when the desk refuses an answer. The
 // plugin writes answers through `desk.answer` only after every other check, and a desk outcome
 // other than `ok` or `expired` stops the resume with its status, before the run is claimed:
-// `forbidden` 403, `invalid` 400, `missing` 404, `conflict` 409. The README's status table:
+// `forbidden` 403, `invalid` 400, `missing` 404, `conflict` 409. A desk that no longer holds the
+// run's state when the plugin asks for its resume options gives 404. The README's status table:
 // https://github.com/belenos-org/lugos/blob/main/packages/elysia/README.md#routes-and-status-codes
 import { defineAgent, type Tool } from '@lugos/core'
 import { lugos } from '@lugos/elysia'
@@ -14,7 +15,7 @@ import {
   createApprovals,
   memoryApprovalStore,
 } from '@lugos/hitl'
-import { fakeModel } from '@lugos/testing'
+import { fakeModel, fixedClock } from '@lugos/testing'
 import { Elysia } from 'elysia'
 import { describe, expect, it } from 'vitest'
 
@@ -47,9 +48,7 @@ function newsroom(wrap: (desk: ApprovalDesk) => ApprovalDesk) {
     tools: [publish],
     budget: { maxSteps: 4 },
   })
-  const desk = wrap(
-    createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } }),
-  )
+  const desk = wrap(createApprovals({ store: memoryApprovalStore(), clock: fixedClock(0) }))
   const app = new Elysia().use(
     lugos({
       agents: { writer },
@@ -89,7 +88,7 @@ function newsroom(wrap: (desk: ApprovalDesk) => ApprovalDesk) {
 }
 
 describe('wrap the approval desk', () => {
-  it('given a desk wrapped with a publishing freeze that refuses every answer as forbidden, and desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), when the editor approves, then 403, 400, 404 and 409 with nothing run and the request still pending; once the freeze is lifted, the same approval runs the tool', async () => {
+  it('given a desk wrapped with a publishing freeze that refuses every answer as forbidden, desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), and a desk that no longer holds the run’s state, when the editor approves, then 403, 400, 404, 409 and 404 with nothing run; once the freeze is lifted, the same approval runs the tool', async () => {
     let frozen = true
     const shop = newsroom((desk) => ({
       ...desk,
@@ -136,5 +135,15 @@ describe('wrap the approval desk', () => {
     expect((await raced.approve(denied)).status).toBe(409)
     expect(await raced.desk.get(denied)).toMatchObject({ status: 'denied', answeredBy: 'chief' })
     expect(raced.ran).toEqual([])
+
+    // The desk no longer holds the run's state when the plugin asks for its resume options.
+    const lost = newsroom((desk) => ({
+      ...desk,
+      resumeOptions: async () => ({ ready: false, reason: 'missing' }),
+    }))
+    const orphan = await lost.interrupted()
+
+    expect((await lost.approve(orphan)).status).toBe(404)
+    expect(lost.ran).toEqual([])
   })
 })

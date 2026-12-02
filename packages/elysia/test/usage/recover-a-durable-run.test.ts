@@ -21,7 +21,7 @@ type Frame = {
 const LEASE_MS = 60_000
 
 describe('recover a durable run', () => {
-  it('given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409', async () => {
+  it('given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409', async () => {
     let now = Date.UTC(2200, 0, 1)
     const clock = { now: () => now }
     const desk = createApprovals({

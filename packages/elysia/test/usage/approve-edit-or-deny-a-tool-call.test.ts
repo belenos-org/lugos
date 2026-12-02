@@ -178,7 +178,7 @@ describe('approve, edit or deny a tool call', () => {
     }
   })
 
-  it('given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success', async () => {
+  it('given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls', async () => {
     const app = newsroom()
     const { run, ids } = await app.interrupted('harbour-festval', 'market-day')
     const [first, second] = ids
@@ -197,7 +197,11 @@ describe('approve, edit or deny a tool call', () => {
     const edited = {
       interruptId: first,
       status: 'resolved',
-      payload: { answer: 'approved', input: { slug: 'harbour-festival' } }, // the typo fixed
+      // The typo fixed, and tags added.
+      payload: {
+        answer: 'approved',
+        input: { slug: 'harbour-festival', tags: ['harbour', 'summer'] },
+      },
     }
 
     const partial = await app.resume(edited)
@@ -219,6 +223,25 @@ describe('approve, edit or deny a tool call', () => {
     const chief = await app.post('chief', { runId: 'browser-run-3', resume: [edited, approved] })
     expect(chief.status).toBe(409)
     expect(app.consulted).not.toContain('chief') // refused before the policy is asked
+    expect(app.published).toEqual([])
+
+    // The editor's answer sent again with another input is another answer, even when the inputs
+    // differ only inside a list: fewer tags, an object for the list, a list for the whole input.
+    const asked = app.consulted.length
+    const changed = [
+      { slug: 'harbour-festival', tags: ['harbour'] },
+      { slug: 'harbour-festival', tags: { 0: 'harbour', 1: 'summer' } },
+      ['harbour-festival', ['harbour', 'summer']],
+    ]
+    for (const input of changed) {
+      const resend = { ...edited, payload: { answer: 'approved', input } }
+      const refused = await app.post('editor', {
+        runId: 'browser-run-4',
+        resume: [resend, approved],
+      })
+      expect(refused.status).toBe(409)
+    }
+    expect(app.consulted).toHaveLength(asked) // refused before the policy is asked
     expect(app.published).toEqual([])
 
     const final = await app.resume(edited, approved)

@@ -376,5 +376,12 @@
     "find": "...(conversations !== undefined && { conversations }),",
     "replace": "...(conversations !== undefined && approvals !== undefined && { conversations }),",
     "guarantee": "A ConversationStore is passed to every handler, with or without approvals (README, Options, conversations)."
+  },
+  {
+    "id": "min-edited-array-differs",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "return Array.isArray(b) && a.length === b.length && a.every((x, i) => sameJson(x, b[i]))",
+    "replace": "return true",
+    "guarantee": "A resend whose edited input differs from the recorded one gets 409, also when they differ only inside an array: another length, or an object where an array was recorded (README, Routes and status codes, 409: an answer that differs from the one recorded); added after the M10 judgment (F1)."
   }
 ]
