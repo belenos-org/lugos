@@ -127,8 +127,8 @@ describe('delegate a task to a remote agent', () => {
     const [sent] = received
     expect(sent).toMatchObject({ method: 'SendMessage', version: '1.0', tenant: 'team-blue' })
     expect(sent?.message).toMatchObject({ role: 'ROLE_USER', parts: [{ text: 'Lyon today?' }] })
-    // The messageId is the tool call's idempotency key (runId:step:index) and the round, 0 first.
-    expect(sent?.message).toMatchObject({ messageId: expect.stringMatching(/^.+:1:0:0$/) })
+    // The messageId is the tool call's idempotency key followed by the round, 0 first.
+    expect(sent?.message).toMatchObject({ messageId: expect.stringMatching(/:0$/) })
     expect(sent?.message).not.toHaveProperty('taskId')
   })
 

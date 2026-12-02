@@ -189,3 +189,29 @@ With the fault planted, `stop-a-delegated-task` test 1 fails at once, but test 2
   }
 ]
 ```
+
+## Answer
+
+Writer's single round (T4, lugos-aj9.4). Main was merged into the branch first (merge, not rebase). All fixes are in the commit "Answer the a2a challenge"; test names are quoted from `packages/a2a/test/usage/`.
+
+- **C1, fixed.** FR-A2A1 is now the first test of `connect-to-a-remote-agent`, under the same name. It asserts the whole *then* clause: `inputSchema` deep-equal (so `additionalProperties: false`), no `idempotent`, no `validate`, the card request's `Authorization`, `X-Tenant-Hint` and `A2A-Version: 1.0`, the callback read once, `LugosConfigError` for no name and for `a.b`, and the second card, `weather_agent`, read under `/agents/weather`. The acceptance FR-A2A1 is deleted. `check-criteria` gives M7 25/25 covered, with no duplicate.
+- **C2, fixed.** The third test of `stop-a-delegated-task` carries the comment `Regression: M7 judge, F2` and asserts exactly the signal's reason and one POST. The acceptance test is deleted, and the registry row reads "rewritten as usage".
+- **C3, partly fixed, as the coordinator ruled.** FR-A2A5 stays in `acceptance/execute.test.ts`: its Given names the SDK executor's `tck-wait`, and the criteria of an accepted milestone are not amended. The resumed-round abort was added to the usage suite: "given a run resumed with the person's reply to a remote question, when its signal aborts while the reply is in flight…".
+- **C4, fixed.** The registry now gives the real reason for each kept test: the Givens name the in-process server or the `tck-*` behaviours, so the tests cannot move without amending accepted criteria. FR-ACF3 is named as the interoperability evidence. FR-A2A2's row names its only cases (malformed cards). "given invalid options" now also covers an `origins` entry with a path and a missing `fetch` (the latter through `@ts-expect-error`), so c-origins-entry-path-accepted and c-fetch-option-unchecked are caught by a usage test too.
+- **C5, fixed.** The new test "given a card with several interfaces, no description, a skill with an empty name and one without a description, when connectA2a connects with a URL object…" connects with a `URL` object. It serves an HTTP+JSON interface first, then a JSON-RPC interface at 1.0.1 with a tenant, then a second JSON-RPC 1.0 interface, and asserts that the first eligible one is selected. It also has a skill with `name: ''`, which is skipped. Note: a skill with no `name` key at all is skipped even under c-nameless-skill-kept, so the test uses an empty name, which is what the README's "non-empty" means.
+- **C6, fixed.** The same card has no description and a skill without one. The tool's description is asserted as `Skills:\n- Forecast: …\n- Alerts`.
+- **C7, fixed.** `stop-a-delegated-task` waits at most one second for each run or `execute` to settle (`settled`), then fails with `still pending`. In the final catalogue run, `signal-not-forwarded` is caught by name by `stop a delegated task`, not only by FR-A2A5's `(timeout)`.
+- **C8, fixed.** The registry now reads "9 existing + 8 usage = 17 test files" after T3, and "15 existing + 26 usage = 41" after T4.
+- **C9, fixed.**
+  - The effect test is retitled to "…then its tool and its approval requests declare read instead of external". With `needsApproval: true`, it now shows that the approval request's `effect` is `read`.
+  - The messageId is asserted as `/:0$/`.
+  - The README's usage line now lists "handle a failed task".
+
+**Replays on the final suite**
+
+| Run | Result | Report |
+|---|---|---|
+| Catalogue | 40 caught, 0 survived; each fault is caught by at least one usage test | `a2a.writer.json` |
+| The challenger's 12 faults | 12 caught, 0 survived; each is caught by at least one usage test | `a2a.challenger.json` |
+
+**Coverage.** The usage tests alone, on Node 22 with `@lugos/*` aliased to `src/`, cover `a2a/src` at 97.76 % of lines and 91.08 % of branches.

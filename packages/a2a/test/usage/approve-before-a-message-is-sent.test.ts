@@ -81,15 +81,19 @@ describe('approve before a message is sent', () => {
     expect(remote.booked).toEqual(['A room in Lyon.'])
   })
 
-  it('given a tool connected with effect: read, when a run calls it, then it is a read tool and runs without asking', async () => {
+  it('given a remote agent you know only reads, when connected with effect: read, then its tool and its approval requests declare read instead of external', async () => {
     const remote = hotelAgent()
     const { tool } = await connectA2a({
       url: 'http://hotels.test',
       fetch: remote.fetch,
       effect: 'read',
+      needsApproval: true,
     })
     expect(tool.effect).toBe('read')
-    expect((await travel(tool).run('Which rooms are free in Lyon?').result).stopReason).toBe('end')
-    expect(remote.booked).toEqual(['A room in Lyon.'])
+    // The approval request carries the effect, so a reviewer sees that nothing is written.
+    const waiting = await travel(tool).run('Which rooms are free in Lyon?').result
+    expect(waiting.stopReason).toBe('interrupted')
+    expect(waiting.state?.approvals.map(({ effect }) => effect)).toEqual(['read'])
+    expect(remote.booked).toEqual([])
   })
 })
