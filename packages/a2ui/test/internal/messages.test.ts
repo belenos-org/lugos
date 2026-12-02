@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// checkMessages beyond FR-UI1 and FR-UI2: envelope shapes, odd components, hostile values and the
-// bounds on schema work.
+// Internal test: the Node coverage of src/domain/messages.ts and json.ts, which the usage tests
+// reach only through dist/. The same rules are documented by the usage tests
+// check-a-surface-before-rendering, describe-properties-with-the-schema-subset and
+// let-the-model-repair-an-invalid-interface.
 import type { JsonValue } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { checkMessages, readCatalog } from '../../src/index.ts'
