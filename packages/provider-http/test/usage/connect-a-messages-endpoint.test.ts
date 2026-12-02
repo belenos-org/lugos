@@ -229,6 +229,42 @@ describe('connect a Messages endpoint', () => {
     expect(bodies.map((body) => body.max_tokens)).toEqual([512, 512, 512, 512])
   })
 
+  it('given a history whose tool call input is not a JSON object, and a reply whose tool_use block has no input delta, when the model call runs, then the history sends the input as {} and the reply yields the tool call with input {}', async () => {
+    const { model, bodies } = modelStreaming([
+      ...block(0, { type: 'tool_use', id: 'toolu_9', name: 'now', input: {} }),
+      ...stop('tool_use'),
+    ])
+
+    const parts = await drain(
+      model.stream({
+        ...question(),
+        messages: [
+          ...question().messages,
+          {
+            role: 'assistant',
+            content: [{ type: 'tool-call', callId: 'toolu_1', name: 'f', input: '[1]' }],
+          },
+          {
+            role: 'tool',
+            content: [
+              { type: 'tool-result', callId: 'toolu_1', name: 'f', kind: 'value', output: 'ok' },
+            ],
+          },
+        ],
+      }),
+    )
+
+    expect(bodies[0]?.messages).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'Hi' }] },
+      {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id: 'toolu_1', name: 'f', input: {} }],
+      },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'ok' }] },
+    ])
+    expect(parts[0]).toEqual({ type: 'tool-call', callId: 'toolu_9', name: 'now', input: '{}' })
+  })
+
   it('given each stop reason, when the reply is read, then finish holds the unified reason and the raw one; pause_turn and a stream cut before message_stop are interrupted', async () => {
     const cases = [
       ['end_turn', 'stop'],

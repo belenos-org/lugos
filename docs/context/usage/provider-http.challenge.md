@@ -161,3 +161,19 @@ Same format as `scripts/faults/provider-http.json`; reports in the session scrat
   }
 ]
 ```
+
+## Answer
+
+Writer, single round (lugos-aj9.4), after merging main (`6932505`). Each fix is a usage test change in the commit "Answer the provider-http challenge". Results: the catalogue gives 45 of 45 caught; the challenger's 14 faults give 14 of 14 caught, each by a usage test.
+
+| Finding | Answer |
+|---|---|
+| C1 (blocking) | **Fixed.** New case in `handle-endpoint-failures-and-retries.test.ts`: `maxRetries: 6`, `random: () => 0`, waits `[500, 1000, 2000, 4000, 8000, 8000]`. `ch-retry-backoff-uncapped` is now caught. The registry row for `unit/mapping.test.ts` is corrected. The fault is proposed to the coordinator for the catalogue (I did not edit the catalogue). |
+| C2 | **Fixed.** In `read-a-streamed-chat-reply.test.ts`, the first fragment of index 1 now arrives before that of index 0, and the expected output is unchanged. `ch-chat-tool-calls-arrival-order` is caught. |
+| C3 | **Fixed.** New case in `read-a-streamed-chat-reply.test.ts`: usage comes in a final chunk with `choices: []`, after the finish-reason chunk. `ch-chat-stops-at-finish-reason` is now caught by a usage test. |
+| C4 | **Fixed.** The `index: 2` body for two values is added to the malformed list in `embed-texts.test.ts`. `ch-embedding-index-out-of-range-accepted` is caught. |
+| C5 | **Fixed.** New case in `connect-a-messages-endpoint.test.ts`. A history tool call with input `[1]` is sent as `input: {}`; the assertion is exact (`toEqual`), because `toMatchObject` accepts `[1]` for `{}`. A `tool_use` block with no delta yields input `'{}'`. Both faults are caught. |
+| C6 | **Fixed.** New case in `read-a-streamed-chat-reply.test.ts`. The endpoint returns a `ReadableStream` in two chunks, split inside the two bytes of "é" and therefore mid-event. The delta `Café prêt.` comes out intact. `ch-sse-utf8-split-across-chunks` is caught, and the standards row's claim now has evidence. |
+| C7 | **Fixed.** A comment naming the M7 judge's F1 and F2 now sits above the function-calls case in `connect-an-open-responses-endpoint.test.ts`. |
+| C8 | No action, as the coordinator ruled. For information: the usage tests alone cover 97.39 % of the lines and 90 % of the branches of `packages/provider-http/src`. |
+| C9 | **Fixed.** `supply-credentials-at-each-request.test.ts` reads `error.code` into a `ProviderErrorCode` variable. The `ProviderErrorCode` exclusion is removed: 14 exports used, 1 excluded. I did not use `expectTypeOf`, because no test in the repository uses it under both runners. |

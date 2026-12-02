@@ -99,6 +99,12 @@ describe('embed texts', () => {
       },
       { data: [{ embedding: [1] }, { embedding: ['x'] }] },
       { data: [{ embedding: 'AAAA' }, { embedding: 'AAAA' }] },
+      {
+        data: [
+          { index: 0, embedding: [1] },
+          { index: 2, embedding: [2] },
+        ],
+      },
     ]
     for (const body of malformed) {
       const { fetch } = endpoint(body)

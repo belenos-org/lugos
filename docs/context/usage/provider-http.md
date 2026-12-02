@@ -7,10 +7,10 @@ Writer: T3, task lugos-aj9.3. Baseline report: [provider-http.baseline.json](pro
 | | Before | After |
 |---|---|---|
 | Test files (`*.test.ts`) | 19 (11 `acceptance/`, 2 `endpoints/`, 6 `unit/`) | 26 (13 `usage/`, 11 `acceptance/`, 2 `endpoints/`) |
-| Tests (`bun test packages/provider-http/test`) | 153 | 135 (64 usage, 71 kept) |
+| Tests (`bun test packages/provider-http/test`) | 153 | 139 (68 usage, 71 kept); 135 (64 usage) before the T4 answer |
 | Tests importing internal modules (`src/mapping`, `src/transport`) | 4 files, 62 tests | 0 |
 | Faults caught / 45 | 45 (0 survived) | 45 (0 survived), each also caught by at least one usage test alone |
-| Exports of `.` used / excluded / missing | — | 13 / 2 / 0 |
+| Exports of `.` used / excluded / missing | — | 14 / 1 / 0 |
 
 FR-USE4: every fault caught in the baseline is caught in the final report; none survives. `check-criteria` is green: every criterion ID the old tests carried is still carried by a test of the same name, all in the kept `acceptance/` and `endpoints/` files.
 
@@ -36,7 +36,7 @@ All files are in [`packages/provider-http/test/usage/`](../../../packages/provid
 | Embed texts | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `embedding` | `embed-texts.test.ts` |
 | Transcribe audio | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `transcription` | `transcribe-audio.test.ts` |
 
-**Exclusions** ([`exclusions.json`](../../../packages/provider-http/test/usage/exclusions.json)): `ProviderErrorCode`, a type read only through `ProviderError.code` (the tests show both values, `provider_error` and `credentials_unavailable`, on the errors an application receives); `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
+**Exclusions** ([`exclusions.json`](../../../packages/provider-http/test/usage/exclusions.json)): `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
 
 ## Pre-existing tests and their decisions
 
@@ -46,7 +46,7 @@ Fault ids are those of the catalogue. "Now caught by" names the final usage test
 
 | Old file | Cases | Decision | Reason | Faults it caught in the baseline | Now caught by |
 |---|---|---|---|---|---|
-| `unit/mapping.test.ts` | chatBody ×6 (roles, unset options, tool choice ×4); readEvent/endOfStream ×12 (empty delta and `[DONE]`, finish reasons ×7, finish without `[DONE]`, unfinished tool call, fragments without index, errors in the stream); errorFromResponse ×11 (envelopes, retryable status ×10); retryDelay ×2 | **deleted**, rewritten through the public model call | imported `src/mapping`; every case is observable as the body sent or the parts yielded | chat-eof-not-interrupted, chat-include-usage-dropped, chat-tool-arguments-not-joined, legacy-envelope-ignored, retry-after-ignored, retry-on-any-4xx | `send-a-conversation…` (roles, unset options, tool choice), `read-a-streamed-chat-reply` (all stream cases), `handle-endpoint-failures-and-retries` (envelopes, the status table, every Retry-After and backoff case) |
+| `unit/mapping.test.ts` | chatBody ×6 (roles, unset options, tool choice ×4); readEvent/endOfStream ×12 (empty delta and `[DONE]`, finish reasons ×7, finish without `[DONE]`, unfinished tool call, fragments without index, errors in the stream); errorFromResponse ×11 (envelopes, retryable status ×10); retryDelay ×2 | **deleted**, rewritten through the public model call | imported `src/mapping`; every case is observable as the body sent or the parts yielded | chat-eof-not-interrupted, chat-include-usage-dropped, chat-tool-arguments-not-joined, legacy-envelope-ignored, retry-after-ignored, retry-on-any-4xx | `send-a-conversation…` (roles, unset options, tool choice), `read-a-streamed-chat-reply` (all stream cases), `handle-endpoint-failures-and-retries` (envelopes, the status table, every Retry-After and backoff case, the 8 s cap since the T4 answer: before it, the cap was not carried, see C1) |
 | `unit/media.test.ts` | embeddingBody; embeddingResponseOf ×7; transcriptionForm ×10 (form ×2, file names ×8); transcriptionResponseOf ×5 | **deleted**, rewritten through `embed` and `transcribe` | imported `src/mapping`; each case is the request sent or the result returned | embedding-dimensions-dropped, embedding-index-ignored, transcription-language-not-sent, transcription-segments-dropped | `embed-texts` (order, dimensions, missing usage and index, the five malformed responses), `transcribe-audio` (form, the eight file names, segments, the three malformed responses) |
 | `unit/credentials.test.ts` | failure on a retry after a sent attempt; no header value in the message; embed credential failure; per-model credentials on embedding and transcription; wrong credential types | **deleted**, merged | public API already, no criterion ID; same tasks as the usage pages | api-key-empty-accepted, api-key-sent-without-bearer, credentials-error-retryable, credentials-failure-marked-sent, credentials-failure-wrong-code, embedding-dimensions-dropped, model-credentials-lose-to-provider | `supply-credentials-at-each-request` (first, second and fifth cases), `embed-texts` and `transcribe-audio` (third and fourth) |
 | `unit/transport.test.ts` | ids after the name; invalid configuration ×4; key not a function, empty model id; caller headers override; network error retried, status 0; abort mid-stream; `abortableSleep` ×2 | **deleted**, merged | imported `src/transport/http.ts` for `abortableSleep`, which is the default `sleep` and is observable through a retry wait | abort-mid-stream-keeps-yielding, chat-include-usage-dropped, fetch-read-at-construction, headers-later-source-loses, max-retries-off-by-one | `configure-the-provider` (ids, configuration), `supply-credentials…` (types, header order), `handle-endpoint-failures-and-retries` (network error), `cancel-a-model-call` (abort mid-stream; the default sleep resolving with Retry-After 0 and rejecting when aborted during the wait) |
@@ -85,14 +85,16 @@ Fault ids are those of the catalogue. "Now caught by" names the final usage test
 | `unit/` | 74 tests, 6 files | 0 |
 | `acceptance/` | 77 tests, 11 files | 69 tests, 11 files |
 | `endpoints/` | 2 tests, 2 files | 2 tests, 2 files |
-| `usage/` | — | 64 tests, 13 files |
-| Total | 153 | 135 |
+| `usage/` | — | 68 tests, 13 files |
+| Total | 153 | 139 |
 
 ## Faults
 
 - Baseline: 45 caught, 0 survived. Final: 45 caught, 0 survived, 0 build errors. No baseline-caught fault survives.
 - Every fault is caught by at least one usage test on its own (the final report lists the usage test names among the failures of each fault).
 - No survivor to dispose of. No catalogue entry looks wrong.
+- **The challenger's 14 faults** ([provider-http.challenge.md](provider-http.challenge.md)): 9 caught and 5 survived on the suite before the T4 answer; after it, 14 caught, each by a usage test. `ch-retry-backoff-uncapped` (the 8 s cap) is proposed for the catalogue, since the deletion of `unit/mapping.test.ts` had let it through unseen by FR-USE4.
+- **Coverage of `packages/provider-http/src` by the usage tests alone** (Vitest on Node 22, `@lugos/*` aliased to `src/`): 97.39 % of lines, 90 % of branches, 95.29 % of statements, 98.69 % of functions. The package has no coverage threshold (it is not in `COVERED`).
 - Behaviours the old unit tests guarded that no fault in the catalogue targets, now guarded by usage tests: the finish-reason table of chat, the file name of each audio media type, the five malformed embeddings responses, the three malformed transcripts, the Retry-After forms and the jitter bound, the M7 F1/F2 Open Responses sequences, and FR-OR13's `content` round trip.
 
 ## Open points

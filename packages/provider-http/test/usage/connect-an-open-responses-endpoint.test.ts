@@ -239,6 +239,8 @@ describe('connect an Open Responses endpoint', () => {
     ])
   })
 
+  // Regression test of the M7 judge's findings F1 and F2 (empty item ids, a done item without
+  // arguments): keep it when rationalising (G-2).
   it('given function calls with empty item ids, out of order, a finished item without arguments and a call found only in the terminal output, when the reply is read, then each call keeps its own arguments and they come out in output order, the late one last', async () => {
     const { model } = modelStreaming([
       added(2, call('c3', 'h', '{"c":3}')),

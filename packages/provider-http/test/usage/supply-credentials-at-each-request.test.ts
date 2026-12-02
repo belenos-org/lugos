@@ -18,6 +18,7 @@ import {
   type Fetch,
   httpProvider,
   ProviderError,
+  type ProviderErrorCode,
   type Resolvable,
 } from '@lugos/provider-http'
 import { describe, expect, it } from 'vitest'
@@ -181,6 +182,10 @@ describe('supply credentials at each request', () => {
     const error = part?.type === 'error' ? part.error : undefined
     expect(error).toBeInstanceOf(ProviderError)
     expect(error).toMatchObject({ code: 'credentials_unavailable', status: 0, retryable: false })
+    // `code` tells the two failures apart: 'provider_error' or 'credentials_unavailable'.
+    const code: ProviderErrorCode | undefined =
+      error instanceof ProviderError ? error.code : undefined
+    expect(code).toBe('credentials_unavailable')
   })
 
   it('given a headers callback that fails or returns values that are not headers, when a model call runs, then the error message holds no header value and keeps the original error as cause', async () => {

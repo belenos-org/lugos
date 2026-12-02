@@ -101,6 +101,25 @@ describe('handle endpoint failures and retries', () => {
     })
   })
 
+  it('given a server that stays down and maxRetries raised to 6, when a model call runs, then the backoff doubles from 0.5 s and stops growing at 8 s', async () => {
+    const endpoint = scripted([() => failure(503, { error: { message: 'busy' } })])
+    const sleeps: number[] = []
+    const model = httpProvider({
+      baseURL,
+      fetch: endpoint.fetch,
+      maxRetries: 6,
+      random: () => 0,
+      sleep: async (ms) => {
+        sleeps.push(ms)
+      },
+    }).chat('m')
+
+    await drain(model.stream(request))
+
+    expect(endpoint.requests()).toBe(7)
+    expect(sleeps).toEqual([500, 1_000, 2_000, 4_000, 8_000, 8_000])
+  })
+
   it('given each Retry-After form, when the model call is retried, then seconds up to 60 are honoured and a date or a longer wait falls back to the backoff, less up to 25 % of jitter', async () => {
     const waits: number[] = []
     for (const [retryAfter, random] of [

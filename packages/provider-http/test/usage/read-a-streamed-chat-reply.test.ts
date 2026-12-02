@@ -65,14 +65,60 @@ describe('read a streamed chat reply', () => {
     ])
   })
 
+  it('given a server that reports usage in a final chunk with no choices, after the finish reason, as stream_options.include_usage asks, when the reply is read, then that chunk is read and finish carries its usage', async () => {
+    const parts = await drain(
+      modelStreaming(
+        [
+          event(choice({ content: 'Hello.' })),
+          event({ ...choice({}, 'stop'), usage: null }),
+          event({ choices: [], usage: { prompt_tokens: 12, completion_tokens: 2 } }),
+          DONE,
+        ].join(''),
+      ).stream(request),
+    )
+
+    expect(parts).toEqual([
+      { type: 'text-delta', delta: 'Hello.' },
+      {
+        type: 'finish',
+        finishReason: { unified: 'stop', raw: 'stop' },
+        usage: { inputTokens: 12, outputTokens: 2 },
+      },
+    ])
+  })
+
+  it('given a body that arrives in network chunks splitting an event mid-line and an accented character in two, when the reply is read, then the text delta comes out intact', async () => {
+    const bytes = new TextEncoder().encode(
+      event(choice({ content: 'Café prêt.' })) + event(choice({}, 'stop')) + DONE,
+    )
+    const split = bytes.indexOf(0xc3) + 1 // inside the two bytes of "é"
+    const fetch: Fetch = async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(bytes.slice(0, split))
+            controller.enqueue(bytes.slice(split))
+            controller.close()
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream' } },
+      )
+    const model = httpProvider({ baseURL: 'https://inference.example.com/v1', fetch }).chat('m')
+
+    const parts = await drain(model.stream(request))
+
+    expect(parts[0]).toEqual({ type: 'text-delta', delta: 'Café prêt.' })
+  })
+
   it('given two tool calls in parallel whose fragments are keyed by index, when the reply is read, then two complete tool-call parts come out, in index order, before finish', async () => {
     const call = (index: number, fragment: object) =>
       event(choice({ tool_calls: [{ index, ...fragment }] }))
     const parts = await drain(
       modelStreaming(
         [
-          call(0, { id: 'c1', type: 'function', function: { name: 'weather', arguments: '' } }),
+          // The second call's first fragment arrives before the first call's.
           call(1, { id: 'c2', type: 'function', function: { name: 'time', arguments: '{"tz"' } }),
+          call(0, { id: 'c1', type: 'function', function: { name: 'weather', arguments: '' } }),
           call(0, { function: { arguments: '{"city":' } }),
           call(1, { function: { arguments: ':"CET"}' } }),
           call(0, { function: { arguments: '"Paris"}' } }),
