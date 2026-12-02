@@ -5,9 +5,7 @@
       "id": "schema-pair-validator-dropped",
       "guarantee": "An input given as { schema, validate } uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run.",
       "outcome": "caught",
-      "failures": [
-        "defineTool > takes an explicit { schema, validate } as given"
-      ]
+      "failures": ["defineTool > takes an explicit { schema, validate } as given"]
     },
     {
       "id": "schema-without-json-schema-throws-plain-error",
