@@ -91,7 +91,7 @@ const say = (text: string): ModelStreamPart[] => [
 /** A blog agent: lookup reads, publish writes and forwards its idempotency key to the service. */
 function blog(
   turns: readonly (readonly ModelStreamPart[])[],
-  options: { readonly idempotent?: boolean } = {},
+  options: { readonly idempotent?: boolean; readonly effect?: 'write' | 'external' } = {},
 ) {
   const published: string[] = []
   const lookup: Tool = {
@@ -105,7 +105,7 @@ function blog(
     name: 'publish',
     description: 'Publish a post.',
     inputSchema: { type: 'object' },
-    effect: 'write',
+    effect: options.effect ?? 'write',
     ...(options.idempotent && { idempotent: true }),
     execute(_input, ctx) {
       published.push(ctx.idempotencyKey) // e.g. sent as an Idempotency-Key header
@@ -135,6 +135,13 @@ describe('make a run durable', () => {
     const record = memoryRecord()
 
     const result = await agent.run('Publish my draft.', { durable: record.port }).result
+    // An external tool (one that calls another service) is journaled the same way.
+    const external = blog([lookupAndPublish, say('Published.')], { effect: 'external' })
+    const externalRecord = memoryRecord()
+    await external.agent.run('Publish my draft.', { durable: externalRecord.port }).result
+    expect(externalRecord.saves.map((save) => save.point)).toEqual(
+      record.saves.map((save) => save.point),
+    )
 
     expect(result.stopReason).toBe('end')
     expect(record.saves.map((save) => save.point)).toEqual([

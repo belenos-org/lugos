@@ -11,6 +11,7 @@ import {
   type ModelPort,
   type ModelStreamPart,
   type RunResult,
+  randomIds,
   resultFromEvents,
   type SerializedRunState,
 } from '@lugos/core'
@@ -149,5 +150,23 @@ describe('stream a run to a client', () => {
       'usage',
       'run.finished',
     ])
+  })
+
+  it('given an agent without ids, when it runs, then each run.started a client receives carries a run id from randomIds: a random UUID', async () => {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    expect(randomIds.next()).toMatch(uuid)
+    expect(randomIds.next()).not.toBe(randomIds.next())
+
+    const model = scriptedModel([reply(['Hello.'], 2), reply(['Hello again.'], 2)])
+    const agent = defineAgent({ name: 'greeter', model, budget: { maxSteps: 1 } })
+    const runIds: string[] = []
+    for (const input of ['Hi', 'Hi again']) {
+      for await (const event of agent.run(input)) {
+        if (event.type === 'run.started') runIds.push(event.runId)
+      }
+    }
+    expect(runIds[0]).toMatch(uuid)
+    expect(runIds[1]).toMatch(uuid)
+    expect(runIds[0]).not.toBe(runIds[1])
   })
 })

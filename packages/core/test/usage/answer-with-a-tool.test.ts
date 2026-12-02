@@ -24,7 +24,6 @@ import {
   type ReportedUsage,
   type RunOptions,
   type RunResult,
-  randomIds,
   type StopReason,
   type SystemMessage,
   type TextPart,
@@ -318,21 +317,46 @@ describe('answer a question with a tool', () => {
     expect((await run.result).stopReason).toBe('end')
   })
 
-  it('given an agent without ids, when it runs, then run ids come from randomIds: random UUIDs', async () => {
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-    expect(randomIds.next()).toMatch(uuid)
-    expect(randomIds.next()).not.toBe(randomIds.next())
-
-    const { model } = scriptedModel('fake:support', [answer('Hello.'), answer('Hello again.')])
-    const agent = defineAgent({ name: 'greeter', model, budget: { maxSteps: 1 } })
-    const runIds: string[] = []
-    for (const input of ['Hi', 'Hi again']) {
-      for await (const event of agent.run(input)) {
-        if (event.type === 'run.started') runIds.push(event.runId)
-      }
+  it('given a reply with five tool calls and no maxParallelTools, when the tools run, then at most four run at once, and a tool that returns undefined sends null back', async () => {
+    let running = 0
+    let most = 0
+    let release = () => {}
+    const fourRunning = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const notify: Tool = {
+      name: 'notify',
+      description: 'Notify a warehouse; returns nothing.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      async execute() {
+        most = Math.max(most, ++running)
+        if (running === 4) release()
+        await fourRunning
+        running--
+        return undefined
+      },
     }
-    expect(runIds[0]).toMatch(uuid)
-    expect(runIds[1]).toMatch(uuid)
-    expect(runIds[0]).not.toBe(runIds[1])
+    const five = ['1', '2', '3', '4', '5'].map(
+      (callId): ModelStreamPart => ({ type: 'tool-call', callId, name: 'notify', input: '{}' }),
+    )
+    const { model, requests } = scriptedModel('fake:support', [
+      [...five, { type: 'finish', finishReason: toolCalls }],
+      answer('All five warehouses know.'),
+    ])
+    const agent = defineAgent({ name: 'dispatch', model, tools: [notify], budget: { maxSteps: 2 } })
+
+    expect((await agent.run('Tell every warehouse.').result).stopReason).toBe('end')
+    expect(most).toBe(4)
+    expect(requests[1]?.messages.at(-1)).toEqual({
+      role: 'tool',
+      content: five.map((_, at) => ({
+        type: 'tool-result',
+        callId: String(at + 1),
+        name: 'notify',
+        kind: 'value',
+        output: null,
+      })),
+    })
   })
 })

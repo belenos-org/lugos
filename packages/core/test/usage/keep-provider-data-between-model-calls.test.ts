@@ -92,10 +92,11 @@ describe('keep provider data between model calls', () => {
     expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'end' })
   })
 
-  it('given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged and the run ends with run.error provider_data_invalid', async () => {
+  it('given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply', async () => {
     const { model } = scriptedModel([
       [
         { type: 'provider-data', source: 'messages/acme', data: { budget: Number.NaN } }, // NaN has no JSON form
+        { type: 'text-delta', delta: 'A cat is' },
         {
           type: 'finish',
           finishReason: { unified: 'stop' },
@@ -112,5 +113,6 @@ describe('keep provider data between model calls', () => {
       { type: 'usage', usage: { estimated: true } },
       { type: 'run.error', error: { code: 'provider_data_invalid' } },
     ])
+    expect(events.some((event) => event.type === 'text.delta')).toBe(false)
   })
 })

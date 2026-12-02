@@ -332,6 +332,12 @@ describe('handle a run that stops early', () => {
       () => defineAgent({ name: 'a', model, budget: { maxSteps: 2, maxInputTokens: 0.5 } }),
       () => defineAgent({ name: 'a', model, budget: { maxSteps: 2 }, maxParallelTools: 0 }),
       () => defineAgent({ name: 'a', model, budget: { maxSteps: 2 }, tools: [echo, twin] }),
+      // Limits computed by the application can be NaN or Infinity: they are refused too.
+      ...[Number.NaN, Number.POSITIVE_INFINITY].flatMap((limit) => [
+        () => defineAgent({ name: 'a', model, budget: { maxSteps: limit } }),
+        () => defineAgent({ name: 'a', model, budget: { maxSteps: 2, maxInputTokens: limit } }),
+        () => defineAgent({ name: 'a', model, budget: { maxSteps: 2, maxOutputTokens: limit } }),
+      ]),
     ]
     for (const mistake of mistakes) {
       let thrown: unknown

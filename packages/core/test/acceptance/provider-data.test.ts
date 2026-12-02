@@ -206,26 +206,4 @@ describe('provider data', () => {
     expect(toolResultIds(resumed.model.requests[0])).toEqual(['c1', 'c2'])
     expect(result).toMatchObject({ stopReason: 'end', output: 'Done.' })
   })
-
-  it('given a provider-data part whose data is not JSON, when it arrives, then the model call is charged and the run ends with run.error provider_data_invalid; no later part is read into the reply', async () => {
-    const turns: Turns = [
-      [
-        { type: 'provider-data', source: 's/p', data: { n: Number.NaN } },
-        { type: 'text-delta', delta: 'late' },
-        { type: 'finish', finishReason: { unified: 'stop' } },
-      ],
-    ]
-    const { agent } = setup(turns)
-    const events = await collect(agent.run('Go.'))
-    expect(events.filter((event) => event.type === 'usage')).toHaveLength(1)
-    expect(events.at(-1)).toEqual({
-      type: 'run.error',
-      error: {
-        name: 'LugosError',
-        message: 'the model reply holds provider data that is not JSON',
-        code: 'provider_data_invalid',
-      },
-    })
-    expect(events.some((event) => event.type === 'text.delta')).toBe(false)
-  })
 })

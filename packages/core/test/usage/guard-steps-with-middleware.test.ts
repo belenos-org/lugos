@@ -154,7 +154,7 @@ describe('guard steps with middleware', () => {
     ])
   })
 
-  it('given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call', async () => {
+  it('given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context', async () => {
     const { model, requests } = scriptedModel([say('Bonjour.')])
     let guided = false
     const language: Middleware = {
@@ -164,17 +164,38 @@ describe('guard steps with middleware', () => {
         return { kind: 'guide', feedback: 'Answer in French.' }
       },
     }
-    const agent = defineAgent({
+    const seen: unknown[] = []
+    const audit: Middleware<Session> = {
+      afterModel(ctx: StepContext<Session>) {
+        const { runId, step, messages, usage, context } = ctx
+        seen.push({ runId, step, messages: [...messages], usage, context })
+        return { kind: 'proceed' }
+      },
+    }
+    const agent = defineAgent<Session>({
       name: 'polyglot',
       model,
-      middleware: [language],
+      middleware: [language, audit],
       budget: { maxSteps: 2 },
+      ids: { next: () => 'run-1' },
     })
 
-    expect((await agent.run('Hello').result).output).toBe('Bonjour.')
-    expect(requests[0]?.messages).toEqual([
+    const result = await agent.run('Hello', { context: { role: 'reader' } }).result
+
+    expect(result.output).toBe('Bonjour.')
+    const sent = [
       { role: 'user', content: [{ type: 'text', text: 'Hello' }] },
       { role: 'user', content: [{ type: 'text', text: 'Answer in French.' }] },
+    ]
+    expect(requests[0]?.messages).toEqual(sent)
+    expect(seen).toEqual([
+      {
+        runId: 'run-1',
+        step: 1,
+        messages: sent,
+        usage: { inputTokens: 10, outputTokens: 5 },
+        context: { role: 'reader' },
+      },
     ])
   })
 

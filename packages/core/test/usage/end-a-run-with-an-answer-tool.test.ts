@@ -200,6 +200,17 @@ describe('end a run with an answer tool', () => {
     expect(() => defineAgent({ ...base, endOn: 'answer', streamText: 'live' })).toThrow(
       LugosConfigError,
     )
+    // The end tool's value is the output: an output schema as well would be a second answer.
+    const output = {
+      schema: { type: 'object' },
+      validate: {
+        '~standard': { version: 1, vendor: 'example', validate: (value: unknown) => ({ value }) },
+      },
+    } as const
+    expect(() =>
+      // @ts-expect-error the types already refuse endOn with output; JavaScript callers get the error
+      defineAgent({ ...base, endOn: 'answer', output }),
+    ).toThrow(LugosConfigError)
     expect(requests).toHaveLength(0)
   })
 })

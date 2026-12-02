@@ -53,10 +53,19 @@ const say = (text: string): ModelStreamPart[] => [
 ]
 
 type Transfer = { readonly to: string; readonly amount: number }
-const isTransfer = (value: unknown): value is Transfer =>
-  typeof value === 'object' && value !== null && 'to' in value && 'amount' in value
+/** The validator normalises the amount: models often write "2,500" for 2500. */
+const toTransfer = (value: unknown): Transfer | undefined => {
+  if (typeof value !== 'object' || value === null || !('to' in value) || !('amount' in value)) {
+    return undefined
+  }
+  const amount =
+    typeof value.amount === 'string' ? Number(value.amount.replaceAll(',', '')) : value.amount
+  return typeof amount === 'number' && Number.isFinite(amount)
+    ? { to: String(value.to), amount }
+    : undefined
+}
 
-// Large transfers need a human; small ones run at once.
+// Large transfers need a human; small ones run at once. The predicate sees the validated input.
 const large: ApprovalPredicate<Transfer, unknown> = (input) => input.amount >= 1000
 const sent: Transfer[] = []
 const transfer: Tool<Transfer> = {
@@ -71,8 +80,10 @@ const transfer: Tool<Transfer> = {
     '~standard': {
       version: 1,
       vendor: 'example',
-      validate: (value) =>
-        isTransfer(value) ? { value } : { issues: [{ message: 'not a transfer' }] },
+      validate: (value) => {
+        const valid = toTransfer(value)
+        return valid ? { value: valid } : { issues: [{ message: 'not a transfer' }] }
+      },
     },
   },
   effect: 'external',
@@ -93,7 +104,7 @@ const balance: Tool = {
 // The model asks for a balance and a large transfer in one reply, then answers.
 const transferReply: ModelStreamPart[] = [
   { type: 'tool-call', callId: 'c1', name: 'balance', input: '{}' },
-  { type: 'tool-call', callId: 'c2', name: 'transfer', input: '{"to":"ACME","amount":2500}' },
+  { type: 'tool-call', callId: 'c2', name: 'transfer', input: '{"to":"ACME","amount":"2,500"}' },
   {
     type: 'finish',
     finishReason: { unified: 'tool-calls' },
@@ -129,7 +140,7 @@ describe('approve a tool call and resume', () => {
     const request: ApprovalRequest = {
       requestId: 'bank-3',
       reason: 'transfer needs approval',
-      call: { callId: 'c2', name: 'transfer', input: '{"to":"ACME","amount":2500}' },
+      call: { callId: 'c2', name: 'transfer', input: '{"to":"ACME","amount":"2,500"}' },
       effect: 'external',
     }
     expect(sent).toEqual([])
@@ -323,6 +334,44 @@ describe('approve a tool call and resume', () => {
     const stepped = await across(1, 1)
     expect(stepped.result.stopReason).toBe('max_steps')
     expect(stepped.requests).toHaveLength(0)
+  })
+
+  it('given a beforeTool hook that interrupts transfers to a new payee, when the model calls the transfer, then the request carries the tool call, its effect and a fresh id, and the transfer waits', async () => {
+    const newPayee: Middleware = {
+      beforeTool: (_ctx, call) =>
+        call.name === 'transfer'
+          ? { kind: 'interrupt', reason: 'ACME is a new payee' }
+          : { kind: 'proceed' },
+    }
+    sent.length = 0
+    const small: ModelStreamPart[] = [
+      { type: 'tool-call', callId: 'c1', name: 'transfer', input: '{"to":"ACME","amount":10}' },
+      {
+        type: 'finish',
+        finishReason: { unified: 'tool-calls' },
+        usage: { inputTokens: 10, outputTokens: 5 },
+      },
+    ]
+    const agent = defineAgent({
+      name: 'banker',
+      model: scriptedModel([small]).model,
+      tools: [transfer],
+      middleware: [newPayee],
+      budget: { maxSteps: 2 },
+      ids: sequentialIds('hook-'),
+    })
+
+    const result = await agent.run('Pay ACME 10.').result
+
+    expect(sent).toEqual([])
+    expect(result.state?.approvals).toEqual([
+      {
+        requestId: 'hook-3',
+        reason: 'ACME is a new payee',
+        call: { callId: 'c1', name: 'transfer', input: '{"to":"ACME","amount":10}' },
+        effect: 'external',
+      },
+    ])
   })
 
   it('given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then approved calls the model and denied ends the run with denied without a model call', async () => {

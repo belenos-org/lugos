@@ -7,6 +7,7 @@ import {
   type AgentEvent,
   defineAgent,
   LugosError,
+  type Middleware,
   type ModelPort,
   type ModelRequest,
   type RunHandle,
@@ -93,18 +94,18 @@ describe('cancel a run', () => {
     expect(toolSignal?.aborted).toBe(true)
   })
 
-  it('given a consumer that breaks out of the events before reading result, when it breaks during a model stream, then the run is aborted: the model sees its signal and result ends with aborted', async () => {
+  it('given a consumer that breaks out of the events before reading result, when it breaks during a long model stream, then the run is aborted: the model sees its signal, its stream is closed, and result ends with aborted', async () => {
     let modelSignal: AbortSignal | undefined
+    let closed = false
     const model: ModelPort = {
-      id: 'test:scripted',
+      id: 'test:long',
       async *stream(request) {
         modelSignal = request.signal
-        yield { type: 'text-delta', delta: 'Hel' }
-        yield { type: 'text-delta', delta: 'lo' }
-        yield {
-          type: 'finish',
-          finishReason: { unified: 'stop' },
-          usage: { inputTokens: 3, outputTokens: 2 },
+        try {
+          for (let at = 0; at < 1000; at++) yield { type: 'text-delta', delta: 'more ' }
+          yield { type: 'finish', finishReason: { unified: 'stop' } }
+        } finally {
+          closed = true // a real adapter releases its HTTP connection here
         }
       },
     }
@@ -113,14 +114,17 @@ describe('cancel a run', () => {
     const run = agent.run('Hi')
     for await (const event of run) if (event.type === 'text.delta') break
 
-    expect((await run.result).stopReason).toBe('aborted')
+    expect(closed).toBe(true)
     expect(modelSignal?.aborted).toBe(true)
+    expect((await run.result).stopReason).toBe('aborted')
   })
 
   it('given a consumer that breaks out at the terminal event, when it breaks, then nothing is aborted and result holds the answer', async () => {
+    let modelSignal: AbortSignal | undefined
     const model: ModelPort = {
       id: 'test:scripted',
-      async *stream() {
+      async *stream(request) {
+        modelSignal = request.signal
         yield { type: 'text-delta', delta: 'Hello.' }
         yield {
           type: 'finish',
@@ -133,11 +137,79 @@ describe('cancel a run', () => {
 
     for await (const event of run) if (event.type === 'run.finished') break
 
+    expect(modelSignal?.aborted).toBe(false)
     expect(await run.result).toEqual({
       stopReason: 'end',
       output: 'Hello.',
       usage: { inputTokens: 3, outputTokens: 2 },
     })
+  })
+
+  it('given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it', async () => {
+    const stuck = () => new Promise<never>(() => {}) // e.g. a policy service that never answers
+    const lookup: Tool = {
+      name: 'lookup',
+      description: 'Look something up.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      execute: () => 'found',
+    }
+    const toolThenText: ModelPort = {
+      id: 'test:scripted',
+      async *stream(request) {
+        const called = request.messages.some((message) => message.role === 'tool')
+        if (!called) yield { type: 'tool-call', callId: 'c1', name: 'lookup', input: '{}' }
+        else yield { type: 'text-delta', delta: '{"ok":true}' }
+        yield {
+          type: 'finish',
+          finishReason: { unified: called ? 'stop' : 'tool-calls' },
+          usage: { inputTokens: 1, outputTokens: 1 },
+        }
+      },
+    }
+    const waiting: Middleware[] = [
+      { beforeModel: stuck },
+      { afterModel: stuck },
+      { beforeTool: stuck },
+      { afterTool: stuck },
+    ]
+    const agents = [
+      ...waiting.map((middleware) =>
+        defineAgent({
+          name: 'hooked',
+          model: toolThenText,
+          tools: [lookup],
+          middleware: [middleware],
+          budget: { maxSteps: 3 },
+        }),
+      ),
+      defineAgent({
+        name: 'validated',
+        model: toolThenText,
+        tools: [lookup],
+        output: {
+          schema: { type: 'object' },
+          validate: { '~standard': { version: 1, vendor: 'example', validate: stuck } },
+        },
+        budget: { maxSteps: 3 },
+      }),
+    ]
+
+    for (const agent of agents) {
+      const leave = new AbortController()
+      const result = agent.run('Go.', { signal: leave.signal }).result
+      await new Promise((resolve) => setTimeout(resolve, 5)) // the run is now waiting
+      leave.abort()
+      // A run that waited for the stuck hook would never settle: give up after 500 ms.
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const hung = new Promise<'hung'>((resolve) => {
+        timer = setTimeout(() => resolve('hung'), 500)
+      })
+      const outcome = await Promise.race([result, hung])
+      clearTimeout(timer)
+      expect(outcome).not.toBe('hung')
+      expect(outcome).toMatchObject({ stopReason: 'aborted' })
+    }
   })
 
   it('given a run handle, when it is iterated twice, or iterated after result drained it, then the second consumer gets LugosError run_consumed: a run has one consumer', async () => {
