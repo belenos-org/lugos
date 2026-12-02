@@ -100,7 +100,19 @@ async function streamCase(
 }
 
 /** An agent whose model calls get_weather, then answers; `extra` joins the body. */
-async function toolLoopCase(name: string, extra: Record<string, unknown> = {}): Promise<void> {
+const WEATHER: Readonly<Record<string, { sky: string; celsius: number }>> = {
+  Paris: { sky: 'sunny', celsius: 21 },
+  Lyon: { sky: 'cloudy', celsius: 17 },
+  Marseille: { sky: 'windy', celsius: 19 },
+}
+const PLAN =
+  'Which of Paris, Lyon and Marseille is best for a picnic today? Weigh sky and temperature, look up each city with its own get_weather call, one at a time, and justify the choice.'
+
+async function toolLoopCase(
+  name: string,
+  extra: Record<string, unknown> = {},
+  question = 'What is the weather in Paris?',
+): Promise<void> {
   await session.start(name)
   const parts: ModelStreamPart[] = []
   const base = withHeader.messages(MODEL, {
@@ -119,7 +131,8 @@ async function toolLoopCase(name: string, extra: Record<string, unknown> = {}): 
     effect: 'read',
     execute: (input) => {
       inputs.push(input)
-      return { city: 'Paris', sky: 'sunny', celsius: 21 }
+      const city = String((input as { city?: unknown }).city ?? '')
+      return { city, ...(WEATHER[city] ?? { sky: 'unknown', celsius: null }) }
     },
   }
   const agent = defineAgent({
@@ -135,11 +148,11 @@ async function toolLoopCase(name: string, extra: Record<string, unknown> = {}): 
     },
     instructions: `${SYSTEM} Use the get_weather tool, then answer from its result.`,
     tools: [weather],
-    budget: { maxSteps: 3 },
+    budget: { maxSteps: 6 },
     clock: fixedClock(Date.UTC(2026, 11, 2)),
     ids: sequentialIds(`${name}-`),
   })
-  const result = await agent.run('What is the weather in Paris?', { signal: signal() }).result
+  const result = await agent.run(question, { signal: signal() }).result
   const statuses = session.exchanges(name).map(({ status }) => status)
   session.observe(name, {
     stopReason: result.stopReason,
@@ -148,6 +161,13 @@ async function toolLoopCase(name: string, extra: Record<string, unknown> = {}): 
     providerData: parts.filter((part) => part.type === 'provider-data').length,
     // The second request carries the thinking blocks, the tool_use and the tool_result.
     thinkingAccepted: statuses.length >= 2 ? statuses[1] === 200 : undefined,
+    // Each request that sent a thinking block back, by index and status.
+    thinkingSentBack: session
+      .exchanges(name)
+      .flatMap(({ status, sent }, index) =>
+        JSON.stringify(sent.kinds).includes('thinking') ? [{ index, status }] : [],
+      ),
+    allAccepted: statuses.every((status) => status === 200),
     errorBody: refusalOf(session.exchanges(name)),
     output: result.output,
     usage: result.usage,
@@ -187,8 +207,8 @@ describe('live check of the Messages model (M8 T7)', () => {
   )
 
   it(
-    'tool loop at high effort: output_config.effort through body, so that the model thinks',
-    () => toolLoopCase('tool-loop-effort', { output_config: { effort: 'high' } }),
+    'tool loop at high effort: a task that needs planning, so that the model thinks between tool calls',
+    () => toolLoopCase('tool-loop-effort', { output_config: { effort: 'high' } }, PLAN),
     TIMEOUT,
   )
 
