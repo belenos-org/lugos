@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in exit): durable runs under leases in a `RunStore`, unknown-outcome requests, and a run's status derived from its run record, mapped to MCP Tasks and A2A task states.
 
+**Guide:** [Human approval](https://github.com/belenos-org/lugos/blob/main/docs/guides/hitl.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 `@lugos/hitl` persists the approval requests of interrupted runs, so that a human can answer them later, possibly after a process restart, and the run resumes exactly once.

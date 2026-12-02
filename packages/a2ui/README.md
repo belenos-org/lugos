@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M3: A2UI v1.0 surfaces from tool results, checked against a closed catalogue.
 
+**Guide:** [Rendering an answer as an interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2ui.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 `@lugos/a2ui` lets an agent show an interface as A2UI v1.0 messages, and guarantees that only messages valid against the application's own closed catalogue reach a renderer. It has no runtime dependency besides `@lugos/core`.

@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M5: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations, elicitation interrupts and durable runs.
 
+**Guide:** [Streaming a run to a user interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/ag-ui.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Streams a lugos run to any AG-UI 1.0 client:

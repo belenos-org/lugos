@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestones M2 and M4: deterministic scorers, golden-set reports, JSONL datasets, Markdown reports and CI thresholds.
 
+**Guide:** [Measuring an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/evals.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 `@lugos/evals` scores agent runs with deterministic scorers (abstention, citations, forbidden sources, schema validity) and runs golden sets into JSON reports. A scorer reads a run's events and its `RunResult`. It returns a score in [0, 1], or reports the run as *not scored* when it cannot judge it; a run that is not scored is counted apart, never as 0.

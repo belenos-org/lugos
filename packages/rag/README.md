@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M2: retrieval, chunking and indexing. Milestone M3: the grounding guard.
 
+**Guide:** [Answering from your documents](https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 `@lugos/rag` retrieves passages that satisfy a mandatory filter nothing can bypass, returns them in a shape the model can cite, and abstains when nothing is relevant enough. It also chunks Markdown and indexes documents, skipping the ones that did not change.
