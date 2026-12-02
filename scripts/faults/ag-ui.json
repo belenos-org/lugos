@@ -397,5 +397,33 @@
     "find": "yield { type: 'run.started', runId, agent }",
     "replace": "yield { type: 'run.started', runId: '', agent }",
     "guarantee": "An unrecorded resume's RUN_STARTED carries runId as metadata.lugos.runId (README, Durable runs); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-entry-extra-export",
+    "file": "packages/ag-ui/src/index.ts",
+    "find": "export { aguiHandler } from './runtime/handler.ts'",
+    "replace": "export { aguiHandler } from './runtime/handler.ts'\nexport { sseFrame } from './domain/framing.ts'",
+    "guarantee": "The entry point exports exactly the API surface: the runtime values aguiEvents and aguiHandler, nothing else (README, API surface)"
+  },
+  {
+    "id": "min-returned-ask-carry-sent",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "    ...(outcomeUnknown === undefined ? {} : { idempotencyKey: outcomeUnknown.key }),",
+    "replace": "    ...(outcomeUnknown === undefined ? {} : { idempotencyKey: outcomeUnknown.key }),\n    ...(request.carry === undefined ? {} : { carry: request.carry }),",
+    "guarantee": "A returned ask's `carry` is server state and reaches no frame (README, The mapping: 'Its carry is server state and reaches no frame'; What reaches the browser: 'Never sent: … a returned ask's carry')"
+  },
+  {
+    "id": "min-run-activity-after-terminal",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "        emit(event, undefined, own)",
+    "replace": "        emit(event)\n        write(own)",
+    "guarantee": "An activity is emitted right after its event's own AG-UI events, before a terminal one, also for a run that ends without an interrupt (README, The handler's options: activities)"
+  },
+  {
+    "id": "min-resume-attached-without-model",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "              ...extras(resumed),",
+    "replace": "              ...extras(resumed),\n              ...(resumed.model === undefined ? { signal: request.signal } : {}),",
+    "guarantee": "A resumed run is detached from the client whatever the resume hook returns: neither signal stops it (README, Requests and responses; guide, The steps, 6)"
   }
 ]

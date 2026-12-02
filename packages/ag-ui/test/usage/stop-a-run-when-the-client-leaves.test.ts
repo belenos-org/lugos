@@ -51,46 +51,45 @@ async function readUntil(response: Response, marker: string) {
 }
 
 describe('stopping a run when the client leaves', () => {
-  it('given a new run streaming its reply, when the request is aborted, then its model call is aborted and the stream ends with RUN_FINISHED cancelled with stopReason aborted', async () => {
-    const { model, signals } = slowModel()
-    const handle = aguiHandler({
-      agent: defineAgent({ name: 'editor', model, budget: { maxSteps: 2 } }),
+  it('given a new run and a resumed run, when the client aborts the request or cancels the response body, then the new run stops: its model call is aborted and the stream ends with RUN_FINISHED cancelled, stopReason aborted; and the approved resume still finishes: its tool completes, its next model call is not aborted, and it ends with end', async () => {
+    // A new run, aborted by its request's signal.
+    const aborted = slowModel()
+    const handleNew = aguiHandler({
+      agent: defineAgent({ name: 'editor', model: aborted.model, budget: { maxSteps: 2 } }),
       start: () => ({ input: 'Write a long essay.' }),
     })
-    const client = new AbortController()
-
-    const response = await handle(posted({}, client.signal))
-    const read = await readUntil(response, 'TEXT_MESSAGE_CONTENT')
-    client.abort()
+    const leaving = new AbortController()
+    const read = await readUntil(
+      await handleNew(posted({}, leaving.signal)),
+      'TEXT_MESSAGE_CONTENT',
+    )
+    leaving.abort()
     let rest = read.text
     for (let chunk = await read.reader.read(); !chunk.done; chunk = await read.reader.read()) {
       rest += read.decoder.decode(chunk.value, { stream: true })
     }
 
-    expect(signals.map((signal) => signal.aborted)).toEqual([true])
+    expect(aborted.signals.map((signal) => signal.aborted)).toEqual([true])
     const last = JSON.parse(rest.trim().split('\n\n').at(-1)?.slice('data: '.length) ?? '{}')
     expect(last).toMatchObject({
       type: 'RUN_FINISHED',
       outcome: { type: 'cancelled' },
       metadata: { lugos: { stopReason: 'aborted' } },
     })
-  })
 
-  it('given a new run streaming its reply, when the reader cancels the response body, then its model call is aborted', async () => {
-    const { model, signals } = slowModel()
-    const handle = aguiHandler({
-      agent: defineAgent({ name: 'editor', model, budget: { maxSteps: 2 } }),
+    // A new run whose reader cancels the response body.
+    const cancelled = slowModel()
+    const handleCancelled = aguiHandler({
+      agent: defineAgent({ name: 'editor', model: cancelled.model, budget: { maxSteps: 2 } }),
       start: () => ({ input: 'Write a long essay.' }),
     })
-
-    const { reader } = await readUntil(await handle(posted({})), 'TEXT_MESSAGE_CONTENT')
+    const { reader } = await readUntil(await handleCancelled(posted({})), 'TEXT_MESSAGE_CONTENT')
     await reader.cancel()
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect(signals.map((signal) => signal.aborted)).toEqual([true])
-  })
+    expect(cancelled.signals.map((signal) => signal.aborted)).toEqual([true])
 
-  it('given an approved resume whose tool is running, when the client aborts its request and cancels the body, then the run still finishes: the tool completes, the next model call is not aborted and the run ends with end', async () => {
+    // A resumed run: once an approved write tool runs, the client cannot stop it.
     const executed: string[] = []
     let toolStarted = () => {}
     const started = new Promise<void>((resolve) => {
