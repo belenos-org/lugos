@@ -88,7 +88,10 @@ async function checkedFiles(root: string, ignored: readonly string[] = []): Prom
     for (const entry of entries) {
       const absolute = join(directory, entry.name)
       if (entry.isDirectory()) {
-        if (!SKIPPED_DIRECTORIES.has(entry.name)) await visit(absolute)
+        // An ignored folder is never opened: it may not even be readable (another container's worktree).
+        const folder = `${relative(root, absolute)}/`
+        if (!SKIPPED_DIRECTORIES.has(entry.name) && !isIgnored(folder, ignored))
+          await visit(absolute)
         continue
       }
       const path = relative(root, absolute)
