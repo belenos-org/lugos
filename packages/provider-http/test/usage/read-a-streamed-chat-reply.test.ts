@@ -115,7 +115,7 @@ describe('read a streamed chat reply', () => {
     const parts = await drain(
       modelStreaming(
         [
-          // The second call's first fragment arrives before the first call's.
+          // The second tool call's first fragment arrives before the first one's.
           call(1, { id: 'c2', type: 'function', function: { name: 'time', arguments: '{"tz"' } }),
           call(0, { id: 'c1', type: 'function', function: { name: 'weather', arguments: '' } }),
           call(0, { function: { arguments: '{"city":' } }),

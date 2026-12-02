@@ -141,7 +141,7 @@ describe('ask the user a question', () => {
       }),
     ).toThrow(LugosConfigError)
 
-    // A user who declines: the tool does not run and the model learns the call was denied.
+    // A user who declines: the tool does not run and the model learns the tool call was denied.
     const declined = await resultsOf(
       shop(scriptedModel([say('No shirt then.')]).model).run(undefined, {
         resume: JSON.parse(stored),

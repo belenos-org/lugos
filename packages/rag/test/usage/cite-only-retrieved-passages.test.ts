@@ -127,7 +127,7 @@ const answerTool = (shown: string[]): Tool => ({
 })
 
 describe('cite only retrieved passages', () => {
-  it('FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps', async () => {
+  it('FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps', async () => {
     const published = await publishedSearch()
     // The retrieval tool as a result size cap would leave it: the passages hidden in a preview.
     const truncated: Tool<RetrievalInput> = {

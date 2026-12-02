@@ -10,7 +10,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, it } from 'vitest'
 
 describe('keep tool names valid and apart', () => {
-  it('FR-MCP3: given a server with a tool named a.b, a prefix making a name longer than 64 characters and a server listing one name twice, when connectMcp lists them, then each rejects with LugosConfigError naming the tool; with a.b dropped by include the other tools connect, a prefix reaching exactly 64 characters is accepted, and a listed publish next to a local publish makes defineAgent throw LugosConfigError', async () => {
+  it('FR-MCP3: given a tool named a.b, a prefix making a name over 64 characters and a name listed twice, when connectMcp lists them, then each throws LugosConfigError naming the tool; a.b dropped by include and a 64-character name connect, and a clash with a local tool makes defineAgent throw', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'reports', version: '1.0.0' })
       server.registerTool('a.b', { description: 'A name MCP allows and lugos does not.' }, () => ({

@@ -8,7 +8,7 @@ import { type Chunk, type ChunkOptions, chunkMarkdown } from '@lugos/rag'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('chunk a Markdown document', () => {
-  it('FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError', () => {
+  it('FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws', () => {
     const article = [
       'Tides rise and fall twice a day.',
       '',

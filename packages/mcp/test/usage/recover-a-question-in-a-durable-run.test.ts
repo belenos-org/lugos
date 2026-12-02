@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest'
 const requestState = 'request-state-canary-5f1c'
 
 describe('recover a server’s question in a durable run', () => {
-  it('FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not', async () => {
+  it('FR-MCP10: given a durable run on the hitl desk whose external MCP tool asks once, approved, and a process killed after the retry’s begin, when a second process resumes it, then it ends interrupted with an unknown-outcome request, the server ran the tool twice, and only the run record holds the carry', async () => {
     let ran = 0
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'deployer', version: '1.0.0' })

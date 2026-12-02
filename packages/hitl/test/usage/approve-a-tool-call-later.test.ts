@@ -59,7 +59,7 @@ const interruptsIn = (events: readonly AgentEvent[]): InterruptEvent[] =>
   events.flatMap((event) => (event.type === 'interrupt' ? [event] : []))
 
 describe('approve a tool call later', () => {
-  it('FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent call gets claimed), and waits for the new request only', async () => {
+  it('FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent resumeOptions gets claimed), and waits for the new request only', async () => {
     const ran: string[] = []
     const agent = defineAgent({
       name: 'ops',

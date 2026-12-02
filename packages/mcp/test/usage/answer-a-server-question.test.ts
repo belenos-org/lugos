@@ -22,7 +22,7 @@ type Sent = {
 }
 
 describe('answer a server’s question', () => {
-  it('FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text', async () => {
+  it('FR-MCP6: given a server whose tool asks one form question with a requestState, when a new connection resumes the run from JSON approved, then it ends end, the retry carries the answer under its key with that requestState and its own JSON-RPC id, and a resume after the state expired gives tool_failed', async () => {
     const state = ' eyJub25jZSI6MX0=.sig {"not":"parsed"} ' // opaque: sent back byte for byte
     let ran = 0
     const handler = createMcpHandler(() => {

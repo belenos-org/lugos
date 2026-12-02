@@ -11,7 +11,7 @@ import { createMcpHandler, McpServer, type Tool as McpTool } from '@modelcontext
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('connect to an MCP server', () => {
-  it('FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it', async () => {
+  it('FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls it, then tools are prefixed with the server’s descriptions and inputSchemas, the model gets the structuredContent as is, and requests carry headers', async () => {
     const listed: McpTool[] = [
       {
         name: 'search',

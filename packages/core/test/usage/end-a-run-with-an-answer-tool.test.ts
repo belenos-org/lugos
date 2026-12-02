@@ -97,7 +97,7 @@ describe('end a run with an answer tool', () => {
     expectTypeOf(result.output).toEqualTypeOf<JsonValue | undefined>()
   })
 
-  it('given a reply that calls answer twice, when both return, then the later call in reply order gives the output', async () => {
+  it('given a reply that calls answer twice, when both return, then the later tool call in reply order gives the output', async () => {
     const { model } = scriptedModel([
       calls(['c1', 'answer', '{"text":"draft"}'], ['c2', 'answer', '{"text":"final"}']),
     ])

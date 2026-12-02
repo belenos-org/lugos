@@ -15,7 +15,7 @@ import {
 } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 
-/** A model adapter as an application builds one: the key is read from a callback at each call. */
+/** A model adapter as an application builds one: the key is read from a callback at each model call. */
 function keyedModel(
   id: string,
   apiKey: () => string,

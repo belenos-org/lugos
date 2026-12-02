@@ -163,7 +163,7 @@ function wireServer(result: Record<string, unknown>): Fetch {
 const accepted = { action: 'accept', content: { ok: true } }
 
 describe('follow a server’s rounds of questions', () => {
-  it('FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt', async () => {
+  it('FR-MCP7: given servers asking two questions at once, a bare requestState, too many rounds, a URL-mode question, a sampling request and a nested form, when runs answer each interrupt, then questions come in key order and go back under their keys, the bare state is retried, the rest give tool_failed', async () => {
     // Two questions in one result, listed out of key order, each with its own form: one
     // interrupt each, then one retry with each answer under its own question's key.
     const twoQuestions = deployServer(({ inputResponses }) =>

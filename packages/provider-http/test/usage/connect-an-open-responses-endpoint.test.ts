@@ -206,7 +206,7 @@ describe('connect an Open Responses endpoint', () => {
     expect(bodies[0]).not.toHaveProperty('seed')
   })
 
-  it('given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed', async () => {
+  it('given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the tool call it streamed', async () => {
     const finishOf = async (events: readonly unknown[]) =>
       (await drain(modelStreaming(events).model.stream(question()))).at(-1)
     const oneCall = [added(0, call('c1', 'f', '{}'))]
@@ -241,7 +241,7 @@ describe('connect an Open Responses endpoint', () => {
 
   // Regression test of the M7 judge's findings F1 and F2 (empty item ids, a done item without
   // arguments): keep it when rationalising (G-2).
-  it('given function calls with empty item ids, out of order, a finished item without arguments and a call found only in the terminal output, when the reply is read, then each call keeps its own arguments and they come out in output order, the late one last', async () => {
+  it('given function calls with empty item ids, out of order, a finished item without arguments and a function call found only in the terminal output, when the reply is read, then each tool call keeps its own arguments and they come out in output order, the late one last', async () => {
     const { model } = modelStreaming([
       added(2, call('c3', 'h', '{"c":3}')),
       added(0, call('c1', 'f')),

@@ -9,7 +9,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('decide what a server’s tools may do', () => {
-  it('FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix', async () => {
+  it('FR-MCP2: given a server declaring each combination of annotations, when connectMcp lists it with each trust, effects and needsApproval, then untrusted tools are external, trusted ones follow their hints, effects wins, an unknown effects key is refused, and hooks see McpToolInfo without the prefix', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'ops', version: '1.0.0' })
       const tool = (name: string, annotations: Record<string, boolean | string>) =>

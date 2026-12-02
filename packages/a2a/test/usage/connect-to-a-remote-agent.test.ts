@@ -52,7 +52,7 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('connect to a remote agent', () => {
-  it('FR-A2A1: given the server, whose card has name Weather Agent, a description, two skills and one JSONRPC interface at protocol version 1.0 on its own origin, and another server whose card is named weather_agent, served under a path, when connectA2a({ url: http://agent.test, fetch, headers, name: weather }), the same without name, with name a.b, and connectA2a({ url: http://agent.test/agents/weather, ... }) on the second server without name, then the first resolves with { tool, card }: tool.name weather, tool.description the card’s description followed by each skill’s name and description, inputSchema deep-equal to ADR 0011, section 7’s, effect external, no idempotent, no validate; card holds the card’s name, description, version, the selected endpoint and the skills; the recorded requests are one GET of /.well-known/agent-card.json carrying the headers callback’s values and A2A-Version: 1.0, the callback read once; without name and with a.b it rejects with LugosConfigError naming the name; the second reads its card at http://agent.test/agents/weather/.well-known/agent-card.json and resolves with a tool named weather_agent', async () => {
+  it('FR-A2A1: given a server with a two-skill card and one under a path, when connectA2a connects with a name, without, with a.b, and to the second without, then the first gives an external tool from its card after one GET with headers, bad names reject, and the second’s tool has the card’s name', async () => {
     const remote = serving(weatherCard)
     let reads = 0
     const options: A2aOptions = {

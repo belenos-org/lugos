@@ -7,7 +7,7 @@ import { formatReport, type GoldenSetReport } from '@lugos/evals'
 import { describe, expect, it } from 'vitest'
 
 describe('render a report as Markdown', () => {
-  it("FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date", () => {
+  it('FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date', () => {
     // A report as runGoldenSet returns it, or as read back from a stored JSON artefact.
     const report: GoldenSetReport = {
       cases: 3,
