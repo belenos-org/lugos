@@ -362,5 +362,40 @@
     "find": "if (record?.lease === undefined || record.version !== version) return",
     "replace": "if (record?.lease === undefined) return",
     "guarantee": "On a desk with runs, release gives up the lease only when the record still holds it at version (README, desk.release); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-denial-without-reason-gets-one",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": ": reason !== undefined && { reason }),",
+    "replace": ": { reason: reason ?? 'denied' }),",
+    "guarantee": "A denial carries the reviewer's reason only when there is one: \"the model receives a denied tool result { code: 'denied', message } with the reviewer's reason\" (guide, Failure cases); `'denied'` with an optional `reason` (README, desk.answer)."
+  },
+  {
+    "id": "min-race-same-answer-conflicts",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "return again.kind === 'write' ? written : again",
+    "replace": "return written",
+    "guarantee": "The same answer repeated returns the same record, even when two reviewers click at once: \"never twice because two reviewers clicked\" (guide, The problem); \"the same record for a repeated answer\" (README, desk.answer)."
+  },
+  {
+    "id": "min-approval-accepts-content",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "if (elicitation === undefined) return input.content === undefined",
+    "replace": "if (elicitation === undefined) return true",
+    "guarantee": "\"content or action on any other request ... return { kind: 'invalid' }\" (README, desk.answer)."
+  },
+  {
+    "id": "min-ask-description-without-secrets-warning",
+    "file": "packages/hitl/src/runtime/ask-tool.ts",
+    "find": " Never ask for passwords, API keys, access tokens or payment credentials.'",
+    "replace": "'",
+    "guarantee": "\"As MCP requires, a form must never ask for passwords, API keys, access tokens or payment credentials\" (README, Asking the user): askTool's default description says so to the model."
+  },
+  {
+    "id": "min-model-interrupt-gets-tool-fields",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "...(call && { callId: call.callId, toolName: call.name, input: parsed(call.input) }),",
+    "replace": "...(call ? { callId: call.callId, toolName: call.name, input: parsed(call.input) } : { toolName: 'model' }),",
+    "guarantee": "record stores \"the tool's effect when the request concerns a tool call\" and the effect is \"absent for a beforeModel interrupt\" (README, Purpose and desk.record): a request without a tool call has no tool fields."
   }
 ]
