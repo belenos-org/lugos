@@ -12,6 +12,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 | `install` | frozen-lockfile install | yes |
 | `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
+| `pack` | builds, writes the SBOMs and packs the 13 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
 | `live [smoke\|completion-tokens\|responses\|reasoning\|messages]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt (Scaleway, or Anthropic for `messages`) | yes |
 
@@ -30,6 +31,7 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | Actions pinned by SHA, images by digest | The build must be reproducible |
 | Size targets (`lib/size.ts`), reported by `report-size` | A small core and small packages are a promise; a target changes only by ADR |
 | API reachability in `check-api`: every type an entry point's exports name is exported by that entry point | A caller must be able to name every type of the public API (ADR 0013, section 1) |
+| Archives checked and smoke-tested installed (`pack`), and a CycloneDX SBOM per package whose closure has only allowed licences | What npm installs is what was tested, on every supported runtime (ADR 0013, sections 5 and 6) |
 | No publication anywhere (`check-publish`): no workflow line, package script, shell line or spawn runs `npm publish`, `bun publish`, `changeset publish` or `npm dist-tag` | Only the maintainer publishes, from his machine (ADR 0013, section 7) |
 
 ## Writing scripts

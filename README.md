@@ -60,6 +60,12 @@ core + ag-ui + hitl <- elysia
 
 All packages share one version and are released together; [Versioning and the public API](docs/versioning.md) says what the public API is and what each kind of change costs.
 
+**Guides.** Each package has a task-oriented guide with a complete program, type-checked and run offline in CI: [core](docs/guides/core.md), [testing](docs/guides/testing.md), [tools](docs/guides/tools.md), [provider-http](docs/guides/provider-http.md), [rag](docs/guides/rag.md), [hitl](docs/guides/hitl.md), [evals](docs/guides/evals.md), [ag-ui](docs/guides/ag-ui.md), [a2ui](docs/guides/a2ui.md), [elysia](docs/guides/elysia.md), [mcp](docs/guides/mcp.md), [otel](docs/guides/otel.md), [a2a](docs/guides/a2a.md). Start with the core guide; each guide names the next one.
+
+**Releases.** Only the maintainer publishes, from his machine, following [the release runbook](docs/releasing.md).
+
+**Standards.** [The conformance table](docs/standards.md) lists each standard lugos follows, its version, the parts covered and not covered, and the tests that are the evidence.
+
 ---
 
 ## Quick look
@@ -462,7 +468,7 @@ Each example runs offline in CI, with scripted models.
 | M6 (accepted) | `mcp` (client of MCP 2026-07-28) and `otel` (GenAI semantic conventions `v0.1.0`), returned asks in the core |
 | M7 (accepted) | An Open Responses provider adapter and an A2A client |
 | M8 (accepted) | An open model boundary: provider data, a Messages API model, any endpoint and caller identity |
-| M9 | API freeze, guides, a standards conformance table, `1.0` |
+| M9 (in progress) | API freeze, versioning policy, guides, a standards conformance table, archives with SBOMs tested on every runtime, `1.0` |
 
 ## Contributing
 
