@@ -4,6 +4,8 @@
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, cancel a model call, add body fields, embed texts, transcribe audio), which you can copy.
+
 ## Purpose
 
 An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-completions endpoint, an Open Responses endpoint (`provider.responses`) or a Messages API endpoint (`provider.messages`, the format Anthropic defines) into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
