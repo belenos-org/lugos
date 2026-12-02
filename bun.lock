@@ -18,7 +18,7 @@
         "@lugos/hitl": "workspace:*",
         "@lugos/mcp": "workspace:*",
         "@lugos/otel": "workspace:*",
-        "@lugos/provider-openai-compatible": "workspace:*",
+        "@lugos/provider-http": "workspace:*",
         "@lugos/rag": "workspace:*",
         "@lugos/testing": "workspace:*",
         "@lugos/tools": "workspace:*",
@@ -113,8 +113,8 @@
         "@opentelemetry/api": "^1.9.0",
       },
     },
-    "packages/provider-openai-compatible": {
-      "name": "@lugos/provider-openai-compatible",
+    "packages/provider-http": {
+      "name": "@lugos/provider-http",
       "version": "0.0.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
@@ -310,7 +310,7 @@
 
     "@lugos/otel": ["@lugos/otel@workspace:packages/otel"],
 
-    "@lugos/provider-openai-compatible": ["@lugos/provider-openai-compatible@workspace:packages/provider-openai-compatible"],
+    "@lugos/provider-http": ["@lugos/provider-http@workspace:packages/provider-http"],
 
     "@lugos/rag": ["@lugos/rag@workspace:packages/rag"],
 

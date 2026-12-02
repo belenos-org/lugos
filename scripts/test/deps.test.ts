@@ -398,7 +398,7 @@ describe('scanWorkspace', () => {
     dependencies: { '@standard-schema/spec': '1.1.0' },
   })
   const providerManifest = JSON.stringify({
-    name: '@lugos/provider-openai-compatible',
+    name: '@lugos/provider-http',
     exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
     dependencies: { '@lugos/core': 'workspace:*', 'eventsource-parser': '4.1.3' },
   })
@@ -432,14 +432,11 @@ describe('scanWorkspace', () => {
       "import { run } from '../../src/index.ts'\nimport { s } from '../../src/domain/state.ts'",
     )
     put('packages/core/test/unit/state.test.ts', "import { s } from '../../src/domain/state.ts'")
-    put('packages/provider-openai-compatible/package.json', providerManifest)
-    put('packages/provider-openai-compatible/src/index.ts', "export * from './transport/send.ts'")
+    put('packages/provider-http/package.json', providerManifest)
+    put('packages/provider-http/src/index.ts', "export * from './transport/send.ts'")
+    put('packages/provider-http/src/mapping/body.ts', "import { send } from '../transport/send.ts'")
     put(
-      'packages/provider-openai-compatible/src/mapping/body.ts',
-      "import { send } from '../transport/send.ts'",
-    )
-    put(
-      'packages/provider-openai-compatible/src/transport/send.ts',
+      'packages/provider-http/src/transport/send.ts',
       [
         "// import x from '@lugos/hitl'",
         "/* export * from '../../../outside.ts' */",
@@ -453,7 +450,7 @@ describe('scanWorkspace', () => {
       ].join('\n'),
     )
     put(
-      'packages/provider-openai-compatible/test/acceptance/send.test.ts',
+      'packages/provider-http/test/acceptance/send.test.ts',
       "import { send } from '../../src/index.ts'\nimport { s } from '@lugos/core/src/domain/state.ts'",
     )
 
@@ -462,10 +459,10 @@ describe('scanWorkspace', () => {
         '@lugos/core: src/extra.ts is directly under src/ but is not an entry point of the exports map (rule: layers)',
         '@lugos/core: src/domain/state.ts:1 imports ../runtime/run.ts, but layer domain may import only domain (rule: layers)',
         '@lugos/core: test/acceptance/run.test.ts:2 imports ../../src/domain/state.ts, but an acceptance test reaches its own package only through an entry point (rule: acceptance seam)',
-        '@lugos/provider-openai-compatible: src/mapping/body.ts:1 imports ../transport/send.ts, but layer mapping may import only mapping (rule: layers)',
-        '@lugos/provider-openai-compatible: src/transport/send.ts:8 imports left-pad, which is not an allowed edge (rule: edges)',
-        '@lugos/provider-openai-compatible: src/transport/send.ts:9 imports zod, which is not an allowed edge (rule: edges)',
-        '@lugos/provider-openai-compatible: test/acceptance/send.test.ts:2 imports @lugos/core/src/domain/state.ts, which @lugos/core does not export (rule: entry points)',
+        '@lugos/provider-http: src/mapping/body.ts:1 imports ../transport/send.ts, but layer mapping may import only mapping (rule: layers)',
+        '@lugos/provider-http: src/transport/send.ts:8 imports left-pad, which is not an allowed edge (rule: edges)',
+        '@lugos/provider-http: src/transport/send.ts:9 imports zod, which is not an allowed edge (rule: edges)',
+        '@lugos/provider-http: test/acceptance/send.test.ts:2 imports @lugos/core/src/domain/state.ts, which @lugos/core does not export (rule: entry points)',
       ].sort(),
     )
   })
@@ -489,8 +486,8 @@ describe('scanWorkspace', () => {
     root = mkdtempSync(join(tmpdir(), 'lugos-fr-a2-'))
     put('packages/core/package.json', coreManifest)
     put('packages/core/src/index.ts', "export * from './domain/update.ts'")
-    put('packages/provider-openai-compatible/package.json', providerManifest)
-    put('packages/provider-openai-compatible/src/index.ts', 'export const x = 1')
+    put('packages/provider-http/package.json', providerManifest)
+    put('packages/provider-http/src/index.ts', 'export const x = 1')
     const clean = [
       'export type UpdateDate = { at: number }',
       '// Date, fetch and await in a comment',
@@ -498,13 +495,13 @@ describe('scanWorkspace', () => {
       'export const floor = Math.floor(2)',
     ].join('\n')
     put('packages/core/src/domain/update.ts', clean)
-    put('packages/provider-openai-compatible/src/mapping/update.ts', clean)
+    put('packages/provider-http/src/mapping/update.ts', clean)
     const expected: string[] = []
     for (const [identifier, content] of forbidden) {
       const file = identifier.replace('.', '-')
       for (const [name, folder, layer] of [
         ['@lugos/core', 'core', 'domain'],
-        ['@lugos/provider-openai-compatible', 'provider-openai-compatible', 'mapping'],
+        ['@lugos/provider-http', 'provider-http', 'mapping'],
       ]) {
         put(`packages/${folder}/src/${layer}/${file}.ts`, content)
         expected.push(
@@ -530,10 +527,10 @@ describe('scanWorkspace', () => {
     put('packages/core/src/runtime/ids.ts', 'export const id = () => crypto.randomUUID()')
     put('packages/core/test/unit/a.test.ts', "vi.mock('../../src/index.ts')")
     put('packages/core/test/unit/b.test.ts', "mock.module('x', () => ({}))")
-    put('packages/provider-openai-compatible/package.json', providerManifest)
-    put('packages/provider-openai-compatible/src/index.ts', 'export const x = 1')
+    put('packages/provider-http/package.json', providerManifest)
+    put('packages/provider-http/src/index.ts', 'export const x = 1')
     put(
-      'packages/provider-openai-compatible/test/unit/c.test.ts',
+      'packages/provider-http/test/unit/c.test.ts',
       'globalThis.fetch = async () => new Response()',
     )
     put('examples/chat/d.test.ts', '\nvi.mock("@lugos/core")')
@@ -551,7 +548,7 @@ describe('scanWorkspace', () => {
         `@lugos/core: src/runtime/run.ts:4 uses crypto ${ambient}`,
         `@lugos/core: test/unit/a.test.ts:1 uses vi.mock; ${doubles}`,
         `@lugos/core: test/unit/b.test.ts:1 uses mock.module; ${doubles}`,
-        `@lugos/provider-openai-compatible: test/unit/c.test.ts:1 assigns globalThis.fetch; ${doubles}`,
+        `@lugos/provider-http: test/unit/c.test.ts:1 assigns globalThis.fetch; ${doubles}`,
         `examples: examples/chat/d.test.ts:2 uses vi.mock; ${doubles}`,
       ].sort(),
     )

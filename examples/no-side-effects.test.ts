@@ -24,7 +24,7 @@ describe('no side effect on import', () => {
         import('@lugos/testing'),
         import('@lugos/testing/deny-network'),
         import('@lugos/testing/contracts'),
-        import('@lugos/provider-openai-compatible'),
+        import('@lugos/provider-http'),
         import('@lugos/tools'),
         import('@lugos/rag'),
         import('@lugos/hitl'),
@@ -36,7 +36,7 @@ describe('no side effect on import', () => {
         import('@lugos/otel'),
         import('@lugos/a2a'),
       ])
-    const remote = provider.openAICompatible({
+    const remote = provider.httpProvider({
       name: 'example',
       baseURL: 'https://inference.example.invalid/v1',
       apiKey: () => 'unused',

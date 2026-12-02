@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { type AgentEvent, defineAgent, type ModelStreamPart, type Tool } from '@lugos/core'
 import { fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
 const baseURL = 'https://api.scaleway.ai/00000000-0000-4000-8000-000000000000/v1'
 const CHAT_MODEL = 'mistral-small-3.2-24b-instruct-2506'
@@ -30,7 +30,7 @@ function replayCase(name: string) {
     sent.push(request.clone())
     return replay(request)
   }
-  const provider = openAICompatible({ name: 'scaleway', baseURL, apiKey: () => 'test', fetch })
+  const provider = httpProvider({ name: 'scaleway', baseURL, apiKey: () => 'test', fetch })
   return { provider, sent }
 }
 

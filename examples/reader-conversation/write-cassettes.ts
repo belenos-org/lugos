@@ -7,7 +7,7 @@
 // below, passed explicitly.
 
 import { memoryApprovalStore } from '@lugos/hitl'
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 import {
   fixedClock,
   hashEmbedder,
@@ -86,7 +86,7 @@ const handWritten = async () =>
     headers: { 'content-type': 'text/event-stream; charset=utf-8' },
   })
 
-const provider = openAICompatible({
+const provider = httpProvider({
   name: 'example',
   baseURL: 'https://inference.example.invalid/v1',
   apiKey: () => 'placeholder',

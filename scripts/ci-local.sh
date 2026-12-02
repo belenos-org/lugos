@@ -8,7 +8,7 @@
 # `dco` reads the history with the host's git (the slim images have no git).
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
 # SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
-# `live` runs test/live/smoke.live.ts of provider-openai-compatible; `live <case>` runs
+# `live` runs test/live/smoke.live.ts of provider-http; `live <case>` runs
 # test/live/<case>.live.ts instead, for a case named in LIVE_CASES only (no arbitrary path).
 # `record-golden` records the golden set once against the provider (M3 D-3), under the same rules.
 #
@@ -76,15 +76,15 @@ test_node_latest() {
   run --network=none "$2" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run'
 }
 
-LIVE_DIR='./packages/provider-openai-compatible/test/live'
+LIVE_DIR='./packages/provider-http/test/live'
 LIVE_CASES='smoke completion-tokens responses'
 
 # live [case]: the case file and the folder its cassettes go to, from the allow-list only.
 live() {
   case "${1:-smoke}" in
-    smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live' ;;
-    completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live-m4' ;;
-    responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live-m7' ;;
+    smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live' ;;
+    completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m4' ;;
+    responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m7' ;;
     *)
       echo "unknown live case: $1 (expected one of: $LIVE_CASES)" >&2
       exit 2

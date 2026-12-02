@@ -6,7 +6,7 @@ import type { ModelRequest, ModelStreamPart } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 import { recordReplay } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible, ProviderError } from '../../src/index.ts'
+import { httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const chatModel = 'mistral-small-3.2-24b-instruct-2506'
@@ -48,7 +48,7 @@ describe('credential failures', () => {
   it('marks a failure on a retry after a sent attempt as sent, and does not retry it', async () => {
     let reads = 0
     const { fetch, sent } = cassettes('auth-retry-503')
-    const chat = openAICompatible({
+    const chat = httpProvider({
       baseURL,
       apiKey: () => (++reads === 1 ? 'first' : ''),
       fetch,
@@ -76,7 +76,7 @@ describe('credential failures', () => {
     for (const headers of failing) {
       const { fetch, sent } = cassettes('chat-text-final-usage')
       // @ts-expect-error these callbacks return invalid headers.
-      const chat = openAICompatible({ baseURL, headers, fetch }).chat(chatModel)
+      const chat = httpProvider({ baseURL, headers, fetch }).chat(chatModel)
       const [part] = await collect(chat.stream(request))
       expect(part).toMatchObject({ type: 'error', requestSent: false })
       const error = part?.type === 'error' ? part.error : undefined
@@ -90,7 +90,7 @@ describe('credential failures', () => {
 
   it('rejects embed with the credential failure, sending nothing', async () => {
     const { fetch, sent } = cassettes('embeddings')
-    const model = openAICompatible({ baseURL, fetch }).embedding('bge-multilingual-gemma2', {
+    const model = httpProvider({ baseURL, fetch }).embedding('bge-multilingual-gemma2', {
       apiKey: async () => {
         throw new Error('no token')
       },
@@ -105,7 +105,7 @@ describe('credential failures', () => {
 describe('per-model credentials and adapter headers', () => {
   it('apply to embedding and transcription, and keep the adapter content type and accept', async () => {
     const embeddings = cassettes('embeddings')
-    const provider = openAICompatible({
+    const provider = httpProvider({
       baseURL,
       apiKey: () => 'app',
       headers: { 'content-type': 'text/plain', accept: 'text/html' },
@@ -119,7 +119,7 @@ describe('per-model credentials and adapter headers', () => {
     expect(embeddings.sent[0]?.get('accept')).toBe('application/json')
 
     const audio = cassettes('transcription-text')
-    await openAICompatible({
+    await httpProvider({
       baseURL,
       headers: { 'Content-Type': 'text/plain' },
       fetch: audio.fetch,
@@ -135,14 +135,14 @@ describe('per-model credentials and adapter headers', () => {
     expect(audio.sent[0]?.get('content-type')).toMatch(/^multipart\/form-data; boundary=/)
 
     const chat = cassettes('chat-text-final-usage')
-    await collect(openAICompatible({ baseURL, fetch: chat.fetch }).chat(chatModel).stream(request))
+    await collect(httpProvider({ baseURL, fetch: chat.fetch }).chat(chatModel).stream(request))
     expect(chat.sent[0]?.get('accept')).toBe('text/event-stream')
   })
 
   it('rejects credential options of the wrong type, for the provider and for a model', () => {
     // @ts-expect-error headers must be an object or a function.
-    expect(() => openAICompatible({ baseURL, headers: 'x-api-key: k' })).toThrow(LugosConfigError)
-    const provider = openAICompatible({ baseURL })
+    expect(() => httpProvider({ baseURL, headers: 'x-api-key: k' })).toThrow(LugosConfigError)
+    const provider = httpProvider({ baseURL })
     // @ts-expect-error a model's apiKey must be a function.
     expect(() => provider.chat(chatModel, { apiKey: 'k' })).toThrow(LugosConfigError)
     // @ts-expect-error a model's headers must be an object or a function.

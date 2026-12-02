@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Writes the hand-written Open Responses cassettes, offline:
-// `bun packages/provider-openai-compatible/test/support/write-responses-cassettes.ts`.
+// `bun packages/provider-http/test/support/write-responses-cassettes.ts`.
 // Requests and event streams are written here by hand in the Open Responses 2026-04-24 wire
 // format (ADR 0011, section 5), with short ids; the model under test never writes them. Every
 // cassette is checked against the pinned schema excerpt by FR-OR2.

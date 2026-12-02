@@ -15,7 +15,7 @@ import { responsesModel } from './responses.ts'
  * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header.
  */
-export type OpenAICompatibleConfig = CredentialOptions & {
+export type HttpProviderConfig = CredentialOptions & {
   /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
   readonly baseURL: string
   /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
@@ -33,7 +33,7 @@ export type OpenAICompatibleConfig = CredentialOptions & {
 }
 
 /** Each model takes optional credentials, applied after the provider's for that model only. */
-export type OpenAICompatibleProvider = {
+export type HttpProvider = {
   /** A streaming chat model, with id `<name>:<modelId>`. */
   chat(modelId: string, credentials?: CredentialOptions): ModelPort
   /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
@@ -46,7 +46,7 @@ export type OpenAICompatibleProvider = {
 
 function baseURLOf(baseURL: unknown): string {
   if (typeof baseURL !== 'string' || !URL.canParse(baseURL)) {
-    throw new LugosConfigError('openAICompatible: baseURL must be an absolute URL')
+    throw new LugosConfigError('httpProvider: baseURL must be an absolute URL')
   }
   return baseURL.replace(/\/+$/, '')
 }
@@ -66,25 +66,25 @@ function credentialsOf(where: string, options: CredentialOptions | undefined): C
 }
 
 function idOf(modelId: string): string {
-  if (modelId === '') throw new LugosConfigError('openAICompatible: modelId must not be empty')
+  if (modelId === '') throw new LugosConfigError('httpProvider: modelId must not be empty')
   return modelId
 }
 
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
-export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider {
+export function httpProvider(config: HttpProviderConfig): HttpProvider {
   const { name = 'openai-compatible', maxRetries = 2, maxTokensField = 'max_tokens' } = config
   if (!Number.isInteger(maxRetries) || maxRetries < 0) {
-    throw new LugosConfigError('openAICompatible: maxRetries must be a non-negative integer')
+    throw new LugosConfigError('httpProvider: maxRetries must be a non-negative integer')
   }
-  if (name === '') throw new LugosConfigError('openAICompatible: name must not be empty')
+  if (name === '') throw new LugosConfigError('httpProvider: name must not be empty')
   if (maxTokensField !== 'max_tokens' && maxTokensField !== 'max_completion_tokens') {
     throw new LugosConfigError(
-      "openAICompatible: maxTokensField must be 'max_tokens' or 'max_completion_tokens'",
+      "httpProvider: maxTokensField must be 'max_tokens' or 'max_completion_tokens'",
     )
   }
   const transport: Transport = {
     baseURL: baseURLOf(config.baseURL),
-    credentials: [credentialsOf('openAICompatible', config)],
+    credentials: [credentialsOf('httpProvider', config)],
     fetch: config.fetch,
     maxRetries,
     sleep: config.sleep ?? abortableSleep,
@@ -96,7 +96,7 @@ export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatib
       ? transport
       : {
           ...transport,
-          credentials: [...transport.credentials, credentialsOf('openAICompatible', credentials)],
+          credentials: [...transport.credentials, credentialsOf('httpProvider', credentials)],
         }
   return {
     chat(modelId, credentials) {

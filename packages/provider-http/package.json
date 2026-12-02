@@ -1,16 +1,16 @@
 {
-  "name": "@lugos/provider-openai-compatible",
+  "name": "@lugos/provider-http",
   "version": "0.0.0",
   "private": true,
   "description": "An adapter for OpenAI-compatible endpoints: chat with streaming and tools, embeddings and transcription.",
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/provider-openai-compatible#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/provider-http#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/belenos-org/lugos.git",
-    "directory": "packages/provider-openai-compatible"
+    "directory": "packages/provider-http"
   },
   "bugs": {
     "url": "https://github.com/belenos-org/lugos/issues"

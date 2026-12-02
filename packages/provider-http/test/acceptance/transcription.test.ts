@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url'
 import { recordReplay } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible, ProviderError } from '../../src/index.ts'
+import { httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const modelId = 'whisper-large-v3'
@@ -30,10 +30,10 @@ function cassettes(name: string) {
   return { fetch, sent }
 }
 
-describe('openAICompatible transcription', () => {
+describe('httpProvider transcription', () => {
   it('FR-P8: given a transcription cassette, when transcribe runs, then a multipart body with file, model and language is sent, and the text and the returned segments come out', async () => {
     const { fetch, sent } = cassettes('transcription-segments')
-    const model = openAICompatible({
+    const model = httpProvider({
       name: 'scaleway',
       baseURL,
       apiKey: () => 'test-key',
@@ -63,9 +63,7 @@ describe('openAICompatible transcription', () => {
 
   it('sends no language for a Blob without one, and returns empty segments when none come back', async () => {
     const { fetch } = cassettes('transcription-text')
-    const model = openAICompatible({ baseURL, apiKey: () => 'test-key', fetch }).transcription(
-      modelId,
-    )
+    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).transcription(modelId)
 
     const response = await model.transcribe({
       audio: new Blob([audio]),
@@ -78,9 +76,7 @@ describe('openAICompatible transcription', () => {
 
   it('rejects with a ProviderError on an error status, and with the reason on an abort', async () => {
     const { fetch } = cassettes('transcription-error-400')
-    const model = openAICompatible({ baseURL, apiKey: () => 'test-key', fetch }).transcription(
-      modelId,
-    )
+    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).transcription(modelId)
     const failure = model.transcribe({
       audio,
       mediaType: 'audio/wav',

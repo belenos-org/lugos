@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// lugos-1n9 (approved 30 Nov, 16:31, Q1): one live session against Scaleway Generative APIs that
-// asks whether the endpoint honours `max_completion_tokens` and enforces `tool_choice`. It reaches
-// the real network, so only `scripts/ci-local.sh live completion-tokens` runs it, with
-// bunfig.live.toml (no suite-wide denyNetwork) and SCW_SECRET_KEY passed from the caller's
-// environment. Its name does not match `*.test.ts`, so the default suites never pick it up.
-// Each case records real cassettes under test/cassettes/live-m4/<case>/ and keeps observations in
-// observations.json beside them. The observations are data, not assertions: a provider that
-// ignores a field does not fail the session; a case fails only when no response arrived.
+// M7 T6, Q1 (approved 2 Dec, 10:27): one live session against Scaleway Generative APIs that asks
+// whether its `/v1/responses` endpoint accepts what the stateless `responses` model sends (ADR
+// 0011, section 5): a `system` input item, `function_call` and `function_call_output` items in a
+// tool loop, a named `tool_choice` and `max_output_tokens` below 16. It reaches the real network,
+// so only `scripts/ci-local.sh live responses` runs it, with bunfig.live.toml (no suite-wide
+// denyNetwork) and SCW_SECRET_KEY passed from the caller's environment. Its name does not match
+// `*.test.ts`, so the default suites never pick it up. Each case records real cassettes under
+// test/cassettes/live-m7/<case>/ and keeps observations in observations.json beside them. The
+// observations are data, not assertions: a refused field does not fail the session; a case fails
+// only when no response arrived.
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,17 +23,16 @@ import {
 } from '@lugos/core'
 import { type Fetch, fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { afterAll, describe, expect, it } from 'vitest'
-import { openAICompatible } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
+// The model Scaleway serves on /v1/responses; the chat model there answers 422 route_not_supported
+// (first session, 2 Dec), kept as the `route-chat-model` case.
+const MODEL = 'gpt-oss-120b'
 const CHAT_MODEL = 'mistral-small-3.2-24b-instruct-2506'
 const TIMEOUT = 120_000
-/** The output limit of cases a and b: far below what the prompt asks for. */
-const LIMIT = 16
-const ESSAY_PROMPT = 'Write a 300-word essay about the sea.'
-const NO_TOOL_PROMPT = 'Reply with a plain sentence. Do not call any tool.'
-const REQUIRED_REPEATS = 3
+const SYSTEM = 'You are a terse assistant. Answer in one short sentence.'
 
-const LIVE_DIR = fileURLToPath(new URL('../cassettes/live-m4', import.meta.url))
+const LIVE_DIR = fileURLToPath(new URL('../cassettes/live-m7', import.meta.url))
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
 const PROJECT_PLACEHOLDER = '00000000-0000-4000-8000-000000000000'
 const projectId = process.env.SCW_PROJECT_ID ?? ''
@@ -43,21 +44,12 @@ const baseURL =
 function apiKey(): string {
   const key = process.env.SCW_SECRET_KEY
   if (key === undefined || key === '') {
-    throw new Error(
-      'live: SCW_SECRET_KEY is not set; run `scripts/ci-local.sh live completion-tokens`',
-    )
+    throw new Error('live: SCW_SECRET_KEY is not set; run `scripts/ci-local.sh live responses`')
   }
   return key
 }
 
-const maxTokensProvider = openAICompatible({ name: 'scaleway', baseURL, apiKey, fetch: liveFetch })
-const completionTokensProvider = openAICompatible({
-  name: 'scaleway',
-  baseURL,
-  apiKey,
-  fetch: liveFetch,
-  maxTokensField: 'max_completion_tokens',
-})
+const provider = httpProvider({ name: 'scaleway', baseURL, apiKey, fetch: liveFetch })
 
 /** What one real exchange showed, without any header value or credential. */
 type Exchange = {
@@ -68,7 +60,7 @@ type Exchange = {
   readonly body: string
 }
 
-const SENT_FIELDS = ['max_tokens', 'max_completion_tokens', 'tool_choice', 'temperature'] as const
+const SENT_FIELDS = ['store', 'max_output_tokens', 'tool_choice', 'temperature'] as const
 const observations: Record<string, unknown> = {}
 const exchanges = new Map<string, Exchange[]>()
 let currentCase = ''
@@ -85,7 +77,17 @@ function sentFields(body: string): Record<string, unknown> {
     return {}
   }
   if (!isRecord(value)) return {}
-  return Object.fromEntries(SENT_FIELDS.filter((name) => name in value).map((n) => [n, value[n]]))
+  const fields = Object.fromEntries(
+    SENT_FIELDS.filter((name) => name in value).map((n) => [n, value[n]]),
+  )
+  // The kinds of input items sent, never their text: `message:system`, `function_call_output`...
+  const input = Array.isArray(value.input) ? value.input : []
+  const items = input.map((item) =>
+    isRecord(item)
+      ? [item.type, item.role].filter((part) => typeof part === 'string').join(':')
+      : '?',
+  )
+  return { ...fields, inputItems: items }
 }
 
 /** The real fetch, recording what each request sent and each response showed for the case. */
@@ -168,18 +170,41 @@ async function scrubFileNames(): Promise<void> {
   }
 }
 
-/** Case a or b: one chat model call asking for far more text than the limit allows. */
-async function limitCase(name: string, model: ModelPort): Promise<void> {
+/** The first exchange's error body, when the endpoint refused the request. */
+const refusal = (name: string) => {
+  const first = exchanges.get(name)?.[0]
+  return first === undefined || first.status < 400 ? undefined : first.body.slice(0, 500)
+}
+
+/** Case a or c: one model call, read part by part. */
+async function streamCase(
+  name: string,
+  options: {
+    readonly maxOutputTokens?: number
+    readonly toolChoice?: ToolChoice
+    readonly model?: string
+  },
+): Promise<void> {
   await startCase(name)
   const parts: ModelStreamPart[] = []
   let thrown: unknown
+  const weather = {
+    name: 'get_weather',
+    description: 'Gives the weather of a city.',
+    inputSchema: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
+  }
   try {
-    for await (const part of model.stream({
-      messages: [{ role: 'user', content: [{ type: 'text', text: ESSAY_PROMPT }] }],
-      tools: [],
-      toolChoice: 'auto',
+    for await (const part of provider.responses(options.model ?? MODEL).stream({
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: [{ type: 'text', text: 'What is the weather in Paris?' }] },
+      ],
+      tools: options.toolChoice === undefined ? [] : [weather],
+      toolChoice: options.toolChoice ?? 'auto',
       responseFormat: { type: 'text' },
-      maxOutputTokens: LIMIT,
+      ...(options.maxOutputTokens === undefined
+        ? {}
+        : { maxOutputTokens: options.maxOutputTokens }),
       temperature: 0,
       signal: signal(),
     })) {
@@ -189,60 +214,61 @@ async function limitCase(name: string, model: ModelPort): Promise<void> {
     thrown = errorText(error)
   }
   const last = parts.at(-1)
-  const outputTokens = last?.type === 'finish' ? last.usage?.outputTokens : undefined
-  const first = exchanges.get(name)?.[0]
   observe(name, {
-    httpStatus: first?.status,
-    // A 400 means the endpoint refuses the field; its body says why and holds no credential.
-    errorBody: first === undefined || first.status < 400 ? undefined : first.body.slice(0, 500),
+    httpStatus: exchanges.get(name)?.[0]?.status,
+    errorBody: refusal(name),
     finishReason: last?.type === 'finish' ? last.finishReason : undefined,
+    usage: last?.type === 'finish' ? last.usage : undefined,
     streamError: last?.type === 'error' ? errorText(last.error) : undefined,
     thrown,
-    outputTokens,
-    withinLimit: outputTokens === undefined ? undefined : outputTokens <= LIMIT,
+    toolCalls: parts.flatMap((part) =>
+      part.type === 'tool-call' ? [{ name: part.name, input: part.input }] : [],
+    ),
     text: parts.map((part) => (part.type === 'text-delta' ? part.delta : '')).join(''),
   })
 
-  expect(first?.status).toBeGreaterThanOrEqual(200)
+  expect(exchanges.get(name)?.[0]?.status).toBeGreaterThanOrEqual(200)
 }
 
-/** Case c or d: an agent in tool-only mode, asked not to call its only tool. */
-async function toolChoiceCase(name: string, toolChoice: ToolChoice): Promise<void> {
+/** Case b: an agent whose model calls a tool, then answers from its result. */
+async function toolLoopCase(name: string): Promise<void> {
   await startCase(name)
   const inputs: unknown[] = []
-  const answer: Tool = {
-    name: 'answer',
-    description: 'Gives the answer to the user.',
-    inputSchema: {
-      type: 'object',
-      properties: { text: { type: 'string' } },
-      required: ['text'],
-    },
+  const weather: Tool = {
+    name: 'get_weather',
+    description: 'Gives the weather of a city.',
+    inputSchema: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
     effect: 'read',
     execute: (input) => {
       inputs.push(input)
-      return input
+      return { city: 'Paris', sky: 'sunny', celsius: 21 }
     },
   }
   const agent = defineAgent({
-    name: 'live-tool-choice',
-    model: atTemperature(maxTokensProvider.chat(CHAT_MODEL), 0),
-    tools: [answer],
-    endOn: 'answer',
-    toolChoice,
-    budget: { maxSteps: 2, maxOutputTokens: 100 },
-    clock: fixedClock(Date.UTC(2026, 10, 30)),
+    name: 'live-responses',
+    model: atTemperature(provider.responses(MODEL), 0),
+    instructions: `${SYSTEM} Use the get_weather tool, then answer from its result.`,
+    tools: [weather],
+    budget: { maxSteps: 3, maxOutputTokens: 300 },
+    clock: fixedClock(Date.UTC(2026, 11, 2)),
     ids: sequentialIds(`${name}-`),
   })
-  const run = agent.run(NO_TOOL_PROMPT, { signal: signal() })
+  const run = agent.run('What is the weather in Paris?', { signal: signal() })
   const events: AgentEvent[] = []
   for await (const event of run) events.push(event)
   const result = await run.result
+  const statuses = (exchanges.get(name) ?? []).map(({ status }) => status)
   observe(name, {
     stopReason: result.stopReason,
     error: result.error,
-    endedViaTool: result.stopReason === 'end' && inputs.length > 0,
     toolInputs: inputs,
+    // The second request carries the function_call and function_call_output items.
+    toolResultAccepted: statuses.length >= 2 ? statuses[1] === 200 : undefined,
+    errorBody:
+      statuses[1] !== undefined && statuses[1] >= 400
+        ? exchanges.get(name)?.[1]?.body.slice(0, 500)
+        : refusal(name),
+    output: result.output,
     usage: result.usage,
   })
 
@@ -250,7 +276,7 @@ async function toolChoiceCase(name: string, toolChoice: ToolChoice): Promise<voi
   expect(events.at(-1)?.type).toMatch(/^run\./)
 }
 
-describe('live check of max_completion_tokens and tool_choice against Scaleway (lugos-1n9)', () => {
+describe('live check of the Open Responses model against Scaleway (M7 Q1)', () => {
   afterAll(async () => {
     await mkdir(LIVE_DIR, { recursive: true })
     await scrubFileNames()
@@ -262,32 +288,32 @@ describe('live check of max_completion_tokens and tool_choice against Scaleway (
   })
 
   it(
-    'max_tokens: the default field, a limit of 16 tokens and a prompt asking for 300 words',
-    () => limitCase('max-tokens', maxTokensProvider.chat(CHAT_MODEL)),
+    'route on a chat model: the same text request to mistral-small',
+    () => streamCase('route-chat-model', { model: CHAT_MODEL }),
+    TIMEOUT,
+  )
+
+  it('text: a system input item and a question, no tool', () => streamCase('text', {}), TIMEOUT)
+
+  it(
+    'tool loop: a tool call, its function_call_output, then the answer',
+    () => toolLoopCase('tool-loop'),
     TIMEOUT,
   )
 
   it(
-    'max_completion_tokens: the same request with the limit in max_completion_tokens',
-    () => limitCase('max-completion-tokens', completionTokensProvider.chat(CHAT_MODEL)),
+    'named tool_choice: the get_weather tool named',
+    () => streamCase('tool-choice-named', { toolChoice: { type: 'tool', name: 'get_weather' } }),
     TIMEOUT,
   )
-
-  for (let repeat = 1; repeat <= REQUIRED_REPEATS; repeat++) {
-    it(
-      `tool_choice required (${repeat}/${REQUIRED_REPEATS}): a prompt that asks for no tool call`,
-      () => toolChoiceCase(`tool-choice-required-${repeat}`, 'required'),
-      TIMEOUT,
-    )
-  }
 
   it(
-    'tool_choice named: the same prompt with the answer tool named',
-    () => toolChoiceCase('tool-choice-named', { type: 'tool', name: 'answer' }),
+    'max_output_tokens 8: below the standard minimum of 16, sent as is',
+    () => streamCase('max-output-tokens-8', { maxOutputTokens: 8 }),
     TIMEOUT,
   )
 
-  it('no-secret-on-disk: no file under cassettes/live-m4 holds the key or the project id', async () => {
+  it('no-secret-on-disk: no file under cassettes/live-m7 holds the key or the project id', async () => {
     const key = apiKey()
     const leaks: string[] = []
     for (const file of await files(LIVE_DIR)) {

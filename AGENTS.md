@@ -8,7 +8,7 @@ This file holds what applies everywhere. Rules that concern one folder live in t
 |---|---|
 | [packages/](packages/AGENTS.md) | Code architecture, tests, public API and package READMEs |
 | [packages/core/](packages/core/AGENTS.md) | The pure state machine, time and ids, events, budgets, size |
-| [packages/provider-openai-compatible/](packages/provider-openai-compatible/AGENTS.md) | Wire names, cassettes, keys, live sessions |
+| [packages/provider-http/](packages/provider-http/AGENTS.md) | Wire names, cassettes, keys, live sessions |
 | [examples/](examples/AGENTS.md) | Runnable examples, approvals, generated cassettes |
 | [scripts/](scripts/AGENTS.md) | The gates and the local pipeline |
 | [docs/](docs/AGENTS.md) | Context files, decisions, ADRs, specifications, glossary |

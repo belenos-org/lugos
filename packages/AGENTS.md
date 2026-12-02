@@ -1,6 +1,6 @@
 # AGENTS.md — packages
 
-Rules for every package under `packages/`, on top of the [root contract](../AGENTS.md). [core/AGENTS.md](core/AGENTS.md) and [provider-openai-compatible/AGENTS.md](provider-openai-compatible/AGENTS.md) add their own. They come from [ADR 0002](../docs/decisions/0002-core-runtime-and-provider-contract.md) (what the runtime does) and [ADR 0003](../docs/decisions/0003-code-and-test-architecture.md) (how the code is organised).
+Rules for every package under `packages/`, on top of the [root contract](../AGENTS.md). [core/AGENTS.md](core/AGENTS.md) and [provider-http/AGENTS.md](provider-http/AGENTS.md) add their own. They come from [ADR 0002](../docs/decisions/0002-core-runtime-and-provider-contract.md) (what the runtime does) and [ADR 0003](../docs/decisions/0003-code-and-test-architecture.md) (how the code is organised).
 
 ## Architecture: rules the checks cannot see
 

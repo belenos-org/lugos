@@ -1,4 +1,4 @@
-# AGENTS.md — @lugos/provider-openai-compatible
+# AGENTS.md — @lugos/provider-http
 
 Rules for the provider, on top of the [root contract](../../AGENTS.md) and the [package rules](../AGENTS.md).
 

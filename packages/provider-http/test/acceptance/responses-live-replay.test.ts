@@ -16,7 +16,7 @@ import {
 } from '@lugos/core'
 import { fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible, ProviderError } from '../../src/index.ts'
+import { httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.scaleway.ai/v1'
 const MODEL = 'gpt-oss-120b'
@@ -33,7 +33,7 @@ const WEATHER_SCHEMA = {
 function replayCase(name: string) {
   const dir = fileURLToPath(new URL(`../cassettes/live-m7/${name}`, import.meta.url))
   const fetch = recordReplay({ dir, mode: 'replay' })
-  return openAICompatible({ name: 'scaleway', baseURL, apiKey: () => 'test', fetch })
+  return httpProvider({ name: 'scaleway', baseURL, apiKey: () => 'test', fetch })
 }
 
 /** The same model call the live case made, collected part by part. */

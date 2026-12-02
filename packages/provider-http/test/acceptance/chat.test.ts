@@ -7,7 +7,7 @@ import { LugosConfigError } from '@lugos/core'
 import { recordReplay } from '@lugos/testing'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
-import { type OpenAICompatibleConfig, openAICompatible, ProviderError } from '../../src/index.ts'
+import { type HttpProviderConfig, httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const modelId = 'mistral-small-3.2-24b-instruct-2506'
@@ -34,9 +34,9 @@ function cassettes(name: string) {
   return { fetch, sent }
 }
 
-function provider(overrides: Partial<OpenAICompatibleConfig> = {}) {
+function provider(overrides: Partial<HttpProviderConfig> = {}) {
   const sleeps: number[] = []
-  const chat = openAICompatible({
+  const chat = httpProvider({
     baseURL,
     apiKey: () => 'test-key',
     sleep: async (ms) => {
@@ -68,7 +68,7 @@ async function collect(stream: AsyncIterable<ModelStreamPart>): Promise<ModelStr
 const textOf = (parts: readonly ModelStreamPart[]) =>
   parts.map((part) => (part.type === 'text-delta' ? part.delta : '')).join('')
 
-describe('openAICompatible chat', () => {
+describe('httpProvider chat', () => {
   it('FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text deltas, the last reported usage and the mapped finish reason come out', async () => {
     for (const name of ['chat-text-final-usage', 'chat-text-inline-usage']) {
       const { fetch } = cassettes(name)
@@ -209,7 +209,7 @@ describe('openAICompatible chat', () => {
     const waiting = cassettes('retry-503')
     const controller = new AbortController()
     const reason = new Error('stop now')
-    const fourth = openAICompatible({
+    const fourth = httpProvider({
       baseURL,
       apiKey: () => 'test-key',
       fetch: waiting.fetch,
@@ -233,18 +233,16 @@ describe('openAICompatible chat', () => {
 
   it('FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction', async () => {
     // @ts-expect-error baseURL is required.
-    expect(() => openAICompatible({ apiKey: () => 'test-key' })).toThrow(LugosConfigError)
-    expect(() => openAICompatible({ baseURL: '', apiKey: () => 'test-key' })).toThrow(
-      LugosConfigError,
-    )
+    expect(() => httpProvider({ apiKey: () => 'test-key' })).toThrow(LugosConfigError)
+    expect(() => httpProvider({ baseURL: '', apiKey: () => 'test-key' })).toThrow(LugosConfigError)
 
     // A supplied fetch is used, and the key is read once per request.
     let reads = 0
     const apiKey = () => `key-${++reads}`
     const one = cassettes('chat-text-final-usage')
     const two = cassettes('chat-text-final-usage')
-    const first = openAICompatible({ baseURL, apiKey, fetch: one.fetch }).chat(modelId)
-    const second = openAICompatible({ baseURL, apiKey, fetch: two.fetch }).chat(modelId)
+    const first = httpProvider({ baseURL, apiKey, fetch: one.fetch }).chat(modelId)
+    const second = httpProvider({ baseURL, apiKey, fetch: two.fetch }).chat(modelId)
     expect(reads).toBe(0)
     await collect(first.stream(textRequest()))
     await collect(second.stream(textRequest()))
@@ -256,7 +254,7 @@ describe('openAICompatible chat', () => {
 
     // Without a fetch, globalThis.fetch is read at call time, not at construction.
     let keyReads = 0
-    const lazy = openAICompatible({
+    const lazy = httpProvider({
       baseURL,
       apiKey: () => {
         keyReads++
@@ -288,7 +286,7 @@ describe('openAICompatible chat', () => {
     expect(parts.at(-1)).toEqual({ type: 'finish', finishReason: { unified: 'interrupted' } })
   })
 
-  it("FR-RV3: given openAICompatible over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts", async () => {
+  it("FR-RV3: given httpProvider over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts", async () => {
     const scoped = denyNetwork()
     try {
       const request: ModelRequest = { ...textRequest(), maxOutputTokens: 64 }
@@ -309,7 +307,7 @@ describe('openAICompatible chat', () => {
       ])
       expect(() =>
         // @ts-expect-error 'max_output' is not a maxTokensField.
-        openAICompatible({ baseURL, maxTokensField: 'max_output' }),
+        httpProvider({ baseURL, maxTokensField: 'max_output' }),
       ).toThrow(LugosConfigError)
       expect(scoped.attempts).toEqual([])
     } finally {

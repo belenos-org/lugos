@@ -966,7 +966,7 @@ ADR 0012, section 10: a thinking option, cache marks, citations, server tools, i
 
 ### Criteria
 
-Every test is offline under `denyNetwork`, with scripted models and fixed clocks and ids. *The Messages cassettes* are hand-written `recordReplay` cassettes in the Messages API wire format under `packages/provider-openai-compatible/test/cassettes/messages-*/`, for `baseURL` `https://api.example.invalid/v1` and `apiKey: () => 'test-key'`, with short ids (`msg_1`, `toolu_1`) and the secret-scan rules of M7. *A recording fetch* answers from a script and keeps each `Request`.
+Every test is offline under `denyNetwork`, with scripted models and fixed clocks and ids. *The Messages cassettes* are hand-written `recordReplay` cassettes in the Messages API wire format under `packages/provider-http/test/cassettes/messages-*/`, for `baseURL` `https://api.example.invalid/v1` and `apiKey: () => 'test-key'`, with short ids (`msg_1`, `toolu_1`) and the secret-scan rules of M7. *A recording fetch* answers from a script and keeps each `Request`. *(Amended 2026-12-02, T3a: the package path renamed.)*
 
 | ID | Given | When | Then | Task |
 |---|---|---|---|---|
@@ -1001,7 +1001,7 @@ Every test is offline under `denyNetwork`, with scripted models and fixed clocks
 
 ### Exit evidence
 
-- **E-1.** The commit of T4, which adds the Messages model after T2's core change, touches no path under `packages/` but `packages/provider-openai-compatible/`, no file under `api/` but `api/provider-openai-compatible.d.ts`, and nothing under `scripts/`. The judge checks it with `git show --stat` (the test images have no git, so it is not a test).
+- **E-1.** The commit of T4, which adds the Messages model after T2's core change, touches no path under `packages/` but `packages/provider-http/`, no file under `api/` but `api/provider-http.d.ts`, and nothing under `scripts/`. The judge checks it with `git show --stat` (the test images have no git, so it is not a test). *(Amended 2026-12-02, T3a: the package paths renamed.)*
 
 ### Deliverables
 
@@ -1013,7 +1013,7 @@ Every test is offline under `denyNetwork`, with scripted models and fixed clocks
 
 - **NFR-1.** Every reader of assistant parts handles provider data, by test: the core's tool-call extraction and its two resume paths (FR-PD5), the three mappings (FR-PD3), testing's contracts (FR-MSG1, whose tool-call cassette holds a thinking block); `otel`, `evals`, `hitl` and `ag-ui` fold events, which never carry it (FR-PD4). FR-PD4's span half and FR-PD5 are guards: the current filters already ignore unknown parts, so they may pass before any code change, and T2's report says so.
 - **NFR-2.** API snapshots change only by ADR 0012's additions.
-- **NFR-3.** Sizes: core at most +40 lines (stop and report at 2,103); `provider-openai-compatible` ≤ 1,500; `testing` ≤ 1,380; `otel` ≤ 400; other targets unchanged.
+- **NFR-3.** Sizes: core at most +40 lines (stop and report at 2,103); `provider-http` ≤ 1,500; `testing` ≤ 1,380; `otel` ≤ 400; other targets unchanged.
 - **NFR-4.** No new package, dependency or graph edge.
 
 ### Pending maintainer decisions
@@ -1030,7 +1030,7 @@ P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 | T3 | Provider: the URL fix, `body`, Open Responses reasoning items as provider data (FR-EP1, FR-ID1, FR-ID2, FR-OR12, FR-PD3's Open Responses half) | Worker B (`packages/provider-http/**`) | T3a |
 | T4 | Provider: the Messages model, in one commit meeting E-1 (FR-MSG1 to FR-MSG7, FR-PD3's Messages half, FR-ID2's Messages case); its report gives the format facts the matrix needs | Worker B | T3 |
 | T5 | `otel`: `agentId` and `runAttributes` (FR-OT7, FR-PD4's span half) | Worker C (`packages/otel/**`) | T2 |
-| T6 | Endpoint matrix, hand-written port and concurrency tests (FR-EP2, FR-EP3, FR-ID3) | Worker C (`packages/testing/test/**`, `packages/provider-openai-compatible/test/endpoints/**`) | T3 |
+| T6 | Endpoint matrix, hand-written port and concurrency tests (FR-EP2, FR-EP3, FR-ID3) | Worker C (`packages/testing/test/**`, `packages/provider-http/test/endpoints/**`) | T3 |
 | T7 | P4 approved: live sessions, their cassettes and replay tests | Coordinator | T4 |
 | T8 | Documentation (D-1, the matrix, to D-3), the milestone in exit, the independent judge, the report | Coordinator | T4 to T6 |
 

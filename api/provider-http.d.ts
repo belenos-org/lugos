@@ -5,8 +5,8 @@ export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.t
 export { ProviderError } from './mapping/errors.ts';
 export type { CredentialOptions, Resolvable } from './transport/credentials.ts';
 export type { Fetch } from './transport/http.ts';
-export type { OpenAICompatibleConfig, OpenAICompatibleProvider } from './transport/provider.ts';
-export { openAICompatible } from './transport/provider.ts';
+export type { HttpProvider, HttpProviderConfig } from './transport/provider.ts';
+export { httpProvider } from './transport/provider.ts';
 // mapping/embedding.d.ts
 import type { EmbeddingRequest, EmbeddingResponse } from '@lugos/core';
 import { ProviderError } from './errors.ts';
@@ -241,7 +241,7 @@ import { type Fetch } from './http.ts';
  * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header.
  */
-export type OpenAICompatibleConfig = CredentialOptions & {
+export type HttpProviderConfig = CredentialOptions & {
     /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
     readonly baseURL: string;
     /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
@@ -258,7 +258,7 @@ export type OpenAICompatibleConfig = CredentialOptions & {
     readonly maxTokensField?: MaxTokensField;
 };
 /** Each model takes optional credentials, applied after the provider's for that model only. */
-export type OpenAICompatibleProvider = {
+export type HttpProvider = {
     /** A streaming chat model, with id `<name>:<modelId>`. */
     chat(modelId: string, credentials?: CredentialOptions): ModelPort;
     /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
@@ -269,7 +269,7 @@ export type OpenAICompatibleProvider = {
     transcription(modelId: string, credentials?: CredentialOptions): TranscriptionPort;
 };
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
-export declare function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider;
+export declare function httpProvider(config: HttpProviderConfig): HttpProvider;
 // transport/responses.d.ts
 import type { ModelPort } from '@lugos/core';
 import type { Transport } from './http.ts';

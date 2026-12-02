@@ -9,7 +9,7 @@ import { fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { modelPortContract } from '@lugos/testing/contracts'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
-import { type OpenAICompatibleConfig, openAICompatible, ProviderError } from '../../src/index.ts'
+import { type HttpProviderConfig, httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 
@@ -40,9 +40,9 @@ function cassettes(name: string) {
 }
 
 /** A provider with a recording sleep; `overrides` replace any default. */
-function setup(overrides: Partial<OpenAICompatibleConfig> = {}) {
+function setup(overrides: Partial<HttpProviderConfig> = {}) {
   const sleeps: number[] = []
-  const provider = openAICompatible({
+  const provider = httpProvider({
     baseURL,
     apiKey: () => 'test-key',
     sleep: async (ms) => {
@@ -55,7 +55,7 @@ function setup(overrides: Partial<OpenAICompatibleConfig> = {}) {
 }
 
 /** The `responses('m')` model over the cassettes in `test/cassettes/<name>`. */
-function over(name: string, overrides: Partial<OpenAICompatibleConfig> = {}) {
+function over(name: string, overrides: Partial<HttpProviderConfig> = {}) {
   const { fetch, sent } = cassettes(name)
   const { provider, sleeps } = setup({ fetch, ...overrides })
   return { model: provider.responses('m'), sent, sleeps }
@@ -128,9 +128,9 @@ const TWO_CALLS: readonly ModelStreamPart[] = [
   },
 ]
 
-describe('openAICompatible responses contract', () => {
+describe('httpProvider responses contract', () => {
   for (const { name, run } of modelPortContract((scenario) =>
-    openAICompatible({
+    httpProvider({
       name: 'p',
       baseURL,
       apiKey: () => 'test-key',
@@ -146,12 +146,12 @@ describe('openAICompatible responses contract', () => {
     )
   }
 
-  it("FR-OR1: given openAICompatible({ name: 'p', … }).responses('m'), when its id is read, then it is p:m", () => {
-    expect(openAICompatible({ name: 'p', baseURL }).responses('m').id).toBe('p:m')
+  it("FR-OR1: given httpProvider({ name: 'p', … }).responses('m'), when its id is read, then it is p:m", () => {
+    expect(httpProvider({ name: 'p', baseURL }).responses('m').id).toBe('p:m')
   })
 })
 
-describe('openAICompatible responses', () => {
+describe('httpProvider responses', () => {
   it('FR-OR3: given a ModelRequest with a system message, a user message, an assistant message with text and two tool calls, a tool message with a value, an error and a denied result, then a user message, when the model sends it, then the request is a stateless POST to /responses whose input holds the whole history in order, and an assistant message holding only tool calls gives no message item', async () => {
     const { model, sent } = over('responses-history')
     await collect(

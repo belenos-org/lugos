@@ -9,7 +9,7 @@ import { checkMessages } from '@lugos/a2ui'
 import { type AgentEvent, type RunResult, resultFromEvents } from '@lugos/core'
 import type { GoldenSetReport, Scorer, ScorerInput } from '@lugos/evals'
 import { memoryApprovalStore } from '@lugos/hitl'
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 import {
   type Fetch,
   fakeModel,
@@ -125,7 +125,7 @@ describe('reader-conversation example', () => {
     expect(unguarded.report.scorers.noForbiddenSource?.mean).toBeLessThan(1)
   })
 
-  it('FR-NET1: given the reader example wired to openAICompatible for chat with a baseURL and a recordReplay fetch over hand-written cassettes in examples/reader-conversation/cassettes, and embeddings from hashEmbedder, when one question runs through the plugin and the client, then denyNetwork records 0 attempts, every request that reaches the replay fetch has the origin of baseURL, and the answer reaches the client', async () => {
+  it('FR-NET1: given the reader example wired to httpProvider for chat with a baseURL and a recordReplay fetch over hand-written cassettes in examples/reader-conversation/cassettes, and embeddings from hashEmbedder, when one question runs through the plugin and the client, then denyNetwork records 0 attempts, every request that reaches the replay fetch has the origin of baseURL, and the answer reaches the client', async () => {
     const baseURL = 'https://inference.example.invalid/v1'
     const network = denyNetwork()
     const urls: string[] = []
@@ -138,7 +138,7 @@ describe('reader-conversation example', () => {
         urls.push(urlOf(input))
         return replay(input, init)
       }
-      const provider = openAICompatible({
+      const provider = httpProvider({
         name: 'example',
         baseURL,
         apiKey: () => 'placeholder',

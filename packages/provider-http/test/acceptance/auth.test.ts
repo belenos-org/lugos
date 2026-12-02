@@ -7,8 +7,8 @@ import { defineAgent, LugosConfigError } from '@lugos/core'
 import { fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
 import {
-  type OpenAICompatibleConfig,
-  openAICompatible,
+  type HttpProviderConfig,
+  httpProvider,
   ProviderError,
   type Resolvable,
 } from '../../src/index.ts'
@@ -34,9 +34,9 @@ function cassettes(name: string) {
 }
 
 /** A provider with a recording sleep; `config` replaces any default. */
-function setup(config: Omit<OpenAICompatibleConfig, 'baseURL'>) {
+function setup(config: Omit<HttpProviderConfig, 'baseURL'>) {
   const sleeps: number[] = []
-  const provider = openAICompatible({
+  const provider = httpProvider({
     baseURL,
     sleep: async (ms) => {
       sleeps.push(ms)
@@ -90,7 +90,7 @@ describe('provider authentication', () => {
 
   it('FR-AU2: given no apiKey and no authorization header, when a model call runs, then the request has no authorization header', async () => {
     const { fetch, sent } = cassettes('chat-text-final-usage')
-    expect(() => openAICompatible({ baseURL, fetch })).not.toThrow()
+    expect(() => httpProvider({ baseURL, fetch })).not.toThrow()
     const { provider } = setup({ fetch, headers: { 'x-tenant': 't1' } })
     const parts = await collect(provider.chat(modelId).stream(textRequest()))
 
@@ -287,7 +287,7 @@ describe('provider authentication', () => {
     ])
     for (const sentinel of sentinels) expect(serialized).not.toContain(sentinel)
 
-    const other = openAICompatible({ baseURL, apiKey: () => gamma, name: 'other' }).chat(modelId)
+    const other = httpProvider({ baseURL, apiKey: () => gamma, name: 'other' }).chat(modelId)
     expect(() => agent.run('Say hello.', { model: other })).toThrow(LugosConfigError)
   })
 })

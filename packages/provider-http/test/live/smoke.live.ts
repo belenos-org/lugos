@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { type AgentEvent, defineAgent, type ModelStreamPart, type Tool } from '@lugos/core'
 import { type Fetch, fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { afterAll, describe, expect, it } from 'vitest'
-import { openAICompatible } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
 const CHAT_MODEL = 'mistral-small-3.2-24b-instruct-2506'
 const EMBEDDING_MODEL = 'qwen3-embedding-8b'
@@ -35,7 +35,7 @@ function apiKey(): string {
   return key
 }
 
-const provider = openAICompatible({ name: 'scaleway', baseURL, apiKey, fetch: liveFetch })
+const provider = httpProvider({ name: 'scaleway', baseURL, apiKey, fetch: liveFetch })
 
 /** What one real exchange showed, without any header value or credential. */
 type Exchange = {

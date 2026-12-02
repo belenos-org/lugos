@@ -5,7 +5,7 @@
 '@lugos/elysia': patch
 '@lugos/evals': patch
 '@lugos/hitl': patch
-'@lugos/provider-openai-compatible': patch
+'@lugos/provider-http': patch
 '@lugos/rag': patch
 '@lugos/testing': patch
 '@lugos/tools': patch

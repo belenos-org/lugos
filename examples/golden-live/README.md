@@ -6,7 +6,7 @@ The 30 questions of [the golden set](../golden-set/README.md), read from the rea
 
 - **The reader conversation, unchanged in its parts:** the Elysia plugin with a memory conversation store and approvals, the official AG-UI client in process, the closed catalogue, the answer tool and its pure `render`, `groundedCitations`, and a retrieval tool whose mandatory filter is `{ status: 'published' }`.
 - **Tool-only mode:** `endOn: 'answer'`, so every request carries `tool_choice: "required"`, a run ends with the answer tool's card as its output, and a text-only reply ends it with `run.error` `tool_call_missing`, which the report keeps. The agent has no `ask` tool: each question stands alone, and nobody could answer a form during a recording.
-- **The provider's models, through `openAICompatible`:** `mistral-small-3.2-24b-instruct-2506` for chat and `qwen3-embedding-8b` for the embeddings of the corpus and of every search.
+- **The provider's models, through `httpProvider`:** `mistral-small-3.2-24b-instruct-2506` for chat and `qwen3-embedding-8b` for the embeddings of the corpus and of every search.
 - **Every HTTP exchange through `recordReplay`:** `cassettes/index/` holds the corpus embeddings, and `cassettes/<question id>/` holds the chat and search exchanges of one question.
 
 ## Choices

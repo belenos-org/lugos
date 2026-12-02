@@ -1,4 +1,4 @@
-# @lugos/provider-openai-compatible
+# @lugos/provider-http
 
 > **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model, so the provider serves two wire formats.
 
@@ -11,17 +11,17 @@ An adapter for OpenAI-compatible endpoints, in two wire formats. It turns a chat
 Not published yet. Once it is published:
 
 ```sh
-bun add @lugos/core @lugos/provider-openai-compatible
+bun add @lugos/core @lugos/provider-http
 ```
 
 ## Example
 
 ```ts
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 
 declare function readSecret(name: string): string // your secret store, read at each request
 
-const provider = openAICompatible({
+const provider = httpProvider({
   name: 'my-provider',
   baseURL: 'https://inference.example.com/v1',
   apiKey: () => readSecret('INFERENCE_API_KEY'),
@@ -44,12 +44,12 @@ Pass `model` to `defineAgent` from `@lugos/core` rather than streaming it yourse
 Embeddings and transcription come from the same provider:
 
 ```ts
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 
 declare function readSecret(name: string): string // your secret store, read at each request
 declare const recording: Uint8Array // audio bytes, for example read from a file
 
-const provider = openAICompatible({
+const provider = httpProvider({
   name: 'my-provider',
   baseURL: 'https://inference.example.com/v1',
   apiKey: () => readSecret('INFERENCE_API_KEY'),
@@ -83,27 +83,27 @@ When a credential cannot be resolved (the callback throws or rejects, or `apiKey
 
 ```ts
 import { defineAgent } from '@lugos/core'
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 
 declare function readSecret(name: string): string // your secret store
 declare function keyOf(userId: string): Promise<string> // your per-user key store
 declare function fetchToken(signal: AbortSignal): Promise<string> // your token endpoint
 
 // An application key, an async token, another header scheme, and a local server with no key.
-const shared = openAICompatible({
+const shared = httpProvider({
   baseURL: 'https://inference.example.com/v1',
   name: 'my-provider',
   apiKey: () => readSecret('INFERENCE_API_KEY'),
 })
-const withToken = openAICompatible({
+const withToken = httpProvider({
   baseURL: 'https://llm.example.org/v1',
   apiKey: ({ signal }) => fetchToken(signal),
 })
-const withHeader = openAICompatible({
+const withHeader = httpProvider({
   baseURL: 'https://llm.example.org/v1',
   headers: () => ({ 'api-key': readSecret('LLM_API_KEY') }),
 })
-const local = openAICompatible({ baseURL: 'http://localhost:8080/v1' })
+const local = httpProvider({ baseURL: 'http://localhost:8080/v1' })
 console.log(withToken.chat('m').id, withHeader.chat('m').id, local.chat('m').id)
 
 // A personal key per run: same model id, credentials of the end user.
@@ -118,9 +118,9 @@ console.log((await run.result).output)
 
 | Export | Kind | Description |
 |---|---|---|
-| `openAICompatible(config)` | function | Returns an `OpenAICompatibleProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
-| `OpenAICompatibleConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
-| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` and `responses(modelId, credentials?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
+| `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
+| `HttpProviderConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
+| `HttpProvider` | type | `chat(modelId, credentials?)` and `responses(modelId, credentials?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
 | `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |

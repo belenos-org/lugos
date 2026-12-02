@@ -19,7 +19,7 @@ import {
 } from '@lugos/core'
 import { defineScorer, type GoldenSetReport, runGoldenSet } from '@lugos/evals'
 import { memoryApprovalStore } from '@lugos/hitl'
-import { type Fetch, openAICompatible } from '@lugos/provider-openai-compatible'
+import { type Fetch, httpProvider } from '@lugos/provider-http'
 import { groundedCitations, indexDocuments, retrievalTool, retriever } from '@lugos/rag'
 import {
   fixedClock,
@@ -261,7 +261,7 @@ export async function runLiveGoldenSet(options: LiveOptions): Promise<LiveReport
   const counts: Counts = { chat: 0, embeddings: 0, failed: 0 }
   const embedded = { inputTokens: 0 }
   const providerFor = (scope: string) =>
-    openAICompatible({
+    httpProvider({
       name: PROVIDER,
       baseURL: options.baseURL,
       apiKey: options.apiKey,

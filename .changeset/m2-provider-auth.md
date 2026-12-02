@@ -1,5 +1,5 @@
 ---
-'@lugos/provider-openai-compatible': minor
+'@lugos/provider-http': minor
 ---
 
 Authentication modes (ADR 0005). `apiKey` is optional and may be asynchronous; `headers` may be a callback; both receive `{ signal }` and are resolved at every attempt, retries included. `chat`, `embedding` and `transcription` take per-model `CredentialOptions`, applied after the provider's, for a personal key per run through `RunOptions.model`. Without `apiKey` and without an `authorization` header, no `Authorization` header is sent. Headers merge case-insensitively, and the adapter now sets `content-type` and `accept` last. A credential that cannot be resolved is no longer retried as a network error: it fails at once with `ProviderError` code `credentials_unavailable`, `retryable: false`, and the stream's `error` part carries `requestSent: false` when nothing was sent. New exports: `CredentialOptions`, `Resolvable`, `ProviderErrorCode`. Breaking: `ProviderError.code` may now be `credentials_unavailable`; caller `content-type` and `accept` headers no longer override the adapter's.

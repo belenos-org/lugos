@@ -7,7 +7,7 @@ import { LugosConfigError } from '@lugos/core'
 import { recordReplay } from '@lugos/testing'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible, ProviderError } from '../../src/index.ts'
+import { httpProvider, ProviderError } from '../../src/index.ts'
 import { abortableSleep } from '../../src/transport/http.ts'
 
 const baseURL = 'https://api.example.invalid/v1/'
@@ -29,9 +29,9 @@ const request = (signal: AbortSignal): ModelRequest => ({
   signal,
 })
 
-describe('openAICompatible configuration', () => {
+describe('httpProvider configuration', () => {
   it('names models after the provider name', () => {
-    expect(openAICompatible({ baseURL, apiKey, name: 'scaleway' }).chat('m').id).toBe('scaleway:m')
+    expect(httpProvider({ baseURL, apiKey, name: 'scaleway' }).chat('m').id).toBe('scaleway:m')
   })
 
   it.each([
@@ -40,19 +40,19 @@ describe('openAICompatible configuration', () => {
     [{ baseURL, apiKey, maxRetries: 1.5 }],
     [{ baseURL, apiKey, name: '' }],
   ])('rejects an invalid configuration %#', (config) => {
-    expect(() => openAICompatible(config)).toThrow(LugosConfigError)
+    expect(() => httpProvider(config)).toThrow(LugosConfigError)
   })
 
   it('rejects a key that is not a function and an empty model id', () => {
     // @ts-expect-error apiKey must be a function.
-    expect(() => openAICompatible({ baseURL, apiKey: 'test-key' })).toThrow(LugosConfigError)
-    expect(() => openAICompatible({ baseURL, apiKey }).chat('')).toThrow(LugosConfigError)
+    expect(() => httpProvider({ baseURL, apiKey: 'test-key' })).toThrow(LugosConfigError)
+    expect(() => httpProvider({ baseURL, apiKey }).chat('')).toThrow(LugosConfigError)
   })
 
   it('sends caller headers, which override its own', async () => {
     const seen: (string | null)[] = []
     const inner = replay()
-    const chat = openAICompatible({
+    const chat = httpProvider({
       baseURL,
       apiKey,
       headers: { 'x-trace': 'abc', authorization: 'Token other' },
@@ -72,7 +72,7 @@ describe('openAICompatible configuration', () => {
 describe('chat transport', () => {
   it('retries a network error, then reports it as a ProviderError with status 0', async () => {
     const sleeps: number[] = []
-    const chat = openAICompatible({
+    const chat = httpProvider({
       baseURL,
       apiKey,
       maxRetries: 1,
@@ -98,7 +98,7 @@ describe('chat transport', () => {
   it('rejects with the reason, and yields nothing more, when aborted mid-stream', async () => {
     const controller = new AbortController()
     const reason = new Error('enough')
-    const chat = openAICompatible({ baseURL, apiKey, fetch: replay() }).chat(
+    const chat = httpProvider({ baseURL, apiKey, fetch: replay() }).chat(
       'mistral-small-3.2-24b-instruct-2506',
     )
     const parts: ModelStreamPart[] = []

@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M7 are accepted; M8 is in progress. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M7 are accepted; M8 is in progress. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -37,7 +37,7 @@
 | Package | Purpose | Status |
 |---|---|---|
 | [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | M1, M4, M5, M6 |
-| [`@lugos/provider-openai-compatible`](#lugos-provider-openai-compatible) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint; a stateless Open Responses model, a second wire format (M7) | M1, M2, M4, M7 |
+| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint; a stateless Open Responses model, a second wire format (M7) | M1, M2, M4, M7 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | M2, M5 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
 | [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | M2 to M5 |
@@ -51,7 +51,7 @@
 | [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | M1 to M5 |
 
 ```text
-core  <- provider-openai-compatible
+core  <- provider-http
 core  <- tools
 core  <- hitl, rag, evals, otel, testing
 core  <- ag-ui, a2ui, mcp, a2a
@@ -64,7 +64,7 @@ core + ag-ui + hitl <- elysia
 
 ```ts
 import { defineAgent, type ToolContext } from '@lugos/core'
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 import { defineTool } from '@lugos/tools'
 import { z } from 'zod'
 
@@ -73,7 +73,7 @@ type Services = { events: { search(query: { city: string; date: string }): Promi
 declare const services: Services
 declare function readSecret(name: string): string // your secret store
 
-const provider = openAICompatible({
+const provider = httpProvider({
   name: 'my-provider',
   baseURL: 'https://inference.example.com/v1',
   apiKey: () => readSecret('INFERENCE_API_KEY'), // read at every request, never stored
@@ -168,9 +168,9 @@ export type StepContext<Context = unknown> = {
 }
 ```
 
-### `@lugos/provider-openai-compatible`
+### `@lugos/provider-http`
 
-One adapter for any OpenAI-compatible inference API, whether hosted in the EU or self-hosted. See the [package README](packages/provider-openai-compatible/README.md).
+One adapter for any OpenAI-compatible inference API, whether hosted in the EU or self-hosted. See the [package README](packages/provider-http/README.md).
 
 - **Chat completions** with SSE streaming, tool calls and JSON-schema structured output.
 - **Open Responses** 2026-04-24 (`provider.responses(modelId)`), the second wire format: stateless, with the whole history at each model call, `store: false` and no stored item referenced; reasoning items, refusals and annotations are dropped. `max_output_tokens` is sent as is, even below 16, so on a server that refuses that a run near the end of its budget may end with `run.error` instead of `budget`.
@@ -190,12 +190,12 @@ One adapter for any OpenAI-compatible inference API, whether hosted in the EU or
   - When a credential cannot be resolved, nothing is sent or retried: the model call fails with `ProviderError` code `credentials_unavailable`, `retryable: false`, and is not charged.
 
 ```ts
-import { openAICompatible } from '@lugos/provider-openai-compatible'
+import { httpProvider } from '@lugos/provider-http'
 
 declare function readSecret(name: string): string // your secret store
 declare function userKey(): Promise<string> // the end user's own key, if any
 
-const provider = openAICompatible({
+const provider = httpProvider({
   name: 'my-provider',
   baseURL: 'https://inference.example.com/v1',
   apiKey: () => readSecret('INFERENCE_API_KEY'),
@@ -205,8 +205,8 @@ provider.chat('my-model', { apiKey: () => userKey() }) // same id, a personal ke
 provider.responses('my-model') // ModelPort over Open Responses, same id 'my-provider:my-model'
 provider.embedding('my-embedding-model') // embed({ values, dimensions?, signal }) => { embeddings, usage? }
 provider.transcription('my-speech-model') // transcribe({ audio, mediaType, language?, signal }) => { text, segments, language? }
-openAICompatible({ baseURL: 'http://localhost:8080/v1' }) // a local server, no key
-openAICompatible({ baseURL: 'https://inference.example.com/v1', maxTokensField: 'max_completion_tokens' })
+httpProvider({ baseURL: 'http://localhost:8080/v1' }) // a local server, no key
+httpProvider({ baseURL: 'https://inference.example.com/v1', maxTokensField: 'max_completion_tokens' })
 ```
 
 ### `@lugos/tools`
@@ -447,7 +447,7 @@ Each example runs offline in CI, with scripted models.
 | Milestone | Scope |
 |---|---|
 | M0 (accepted) | Decisions, repository, CI, licence checks |
-| M1 (accepted) | `core`, `testing`, `provider-openai-compatible`, the `agent-with-tool` example |
+| M1 (accepted) | `core`, `testing`, `provider-http`, the `agent-with-tool` example |
 | M2 (accepted) | `tools`, `rag`, `hitl`, basic scorers, provider authentication modes, the `golden-set` example |
 | M3 (accepted) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
 | M4 (accepted) | Trusted conversation: tool-only answers, held text, a conversation store, elicitation through a resume, `evals`: JSONL datasets, Markdown reports and CI thresholds |

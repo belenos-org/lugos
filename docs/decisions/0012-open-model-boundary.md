@@ -175,3 +175,9 @@ Recorded at T2 (decisions, 14:00):
 - **Provider data that is not JSON** ends the run at once with `run.error`, code **`provider_data_invalid`** (a `LugosError`), the model call charged, as an `error` part does; only `type`, `source` and `data` are kept from each part.
 - **The contract suite's tool-call scenario** now starts with a `provider-data` part, instead of a new scenario that every provider would need cassettes for; each provider's contract cassettes therefore need not stream one, and the scenario checks that the port passes it through when its script holds one.
 - Core at 2,083 lines (+20 of the 40 allowed); `testing` at 1,318.
+
+## Amendment 2026-12-02: after T3a and T5
+
+- **P2 is done (T3a):** the package is `@lugos/provider-http` in `packages/provider-http/`, its factory `httpProvider(config)`, its types `HttpProviderConfig` and `HttpProvider`; `openAICompatible` and the `OpenAICompatible*` types are gone. Where this ADR and the M8 specification name `provider-openai-compatible`, read `provider-http`; the specification's paths were amended. The ADRs before this one keep the old name, which was the package's name when they were written.
+- **The default `name` stays `openai-compatible`** (the provider part of model ids when the caller gives none), because T3a changes no behaviour; it now labels the default rather than the package. Changing it would change every default model id, span attribute and recorded id; it is left as is.
+- **T5:** `TraceOptions` gained a `Context` type parameter, so that `runAttributes` receives the run's typed `RunOptions<Context>`. FR-PD4's span half passed before any change, as NFR-1 expected: no event carries provider data, so no span can.

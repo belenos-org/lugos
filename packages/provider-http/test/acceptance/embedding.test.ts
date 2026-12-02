@@ -4,7 +4,7 @@
 import { fileURLToPath } from 'node:url'
 import { recordReplay } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { openAICompatible, ProviderError } from '../../src/index.ts'
+import { httpProvider, ProviderError } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const modelId = 'bge-multilingual-gemma2'
@@ -24,10 +24,10 @@ function cassettes(name: string) {
   return { fetch, sent }
 }
 
-describe('openAICompatible embedding', () => {
+describe('httpProvider embedding', () => {
   it('FR-P7: given an embeddings cassette, when embed runs, then the input order is kept and dimensions is passed', async () => {
     const { fetch, sent } = cassettes('embeddings')
-    const model = openAICompatible({
+    const model = httpProvider({
       name: 'scaleway',
       baseURL,
       apiKey: () => 'test-key',
@@ -65,7 +65,7 @@ describe('openAICompatible embedding', () => {
 
   it('rejects with a ProviderError on an error status, and with the reason on an abort', async () => {
     const { fetch } = cassettes('embeddings-error-401')
-    const model = openAICompatible({ baseURL, apiKey: () => 'test-key', fetch }).embedding(modelId)
+    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).embedding(modelId)
     const failure = model.embed({ values: ['first'], signal: new AbortController().signal })
     await expect(failure).rejects.toBeInstanceOf(ProviderError)
     await expect(failure).rejects.toMatchObject({

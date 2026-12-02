@@ -9,7 +9,7 @@
       "pure": ["domain"],
       "ambient": ["runtime/clock.ts", "runtime/ids.ts"]
     },
-    "@lugos/provider-openai-compatible": {
+    "@lugos/provider-http": {
       "lugos": ["@lugos/core"],
       "external": ["eventsource-parser"],
       "test": ["@lugos/testing"],

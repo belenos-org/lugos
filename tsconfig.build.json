@@ -8,7 +8,7 @@
       "path": "packages/testing/tsconfig.build.json"
     },
     {
-      "path": "packages/provider-openai-compatible/tsconfig.build.json"
+      "path": "packages/provider-http/tsconfig.build.json"
     },
     {
       "path": "packages/tools/tsconfig.build.json"

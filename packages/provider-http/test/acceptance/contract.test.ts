@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url'
 import { recordReplay } from '@lugos/testing'
 import { modelPortContract } from '@lugos/testing/contracts'
 import { describe, it } from 'vitest'
-import { openAICompatible } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
 const dirOf = (scenario: string) =>
   fileURLToPath(new URL(`../cassettes/contract/${scenario.replaceAll(' ', '-')}`, import.meta.url))
 
-describe('openAICompatible chat contract', () => {
+describe('httpProvider chat contract', () => {
   for (const { name, run } of modelPortContract((scenario) =>
-    openAICompatible({
+    httpProvider({
       name: 'scaleway',
       baseURL: 'https://api.example.invalid/v1',
       apiKey: () => 'test-key',
