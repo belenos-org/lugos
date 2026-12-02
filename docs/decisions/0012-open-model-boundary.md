@@ -166,3 +166,12 @@ Confirmed by the reference, no longer assumptions: consecutive same-role message
 - **The glossary gains** *provider data*, *wire format*, *Messages model* and *caller identity*.
 - **Documentation:** `docs/context/wire-formats.md` (the matrix), a "Bring your own endpoint" section in the provider README, the identity and personal-data notes in the provider and otel READMEs.
 - **Risk:** a server that enforces the order of thinking blocks differently from section 1's rule rejects the second step; the cassettes and P4 would show it.
+
+## Amendment 2026-12-02: after T2
+
+Recorded at T2 (decisions, 14:00):
+
+- **"No event carries it" has one exception, by design:** the `interrupt` event's `state` and `RunResult.state` are the serialized run state, which a resume needs whole, so they hold the provider-data parts of the history (FR-PD2). It goes where the caller stores that state, like the rest of the history; `@lugos/ag-ui` maps an interrupt to its approval requests only, never to the state, so no client receives it. The core README and the changeset say so.
+- **Provider data that is not JSON** ends the run at once with `run.error`, code **`provider_data_invalid`** (a `LugosError`), the model call charged, as an `error` part does; only `type`, `source` and `data` are kept from each part.
+- **The contract suite's tool-call scenario** now starts with a `provider-data` part, instead of a new scenario that every provider would need cassettes for; each provider's contract cassettes therefore need not stream one, and the scenario checks that the port passes it through when its script holds one.
+- Core at 2,083 lines (+20 of the 40 allowed); `testing` at 1,318.
