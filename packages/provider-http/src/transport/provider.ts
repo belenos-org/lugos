@@ -15,9 +15,9 @@ import { responsesModel } from './responses.ts'
 
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
- * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `responses`, `messages`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header. `body` adds fields to every
- * model call's body (chat, Open Responses); a model's own `body` is applied after it.
+ * model call's body (chat, Open Responses, Messages); a model's own `body` is applied after it.
  */
 export type HttpProviderConfig = ModelOptions & {
   /**
@@ -101,7 +101,7 @@ function idOf(modelId: string): string {
   return modelId
 }
 
-/** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
+/** An adapter for HTTP inference endpoints in three wire formats. It has no default URL, model or key. */
 export function httpProvider(config: HttpProviderConfig): HttpProvider {
   const { name = 'openai-compatible', maxRetries = 2, maxTokensField = 'max_tokens' } = config
   if (!Number.isInteger(maxRetries) || maxRetries < 0) {

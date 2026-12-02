@@ -27,7 +27,7 @@
       "anthropic-ratelimit-tokens-limit": "580000",
       "anthropic-ratelimit-tokens-remaining": "580000",
       "anthropic-ratelimit-tokens-reset": "2026-12-02T15:18:48Z",
-      "anthropic-workspace-id": "wrkspc_01QMNDSbWobK2ifT472ubhX6",
+      "anthropic-workspace-id": "[REDACTED]",
       "cache-control": "no-cache",
       "cf-cache-status": "DYNAMIC",
       "cf-ray": "a63b4e686f82fbc7-CDG",

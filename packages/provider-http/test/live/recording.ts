@@ -87,7 +87,13 @@ export function liveSession(
       const folder = join(dir, name)
       await rm(folder, { recursive: true, force: true })
       current = name
-      recorder = recordReplay({ dir: folder, mode: 'record', fetch: observing })
+      // Account identifiers are not secrets, but have no place in a public cassette.
+      recorder = recordReplay({
+        dir: folder,
+        mode: 'record',
+        fetch: observing,
+        redactHeaders: ['anthropic-workspace-id'],
+      })
     },
     /** Logs and keeps one observation, with each exchange's path, status and sent fields. */
     observe(name: string, value: Record<string, unknown>): void {

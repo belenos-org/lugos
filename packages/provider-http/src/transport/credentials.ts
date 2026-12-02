@@ -23,7 +23,7 @@ export type BodyOption = Readonly<JsonObject> | Resolvable<Readonly<JsonObject>>
 /** The options of a model call: credentials, and fields added to its body. */
 export type ModelOptions = CredentialOptions & {
   /**
-   * Fields added to the body of every model call (chat, Open Responses), for example
+   * Fields added to the body of every model call (chat, Open Responses, Messages), for example
    * `safety_identifier`, `metadata` or `include`; applied after the provider's, shallowly. A
    * field the model sets is reserved and refused.
    */
@@ -57,14 +57,19 @@ export function checkBody(where: string, body: unknown, reserved: ReadonlySet<st
   if (field !== undefined) throw reservedError(where, field)
 }
 
-/** The first reserved field `values` sets: a top-level name, or `name.sub` for a nested one. */
+/**
+ * The first reserved field `values` sets: a top-level name, or `name.sub` for a nested one. A
+ * field holding a nested reservation must be an object: any other value names that reservation.
+ */
 function reservedIn(values: Record<string, unknown>, reserved: ReadonlySet<string>) {
-  return Object.entries(values)
-    .flatMap(([key, value]) => [
-      key,
-      ...(isRecord(value) ? Object.keys(value) : []).map((sub) => `${key}.${sub}`),
-    ])
-    .find((path) => reserved.has(path))
+  for (const [key, value] of Object.entries(values)) {
+    if (reserved.has(key)) return key
+    const object = isRecord(value) && !Array.isArray(value)
+    const nested = [...reserved].filter((path) => path.startsWith(`${key}.`))
+    const hit = nested.find((path) => !object || path.slice(key.length + 1) in value)
+    if (hit !== undefined) return hit
+  }
+  return undefined
 }
 
 /** The model's fields, then the caller's; an object both set, with a nested reservation, merged. */

@@ -318,7 +318,7 @@ describe('FR-MSG7 ignored events and errors', () => {
 })
 
 describe('FR-PD3 and FR-ID2, the Messages model', () => {
-  it('FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the Messages model of provider p builds its body, then it holds only the messages/p block, then the text and the tool call', async () => {
+  it('FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the Messages model of provider p builds its body, then it holds only the messages/p block, then the text and the tool call, and no well-formed block from messages/q or other/p', async () => {
     const { fetch, sent } = recording()
     const thinking = { type: 'thinking', thinking: 'Look it up.', signature: 'sig-9' }
     await collect(provider(fetch).messages('m', { maxTokens: 512 }), {
@@ -343,6 +343,18 @@ describe('FR-PD3 and FR-ID2, the Messages model', () => {
               data: { item: thinking, text: false, calls: 0 },
             },
             { type: 'provider-data', source: 'other/p', data: { secret: 'x' } },
+            // Well-formed thinking blocks from another endpoint and another format: only their
+            // source keeps them out.
+            {
+              type: 'provider-data',
+              source: 'messages/q',
+              data: { item: { ...thinking, signature: 'sig-q' }, text: false, calls: 0 },
+            },
+            {
+              type: 'provider-data',
+              source: 'other/p',
+              data: { item: { ...thinking, signature: 'sig-other' }, text: false, calls: 0 },
+            },
             { type: 'text', text: 'Checking.' },
             {
               type: 'tool-call',
@@ -415,5 +427,26 @@ describe('FR-MSG8 output_config through body', () => {
     const error = (parts.at(-1) as { error: unknown }).error
     expect(error).toBeInstanceOf(LugosConfigError)
     expect((error as Error).message).toContain('output_config.format')
+  })
+})
+
+describe('FR-MSG8 a non-object output_config', () => {
+  it('FR-MSG8: given a static body whose output_config is null, a string or an array, and a body callback returning output_config null, when the model is built and called with a JSON response format, then each static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying one, nothing sent', async () => {
+    const { fetch, sent } = recording()
+    for (const value of [null, 'x', []]) {
+      expect(() =>
+        provider(fetch).messages('m', { maxTokens: 512, body: { output_config: value } }),
+      ).toThrow(/output_config\.format/)
+    }
+    const schema = { type: 'object', properties: { sky: { type: 'string' } } }
+    const late = provider(fetch).messages('m', {
+      maxTokens: 512,
+      body: () => ({ output_config: null }),
+    })
+    const parts = await collect(late, { ...hello(), responseFormat: { type: 'json', schema } })
+    const error = (parts.at(-1) as { error?: unknown }).error
+    expect(error).toBeInstanceOf(LugosConfigError)
+    expect((error as Error).message).toContain('output_config.format')
+    expect(sent).toEqual([])
   })
 })

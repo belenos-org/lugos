@@ -54,10 +54,10 @@ In the tables, *mapped* means lugos sends or reads it, *dropped* means it ignore
 | What comes out | nothing | a `reasoning` item with `encrypted_content` (asked with `body: { include: ['reasoning.encrypted_content'] }`), or with raw `reasoning_text` content when the model sets `reasoningText` | each `thinking` and `redacted_thinking` block, with its signature |
 | `source` | none | `open-responses/<name>` | `messages/<name>` |
 | `data` | none | `{ item: { type, summary, encrypted_content?, content? }, text, calls }` | `{ item: <the block>, text, calls }` |
-| What goes back | nothing | the item, without `id`, after the text and the calls that came before it; its raw `content` only with `reasoningText`, outside the 2026-04-24 schema | the block unchanged, at its place among the text and the tool calls |
+| What goes back | nothing | the item, without `id`, after the text and the calls that came before it; its raw `content` only with `reasoningText`, outside the 2026-04-24 schema | the block unchanged, at its place among the text and the tool calls (the reply's text goes back as one block, so a block between two texts goes after the joined text) |
 | Another format's or provider's data | dropped | dropped | dropped |
 
-Observed on Scaleway's `/v1/responses` with `gpt-oss-120b` (M8 T7, 2 Dec 2026): `include` is refused with a 400 (`'include' is not supported`); without it, reasoning items carry their raw text (`reasoning_text` content) and no `encrypted_content`, so lugos drops them unless the model sets `reasoningText`, and the tool loop still completes. Ask for `include` only from a server that supports it.
+Observed on a hosted Open Responses endpoint serving an open-weight reasoning model (M8 T7, 2 Dec 2026): `include` is refused with a 400 (`'include' is not supported`); without it, reasoning items carry their raw text (`reasoning_text` content) and no `encrypted_content`, so lugos drops them unless the model sets `reasoningText`, and the tool loop still completes. Ask for `include` only from a server that supports it.
 
 `text` and `calls` record what came before the item in its reply, so that the adapter rebuilds the format's order from the core's (provider data first). Two endpoints left at the default `name` share a `source`: give each its own.
 

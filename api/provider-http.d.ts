@@ -272,7 +272,7 @@ export type BodyOption = Readonly<JsonObject> | Resolvable<Readonly<JsonObject>>
 /** The options of a model call: credentials, and fields added to its body. */
 export type ModelOptions = CredentialOptions & {
     /**
-     * Fields added to the body of every model call (chat, Open Responses), for example
+     * Fields added to the body of every model call (chat, Open Responses, Messages), for example
      * `safety_identifier`, `metadata` or `include`; applied after the provider's, shallowly. A
      * field the model sets is reserved and refused.
      */
@@ -370,9 +370,9 @@ import { type CredentialOptions, type ModelOptions } from './credentials.ts';
 import { type Fetch } from './http.ts';
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
- * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `responses`, `messages`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header. `body` adds fields to every
- * model call's body (chat, Open Responses); a model's own `body` is applied after it.
+ * model call's body (chat, Open Responses, Messages); a model's own `body` is applied after it.
  */
 export type HttpProviderConfig = ModelOptions & {
     /**
@@ -424,7 +424,7 @@ export type HttpProvider = {
     /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
     transcription(modelId: string, credentials?: CredentialOptions): TranscriptionPort;
 };
-/** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
+/** An adapter for HTTP inference endpoints in three wire formats. It has no default URL, model or key. */
 export declare function httpProvider(config: HttpProviderConfig): HttpProvider;
 // transport/responses.d.ts
 import type { ModelPort } from '@lugos/core';

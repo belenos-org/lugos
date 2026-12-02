@@ -184,13 +184,13 @@ Recorded at T2 (decisions, 14:00):
 
 ## Amendment 2026-12-02: raw reasoning text, opt-in (after T7)
 
-The maintainer's decision of 2 Dec, after the T7 session against Scaleway (`gpt-oss-120b`): that server refuses `include` with a 400, and returns reasoning items with raw `reasoning_text` content and no `encrypted_content`, which section 3b drops, so a reasoning model there loses its reasoning between the steps of a tool loop.
+The maintainer's decision of 2 Dec, after the T7 session against a hosted Open Responses endpoint serving an open-weight reasoning model: that server refuses `include` with a 400, and returns reasoning items with raw `reasoning_text` content and no `encrypted_content`, which section 3b drops, so a reasoning model there loses its reasoning between the steps of a tool loop.
 
 - **`responses(modelId, { reasoningText: true })`** keeps a reasoning item's raw `reasoning_text` content as provider data, and sends it back as the item's `content`, beside its `summary` and its `encrypted_content` when it has one. Only the `reasoning_text` parts are kept, as `{ type, text }`.
 - **Off by default, per model.** The Open Responses 2026-04-24 input schema allows only `null` for a reasoning item's `content` (`ReasoningItemParam`), so this is an extension outside the format: a strict server may refuse the request. Section 3b stays the default.
 - **Off means not kept:** without the option, raw text is neither stored in the run's history nor seen by hooks nor counted in the request's byte measure. A model without the option sends back no raw text, even from provider data a model with it stored, for example in a resumed state.
 - **The pinned-schema check (FR-OR2)** lists the one deviation of the new cassette, `body.input[1].content`, beside the malformed cassette it already listed, so that any other deviation still fails.
-- Criterion **FR-OR13**; Scaleway's acceptance of the raw text sent back is a T7 live case, not a criterion.
+- Criterion **FR-OR13**; that endpoint's acceptance of the raw text sent back is a T7 live case, not a criterion.
 
 ## Amendment 2026-12-02: `output_config` through `body` (after T7)
 

@@ -185,6 +185,18 @@ describe('FR-PD3 provider data goes back only to its own format (chat and Open R
           { type: 'provider-data', source: 'open-responses/p', data: reasoning },
           { type: 'provider-data', source: 'messages/p', data: { block: 'thinking' } },
           { type: 'provider-data', source: 'other/p', data: { secret: 'x' } },
+          // Well-formed reasoning items from another endpoint and another format: only their
+          // source keeps them out.
+          {
+            type: 'provider-data',
+            source: 'open-responses/q',
+            data: { ...reasoning, item: { ...reasoning.item, encrypted_content: 'enc-q' } },
+          },
+          {
+            type: 'provider-data',
+            source: 'other/p',
+            data: { ...reasoning, item: { ...reasoning.item, encrypted_content: 'enc-other' } },
+          },
           { type: 'text', text: 'Checking.' },
           { type: 'tool-call', callId: 'c1', name: 'get_weather', input: '{"city":"Paris"}' },
         ],
@@ -204,7 +216,7 @@ describe('FR-PD3 provider data goes back only to its own format (chat and Open R
     ],
   })
 
-  it('FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the chat and Open Responses models of provider p build their body, then the Open Responses body holds only the open-responses/p item and the chat body none; the text and the tool call are in both', async () => {
+  it('FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the chat and Open Responses models of provider p build their body, then the Open Responses body holds only the open-responses/p item, not the well-formed ones of open-responses/q and other/p, and the chat body none; the text and the tool call are in both', async () => {
     const { fetch, sent } = recording()
     const p = provider({ fetch })
     await collect(p.chat('m'), history)
