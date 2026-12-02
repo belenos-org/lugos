@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 
 describe('@lugos/mcp entry point', () => {
-  it('exports nothing until M6 implements it', async () => {
+  it('exports connectMcp', async () => {
     const entry = await import('@lugos/mcp')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry)).toEqual(['connectMcp'])
   })
 })

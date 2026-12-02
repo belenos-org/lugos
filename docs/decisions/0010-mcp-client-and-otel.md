@@ -268,3 +268,10 @@ Porting the scenarios in T3 (`packages/mcp/test/conformance/scenarios.ts`, from 
 - `requirements/2026-07-28.yaml` lists **25** required `auth/*` client scenarios (lines 80-104), not 26; six more appear only as not scored. *Context* and section 8 are corrected in place.
 - The harness's `wire-schema-valid` check, run on every client scenario, validates each message against the specification's `schema.json`. lugos vendors neither that schema nor a JSON Schema validator, so the port checks each message with the server SDK's own type guards instead: a weaker check, marked as such in the fixture. The `request-metadata` scenario's first rejection (`-32022`) comes from a hand-written wire fixture (section 6), because the SDK server never rejects a version it supports. The standard-header checks of requests lugos never sends (the legacy `initialize`, resources and prompts) are skipped, as the harness itself reports them.
 
+## Amendment of 2026-12-02: implementation notes from T4 and T7
+
+- **The SDK is loaded when `connectMcp` is called** (`await import('@modelcontextprotocol/client')`, main entry), not when `@lugos/mcp` is imported: importing the SDK runs zod 4.6.7, which adds `__zod_globalConfig` and `__zod_globalRegistry` to `globalThis`, and a package import must have no side effect (packages/AGENTS.md, FR-MCP9). The two keys appear at the first connection; the MCP README says so.
+- **Run totals include estimated usage.** Chat spans omit estimated token counts (section 5), but the agent span's totals add every `usage`, estimated or not, so a recovered run's charged worst case shows; the totals are also set when a run ends with `run.error`.
+- **The conventions fixture lists more omitted attributes** than section 5: the inference span's conditionally required `gen_ai.prompt.name`, `gen_ai.prompt.version`, `gen_ai.request.top_k` and `server.port`, each with its reason (not in lugos's events).
+- **FR-OT6 tests the pure fold in `test/unit/`**: the fold is not public, and an acceptance test may not import its package's `domain` (`check-deps`); `check-criteria` reads every test folder.
+

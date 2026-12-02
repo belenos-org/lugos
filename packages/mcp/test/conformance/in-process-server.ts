@@ -63,7 +63,12 @@ export type ServerSpec = {
   /** What `tools/list` answers, verbatim. */
   readonly tools: readonly McpTool[]
   /** What `tools/call` answers for a tool name and its arguments. */
-  readonly call: (name: string, args: JsonRecord | undefined) => CallToolResult
+  readonly call: (
+    name: string,
+    args: JsonRecord | undefined,
+  ) => CallToolResult | Promise<CallToolResult>
+  /** When set, `tools/list` answers pages of at most this many tools, with a `nextCursor`. */
+  readonly pageSize?: number
   /**
    * A hand-written wire fixture (ADR 0010, section 6): an answer to the `index`-th request that
    * the SDK server would not give, or `undefined` to let the SDK server answer.
@@ -86,7 +91,13 @@ export function scenarioServer(spec: ServerSpec): ScenarioServer {
       { name: spec.name, version: '1.0.0' },
       { capabilities: { tools: {} } },
     )
-    server.server.setRequestHandler('tools/list', () => ({ tools: [...spec.tools] }))
+    server.server.setRequestHandler('tools/list', (request) => {
+      const { pageSize = spec.tools.length } = spec
+      const start = Number(request.params?.cursor ?? 0)
+      const end = start + pageSize
+      const tools = spec.tools.slice(start, end)
+      return end < spec.tools.length ? { tools, nextCursor: String(end) } : { tools }
+    })
     server.server.setRequestHandler('tools/call', (request) =>
       spec.call(request.params.name, request.params.arguments),
     )
@@ -105,13 +116,23 @@ export function scenarioServer(spec: ServerSpec): ScenarioServer {
       rpc: rpcOf(body),
     }
     requests.push(recorded)
-    return spec.wire?.(recorded, requests.length - 1) ?? handler.fetch(request)
+    const answer = spec.wire?.(recorded, requests.length - 1) ?? handler.fetch(request)
+    return untilAborted(request.signal, Promise.resolve(answer))
   }
   return {
     fetch,
     requests,
     calls: (method) => requests.filter((recorded) => recorded.rpc.method === method),
   }
+}
+
+/** As the platform's `fetch` does, rejects with the signal's reason once the request aborts. */
+function untilAborted(signal: AbortSignal, response: Promise<Response>): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) reject(signal.reason)
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    response.then(resolve, reject)
+  })
 }
 
 /** A text-only `tools/call` result. */

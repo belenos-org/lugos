@@ -1,0 +1,152 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// The connection (ADR 0010, sections 1 and 2): the official client SDK, pinned to MCP
+// 2026-07-28, over the caller's `fetch`; every tool listed once and returned as a core `Tool`.
+import { type Effect, LugosConfigError, LugosError, type Tool, toolError } from '@lugos/core'
+import type { Tool as McpTool } from '@modelcontextprotocol/client'
+import {
+  checkNames,
+  effectOf,
+  failed,
+  isObject,
+  type McpToolInfo,
+  outputOf,
+  schemaOf,
+} from '../domain/tools.ts'
+
+type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+
+export type McpOptions = {
+  /** The server's endpoint: there is no default server. */
+  readonly url: string | URL
+  /** The caller's `fetch`: the only way out to the network. */
+  readonly fetch: Fetch
+  /** Headers added to every request, read at each request (credentials). */
+  readonly headers?: () => Readonly<Record<string, string>>
+  /** Prepended to every tool name: one per server keeps names apart. */
+  readonly prefix?: string
+  /** Keeps a listed tool; a dropped tool is not checked. Default: every listed tool. */
+  readonly include?: (tool: McpToolInfo) => boolean
+  /** Whether the server's annotations may relax a safeguard. Default `false`. */
+  readonly trust?: boolean | ((tool: McpToolInfo) => boolean)
+  /** A tool's effect by its MCP name, whatever the trust; a key no listed tool has is refused. */
+  readonly effects?: Readonly<Record<string, Effect>>
+  /** A tool's `needsApproval`, from what the server declares about it. */
+  readonly needsApproval?: (tool: McpToolInfo) => Tool['needsApproval']
+  /** How many times one tool call may ask for input. Default 10. */
+  readonly maxRounds?: number
+}
+
+export type McpConnection = {
+  /** The server's tools, listed once, at connection. */
+  readonly tools: readonly Tool[]
+  close(): Promise<void>
+}
+
+/** The only protocol version spoken, without fallback (ADR 0010, section 1). */
+const VERSION = '2026-07-28'
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/**
+ * Connects to an MCP 2026-07-28 server and lists its tools once. Rejects with `LugosError` code
+ * `mcp_unavailable` when the server cannot be reached or does not speak 2026-07-28, and with
+ * `LugosConfigError` for invalid options or tool names.
+ */
+export async function connectMcp(options: McpOptions): Promise<McpConnection> {
+  const { url, maxRounds = 10 } = options
+  if (!Number.isInteger(maxRounds) || maxRounds < 1) {
+    throw new LugosConfigError(`maxRounds must be a positive integer, not ${maxRounds}`)
+  }
+  if (!URL.canParse(url)) throw new LugosConfigError(`the MCP server URL ${String(url)} is invalid`)
+  // Loaded here rather than imported at the top: the SDK's zod adds globalThis keys as it
+  // loads, and importing @lugos/mcp has no side effect.
+  const { Client, isInputRequiredResult, StreamableHTTPClientTransport } = await import(
+    '@modelcontextprotocol/client'
+  )
+  const client = new Client(
+    { name: 'lugos', version: '0' },
+    {
+      capabilities: { elicitation: { form: {} } },
+      versionNegotiation: { mode: { pin: VERSION } },
+      inputRequired: { autoFulfill: false },
+    },
+  )
+  const transport = new StreamableHTTPClientTransport(new URL(url), { fetch: withHeaders(options) })
+  let listed: McpTool[]
+  try {
+    await client.connect(transport)
+    listed = (await client.listTools()).tools
+  } catch (error) {
+    await client.close()
+    throw new LugosError('mcp_unavailable', `MCP server ${String(url)}: ${messageOf(error)}`)
+  }
+  const call: Call = async (tool, input, signal) => {
+    if (!isObject(input)) return toolError('input_invalid', 'the arguments must be an object')
+    const { outputSchema: _, ...toolDefinition } = tool
+    try {
+      const params = { name: tool.name, arguments: input }
+      const result = await client.callTool(params, {
+        allowInputRequired: true,
+        toolDefinition,
+        signal,
+      })
+      // The seam of input-required rounds (ADR 0010, section 4): not answered yet, so it fails.
+      if (isInputRequiredResult(result)) return failed('the MCP server asked for input')
+      return outputOf(result)
+    } catch (error) {
+      return failed(messageOf(error))
+    }
+  }
+  try {
+    return { tools: toolsOf(listed, options, call), close: () => client.close() }
+  } catch (error) {
+    await client.close()
+    throw error
+  }
+}
+
+type Call = (tool: McpTool, input: unknown, signal: AbortSignal) => Promise<unknown>
+
+/** The caller's `fetch`, with its `headers` read and set on each request. */
+function withHeaders({ fetch, headers }: McpOptions): Fetch {
+  if (headers === undefined) return fetch
+  return (input, init) => {
+    const request = new Request(input, init)
+    for (const [name, value] of Object.entries(headers())) request.headers.set(name, value)
+    return fetch(request)
+  }
+}
+
+const infoOf = ({ name, title, description, annotations }: McpTool): McpToolInfo => ({
+  name,
+  ...(title !== undefined && { title }),
+  ...(description !== undefined && { description }),
+  annotations: { ...annotations },
+})
+
+/** Selects, checks and wraps the listed tools (ADR 0010, sections 2 and 3). */
+function toolsOf(listed: readonly McpTool[], options: McpOptions, call: Call): Tool[] {
+  const { prefix = '', include = () => true, trust = false, needsApproval } = options
+  const effects = new Map(Object.entries(options.effects ?? {}))
+  const tools = listed.map((tool) => ({ tool, info: infoOf(tool) }))
+  for (const name of effects.keys()) {
+    if (!tools.some(({ info }) => info.name === name)) {
+      throw new LugosConfigError(`effects names "${name}", which the MCP server does not list`)
+    }
+  }
+  const kept = tools.filter(({ info }) => include(info))
+  checkNames(kept.map(({ info }) => prefix + info.name))
+  return kept.map(({ tool, info }): Tool => {
+    const trusted = typeof trust === 'function' ? trust(info) : trust
+    const approval = needsApproval?.(info)
+    return {
+      name: prefix + info.name,
+      description: info.description ?? '',
+      inputSchema: schemaOf(tool),
+      ...effectOf(info, trusted, effects.get(info.name)),
+      ...(approval !== undefined && { needsApproval: approval }),
+      execute: (input, ctx) => call(tool, input, ctx.signal),
+    }
+  })
+}
