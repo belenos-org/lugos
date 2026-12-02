@@ -50,6 +50,17 @@ Criterion IDs: FR-TL1 to FR-TL6, FR-RV1 and FR-IK2 moved from `test/acceptance/d
 
 Usage tests added in T4 (challenge [tools.challenge.md](tools.challenge.md)): in bound-a-tool-call-in-time, a tool that passes its signal to a slow service, the default timer, and a timed tool tested on its own under an abort; in validate-what-a-tool-returns, an output schema whose `execute` returns nothing (C6) and an asynchronous output validator (C5); in fix-a-refused-tool-definition, a converter that gives no JSON object (C8) and the tool's name in the `maxResultBytes` error (C7).
 
+## T5 minimality
+
+The minimality report flagged two usage tests that catch no fault alone, cover no export alone and carry no recorded reason (FR-USE5). After T5: **23 usage tests in 9 files** (25 before), and no tools row is flagged in the regenerated report.
+
+| Flagged test | Decision | Evidence |
+|---|---|---|
+| bound-a-tool-call-in-time: "a tool that passes its signal on to a slow service…" | deleted | No fault catches it alone. Its assertions (`tool_timeout`, the run goes on) are the FR-TL3 test's. Its one distinct path, `execute` rejecting on the timed-out signal, cannot be observed: the time limit settles the race first. A planted fault that never returns `tool_timeout` from the rejection path (`if (false) return timedOut()`) fails no test, so no `min-` fault was added. The guide's `search_books` still shows a tool that passes its signal on. |
+| validate-what-a-tool-returns: "an output schema that trims and defaults its value…" | merged | Merged into the asynchronous-validator test, now "output schemas that transform the value, a zod schema that trims and defaults or a hand-written validator whose validate is asynchronous…". All assertions are kept; output-validated-value-dropped and ch-async-output-validator-not-awaited are still caught. |
+
+Faults ([tools.final.json](tools.final.json), catalogue of 44 with the challenger's faults): 43 caught, 1 survived (the equivalent mutant). Every fault caught in main's `tools.final.json` is still caught.
+
 ## Fault report
 
 Baseline: 23 caught, 7 survived. Final ([tools.writer.json](tools.writer.json)): 29 caught, 1 survived. Every fault caught in the baseline is caught in the final suite (FR-USE4). The challenger's own 14 faults (in [tools.challenge.md](tools.challenge.md)): 6 caught by the T3 suite, **14 caught** by the final suite.
