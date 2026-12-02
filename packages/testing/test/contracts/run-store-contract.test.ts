@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: CECILL-C
 // FR-RS1: runStoreContract passes against a reference store written in the test and fails at
 // least one case against each planted store. FR-RS2 runs it against @lugos/hitl's stores.
+
+import { type ContractCase, runStoreContract } from '@lugos/testing/contracts'
 import { describe, expect, it } from 'vitest'
-import { type ContractCase, runStoreContract } from '../../src/contracts.ts'
-import { plantedRunStores, referenceRunStore } from '../support/run-stores.ts'
+import { plantedRunStores, referenceRunStore } from './support/run-stores.ts'
 
 const outcomes = async (cases: readonly ContractCase[]) =>
   Promise.all(

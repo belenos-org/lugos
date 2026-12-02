@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Unit tests of vectorPortContract, approvalStoreContract, conversationStoreContract and
-// runStoreContract: a planted adapter fails the case that names its violation.
+// The cases of vectorPortContract, approvalStoreContract, conversationStoreContract and
+// runStoreContract: a planted adapter fails the case that names its violation. These guard the
+// contract suites themselves (M10 G-2); how an adapter author uses them is in test/usage/.
 import type { ApprovalStore, ConversationStore, VectorPort } from '@lugos/core'
-import { describe, expect, it } from 'vitest'
+import { memoryConversationStore, memoryVectorPort } from '@lugos/testing'
 import {
   approvalStoreContract,
   conversationStoreContract,
   runStoreContract,
   vectorPortContract,
-} from '../../src/contracts.ts'
-import { memoryConversationStore, memoryVectorPort } from '../../src/index.ts'
-import { fixtureApprovalStore } from '../support/memory-approval-store.ts'
-import { plantedRunStores, referenceRunStore } from '../support/run-stores.ts'
+} from '@lugos/testing/contracts'
+import { describe, expect, it } from 'vitest'
+import { fixtureApprovalStore } from './support/memory-approval-store.ts'
+import { plantedRunStores, referenceRunStore } from './support/run-stores.ts'
 
 type Case = { readonly name: string; run(): Promise<void> }
 
@@ -188,10 +189,6 @@ function fixtureRecord() {
 }
 
 describe('conversationStoreContract', () => {
-  it('passes against memoryConversationStore', async () => {
-    expect(await failing(conversationStoreContract(memoryConversationStore))).toEqual([])
-  })
-
   it.each([
     [
       'load: returns the exchanges whole, in append order',
@@ -236,10 +233,6 @@ describe('conversationStoreContract', () => {
 })
 
 describe('runStoreContract', () => {
-  it('passes every case against the reference store', async () => {
-    expect(await failing(runStoreContract(() => referenceRunStore()))).toEqual([])
-  })
-
   const rule = {
     create: 'create: stores a new record, which load returns whole',
     acquire: 'acquire: with the current version and a free or expired lease',
