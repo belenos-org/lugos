@@ -106,6 +106,30 @@ describe('checkUsage', () => {
     })
   })
 
+  it('lists, for each usage file, the exports it uses, for the minimality report (FR-USE5)', () => {
+    fixture()
+    put(
+      'packages/demo/test/usage/run.test.ts',
+      [
+        "import { type Options, run } from '@lugos/demo'",
+        "import { extra } from '@lugos/demo/extra'",
+        'run({ steps: extra } satisfies Options)',
+        '',
+      ].join('\n'),
+    )
+    put(
+      'packages/other/test/usage/helper.test.ts',
+      "import { helper } from '@lugos/demo'\nhelper()\n",
+    )
+    expect(checkUsage(root).files).toEqual([
+      {
+        file: 'packages/demo/test/usage/run.test.ts',
+        uses: ['@lugos/demo Options', '@lugos/demo run', '@lugos/demo/extra extra'],
+      },
+      { file: 'packages/other/test/usage/helper.test.ts', uses: ['@lugos/demo helper'] },
+    ])
+  })
+
   it('FR-USE2: given usage tests with a relative import, a src path and a non-entry @lugos path, when the check runs, then it fails naming the file, the line and the import', () => {
     fixture()
     put(

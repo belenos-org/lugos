@@ -6,7 +6,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { type Fault, parseFailures, runFaults, validateCatalogue } from '../lib/faults.ts'
+import {
+  type Fault,
+  parseFailures,
+  parseTests,
+  runFaults,
+  validateCatalogue,
+} from '../lib/faults.ts'
 
 describe('the fault runner', () => {
   let root = ''
@@ -120,5 +126,25 @@ describe('the fault runner', () => {
       '(fail) math > adds two numbers [0.21ms]',
     ].join('\n')
     expect(parseFailures(output)).toEqual(['math > adds two numbers'])
+  })
+
+  it('lists every test of a run once, with its file, for the minimality report (FR-USE5)', () => {
+    const output = [
+      'bun test v1.4.5',
+      '',
+      'packages/demo/test/usage/add.test.ts:',
+      '(pass) add > adds [0.1ms]',
+      '(fail) add > carries [0.2ms]',
+      '',
+      'packages/demo/test/internal/sub.test.ts:',
+      '(pass) add > adds [0.1ms]',
+      '1 tests failed:',
+      '(fail) add > carries [0.2ms]',
+    ].join('\n')
+    expect(parseTests(output)).toEqual([
+      { file: 'packages/demo/test/usage/add.test.ts', name: 'add > adds' },
+      { file: 'packages/demo/test/usage/add.test.ts', name: 'add > carries' },
+      { file: 'packages/demo/test/internal/sub.test.ts', name: 'add > adds' },
+    ])
   })
 })
