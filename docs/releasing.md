@@ -1,0 +1,67 @@
+# Releasing
+
+Only the maintainer publishes, from his own machine, with two-factor authentication. CI never publishes, and `check` fails if any workflow, package script, shell script or script spawn would (`scripts/check-publish.ts`). `changeset publish` is never used: it does not rewrite `workspace:` ranges under Bun. The design is [ADR 0013](decisions/0013-one-point-zero.md), section 7.
+
+The 13 packages form one fixed version group: they are versioned, packed and published together. The archives published are exactly the files the `pack` stage built and tested, checked by their SHA-256 sums.
+
+## Before you start
+
+- The milestone is accepted, `main` is clean, and its commits are pushed.
+- Your identity and the registry are the ones you mean (this machine also holds work identities):
+
+  ```sh
+  npm whoami                      # your personal npm account
+  npm config get registry         # https://registry.npmjs.org/
+  npm org ls lugos                # you are an owner of the @lugos organisation
+  npm profile get                 # "two-factor auth" reads auth-and-writes
+  ```
+
+## 1. Version
+
+On the host, which has git (the changelog generator reads the commits that added each changeset):
+
+```sh
+node_modules/.bin/changeset version
+```
+
+Check the result before going on:
+
+- every `packages/*/package.json` reads the new version (1.0.0 for the first release), and internal dependencies stay `workspace:*`;
+- each package has a `CHANGELOG.md` whose new section lists the changesets that were pending;
+- `.changeset/` holds only `config.json` and `README.md`.
+
+The lockfile records each workspace's version, so refresh it in the pinned Bun image (the image and its digest are `BUN_IMAGE` in `scripts/ci-local.sh`):
+
+```sh
+podman run --rm -v "$PWD:/app:Z" -w /app "$BUN_IMAGE" bun install
+```
+
+Commit the versions, changelogs and lockfile with `git commit -s`.
+
+## 2. Build, pack and test the archives
+
+```sh
+scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?
+```
+
+It must print `0`. Its last stage, `pack`, builds the packages, writes each `sbom.cdx.json`, packs the 13 archives into `.pack/` with `.pack/SHA256SUMS`, checks every archive (licence texts, README, SBOM, built code, no test file, no `workspace:` range, `@lugos/*` dependencies pinned to the release's version), installs them as npm would, and runs the smoke program on Bun and on Node 22, 24 and 26. It ends by printing the publish commands in dependency order, core first, each with its archive's SHA-256 sum.
+
+Do not rebuild or repack after this run: the files in `.pack/` are the tested ones.
+
+## 3. Publish
+
+Check the sums, then publish each archive in the printed order:
+
+```sh
+(cd .pack && sha256sum -c SHA256SUMS)
+npm publish .pack/lugos-core-1.0.0.tgz --access public
+# … then each archive in the order pack.ts printed
+```
+
+`npm publish` asks for your one-time password. If a publish fails halfway, fix the cause and publish the remaining archives; never republish a version that is already on the registry (fix forward with a new version).
+
+## 4. After publishing
+
+- Check each package page on the registry, and install one package in an empty project to see the archive you published.
+- Tag the release commit (`git tag -a v1.0.0 -m "lugos 1.0.0"`) and push the commits and the tag, with the maintainer's yes.
+- Record the release in `docs/context/decisions.md`.
