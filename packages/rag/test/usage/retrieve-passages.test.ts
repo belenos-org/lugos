@@ -8,12 +8,12 @@
 import type { EmbeddingPort, VectorHit, VectorPort } from '@lugos/core'
 import { LugosConfigError, LugosError } from '@lugos/core'
 import {
+  indexDocuments,
   type Passage,
   type Retrieval,
   type RetrieveOptions,
   type Retriever,
   type RetrieverOptions,
-  indexDocuments,
   retriever,
 } from '@lugos/rag'
 import { hashEmbedder, memoryVectorPort } from '@lugos/testing'

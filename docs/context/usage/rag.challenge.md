@@ -213,3 +213,27 @@ The six files read as complete programs, each with a task comment and a guide li
   }
 ]
 ```
+
+## Answer
+
+The writer's single round (T4), in commit b869223 (tests) and the commit that adds this section (registry and reports). Main was merged first (7192c52), so the usage tests now count toward the Node coverage of `src/`; the unit tests and the support module are deleted. Final suite: 29 usage tests, 0 internal tests. Catalogue: 54 / 54 caught ([rag.writer.json](rag.writer.json)); challenger catalogue: 12 / 12 caught ([rag-challenger.writer.json](rag-challenger.writer.json)). Coverage of `packages/rag/src` from the usage tests alone: 100 % of lines, 94.61 % of branches.
+
+| Finding | Answer |
+|---|---|
+| C1 (blocking) | Fixed. `restrict-retrieval-with-a-mandatory-filter`: one retriever serves tenants a, b, a; each gets only its passages and the store records `[{ tenant: 'a' }]`, `[{ tenant: 'b' }]`, `[{ tenant: 'a' }]`. `give-the-model-a-search-tool`: one agent runs for tenant a, then b. ch-mandatory-function-remembered is caught by both. |
+| C2 | Fixed. `cite-only-retrieved-passages`: "one agent with the guard that serves two runs"; the second run's citation of a passage only the first run retrieved is guided. Catches ch-grounding-remembers-other-runs. |
+| C3 | Fixed. `retrieve-passages`: "three indexed articles", a retriever without `sourceKeys` returns `source: {}` (exact `toEqual`). Catches ch-source-defaults-to-all-metadata. |
+| C4 | Fixed. Same test: three articles in `memoryVectorPort` with `hashEmbedder`; the question about tides ranks `tides#0` first, and with `minSimilarity: 0.35` (calibrated: the office-cat question scores 0.27) only it passes and the out-of-corpus question abstains. Catches ch-retriever-embeds-fixed-text. |
+| C5 | Fixed. Same test: `topK: 3` over three eligible chunks returns three passages. Catches ch-retriever-queries-top-one. |
+| C6 | Fixed. `index-documents`: a corpus re-indexed as `[faq unchanged, hours edited, menu new]` reports `{ indexed: ['hours', 'menu'], unchanged: ['faq'] }`. Catches ch-index-stops-after-unchanged. |
+| C7 | Fixed. `give-the-model-a-search-tool`: tenant b's run sends `{ lang: null, stars: 5, public: true }`; the store receives it after `{ tenant: 'b' }`. Catches ch-tool-refuses-null-filter-value. |
+| C8 (nit) | Fixed. `chunk-a-markdown-document`: a "```python" line inside a fence stays code, and `## C#` keeps its `#`. Catches both chunker faults. |
+| C9 (nit) | Fixed. `give-the-model-a-search-tool`: a run aborted while the tool's embedder runs; the embedder sees `signal.aborted` and the run ends `aborted`. Catches ch-tool-drops-signal. |
+| C10 (nit) | Accepted, no change: history is not rewritten. This round's commit message names the files it deletes. |
+| C11 (nit) | Fixed by the deletion: the registry no longer claims a coverage reason for `unit/fingerprint`, and names the SHA-256 value as the only thing it alone checked (not a public guarantee). |
+| C12 (nit) | Fixed. The FR-R5 test writes the ids as literals, `['cafe#0', 'cafe#1', 'cafe#2', 'cafe#3']`, and checks the chunk count against them. |
+| Newcomer: shared `shown` array in FR-G1 | Kept: the array shows, across the five runs, which answers reached the user; each run's own tool calls are also asserted through `ran`. |
+| Newcomer: no single end-to-end usage test | Not added: the guide's complete program is a `ts runnable` block run by `examples/readme-blocks.test.ts`, and each of its steps has a usage test; one more file would duplicate them. The fault runner not running README blocks is a coordinator matter (open item). |
+
+Open items for the coordinator: none in `src/`. The fault runner does not run `ts runnable` blocks of guides and READMEs, so a guide example is never red proof of a fault.
+

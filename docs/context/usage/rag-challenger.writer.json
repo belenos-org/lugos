@@ -1,0 +1,117 @@
+{
+  "package": "rag",
+  "reports": [
+    {
+      "id": "ch-retriever-queries-top-one",
+      "guarantee": "a retrieval returns up to topK passages: the vector port is asked for topK hits",
+      "outcome": "caught",
+      "failures": [
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+      ]
+    },
+    {
+      "id": "ch-retriever-embeds-fixed-text",
+      "guarantee": "the query is what is embedded: passages are ranked by similarity to the question, and an out-of-corpus question abstains (guide, Failure cases)",
+      "outcome": "caught",
+      "failures": [
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+      ]
+    },
+    {
+      "id": "ch-mandatory-function-remembered",
+      "guarantee": "a mandatory filter function is applied to each retrieval's own context: a retriever shared by two workspaces never serves one workspace's passages to the other",
+      "outcome": "caught",
+      "failures": [
+        "restrict retrieval with a mandatory filter > given one retriever shared by all tenants, its mandatory filter computed from the caller's context, when tenants a, b and a again retrieve, then each gets only its own passages; without a context, or when the function returns an empty filter, the retrieval rejects with LugosConfigError",
+        "give the model a search tool > given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back",
+        "restrict retrieval with a mandatory filter > given one retriever shared by all tenants, its mandatory filter computed from the caller's context, when tenants a, b and a again retrieve, then each gets only its own passages; without a context, or when the function returns an empty filter, the retrieval rejects with LugosConfigError",
+        "give the model a search tool > given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back"
+      ]
+    },
+    {
+      "id": "ch-grounding-reads-last-message-only",
+      "guarantee": "any earlier search result of the run grounds a citation, not only the latest one",
+      "outcome": "caught",
+      "failures": [
+        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > given a retrieval tool renamed lookup and the application's own feedback, when a reply cites retrieved and unretrieved ids, some twice, then the feedback receives each unretrieved id once, in citation order, and its text is sent to the model",
+        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > given a retrieval tool renamed lookup and the application's own feedback, when a reply cites retrieved and unretrieved ids, some twice, then the feedback receives each unretrieved id once, in citation order, and its text is sent to the model"
+      ]
+    },
+    {
+      "id": "ch-grounding-remembers-other-runs",
+      "guarantee": "only passages retrieved in this run ground a citation: a passage retrieved in an earlier run of the same agent does not",
+      "outcome": "caught",
+      "failures": [
+        "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
+        "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation"
+      ]
+    },
+    {
+      "id": "ch-source-defaults-to-all-metadata",
+      "guarantee": "without sourceKeys a passage source is empty: no metadata reaches the model by default",
+      "outcome": "caught",
+      "failures": [
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+      ]
+    },
+    {
+      "id": "ch-fence-closes-with-info-string",
+      "guarantee": "a fence closes only on a line holding its marker alone; a line such as ```python inside the block is code, so the block is not split and a heading after it stays code",
+      "outcome": "caught",
+      "failures": [
+        "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end",
+        "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end"
+      ]
+    },
+    {
+      "id": "ch-heading-strips-hash-suffix",
+      "guarantee": "a heading title keeps a trailing # that is not a closing sequence, such as \"# C#\"",
+      "outcome": "caught",
+      "failures": [
+        "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end",
+        "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end"
+      ]
+    },
+    {
+      "id": "ch-fingerprint-ignores-overlap",
+      "guarantee": "a change of overlap changes the fingerprint, so the document is re-chunked",
+      "outcome": "caught",
+      "failures": [
+        "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it",
+        "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it"
+      ]
+    },
+    {
+      "id": "ch-tool-drops-signal",
+      "guarantee": "the run's abort signal reaches the embedder through the retrieval tool",
+      "outcome": "caught",
+      "failures": [
+        "give the model a search tool > given an application that aborts a run while the search tool is embedding the model's query, when the run ends, then the embedding adapter saw the abort on its signal, so it could cancel its request",
+        "give the model a search tool > given an application that aborts a run while the search tool is embedding the model's query, when the run ends, then the embedding adapter saw the abort on its signal, so it could cancel its request"
+      ]
+    },
+    {
+      "id": "ch-index-stops-after-unchanged",
+      "guarantee": "an unchanged document is skipped and the following documents are still indexed",
+      "outcome": "caught",
+      "failures": [
+        "index documents > given two indexed documents, when the corpus is indexed again with the first unchanged, the second edited and a new third added, then the report lists the edited and new documents as indexed and the first as unchanged, in input order",
+        "index documents > given two indexed documents, when the corpus is indexed again with the first unchanged, the second edited and a new third added, then the report lists the edited and new documents as indexed and the first as unchanged, in input order"
+      ]
+    },
+    {
+      "id": "ch-tool-refuses-null-filter-value",
+      "guarantee": "the model filter is one clause of scalar values, null included (README; input schema allows null)",
+      "outcome": "caught",
+      "failures": [
+        "give the model a search tool > given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back",
+        "give the model a search tool > given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back"
+      ]
+    }
+  ]
+}
