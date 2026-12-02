@@ -51,6 +51,7 @@ Why the other acceptance tests stay rather than being rewritten as usage tests: 
 | Before | 10 test files | 18 |
 | After T3 | 9 existing + 8 usage = 17 test files | 17 existing + 25 usage = 42 |
 | After T4 | 9 existing + 8 usage = 17 test files | 15 existing + 26 usage = 41 |
+| After T5 | 9 existing + 8 usage = 17 test files | 15 existing + 13 usage = 28 |
 
 ## Fault report
 
@@ -74,3 +75,20 @@ No survivor remains, so none is classed as equivalent or unobservable. No catalo
 ## Defects found in `src/`
 
 None.
+
+## T5 minimality (FR-USE5, lugos-aj9.5)
+
+The minimality report flagged 20 a2a tests with no catalogue fault alone, no export alone and no recorded reason: 18 usage tests, because the kept acceptance tests catch the same faults, and the 2 tests of `unit/imports.test.ts`. Five faults were appended to `scripts/faults/a2a.json`, each citing a README or guide sentence that only one usage test showed; the other flagged tests were merged into the test of their file that now catches a fault alone. No assertion was dropped.
+
+| File | Flagged tests | Decision |
+|---|---|---|
+| `unit/imports.test.ts` | both | Kept, titles now say they carry NFR-4 of M7 (the bullet asks for exactly this unit test); NFR-4 is not a criteria-table row, so `check-criteria` is unaffected |
+| `answer-a-remote-agent-question` | 3 (store and resume, two asks, `maxRounds: 1`) | Merged into one test; it alone catches `min-max-rounds-reason-dropped` (the model is told the bound it passed). The deny/invalid/altered test is unchanged |
+| `approve-before-a-message-is-sent` | 2 (`needsApproval: true`, `effect: read`) | Merged into one test that passes your own `needsApproval` predicate (questions go out, bookings wait) and shows `effect: read` on the approval request; it alone catches `min-needs-approval-predicate-dropped` |
+| `delegate-a-task-to-a-remote-agent` | 1 (direct message) | Merged into the "completed task without artifacts" test, which alone catches `completed-status-message-ignored` |
+| `handle-a-failed-remote-task` | 4 | Merged into one test, now also with a task still `SUBMITTED`; it alone catches `min-submitted-task-taken-as-completed` |
+| `keep-messages-on-the-agents-origin` | 3 | Merged into one test, now also with a subdomain endpoint; it alone catches `min-subdomain-taken-as-same-origin` |
+| `send-credentials-with-each-request` | 3 | Merged into one test; the rotating token alone catches `min-headers-cached-after-first-message` |
+| `stop-a-delegated-task` | 2 (run abort, resumed-round abort) | Merged with the F2 regression test into one test whose title names `Regression: M7 judge, F2`; the regression case is unchanged inside it |
+
+Faults: 57 of 57 caught (`a2a.final.json`); the 52 caught on main are all still caught, and each `min-` fault is caught by its usage test alone. `bun scripts/minimality.ts docs/context/usage/a2a.final.json` lists no `**none**` row for a2a. Tests: 41 → 28 (usage 26 → 13, others 15 → 15).

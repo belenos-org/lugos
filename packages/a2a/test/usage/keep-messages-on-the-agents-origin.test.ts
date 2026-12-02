@@ -35,9 +35,11 @@ function serving(card: object) {
 }
 
 describe('keep messages on the agent’s origin', () => {
-  it('given cards whose endpoint is on another host, scheme or port, when connectA2a connects, then it rejects with LugosConfigError naming that origin, and nothing is sent there', async () => {
+  it('given cards whose endpoint is on another host, subdomain, scheme or port, one on an origin you listed, and a card answered with a redirect, when connectA2a connects and a run calls the tool, then the unlisted origins are refused with LugosConfigError naming them and nothing is sent there, the message goes to the listed origin, and no redirect is followed', async () => {
     const elsewhere = [
       ['http://weather.test', 'http://elsewhere.test/a2a', 'http://elsewhere.test'],
+      // A subdomain is another origin too.
+      ['http://weather.test', 'http://api.weather.test/a2a', 'http://api.weather.test'],
       ['https://weather.test', 'http://weather.test/a2a', 'http://weather.test'],
       ['http://weather.test', 'http://weather.test:8080/a2a', 'http://weather.test:8080'],
     ]
@@ -53,9 +55,8 @@ describe('keep messages on the agent’s origin', () => {
         new URL(url).origin,
       ])
     }
-  })
 
-  it('given an endpoint on an origin listed in origins, when a run calls the tool, then the message goes to that endpoint and every request refuses redirects', async () => {
+    // An origin you list in origins is allowed, and the message goes there.
     const remote = serving(cardAt('https://api.weather.test/a2a'))
     const { tool } = await connectA2a({
       url: 'https://weather.test',
@@ -85,9 +86,8 @@ describe('keep messages on the agent’s origin', () => {
     ])
     // Your fetch gets every request with redirect: 'error', the card's included.
     expect(remote.requests.map(({ redirect }) => redirect)).toEqual(['error', 'error'])
-  })
 
-  it('given a card answered with a redirect to another host, when connectA2a connects, then it rejects with a2a_unavailable and the redirect is not followed', async () => {
+    // A card answered with a redirect: refused, and the redirect is not followed.
     const requests: string[] = []
     const fetch: Fetch = async (input, init) => {
       const request = new Request(input, init)

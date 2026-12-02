@@ -362,5 +362,40 @@
     "find": "error instanceof Error ? `${error.name}: ${error.message}` : String(error)",
     "replace": "error instanceof Error ? error.name : String(error)",
     "guarantee": "An A2A, JSON-RPC or HTTP error gives tool_failed naming the error (Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-max-rounds-reason-dropped",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "asked for input more than ${maxRounds} times",
+    "replace": "asked for input too often",
+    "guarantee": "Guide, Failure cases: tool_failed when the remote task asked more than maxRounds times; the model receives why (the bound it passed)"
+  },
+  {
+    "id": "min-submitted-task-taken-as-completed",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "if (state === 'TASK_STATE_COMPLETED') {",
+    "replace": "if (state === 'TASK_STATE_COMPLETED' || state === 'TASK_STATE_SUBMITTED') {",
+    "guarantee": "README, A tool call: a task still SUBMITTED or WORKING is a tool_failed value with its taskId"
+  },
+  {
+    "id": "min-needs-approval-predicate-dropped",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "...(needsApproval !== undefined && { needsApproval }),",
+    "replace": "...(needsApproval === true && { needsApproval }),",
+    "guarantee": "README, A2aOptions: needsApproval is the tool's needsApproval (true or your predicate): lugos sets no approval policy, the caller does"
+  },
+  {
+    "id": "min-subdomain-taken-as-same-origin",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "if (origin !== base.origin && !origins.includes(origin)) {",
+    "replace": "if ((new URL(endpoint).protocol !== base.protocol || !new URL(endpoint).host.endsWith(base.host)) && !origins.includes(origin)) {",
+    "guarantee": "README, The endpoint origin: the selected interface's URL must be on the origin (scheme, host and port) of url; a subdomain is another origin"
+  },
+  {
+    "id": "min-headers-cached-after-first-message",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "  return (input, init) => {\n    const request = new Request(input, { ...init, redirect: 'error' })\n    for (const [name, value] of Object.entries(headers?.() ?? {})) {",
+    "replace": "  let sent: Readonly<Record<string, string>> | undefined\n  return (input, init) => {\n    const request = new Request(input, { ...init, redirect: 'error' })\n    const read = request.method === 'GET' ? headers?.() : (sent ??= headers?.())\n    for (const [name, value] of Object.entries(read ?? {})) {",
+    "guarantee": "README, A2aOptions: headers is read at each request, the card's included (a rotated token is used at once)"
   }
 ]
