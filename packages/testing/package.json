@@ -1,6 +1,6 @@
 {
   "name": "@lugos/testing",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Deterministic test helpers: scripted models, fixed clocks and ids, network denial, cassettes and port contract suites.",
   "keywords": [
     "lugos",

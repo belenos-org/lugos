@@ -1,6 +1,6 @@
 {
   "name": "@lugos/hitl",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Approvals, elicitation and durable runs: approval requests that survive a restart, questions to the user, and runs recovered under leases.",
   "keywords": [
     "lugos",

@@ -1,6 +1,6 @@
 {
   "name": "@lugos/mcp",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations mapped to effects, server elicitations as interrupts.",
   "keywords": [
     "lugos",

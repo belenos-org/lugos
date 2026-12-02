@@ -1,6 +1,6 @@
 {
   "name": "@lugos/otel",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "OpenTelemetry spans of lugos runs, following the GenAI semantic conventions v0.1.0; content off by default.",
   "keywords": [
     "lugos",

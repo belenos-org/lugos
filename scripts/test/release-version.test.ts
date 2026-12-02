@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-API3 (ADR 0013, section 2): the pending changesets take every package to one next version
-// together (1.0.0 for the first release). `changeset version` runs in a scratch copy of the
+// FR-API3 (ADR 0013, section 2, as amended): the pending changesets take every package to one
+// next version together. `changeset version` runs in a scratch copy of the
 // manifests and changesets, offline, with the changelog off: its changelog generator needs git,
 // which the images lack (the runbook checks the changelogs on the host).
 import { spawnSync } from 'node:child_process'
@@ -99,14 +99,22 @@ describe('the pending changesets', () => {
     }
   }
 
-  it('FR-API3: given a scratch copy of the repository with changelog false and the pending changesets, when changeset version runs offline, then every manifest reads the one next version (1.0.0 from 0.0.0) and every internal dependency stays workspace:*', () => {
+  it('FR-API3: given a scratch copy of the repository with changelog false and the pending changesets, when changeset version runs offline, then every manifest reads the one next version and every internal dependency stays workspace:*', () => {
     const current = JSON.parse(
       readFileSync(join(ROOT, 'packages/core/package.json'), 'utf8'),
     ).version
     const bump = highestBump(join(ROOT, '.changeset'))
-    const expected = bump === undefined ? current : bumped(current, bump)
-    if (current === '0.0.0') expect(expected).toBe('1.0.0')
-    expectOneVersion(versionInScratch(), expected)
+    if (bump === undefined) {
+      // Nothing pending (just after a release): changeset version refuses to run, and the group
+      // must already share one version.
+      const manifests = NAMES.map((name) => ({
+        name,
+        manifest: JSON.parse(readFileSync(join(ROOT, 'packages', name, 'package.json'), 'utf8')),
+      }))
+      expectOneVersion(manifests, current)
+      return
+    }
+    expectOneVersion(versionInScratch(), bumped(current, bump))
   })
 
   it('FR-API3: after 1.0.0, a minor changeset for one package moves the whole fixed group to 1.1.0', () => {

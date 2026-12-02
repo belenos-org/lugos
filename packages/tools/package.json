@@ -1,6 +1,6 @@
 {
   "name": "@lugos/tools",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Tool definitions from a schema: the model sees its JSON Schema, input and output are validated, and each tool call is bounded in time and result size.",
   "keywords": [
     "lugos",

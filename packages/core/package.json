@@ -1,6 +1,6 @@
 {
   "name": "@lugos/core",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Agents, the tool loop, budgets, cancellation and the event stream.",
   "keywords": [
     "lugos",

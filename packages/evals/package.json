@@ -1,6 +1,6 @@
 {
   "name": "@lugos/evals",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Deterministic scorers for agent runs and golden-set reports.",
   "keywords": [
     "lugos",

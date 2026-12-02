@@ -1,4 +1,0 @@
----
-'@lugos/core': minor
----
-Recovery of durable runs. A checkpoint resumes only with `durable`. A model call lost in flight is charged its worst case, marked `estimated`, and is not counted as a step. Durable runs save a begin and a settle around each `write` or `external` tool call. A journaled outcome is reused without executing again. A call that began but never settled has an unknown outcome: an idempotent tool runs again with the same key; any other interrupts with `outcomeUnknown`. Approving runs it once more (one approval, one attempt); denying gives the model `tool_outcome_unknown`. New fields `ApprovalRequest.outcomeUnknown` and `ApprovalRecord.outcomeUnknown`. **Breaking:** `ConversationStore.append` must store nothing for a `runId` the conversation already holds; third-party conversation stores must deduplicate before upgrading.

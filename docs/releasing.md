@@ -24,9 +24,11 @@ On the host, which has git and Node 22 or later (the changelog generator reads t
 node_modules/.bin/changeset version
 ```
 
+Before 1.0.0, write each changeset one level lower than the table of [docs/versioning.md](versioning.md) says (a breaking change is `minor`, anything else `patch`); the fixed group then stays on the 0.9 line until a breaking change.
+
 Check the result before going on:
 
-- every `packages/*/package.json` reads the new version (1.0.0 for the first release), and internal dependencies stay `workspace:*`;
+- every `packages/*/package.json` reads the new version (0.9.0 for the first release), and internal dependencies stay `workspace:*`;
 - each package has a `CHANGELOG.md` whose new section lists the changesets that were pending;
 - `.changeset/` holds only `config.json` and `README.md`.
 
@@ -55,7 +57,7 @@ Check the sums, then publish each archive in the printed order:
 
 ```sh
 (cd .pack && sha256sum -c SHA256SUMS)
-npm publish .pack/lugos-core-1.0.0.tgz --access public
+npm publish .pack/lugos-core-0.9.0.tgz --access public
 # … then each archive in the order pack.ts printed
 ```
 
@@ -64,5 +66,5 @@ npm publish .pack/lugos-core-1.0.0.tgz --access public
 ## 4. After publishing
 
 - Check each package page on the registry, and install one package in an empty project to see the archive you published.
-- Tag the release commit (`git tag -a v1.0.0 -m "lugos 1.0.0"`) and push the commits and the tag, with the maintainer's yes.
+- Tag the release commit (`git tag -a v0.9.0 -m "lugos 0.9.0"`) and push the commits and the tag, with the maintainer's yes.
 - Record the release in `docs/context/decisions.md`.

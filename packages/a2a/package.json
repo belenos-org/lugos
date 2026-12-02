@@ -1,6 +1,6 @@
 {
   "name": "@lugos/a2a",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "A client of A2A 1.0 agents over JSON-RPC: a remote agent as one lugos tool, its INPUT_REQUIRED tasks as interrupts.",
   "keywords": [
     "lugos",

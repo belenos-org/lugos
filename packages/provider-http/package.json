@@ -1,6 +1,6 @@
 {
   "name": "@lugos/provider-http",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "An adapter for OpenAI-compatible endpoints: chat with streaming and tools, embeddings and transcription.",
   "keywords": [
     "lugos",

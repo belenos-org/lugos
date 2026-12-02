@@ -1,6 +1,6 @@
 {
   "name": "@lugos/elysia",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "An Elysia plugin that serves lugos agents over AG-UI, with approvals answered through resume.",
   "keywords": [
     "lugos",

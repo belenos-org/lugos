@@ -1,6 +1,6 @@
 # Versioning and the public API
 
-From 1.0.0 on, lugos follows [Semantic Versioning](https://semver.org/). This page says what the public API is, what each kind of change costs you, and how deprecations work. The design behind it is [ADR 0013](decisions/0013-one-point-zero.md).
+lugos follows [Semantic Versioning](https://semver.org/); the current releases are 0.9.x, which promise less than 1.0 will (see [Before 1.0](#before-10)). This page says what the public API is, what each kind of change costs you, and how deprecations work. The design behind it is [ADR 0013](decisions/0013-one-point-zero.md).
 
 ## One version for every package
 
@@ -58,4 +58,13 @@ A deprecated export carries a `@deprecated` JSDoc tag naming its replacement, an
 
 ## Before 1.0
 
-Releases before 1.0.0 (none was published) made no promise: breaking changes were allowed through a changeset. Each package's 1.0.0 changelog gathers them.
+The first published release is 0.9.0. Its public API is the one described above, the API 1.0.0 is meant to freeze, but 0.9 does not call it stable yet. Until 1.0.0, each change costs one level less than the table above says:
+
+| Change | Release before 1.0.0 |
+|---|---|
+| A change the table calls **major** | **minor** (0.9.x to 0.10.0) |
+| A change the table calls **minor** or **patch** | **patch** (0.9.0 to 0.9.1) |
+
+So a dependency range such as `~0.9.0` (or `^0.9.0`, which is the same for 0.x versions) receives the additions and fixes of the 0.9 line and never a breaking change. Upgrading from 0.9.x to 0.10.0 may need code changes; its changelog says which. The deprecation rule applies from 0.9.0 on.
+
+The repository's unpublished versions before 0.9.0 made no promise at all; the 0.9.0 changelog of each package gathers their changes.
