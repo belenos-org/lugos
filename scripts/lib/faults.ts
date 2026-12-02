@@ -3,7 +3,7 @@
 // FR-USE3 (plan.md, M10): a fault catalogue lists source replacements, each breaking one stated
 // guarantee. The runner plants each fault alone, rebuilds, runs the tests, records which tests
 // failed, and restores the source, whatever happens; it rebuilds once more at the end, so that
-// `dist/` matches the restored sources.
+// `dist/` matches the restored sources, and reports whether that final rebuild succeeded.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -15,6 +15,8 @@ export type FaultReport = {
   outcome: FaultOutcome
   failures: string[]
 }
+/** The fault reports, and whether the final rebuild left `dist/` matching the sources. */
+export type FaultRun = { reports: FaultReport[]; rebuilt: boolean }
 export type RunOptions = {
   root: string
   faults: readonly Fault[]
@@ -53,9 +55,23 @@ export function validateCatalogue(root: string, faults: readonly Fault[]): strin
   return errors
 }
 
+/**
+ * Writes each original source back (file paths relative to `root`), then rebuilds, so that
+ * `dist/` matches the sources; used when the run is interrupted.
+ */
+export function restoreAndRebuild(
+  root: string,
+  originals: ReadonlyMap<string, string>,
+  build: () => { ok: boolean },
+): { ok: boolean } {
+  for (const [file, text] of originals) writeFileSync(join(root, file), text)
+  return build()
+}
+
 /** Plants each fault alone and reports what the tests did; the sources end as they started. */
-export function runFaults(options: RunOptions): FaultReport[] {
+export function runFaults(options: RunOptions): FaultRun {
   const reports: FaultReport[] = []
+  let rebuilt = false
   try {
     for (const fault of options.faults) {
       const path = join(options.root, fault.file)
@@ -85,9 +101,9 @@ export function runFaults(options: RunOptions): FaultReport[] {
       reports.push(report)
     }
   } finally {
-    options.build()
+    rebuilt = options.build().ok
   }
-  return reports
+  return { reports, rebuilt }
 }
 
 /** Every test a `bun test` run reports, once, under the file it belongs to (FR-USE5). */

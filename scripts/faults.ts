@@ -4,7 +4,8 @@
 // FR-USE3 (plan.md, M10): plants each fault of scripts/faults/<package>.json alone, rebuilds the
 // package (its usage tests import the built entry point), runs packages/<package>/test, and
 // reports which tests failed, with every test of the clean run (for the minimality report). Run it in the pinned Bun image, in a tree no one else is using:
-// it edits the sources in place and restores them, also on SIGINT and SIGTERM.
+// it edits the sources in place and restores them, also on SIGINT and SIGTERM, then rebuilds
+// `dist/`. It exits non-zero when that last rebuild fails, since `dist/` may then be stale.
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,6 +13,7 @@ import {
   type Fault,
   parseFailures,
   parseTests,
+  restoreAndRebuild,
   runFaults,
   validateCatalogue,
 } from './lib/faults.ts'
@@ -44,17 +46,6 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-// Restored on interruption, whatever fault is planted.
-const originals = new Map(
-  faults.map((fault) => [fault.file, readFileSync(join(root, fault.file), 'utf8')]),
-)
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => {
-    for (const [file, text] of originals) writeFileSync(join(root, file), text)
-    process.exit(130)
-  })
-}
-
 const build = () => {
   const result = spawnSync(
     process.execPath,
@@ -79,6 +70,21 @@ const test = () => {
   return { status: result.status, failures, tests: parseTests(output) }
 }
 
+const stale = () =>
+  console.error(
+    `faults: ${pkg}: the rebuild after restoring the sources failed: dist/ may not match them; run the build again`,
+  )
+// Restored and rebuilt on interruption, whatever fault is planted.
+const originals = new Map(
+  faults.map((fault) => [fault.file, readFileSync(join(root, fault.file), 'utf8')]),
+)
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    if (!restoreAndRebuild(root, originals, build).ok) stale()
+    process.exit(130)
+  })
+}
+
 if (!build().ok) {
   console.error(`faults: ${pkg}: the package does not build before any fault is planted`)
   process.exit(1)
@@ -90,7 +96,7 @@ if (clean.status !== 0) {
   )
   process.exit(1)
 }
-const reports = runFaults({ root, faults, build, test })
+const { reports, rebuilt } = runFaults({ root, faults, build, test })
 const count = (outcome: string) => reports.filter((report) => report.outcome === outcome).length
 for (const report of reports) {
   console.log(
@@ -103,3 +109,7 @@ console.log(
 const out = option('--out')
 if (out !== undefined)
   writeFileSync(out, `${JSON.stringify({ package: pkg, tests: clean.tests, reports }, null, 2)}\n`)
+if (!rebuilt) {
+  stale()
+  process.exit(1)
+}

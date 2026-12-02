@@ -11,6 +11,7 @@ import {
   lostFaults,
   parseFailures,
   parseTests,
+  restoreAndRebuild,
   runFaults,
   validateCatalogue,
 } from '../lib/faults.ts'
@@ -52,7 +53,8 @@ describe('the fault runner', () => {
           : { status: 0, failures: [] }
       },
     })
-    expect(result).toEqual([
+    expect(result.rebuilt).toBe(true)
+    expect(result.reports).toEqual([
       {
         id: 'add-minus',
         guarantee: 'add-minus breaks the arithmetic',
@@ -99,11 +101,49 @@ describe('the fault runner', () => {
         throw new Error('runner died')
       },
     })
-    expect(result.map(({ id, outcome }) => `${id}:${outcome}`)).toEqual([
+    expect(result.reports.map(({ id, outcome }) => `${id}:${outcome}`)).toEqual([
       'broken:build-error',
       'throws:error',
     ])
     expect(readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8')).toBe(source)
+  })
+
+  it('given a final rebuild that fails after the run, when the runner returns, then it reports the rebuild as failed with every fault report, and the source is restored', () => {
+    fixture()
+    let builds = 0
+    const result = runFaults({
+      root,
+      faults: [fault('add-minus', 'a + b', 'a - b')],
+      build: () => {
+        builds += 1
+        // The plant builds; the final rebuild, the second build, fails.
+        return { ok: builds === 1 }
+      },
+      test: () => ({ status: 1, failures: ['math > adds two numbers'] }),
+    })
+    expect(builds).toBe(2)
+    expect(result.rebuilt).toBe(false)
+    expect(result.reports.map(({ id, outcome }) => `${id}:${outcome}`)).toEqual([
+      'add-minus:caught',
+    ])
+    expect(readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8')).toBe(source)
+  })
+
+  it('given a planted source, when an interruption restores the sources, then it writes the originals back before it rebuilds, and returns whether the rebuild succeeded', () => {
+    fixture()
+    const path = join(root, 'packages/demo/src/math.ts')
+    const originals = new Map([['packages/demo/src/math.ts', source]])
+    writeFileSync(path, source.replace('a + b', 'a - b'))
+    const built: string[] = []
+    const rebuild = (ok: boolean) => () => {
+      built.push(readFileSync(path, 'utf8'))
+      return { ok }
+    }
+    expect(restoreAndRebuild(root, originals, rebuild(true))).toEqual({ ok: true })
+    writeFileSync(path, source.replace('a + b', 'a - b'))
+    expect(restoreAndRebuild(root, originals, rebuild(false))).toEqual({ ok: false })
+    expect(built).toEqual([source, source])
+    expect(readFileSync(path, 'utf8')).toBe(source)
   })
 
   it('reads the failing test names from bun test output', () => {
