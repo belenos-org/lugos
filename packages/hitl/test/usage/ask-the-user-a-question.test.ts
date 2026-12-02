@@ -85,7 +85,7 @@ function askOutputSeenBy(model: ReturnType<typeof fakeModel>) {
 }
 
 describe('ask the user a question', () => {
-  it("FR-ASK4: given a desk and a run that asks alice a question next to a tool approval for the editor, when it is recorded with and without asker, answered with valid, repeated, different, invalid, declined and foreign answers, and resumed, then the question is assigned to alice and the approval to the editor; recording without asker throws LugosConfigError; the valid answer is approved with content and action accept, its repeat returns the same record and different content conflict; the model receives { action: 'accept', content }; content the form refuses and an approval without content are invalid and leave the record pending; a decline is denied with action decline and reason declined; bob's answer is forbidden and leaves the record pending", async () => {
+  it("FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending", async () => {
     const store = memoryApprovalStore()
     const desk = createApprovals({ store, clock: fixedClock(1_000) })
     const recording = { assignees: ['editor'], ttlMs: DAY, asker: 'alice' }

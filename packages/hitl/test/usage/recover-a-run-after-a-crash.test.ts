@@ -13,9 +13,10 @@ import {
   type DurableRuns,
   memoryApprovalStore,
   memoryRunStore,
+  runStatus,
 } from '@lugos/hitl'
 import { fakeModel, sequentialIds } from '@lugos/testing'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 const LEASE_MS = 30_000
 const DAY = 86_400_000
@@ -25,9 +26,9 @@ type Payments = string[]
 
 /**
  * A payment tool. `hang` makes its execution never return, as when the process dies while the
- * payment service is being called.
+ * payment service is being called; `onPay` tells the test that the payment started.
  */
-function payTool(payments: Payments, hang: boolean): Tool {
+function payTool(payments: Payments, hang: boolean, onPay: () => void = () => {}): Tool {
   return {
     name: 'pay',
     description: 'Pays a supplier invoice.',
@@ -35,13 +36,17 @@ function payTool(payments: Payments, hang: boolean): Tool {
     effect: 'write',
     execute: (_input, ctx) => {
       payments.push(ctx.idempotencyKey)
+      onPay()
       return hang ? new Promise(() => {}) : 'paid'
     },
   }
 }
 
 /** The agent each process builds at start-up; only its model's script and the tool differ. */
-function payer(payments: Payments, options: { hang: boolean; replies: 'first' | 'after' }) {
+function payer(
+  payments: Payments,
+  options: { hang: boolean; replies: 'first' | 'after'; onPay?: () => void },
+) {
   const pay = [
     { type: 'tool-call' as const, callId: 'call-1', name: 'pay', input: '{"invoice":"F-7"}' },
     { type: 'finish' as const, finishReason: { unified: 'tool-calls' as const } },
@@ -53,7 +58,7 @@ function payer(payments: Payments, options: { hang: boolean; replies: 'first' | 
   return defineAgent({
     name: 'payer',
     model: fakeModel(options.replies === 'first' ? [pay] : [done, done]),
-    tools: [payTool(payments, options.hang)],
+    tools: [payTool(payments, options.hang, options.onPay)],
     budget: { maxSteps: 4 },
     ids: sequentialIds('pay-'),
   })
@@ -75,17 +80,22 @@ describe('recover a run after a crash', () => {
     const payments: Payments = []
 
     // Process 1 starts the run durable, and dies during the payment: its run never returns.
-    const first = createApprovals({ store, clock, runs })
-    const dying = payer(payments, { hang: true, replies: 'first' })
+    const first: DurableDesk = createApprovals({ store, clock, runs })
+    let paying = () => {}
+    const started = new Promise<void>((resolve) => {
+      paying = resolve
+    })
+    const dying = payer(payments, { hang: true, replies: 'first', onPay: paying })
     void eventsOf(dying.run('Pay invoice F-7.', { durable: first.durableRun() }))
-    await new Promise((resolve) => setImmediate(resolve))
+    await started
     expect(payments).toEqual(['pay-1:1:0'])
     expect(await first.resumeOptions('pay-1')).toEqual({ ready: false, reason: 'claimed' })
 
     // Process 2, once the lease has expired, takes the run over.
     now += LEASE_MS
     const desk = createApprovals({ store, clock, runs })
-    const taken = await desk.resumeOptions('pay-1')
+    // A durable desk's ready answer always carries the run's save port, to pass as `durable`.
+    const taken: DurableReadiness = await desk.resumeOptions('pay-1')
     if (!taken.ready) throw new Error(`not ready: ${JSON.stringify(taken)}`)
     const agent = payer(payments, { hang: false, replies: 'after' })
     const recovered = await eventsOf(
@@ -192,17 +202,76 @@ describe('recover a run after a crash', () => {
     )
   })
 
-  it('given the durable types, when an application writes against them, then createApprovals with runs gives a DurableDesk whose ready answer always carries its durable save port', () => {
+  it('given one save port passed to two runs, when the second run starts, then its save is lost and it ends with run.error lease_lost before any tool call', async () => {
     const desk = createApprovals({
       store: memoryApprovalStore(),
       clock: { now: () => 0 },
       runs: { store: memoryRunStore(), ids: sequentialIds('lease-'), leaseMs: LEASE_MS },
     })
-    expectTypeOf(desk).toEqualTypeOf<DurableDesk>()
-    expectTypeOf(desk.resumeOptions).returns.resolves.toEqualTypeOf<DurableReadiness>()
-    const portOf = (readiness: DurableReadiness) =>
-      readiness.ready ? readiness.durable : undefined
-    expect(portOf({ ready: false, reason: 'missing' })).toBeUndefined()
-    expect(desk.durableRun().journal).toEqual([])
+    const payments: Payments = []
+    const agent = defineAgent({
+      name: 'payer',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'call-1', name: 'pay', input: '{}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+      ]),
+      tools: [{ ...payTool(payments, false), needsApproval: true }],
+      budget: { maxSteps: 4 },
+      ids: sequentialIds('pay-'),
+    })
+    const port = desk.durableRun() // one port per run: this one is used twice by mistake
+    await eventsOf(agent.run('Pay F-1.', { durable: port }))
+    const second = await eventsOf(agent.run('Pay F-2.', { durable: port }))
+    expect(second.at(-1)).toMatchObject({
+      type: 'run.error',
+      error: expect.objectContaining({ code: 'lease_lost' }),
+    })
+    expect(payments).toEqual([])
+  })
+
+  it('given a durable run answered and claimed whose resume could not start, when the claim is released at its version, then it reads interrupted and can be claimed again; a stale release, another agent and runAgent change nothing', async () => {
+    const runStore = memoryRunStore()
+    const desk = createApprovals({
+      store: memoryApprovalStore(),
+      clock: { now: () => 1_000 },
+      runs: { store: runStore, ids: sequentialIds('lease-'), leaseMs: LEASE_MS },
+    })
+    const agent = defineAgent({
+      name: 'payer',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'call-1', name: 'pay', input: '{"invoice":"F-3"}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+      ]),
+      tools: [{ ...payTool([], false), needsApproval: true }],
+      budget: { maxSteps: 4 },
+      ids: sequentialIds('pay-'),
+    })
+    const events = await eventsOf(agent.run('Pay invoice F-3.', { durable: desk.durableRun() }))
+    const [write] = await desk.record(events, { assignees: ['accounting'], ttlMs: DAY })
+    await desk.answer(write?.record.requestId ?? '', { actor: 'cleo', answer: 'approved' })
+
+    // A server routes the resume to the run's own agent; any other agent learns nothing.
+    expect(await desk.runAgent('pay-1')).toBe('payer')
+    expect(await desk.resumeOptions('pay-1', { agent: 'billing' })).toEqual({
+      ready: false,
+      reason: 'missing',
+    })
+    const claimed = await desk.resumeOptions('pay-1', { agent: 'payer' })
+    if (!claimed.ready) throw new Error(`not ready: ${JSON.stringify(claimed)}`)
+
+    // Say agent.run threw here: nothing ran. A stale version gives nothing back.
+    await desk.release('pay-1', claimed.version - 1)
+    expect(await desk.resumeOptions('pay-1')).toEqual({ ready: false, reason: 'claimed' })
+    await desk.release('pay-1', claimed.version)
+    const record = await runStore.load('pay-1')
+    expect(record && runStatus(record, 1_000)).toEqual({ kind: 'interrupted' })
+    expect(await desk.resumeOptions('pay-1')).toMatchObject({
+      ready: true,
+      approvals: claimed.approvals,
+    })
   })
 })

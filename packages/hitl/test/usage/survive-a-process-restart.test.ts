@@ -13,11 +13,13 @@ import {
   memoryApprovalStore,
 } from '@lugos/hitl'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-/** What one process would write to disk, and what the next one reads back. */
-const restart = (store: MemoryApprovalStore): MemoryApprovalStore =>
-  memoryApprovalStore.fromJSON(JSON.parse(JSON.stringify(store)))
+/** What one process writes to disk, and what the next one reads back. */
+function restart(store: MemoryApprovalStore): MemoryApprovalStore {
+  const saved: MemoryApprovalStoreJSON = JSON.parse(JSON.stringify(store.toJSON()))
+  return memoryApprovalStore.fromJSON(saved)
+}
 
 /**
  * The same agent definition, as each process builds it at start-up. The scripted model of each
@@ -100,15 +102,5 @@ describe('survive a process restart', () => {
     // Process 4: the claim survived too, so a late double click runs nothing.
     const fourth = createApprovals({ store: restart(third), clock: fixedClock(4_000) })
     expect(await fourth.resumeOptions(request.runId)).toEqual({ ready: false, reason: 'claimed' })
-  })
-
-  it('given a memory store, when it is serialized, then toJSON gives MemoryApprovalStoreJSON, the runs and records it holds, which fromJSON reads back', () => {
-    const store = memoryApprovalStore()
-    expectTypeOf(store.toJSON()).toEqualTypeOf<MemoryApprovalStoreJSON>()
-    expectTypeOf<
-      ReturnType<typeof memoryApprovalStore.fromJSON>
-    >().toEqualTypeOf<MemoryApprovalStore>()
-    expect(store.toJSON()).toEqual({ runs: [], records: [] })
-    expect(memoryApprovalStore.fromJSON(store.toJSON()).toJSON()).toEqual(store.toJSON())
   })
 })

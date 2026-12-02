@@ -38,7 +38,7 @@ async function eventsOf(run: AsyncIterable<AgentEvent>): Promise<AgentEvent[]> {
 }
 
 describe('report a run as a task', () => {
-  it('given durable runs that paused for approval, ended with an output, and died holding a lease, when a status endpoint reads their records, then they read input_required, completed with the output, and working until the lease expires', async () => {
+  it('given durable runs that paused for approval, ended with an output, failed, and died holding a lease, when a status endpoint reads their records, then they read input_required, completed with the output, failed with the error of the run, and working until the lease expires', async () => {
     let now = 1_000
     const runStore = memoryRunStore()
     const desk = createApprovals({
@@ -95,20 +95,63 @@ describe('report a run as a task', () => {
       a2a: 'TASK_STATE_COMPLETED',
     })
 
-    // A run whose process holds a lease and wrote nothing since: working while the lease is live.
-    const port = desk.durableRun()
-    const record = await runStore.load(paused)
-    if (record === undefined) throw new Error('no record')
-    await port.save({ point: 'created', state: { ...record.state, runId: 'run-9' } })
-    expect(await read('run-9')).toEqual({
+    // A run whose model fails ends with run.error: the task completed (MCP) or failed (A2A).
+    const broken = defineAgent({
+      name: 'writer',
+      model: fakeModel([[{ type: 'error', error: new Error('The upstream service is down.') }]]),
+      budget: { maxSteps: 2 },
+      ids: sequentialIds('broken-'),
+    })
+    const failedEvents = await eventsOf(broken.run('Write.', { durable: desk.durableRun() }))
+    const last = failedEvents.at(-1)
+    if (last?.type !== 'run.error') throw new Error(`no run.error: ${JSON.stringify(last)}`)
+    expect(await read(runIdOf(failedEvents))).toEqual({
+      status: { kind: 'failed', error: last.error },
+      mcp: 'completed',
+      a2a: 'TASK_STATE_FAILED',
+    })
+
+    // A run whose process is busy in a tool call holds a lease: working while it is live, then
+    // stranded once it expires (its process died or stopped writing).
+    let started = () => {}
+    const busy = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    const slow = defineAgent({
+      name: 'writer',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'call-1', name: 'render', input: '{}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+      ]),
+      tools: [
+        {
+          name: 'render',
+          description: 'Renders the draft.',
+          inputSchema: { type: 'object' },
+          effect: 'read',
+          execute: () => {
+            started()
+            return new Promise(() => {}) // never returns: the process dies here
+          },
+        },
+      ],
+      budget: { maxSteps: 2 },
+      ids: sequentialIds('slow-'),
+    })
+    void eventsOf(slow.run('Render the draft.', { durable: desk.durableRun() }))
+    await busy
+    const lease = (await runStore.load('slow-1'))?.lease
+    expect(await read('slow-1')).toEqual({
       status: { kind: 'running' },
       mcp: 'working',
       a2a: 'TASK_STATE_WORKING',
     })
-    now += LEASE_MS - 1
-    expect((await read('run-9')).status).toEqual({ kind: 'running' })
+    now = (lease?.expiresAt ?? 0) - 1
+    expect((await read('slow-1')).status).toEqual({ kind: 'running' })
     now += 1 // expiresAt: from this instant any resumeOptions may take the run over
-    expect(await read('run-9')).toEqual({
+    expect(await read('slow-1')).toEqual({
       status: { kind: 'stranded' },
       mcp: 'working',
       a2a: 'TASK_STATE_WORKING',

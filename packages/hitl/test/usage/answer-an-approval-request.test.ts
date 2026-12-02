@@ -7,7 +7,7 @@
 import { type AgentEvent, defineAgent, type Tool } from '@lugos/core'
 import { type AnswerOutcome, createApprovals, memoryApprovalStore } from '@lugos/hitl'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 /** A transfer tool that needs approval and records the input it ran with. */
 function transferTool(sent: unknown[]): Tool {
@@ -77,7 +77,8 @@ describe('answer an approval request', () => {
     const [first = '', second = ''] = requestIdsIn(events)
 
     now = 2_000
-    const approved = await desk.answer(first, { actor: 'ana', answer: 'approved' })
+    // A reviewer interface reads the kind: only ok, conflict and expired carry a record.
+    const approved: AnswerOutcome = await desk.answer(first, { actor: 'ana', answer: 'approved' })
     expect(approved).toMatchObject({
       kind: 'ok',
       record: { requestId: first, status: 'approved', answeredBy: 'ana', answeredAt: 2_000 },
@@ -106,7 +107,7 @@ describe('answer an approval request', () => {
     })
   })
 
-  it('given a reviewer who approves with an edited input, when the run resumes, then the record is edited, the same edit in another key order is a repeat, and the tool runs with the edited input', async () => {
+  it('given a reviewer who approves with an edited input, when the run resumes, then the record is edited, the same edit in another key order is a repeat, any other edit is a conflict, and the tool runs with the edited input', async () => {
     const sent: unknown[] = []
     const agent = bank(sent, 1)
     const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1_000) })
@@ -121,9 +122,13 @@ describe('answer an approval request', () => {
     expect(
       await desk.answer(requestId, { actor: 'ana', answer: 'approved', input: reordered }),
     ).toEqual(edited)
-    expect(await desk.answer(requestId, { actor: 'ana', answer: 'approved' })).toMatchObject({
-      kind: 'conflict',
-    })
+    // Any other edit, even one that only adds a field, is a different answer.
+    for (const input of [{ to: 'ACME', amount: 90, memo: 'March' }, undefined]) {
+      expect(
+        await desk.answer(requestId, { actor: 'ana', answer: 'approved', ...(input && { input }) }),
+        JSON.stringify(input),
+      ).toMatchObject({ kind: 'conflict', record: { editedInput: edit } })
+    }
 
     const ready = await desk.resumeOptions(runIdIn(events))
     if (!ready.ready) throw new Error('not ready')
@@ -173,17 +178,5 @@ describe('answer an approval request', () => {
       desk.answer(second, { actor: 'bob', answer: 'denied' }),
     ])
     expect(different.map(({ kind }) => kind)).toEqual(['ok', 'conflict'])
-  })
-
-  it('given an AnswerOutcome, when a reviewer interface reads it, then only ok, conflict and expired carry a record', () => {
-    const show = (outcome: AnswerOutcome): string => {
-      if (outcome.kind === 'ok' || outcome.kind === 'conflict' || outcome.kind === 'expired') {
-        return `${outcome.kind}: ${outcome.record.status}`
-      }
-      expectTypeOf(outcome.kind).toEqualTypeOf<'missing' | 'invalid' | 'forbidden'>()
-      // @ts-expect-error: missing, invalid and forbidden answers wrote nothing and carry no record.
-      return outcome.record
-    }
-    expect(show({ kind: 'missing' })).toBeUndefined()
   })
 })

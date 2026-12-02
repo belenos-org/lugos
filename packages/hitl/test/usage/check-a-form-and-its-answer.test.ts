@@ -22,8 +22,11 @@ const profile = form(
     age: { type: 'integer', minimum: 0, maximum: 130 },
     ratio: { type: 'number', maximum: 1 },
     ok: { type: 'boolean' },
+    born: { type: 'string', format: 'date' },
     color: { type: 'string', oneOf: [{ const: 'r', title: 'Red' }] },
+    size: { type: 'string', enum: ['s', 'm'], enumNames: ['Small', 'Medium'] },
     tags: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'string', enum: ['a', 'b'] } },
+    topics: { type: 'array', items: { anyOf: [{ const: 'x', title: 'Ex' }] } },
   },
   ['name'],
 )
@@ -59,7 +62,17 @@ describe('check a form and its answer', () => {
   it('given answers that fit the form, when checkElicitation checks them, then it finds no issue; string lengths count characters, not UTF-16 units', () => {
     expect(checkElicitation(profile, { name: 'Ana' })).toEqual([])
     expect(checkElicitation(profile, { name: '😀😀' })).toEqual([])
-    const full = { name: 'Ana', age: 30, ratio: 0.5, ok: false, color: 'r', tags: ['a', 'b'] }
+    const full = {
+      name: 'Ana',
+      age: 30,
+      ratio: 0.5,
+      ok: false,
+      born: '1990-04-01',
+      color: 'r',
+      size: 'm',
+      tags: ['a', 'b'],
+      topics: ['x'],
+    }
     expect(checkElicitation(profile, full)).toEqual([])
   })
 
@@ -71,6 +84,7 @@ describe('check a form and its answer', () => {
     ['a string too long', { name: 'Anaïs' }],
     ['a number given as a string', { name: 'Ana', age: '30' }],
     ['a fractional integer', { name: 'Ana', age: 1.5 }],
+    ['a number below its minimum', { name: 'Ana', age: -1 }],
     ['a number above its maximum', { name: 'Ana', ratio: 2 }],
     ['a string for a boolean', { name: 'Ana', ok: 'true' }],
     ['a value outside the choices', { name: 'Ana', color: 'g' }],

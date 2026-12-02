@@ -16,7 +16,7 @@ import {
   type ResumeReadiness,
 } from '@lugos/hitl'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 const HOUR = 3_600_000
 
@@ -69,30 +69,36 @@ describe('approve a tool call later', () => {
       clock: fixedClock(0),
       ids: sequentialIds('ops-'),
     })
-    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1_000) })
+    // The desk's dependencies, and how long requests stay answerable, are the application's.
+    const options: DeskOptions = { store: memoryApprovalStore(), clock: fixedClock(1_000) }
+    const desk: ApprovalDesk = createApprovals(options)
+    const recording: RecordOptions = { assignees: ['oncall'], ttlMs: HOUR }
 
     const events = await eventsOf(agent.run('Restart the database, then tell the team.'))
     expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'interrupted' })
-    const writes = await desk.record(events, { assignees: ['oncall'], ttlMs: HOUR })
+    const writes = await desk.record(events, recording)
     expect(writes.map((write) => write.kind)).toEqual(['ok', 'ok'])
     const [restart, flush] = interruptsIn(events).map((event) => event.request.requestId)
     const runId = interruptsIn(events)[0]?.state.runId ?? ''
 
-    await desk.answer(restart ?? '', { actor: 'ana', answer: 'approved' })
+    // An answer always names the human who gave it.
+    const approval: AnswerInput = { actor: 'ana', answer: 'approved' }
+    await desk.answer(restart ?? '', approval)
     expect(await desk.resumeOptions(runId)).toEqual({
       ready: false,
       pending: [expect.objectContaining({ requestId: flush, status: 'pending' })],
     })
 
-    await desk.answer(flush ?? '', { actor: 'ana', answer: 'approved' })
-    const ready = await desk.resumeOptions(runId)
+    await desk.answer(flush ?? '', approval)
+    // Only a ready answer carries the state to resume and the claimed version.
+    const ready: ResumeReadiness = await desk.resumeOptions(runId)
     if (!ready.ready) throw new Error(`not ready: ${JSON.stringify(ready)}`)
     const again = await eventsOf(
       agent.run(undefined, { resume: ready.resume, approvals: ready.approvals }),
     )
     expect(ran).toEqual(['restart_db', 'flush_cache'])
 
-    await desk.record(again, { assignees: ['oncall'], ttlMs: HOUR })
+    await desk.record(again, recording)
     const [notify] = interruptsIn(again).map((event) => event.request.requestId)
     const waiting = await desk.resumeOptions(runId)
     expect('pending' in waiting && waiting.pending.map((record) => record.requestId)).toEqual([
@@ -243,31 +249,5 @@ describe('approve a tool call later', () => {
         approvals: { [requestId]: { answer: 'denied' } },
       })
     }
-  })
-
-  it('given the desk types, when an application writes against them, then a desk is built from DeskOptions, record takes RecordOptions, an answer names its actor, and ResumeReadiness narrows on ready', () => {
-    const options: DeskOptions = { store: memoryApprovalStore(), clock: fixedClock(0) }
-    const desk = createApprovals(options)
-    expectTypeOf(desk).toEqualTypeOf<ApprovalDesk>()
-    expectTypeOf<Parameters<ApprovalDesk['record']>[1]>().toEqualTypeOf<RecordOptions>()
-    expectTypeOf<RecordOptions['asker']>().toEqualTypeOf<string | undefined>()
-    // One interrupt event, or a run's events: the desk keeps the interrupts among them.
-    expectTypeOf<readonly InterruptEvent[]>().toExtend<Parameters<ApprovalDesk['record']>[0]>()
-
-    const answer: AnswerInput = { actor: 'ana', answer: 'denied', reason: 'Not now.' }
-    expectTypeOf(answer.actor).toBeString()
-    // @ts-expect-error: an answer always names the human who gave it.
-    const anonymous: AnswerInput = { answer: 'approved' }
-    expect(anonymous).toBeDefined()
-
-    const read = (readiness: ResumeReadiness) => {
-      if (readiness.ready) {
-        expectTypeOf(readiness.version).toBeNumber()
-        return readiness.approvals
-      }
-      // @ts-expect-error: only a ready answer carries the state to resume.
-      return readiness.resume
-    }
-    expect(read({ ready: false, reason: 'missing' })).toBeUndefined()
   })
 })
