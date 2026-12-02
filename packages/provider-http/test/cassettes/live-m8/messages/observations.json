@@ -8,10 +8,10 @@
       },
       "usage": {
         "inputTokens": 36,
-        "outputTokens": 12
+        "outputTokens": 60
       }
     },
-    "providerData": 0,
+    "providerData": 1,
     "text": "The capital of France is Paris.",
     "rawUsage": [
       {
@@ -22,7 +22,7 @@
           "ephemeral_5m_input_tokens": 0,
           "ephemeral_1h_input_tokens": 0
         },
-        "output_tokens": 8,
+        "output_tokens": 2,
         "service_tier": "standard",
         "inference_geo": "global",
         "speed": "standard"
@@ -48,7 +48,7 @@
       },
       "usage": {
         "inputTokens": 36,
-        "outputTokens": 34
+        "outputTokens": 70
       }
     },
     "providerData": 1,
@@ -152,6 +152,79 @@
       }
     ]
   },
+  "tool-loop-effort": {
+    "stopReason": "end",
+    "toolInputs": [
+      {
+        "city": "Paris"
+      }
+    ],
+    "providerData": 0,
+    "thinkingAccepted": true,
+    "output": "It's sunny and 21°C in Paris.",
+    "usage": {
+      "inputTokens": 904,
+      "outputTokens": 67
+    },
+    "rawUsage": [
+      {
+        "input_tokens": 413,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 16,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      {
+        "input_tokens": 491,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 17,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      }
+    ],
+    "exchanges": [
+      {
+        "path": "/v1/messages",
+        "status": 200,
+        "sent": {
+          "max_tokens": 4096,
+          "tool_choice": {
+            "type": "auto"
+          },
+          "metadata": {
+            "user_id": "live-user-hash-1"
+          },
+          "kinds": ["user: text"]
+        }
+      },
+      {
+        "path": "/v1/messages",
+        "status": 200,
+        "sent": {
+          "max_tokens": 4096,
+          "tool_choice": {
+            "type": "auto"
+          },
+          "metadata": {
+            "user_id": "live-user-hash-1"
+          },
+          "kinds": ["user: text", "assistant: tool_use", "user: tool_result"]
+        }
+      }
+    ]
+  },
   "cache": {
     "finish": {
       "type": "finish",
@@ -161,7 +234,7 @@
       },
       "usage": {
         "inputTokens": 9037,
-        "outputTokens": 18
+        "outputTokens": 27
       }
     },
     "providerData": 1,
@@ -175,7 +248,7 @@
           "ephemeral_5m_input_tokens": 9033,
           "ephemeral_1h_input_tokens": 0
         },
-        "output_tokens": 2,
+        "output_tokens": 5,
         "service_tier": "standard",
         "inference_geo": "global",
         "speed": "standard"
@@ -188,7 +261,7 @@
           "ephemeral_5m_input_tokens": 0,
           "ephemeral_1h_input_tokens": 0
         },
-        "output_tokens": 5,
+        "output_tokens": 9,
         "service_tier": "standard",
         "inference_geo": "global",
         "speed": "standard"
