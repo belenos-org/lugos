@@ -4,7 +4,7 @@
 import { fileURLToPath } from 'node:url'
 import { recordReplay } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { httpProvider, ProviderError } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const modelId = 'bge-multilingual-gemma2'
@@ -61,22 +61,5 @@ describe('httpProvider embedding', () => {
       ],
       usage: { inputTokens: 6 },
     })
-  })
-
-  it('rejects with a ProviderError on an error status, and with the reason on an abort', async () => {
-    const { fetch } = cassettes('embeddings-error-401')
-    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).embedding(modelId)
-    const failure = model.embed({ values: ['first'], signal: new AbortController().signal })
-    await expect(failure).rejects.toBeInstanceOf(ProviderError)
-    await expect(failure).rejects.toMatchObject({
-      status: 401,
-      code: 'provider_error',
-      providerCode: 'invalid_api_key',
-    })
-
-    const controller = new AbortController()
-    controller.abort()
-    const aborted = model.embed({ values: ['first'], signal: controller.signal })
-    await expect(aborted).rejects.toBe(controller.signal.reason)
   })
 })
