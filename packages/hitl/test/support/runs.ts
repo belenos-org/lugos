@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Interrupted runs through a real agent, and a clock the test moves, for the hitl tests.
-import type { AgentEvent, ApprovalStore, Clock, ModelStreamPart, Tool } from '@lugos/core'
+import type { AgentEvent, Clock, ModelStreamPart, Tool } from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
+import type { InterruptEvent } from '../../src/index.ts'
 
 /** A reply that calls the named tools, each with the input `{ "to": "<name>" }`. */
 export function toolTurn(...names: readonly string[]): ModelStreamPart[] {
@@ -73,8 +74,6 @@ export async function collect(events: AsyncIterable<AgentEvent>): Promise<AgentE
   return seen
 }
 
-export type InterruptEvent = Extract<AgentEvent, { readonly type: 'interrupt' }>
-
 export const interrupts = (events: readonly AgentEvent[]): InterruptEvent[] =>
   events.flatMap((event) => (event.type === 'interrupt' ? [event] : []))
 
@@ -102,19 +101,6 @@ export function movableClock(start: number): Clock & { set(time: number): void }
     now: () => time,
     set(next) {
       time = next
-    },
-  }
-}
-
-/** Wraps a store to count `saveRun` calls by run id. */
-export function countingSaves(inner: ApprovalStore): ApprovalStore & { readonly saves: string[] } {
-  const saves: string[] = []
-  return {
-    ...inner,
-    saves,
-    async saveRun(runId, state) {
-      saves.push(runId)
-      return inner.saveRun(runId, state)
     },
   }
 }
