@@ -1197,9 +1197,7 @@
       "id": "break-does-not-abort",
       "guarantee": "Breaking out of the iteration before result is read aborts the run: result ends with aborted.",
       "outcome": "caught",
-      "failures": [
-        "(timeout)"
-      ]
+      "failures": ["(timeout)"]
     },
     {
       "id": "second-iteration-allowed",
