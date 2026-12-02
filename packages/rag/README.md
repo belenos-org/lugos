@@ -4,6 +4,8 @@
 
 **Guide:** [Answering from your documents](https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/rag/test/usage), one small offline program per user task (chunk, index, retrieve, filter, search tool, grounded citations), to copy from.
+
 ## Purpose
 
 `@lugos/rag` retrieves passages that satisfy a mandatory filter nothing can bypass, returns them in a shape the model can cite, and abstains when nothing is relevant enough. It also chunks Markdown and indexes documents, skipping the ones that did not change.
