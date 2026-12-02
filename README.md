@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M6 are accepted. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp` and `@lugos/otel` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M6 are accepted; M7 is in progress. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -37,7 +37,7 @@
 | Package | Purpose | Status |
 |---|---|---|
 | [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | M1, M4, M5, M6 |
-| [`@lugos/provider-openai-compatible`](#lugos-provider-openai-compatible) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint | M1, M2, M4 |
+| [`@lugos/provider-openai-compatible`](#lugos-provider-openai-compatible) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint; a stateless Open Responses model, a second wire format (M7) | M1, M2, M4, M7 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | M2, M5 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
 | [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | M2 to M5 |
@@ -47,7 +47,7 @@
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | M2, M4 |
 | [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer | M6 |
 | [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | M6 |
-| [`@lugos/a2a`](#lugos-a2a) | An Agent-to-Agent client | planned (M7) |
+| [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | M7 |
 | [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | M1 to M5 |
 
 ```text
@@ -173,6 +173,7 @@ export type StepContext<Context = unknown> = {
 One adapter for any OpenAI-compatible inference API, whether hosted in the EU or self-hosted. See the [package README](packages/provider-openai-compatible/README.md).
 
 - **Chat completions** with SSE streaming, tool calls and JSON-schema structured output.
+- **Open Responses** 2026-04-24 (`provider.responses(modelId)`), the second wire format: stateless, with the whole history at each model call, `store: false` and no stored item referenced; reasoning items, refusals and annotations are dropped. `max_output_tokens` is sent as is, even below 16, so on a server that refuses that a run near the end of its budget may end with `run.error` instead of `budget`.
 - **Embeddings** in batches, returned in input order.
 - **Audio transcription** (`/audio/transcriptions`, multipart upload), for dictation and voice input.
 - **Resilience.** Retries with exponential backoff and jitter, `Retry-After` support, and cancellation through the request's signal.
@@ -201,6 +202,7 @@ const provider = openAICompatible({
 })
 provider.chat('my-model') // ModelPort, id 'my-provider:my-model'
 provider.chat('my-model', { apiKey: () => userKey() }) // same id, a personal key: pass it as RunOptions.model
+provider.responses('my-model') // ModelPort over Open Responses, same id 'my-provider:my-model'
 provider.embedding('my-embedding-model') // embed({ values, dimensions?, signal }) => { embeddings, usage? }
 provider.transcription('my-speech-model') // transcribe({ audio, mediaType, language?, signal }) => { text, segments, language? }
 openAICompatible({ baseURL: 'http://localhost:8080/v1' }) // a local server, no key
@@ -333,7 +335,15 @@ Uses an MCP server's tools from a lugos agent. See the [package README](packages
 
 ### `@lugos/a2a`
 
-*Planned (M7).* An Agent-to-Agent client: a remote agent's task becomes a tool, and `INPUT_REQUIRED` becomes an interrupt.
+Uses a remote A2A 1.0 agent from a lugos agent. See the [package README](packages/a2a/README.md).
+
+- **`connectA2a({ url, fetch })`** reads the agent card once at `<url>/.well-known/agent-card.json`, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0) and the `fetch` you pass, and returns `{ tool, card }`: the remote agent as one lugos tool. A card that cannot be read or offers no JSON-RPC interface at A2A 1.0 rejects with `LugosError` code `a2a_unavailable`. Importing the package touches no global and makes no request.
+- **Only where you said.** The card's JSON-RPC endpoint must be on the URL's origin, or on one you list in `origins`, else `connectA2a` rejects with `LugosConfigError`; no redirect is followed; `headers` is read at each request and may not set `A2A-Version` or `Content-Type`.
+- **Names are never rewritten.** The tool is named `name`, or the card's name, which must match `^[a-zA-Z0-9_-]{1,64}$`. Its description is the card's description and skills, untrusted text: wrap the tool to replace it. The tool is `external` and not idempotent unless you set `effect`; `needsApproval` is yours.
+- **Tool calls.** Each sends one blocking `SendMessage` with `messageId` `<idempotencyKey>:<round>` and the run's signal; a direct reply or a completed task is the value `{ text, data?, files?, taskId?, contextId? }`, with raw file bytes given by size only. Other task states and errors are `tool_failed` values. An abort ends the run `aborted` and sends no `CancelTask`.
+- **`INPUT_REQUIRED` is an interrupt.** The task's status text becomes an elicitation with a one-field `reply` form; the resume sends the reply to the same task, even in another process over a new connection. `maxRounds` caps the asks. A durable run's unknown-outcome retry starts over at round 0 with the same `messageId`.
+- **Node and Bun only**: the SDK decodes raw parts with Node's `Buffer`. JSON-RPC and A2A 1.0 only; no streaming, polling or push notifications.
+- **Tested against the draft client tests.** The A2A client parse tests and the TCK client requirements are ported as offline tests against an in-process server built with the official SDK, and against their golden payloads served by hand.
 
 ### `@lugos/testing`
 

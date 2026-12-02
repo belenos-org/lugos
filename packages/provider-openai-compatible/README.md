@@ -1,10 +1,10 @@
 # @lugos/provider-openai-compatible
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7 (in progress): an Open Responses model.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model, so the provider serves two wire formats.
 
 ## Purpose
 
-An adapter for OpenAI-compatible endpoints. It turns a chat-completions endpoint, or an Open Responses endpoint, into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
+An adapter for OpenAI-compatible endpoints, in two wire formats. It turns a chat-completions endpoint, or an Open Responses endpoint (`provider.responses`), into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
 
 ## Install
 
@@ -140,7 +140,7 @@ Behaviour of `responses(modelId).stream(request)` (Open Responses 2026-04-24, [A
 - It posts to `<baseURL>/responses` with the same credentials, retries, errors and `fetch` as `chat`; its id is `<name>:<modelId>`, the same as `chat`'s for the same model.
 - **Stateless.** Each model call sends the whole history as input items, with `store: false`, no item ids and never `previous_response_id`. System messages go as `system` input items, never as `instructions`; tool results go as `function_call_output` items with the matching `call_id`. Function tools carry `strict: false`.
 - `maxOutputTokens` is sent as `max_output_tokens` as is, even below the standard's minimum of 16: on a server that enforces that minimum, a run near the end of its budget may end with `run.error` instead of `budget`. `seed` has no field and is not sent.
-- Text deltas and tool calls come out as they arrive; tool calls are assembled from their argument deltas by output index. Unknown events are ignored. The finish reason is `tool-calls` when a tool call came out, else the terminal response's status or incomplete reason; a stream that ends without a terminal event finishes `interrupted`.
+- Text deltas come out as they arrive. Tool calls come out at the end of the stream, before `finish`, in output index order, each from its finished item, or assembled from its argument deltas when the item never finished; a function call found only in the terminal response's output comes after them. Arguments are passed through unmodified. Unknown events are ignored, and only the terminal event is required. After `response.completed` the finish reason is `tool-calls` when a tool call came out, else `stop`; after `response.incomplete` it is `length`, `content-filter` or `other`, from the incomplete reason; a stream that ends without a terminal event finishes `interrupted`, after any tool call it streamed.
 - Reasoning items, refusals, annotations, log probabilities and cached and reasoning token counts are dropped.
 - Scaleway's support for tool loops over `/v1/responses` is checked by a live session of the maintainer (M7, T6).
 
@@ -161,7 +161,8 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 - No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one.
 - No token caching, refresh or request signing of its own: those belong in your callbacks or your `fetch`.
 - No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
-- No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`).
+- No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`, `/responses/compact`).
+- For Open Responses: no multimodal input, no hosted tools (they would make the server act on the network for lugos), no `parallel_tool_calls` or `reasoning` options, and no WebSocket mode.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.
 
