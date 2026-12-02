@@ -1,0 +1,113 @@
+{
+  "package": "a2ui",
+  "reports": [
+    {
+      "id": "ch-integer-accepts-fraction",
+      "guarantee": "a property of type integer refuses a fractional number (README Supported scope: type)",
+      "outcome": "caught",
+      "failures": [
+        "describe properties with the schema subset > given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging"
+      ]
+    },
+    {
+      "id": "ch-identifier-accepts-leading-digit",
+      "guarantee": "ids match ^[\\p{XID_Start}_][\\p{XID_Continue}]*$: an id starting with a digit (1st) is VALIDATION_FAILED (README Integrity)",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
+      ]
+    },
+    {
+      "id": "ch-identifier-ascii-only",
+      "guarantee": "ids are UAX #31 identifiers: a non-ASCII id (café) is valid (README Integrity)",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
+      ]
+    },
+    {
+      "id": "ch-depth-limit-raised",
+      "guarantee": "a value nested more than 64 levels deep is an error (README Bounds; guide Failure cases)",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given a dataModel holding Infinity, a Date, or values nested past the bound of 64 levels, when checkMessages checks each, then it returns VALIDATION_FAILED at the place of the value that is not JSON data"
+      ]
+    },
+    {
+      "id": "ch-surface-id-optional",
+      "guarantee": "a createSurface holds a surfaceId: one without it is VALIDATION_FAILED (README Supported scope)",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given a2ui_operations lists that are not exactly one createSurface message, when checkMessages checks each, then it returns VALIDATION_FAILED errors whose paths name the faulty message or field"
+      ]
+    },
+    {
+      "id": "ch-non-finite-number-accepted",
+      "guarantee": "a payload holding a value that is not JSON (Infinity, NaN) is an error (checkMessages JSDoc; README never throws whatever the value)",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given a dataModel holding Infinity, a Date, or values nested past the bound of 64 levels, when checkMessages checks each, then it returns VALIDATION_FAILED at the place of the value that is not JSON data"
+      ]
+    },
+    {
+      "id": "ch-class-instance-accepted",
+      "guarantee": "a payload holding a non-plain object (Date, Map, class instance) is not JSON data and is an error",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given a dataModel holding Infinity, a Date, or values nested past the bound of 64 levels, when checkMessages checks each, then it returns VALIDATION_FAILED at the place of the value that is not JSON data"
+      ]
+    },
+    {
+      "id": "ch-object-type-accepts-array",
+      "guarantee": "type object refuses an array, e.g. dataModel: [] or a catalogue property of type object",
+      "outcome": "caught",
+      "failures": [
+        "let the model repair an invalid interface > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps"
+      ]
+    },
+    {
+      "id": "ch-enum-by-identity",
+      "guarantee": "enum compares by value: an object or array enum member matches an equal value (README Supported scope: enum)",
+      "outcome": "caught",
+      "failures": [
+        "describe properties with the schema subset > given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging"
+      ]
+    },
+    {
+      "id": "ch-accessibility-label-refuses-binding",
+      "guarantee": "@accessibility.label is a DynamicString: a { \"@path\" } binding is valid",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
+      ]
+    },
+    {
+      "id": "ch-root-issue-without-pointer",
+      "guarantee": "each a2uiPayload issue's message starts with the JSON Pointer of its place, also for the whole value ('/')",
+      "outcome": "caught",
+      "failures": [
+        "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both"
+      ]
+    },
+    {
+      "id": "ch-metadata-open",
+      "guarantee": "@metadata holds only extensions: any other key is VALIDATION_FAILED (README Implicit properties)",
+      "outcome": "caught",
+      "failures": [
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
+      ]
+    },
+    {
+      "id": "ch-user-message-refuses-binding",
+      "guarantee": "an Action event's userMessage is a DynamicString: a binding is valid",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
+      ]
+    }
+  ]
+}
