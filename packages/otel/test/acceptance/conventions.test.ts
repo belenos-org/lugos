@@ -38,7 +38,8 @@ function follows(span: ReadableSpan, convention: ConventionSpan, values: Record<
         values[attribute.name],
       )
     } else {
-      expect(span.attributes, `${span.name} ${attribute.name}`).not.toHaveProperty(attribute.name)
+      // Indexed, not toHaveProperty: Bun's runner reads a dotted name there as a path.
+      expect(span.attributes[attribute.name], `${span.name} ${attribute.name}`).toBeUndefined()
     }
   }
 }
