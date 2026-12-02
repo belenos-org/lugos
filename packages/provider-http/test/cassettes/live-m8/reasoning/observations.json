@@ -39,6 +39,7 @@
       ],
       []
     ],
+    "sentBack": ["message:system", "message:user", "function_call", "function_call_output"],
     "secondAccepted": true,
     "output": "Paris is sunny and 21 °C.",
     "usage": {
@@ -62,6 +63,59 @@
           "store": false,
           "tool_choice": "auto",
           "kinds": ["message:system", "message:user", "function_call", "function_call_output"]
+        }
+      }
+    ]
+  },
+  "raw-text": {
+    "stopReason": "end",
+    "providerData": 1,
+    "reasoningItems": [
+      [
+        {
+          "encrypted": false,
+          "content": 1,
+          "summary": 0
+        }
+      ],
+      []
+    ],
+    "sentBack": [
+      "message:system",
+      "message:user",
+      "reasoning",
+      "function_call",
+      "function_call_output"
+    ],
+    "secondAccepted": true,
+    "output": "Paris is sunny with a temperature of 21 °C.",
+    "usage": {
+      "inputTokens": 385,
+      "outputTokens": 66
+    },
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "tool_choice": "auto",
+          "kinds": ["message:system", "message:user"]
+        }
+      },
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "tool_choice": "auto",
+          "kinds": [
+            "message:system",
+            "message:user",
+            "reasoning",
+            "function_call",
+            "function_call_output"
+          ]
         }
       }
     ]
