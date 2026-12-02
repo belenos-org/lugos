@@ -264,6 +264,20 @@ describe('budgets', () => {
       expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
     }
 
+    const throwing: ModelPort = {
+      id: 'test:throwing',
+      stream() {
+        throw Object.assign(new Error('no credential'), { requestSent: false })
+      },
+    }
+    const thrown = await runWith(throwing)
+    expect(thrown.events.map((event) => event.type)).toEqual([
+      'run.started',
+      'step.started',
+      'run.error',
+    ])
+    expect(thrown.result.usage).toEqual({ inputTokens: 0, outputTokens: 0 })
+
     const charged = await runWith(sent)
     const request = sent.requests[0]
     if (request === undefined) throw new Error('the model was not called')

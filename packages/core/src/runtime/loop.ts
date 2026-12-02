@@ -7,7 +7,7 @@ import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
 import type { JsonValue } from '../domain/json.ts'
 import { isJsonValue } from '../domain/json.ts'
-import type { ModelRequest } from '../domain/model-call.ts'
+import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
 import { isToolElicitation, isToolError } from '../domain/tool-call.ts'
 import type {
@@ -160,9 +160,11 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   async function* callModel(request: Omit<ModelRequest, 'signal'>): Source {
     const messageId = setup.ids.next()
     const abort = abortion(setup.signal)
-    const parts = setup.model.stream({ ...request, signal: setup.signal })[Symbol.asyncIterator]()
+    let parts: AsyncIterator<ModelStreamPart> | undefined
     let open = true
     try {
+      // Inside the try: a port that throws before returning its stream fails the model call.
+      parts = setup.model.stream({ ...request, signal: setup.signal })[Symbol.asyncIterator]()
       while (true) {
         const next = await Promise.race([abort.fired, parts.next()])
         if (next === null || setup.signal.aborted) break
@@ -181,7 +183,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       }
     } finally {
       abort.stop()
-      if (open) parts.return?.().catch(() => {})
+      if (open) parts?.return?.().catch(() => {})
     }
     return { type: setup.signal.aborted ? 'model-aborted' : 'model-ended' }
   }
