@@ -226,3 +226,23 @@ The first replay failed with `EACCES` while restoring `packages/ag-ui/src/domain
   }
 ]
 ```
+
+## Answer
+
+Writer's single answer round (task lugos-aj9.4). Main (`44883bc`) was merged into `m10/ag-ui` first. Every change is in commit `272dd20`. After it the suite has 42 tests: 30 usage, 10 acceptance and 2 unit (it had 44). Catalogue: 43/43 caught ([`ag-ui.writer.json`](ag-ui.writer.json)). The challenger's 13 faults, plus the C10 trial fault: 14/14 caught ([`ag-ui.writer-challenger.json`](ag-ui.writer-challenger.json)). Fault runs used `--security-opt label=disable` without `:Z`, and `git status` was checked after each one.
+
+| Finding | Answer |
+|---|---|
+| C1 | **Fixed.** `record-approval-requests`, test 2, is now titled `FR-AG5: …` (an interrupts hook that fails, then none at all). The FR-AG5 acceptance test is deleted, and all 7 of its faults are caught by the usage test. |
+| C2 | **Fixed.** `serve-an-agent-to-an-ag-ui-client`, test 2, is now `FR-AG7: …`. It adds a non-JSON body and bodies without `threadId` or `messages`, resume entries sent to a handler without a `resume` hook, and a `start` that gives no input. It checks that the model is never called and that `start` runs only for the valid body. The FR-AG7 acceptance test is deleted. `c-not-json-body-rejects` is now caught by the usage test. |
+| C3 | **Fixed.** `decide-in-start-who-runs-what`, test 2, is now `FR-AG8: …`. `start` returns a 429 with `Retry-After`, and the client receives that very `Response` (`toBe`) with its header and no stream; a throwing `start` gets a 500 that hides the secret. The FR-AG8 acceptance test is deleted. `c-start-response-rebuilt` is caught. |
+| C4 | **Fixed.** In `resume-a-run-from-the-clients-answers`, test 1, the hook refuses an unknown interrupt with its own 409 and a text body, and the test checks both through `toBe` and `text()`. `c-resume-response-rebuilt` is caught. |
+| C5 | **Fixed.** `map-run-events-with-agui-events`, test 4, adds a two-step run. Step 1 streams text and makes a tool call; `afterModel` denies step 2's tool-only reply. No `lugos.discarded` is emitted, and the denied tool call produces no `TOOL_CALL_START`. `c-stale-reply-across-steps` is caught. |
+| C6 | **Fixed.** New `decide-in-start-who-runs-what`, test 4, `FR-AG9: …`. Sentinels in the `system` and `developer` messages, `tools`, `context` and `state`, with a `start` that forwards `JSON.stringify(body.messages)`. It asserts the FR-AG9 then-clause, including the exact tool list. The FR-AG9 acceptance test is deleted. |
+| C7 | **Per the coordinator's ruling.** Usage tests do not import `@ag-ui/client`. The ten client-bound acceptance tests stay because their criteria require the official client. The reason "`src/` coverage" is removed from the registry. |
+| C8 | **Fixed.** `resume-a-run-from-the-clients-answers` maps each entry with `answerOf`, as the guide does: `cancelled` gives `{ answer: 'denied', reason: 'cancelled' }`, and a resolved entry approves only on `payload.answer === 'approved'`. It is used in tests 1 to 3. New test 2: a cancelled answer does not run the tool, the model receives the denial, and the run ends with its answer. The other files keep their fixed approval because their task is something else (conversation, disconnect). |
+| C9 | **Fixed.** The test is retitled "…a run paused on an approval, and of another paused by beforeModel… neither carries the instructions of the agent". |
+| C10 | **Shown, catalogue not changed.** The catalogue is T2's, so I added nothing to it. The trial fault `c10-new-run-durable-dropped` (a `durable` that `start` returns is dropped for new runs) was run with the challenger's faults: all three `serve-a-durable-run` tests catch it, test 1 included. Open item for the coordinator: add it to `scripts/faults/ag-ui.json`. |
+| C11 | **Answered in the registry.** `endOn` and `streamText: 'held'` are core options, documented by the usage tests of `@lugos/core`. Their AG-UI effect is carried by FR-TC7 and FR-HT3, which need the official client. The registry states that a cold reader of this package alone should not be expected to know them. |
+
+Coverage of `packages/ag-ui/src` from the usage tests alone (Node 22): 98.83 % of lines and 96.96 % of branches. Gates: `scripts/ci-local.sh check` exits 0, `test-bun` 0, `test-node` 0.
