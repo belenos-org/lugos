@@ -90,7 +90,7 @@ function memoryProvider() {
 }
 
 describe('use a traced agent like any agent', () => {
-  it("given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are exported while the client completes the stream", async () => {
+  it("FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream", async () => {
     const tracing = memoryProvider()
 
     // Traced and untraced: the same events and the same result.
@@ -118,13 +118,17 @@ describe('use a traced agent like any agent', () => {
     expect(tracing.counts.started).toBe(tracing.counts.ended)
 
     // A caller that only awaits `result` gets the same spans as one that iterates.
-    const shape = (all: readonly ReadableSpan[]) =>
-      all.map((span) => ({
+    const shape = (all: readonly ReadableSpan[]) => {
+      const root = all.find((span) => span.name === 'invoke_agent support')?.spanContext().spanId
+      return all.map((span) => ({
         name: span.name,
+        kind: span.kind,
+        child: span.parentSpanContext?.spanId === root,
         attributes: span.attributes,
         status: span.status,
         times: [span.startTime, span.endTime],
       }))
+    }
     const timed = () =>
       tracedAgent(support(), { tracer: tracing.tracer, clock: fixedClock(5_000, 10) })
     const iterated = timed().run('Go')
@@ -161,7 +165,7 @@ describe('use a traced agent like any agent', () => {
     expect(tracing.counts.started).toBe(tracing.counts.ended)
   })
 
-  it("given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed", async () => {
+  it("given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator", async () => {
     const tracing = memoryProvider()
 
     // The caller's signal still cancels the run through the traced agent.
@@ -207,5 +211,20 @@ describe('use a traced agent like any agent', () => {
     }
     expect(thrown).toBeInstanceOf(LugosError)
     expect(thrown).toMatchObject({ code: 'run_consumed' })
+
+    // Reading `result` while iterating, as with any run handle: the iterator still gets every
+    // event, and `result` settles once the events are read.
+    const plain = support().run('Go')
+    const plainEvents = []
+    for await (const event of plain) plainEvents.push(event)
+    const both = tracedAgent(support(), { tracer: tracing.tracer }).run('Go')
+    const events = []
+    let early: Promise<unknown> | undefined
+    for await (const event of both) {
+      events.push(event)
+      early ??= both.result
+    }
+    expect(events).toEqual(plainEvents)
+    expect(await early).toEqual(await plain.result)
   })
 })

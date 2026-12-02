@@ -135,7 +135,7 @@ describe('record message content', () => {
     expect(texts(spans)).not.toContain('u-1') // error messages may hold personal data
   })
 
-  it("FR-PD4: given the run of FR-PD1 traced with content 'span', when it ends, then no span attribute or span event holds the provider data", async () => {
+  it("FR-PD4: given a model reply holding provider data, such as a signed thinking block, kept in the run's history and traced with content 'span', when the run ends, then no span attribute or span event holds the provider data", async () => {
     const exporter = new InMemorySpanExporter()
     const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
     const agent = defineAgent({

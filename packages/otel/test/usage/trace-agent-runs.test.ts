@@ -49,7 +49,7 @@ describe('trace agent runs', () => {
             },
           ],
         ],
-        { id: 'ollama:llama3.2:3b' },
+        { id: 'local:small-model:3b' },
       ),
       tools: [lookup],
       budget: { maxSteps: 4 },
@@ -69,13 +69,13 @@ describe('trace agent runs', () => {
     const byName = (name: string) => spans.filter((span) => span.name === name)
     // Children end first, the agent span last.
     expect(spans.map((span) => span.name)).toEqual([
-      'chat llama3.2:3b',
+      'chat small-model:3b',
       'execute_tool lookup_order',
-      'chat llama3.2:3b',
+      'chat small-model:3b',
       'invoke_agent support',
     ])
     const [run] = byName('invoke_agent support')
-    const [firstChat, secondChat] = byName('chat llama3.2:3b')
+    const [firstChat, secondChat] = byName('chat small-model:3b')
     const [tool] = byName('execute_tool lookup_order')
     if (!run || !firstChat || !secondChat || !tool) throw new Error('a span is missing')
 
@@ -87,7 +87,7 @@ describe('trace agent runs', () => {
     expect(run.attributes).toMatchObject({
       'gen_ai.operation.name': 'invoke_agent',
       'gen_ai.agent.name': 'support',
-      'gen_ai.request.model': 'llama3.2:3b',
+      'gen_ai.request.model': 'small-model:3b',
       'gen_ai.usage.input_tokens': 190, // the run's totals
       'gen_ai.usage.output_tokens': 19,
       'lugos.stop_reason': 'end',
@@ -97,8 +97,8 @@ describe('trace agent runs', () => {
     expect(firstChat.kind).toBe(SpanKind.CLIENT)
     expect(firstChat.attributes).toMatchObject({
       'gen_ai.operation.name': 'chat',
-      'gen_ai.provider.name': 'ollama',
-      'gen_ai.request.model': 'llama3.2:3b',
+      'gen_ai.provider.name': 'local',
+      'gen_ai.request.model': 'small-model:3b',
       'gen_ai.request.stream': true,
       'gen_ai.agent.name': 'support',
       'lugos.step': 1,
@@ -122,7 +122,12 @@ describe('trace agent runs', () => {
       'gen_ai.agent.name': 'support',
     })
     // Times are your clock's readings as OpenTelemetry HrTime [seconds, nanoseconds].
-    expect(run.startTime).toEqual([Date.UTC(2026, 0, 1) / 1000, 0])
+    // The clock reads once per event, 250 ms apart: the run starts at its first reading, and the
+    // first chat span runs from its step's start (+250 ms) to the step's usage (+500 ms).
+    const seconds = Date.UTC(2026, 0, 1) / 1000
+    expect(run.startTime).toEqual([seconds, 0])
+    expect(firstChat.startTime).toEqual([seconds, 250_000_000])
+    expect(firstChat.endTime).toEqual([seconds, 500_000_000])
     expect(GEN_AI_SEMCONV).toBe('v0.1.0') // the conventions' version these attributes follow
   })
 
@@ -200,9 +205,9 @@ describe('trace agent runs', () => {
     }
 
     // The tracer is required: lugos has no default one. The traced agent has the inner agent's type.
+    // The type check is the assertion (typecheck runs on the tests).
     // @ts-expect-error: TraceOptions needs the application's tracer
-    const withoutTracer: TraceOptions = {}
-    expect(withoutTracer).not.toHaveProperty('tracer')
+    const _withoutTracer: TraceOptions = {}
     expectTypeOf(tracedAgent(agent, { tracer: provider.getTracer('x') })).toEqualTypeOf<
       typeof agent
     >()

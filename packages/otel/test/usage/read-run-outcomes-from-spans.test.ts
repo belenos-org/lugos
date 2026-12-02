@@ -4,7 +4,8 @@
 // pause, a resume and a crash recovery.
 // The guide (docs/guides/otel.md, "Failure cases") prints the status of a tool error, of a run
 // that fails with model_incomplete and of a max_steps run. This page asserts them, and adds denied
-// tool calls, interrupted and resumed runs, recovered runs and the order in which spans end.
+// tool calls, a hook that throws, interrupted and resumed runs, recovered runs and the order in
+// which spans end. Each test is one scenario; `memoryTracing` is the application's provider.
 import {
   defineAgent,
   type Save,
@@ -25,52 +26,61 @@ import {
 } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
 
-describe('read run outcomes from spans', () => {
-  it("FR-OT2: given traced runs with a tool returning a tool_failed error, a denied tool call, a run ending max_steps, a run ending with run.error model_incomplete, an interrupted run resumed approved and a durable run recovered from a model checkpoint, when they run, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied and status UNSET, the max_steps agent span lugos.stop_reason and status UNSET, the errored run's open spans error.type model_incomplete and status ERROR, the resume a second invoke_agent span with the same lugos.run.id and the resumed call an execute_tool span with its gen_ai.tool.call.id and lugos.resumed true, the recovered run's usage before any step adds to the totals with no chat span, and no span is left open", async () => {
-    // The application's provider, with a processor that counts the spans that start and end.
-    const exporter = new InMemorySpanExporter()
-    const simple = new SimpleSpanProcessor({ exporter })
-    const counts = { started: 0, ended: 0 }
-    const counting: SpanProcessor = {
-      onStart: (span, parent) => {
-        counts.started += 1
-        simple.onStart(span, parent)
-      },
-      onEnd: (span) => {
-        counts.ended += 1
-        simple.onEnd(span)
-      },
-      forceFlush: () => simple.forceFlush(),
-      shutdown: () => simple.shutdown(),
-    }
-    const provider = new TracerProvider({ spanProcessors: [counting] })
-    const tracer = provider.getTracer('support-app')
-    const finished = async (): Promise<ReadableSpan[]> => {
+/** The application's provider, with a processor that counts the spans that start and end. */
+function memoryTracing() {
+  const exporter = new InMemorySpanExporter()
+  const simple = new SimpleSpanProcessor({ exporter })
+  const counts = { started: 0, ended: 0 }
+  const counting: SpanProcessor = {
+    onStart: (span, parent) => {
+      counts.started += 1
+      simple.onStart(span, parent)
+    },
+    onEnd: (span) => {
+      counts.ended += 1
+      simple.onEnd(span)
+    },
+    forceFlush: () => simple.forceFlush(),
+    shutdown: () => simple.shutdown(),
+  }
+  const provider = new TracerProvider({ spanProcessors: [counting] })
+  return {
+    tracer: provider.getTracer('support-app'),
+    counts,
+    /** The spans ended since the last read. */
+    async finished(): Promise<ReadableSpan[]> {
       await provider.forceFlush()
       const spans = exporter.getFinishedSpans()
       exporter.reset()
       return spans
-    }
-    const one = (spans: readonly ReadableSpan[], name: string): ReadableSpan => {
-      const found = spans.filter((span) => span.name === name)
-      if (found.length !== 1 || found[0] === undefined)
-        throw new Error(`${found.length} spans named ${name}`)
-      return found[0]
-    }
-    const lookup: Tool = {
-      name: 'lookup',
-      description: 'Look up an order.',
-      inputSchema: { type: 'object' },
-      effect: 'read',
-      execute: () => ({ status: 'shipped' }),
-    }
+    },
+  }
+}
+
+/** The one span named `name`. */
+function one(spans: readonly ReadableSpan[], name: string): ReadableSpan {
+  const found = spans.filter((span) => span.name === name)
+  if (found.length !== 1 || found[0] === undefined)
+    throw new Error(`${found.length} spans named ${name}`)
+  return found[0]
+}
+
+const lookup: Tool = {
+  name: 'lookup',
+  description: 'Look up an order.',
+  inputSchema: { type: 'object' },
+  effect: 'read',
+  execute: () => ({ status: 'shipped' }),
+}
+
+describe('read run outcomes from spans', () => {
+  it('FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET', async () => {
+    const tracing = memoryTracing()
     const broken: Tool = {
       ...lookup,
       name: 'archive',
       execute: () => toolError('tool_failed', 'the archive is down'),
     }
-
-    // 1. A tool error and a denied tool call in one reply: only the error is ERROR.
     const guarded = defineAgent({
       name: 'support',
       model: fakeModel([
@@ -93,8 +103,8 @@ describe('read run outcomes from spans', () => {
       ],
       budget: { maxSteps: 4 },
     })
-    await tracedAgent(guarded, { tracer }).run('Go').result
-    let spans = await finished()
+    await tracedAgent(guarded, { tracer: tracing.tracer }).run('Go').result
+    const spans = await tracing.finished()
     const failed = one(spans, 'execute_tool archive')
     expect(failed.attributes['error.type']).toBe('tool_failed') // the code, never the message
     expect(failed.status).toEqual({ code: SpanStatusCode.ERROR })
@@ -106,8 +116,11 @@ describe('read run outcomes from spans', () => {
       for (const span of spans.filter((each) => each.name === name))
         expect(span.status.code).toBe(SpanStatusCode.UNSET)
     }
+    expect(tracing.counts.started).toBe(tracing.counts.ended)
+  })
 
-    // 2. A stop reason is a value, not an error: max_steps leaves the status UNSET.
+  it('given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error', async () => {
+    const tracing = memoryTracing()
     const looping = defineAgent({
       name: 'support',
       model: fakeModel([
@@ -119,25 +132,59 @@ describe('read run outcomes from spans', () => {
       tools: [lookup],
       budget: { maxSteps: 1 },
     })
-    await tracedAgent(looping, { tracer }).run('Go').result
-    const capped = one(await finished(), 'invoke_agent support')
+    await tracedAgent(looping, { tracer: tracing.tracer }).run('Go').result
+    const capped = one(await tracing.finished(), 'invoke_agent support')
     expect(capped.attributes['lugos.stop_reason']).toBe('max_steps')
     expect(capped.status.code).toBe(SpanStatusCode.UNSET)
+  })
 
-    // 3. run.error: every span still open ends ERROR with the error's code (else its name).
+  it('given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name', async () => {
+    const tracing = memoryTracing()
+
+    // A stream without `finish`: the run fails with the code model_incomplete.
     const cut = defineAgent({
       name: 'support',
-      model: fakeModel([[{ type: 'text-delta', delta: 'Half' }]]), // a stream without `finish`
+      model: fakeModel([[{ type: 'text-delta', delta: 'Half' }]]),
       budget: { maxSteps: 2 },
     })
-    const cutResult = await tracedAgent(cut, { tracer }).run('Go').result
+    const cutResult = await tracedAgent(cut, { tracer: tracing.tracer }).run('Go').result
     expect(cutResult.error?.code).toBe('model_incomplete')
-    spans = await finished()
-    const errored = one(spans, 'invoke_agent support')
+    const errored = one(await tracing.finished(), 'invoke_agent support')
     expect(errored.attributes['error.type']).toBe('model_incomplete')
     expect(errored.status).toEqual({ code: SpanStatusCode.ERROR })
 
-    // 4. A tool call that needs approval: the run pauses, then a second run resumes it.
+    // A hook that throws while the tool span is open: the error has no code, so its name is used.
+    const hooked = defineAgent({
+      name: 'support',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'c1', name: 'lookup', input: '{}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+      ]),
+      tools: [lookup],
+      middleware: [
+        {
+          afterTool: () => {
+            throw new Error('the audit hook is broken')
+          },
+        },
+      ],
+      budget: { maxSteps: 4 },
+    })
+    const hookedResult = await tracedAgent(hooked, { tracer: tracing.tracer }).run('Go').result
+    expect(hookedResult.error).toBeDefined()
+    const spans = await tracing.finished()
+    for (const name of ['execute_tool lookup', 'invoke_agent support']) {
+      expect(one(spans, name).attributes['error.type']).toBe('Error')
+      expect(one(spans, name).status).toEqual({ code: SpanStatusCode.ERROR })
+    }
+    expect(JSON.stringify(spans.map((span) => span.attributes))).not.toContain('audit hook')
+    expect(tracing.counts.started).toBe(tracing.counts.ended)
+  })
+
+  it('given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true', async () => {
+    const tracing = memoryTracing()
     const publish: Tool = { ...lookup, name: 'publish', effect: 'write', needsApproval: true }
     const publisher = (reply: 'call' | 'answer') =>
       tracedAgent(
@@ -157,7 +204,7 @@ describe('read run outcomes from spans', () => {
           tools: [publish],
           budget: { maxSteps: 4 },
         }),
-        { tracer },
+        { tracer: tracing.tracer },
       )
     let paused: { state: SerializedRunState; requestId: string } | undefined
     for await (const event of publisher('call').run('Publish the draft')) {
@@ -165,26 +212,28 @@ describe('read run outcomes from spans', () => {
         paused = { state: event.state, requestId: event.request.requestId }
     }
     if (paused === undefined) throw new Error('the run did not pause')
-    spans = await finished()
+    let spans = await tracing.finished()
     const waiting = one(spans, 'execute_tool publish')
     expect(waiting.attributes['lugos.interrupted']).toBe(true)
     expect(waiting.attributes['lugos.stop_reason']).toBeUndefined() // only the agent span has it
     expect(one(spans, 'invoke_agent support').attributes['lugos.stop_reason']).toBe('interrupted')
-    expect(spans.at(-1)?.name).toBe('invoke_agent support')
+    expect(spans.at(-1)?.name).toBe('invoke_agent support') // children end first
 
     await publisher('answer').run(undefined, {
       resume: paused.state,
       approvals: { [paused.requestId]: { answer: 'approved' } },
     }).result
-    spans = await finished()
+    spans = await tracing.finished()
     expect(one(spans, 'invoke_agent support').attributes['lugos.run.id']).toBe(paused.state.runId)
     expect(one(spans, 'execute_tool publish').attributes).toMatchObject({
       'gen_ai.tool.call.id': 'call-pub',
       'lugos.resumed': true,
     })
+    expect(tracing.counts.started).toBe(tracing.counts.ended)
+  })
 
-    // 5. A durable run recovered from its model checkpoint: the recovered model call's usage counts
-    // in the run's totals, with no chat span of its own.
+  it("given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own", async () => {
+    const tracing = memoryTracing()
     const saves: Save[] = []
     const savePort = (): SavePort => ({
       journal: [],
@@ -211,26 +260,21 @@ describe('read run outcomes from spans', () => {
     await writer(30).run('Write', { durable: savePort() }).result // the run that crashed, untraced
     const checkpoint = saves.find((save) => save.point === 'model')
     if (checkpoint === undefined || !('state' in checkpoint)) throw new Error('no model checkpoint')
-    const recovered = await tracedAgent(writer(12), { tracer }).run(undefined, {
+    const recovered = await tracedAgent(writer(12), { tracer: tracing.tracer }).run(undefined, {
       resume: checkpoint.state,
       durable: savePort(),
     }).result
-    spans = await finished()
+    const spans = await tracing.finished()
     expect(spans.filter((span) => span.name.startsWith('chat '))).toHaveLength(1)
     expect(one(spans, 'chat model').attributes['gen_ai.usage.input_tokens']).toBe(12)
     expect(recovered.usage.inputTokens).toBeGreaterThan(12)
     expect(one(spans, 'invoke_agent support').attributes['gen_ai.usage.input_tokens']).toBe(
       recovered.usage.inputTokens,
     )
-
-    // No span was left open.
-    expect(counts.started).toBe(counts.ended)
   })
 
-  it("given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the resumed run's spans keep the conversation's gen_ai.conversation.id", async () => {
-    const exporter = new InMemorySpanExporter()
-    const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
-    const tracer = provider.getTracer('support-app')
+  it("given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id", async () => {
+    const tracing = memoryTracing()
     const store = memoryConversationStore()
     const publish: Tool = {
       name: 'publish',
@@ -256,7 +300,7 @@ describe('read run outcomes from spans', () => {
         tools: [publish],
         budget: { maxSteps: 4 },
       }),
-      { tracer },
+      { tracer: tracing.tracer },
     )
 
     let paused: { state: SerializedRunState; requestId: string } | undefined
@@ -267,7 +311,9 @@ describe('read run outcomes from spans', () => {
         paused = { state: event.state, requestId: event.request.requestId }
     }
     if (paused === undefined) throw new Error('the run did not pause')
-    exporter.reset()
+    const first = await tracing.finished()
+    expect(first.length).toBeGreaterThan(0)
+    for (const span of first) expect(span.attributes['gen_ai.conversation.id']).toBe('conv-42')
 
     // The resume passes the store only: the conversation id comes from the saved state.
     await support.run(undefined, {
@@ -275,9 +321,8 @@ describe('read run outcomes from spans', () => {
       approvals: { [paused.requestId]: { answer: 'approved' } },
       conversation: { store },
     }).result
-    await provider.forceFlush()
-    const spans = exporter.getFinishedSpans()
-    expect(spans.length).toBeGreaterThan(0)
-    for (const span of spans) expect(span.attributes['gen_ai.conversation.id']).toBe('conv-42')
+    const resumed = await tracing.finished()
+    expect(resumed.length).toBeGreaterThan(0)
+    for (const span of resumed) expect(span.attributes['gen_ai.conversation.id']).toBe('conv-42')
   })
 })

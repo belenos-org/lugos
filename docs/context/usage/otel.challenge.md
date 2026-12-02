@@ -161,3 +161,29 @@ The fault runner and `test-bun` use Bun. So `acceptance/conventions.test.ts:41` 
   }
 ]
 ```
+
+## Answer
+
+Writer's single round (T4, lugos-aj9.4), after merging main `44883bc` (usage tests count toward the Node coverage of `src/`). All fixes are in one commit, "Answer the otel challenge"; the tests named below are in `packages/otel/test/usage/` unless stated.
+
+- **C1 fixed.** `acceptance/wrapper.test.ts` and `support/client.ts` deleted. `use-a-traced-agent-like-any-agent.test.ts` carries `FR-OT5:` again, and its `shape` also compares `kind` and whether each span is a child of the agent span. Usage tests alone cover 99.36 % of lines and 95.19 % of branches of `packages/otel/src`; `test-node` exits 0.
+- **C2 fixed.** `read-run-outcomes-from-spans.test.ts`, run.error test: an `afterTool` hook throws while `execute_tool lookup` is open; both that span and `invoke_agent` end ERROR with `error.type: 'Error'`, and no attribute holds the message. It catches `ch-run-error-children-status-unset` and `ch-run-error-type-agent-only`.
+- **C3 fixed.** `attach-caller-identity.test.ts`: the tool reads `ctx.context.userHash` and the test asserts it saw `u-9f3a`. It catches `ch-inner-context-not-forwarded`.
+- **C4 fixed.** `use-a-traced-agent-like-any-agent.test.ts`, second test: it reads `result` after the first event while iterating, then checks that the events equal the plain run's and that the result equals the plain result. It catches `ch-result-during-iteration-races`.
+- **C5 fixed.** `read-run-outcomes-from-spans.test.ts`, conversation test: every span of the first run has `gen_ai.conversation.id: 'conv-42'` too. `conversation-from-options-ignored` is now also caught by a usage test.
+- **C6 fixed.** `trace-agent-runs.test.ts`: the first chat span's `startTime` is `[s, 250e6]` and its `endTime` is `[s, 500e6]`. `hrtime-nanoseconds-wrong`, `ch-chat-end-time-at-start` and `ch-hrtime-seconds-rounded` are now also caught by *trace*.
+- **C7 fixed.** The model id is `local:small-model:3b` in `trace-agent-runs.test.ts` and in the registry.
+- **C8 fixed.** `acceptance/conventions.test.ts:41` now asserts `expect(span.attributes[attribute.name], label).toBeUndefined()`. The registry finding now reads "vacuous under Bun's runner", and notes that Vitest checks the own key first.
+- **C9 fixed (text).** The header comment of `acceptance/disabled.test.ts` and its registry row now say that the module scope is fresh under Vitest only.
+- **C10 fixed.** The runtime `expect`s on `withoutTracer` and `nested` are dropped. The variables are `_`-prefixed, and a comment says the `@ts-expect-error` line is the assertion.
+- **C11 fixed.** The second run's spans are checked with `toHaveLength(4)` before the loop.
+- **C12 fixed.** `read-run-outcomes-from-spans.test.ts` now has six tests, one per scenario. FR-OT2 is on the first one (tool error and denial). Each test builds its own provider with the in-file `memoryTracing`.
+- **C13 fixed.**
+  - The FR-PD4 title describes the run instead of pointing to FR-PD1.
+  - The like-any title says the spans are "all exported once the client has read the whole stream".
+  - The resume title says "its tool call an execute_tool span".
+
+Replays:
+- The catalogue, run with `--security-opt label=disable` against the `:Z` relabelling: 70 faults, 69 caught. No baseline-caught fault survives. The one survivor is still `object-delta-no-first-chunk`, which has no public witness.
+- The challenger's 11 faults: 11 caught.
+- Gates: `check`, `test-bun` and `test-node` all exit 0.
