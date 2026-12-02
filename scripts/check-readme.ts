@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Usage: bun scripts/check-readme.ts — type-checks every `ts` block of packages/*/README.md and
-// fails naming the README and line (FR-D2). Build first: blocks import @lugos/* from dist.
+// Usage: bun scripts/check-readme.ts — type-checks every `ts` block of packages/*/README.md and of
+// docs/guides/*.md, and fails naming the file and line (FR-D2, FR-GD2). Build first: blocks
+// import @lugos/* from dist.
 import { join } from 'node:path'
 import { checkReadmes } from './lib/readme.ts'
 

@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-D2 (ADR 0002, section 10): every `ts` block of a package README is type-checked, and the
-// blocks tagged `ts runnable` are executed by examples/readme-blocks.test.ts.
+// FR-D2 (ADR 0002, section 10), FR-GD2 and FR-GD3 (ADR 0013, section 3): every `ts` block of a
+// package README and of a guide in docs/guides/ is type-checked, and the blocks tagged
+// `ts runnable` are executed by examples/readme-blocks.test.ts.
 import { spawnSync } from 'node:child_process'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { listPackages } from './dist.ts'
 
@@ -66,12 +67,24 @@ export async function writeReadmeBlocks(
   return written
 }
 
-/** Writes the `ts` blocks of every `packages/*\/README.md` under `root` into `outDir`. */
+/** The guides, `docs/guides/*.md` under `root`, relative to it and sorted. */
+export async function listGuides(root: string): Promise<string[]> {
+  const entries = await readdir(join(root, 'docs/guides')).catch(() => [])
+  return entries
+    .filter((name) => name.endsWith('.md'))
+    .sort()
+    .map((name) => `docs/guides/${name}`)
+}
+
+/**
+ * Writes the `ts` blocks of every `packages/*\/README.md` and every `docs/guides/*.md` under
+ * `root` into `outDir`.
+ */
 export async function writeBlocks(root: string, outDir: string): Promise<ExtractedBlock[]> {
   await rm(outDir, { recursive: true, force: true })
   const blocks: ExtractedBlock[] = []
-  for (const name of await listPackages(root)) {
-    const readme = `packages/${name}/README.md`
+  const readmes = (await listPackages(root)).map((name) => `packages/${name}/README.md`)
+  for (const readme of [...readmes, ...(await listGuides(root))]) {
     const markdown = await readFile(join(root, readme), 'utf8').catch(() => null)
     if (markdown !== null) blocks.push(...(await writeReadmeBlocks(readme, markdown, outDir)))
   }

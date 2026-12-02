@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestones M1 to M5; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`; M5 adds `runStoreContract`, the `ConversationStore` case for a repeated `runId` and the `ApprovalStore` case for `outcomeUnknown`.
 
+**Guide:** [Testing an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/testing.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Deterministic test helpers for lugos and for code built on it. This release provides a scripted model, a fixed clock and sequential ids, a seeded random generator, a token-hashing embedder and an in-memory vector store, network denial for test suites, record/replay of HTTP exchanges as JSON cassettes, and contract suites that any `ModelPort`, `VectorPort`, `ApprovalStore`, `ConversationStore` or `RunStore` adapter can run, so that tests run offline, deterministically, and never stub `fetch` by hand.

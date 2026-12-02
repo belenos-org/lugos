@@ -107,6 +107,33 @@ describe('checkReadmes', () => {
     expect(errors[0]?.message).toContain('TS2322')
   }, 60_000)
 
+  it('FR-GD2: given a guide with a planted type error, when check-readme runs, then it fails naming the guide and the block', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-readme-'))
+    const put = (path: string, content: string) => {
+      mkdirSync(join(root, path, '..'), { recursive: true })
+      writeFileSync(join(root, path), content)
+    }
+    put(
+      'tsconfig.base.json',
+      JSON.stringify({ compilerOptions: { strict: true, module: 'ESNext', target: 'ES2023' } }),
+    )
+    put('packages/x/README.md', "# x\n\n```ts\nconst fine: string = 'x'\n```\n")
+    put(
+      'docs/guides/x.md',
+      "# Guide\n\n```ts runnable\nconst ok: number = 1\n```\n\n```ts\nconst n: number = 'one'\n```\n",
+    )
+
+    const errors = await checkReadmes(root, {
+      outDir: join(root, '.cache/readme-blocks'),
+      tsc: TSC,
+    })
+
+    expect(errors).toHaveLength(1)
+    expect(errors[0]?.readme).toBe('docs/guides/x.md')
+    expect(errors[0]?.line).toBe(8)
+    expect(errors[0]?.message).toContain('TS2322')
+  }, 60_000)
+
   it('passes when every block type-checks', async () => {
     root = mkdtempSync(join(tmpdir(), 'lugos-readme-'))
     mkdirSync(join(root, 'packages/x'), { recursive: true })

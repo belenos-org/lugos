@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestones M1 and M2: a run streams text, runs the tool loop, enforces its step and token limits, honours cancellation, applies middleware decisions, pauses for approvals and resumes, and validates structured output; M2 adds the vector and approval ports, coded tool errors and per-run models; M3 adds the tool's effect to approval requests and the request's reason to approval records; M5 adds durable runs: save points through a `SavePort`, a journal of tool calls by idempotency key, unknown outcomes and recovery from checkpoints.
 
+**Guide:** [Your first agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/core.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 `@lugos/core` holds agents, the tool loop, budgets, cancellation, middleware decisions and the typed event stream. It depends only on interfaces it owns (ports) and uses only Web-standard APIs, so it runs on Bun, Node and any other Web-standard runtime. Every model, store and service is an adapter that the application constructs and passes in.

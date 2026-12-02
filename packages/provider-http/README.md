@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats.
 
+**Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-completions endpoint, an Open Responses endpoint (`provider.responses`) or a Messages API endpoint (`provider.messages`, the format Anthropic defines) into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.

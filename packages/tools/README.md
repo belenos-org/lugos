@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`.
 
+**Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Defines a tool from a schema once: the model sees its JSON Schema, its input and output are validated, and each tool call is bounded in time and result size. `defineTool` returns a plain `Tool` from `@lugos/core`, so any agent accepts it.
