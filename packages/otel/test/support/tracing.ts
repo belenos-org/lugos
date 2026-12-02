@@ -3,16 +3,7 @@
 // The test oracle (ADR 0010, section 5): the official OpenTelemetry SDK, with an in-memory
 // exporter and a processor that counts started spans, never registered globally unless a test
 // does it. Plus scripted agents over offline models, fixed clocks and sequential ids.
-import type {
-  AgentConfig,
-  AgentEvent,
-  JournalEntry,
-  ModelPort,
-  ModelStreamPart,
-  Save,
-  SavePort,
-  Tool,
-} from '@lugos/core'
+import type { AgentConfig, AgentEvent, ModelPort, ModelStreamPart, Tool } from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { fixedClock, sequentialIds } from '@lugos/testing'
 import type { HrTime } from '@opentelemetry/api'
@@ -147,17 +138,4 @@ export async function collect(run: AsyncIterable<AgentEvent>): Promise<AgentEven
   const events: AgentEvent[] = []
   for await (const event of run) events.push(event)
   return events
-}
-
-/** A save port that keeps every save and answers `ok`. */
-export function memorySavePort(journal: readonly JournalEntry[] = []) {
-  const saves: Save[] = []
-  const port: SavePort = {
-    journal,
-    save(save) {
-      saves.push(save)
-      return Promise.resolve({ kind: 'ok' })
-    },
-  }
-  return { port, saves }
 }
