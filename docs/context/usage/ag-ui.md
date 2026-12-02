@@ -21,7 +21,9 @@ All usage tests are in [`packages/ag-ui/test/usage/`](../../../packages/ag-ui/te
 
 **Export coverage** (`check-usage`): `@lugos/ag-ui .: 18/18 used, 0 excluded, 0 missing`. **Exclusions:** none; [`exclusions.json`](../../../packages/ag-ui/test/usage/exclusions.json) is `{}`.
 
-Tool-only answer mode (`endOn`) and held text (`streamText: 'held'`) are core options whose AG-UI effect is shown by the FR-TC7 and FR-HT3 acceptance tests; no usage test of this package repeats them.
+Tool-only answer mode (`endOn`) and held text (`streamText: 'held'`) are core options (`defineAgent`), documented by the usage tests of `@lugos/core`; their AG-UI effect is shown by the FR-TC7 and FR-HT3 acceptance tests, which must read through the official client, and no usage test of this package repeats them. A cold reader (T6) given only this package's usage tests should therefore not be expected to know these options; the README's "What reaches the browser" states the AG-UI consequence (render `RUN_FINISHED.result`, never `TOOL_CALL_ARGS`).
+
+Criterion IDs carried by usage tests (moved in T4): `FR-AG5` (`record-approval-requests`, test 2), `FR-AG7` (`serve-an-agent-to-an-ag-ui-client`, test 2), `FR-AG8` and `FR-AG9` (`decide-in-start-who-runs-what`, tests 2 and 4).
 
 ## Pre-existing tests and their decision
 
@@ -29,8 +31,12 @@ Before: 10 test files, 28 tests (5 acceptance files with 14 tests, 5 unit files 
 
 | File | Case | Decision | Reason | Faults it caught in the baseline | Where they are caught now |
 |---|---|---|---|---|---|
-| `acceptance/mapping.test.ts` | FR-AG1, FR-AG2, FR-AG3 | kept | Carries criterion IDs of an accepted milestone; reads every stream through the official AG-UI client (protocol conformance); its `src/` import gives the Node coverage of `src/` | many (see report) | still these tests, and the usage tests |
-| `acceptance/handler.test.ts` | FR-AG4 to FR-AG10 | kept | Same reasons | many (see report) | still these tests, and the usage tests |
+| `acceptance/mapping.test.ts` | FR-AG1, FR-AG2, FR-AG3 | kept | Their criteria require the official AG-UI client and the event schema check ("the client completes", "each event passes the schema"); usage tests do not import `@ag-ui/client` (coordinator ruling on C7, T4) | many (see report) | still these tests, and the usage tests |
+| `acceptance/handler.test.ts` | FR-AG4, FR-AG6, FR-AG10 | kept | Same reason | many (see report) | still these tests, and the usage tests |
+| `acceptance/handler.test.ts` | FR-AG5 | merged (T4, C1) | Strict duplicate; its criterion asks for no client. The ID moved to `record-approval-requests`, test 2 | failed-interrupts-hook-looks-recorded, missing-interrupts-hook-looks-recorded, not-recorded-error-wrong-code, interrupt-activities-sent-when-not-recorded, interrupt-activity-written-before-record, run-error-leaks-error-message, sse-frame-missing-blank-line | `record-approval-requests` (all seven) |
+| `acceptance/handler.test.ts` | FR-AG7 | merged (T4, C2) | Its criterion asks for no client. The ID moved to `serve-an-agent-to-an-ag-ui-client`, test 2, which gained the non-JSON body, the missing `threadId` and `messages`, resume entries without a resume hook, and a `start` without input | input-skips-message-without-role, resume-without-hook-runs-new-run, start-without-input-not-refused (and the challenger's c-not-json-body-rejects) | `serve-an-agent-to-an-ag-ui-client`; also `resume-…` and `decide-…` |
+| `acceptance/handler.test.ts` | FR-AG8 | merged (T4, C3) | Its criterion asks for no client. The ID moved to `decide-in-start-who-runs-what`, test 2, which now checks the very 429 `Response` (with `Retry-After`) and the generic 500 | none in the catalogue (the challenger's c-start-response-rebuilt) | `decide-in-start-who-runs-what` |
+| `acceptance/handler.test.ts` | FR-AG9 | merged (T4, C6) | Its criterion asks for no client. The ID moved to `decide-in-start-who-runs-what`, test 4 (system, developer, tools, context and state sentinels; exact tool list) | input-drops-unknown-keys, sse-frame-missing-blank-line, text-message-not-ended-before-tool-call | `decide-in-start-who-runs-what`; generic ones everywhere |
 | `acceptance/answer-channel.test.ts` | FR-TC7, FR-HT3 | kept | Same reasons; the only AG-UI proof of tool-only answer mode and held text | sse-frame-missing-blank-line, step-not-finished-before-next-step, tool-call-end-missing, run-result-dropped, text-message-not-ended-before-tool-call | still these tests, and the usage tests |
 | `acceptance/durable.test.ts` | FR-DU4 | kept | Same reasons | outcome-unknown-reason-lost, idempotency-key-dropped, unrecorded-events-dropped and others | still FR-DU4; also `serve-a-durable-run` |
 | `acceptance/elicitation.test.ts` | FR-ASK5 | kept | Same reasons | elicitation-reason-lost, elicitation-response-schema-content-optional and others | still FR-ASK5; also `ask-the-user-to-fill-a-form` |
@@ -49,18 +55,22 @@ Before: 10 test files, 28 tests (5 acceptance files with 14 tests, 5 unit files 
 | `unit/tracer.test.ts` | a text-only run maps to one step, one message, its usage and a success | deleted | The tracer bullet of M3; FR-AG1 and `serve-an-agent-to-an-ag-ui-client` show the same and more | text-message-not-ended-before-tool-call, sse-frame-missing-blank-line | FR-AG1; usage tests |
 | `unit/tracer.test.ts` | is served as SSE frames that the official client reads to the end | deleted | FR-AG1 checks the served frames equal the mapping and the client completes | sse-frame-missing-blank-line | FR-AG1 and every served test |
 
-No criterion ID moved: every test carrying one (`FR-AG1` to `FR-AG10`, `FR-TC7`, `FR-HT3`, `FR-DU4`, `FR-ASK5`) is kept as is, and `check-criteria` stays green. No regression test of a fixed defect, contract suite, conformance suite or `denyNetwork` was touched.
+In T3 no criterion ID moved. In T4, `FR-AG5`, `FR-AG7`, `FR-AG8` and `FR-AG9` moved to usage tests (see above); every other ID (`FR-AG1` to `FR-AG4`, `FR-AG6`, `FR-AG10`, `FR-TC7`, `FR-HT3`, `FR-DU4`, `FR-ASK5`) stays on its acceptance test, and `check-criteria` stays green. No regression test of a fixed defect, contract suite, conformance suite or `denyNetwork` was touched.
 
-After: 17 test files, 44 tests (14 acceptance, 2 unit, 28 usage in 10 files).
+After T3: 17 test files, 44 tests (14 acceptance, 2 unit, 28 usage in 10 files).
+
+After T4: 17 test files, 42 tests (10 acceptance, 2 unit, 30 usage in 10 files). Internal tests (importing `src/`): 10 acceptance and the client-helper unit test, before 26.
 
 ## Faults
 
 | | Caught | Survived |
 |---|---|---|
 | Baseline | 39 | 4 |
-| Final suite | 43 | 0 |
+| Final suite (T3) | 43 | 0 |
+| Final suite (T4) | 43 | 0 |
+| Challenger's faults on the T4 suite (13, plus a C10 trial fault) | 14 | 0 |
 
-Every fault caught in the baseline is caught in the final suite (FR-USE4). Each of the 43 faults is also caught by at least one usage test.
+Every fault caught in the baseline is caught in the final suite (FR-USE4). Each of the 43 faults, and each of the challenger's 14, is also caught by at least one usage test. The challenger's run is in [`ag-ui.writer-challenger.json`](ag-ui.writer-challenger.json); the trial fault `c10-new-run-durable-dropped` (a `durable` that `start` returns is dropped for new runs) is caught by all three `serve-a-durable-run` tests and FR-DU4, and is proposed for the catalogue (open item: the catalogue is T2's).
 
 Baseline survivors, now caught by a usage test:
 
@@ -69,7 +79,7 @@ Baseline survivors, now caught by a usage test:
 
 ## Coverage
 
-`scripts/ci-local.sh test-node` passes with the per-package thresholds (90 % lines, 85 % branches). Usage tests run the built `dist/`, so only the acceptance tests count toward `src/` coverage; after the change `@lugos/ag-ui` is at 97.3 % lines and 92.0 % branches in `src/domain`, 93.3 % lines and 92.5 % branches in `src/runtime`. The `release` path of the handler (lines 147-148) is now exercised only through `dist/`, by `resume-a-run-from-the-clients-answers`.
+Since main `44883bc`, Vitest resolves `@lugos/*` to `src/`, so the usage tests count toward the Node coverage. `scripts/ci-local.sh test-node` passes with the per-package thresholds (90 % lines, 85 % branches). The usage tests alone cover `packages/ag-ui/src` at 98.83 % lines and 96.96 % branches (Node 22, `vitest run packages/ag-ui/test/usage --coverage`); uncovered: `input.ts` lines 35 and 41, `mapping.ts` line 261, `handler.ts` line 93 (the handler's guard for a run stream that throws, which the core never does on purpose).
 
 ## Defects found in `src/`
 

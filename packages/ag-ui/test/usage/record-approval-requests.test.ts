@@ -153,7 +153,7 @@ describe('recording approval requests', () => {
     expect(JSON.stringify(events)).not.toContain('SECRET')
   })
 
-  it('given an interrupts hook that fails, or no interrupts hook at all, when the run interrupts, then the stream ends with RUN_ERROR interrupt_not_recorded and shows neither an interrupt nor an approval card', async () => {
+  it('FR-AG5: given a run that interrupts with an approval card per request, served with an interrupts hook that fails and then with no interrupts hook at all, when the run interrupts, then the stream ends with RUN_ERROR interrupt_not_recorded and shows neither an interrupt nor an approval card', async () => {
     const failing = aguiHandler({
       agent: editor(),
       start: () => ({ input: 'Publish my draft.' }),

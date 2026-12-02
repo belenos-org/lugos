@@ -10,10 +10,17 @@ import {
   type AguiPendingRequest,
   type AguiRequestContext,
   type AguiResume,
+  type AguiResumeEntry,
   aguiHandler,
   type InterruptEvent,
 } from '@lugos/ag-ui'
-import { type Approvals, defineAgent, type ModelStreamPart, type Tool } from '@lugos/core'
+import {
+  type ApprovalAnswer,
+  type Approvals,
+  defineAgent,
+  type ModelStreamPart,
+  type Tool,
+} from '@lugos/core'
 import { fakeModel } from '@lugos/testing'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
@@ -105,10 +112,28 @@ const approve = (ids: readonly string[], runId: string) => ({
   })),
 })
 
+/**
+ * The answer a resume entry carries. A cancelled entry is a denial; a resolved one reads the
+ * page's payload, and anything but an explicit approval is a denial too.
+ */
+const answerOf = (entry: AguiResumeEntry): ApprovalAnswer => {
+  if (entry.status === 'cancelled') return { answer: 'denied', reason: 'cancelled' }
+  const payload = entry.payload
+  const approved =
+    typeof payload === 'object' &&
+    payload !== null &&
+    'answer' in payload &&
+    payload.answer === 'approved'
+  return approved
+    ? { answer: 'approved' }
+    : { answer: 'denied', reason: 'declined by the reviewer' }
+}
+
 describe('resuming a run from the answers of a client', () => {
-  it('given a run that paused on an approval, when the client sends its answer as a new AG-UI run, then the resume hook gives the stored run and the approvals, the same lugos run goes on with its tool call, and the stream ends with the answer', async () => {
+  it("given a run that paused on an approval, when the client sends its approval as a new AG-UI run, then the resume hook gives the stored run and the approvals, the same lugos run goes on with its tool call, and the stream ends with the answer; an unknown interrupt gets the hook's own 409 as is", async () => {
     const { agent, published } = editor([callPublish('call-1'), answer('Published.')])
     const store = approvalStore()
+    const unknown = new Response('This request is unknown or already answered.', { status: 409 })
     const handle = aguiHandler({
       agent,
       start: ({ request }) => ({
@@ -119,11 +144,12 @@ describe('resuming a run from the answers of a client', () => {
       resume: ({ body }): AguiResume<{ readonly user: string }> | Response => {
         const [entry] = body.resume ?? []
         const stored = entry && store.requests.get(entry.interruptId)
-        if (stored === undefined) return new Response(null, { status: 404 })
+        // A Response the hook returns is sent as is: status, headers and body.
+        if (entry === undefined || stored === undefined) return unknown
         // The resumed run never inherits start's context: the hook gives its own.
         return {
           resume: stored.state,
-          approvals: { [stored.request.requestId]: { answer: 'approved' } },
+          approvals: { [stored.request.requestId]: answerOf(entry) },
           context: { user: 'reviewer' },
         }
       },
@@ -151,8 +177,50 @@ describe('resuming a run from the answers of a client', () => {
       result: 'Published.',
     })
     expect(published).toEqual([{ user: 'reviewer' }])
-    // An unknown interrupt id is the application's to refuse.
-    expect((await handle(posted(approve(['request-unknown'], 'run-3')))).status).toBe(404)
+    // An unknown interrupt id is the application's to refuse, with its own Response.
+    const refused = await handle(posted(approve(['request-unknown'], 'run-3')))
+    expect(refused).toBe(unknown)
+    expect(await refused.text()).toBe('This request is unknown or already answered.')
+  })
+
+  it('given a run that paused on an approval, when the user cancels it in the page, then the tool does not run, the model receives the denial with its reason, and the run ends with its answer', async () => {
+    const { agent, model, published } = editor([
+      callPublish('call-1'),
+      answer('I did not publish it.'),
+    ])
+    const store = approvalStore()
+    const handle = aguiHandler({
+      agent,
+      start: () => ({ input: 'Publish my draft.' }),
+      interrupts: store.interrupts,
+      resume: ({ body }) => {
+        const [entry] = body.resume ?? []
+        const stored = entry && store.requests.get(entry.interruptId)
+        if (entry === undefined || stored === undefined) return new Response(null, { status: 409 })
+        return { resume: stored.state, approvals: { [stored.request.requestId]: answerOf(entry) } }
+      },
+    })
+    const ids = interruptIdsOf((await framesOf(await handle(posted({ runId: 'run-1' })))).at(-1))
+
+    const frames = await framesOf(
+      await handle(
+        posted({
+          runId: 'run-2',
+          resume: ids.map((interruptId) => ({ interruptId, status: 'cancelled' })),
+        }),
+      ),
+    )
+
+    expect(published).toEqual([])
+    expect(frames.find((frame) => frame.type === 'TOOL_CALL_RESULT')).toMatchObject({
+      toolCallId: 'call-1',
+      content: expect.stringContaining('cancelled'),
+    })
+    expect(JSON.stringify(model.requests[1]?.messages)).toContain('cancelled')
+    expect(frames.at(-1)).toMatchObject({
+      outcome: { type: 'success' },
+      result: 'I did not publish it.',
+    })
   })
 
   it('given a resumed run that pauses again, when it is served, then the interrupts hook receives the request context of the resume, so the new request is bound to the user who answered', async () => {
@@ -163,13 +231,11 @@ describe('resuming a run from the answers of a client', () => {
       start: () => ({ input: 'Publish twice.' }),
       interrupts: store.interrupts,
       resume: ({ body }) => {
-        const stored = store.requests.get(body.resume?.[0]?.interruptId ?? '')
-        return stored === undefined
-          ? new Response(null, { status: 404 })
-          : {
-              resume: stored.state,
-              approvals: { [stored.request.requestId]: { answer: 'approved' } },
-            }
+        const [entry] = body.resume ?? []
+        const stored = entry && store.requests.get(entry.interruptId)
+        return entry === undefined || stored === undefined
+          ? new Response(null, { status: 409 })
+          : { resume: stored.state, approvals: { [stored.request.requestId]: answerOf(entry) } }
       },
     })
     const first = posted({ runId: 'run-1' })

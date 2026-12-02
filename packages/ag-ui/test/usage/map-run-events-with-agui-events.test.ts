@@ -161,7 +161,7 @@ describe('mapping run events with aguiEvents', () => {
     ])
   })
 
-  it('given a reply that afterModel denies and a tool call that beforeTool denies, when the runs are mapped, then only the reply afterModel rejected is marked lugos.discarded, and the denied tool call gets a result with the reason', async () => {
+  it('given a reply that afterModel denies and a tool call that beforeTool denies, when the runs are mapped, then only a reply with text that afterModel rejected is marked lugos.discarded, and the denied tool call gets a result with the reason', async () => {
     const reply = [
       { type: 'text-delta', delta: 'I will remove it.' },
       { type: 'tool-call', callId: 'call-1', name: 'lookup', input: '{}' },
@@ -208,10 +208,39 @@ describe('mapping run events with aguiEvents', () => {
       content: expect.stringContaining('Not allowed.'),
     })
     expect(second.at(-1)).toMatchObject({ result: 'I may not.' })
+
+    // A text-less reply that afterModel denies discards nothing: the earlier step's text stands.
+    const laterDenied = await eventsOf(
+      defineAgent({
+        name: 'dictionary',
+        model: fakeModel([
+          reply,
+          [
+            { type: 'tool-call', callId: 'call-2', name: 'lookup', input: '{}' },
+            { type: 'finish', finishReason: { unified: 'tool-calls' } },
+          ],
+        ]),
+        tools: [lookup],
+        budget: { maxSteps: 4 },
+        middleware: [
+          {
+            afterModel: ({ step }) =>
+              step === 2 ? { kind: 'deny', reason: 'No.' } : { kind: 'proceed' },
+          },
+        ],
+      }).run('Remove it.'),
+    )
+    const third = aguiEvents(laterDenied, ids)
+    expect(
+      third.filter((event) => event.type === 'CUSTOM' && event.name === 'lugos.discarded'),
+    ).toEqual([])
+    expect(
+      third.find((event) => event.type === 'TOOL_CALL_START' && event.toolCallId === 'call-2'),
+    ).toBeUndefined()
     expectTypeOf<Parameters<typeof aguiEvents>[1]>().toEqualTypeOf<AguiEventsOptions>()
   })
 
-  it('given the stored events of a run that paused on an approval and on a beforeModel interrupt, when aguiEvents maps them with the recorded expiries, then RUN_FINISHED lists one interrupt per request with its id, reason, expiry and effect, and never the run state', async () => {
+  it('given the stored events of a run paused on an approval, and of another paused by beforeModel, when aguiEvents maps them, the first with its recorded expiry, then each RUN_FINISHED lists one interrupt per request with its id, reason, expiry and effect, and neither carries the instructions of the agent', async () => {
     const publish: Tool = { ...lookup, name: 'publish', effect: 'write', needsApproval: true }
     const events = await eventsOf(
       defineAgent({

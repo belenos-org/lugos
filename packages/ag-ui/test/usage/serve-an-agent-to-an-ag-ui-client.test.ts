@@ -122,10 +122,12 @@ describe('serving an agent to an AG-UI client', () => {
     })
   })
 
-  it('given a handler that also resumes runs, when a body is not a valid RunAgentInput, then the client gets 400 and neither start nor resume is called', async () => {
+  it('FR-AG7: given bodies that are not JSON or not a RunAgentInput, resume entries sent to a handler without a resume hook, and a valid body whose start gives no input, when each is posted, then each response is 400 and not an event stream, no model call is made, and start and resume are never called for the invalid bodies', async () => {
     const called: string[] = []
+    const model = fakeModel([])
+    const agent = defineAgent({ name: 'dictionary', model, budget: { maxSteps: 2 } })
     const handle = aguiHandler({
-      agent: dictionary(),
+      agent,
       start: () => {
         called.push('start')
         return { input: 'Hello' }
@@ -135,23 +137,54 @@ describe('serving an agent to an AG-UI client', () => {
         return new Response(null, { status: 409 })
       },
     })
+    const { threadId: _threadId, ...withoutThreadId } = question
     const { runId: _runId, ...withoutRunId } = question
+    const { messages: _messages, ...withoutMessages } = question
     const invalid = [
+      '{"threadId": "thread-1",', // not JSON
+      [question], // not an object
       { ...question, threadId: '' }, // threadId and runId must be non-empty strings
+      withoutThreadId,
       withoutRunId,
-      { ...question, messages: [{ content: 'no role' }] }, // every message needs a string role
+      withoutMessages,
       { ...question, messages: 'Hello' },
+      { ...question, messages: [{ content: 'no role' }] }, // every message needs a string role
       { ...question, resume: [{ status: 'resolved' }] }, // a resume entry names its interrupt
       { ...question, resume: [{ interruptId: 'request-1', status: 'done' }] }, // resolved or cancelled
-      [question],
+    ]
+    // A handler that does not resume runs refuses resume entries.
+    const noResume = aguiHandler({
+      agent,
+      start: () => {
+        called.push('start')
+        return { input: 'Hello' }
+      },
+    })
+    const resumeEntries = {
+      ...question,
+      resume: [{ interruptId: 'request-1', status: 'resolved' }],
+    }
+    // A valid body, but start gives the run no input.
+    const noInput = aguiHandler({
+      agent,
+      start: () => {
+        called.push('start without input')
+        return {}
+      },
+    })
+
+    const responses = [
+      ...(await Promise.all(invalid.map((body) => post(handle, body)))),
+      await post(noResume, resumeEntries),
+      await post(noInput, question),
     ]
 
-    for (const body of invalid) {
-      const response = await post(handle, body)
+    for (const response of responses) {
       expect(response.status).toBe(400)
       expect(response.headers.get('content-type')).not.toBe('text/event-stream')
     }
-    expect(called).toEqual([])
+    expect(called).toEqual(['start without input'])
+    expect(model.requests).toEqual([])
   })
 
   it('given a body with an empty resume list and keys lugos does not know, when it is posted, then it starts a new run and start sees the whole body', async () => {
