@@ -20,7 +20,8 @@ This folder gives a new working session (human or AI agent) everything it needs 
 - **Open items for the maintainer.**
   - **Q1, `lugos-1n9`: done** (2026-12-02, run by the maintainer). Scaleway honours `max_tokens` and `max_completion_tokens` alike and enforces `tool_choice: "required"`; `maxTokensField` keeps its default `'max_tokens'` ([decisions.md](decisions.md), 2 Dec) and `lugos-1n9` is closed.
   - **Q2, the golden-set recording: done** (2026-12-02, run by the maintainer): 10 of 10 out-of-corpus questions abstained, no false abstention, no draft cited, about 0.008 €; `examples/golden-live/golden-live.test.ts` now replays it offline in CI.
-  - **Pushing** the commits after `7e0fb72` (each push needs his yes).
+  - **Accepting M6** (in exit since 2026-12-02; judge 87/100, findings fixed).
+  - **Pushing** the commits after `fe96de6` (each push needs his yes).
 - **Tasks live in Beads**: run `bd ready`. Every gate runs with `scripts/ci-local.sh all`.
 - **Tools.** Beads tracks tasks (prefix `lugos`). Entire records agent sessions as local checkpoints, never pushed.
 - **Delegation.** The agent approves the specifications and ADRs of M2 to M8 and works autonomously under the rule in [decisions.md](decisions.md) (22:08). The maintainer keeps what `AGENTS.md` reserves to him.
