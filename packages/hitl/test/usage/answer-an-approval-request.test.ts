@@ -19,8 +19,12 @@ function transferTool(sent: unknown[]): Tool {
       properties: { to: { type: 'string' }, amount: { type: 'number' } },
       required: ['to', 'amount'],
     },
+    // `write`: the tool changes the application's own data. A tool that acts outside it (books a
+    // table, sends a message, reaches another service) is `external`. Either can need approval.
     effect: 'write',
     needsApproval: true,
+    // The input is `unknown` on a plain `Tool`; `defineTool` from `@lugos/tools` types it from a
+    // schema (see its usage test `define-a-tool-from-a-schema`).
     execute: (input) => {
       sent.push(input)
       return 'sent'

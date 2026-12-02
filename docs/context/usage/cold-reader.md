@@ -12,7 +12,7 @@ A fresh agent, told to read nothing but the usage tests, was given 20 user tasks
 ## Limits
 
 - **The read restriction was an instruction, not enforced.** The sandbox shared the machine's filesystem, and `node_modules/` held each package's `dist/` with its `.d.ts` files. The agent reported reading only the usage tests; nothing prevented it from doing otherwise.
-- **`@lugos/hitl` was not among the 20 tasks.** Its approval desk and stores were tried cold later, in two extra tasks (below).
+- **`@lugos/hitl` was not among the 20 tasks.** Its approval desk and stores were tried cold afterwards, by a second fresh agent under the same rules, in two extra tasks (below).
 - **The reader is the same model family as the writers**, though a fresh context that never saw their work.
 
 ## Tasks
@@ -93,3 +93,23 @@ Every task succeeded, but the reader had to guess in ten places. Each gap was tr
 - **Choosing `minSimilarity`** (task 12): the reader relied on the comment giving the similarity this embedder yields. A threshold depends on the embedder, so a test can only show how to measure it, which `retrieve-passages` does.
 - **The `server/discover` answer** (task 15): this guess was needed only while the sandbox lacked the server SDK. After the repair the program uses the server SDK as the usage tests do.
 - **The test root** (task 09): `root = "usage"` belongs to the sandbox's `bunfig.toml`, not to lugos.
+
+## `@lugos/hitl`, tried afterwards
+
+The independent judgment noted that none of the 20 tasks used `@lugos/hitl`. A second fresh agent, under the same rules, worked on the usage tests as they stood after the judge's fixes. It was given two tasks:
+
+21. **Approve later, from another process.** A `refund` tool needs approval through the approval desk with an in-memory store. A second desk over the same store lists the waiting request and approves it with the amount edited from 80 to 50, and the run resumes.
+22. **An answer that comes too late.** Requests are answerable for 1 minute, and the clock is moved 2 minutes forward before the answer.
+
+| # | Output | Learned from (`test/usage/`) |
+|---|---|---|
+| 21 | `{"pending":1,"status":"edited","refundedAmount":50,"executions":1}` | hitl `approve-a-tool-call-later`, `answer-an-approval-request`, `survive-a-process-restart`, `list-a-reviewers-queue` |
+| 22 | `{"answer":{"kind":"expired",…},"status":"expired","executions":0}` | hitl `let-unanswered-requests-expire`, `answer-an-approval-request` |
+
+**2 of 2 ok at the first run.** The agent had to guess in three places, each now answered by a comment in the hitl usage tests:
+
+| # | What the reader had to guess | Fixed in |
+|---|---|---|
+| 11 | When a tool's effect is `write` and when it is `external` | hitl `answer-an-approval-request`: a comment on the tool's effect |
+| 12 | How to type a tool's input | hitl `answer-an-approval-request`: a plain `Tool` gives `unknown`; `defineTool` from `@lugos/tools` types it from a schema |
+| 13 | How processes share a live store | hitl `survive-a-process-restart`: each process passes the same store to its own `createApprovals` |

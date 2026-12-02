@@ -15,7 +15,11 @@ import {
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
 
-/** What one process writes to disk, and what the next one reads back. */
+/**
+ * What one process writes to disk, and what the next one reads back. Processes that share a live
+ * store (a database behind the `ApprovalStore` contract) pass that same store to each
+ * `createApprovals`; nothing else is shared between desks.
+ */
 function restart(store: MemoryApprovalStore): MemoryApprovalStore {
   const saved: MemoryApprovalStoreJSON = JSON.parse(JSON.stringify(store.toJSON()))
   return memoryApprovalStore.fromJSON(saved)
