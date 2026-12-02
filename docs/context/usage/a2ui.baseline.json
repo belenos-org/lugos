@@ -208,9 +208,7 @@
       "id": "depth-limit-missing",
       "guarantee": "a value nested more than 64 levels deep is an error",
       "outcome": "caught",
-      "failures": [
-        "readCatalog > names the place of each malformed document, component or keyword"
-      ]
+      "failures": ["readCatalog > names the place of each malformed document, component or keyword"]
     },
     {
       "id": "unknown-component-accepted",

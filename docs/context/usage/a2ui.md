@@ -1,0 +1,65 @@
+# Usage registry: `@lugos/a2ui` (M10 T3, D-1)
+
+The usage tests of `@lugos/a2ui` live in [packages/a2ui/test/usage/](../../../packages/a2ui/test/usage/). Each file is one user task and a complete offline program that imports lugos only through `@lugos/*`. The fault catalogue is [scripts/faults/a2ui.json](../../../scripts/faults/a2ui.json) (43 faults); the baseline report is [a2ui.baseline.json](a2ui.baseline.json), the report on the final suite [a2ui.writer.json](a2ui.writer.json).
+
+## User tasks
+
+| User task | Exports used | Guide or README section | Usage test |
+|---|---|---|---|
+| Read the application's closed catalogue at start-up, and learn why one is refused | `readCatalog`, `Catalog`, `CatalogComponent`, `checkMessages` | [guide, Failure cases](../../guides/a2ui.md#failure-cases) | [read-a-closed-catalogue.test.ts](../../../packages/a2ui/test/usage/read-a-closed-catalogue.test.ts) |
+| Describe a component's properties with the supported schema subset (`const`, `enum`, `oneOf`, local `$ref`) | `readCatalog`, `checkMessages` | [README, Supported scope](../../../packages/a2ui/README.md#supported-scope) | [describe-properties-with-the-schema-subset.test.ts](../../../packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts) |
+| Check A2UI messages before a renderer sees them, and read the errors | `checkMessages`, `A2uiError`, `A2uiErrorCode`, `readCatalog` | [guide, Failure cases](../../guides/a2ui.md#failure-cases) | [check-a-surface-before-rendering.test.ts](../../../packages/a2ui/test/usage/check-a-surface-before-rendering.test.ts) |
+| Make an invalid interface go back to the model as `output_invalid`, so it repairs it | `a2uiPayload`, `A2uiPayload`, `checkMessages`, `readCatalog` | [guide, A complete program](../../guides/a2ui.md#a-complete-program) | [let-the-model-repair-an-invalid-interface.test.ts](../../../packages/a2ui/test/usage/let-the-model-repair-an-invalid-interface.test.ts) |
+| Turn the surfaces of tool results into client activities, so only valid ones reach the client | `a2uiActivity`, `A2uiActivity`, `readCatalog` | [guide, A complete program](../../guides/a2ui.md#a-complete-program); [README, Minimal example](../../../packages/a2ui/README.md#minimal-example) | [send-only-valid-surfaces-to-the-client.test.ts](../../../packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts) |
+
+Export coverage (`check-usage`): `@lugos/a2ui .: 10/10 used, 0 excluded, 0 missing`. [exclusions.json](../../../packages/a2ui/test/usage/exclusions.json) is empty: every export is used.
+
+## Pre-existing tests and their decisions
+
+Faults are the ids of the catalogue. "Now caught by" names the final tests that fail under the same fault (from [a2ui.writer.json](a2ui.writer.json)).
+
+| File › test | Decision | Reason | Faults it caught (baseline) | Now caught by |
+|---|---|---|---|---|
+| `acceptance/catalog.test.ts` › FR-UI4 | Rewritten | Same cases and the same criterion name, written as an application's catalogue instead of edits of the shared fixture | the 7 `catalog-accepts-*`/`catalog-defaults-*` faults, `catalog-skips-ref-check`, `catalog-skips-keywords-inside-properties`, `catalog-error-omits-place` | `read-a-closed-catalogue` › FR-UI4 (and the malformed-documents test for the last three) |
+| `acceptance/payload.test.ts` › FR-UI3 | Rewritten | Same hostile values, the same repair run and the same `max_steps` run, on a catalogue the reader sees; the criterion name is kept | `dynamic-string-rejects-binding`, `action-context-rejects-numbers`, `child-list-loses-child-references`, `empty-operations-accepted`, `payload-issue-message-without-path` | `let-the-model-repair` › FR-UI3 and the two-errors test; `check-a-surface` (binding and context faults, also the FR-UI1/FR-UI2 oracle tests) |
+| `acceptance/payload.test.ts` › FR-UI5 | Rewritten | Same assertions and criterion name; adds an unknown component (`Script`) that must not reach the client | `dynamic-string-rejects-binding`, `action-context-rejects-numbers`, `child-list-loses-child-references`, `unknown-component-accepted`, `activity-message-id-without-prefix` | `send-only-valid-surfaces` › FR-UI5; the oracle tests and `check-a-surface` for the first four |
+| `acceptance/messages.oracle.test.ts` › FR-UI1, FR-UI2 | Kept | Standards conformance suite against the A2UI oracle (G-2); it imports the oracle, which defines globals, so it stays in an `*.oracle.test.ts` file with the shared fixture `test/support/catalog.ts` | 19 faults, alone: `envelope-accepts-theme`, `binding-accepts-path-key` | itself |
+| `unit/catalog.test.ts` › resolves `$ref`s into the document's own `$defs` | Merged | A user task (a shared shape in `$defs`), now part of the catalogue an application ships | `envelope-requires-data-model`, `check-messages-path-keeps-envelope-prefix` | `read-a-closed-catalogue` › first test (and five others) |
+| `unit/catalog.test.ts` › keeps every component closed, even with `additionalProperties: true` | Merged | Same reason, same test | `catalog-component-open-when-additional-properties-true`, `unknown-property-accepted`, `envelope-requires-data-model`, `check-messages-path-keeps-envelope-prefix` | `read-a-closed-catalogue` › first test; `let-the-model-repair` › two errors; FR-UI2 |
+| `unit/catalog.test.ts` › names the place of each malformed document, component or keyword | Rewritten, and kept as internal | The place is what a user reads in the error, a public seam: the usage test keeps every case, plus `minLength`, the guide's refused keyword. The file also stays, moved to `test/internal/catalog.test.ts`, only for the Node coverage of `src/` (see below) | `catalog-skips-ref-check`, `catalog-skips-keywords-inside-properties`, `catalog-error-omits-place`, `depth-limit-missing` | `read-a-closed-catalogue` › malformed documents; `internal/catalog` |
+| `unit/messages.test.ts` › refuses envelopes that are not exactly one `createSurface` message | Rewritten, and kept as internal | Public seam; it is the error a model's malformed list meets first. Adds a wrong `version` and another catalogue's `catalogId` | `envelope-requires-data-model`, `dynamic-string-rejects-binding`, `action-context-rejects-numbers`, `child-list-loses-child-references`, `check-messages-path-keeps-envelope-prefix` | `check-a-surface` › envelope test and the other usage tests; the oracle tests |
+| `unit/messages.test.ts` › reports odd components, extension keys and a root that refuses the surface | Merged, and kept as internal | Each case became one rule of the `check-a-surface` table (component without id, unknown component, extension key) or the Text-at-the-top case of `let-the-model-repair` and `send-only-valid-surfaces` | `identifier-accepts-hyphen`, `extension-keys-not-checked`, `unknown-component-accepted`, `leaf-orphan-accepted`, `allowed-parents-of-one-ignored`, `root-not-checked-against-surface`, `error-surface-id-is-catalog-id`, and the five shared ones above | `check-a-surface` › rule table; `let-the-model-repair` › two errors; FR-UI5; FR-UI2 |
+| `unit/messages.test.ts` › compares constants and enums by value, and needs exactly one matching form | Rewritten, and kept as internal | Public seam: a catalogue author's question, now its own user task | `envelope-requires-data-model`, `check-messages-path-keeps-envelope-prefix` | `describe-properties-with-the-schema-subset` |
+| `unit/messages.test.ts` › never throws on a value that cannot be read, or on a schema that never ends | Rewritten and merged, and kept as internal | The unreadable value joins the FR-UI3 hostile values; the self-referencing `$defs` (the bound on schema work, decision of 30 Nov 03:45) join the schema-subset test | `check-messages-path-keeps-envelope-prefix` | `let-the-model-repair` › FR-UI3; `describe-properties-with-the-schema-subset`; FR-UI2 |
+| `unit/entry-point.test.ts` › exports the four functions and nothing else | Deleted | Caught no fault. A new run-time export is a public-API change that the `api/a2ui.d.ts` snapshot shows and `check-usage` fails on until a usage test uses it | none | — |
+
+No pre-existing test was a regression test of a fixed defect. The fixture `test/support/catalog.ts` stays, used by the oracle and internal tests.
+
+**Internal tests kept for coverage.** The usage tests load `dist/`, so Vitest on Node does not count them in the coverage of `packages/a2ui/src/**`, which `vitest.config.ts` holds at 90 % of lines and 85 % of branches. With only the usage and oracle tests, branches fell to 79 % and the `test-node` stage failed. So `test/internal/` keeps what the thresholds need, every case of which a usage test also documents: `catalog.test.ts` (the place of each malformed catalogue), `messages.test.ts` (the four `unit/messages` tests, unchanged) and a new `carriers.test.ts` (one test of `a2uiPayload` and `a2uiActivity` through `src/`). Coverage of `packages/a2ui/src` on Node 22: before 100 % lines, 97.7 % branches; after 99.1 % lines, 94.3 % branches.
+
+**Criterion IDs moved.** FR-UI3 and FR-UI5 (from `acceptance/payload.test.ts`) and FR-UI4 (from `acceptance/catalog.test.ts`) are now carried, under the same names, by usage tests. FR-UI1 and FR-UI2 stay in the oracle file. `check-criteria`: M3 28/28 covered.
+
+## Counts
+
+| | Files | Tests |
+|---|---|---|
+| Before | 6 test files (3 acceptance, 3 unit) and 1 fixture | 13 |
+| After | 5 usage files, 1 oracle file, 3 internal files and 1 fixture | 18 (10 usage, 2 oracle, 6 internal) |
+
+## Faults
+
+Baseline: 38 caught, 5 survived. Final: **43 caught, 0 survived**. Every fault caught in the baseline is caught in the final report (FR-USE4).
+
+| Baseline survivor | Disposition |
+|---|---|
+| `action-event-name-optional` | Caught by `check-a-surface` › rule table (an action event without a name) |
+| `accessibility-live-rejects-assertive` | Caught by `check-a-surface` › the valid surface (`live: 'assertive'`) |
+| `allowed-children-of-one-ignored` | Caught by `check-a-surface` › rule table (a Button whose only allowed child is Text holds an Icon) |
+| `payload-reports-only-first-error` | Caught by `let-the-model-repair` › two errors, one issue each |
+| `nesting-errors-pass-as-valid` | Caught by `let-the-model-repair` › Text at the top, and FR-UI5 |
+
+**Minimality (per test).** Faults a test alone catches: FR-UI4, 7; the shipped catalogue, 1; FR-UI2, 2; rule table, 2; valid surface, 1; two errors, 1; FR-UI3, 1. Tests with no fault of their own, kept with a reason: FR-UI1 and FR-UI5 (criteria; FR-UI5 shares its fault with `internal/carriers`), the malformed-documents test (documents the errors a catalogue author meets; shares `depth-limit-missing` with `internal/catalog`), the envelope test (documents the errors of a malformed list), the schema-subset test (documents the `const`/`oneOf` semantics and the bound on schema work, which no catalogue fault plants), and the internal tests (Node coverage of `src/`).
+
+## Catalogue and `src/` remarks
+
+No defect found in `src/`, and no catalogue entry believed wrong. `envelope-accepts-theme` and `binding-accepts-path-key` are caught only by the oracle conformance test; a usage test would show them only by planting protocol details a user does not write.
