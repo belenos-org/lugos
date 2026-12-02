@@ -3,7 +3,7 @@
   "tests": [
     {
       "file": "packages/rag/test/usage/chunk-a-markdown-document.test.ts",
-      "name": "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError"
+      "name": "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws"
     },
     {
       "file": "packages/rag/test/usage/chunk-a-markdown-document.test.ts",
@@ -23,7 +23,7 @@
     },
     {
       "file": "packages/rag/test/usage/cite-only-retrieved-passages.test.ts",
-      "name": "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps"
+      "name": "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps"
     },
     {
       "file": "packages/rag/test/usage/cite-only-retrieved-passages.test.ts",
@@ -124,7 +124,7 @@
       "guarantee": "chunkMarkdown throws LugosConfigError unless overlap is below size (overlap >= size is rejected)",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given a size that is not a positive integer or an overlap that is negative, fractional or not below size, when the document is chunked, then LugosConfigError is thrown",
         "index documents > given an embedder that returns fewer or more embeddings than chunks, when documents are indexed, then indexing rejects with LugosError embedding_invalid and writes nothing of the document; invalid chunk options reject with LugosConfigError"
       ]
@@ -150,7 +150,7 @@
       "guarantee": "consecutive chunks of a section overlap by up to overlap code points, on a word boundary (the overlap option takes effect)",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given CR or CRLF line endings, an empty document, headings without text, and a word that would not fit after the overlap, when the document is chunked, then line endings read as LF, empty sections give no chunk, and the next chunk starts without overlap rather than exceed size"
       ]
     },
@@ -159,7 +159,7 @@
       "guarantee": "consecutive chunks of a section overlap by at most overlap code points",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given CR or CRLF line endings, an empty document, headings without text, and a word that would not fit after the overlap, when the document is chunked, then line endings read as LF, empty sections give no chunk, and the next chunk starts without overlap rather than exceed size"
       ]
     },
@@ -168,7 +168,7 @@
       "guarantee": "fenced code (``` fences) is never split, and a heading line inside it does not start a section",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end"
       ]
     },
@@ -177,7 +177,7 @@
       "guarantee": "each chunk carries the titles of the headings it sits under, outermost first (a sibling heading replaces the previous one)",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end"
       ]
     },
@@ -186,7 +186,7 @@
       "guarantee": "a chunk's content is the full text of its pieces: no word is lost",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError",
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws",
         "chunk a Markdown document > given sections longer than size, when they are chunked, then a cut falls on a paragraph break first, then on a line break, then between words, and a character outside the BMP, such as an emoji, counts once",
         "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end",
         "chunk a Markdown document > given CR or CRLF line endings, an empty document, headings without text, and a word that would not fit after the overlap, when the document is chunked, then line endings read as LF, empty sections give no chunk, and the next chunk starts without overlap rather than exceed size",
@@ -207,7 +207,7 @@
       "guarantee": "text before the first heading is chunked too, with an empty heading path",
       "outcome": "caught",
       "failures": [
-        "chunk a Markdown document > FR-R4: given a Markdown article with text before its first heading, sibling sections, a fenced code block longer than size and a word longer than size, when it is chunked with size 40 and overlap 12, then each chunk fits 40 code points except the code block and the long word, consecutive chunks of a section share at most 12 code points on word boundaries, the code block is one chunk, each chunk carries the titles of its headings, a second run gives the same chunks, and an overlap equal to size throws LugosConfigError"
+        "chunk a Markdown document > FR-R4: given a Markdown article with a preamble, sibling sections, a long code block and a long word, when chunked with size 40 and overlap 12, then other chunks fit 40 code points, overlap at most 12 on word boundaries, carry their headings and repeat, and an overlap equal to size throws"
       ]
     },
     {
@@ -269,7 +269,7 @@
       "guarantee": "chunk ids are `${documentId}#${index}`, from 0",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a retrieval tool renamed lookup and the application's own feedback, when a reply cites retrieved and unretrieved ids, some twice, then the feedback receives each unretrieved id once, in citation order, and its text is sent to the model",
         "cite only retrieved passages > given a search that needs approval and a reviewer who edits its query, when the reply cites a passage of the edited search, then the citation is grounded",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
@@ -284,7 +284,7 @@
       "guarantee": "each chunk gets the document's metadata (so the mandatory filter can match it)",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a retrieval tool renamed lookup and the application's own feedback, when a reply cites retrieved and unretrieved ids, some twice, then the feedback receives each unretrieved id once, in citation order, and its text is sent to the model",
         "cite only retrieved passages > given a search that needs approval and a reviewer who edits its query, when the reply cites a passage of the edited search, then the citation is grounded",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
@@ -494,7 +494,7 @@
       "guarantee": "retrievalTool is named search by default",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a search that needs approval and a reviewer who edits its query, when the reply cites a passage of the edited search, then the citation is grounded",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
         "give the model a search tool > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
@@ -556,7 +556,7 @@
       "guarantee": "groundedCitations reads results of the tool named search by default",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a search that needs approval and a reviewer who edits its query, when the reply cites a passage of the edited search, then the citation is grounded",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation"
       ]
@@ -566,7 +566,7 @@
       "guarantee": "a reply citing any passage id not retrieved earlier in the run is guided",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a passage id that another tool returned in the citation shape, when a reply cites it, then it is not grounded: only results of the retrieval tool ground a citation",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation"
       ]
@@ -592,7 +592,7 @@
       "guarantee": "the default guidance names the ungrounded ids, quoted as JSON strings",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a passage id that another tool returned in the citation shape, when a reply cites it, then it is not grounded: only results of the retrieval tool ground a citation",
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
         "cite only retrieved passages > given a search tool of the application whose results lack the citation shape { abstain, passages: [{ id }] } or are errors, when a reply cites ids those results mention, then the guard grounds none of them and guides the model"
@@ -644,7 +644,7 @@
       "guarantee": "any earlier search result of the run grounds a citation, not only the latest one; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "cite only retrieved passages > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "cite only retrieved passages > FR-G1: given groundedCitations and replies citing a passage retrieved earlier, a guessed id, one from the same reply or a truncated result, and a model always citing an unknown id, when they run, then the first is not guided, the next three are guided naming the ids, and the last ends with max_steps",
         "cite only retrieved passages > given a retrieval tool renamed lookup and the application's own feedback, when a reply cites retrieved and unretrieved ids, some twice, then the feedback receives each unretrieved id once, in citation order, and its text is sent to the model"
       ]
     },

@@ -98,3 +98,7 @@ Counts: 42 tests before T5 (30 usage, 10 acceptance, 2 unit); 39 after (28 usage
 ## Defects found in `src/`
 
 None.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F3 (`mapping.ts:261`):** the `default` branch maps the one event the mapping table lists no row for, `object.delta`, to no AG-UI event. The core declares `object.delta` but never emits it (core README, `AgentEvent`), and neither the README nor the guide says what it maps to, so asserting it would invent a guarantee. A defensive default; no fault added, and the usage tests are unchanged (`ag-ui.final.json` stands).

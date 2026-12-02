@@ -132,3 +132,7 @@ None: `exclusions.json` is `{}`.
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): read-tool-results's input_invalid test now registers its server tool with an input schema (`fromJsonSchema` of the server SDK) whose handler reads the model's input from its arguments, and asserts the schema the model sees. Report: [mcp.final.json](mcp.final.json), 55 of 55 caught, none lost.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F3.** `rounds.ts:98`, the fallback for a server request that is not an object: the SDK checks only that `inputRequests` is an object, so such a value reaches lugos, but the tool call ends with `tool_failed` either way (without the fallback, destructuring `null` throws, and `connect.ts` turns any throw into `tool_failed`); only the message wording differs, which the README does not state. `tools.ts:100`, `result.content ?? []`: the SDK's `CallToolResultSchema` gives `content` the default `[]`, so a result never reaches lugos without it. Both are defensive defaults with no public witness; no fault added. **F8:** six titles over 400 characters are now at most 300, their criterion IDs kept. `src/` unchanged. Report: [mcp.final.json](mcp.final.json), 55 of 55 caught, none lost.

@@ -70,3 +70,7 @@ None that a test fails on. Two behaviours are documented as they are, and left t
 
 - `noForbiddenSource` with a predicate ignores `cited` (`src/domain/scorers.ts:55`): an answer that cites a forbidden passage it never retrieved scores 1. Shown by forbid-sources ("given a predicate and a cited accessor…"); the guide no longer passes `cited` with a predicate, and the README says cited ids are checked only against a list.
 - A scorer that returns a bare number (a type error) rejects with a `TypeError`, not a `LugosConfigError` (`src/domain/score.ts:22`, `'score' in result`). Shown by write-a-scorer-of-your-own.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F8:** one title over 400 characters (FR-EV2) is now at most 300, its criterion ID kept. `src/` unchanged. Report: [evals.final.json](evals.final.json), 46 of 46 caught, none lost.

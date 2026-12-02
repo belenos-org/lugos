@@ -137,3 +137,7 @@ Test counts went from 139 (68 usage, 71 internal) to 128 (58 usage, 70 internal)
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): connect-an-agent-to-a-chat-endpoint now says why `Usage` has no total and computes it, and shows `maxRetries`, `random` and `sleep` applied to each model call of an agent run (a 503 before each of two model calls). Report: [provider-http.final.json](provider-http.final.json), 75 of 75 caught, none lost.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F8:** "call" reworded to "tool call" or "function call" in two usage tests. `src/` unchanged. Report: [provider-http.final.json](provider-http.final.json), 75 of 75 caught, none lost.

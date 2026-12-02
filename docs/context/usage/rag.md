@@ -125,3 +125,7 @@ Main 8efc6c3 merged (fast-forward). `bun scripts/faults.ts rag --out docs/contex
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): retrieve-passages's first test now explains that `mandatoryFilter` is required (an empty one throws) and why, and shows a passage carrying its section heading through `sourceKeys: ['headingPath']`. Report: [rag.final.json](rag.final.json), 66 of 66 caught, none lost.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F8:** two titles over 400 characters (FR-R4, FR-G1) are now at most 300, their criterion IDs kept. `src/` unchanged. Report: [rag.final.json](rag.final.json), 66 of 66 caught, none lost.

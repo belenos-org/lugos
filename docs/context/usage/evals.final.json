@@ -51,7 +51,7 @@
     },
     {
       "file": "packages/evals/test/usage/render-a-report-as-markdown.test.ts",
-      "name": "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date"
+      "name": "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date"
     },
     {
       "file": "packages/evals/test/usage/render-a-report-as-markdown.test.ts",
@@ -169,7 +169,7 @@
       "guarantee": "formatReport renders each scorer's mean with three decimals",
       "outcome": "caught",
       "failures": [
-        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date"
+        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date"
       ]
     },
     {
@@ -177,7 +177,7 @@
       "guarantee": "formatReport shows a not-scored case as 'not scored', never as 0",
       "outcome": "caught",
       "failures": [
-        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date",
         "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
       ]
     },
@@ -194,7 +194,7 @@
       "guarantee": "formatReport shows the scored and not-scored counts apart",
       "outcome": "caught",
       "failures": [
-        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date",
         "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
       ]
     },
@@ -204,7 +204,7 @@
       "outcome": "caught",
       "failures": [
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date"
+        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases and long decimals, and a copy with its scorers reordered, when formatReport renders them, then the outputs are the same Markdown: scorers by name, cases in order, three decimals, not-scored cases apart, no date"
       ]
     },
     {

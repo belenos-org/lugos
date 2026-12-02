@@ -52,7 +52,7 @@ Newly caught survivors, each by a usage test: `model-id-split-on-last-colon` (*t
 
 Remaining survivor:
 
-- `object-delta-no-first-chunk`: not observable through the public API. `@lugos/core` declares the `object.delta` event but no lugos agent emits it (a structured output streams as `text.delta`, `packages/core/src/domain/transition.ts`), so a traced lugos agent never shows the difference. Only a hand-written `Agent` that emits `object.delta` would, which is not a task an application performs. The catalogue entry is right about the source; the guarantee has no public witness while core emits no `object.delta`.
+- `object-delta-no-first-chunk` (corrected under Judge findings: a hand-written `Agent` observes it, and it is now caught): recorded at T4 as not observable through the public API. `@lugos/core` declares the `object.delta` event but no lugos agent emits it (a structured output streams as `text.delta`, `packages/core/src/domain/transition.ts`), so a traced lugos agent never shows the difference. Only a hand-written `Agent` that emits `object.delta` would, which is not a task an application performs. The catalogue entry is right about the source; the guarantee has no public witness while core emits no `object.delta`.
 
 ## Findings
 
@@ -72,3 +72,7 @@ The minimality report (`docs/context/usage/minimality.md`, FR-USE5) flagged one 
 Counts: 17 tests before, 16 after (3 internal or conformance, 13 usage).
 
 `otel.final.json` holds 81 faults (the catalogue plus the challenger's), 80 caught and 1 survived (`object-delta-no-first-chunk`). That is the same as main's report: no fault is lost. `bun scripts/minimality.ts docs/context/usage/otel.final.json --out <file>` lists 16 otel tests and no `**none**` row.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): F3, F4 and F8 fixed in the usage tests; `src/` unchanged. **F4:** `use-a-traced-agent-like-any-agent` traces a hand-written `Agent` whose step streams `object.delta` events (`tracedAgent` accepts any agent, and `object.delta` is in the public `AgentEvent` union) and asserts `gen_ai.response.time_to_first_chunk` on its chat span (README, Spans, `chat`); `object-delta-no-first-chunk` is caught, so the Fault reports section's "not observable through the public API" was wrong. **F3 (`traced.ts:48`):** `attach-caller-identity` FR-OT7 now also traces a run started without options and asserts that `runAttributes` is called with `{}` and its attribute lands on the agent span (README, Options: "called once per run with the run's options"). Fault added: `min-run-attributes-without-options`, caught by FR-OT7 alone. **F8:** two titles over 400 characters are now at most 300, their criterion IDs kept. Report: [otel.final.json](otel.final.json), 82 of 82 caught, no survivor, none lost.

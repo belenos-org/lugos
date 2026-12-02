@@ -96,3 +96,7 @@ Faults: 57 of 57 caught (`a2a.final.json`); the 52 caught on main are all still 
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): delegate-a-task-to-a-remote-agent's first test now asserts the tool as the model sees it in its request (name, description and input schema). Report: [a2a.final.json](a2a.final.json), 57 of 57 caught, none lost.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F8:** one title over 400 characters (FR-A2A1, 1,138) is now at most 300, its criterion ID kept. `src/` unchanged. Report: [a2a.final.json](a2a.final.json), 57 of 57 caught, none lost.

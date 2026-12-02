@@ -387,7 +387,7 @@
     },
     {
       "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later call in reply order gives the output"
+      "name": "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later tool call in reply order gives the output"
     },
     {
       "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
@@ -1388,7 +1388,7 @@
       "outcome": "caught",
       "failures": [
         "the answer channel > keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one (Regression: M4 T2b, 307b7dc)",
-        "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later call in reply order gives the output"
+        "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later tool call in reply order gives the output"
       ]
     },
     {

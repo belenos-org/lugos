@@ -311,11 +311,11 @@
     },
     {
       "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
-      "name": "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed"
+      "name": "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the tool call it streamed"
     },
     {
       "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
-      "name": "connect an Open Responses endpoint > given function calls with empty item ids, out of order, a finished item without arguments and a call found only in the terminal output, when the reply is read, then each call keeps its own arguments and they come out in output order, the late one last"
+      "name": "connect an Open Responses endpoint > given function calls with empty item ids, out of order, a finished item without arguments and a function call found only in the terminal output, when the reply is read, then each tool call keeps its own arguments and they come out in output order, the late one last"
     },
     {
       "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
@@ -861,7 +861,7 @@
       "guarantee": "Open Responses: after response.completed the finish reason is tool-calls when a tool call came out.",
       "outcome": "caught",
       "failures": [
-        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed",
+        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the tool call it streamed",
         "the live Open Responses session against Scaleway, replayed (M7 Q1) > named tool_choice: the named tool is called and the finish is tool-calls"
       ]
     },
@@ -871,7 +871,7 @@
       "outcome": "caught",
       "failures": [
         "httpProvider responses > FR-OR7: given cassettes ending with response.incomplete whose reason is content_filter and other_reason, a body that ends after deltas with no terminal event and a body with [DONE] and no terminal event, when they are streamed, then finish is content-filter and other with raw the reason, and both bodies without a terminal event give finish { unified: 'interrupted' }",
-        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed"
+        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the tool call it streamed"
       ]
     },
     {

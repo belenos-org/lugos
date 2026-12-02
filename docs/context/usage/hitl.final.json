@@ -6,6 +6,38 @@
       "name": "record > FR-H8: given a tool with effect write that needs approval, a beforeTool interrupt with a reason on a call to a read tool, and a beforeModel interrupt with a reason, when the runs interrupt and record stores them, then the requests have effect write, read and none, each record has that effect and requestReason equal to the request's reason, and approvalStoreContract passes on memoryApprovalStore and fails on a planted store that drops either field"
     },
     {
+      "file": "packages/hitl/test/acceptance/task-status.test.ts",
+      "name": "task statuses > FR-TS1: given every run status and a fixture of the MCP TaskStatus values as each source writes them, when mcpTaskStatus maps each, then the two sources give the same set, the values are those of ADR 0008 section 7 and in that set, terminal statuses map to completed or cancelled, interrupted to input_required, running and stranded to working, and failed is never produced and listed as deliberately unused"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/task-status.test.ts",
+      "name": "task statuses > FR-TS2: given the same statuses and a fixture of A2A TaskState names with its source, its terminal set and its interrupted set, when a2aTaskState maps each, then the values are those of ADR 0008 section 7, each is in the fixture, terminal statuses map into the terminal set and interrupted to TASK_STATE_INPUT_REQUIRED, TASK_STATE_REJECTED only for denied, and UNSPECIFIED, SUBMITTED and AUTH_REQUIRED are never produced and listed as deliberately unused"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/task-status.test.ts",
+      "name": "runStatus > FR-TS3: given run records running with a lease expiring at T read at T − 1 and at T, running without a lease, interrupted, ended with each stop reason and an output, and ended with an error, when runStatus reads each, then running, then stranded at T, stranded, interrupted, finished with the stop reason and output, and failed with the error"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/durable-config.test.ts",
+      "name": "the runs configuration > FR-LS5: given createApprovals with runs whose leaseMs is 0, −1, 1.5 or NaN, or without ids; a fresh module scope, when the desks are created; @lugos/hitl is imported and memoryRunStore(), createApprovals({ store, clock, runs }) and durableRun() are called, then each invalid desk throws LugosConfigError. The import and calls add no globalThis key, start no timer and call no fetch"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
+      "name": "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
+      "name": "kill points (outer checks) > FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run's requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
+      "name": "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd"
+    },
+    {
+      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
+      "name": "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended"
+    },
+    {
       "file": "packages/hitl/test/acceptance/approvals.test.ts",
       "name": "memoryApprovalStore > FR-H7: given approvalStoreContract, when it runs against memoryApprovalStore and a planted store that ignores version, then the first passes, including the conflict on put of an existing id and a second claimRun on the same version, and the planted store fails the compare-and-set cases"
     },
@@ -16,10 +48,6 @@
     {
       "file": "packages/hitl/test/acceptance/ask.test.ts",
       "name": "askTool > FR-ASK3: given askTool() in an agent, scripted ask calls whose requestedSchema uses each MCP primitive (string with each format, number, integer, boolean, untitled and titled single-select, untitled and titled multi-select, legacy enumNames), and calls with a nested object property, an array of objects, a $ref, an unknown keyword, a format outside MCP's list, mode: 'url', or an extra input key such as content, when they run, then each valid call interrupts, with elicitation { message, requestedSchema } equal to the input, and each invalid call gets an input_invalid result, the run continues, and nothing interrupts"
-    },
-    {
-      "file": "packages/hitl/test/acceptance/durable-config.test.ts",
-      "name": "the runs configuration > FR-LS5: given createApprovals with runs whose leaseMs is 0, −1, 1.5 or NaN, or without ids; a fresh module scope, when the desks are created; @lugos/hitl is imported and memoryRunStore(), createApprovals({ store, clock, runs }) and durableRun() are called, then each invalid desk throws LugosConfigError. The import and calls add no globalThis key, start no timer and call no fetch"
     },
     {
       "file": "packages/hitl/test/acceptance/durable-runs.test.ts",
@@ -50,68 +78,44 @@
       "name": "the desk with runs > FR-DU7: given a desk with runs; the interrupt events of a run started without durable; the recorded events of a durable run, recorded again after that run was resumed and ended, when record is called with each, then the first throws LugosConfigError and writes no approval record. The late recording throws nothing and changes no record (put gives conflict)"
     },
     {
-      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
-      "name": "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts"
+      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
+      "name": "answer an approval request > FR-H2: given pending requests, when one is answered, answered again identically, answered differently or by another reviewer, and another is answered at its expiresAt, then the record holds the actor and the time, the repeat returns the same record, the other answers return conflict and the late one expired"
     },
     {
-      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
-      "name": "kill points (outer checks) > FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run's requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer"
+      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
+      "name": "answer an approval request > given a reviewer who approves with an edited input, when the run resumes, then the record is edited, the same edit in another key order is a repeat, any other edit is a conflict, and the tool runs with the edited input"
     },
     {
-      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
-      "name": "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd"
+      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
+      "name": "answer an approval request > given one request denied with a reason and one without, when the run resumes, then neither tool call runs and the model receives each denial, with the reason when there is one"
     },
     {
-      "file": "packages/hitl/test/acceptance/kill-points.test.ts",
-      "name": "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended"
+      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
+      "name": "answer an approval request > given two reviewers who click at the same time, when their answers race, then the same answer twice is ok twice and different answers give one ok and one conflict"
     },
     {
-      "file": "packages/hitl/test/acceptance/task-status.test.ts",
-      "name": "task statuses > FR-TS1: given every run status and a fixture of the MCP TaskStatus values as each source writes them, when mcpTaskStatus maps each, then the two sources give the same set, the values are those of ADR 0008 section 7 and in that set, terminal statuses map to completed or cancelled, interrupted to input_required, running and stranded to working, and failed is never produced and listed as deliberately unused"
+      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
+      "name": "approve a tool call later > FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent resumeOptions gets claimed), and waits for the new request only"
     },
     {
-      "file": "packages/hitl/test/acceptance/task-status.test.ts",
-      "name": "task statuses > FR-TS2: given the same statuses and a fixture of A2A TaskState names with its source, its terminal set and its interrupted set, when a2aTaskState maps each, then the values are those of ADR 0008 section 7, each is in the fixture, terminal statuses map into the terminal set and interrupted to TASK_STATE_INPUT_REQUIRED, TASK_STATE_REJECTED only for denied, and UNSPECIFIED, SUBMITTED and AUTH_REQUIRED are never produced and listed as deliberately unused"
+      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
+      "name": "approve a tool call later > given a run recorded by agent \"ops\", when another agent asks for its resume options, then it reads as missing and stays unclaimed, runAgent names \"ops\", and \"ops\" still resumes it"
     },
     {
-      "file": "packages/hitl/test/acceptance/task-status.test.ts",
-      "name": "runStatus > FR-TS3: given run records running with a lease expiring at T read at T − 1 and at T, running without a lease, interrupted, ended with each stop reason and an output, and ended with an error, when runStatus reads each, then running, then stranded at T, stranded, interrupted, finished with the stop reason and output, and failed with the error"
+      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
+      "name": "approve a tool call later > given a claimed run whose resume could not start, when the claim is released with its version, then the same answers can be claimed again; a release with any other version changes nothing"
     },
     {
-      "file": "packages/hitl/test/usage/list-a-reviewers-queue.test.ts",
-      "name": "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time"
+      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
+      "name": "approve a tool call later > given events without an interrupt, or the interrupts of two runs, when they are recorded, then nothing is stored for the first and the second throws LugosConfigError"
     },
     {
-      "file": "packages/hitl/test/usage/list-a-reviewers-queue.test.ts",
-      "name": "list a reviewer's queue > given a pending request, when its expiresAt is reached, then it leaves the queue and get reads it as expired; get reads an unknown request as undefined"
-    },
-    {
-      "file": "packages/hitl/test/usage/let-unanswered-requests-expire.test.ts",
-      "name": "let unanswered requests expire > FR-H5: given a request whose expiresAt is reached, when it is read and the run resumes, then it reads as expired, resumes as denied with the reason expired, and the tool does not run"
-    },
-    {
-      "file": "packages/hitl/test/usage/let-unanswered-requests-expire.test.ts",
-      "name": "let unanswered requests expire > given a time to live that is not a positive number, when a run is recorded, then record throws LugosConfigError and stores nothing"
-    },
-    {
-      "file": "packages/hitl/test/usage/survive-a-process-restart.test.ts",
-      "name": "survive a process restart > FR-H3: given a run interrupted in one process, when other processes restored from the JSON store answer it, then resume it, then the run resumes with its original runId, the approved tool runs once, the run ends with end, and the answer and the claim survive each restart"
-    },
-    {
-      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
-      "name": "record approval requests > FR-H1: given an agent interrupted for approval, when record stores it with assignees and a time to live, then each request is pending with createdAt and expiresAt from the clock, and the run state is stored once"
-    },
-    {
-      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
-      "name": "record approval requests > given events already recorded, when they are recorded again before and after the run is claimed, as a retried webhook would, then each write is a conflict holding the first record, the run state is not written again, and the claimed run cannot be resumed twice"
-    },
-    {
-      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
-      "name": "record approval requests > given a middleware that pauses the run before a model call, when the pause is recorded, then its record has the middleware reason and no tool call, input or effect"
+      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
+      "name": "approve a tool call later > given a run whose second request was never recorded, or whose stored record belongs to another run, when the first is approved and the run resumes, then the other resumes as denied, never approved, and its tool does not run"
     },
     {
       "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+      "name": "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
     },
     {
       "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
@@ -266,6 +270,22 @@
       "name": "check a form and its answer > given a form with a non-string $schema, when checkElicitation checks any answer, then it lists an issue, as for no MCP form"
     },
     {
+      "file": "packages/hitl/test/usage/let-unanswered-requests-expire.test.ts",
+      "name": "let unanswered requests expire > FR-H5: given a request whose expiresAt is reached, when it is read and the run resumes, then it reads as expired, resumes as denied with the reason expired, and the tool does not run"
+    },
+    {
+      "file": "packages/hitl/test/usage/let-unanswered-requests-expire.test.ts",
+      "name": "let unanswered requests expire > given a time to live that is not a positive number, when a run is recorded, then record throws LugosConfigError and stores nothing"
+    },
+    {
+      "file": "packages/hitl/test/usage/list-a-reviewers-queue.test.ts",
+      "name": "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time"
+    },
+    {
+      "file": "packages/hitl/test/usage/list-a-reviewers-queue.test.ts",
+      "name": "list a reviewer's queue > given a pending request, when its expiresAt is reached, then it leaves the queue and get reads it as expired; get reads an unknown request as undefined"
+    },
+    {
       "file": "packages/hitl/test/usage/recover-a-run-after-a-crash.test.ts",
       "name": "recover a run after a crash > given a durable run whose process died while paying, when another process resumes it after the lease, then the payment is an unknown-outcome request; once approved the run pays again with the same idempotency key and ends, and the run then reads as ended"
     },
@@ -286,22 +306,6 @@
       "name": "recover a run after a crash > given a durable run answered and claimed whose resume could not start, when the claim is released at its version, then it reads interrupted and can be claimed again; a stale release, another agent and runAgent change nothing"
     },
     {
-      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
-      "name": "answer an approval request > FR-H2: given pending requests, when one is answered, answered again identically, answered differently or by another reviewer, and another is answered at its expiresAt, then the record holds the actor and the time, the repeat returns the same record, the other answers return conflict and the late one expired"
-    },
-    {
-      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
-      "name": "answer an approval request > given a reviewer who approves with an edited input, when the run resumes, then the record is edited, the same edit in another key order is a repeat, any other edit is a conflict, and the tool runs with the edited input"
-    },
-    {
-      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
-      "name": "answer an approval request > given one request denied with a reason and one without, when the run resumes, then neither tool call runs and the model receives each denial, with the reason when there is one"
-    },
-    {
-      "file": "packages/hitl/test/usage/answer-an-approval-request.test.ts",
-      "name": "answer an approval request > given two reviewers who click at the same time, when their answers race, then the same answer twice is ok twice and different answers give one ok and one conflict"
-    },
-    {
       "file": "packages/hitl/test/usage/report-a-run-as-a-task.test.ts",
       "name": "report a run as a task > given durable runs that paused for approval, ended with an output, failed, and died holding a lease, when a status endpoint reads their records, then they read input_required, completed with the output, failed with the error of the run, and working until the lease expires"
     },
@@ -314,24 +318,20 @@
       "name": "report a run as a task > given records a run store may hold from another writer, when runStatus reads them, then an end without output is finished without output, an end that says interrupted is interrupted, and an ended record without its end is failed"
     },
     {
-      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
-      "name": "approve a tool call later > FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent call gets claimed), and waits for the new request only"
+      "file": "packages/hitl/test/usage/survive-a-process-restart.test.ts",
+      "name": "survive a process restart > FR-H3: given a run interrupted in one process, when other processes restored from the JSON store answer it, then resume it, then the run resumes with its original runId, the approved tool runs once, the run ends with end, and the answer and the claim survive each restart"
     },
     {
-      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
-      "name": "approve a tool call later > given a run recorded by agent \"ops\", when another agent asks for its resume options, then it reads as missing and stays unclaimed, runAgent names \"ops\", and \"ops\" still resumes it"
+      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
+      "name": "record approval requests > FR-H1: given an agent interrupted for approval, when record stores it with assignees and a time to live, then each request is pending with createdAt and expiresAt from the clock, and the run state is stored once"
     },
     {
-      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
-      "name": "approve a tool call later > given a claimed run whose resume could not start, when the claim is released with its version, then the same answers can be claimed again; a release with any other version changes nothing"
+      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
+      "name": "record approval requests > given events already recorded, when they are recorded again before and after the run is claimed, as a retried webhook would, then each write is a conflict holding the first record, the run state is not written again, and the claimed run cannot be resumed twice"
     },
     {
-      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
-      "name": "approve a tool call later > given events without an interrupt, or the interrupts of two runs, when they are recorded, then nothing is stored for the first and the second throws LugosConfigError"
-    },
-    {
-      "file": "packages/hitl/test/usage/approve-a-tool-call-later.test.ts",
-      "name": "approve a tool call later > given a run whose second request was never recorded, or whose stored record belongs to another run, when the first is approved and the run resumes, then the other resumes as denied, never approved, and its tool does not run"
+      "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
+      "name": "record approval requests > given a middleware that pauses the run before a model call, when the pause is recorded, then its record has the middleware reason and no tool call, input or effect"
     }
   ],
   "reports": [
@@ -348,7 +348,7 @@
       "guarantee": "Recording an elicitation request without asker throws LugosConfigError.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -393,9 +393,9 @@
       "guarantee": "A pending request reads as expired once expiresAt is reached (now === expiresAt included).",
       "outcome": "caught",
       "failures": [
-        "list a reviewer's queue > given a pending request, when its expiresAt is reached, then it leaves the queue and get reads it as expired; get reads an unknown request as undefined",
+        "answer an approval request > FR-H2: given pending requests, when one is answered, answered again identically, answered differently or by another reviewer, and another is answered at its expiresAt, then the record holds the actor and the time, the repeat returns the same record, the other answers return conflict and the late one expired",
         "let unanswered requests expire > FR-H5: given a request whose expiresAt is reached, when it is read and the run resumes, then it reads as expired, resumes as denied with the reason expired, and the tool does not run",
-        "answer an approval request > FR-H2: given pending requests, when one is answered, answered again identically, answered differently or by another reviewer, and another is answered at its expiresAt, then the record holds the actor and the time, the repeat returns the same record, the other answers return conflict and the late one expired"
+        "list a reviewer's queue > given a pending request, when its expiresAt is reached, then it leaves the queue and get reads it as expired; get reads an unknown request as undefined"
       ]
     },
     {
@@ -435,7 +435,7 @@
       "guarantee": "An elicitation answered by an actor who is not its asker returns { kind: forbidden }.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -443,7 +443,7 @@
       "guarantee": "An elicitation approved with content its form rejects returns { kind: invalid }.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -452,8 +452,8 @@
       "outcome": "caught",
       "failures": [
         "the desk with runs > Regression: M5 judge findings (52eb82d): keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost",
-        "recover a run after a crash > given a durable run answered and claimed whose resume could not start, when the claim is released at its version, then it reads interrupted and can be claimed again; a stale release, another agent and runAgent change nothing",
-        "approve a tool call later > given a run recorded by agent \"ops\", when another agent asks for its resume options, then it reads as missing and stays unclaimed, runAgent names \"ops\", and \"ops\" still resumes it"
+        "approve a tool call later > given a run recorded by agent \"ops\", when another agent asks for its resume options, then it reads as missing and stays unclaimed, runAgent names \"ops\", and \"ops\" still resumes it",
+        "recover a run after a crash > given a durable run answered and claimed whose resume could not start, when the claim is released at its version, then it reads interrupted and can be claimed again; a stale release, another agent and runAgent change nothing"
       ]
     },
     {
@@ -477,8 +477,8 @@
       "guarantee": "A denied request resumes with the reviewer's reason, which the model receives.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given",
-        "answer an approval request > given one request denied with a reason and one without, when the run resumes, then neither tool call runs and the model receives each denial, with the reason when there is one"
+        "answer an approval request > given one request denied with a reason and one without, when the run resumes, then neither tool call runs and the model receives each denial, with the reason when there is one",
+        "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given"
       ]
     },
     {
@@ -486,10 +486,10 @@
       "guarantee": "resumeOptions claims the run: a second resumeOptions gets { ready: false, reason: claimed }.",
       "outcome": "caught",
       "failures": [
+        "approve a tool call later > FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent resumeOptions gets claimed), and waits for the new request only",
+        "approve a tool call later > given a claimed run whose resume could not start, when the claim is released with its version, then the same answers can be claimed again; a release with any other version changes nothing",
         "survive a process restart > FR-H3: given a run interrupted in one process, when other processes restored from the JSON store answer it, then resume it, then the run resumes with its original runId, the approved tool runs once, the run ends with end, and the answer and the claim survive each restart",
-        "record approval requests > given events already recorded, when they are recorded again before and after the run is claimed, as a retried webhook would, then each write is a conflict holding the first record, the run state is not written again, and the claimed run cannot be resumed twice",
-        "approve a tool call later > FR-H4: given a run interrupted for two tool calls, when one is answered, then both, then the resumed run asks again, then resumeOptions lists what is still pending, gives the resume options once (a concurrent call gets claimed), and waits for the new request only",
-        "approve a tool call later > given a claimed run whose resume could not start, when the claim is released with its version, then the same answers can be claimed again; a release with any other version changes nothing"
+        "record approval requests > given events already recorded, when they are recorded again before and after the run is claimed, as a retried webhook would, then each write is a conflict holding the first record, the run state is not written again, and the claimed run cannot be resumed twice"
       ]
     },
     {
@@ -526,10 +526,10 @@
       "guarantee": "On a durable desk an ended run gives { ready: false, reason: ended, end }.",
       "outcome": "caught",
       "failures": [
-        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
         "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts",
         "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd",
         "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended",
+        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
         "recover a run after a crash > given a durable run whose process died while paying, when another process resumes it after the lease, then the payment is an unknown-outcome request; once approved the run pays again with the same idempotency key and ends, and the run then reads as ended"
       ]
     },
@@ -538,13 +538,13 @@
       "guarantee": "On a durable desk a request without an approval record gives { reason: unrecorded, requests }, never a resume as denied.",
       "outcome": "caught",
       "failures": [
-        "the desk with runs > FR-LS4: given a desk with runs: { store: memoryRunStore(), ids, leaseMs: 1000 } and a stored run whose lease expires at T; a durableRun() port reused for a second run, one used to resume, and a resume port used for a new run, when resumeOptions is called at T − 1 and at T; the old owner then saves through its port; release with the acquired version, then with a stale one; each misused port saves, then at T − 1 it gives claimed; at T it is ready, with expiresAt T + 1,000, version one more and the next IdGen id as owner; the old owner's save answers lost; the first release removes the lease and the second changes nothing. Each misused port answers lost to its first unfitting save and throws nothing; the store is unchanged",
-        "the desk with runs > FR-DU2: given a desk with runs; a recovered run interrupted with an unknown-outcome request, recorded with asker: 'alice' and assign giving ['editor'], when it is recorded and answered approved with an input, then approved, then the record holds outcomeUnknown with the key and assignees: ['editor']; the answer with input returns { kind: 'invalid' } and the record stays pending; the plain approval is stored approved",
-        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
         "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts",
         "kill points (outer checks) > FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run's requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer",
         "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd",
         "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended",
+        "the desk with runs > FR-LS4: given a desk with runs: { store: memoryRunStore(), ids, leaseMs: 1000 } and a stored run whose lease expires at T; a durableRun() port reused for a second run, one used to resume, and a resume port used for a new run, when resumeOptions is called at T − 1 and at T; the old owner then saves through its port; release with the acquired version, then with a stale one; each misused port saves, then at T − 1 it gives claimed; at T it is ready, with expiresAt T + 1,000, version one more and the next IdGen id as owner; the old owner's save answers lost; the first release removes the lease and the second changes nothing. Each misused port answers lost to its first unfitting save and throws nothing; the store is unchanged",
+        "the desk with runs > FR-DU2: given a desk with runs; a recovered run interrupted with an unknown-outcome request, recorded with asker: 'alice' and assign giving ['editor'], when it is recorded and answered approved with an input, then approved, then the record holds outcomeUnknown with the key and assignees: ['editor']; the answer with input returns { kind: 'invalid' } and the record stays pending; the plain approval is stored approved",
+        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
         "recover a run after a crash > given a durable run whose process died while paying, when another process resumes it after the lease, then the payment is an unknown-outcome request; once approved the run pays again with the same idempotency key and ends, and the run then reads as ended",
         "recover a run after a crash > given a durable run that paused for approval and whose process died before recording it, when resumeOptions is called, then it answers unrecorded with the interrupt events to record, and never resumes the request as denied"
       ]
@@ -554,11 +554,11 @@
       "guarantee": "A recovered run resumes with its journal, so a write tool whose outcome is unknown never runs again without approval.",
       "outcome": "caught",
       "failures": [
-        "the desk with runs > FR-DU1: given an approval store double that records its calls; a desk with runs; a scenario run started with durable: desk.durableRun() and interrupted for publish's approval, when the interrupt is recorded, runAgent and resumeOptions are called before and after the answer, then the run store holds a record created with a lease from the desk's ids and clock; the approval store receives put and get but no saveRun, loadRun or claimRun; runAgent gives the agent's name from the record; before the answer resumeOptions lists the pending request; after it, it is ready with the answers and a durable port whose journal is the record's",
-        "the desk with runs > FR-DU2: given a desk with runs; a recovered run interrupted with an unknown-outcome request, recorded with asker: 'alice' and assign giving ['editor'], when it is recorded and answered approved with an input, then approved, then the record holds outcomeUnknown with the key and assignees: ['editor']; the answer with input returns { kind: 'invalid' } and the record stays pending; the plain approval is stored approved",
         "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts",
         "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd",
         "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended",
+        "the desk with runs > FR-DU1: given an approval store double that records its calls; a desk with runs; a scenario run started with durable: desk.durableRun() and interrupted for publish's approval, when the interrupt is recorded, runAgent and resumeOptions are called before and after the answer, then the run store holds a record created with a lease from the desk's ids and clock; the approval store receives put and get but no saveRun, loadRun or claimRun; runAgent gives the agent's name from the record; before the answer resumeOptions lists the pending request; after it, it is ready with the answers and a durable port whose journal is the record's",
+        "the desk with runs > FR-DU2: given a desk with runs; a recovered run interrupted with an unknown-outcome request, recorded with asker: 'alice' and assign giving ['editor'], when it is recorded and answered approved with an input, then approved, then the record holds outcomeUnknown with the key and assignees: ['editor']; the answer with input returns { kind: 'invalid' } and the record stays pending; the plain approval is stored approved",
         "recover a run after a crash > given a durable run whose process died while paying, when another process resumes it after the lease, then the payment is an unknown-outcome request; once approved the run pays again with the same idempotency key and ends, and the run then reads as ended"
       ]
     },
@@ -585,14 +585,14 @@
       "guarantee": "The interrupt save releases the lease, so the answered run resumes at once.",
       "outcome": "caught",
       "failures": [
-        "the desk with runs > Regression: M5 judge findings (52eb82d): keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost",
-        "the desk with runs > FR-DU1: given an approval store double that records its calls; a desk with runs; a scenario run started with durable: desk.durableRun() and interrupted for publish's approval, when the interrupt is recorded, runAgent and resumeOptions are called before and after the answer, then the run store holds a record created with a lease from the desk's ids and clock; the approval store receives put and get but no saveRun, loadRun or claimRun; runAgent gives the agent's name from the record; before the answer resumeOptions lists the pending request; after it, it is ready with the answers and a durable port whose journal is the record's",
-        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
-        "the desk with runs > FR-DU7: given a desk with runs; the interrupt events of a run started without durable; the recorded events of a durable run, recorded again after that run was resumed and ended, when record is called with each, then the first throws LugosConfigError and writes no approval record. The late recording throws nothing and changes no record (put gives conflict)",
         "kill points (outer checks) > FR-KP1: given the scenario with the harness and a desk with runs; N the number of boundaries of the uncrashed run, when for each n from 1 to N, killAt(n) kills the first process, the clock passes expiresAt, and a second process acts on desk.resumeOptions as ADR 0008, section 11, says, answering any unknown-outcome request approved (one sweep) or denied (another), then every command type the scenario issues but emit, and the before and after boundaries of every save and of publish's execute, are among the kill points; for every n: at most one effect per key; publish.execute at most once, or twice only after an approved unknown-outcome request; one exchange for the run; the outcome equals the uncrashed outcome, read from the recovered run's terminal event, from RunEnd when resumeOptions answered ended (nothing runs then), or from the restarted run when it answered missing (no effect had happened); with a denied unknown outcome the run still ends end after a model request holding tool_outcome_unknown; the usage summed over all executions' usage events is at least the uncrashed run's and estimated exactly when a model call was lost; the record ends ended; denyNetwork records 0 attempts",
         "kill points (outer checks) > FR-KP4: given the interrupting variant (publish needs approval) with the harness, when for each kill point of the first process, before and after the interrupt save and before and after the recording, the second process acts on resumeOptions, then when the interrupt was saved but not recorded, resumeOptions answers unrecorded with the run's requests; once recorded and answered approved, the run ends with the uncrashed outcome and publish.execute ran once. No request was resumed as denied without a human answer",
         "kill points (outer checks) > FR-KP5: given the scenario with the harness, when for each boundary n, pauseAt(n) pauses the first process (that call and every later port call of it); the clock passes the expiresAt of its last applied save; the second process acts on desk.resumeOptions as in FR-KP1, answering unknown-outcome requests approved (one sweep) or denied (another), and runs to its end; then the first process wakes, then paused before its created save was applied: two independent runs, at most one effect per key and one exchange per runId. Paused after its end save was applied: the woken process ends with the same outcome and saves nothing. Otherwise: the woken process ends with run.error lease_lost and saves nothing more; the fake service holds at most one effect per key; publish.execute ran at most once without an approved unknown-outcome request; the conversation holds one exchange; the record holds the second process's RunEnd",
         "kill points (outer checks) > FR-LS1: given the resumed variant: publish needs approval; the run interrupts, is answered approved and resumed through a desk with runs; the harness, when for each kill point n of the resumed execution, the first process is killed; a second process calls desk.resumeOptions with the clock before expiresAt, then at expiresAt, and acts on the answer, then when the end save had been applied, both answers are ended, with the uncrashed outcome, and nothing runs. Otherwise the answer before expiresAt is { ready: false, reason: 'claimed' }; at expiresAt it is ready, with a lease whose owner is a new IdGen id and whose version is one more; the run ends with the uncrashed outcome, publish.execute having run at most once per approval; a further resumeOptions gives ended",
+        "the desk with runs > Regression: M5 judge findings (52eb82d): keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost",
+        "the desk with runs > FR-DU1: given an approval store double that records its calls; a desk with runs; a scenario run started with durable: desk.durableRun() and interrupted for publish's approval, when the interrupt is recorded, runAgent and resumeOptions are called before and after the answer, then the run store holds a record created with a lease from the desk's ids and clock; the approval store receives put and get but no saveRun, loadRun or claimRun; runAgent gives the agent's name from the record; before the answer resumeOptions lists the pending request; after it, it is ready with the answers and a durable port whose journal is the record's",
+        "the desk with runs > FR-DU6: given a desk with runs: an interrupted record whose requests have no approval record; an ended record with RunEnd { stopReason: 'end', output }; an interrupted run acquired by resumeOptions, then released; a recovered run acquired, then released, when resumeOptions reads the first two; release is called on the last two, then the first gives { ready: false, reason: 'unrecorded', requests }, the run's interrupt events rebuilt from the record, and resumes nothing as denied; after record with them, resumeOptions lists them as pending. The second gives { ready: false, reason: 'ended', end } with that output. The released interrupted run reads interrupted again; the released recovered run keeps running and reads stranded",
+        "the desk with runs > FR-DU7: given a desk with runs; the interrupt events of a run started without durable; the recorded events of a durable run, recorded again after that run was resumed and ended, when record is called with each, then the first throws LugosConfigError and writes no approval record. The late recording throws nothing and changes no record (put gives conflict)",
         "recover a run after a crash > given a durable run whose process died while paying, when another process resumes it after the lease, then the payment is an unknown-outcome request; once approved the run pays again with the same idempotency key and ends, and the run then reads as ended",
         "recover a run after a crash > given a durable run that paused for approval and whose process died before recording it, when resumeOptions is called, then it answers unrecorded with the interrupt events to record, and never resumes the request as denied",
         "recover a run after a crash > given a durable run answered and claimed whose resume could not start, when the claim is released at its version, then it reads interrupted and can be claimed again; a stale release, another agent and runAgent change nothing"
@@ -650,7 +650,7 @@
       "outcome": "caught",
       "failures": [
         "askTool > FR-ASK3: given askTool() in an agent, scripted ask calls whose requestedSchema uses each MCP primitive (string with each format, number, integer, boolean, untitled and titled single-select, untitled and titled multi-select, legacy enumNames), and calls with a nested object property, an array of objects, a $ref, an unknown keyword, a format outside MCP's list, mode: 'url', or an extra input key such as content, when they run, then each valid call interrupts, with elicitation { message, requestedSchema } equal to the input, and each invalid call gets an input_invalid result, the run continues, and nothing interrupts",
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending",
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending",
         "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given",
         "ask the user a question > given answers that do not fit their request, when they are written, then content or an action on a tool approval, and an edited input on a question, are invalid",
         "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result",
@@ -734,8 +734,8 @@
         "record > FR-H8: given a tool with effect write that needs approval, a beforeTool interrupt with a reason on a call to a read tool, and a beforeModel interrupt with a reason, when the runs interrupt and record stores them, then the requests have effect write, read and none, each record has that effect and requestReason equal to the request's reason, and approvalStoreContract passes on memoryApprovalStore and fails on a planted store that drops either field",
         "memoryApprovalStore > FR-H7: given approvalStoreContract, when it runs against memoryApprovalStore and a planted store that ignores version, then the first passes, including the conflict on put of an existing id and a second claimRun on the same version, and the planted store fails the compare-and-set cases",
         "memoryApprovalStore > FR-DU3: given approvalStoreContract, when it runs against a planted store that drops outcomeUnknown, then the planted store fails the new case; memoryApprovalStore passes it",
-        "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time",
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending",
+        "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time"
       ]
     },
     {
@@ -751,7 +751,7 @@
       "guarantee": "The resumed ask tool call gives the model { action: 'accept', content } (README, askTool); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -790,7 +790,7 @@
       "guarantee": "An elicitation request is stored with assignees: [asker], whatever assignees says (README, desk.record); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval for the editor, when it is recorded, answered and resumed, then the question is assigned to alice alone and recording it without asker throws LugosConfigError; her valid answer is approved with action accept, the same again is the same record and different content a conflict; the model receives { action: 'accept', content }; content the form refuses, or none, is invalid; a decline is denied with reason declined; bob is forbidden; refused answers leave the record pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {

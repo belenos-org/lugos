@@ -75,19 +75,11 @@
     },
     {
       "file": "packages/elysia/test/usage/recover-a-durable-run.test.ts",
-      "name": "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+      "name": "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
     },
     {
-      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
-      "name": "serve an agent over HTTP > given an agent with a lookup tool mounted under /ai with an activities function, when a browser posts a question, then the stream runs from RUN_STARTED to RUN_FINISHED with success, carries the answer and an ACTIVITY_SNAPSHOT for the tool result, and an unknown agent gets 404 with no stream"
-    },
-    {
-      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
-      "name": "serve an agent over HTTP > FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded"
-    },
-    {
-      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
-      "name": "serve an agent over HTTP > given two agents with approvals, a writer and a translator, when a resume of the writer’s run is posted to the translator’s route, then it gets 404, the request stays pending and no tool runs; the same resume on the writer’s route runs the writer’s tool"
+      "file": "packages/elysia/test/usage/wrap-the-approval-desk.test.ts",
+      "name": "wrap the approval desk > given a desk wrapped with a publishing freeze that refuses every answer as forbidden, desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), and a desk that no longer holds the run’s state, when the editor approves, then 403, 400, 404, 409 and 404 with nothing run; once the freeze is lifted, the same approval runs the tool"
     },
     {
       "file": "packages/elysia/test/usage/approve-edit-or-deny-a-tool-call.test.ts",
@@ -95,27 +87,35 @@
     },
     {
       "file": "packages/elysia/test/usage/approve-edit-or-deny-a-tool-call.test.ts",
-      "name": "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+      "name": "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
     },
     {
-      "file": "packages/elysia/test/usage/ask-the-user-through-a-form.test.ts",
-      "name": "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
+      "name": "serve an agent over HTTP > given an agent with a lookup tool mounted under /ai with an activities function, when a browser posts a question, then the stream runs from RUN_STARTED to RUN_FINISHED with success, carries the answer and an ACTIVITY_SNAPSHOT for the tool result, and an unknown agent gets 404 with no stream"
+    },
+    {
+      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
+      "name": "serve an agent over HTTP > FR-EL7: given approvals missing a hook, two agents with one name, and a plugin without approvals, when it is built and used, then the missing hooks and the shared name throw LugosConfigError, an unknown agent gets 404, and without approvals the queue is 404, a resume 400 and an interrupt a RUN_ERROR"
+    },
+    {
+      "file": "packages/elysia/test/usage/serve-an-agent-over-http.test.ts",
+      "name": "serve an agent over HTTP > given two agents with approvals, a writer and a translator, when a resume of the writer’s run is posted to the translator’s route, then it gets 404, the request stays pending and no tool runs; the same resume on the writer’s route runs the writer’s tool"
     },
     {
       "file": "packages/elysia/test/usage/decide-who-may-answer.test.ts",
-      "name": "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+      "name": "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
     },
     {
       "file": "packages/elysia/test/usage/decide-who-may-answer.test.ts",
-      "name": "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+      "name": "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
     },
     {
       "file": "packages/elysia/test/usage/decide-who-may-answer.test.ts",
       "name": "decide who may answer > given a pending request, when the browser sends a malformed answer (an approval with another key, a denial whose reason is not text, a form answer on a tool approval), then each gets 400 before canAnswer is asked, the request stays pending, and nothing runs"
     },
     {
-      "file": "packages/elysia/test/usage/wrap-the-approval-desk.test.ts",
-      "name": "wrap the approval desk > given a desk wrapped with a publishing freeze that refuses every answer as forbidden, and desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), when the editor approves, then 403, 400, 404 and 409 with nothing run and the request still pending; once the freeze is lifted, the same approval runs the tool"
+      "file": "packages/elysia/test/usage/ask-the-user-through-a-form.test.ts",
+      "name": "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
     }
   ],
   "reports": [
@@ -125,7 +125,7 @@
       "outcome": "caught",
       "failures": [
         "FR-ASK7 > FR-ASK7: given the run of FR-ASK6 interrupted by ask, when its asker resumes it with { action: 'decline' }, with { action: 'cancel' } and with status cancelled, then each resume runs; the model receives a denied result with message declined, cancelled and cancelled; the records are denied with action decline, cancel and cancel and those reasons; ask's execute never runs",
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -133,7 +133,7 @@
       "guarantee": "An accepted elicitation whose content fails checkElicitation against the form gets 400 before anything is written.",
       "outcome": "caught",
       "failures": [
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -142,7 +142,7 @@
       "outcome": "caught",
       "failures": [
         "FR-ASK7 > FR-ASK7: given the run of FR-ASK6 interrupted by ask, when its asker resumes it with { action: 'decline' }, with { action: 'cancel' } and with status cancelled, then each resume runs; the model receives a denied result with message declined, cancelled and cancelled; the records are denied with action decline, cancel and cancel and those reasons; ask's execute never runs",
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -162,9 +162,9 @@
         "FR-DU5 > FR-DU5: given the plugin with a desk whose runs use memoryRunStore, a scenario run interrupted for publish's approval, a resumed execution killed after publish's settle, a second app instance over the same stores and a run killed after publish's begin, when the client resumes the first run approved, raw resends of the same entries by the same actor go to the second app before expiresAt, at it and after the run ended, and the begun run is resent at expiresAt then resumed with { answer: 'approved', input } and { answer: 'approved' }, then the resend before expiresAt gets 409, the one at expiresAt ends with success with publish run once in total, the last gets 409; the begun run's resend ends with an interrupt listing the unknown-outcome request, the resume with input gets 400 with the record pending and nothing run, and the plain approval runs publish once more and ends with success",
         "FR-EL3 > FR-EL3: given a write tool needing approval, approvals with a memory store, a clock at 2200-01-01, assign to editor with a time to live, canAnswer true for editor, and a start returning a per-run model and a context marker when resuming, when the client runs it, then again with a new runId and the buildResumeArray entries approving an edited input as editor, then the interrupt has the requestId and the record expiresAt in ISO 8601, the second run has the new runId and the first lugos runId, uses the per-run model and the marker, runs the tool once with the edited input, ends with success, and the record is edited by editor",
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409",
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls",
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -180,7 +180,7 @@
       "guarantee": "A resume naming an unknown request gets 404, even with known requests beside it, and writes nothing.",
       "outcome": "caught",
       "failures": [
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -189,7 +189,7 @@
       "outcome": "caught",
       "failures": [
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -197,7 +197,7 @@
       "guarantee": "A resume naming one request twice gets 400 and writes nothing.",
       "outcome": "caught",
       "failures": [
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -205,7 +205,7 @@
       "guarantee": "An input on an unknown-outcome request gets 400: the retry runs under the same idempotency key with the original input.",
       "outcome": "caught",
       "failures": [
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
@@ -214,7 +214,7 @@
       "outcome": "caught",
       "failures": [
         "FR-ASK9 > FR-ASK9: given the plugin with approvals whose actor hook reads a request header, whose assign records its arguments and returns ['editor'], and whose canAnswer always returns true; alice runs an agent whose reply calls ask and a write tool that needs approval; a second app, the same but with an actor hook that returns a 401 Response, when the run interrupts; raw resumes answer the elicitation as bob, then as alice; in the second app, a run interrupts with ask, then assign receives the interrupt events and { request, actor: 'alice' } of the run's request; the elicitation record's assignees are ['alice'] and the approval record's ['editor']; bob's resume gets 403: both records stay pending, the run is not claimed and no tool runs; alice's resume runs ask; the 401 run ends with RUN_ERROR code interrupt_not_recorded, and nothing is recorded",
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -231,7 +231,7 @@
       "guarantee": "The same resume sent again by the actor who wrote its answers (an edited input included) is not a contradiction: it recovers a durable run.",
       "outcome": "caught",
       "failures": [
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -252,7 +252,7 @@
         "FR-MI5 > FR-MI5: given @lugos/ag-ui and @lugos/elysia served with a run interrupted by returned asks whose carry holds a canary string, when the official client runs it and the Elysia plugin lists the requests (GET /approvals) and answers them through a partial then a final resume, then no AG-UI frame and no Elysia response body contains the canary, while the stored run state holds it and the re-run tools receive it as ctx.carry; and each interrupt is the elicitation interrupt of ADR 0007",
         "FR-EL3 > FR-EL3: given a write tool needing approval, approvals with a memory store, a clock at 2200-01-01, assign to editor with a time to live, canAnswer true for editor, and a start returning a per-run model and a context marker when resuming, when the client runs it, then again with a new runId and the buildResumeArray entries approving an edited input as editor, then the interrupt has the requestId and the record expiresAt in ISO 8601, the second run has the new runId and the first lugos runId, uses the per-run model and the marker, runs the tool once with the edited input, ends with success, and the record is edited by editor",
         "FR-EL5 > FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -260,7 +260,7 @@
       "guarantee": "Building the plugin with approvals but no assign throws LugosConfigError: approvals fail closed.",
       "outcome": "caught",
       "failures": [
-        "serve an agent over HTTP > FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded"
+        "serve an agent over HTTP > FR-EL7: given approvals missing a hook, two agents with one name, and a plugin without approvals, when it is built and used, then the missing hooks and the shared name throw LugosConfigError, an unknown agent gets 404, and without approvals the queue is 404, a resume 400 and an interrupt a RUN_ERROR"
       ]
     },
     {
@@ -268,7 +268,7 @@
       "guarantee": "Two agents with the same defineAgent name, under different route names, throw LugosConfigError naming it.",
       "outcome": "caught",
       "failures": [
-        "serve an agent over HTTP > FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded"
+        "serve an agent over HTTP > FR-EL7: given approvals missing a hook, two agents with one name, and a plugin without approvals, when it is built and used, then the missing hooks and the shared name throw LugosConfigError, an unknown agent gets 404, and without approvals the queue is 404, a resume 400 and an interrupt a RUN_ERROR"
       ]
     },
     {
@@ -277,7 +277,7 @@
       "outcome": "caught",
       "failures": [
         "approve, edit or deny a tool call > given an interrupted run, when the editor denies it with a reason, cancels it, or approves it past its time to live, then the tool never runs and the model receives a denied result whose message is the reason, cancelled, or expired",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -286,7 +286,7 @@
       "outcome": "caught",
       "failures": [
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -304,7 +304,7 @@
       "outcome": "caught",
       "failures": [
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -313,7 +313,7 @@
       "outcome": "caught",
       "failures": [
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -322,7 +322,7 @@
       "outcome": "caught",
       "failures": [
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
       ]
     },
     {
@@ -330,7 +330,7 @@
       "guarantee": "An answer the desk refuses when it is written (missing 404, invalid 400, forbidden 403) stops the resume with its status.",
       "outcome": "caught",
       "failures": [
-        "wrap the approval desk > given a desk wrapped with a publishing freeze that refuses every answer as forbidden, and desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), when the editor approves, then 403, 400, 404 and 409 with nothing run and the request still pending; once the freeze is lifted, the same approval runs the tool"
+        "wrap the approval desk > given a desk wrapped with a publishing freeze that refuses every answer as forbidden, desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), and a desk that no longer holds the run’s state, when the editor approves, then 403, 400, 404, 409 and 404 with nothing run; once the freeze is lifted, the same approval runs the tool"
       ]
     },
     {
@@ -346,7 +346,7 @@
         "FR-EL3 > FR-EL3: given a write tool needing approval, approvals with a memory store, a clock at 2200-01-01, assign to editor with a time to live, canAnswer true for editor, and a start returning a per-run model and a context marker when resuming, when the client runs it, then again with a new runId and the buildResumeArray entries approving an edited input as editor, then the interrupt has the requestId and the record expiresAt in ISO 8601, the second run has the new runId and the first lugos runId, uses the per-run model and the marker, runs the tool once with the edited input, ends with success, and the record is edited by editor",
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
         "FR-EL5 > FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -366,9 +366,9 @@
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
         "FR-EL5 > FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged",
         "approve, edit or deny a tool call > given an interrupted run, when the editor denies it with a reason, cancels it, or approves it past its time to live, then the tool never runs and the model receives a denied result whose message is the reason, cancelled, or expired",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input",
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls",
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool",
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -378,7 +378,7 @@
       "failures": [
         "FR-DU5 > FR-DU5: given the plugin with a desk whose runs use memoryRunStore, a scenario run interrupted for publish's approval, a resumed execution killed after publish's settle, a second app instance over the same stores and a run killed after publish's begin, when the client resumes the first run approved, raw resends of the same entries by the same actor go to the second app before expiresAt, at it and after the run ended, and the begun run is resent at expiresAt then resumed with { answer: 'approved', input } and { answer: 'approved' }, then the resend before expiresAt gets 409, the one at expiresAt ends with success with publish run once in total, the last gets 409; the begun run's resend ends with an interrupt listing the unknown-outcome request, the resume with input gets 400 with the record pending and nothing run, and the plain approval runs publish once more and ends with success",
         "FR-DU8 > FR-DU8: given the plugin with a desk whose runs use memoryRunStore, a run resumed approved whose resumed execution interrupts again and is killed after its interrupt save, before the recording, and a second app instance over the same stores, when the same actor resends the first resume entries, then resumes the new request approved, then the resend streams RUN_FINISHED with an interrupt outcome listing the new request, recorded through the plugin's path (its asker and assign), and nothing runs; the second resume runs the run to success",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
@@ -413,7 +413,7 @@
         "FR-RV4 > FR-RV4: given the plugin with approvals; a run interrupted for approval; a start that, when resuming, first returns a per-run model with another id, then the agent's, when a resume is sent, then the same resume again, then a third time after the run ended, then the first gets 500 and leaves the answers recorded and the run unclaimed; the second streams, the tool runs once, and the run ends with success; the third gets 409, and the tool has run once",
         "FR-DU5 > FR-DU5: given the plugin with a desk whose runs use memoryRunStore, a scenario run interrupted for publish's approval, a resumed execution killed after publish's settle, a second app instance over the same stores and a run killed after publish's begin, when the client resumes the first run approved, raw resends of the same entries by the same actor go to the second app before expiresAt, at it and after the run ended, and the begun run is resent at expiresAt then resumed with { answer: 'approved', input } and { answer: 'approved' }, then the resend before expiresAt gets 409, the one at expiresAt ends with success with publish run once in total, the last gets 409; the begun run's resend ends with an interrupt listing the unknown-outcome request, the resume with input gets 400 with the record pending and nothing run, and the plain approval runs publish once more and ends with success",
         "FR-EL5 > FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
@@ -423,7 +423,7 @@
       "failures": [
         "FR-ASK6 > FR-ASK6: given the plugin with approvals (memory store, fixed clock at 2200-01-01, canAnswer true) and an agent with askTool() and endOn: 'answer'; a run interrupted by ask; a run interrupted by a tool approval; a run whose reply calls ask and a tool that needs approval, when the client resumes the first, as its asker, with { action: 'accept', content } valid against the schema; raw resumes send a bare content object, content with a wrong type, a missing required property, an extra property, a value outside an enum, and an { answer: 'approved' } payload; and, for the approval request, { action: 'accept', content }; the third run is resumed with an answer to its approval request only, then the valid resume runs ask once, the model receives { action: 'accept', content }, and the run ends with success and the answer value as result; each invalid resume gets 400; the records stay pending, the runs are not claimed and no tool runs; the partial resume streams an interrupt outcome listing the pending elicitation with reason: 'elicitation' and its responseSchema",
         "FR-ASK7 > FR-ASK7: given the run of FR-ASK6 interrupted by ask, when its asker resumes it with { action: 'decline' }, with { action: 'cancel' } and with status cancelled, then each resume runs; the model receives a denied result with message declined, cancelled and cancelled; the records are denied with action decline, cancel and cancel and those reasons; ask's execute never runs",
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -433,8 +433,8 @@
       "failures": [
         "FR-MI5 > FR-MI5: given @lugos/ag-ui and @lugos/elysia served with a run interrupted by returned asks whose carry holds a canary string, when the official client runs it and the Elysia plugin lists the requests (GET /approvals) and answers them through a partial then a final resume, then no AG-UI frame and no Elysia response body contains the canary, while the stored run state holds it and the re-run tools receive it as ctx.carry; and each interrupt is the elicitation interrupt of ADR 0007",
         "FR-EL3 > FR-EL3: given a write tool needing approval, approvals with a memory store, a clock at 2200-01-01, assign to editor with a time to live, canAnswer true for editor, and a start returning a per-run model and a context marker when resuming, when the client runs it, then again with a new runId and the buildResumeArray entries approving an edited input as editor, then the interrupt has the requestId and the record expiresAt in ISO 8601, the second run has the new runId and the first lugos runId, uses the per-run model and the marker, runs the tool once with the edited input, ends with success, and the record is edited by editor",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409",
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409",
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -443,7 +443,7 @@
       "outcome": "caught",
       "failures": [
         "serve an agent over HTTP > given an agent with a lookup tool mounted under /ai with an activities function, when a browser posts a question, then the stream runs from RUN_STARTED to RUN_FINISHED with success, carries the answer and an ACTIVITY_SNAPSHOT for the tool result, and an unknown agent gets 404 with no stream",
-        "serve an agent over HTTP > FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded"
+        "serve an agent over HTTP > FR-EL7: given approvals missing a hook, two agents with one name, and a plugin without approvals, when it is built and used, then the missing hooks and the shared name throw LugosConfigError, an unknown agent gets 404, and without approvals the queue is 404, a resume 400 and an interrupt a RUN_ERROR"
       ]
     },
     {
@@ -500,7 +500,7 @@
       "guarantee": "An elicitation decline or cancel is MCP's ElicitResult with no other key; extra keys get 400 (README, Resume entries); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user through a form > given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled"
+        "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
       ]
     },
     {
@@ -508,7 +508,7 @@
       "guarantee": "A resend by another actor contradicts the recorded answers and gets 409 (README, Durable runs; 409 row); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "approve, edit or deny a tool call > given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success"
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     },
     {
@@ -517,8 +517,8 @@
       "outcome": "caught",
       "failures": [
         "FR-ASK9 > FR-ASK9: given the plugin with approvals whose actor hook reads a request header, whose assign records its arguments and returns ['editor'], and whose canAnswer always returns true; alice runs an agent whose reply calls ask and a write tool that needs approval; a second app, the same but with an actor hook that returns a 401 Response, when the run interrupts; raw resumes answer the elicitation as bob, then as alice; in the second app, a run interrupts with ask, then assign receives the interrupt events and { request, actor: 'alice' } of the run's request; the elicitation record's assignees are ['alice'] and the approval record's ['editor']; bob's resume gets 403: both records stay pending, the run is not claimed and no tool runs; alice's resume runs ask; the 401 run ends with RUN_ERROR code interrupt_not_recorded, and nothing is recorded",
-        "decide who may answer > given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input",
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool",
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -528,7 +528,7 @@
       "failures": [
         "FR-ASK9 > FR-ASK9: given the plugin with approvals whose actor hook reads a request header, whose assign records its arguments and returns ['editor'], and whose canAnswer always returns true; alice runs an agent whose reply calls ask and a write tool that needs approval; a second app, the same but with an actor hook that returns a 401 Response, when the run interrupts; raw resumes answer the elicitation as bob, then as alice; in the second app, a run interrupts with ask, then assign receives the interrupt events and { request, actor: 'alice' } of the run's request; the elicitation record's assignees are ['alice'] and the approval record's ['editor']; bob's resume gets 403: both records stay pending, the run is not claimed and no tool runs; alice's resume runs ask; the 401 run ends with RUN_ERROR code interrupt_not_recorded, and nothing is recorded",
         "FR-EL4 > FR-EL4: given an interrupted run with two requests, when raw resumes come from an unauthenticated caller naming an unknown id, name an unknown id, mix two runs, carry an invalid payload, come from an actor whom canAnswer refuses for one entry, answers yes, throws, or allows to approve but not to edit while one entry edits, meet a start returning 429, then a valid one, then they get 401, 404, 400, 400, 403, 403, 500, 403 and 429 with both records pending and no tool run, and the valid resume runs the tools and ends with success",
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -537,7 +537,7 @@
       "outcome": "caught",
       "failures": [
         "FR-ASK9 > FR-ASK9: given the plugin with approvals whose actor hook reads a request header, whose assign records its arguments and returns ['editor'], and whose canAnswer always returns true; alice runs an agent whose reply calls ask and a write tool that needs approval; a second app, the same but with an actor hook that returns a 401 Response, when the run interrupts; raw resumes answer the elicitation as bob, then as alice; in the second app, a run interrupts with ask, then assign receives the interrupt events and { request, actor: 'alice' } of the run's request; the elicitation record's assignees are ['alice'] and the approval record's ['editor']; bob's resume gets 403: both records stay pending, the run is not claimed and no tool runs; alice's resume runs ask; the 401 run ends with RUN_ERROR code interrupt_not_recorded, and nothing is recorded",
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -547,7 +547,7 @@
       "failures": [
         "FR-ASK9 > FR-ASK9: given the plugin with approvals whose actor hook reads a request header, whose assign records its arguments and returns ['editor'], and whose canAnswer always returns true; alice runs an agent whose reply calls ask and a write tool that needs approval; a second app, the same but with an actor hook that returns a 401 Response, when the run interrupts; raw resumes answer the elicitation as bob, then as alice; in the second app, a run interrupts with ask, then assign receives the interrupt events and { request, actor: 'alice' } of the run's request; the elicitation record's assignees are ['alice'] and the approval record's ['editor']; bob's resume gets 403: both records stay pending, the run is not claimed and no tool runs; alice's resume runs ask; the 401 run ends with RUN_ERROR code interrupt_not_recorded, and nothing is recorded",
         "FR-DU8 > FR-DU8: given the plugin with a desk whose runs use memoryRunStore, a run resumed approved whose resumed execution interrupts again and is killed after its interrupt save, before the recording, and a second app instance over the same stores, when the same actor resends the first resume entries, then resumes the new request approved, then the resend streams RUN_FINISHED with an interrupt outcome listing the new request, recorded through the plugin's path (its asker and assign), and nothing runs; the second resume runs the run to success",
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -556,7 +556,7 @@
       "outcome": "caught",
       "failures": [
         "requestOf > rebuilds a tool request with its call and effect, and a middleware request without",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
@@ -566,7 +566,7 @@
       "failures": [
         "requestOf > rebuilds a tool request with its call and effect, and a middleware request without",
         "FR-MI5 > FR-MI5: given @lugos/ag-ui and @lugos/elysia served with a run interrupted by returned asks whose carry holds a canary string, when the official client runs it and the Elysia plugin lists the requests (GET /approvals) and answers them through a partial then a final resume, then no AG-UI frame and no Elysia response body contains the canary, while the stored run state holds it and the re-run tools receive it as ctx.carry; and each interrupt is the elicitation interrupt of ADR 0007",
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
@@ -574,14 +574,16 @@
       "guarantee": "A still-pending unknown-outcome request listed again keeps reason outcome_unknown and its idempotency key; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "recover a durable run > given a durable desk and an approved publish whose process dies during the tool call, when the editor sends the same resume again before the lease expires, after it, again, with an edited input, then approves, then resends once the run ended, then 409, an outcome_unknown interrupt with the idempotency key, the same interrupt, 400 before canAnswer is asked, publish runs again under the same key and the run ends with success, and 409"
+        "recover a durable run > given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
       ]
     },
     {
       "id": "ch-missing-run-state-gives-409",
       "guarantee": "A resume of a run whose state the store does not hold gets 404, not 409 (README, 404 row); added in M10 T5 from the T4 challenge",
-      "outcome": "survived",
-      "failures": []
+      "outcome": "caught",
+      "failures": [
+        "wrap the approval desk > given a desk wrapped with a publishing freeze that refuses every answer as forbidden, desks that refuse an answer as invalid, find the record gone (missing) or meet another writer first (conflict), and a desk that no longer holds the run’s state, when the editor approves, then 403, 400, 404, 409 and 404 with nothing run; once the freeze is lifted, the same approval runs the tool"
+      ]
     },
     {
       "id": "ch-queue-ignores-prefix",
@@ -604,7 +606,7 @@
       "guarantee": "canAnswer may answer asynchronously: 'only true, awaited, consents' (README, Options, approvals.canAnswer).",
       "outcome": "caught",
       "failures": [
-        "decide who may answer > given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded"
+        "decide who may answer > given a policy per tool read asynchronously and an assign that routes by the asking actor, when a run asks for both tools, then each reviewer answers their own request, answering both as the editor gets 403, the tools run once, and a run without a user ends with interrupt_not_recorded"
       ]
     },
     {
@@ -613,6 +615,14 @@
       "outcome": "caught",
       "failures": [
         "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees her first exchange, bob’s sees nothing of hers, and the forged message reaches no model call"
+      ]
+    },
+    {
+      "id": "min-edited-array-differs",
+      "guarantee": "A resend whose edited input differs from the recorded one gets 409, also when they differ only inside an array: another length, or an object where an array was recorded (README, Routes and status codes, 409: an answer that differs from the one recorded); added after the M10 judgment (F1).",
+      "outcome": "caught",
+      "failures": [
+        "approve, edit or deny a tool call > given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor, the editor with that input changed inside a list, and the editor as given resend it, then all but the last resend get 409 before canAnswer, and the last runs both tool calls"
       ]
     }
   ]

@@ -72,3 +72,7 @@ After merging main (8efc6c3, the catalogue now holding the challenger's faults: 
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): check-a-surface-before-rendering's first test now shows the smallest catalogue (one `Text` with a string `text`, no `allowedParents`, no common types) accepting a surface and refusing a non-string text. Report: [a2ui.final.json](a2ui.final.json), 56 of 56 caught, none lost.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): **F3 (`messages.ts:30`):** `describe-properties-with-the-schema-subset` now declares a nullable date (`oneOf` string or `type: 'null'`) and asserts that null and a string pass and `0` fails (README, Supported scope: catalogue schemas use `type`). Fault added: `min-null-type-refuses-null`, caught by this test alone. **F8:** two titles over 400 characters are now at most 300, their criterion IDs kept. `src/` unchanged. Report: [a2ui.final.json](a2ui.final.json), 57 of 57 caught, none lost.

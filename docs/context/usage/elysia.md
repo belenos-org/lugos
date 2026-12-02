@@ -101,7 +101,7 @@ Catalogue entries reported as doubtful (the catalogue is T2's and is unchanged):
 - `outcome-unknown-edited-input-accepted` and `elicitation-accept-skips-one-form-issue` (and `elicitation-answered-by-non-asker`, and the challenger's `ch-resend-by-other-actor-accepted`) are masked by the desk of `@lugos/hitl`, which refuses the same answer when it is written (400 or 403). The status code alone cannot catch them; the usage tests catch them by asserting that `canAnswer` is never asked, the order the README promises.
 - `pending-interrupt-loses-tool-input` is confirmed unobservable by the challenger and the coordinator: it stays recorded here only, and the catalogue is unchanged.
 
-The challenger's survivor `ch-missing-run-state-gives-409` is equivalent in practice: a record whose run has no state reads as another agent's run at the lookups (`desk.runAgent` gives `undefined`) and gets 404 there (`plugin.ts`, step 3), so the `missing` reason of `resumeOptions` is reached only if the state disappears between the lookups and the claim, a race no usage test can schedule without a store double timed to that window.
+The challenger's survivor `ch-missing-run-state-gives-409` was recorded here as equivalent in practice (corrected under Judge findings: a wrapped desk reaches it without a race, and it is now caught): a record whose run has no state reads as another agent's run at the lookups (`desk.runAgent` gives `undefined`) and gets 404 there (`plugin.ts`, step 3), so the `missing` reason of `resumeOptions` is reached only if the state disappears between the lookups and the claim, a race no usage test can schedule without a store double timed to that window.
 
 ## Defects found in `src/`
 
@@ -110,3 +110,7 @@ None.
 ## T6 cold reader
 
 T6 cold reader (`lugos-aj9.6`, FR-USE7): serve-an-agent-over-http now says in its header and in FR-EL7 that without `prefix` the plugin serves `POST /agents/<name>/runs` (and `GET /approvals`), and asserts the 200 of that route. Report: [elysia.final.json](elysia.final.json), 53 of 54 caught, none lost; `ch-missing-run-state-gives-409` survived already before T6.
+
+## Judge findings
+
+M10 judgment (`lugos-aj9.7`): F1, F4 and F8 fixed in the usage tests; `src/` unchanged. **F1:** `approve-edit-or-deny-a-tool-call` now has the editor resend her edited answer with the input changed only inside a list (fewer tags, an object for the list, a list for the whole input): each gets 409 before `canAnswer` is asked (README, 409 row). Fault added: `min-edited-array-differs` (the array branch of the deep comparison reads any two arrays as equal), caught by this test alone, as the deleted `planResume` rows did before M10. **F4:** `wrap-the-approval-desk` now wraps a desk whose `resumeOptions` answers `{ ready: false, reason: 'missing' }` and asserts the 404 the README's status table gives a run whose state the store does not hold; `ch-missing-run-state-gives-409` is caught, so the Survivors section's "equivalent in practice, reachable only through a race" was wrong: a wrapped desk reaches it without any race. **F8:** the desks of the usage tests use `fixedClock(0)` instead of `Date.now()` (none depends on the real time), and six titles over 400 characters are now at most 300, their criterion IDs kept. Report: [elysia.final.json](elysia.final.json), 55 of 55 caught, no survivor, none lost.
