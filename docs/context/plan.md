@@ -948,7 +948,7 @@ Rules:
 
 ## M8 — specification
 
-**Status:** approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02 at 13:11), after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied) and its delta review ("approve with changes": C1 to C8 applied) of this specification and [ADR 0012](../decisions/0012-open-model-boundary.md). P1 was answered yes by the maintainer (this milestone before 1.0, which becomes M9). P2, P3 and P4 answered yes at 13:19: the provider package is renamed `@lugos/provider-http` (T3a), the Messages API's owner may be named as the format's owner, and T7's live sessions are approved.
+**Status:** in exit (2026-12-02, 20:50: T2 to T7 committed, D-1 to D-3 written; the independent judge next). Before that: approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02 at 13:11), after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied) and its delta review ("approve with changes": C1 to C8 applied) of this specification and [ADR 0012](../decisions/0012-open-model-boundary.md). P1 was answered yes by the maintainer (this milestone before 1.0, which becomes M9). P2, P3 and P4 answered yes at 13:19: the provider package is renamed `@lugos/provider-http` (T3a), the Messages API's owner may be named as the format's owner, and T7's live sessions are approved.
 
 The design decisions are in [ADR 0012](../decisions/0012-open-model-boundary.md), with their primary sources.
 
