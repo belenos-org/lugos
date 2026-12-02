@@ -10,7 +10,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 |---|---|---|
 | `dco` | sign-off of every commit | no |
 | `install` | frozen-lockfile install | yes |
-| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria | no |
+| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
 | `live [smoke\|completion-tokens\|responses\|reasoning\|messages]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt (Scaleway, or Anthropic for `messages`) | yes |
@@ -29,6 +29,8 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | `--network=none` containers and a suite-wide `denyNetwork()` | Tests are deterministic and offline |
 | Actions pinned by SHA, images by digest | The build must be reproducible |
 | Size targets (`lib/size.ts`), reported by `report-size` | A small core and small packages are a promise; a target changes only by ADR |
+| API reachability in `check-api`: every type an entry point's exports name is exported by that entry point | A caller must be able to name every type of the public API (ADR 0013, section 1) |
+| No publication anywhere (`check-publish`): no workflow line, package script, shell line or spawn runs `npm publish`, `bun publish`, `changeset publish` or `npm dist-tag` | Only the maintainer publishes, from his machine (ADR 0013, section 7) |
 
 ## Writing scripts
 
