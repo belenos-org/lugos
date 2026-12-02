@@ -257,4 +257,20 @@ describe('a tool call', () => {
     ).rejects.toBe(reason)
     expect(wire.requests.length).toBe(before)
   })
+
+  it('rejects with exactly the signal’s reason when execute, called directly, is aborted in flight (M7 judge, F2)', async () => {
+    const server = tckExecutor()
+    const { wire, tool } = await connect(
+      a2aServer({ card: agentCard(), executor: server.executor }),
+    )
+    const controller = new AbortController()
+    const reason = new Error('stopped in flight')
+    const waiting = server.waiting()
+    const result = tool.execute({ message: 'tck-wait' }, context(controller.signal))
+    await waiting
+    controller.abort(reason)
+    // A failure value here would let a durable journal record a failed tool call, not an abort.
+    await expect(result).rejects.toBe(reason)
+    expect(wire.requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
+  })
 })

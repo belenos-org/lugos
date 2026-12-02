@@ -8,7 +8,6 @@ import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
 
 type Call = {
   readonly index: number
-  readonly itemId: string
   readonly callId: string
   readonly name: string
   readonly input: string
@@ -43,19 +42,22 @@ function callOf(index: number, item: unknown): Call | undefined {
   if (!isRecord(item) || item.type !== 'function_call') return undefined
   return {
     index,
-    itemId: text(item.id) ?? '',
     callId: text(item.call_id) ?? '',
     name: text(item.name) ?? '',
     input: text(item.arguments) ?? '',
   }
 }
 
-/** The calls with `call` in place of the one at its `output_index`, or added. */
-function upsert(calls: readonly Call[], call: Call): readonly Call[] {
+/**
+ * The calls with `call` in place of the one at its `output_index`, or added. An item without
+ * `arguments` keeps the arguments its deltas built.
+ */
+function upsert(calls: readonly Call[], call: Call, item: unknown): readonly Call[] {
   const found = calls.find((other) => other.index === call.index)
-  return found === undefined
-    ? [...calls, call]
-    : calls.map((other) => (other === found ? call : other))
+  if (found === undefined) return [...calls, call]
+  const kept =
+    isRecord(item) && typeof item.arguments === 'string' ? call : { ...call, input: found.input }
+  return calls.map((other) => (other === found ? kept : other))
 }
 
 function usageOf(value: unknown): ReportedUsage | undefined {
@@ -107,13 +109,13 @@ export function readResponsesEvent(
     case 'response.output_item.added':
     case 'response.output_item.done': {
       const call = callOf(index, event.item)
-      return { state: call ? { ...state, calls: upsert(state.calls, call) } : state, parts: [] }
+      const calls = call ? upsert(state.calls, call, event.item) : state.calls
+      return { state: { ...state, calls }, parts: [] }
     }
     case 'response.function_call_arguments.delta': {
+      // Matched by `output_index`, which every delta carries: item ids may be empty.
       const calls = state.calls.map((call) =>
-        call.itemId === event.item_id
-          ? { ...call, input: call.input + (text(event.delta) ?? '') }
-          : call,
+        call.index === index ? { ...call, input: call.input + (text(event.delta) ?? '') } : call,
       )
       return { state: { ...state, calls }, parts: [] }
     }

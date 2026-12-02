@@ -75,7 +75,6 @@ export declare function responsesBody(modelId: string, request: ModelRequest): J
 import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core';
 type Call = {
     readonly index: number;
-    readonly itemId: string;
     readonly callId: string;
     readonly name: string;
     readonly input: string;
