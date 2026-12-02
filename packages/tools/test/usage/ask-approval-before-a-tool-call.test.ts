@@ -3,7 +3,8 @@
 // Task: make a tool call wait for a human's approval. The guide pauses and resumes a run whose
 // write tool has `needsApproval: true`:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md#a-complete-program
-// This file shows the predicate form, which asks only when the input calls for it.
+// This file shows the predicate form, which asks only when the input calls for it, and stops at
+// the pause: approving and resuming the run are shown in the guide (step 5, Resume).
 import { defineAgent } from '@lugos/core'
 import { fakeModel } from '@lugos/testing'
 import { defineTool } from '@lugos/tools'

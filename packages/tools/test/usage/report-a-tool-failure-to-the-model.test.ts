@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 describe('report a tool failure to the model', () => {
-  it("FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart", async () => {
-    const plain = { code: 'tool_failed', message: 'The catalogue is down.' }
+  it("FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart", async () => {
+    // The message is longer than the size cap of 64 bytes: a coded error is never truncated.
+    const message = 'The catalogue is down; the library restarts it every night at two.'
+    const plain = { code: 'tool_failed', message }
     const fetching = (name: string, returned: unknown) =>
       defineTool({
         name,
@@ -22,7 +24,7 @@ describe('report a tool failure to the model', () => {
         maxResultBytes: 64,
         execute: () => returned,
       })
-    const coded = fetching('fetch_coded', toolError('tool_failed', `The catalogue is down.`))
+    const coded = fetching('fetch_coded', toolError('tool_failed', message))
     const pretending = fetching('fetch_plain', plain)
     const model = fakeModel([
       [

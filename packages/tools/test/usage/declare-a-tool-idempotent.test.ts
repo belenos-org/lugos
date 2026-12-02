@@ -18,8 +18,10 @@ const notify: ToolDefinition<{ memberId: string }> = {
 }
 
 describe('declare a tool idempotent', () => {
-  it("FR-IK2: given defineTool with effect: 'external' and idempotent: true, and the same definition without idempotent, when the tools are built, then the first tool's idempotent is true and the second has no idempotent field", () => {
+  it("FR-IK2: given defineTool with effect: 'external' and idempotent: true, idempotent: false, and the same definition without idempotent, when the tools are built, then idempotent is true, false, and absent", () => {
     expect(defineTool({ ...notify, idempotent: true }).idempotent).toBe(true)
+    // false is kept: a durable run never executes this tool again after an unknown outcome.
+    expect(defineTool({ ...notify, idempotent: false }).idempotent).toBe(false)
     expect('idempotent' in defineTool(notify)).toBe(false)
   })
 })

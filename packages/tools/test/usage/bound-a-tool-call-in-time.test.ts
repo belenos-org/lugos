@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Task: bound a tool call in time, so a slow service never blocks the run. In tests, inject
-// `timeoutSignal` to decide when the time limit fires instead of waiting for a real timer.
+// `timeoutSignal` to decide when the time limit fires instead of waiting for a real timer;
+// without it, the default `AbortSignal.timeout(timeoutMs)` applies.
 // The guide shows a timeout that has already fired:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md#failure-cases
-import type { Tool, ToolResult } from '@lugos/core'
+import type { Tool, ToolContext, ToolResult } from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { fakeModel, sequentialIds } from '@lugos/testing'
 import { defineTool } from '@lugos/tools'
@@ -100,6 +101,7 @@ describe('bound a tool call in time', () => {
     expect(timedOut.result.stopReason).toBe('end')
 
     const caller = new AbortController()
+    let heldSignal: AbortSignal | undefined
     const held = defineTool<Record<string, never>, Member>({
       name: 'held',
       description: 'Waits until the run is aborted.',
@@ -108,7 +110,7 @@ describe('bound a tool call in time', () => {
       timeoutMs: 50,
       timeoutSignal: () => new AbortController().signal, // never fires
       execute: (_input, { signal }) => {
-        toolSignal = signal
+        heldSignal = signal
         caller.abort() // the application aborts the whole run
         return new Promise(() => {})
       },
@@ -116,7 +118,7 @@ describe('bound a tool call in time', () => {
 
     const aborted = await callOnce(held, caller.signal)
 
-    expect(toolSignal?.aborted).toBe(true)
+    expect(heldSignal?.aborted).toBe(true)
     expect(aborted.result.stopReason).toBe('aborted')
   })
 
@@ -134,5 +136,72 @@ describe('bound a tool call in time', () => {
     const { results } = await callOnce(late)
 
     expect(results).toMatchObject([{ kind: 'error', output: { code: 'tool_timeout' } }])
+  })
+
+  it('given a tool that passes its signal on to a slow service, when the timeout fires, then the service call is cancelled and the model receives tool_timeout', async () => {
+    const timer = new AbortController()
+    /** A service call that never answers and rejects when its signal aborts, as fetch does. */
+    const slowService = (signal: AbortSignal) =>
+      new Promise<string>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason))
+        timer.abort() // the time limit fires while the service call is pending
+      })
+    const search = defineTool<Record<string, never>, Member>({
+      name: 'search_books',
+      description: 'Search the catalogue.',
+      input: z.object({}),
+      effect: 'read',
+      timeoutMs: 50,
+      timeoutSignal: () => timer.signal,
+      execute: (_input, { signal }) => slowService(signal),
+    })
+
+    const { results, result } = await callOnce(search)
+
+    expect(results).toMatchObject([{ kind: 'error', output: { code: 'tool_timeout' } }])
+    expect(result.stopReason).toBe('end')
+  })
+
+  it('given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds', async () => {
+    const stuck = defineTool<Record<string, never>, Member>({
+      name: 'stuck',
+      description: 'A lookup whose service never answers.',
+      input: z.object({}),
+      effect: 'read',
+      timeoutMs: 10, // the default AbortSignal.timeout(10) fires; no timer is injected
+      execute: () => new Promise(() => {}),
+    })
+
+    const { results } = await callOnce(stuck)
+
+    expect(results).toMatchObject([{ kind: 'error', output: { code: 'tool_timeout' } }])
+  })
+
+  it('given a timed tool tested on its own, when the tool call is aborted by the caller and execute rejects, then execute rejects with the abort reason: an abort is not a timeout', async () => {
+    const lookup = defineTool<Record<string, never>, Member>({
+      name: 'lookup',
+      description: 'A lookup that honours its signal.',
+      input: z.object({}),
+      effect: 'read',
+      timeoutMs: 1_000,
+      timeoutSignal: () => new AbortController().signal, // never fires
+      execute: (_input, { signal }) =>
+        new Promise((_resolve, reject) => {
+          if (signal.aborted) reject(signal.reason)
+          signal.addEventListener('abort', () => reject(signal.reason))
+        }),
+    })
+    const caller = new AbortController()
+    caller.abort()
+    // A tool is a plain object: its execute can be called without an agent, with a ToolContext.
+    const ctx: ToolContext<Member> = {
+      context: { memberId: 'm-17' },
+      signal: caller.signal,
+      step: 1,
+      callId: 'call-1',
+      idempotencyKey: 'run-1:1:0',
+    }
+
+    await expect(lookup.execute({}, ctx)).rejects.toBe(caller.signal.reason)
   })
 })

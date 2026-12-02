@@ -13,17 +13,21 @@ import { z } from 'zod'
 // `days` has a default: the model may omit it, and `execute` receives 1.
 const tripInput = z.object({ city: z.string(), days: z.number().int().default(1) })
 
-const received: unknown[] = []
-const planTrip = defineTool({
-  name: 'plan_trip',
-  description: 'Plan a trip to a city.',
-  input: tripInput,
-  effect: 'read',
-  execute: ({ city, days }) => {
-    received.push({ city, days })
-    return `${days} day(s) in ${city}`
-  },
-})
+/** The tool, and the inputs its `execute` received, so each test builds its own. */
+function planTripTool() {
+  const received: unknown[] = []
+  const planTrip = defineTool({
+    name: 'plan_trip',
+    description: 'Plan a trip to a city.',
+    input: tripInput,
+    effect: 'read',
+    execute: ({ city, days }) => {
+      received.push({ city, days })
+      return `${days} day(s) in ${city}`
+    },
+  })
+  return { planTrip, received }
+}
 
 /** A scripted model that makes one tool call with `input`, then answers. */
 function scriptedModel(input: string) {
@@ -40,8 +44,8 @@ function scriptedModel(input: string) {
 }
 
 describe('define a tool from a schema', () => {
-  it('FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees the draft 2020-12 input form where the default is optional, and execute receives the default', async () => {
-    received.length = 0
+  it('FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default', async () => {
+    const { planTrip, received } = planTripTool()
     const model = scriptedModel('{"city":"Lyon"}')
     const agent = defineAgent({
       name: 'planner',
@@ -52,20 +56,25 @@ describe('define a tool from a schema', () => {
 
     const result = await agent.run('Plan a trip to Lyon.').result
 
-    const [sent] = model.requests[0]?.tools ?? []
-    expect(sent?.name).toBe('plan_trip')
-    expect(sent?.inputSchema).toMatchObject({
+    // The model receives the tool as written: its name, its description and its JSON Schema.
+    expect(model.requests[0]?.tools).toEqual([
+      {
+        name: 'plan_trip',
+        description: 'Plan a trip to a city.',
+        inputSchema: planTrip.inputSchema,
+      },
+    ])
+    expect(planTrip.inputSchema).toMatchObject({
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       required: ['city'], // `days` has a default, so the model may leave it out
     })
-    expect(planTrip.inputSchema).toEqual(sent?.inputSchema)
     expect(received).toEqual([{ city: 'Lyon', days: 1 }])
     expect(result.output).toBe('Here is your plan.')
   })
 
   it('FR-TL1: given a tool defined from a schema, when the model sends input of the wrong shape, then the tool call returns an input_invalid error result to the model and execute never runs', async () => {
-    received.length = 0
+    const { planTrip, received } = planTripTool()
     const model = scriptedModel('{"city":3}')
     const agent = defineAgent({
       name: 'planner',
