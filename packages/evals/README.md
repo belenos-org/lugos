@@ -4,6 +4,8 @@
 
 **Guide:** [Measuring an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/evals.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [packages/evals/test/usage/](https://github.com/belenos-org/lugos/blob/main/packages/evals/test/usage/), one complete offline program per task (run a golden set, read cases from JSONL, write a scorer, score abstention, citations, forbidden sources and structured output, render a report, gate CI on thresholds).
+
 ## Purpose
 
 `@lugos/evals` scores agent runs with deterministic scorers (abstention, citations, forbidden sources, schema validity) and runs golden sets into JSON reports. A scorer reads a run's events and its `RunResult`. It returns a score in [0, 1], or reports the run as *not scored* when it cannot judge it; a run that is not scored is counted apart, never as 0.
