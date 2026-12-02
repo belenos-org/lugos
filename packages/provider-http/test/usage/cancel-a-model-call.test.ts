@@ -26,80 +26,75 @@ const requestWith = (signal: AbortSignal): ModelRequest => ({
 })
 
 describe('cancel a model call', () => {
-  it('given a reply being streamed, when the signal aborts after the first text delta, then iteration rejects with the reason and yields nothing more', async () => {
-    const controller = new AbortController()
-    const reason = new Error('the user left')
+  it('given a model call streaming, not yet started, waiting before a retry with the default sleep, or run by an agent, when the signal aborts, then the model call rejects with the reason at once, sends and yields nothing more, and the agent run ends with stop reason aborted', async () => {
+    // Mid-stream: the abort after the first text delta ends the iteration.
+    const streaming = new AbortController()
+    const left = new Error('the user left')
     const model = httpProvider({ baseURL, fetch: reply }).chat('m')
-
     const parts: ModelStreamPart[] = []
     const reading = (async () => {
-      for await (const part of model.stream(requestWith(controller.signal))) {
+      for await (const part of model.stream(requestWith(streaming.signal))) {
         parts.push(part)
-        controller.abort(reason)
+        streaming.abort(left)
       }
     })()
-
-    await expect(reading).rejects.toBe(reason)
+    await expect(reading).rejects.toBe(left)
     expect(parts).toEqual([{ type: 'text-delta', delta: 'Hello' }])
-  })
 
-  it('given a signal already aborted, when the model call starts, then it rejects with the reason and sends nothing', async () => {
+    // Before it starts: a signal already aborted sends nothing.
     let requests = 0
     const counting: Fetch = async (input, init) => {
       requests += 1
       return reply(input, init)
     }
-    const controller = new AbortController()
-    controller.abort('too late')
-    const model = httpProvider({ baseURL, fetch: counting }).chat('m')
-
-    const reading = (async () => {
-      for await (const _ of model.stream(requestWith(controller.signal))) {
+    const late = new AbortController()
+    late.abort('too late')
+    const notStarted = (async () => {
+      for await (const _ of httpProvider({ baseURL, fetch: counting })
+        .chat('m')
+        .stream(requestWith(late.signal))) {
         // nothing comes
       }
     })()
-
-    await expect(reading).rejects.toBe('too late')
+    await expect(notStarted).rejects.toBe('too late')
     expect(requests).toBe(0)
-  })
 
-  it('given a 503 and the default sleep, when the signal aborts during the wait before the retry, then the model call rejects with the reason and no retry is sent; a wait that ends retries', async () => {
-    let requests = 0
+    // During the wait before a retry: Retry-After 30 s is a real timer that only the abort cuts.
+    requests = 0
     const busyOnce: Fetch = async (input, init) => {
       requests += 1
       if (requests > 1) return reply(input, init)
-      // Retry-After 30 s: a real timer that only the abort can cut short.
       return new Response('busy', { status: 503, headers: { 'retry-after': '30' } })
     }
-    const controller = new AbortController()
-    const reason = new Error('deadline passed')
-    const model = httpProvider({ baseURL, fetch: busyOnce }).chat('m')
-    setTimeout(() => controller.abort(reason), 0)
-
-    const reading = (async () => {
-      for await (const _ of model.stream(requestWith(controller.signal))) {
+    const waiting = new AbortController()
+    const deadline = new Error('deadline passed')
+    setTimeout(() => waiting.abort(deadline), 0)
+    const retrying = (async () => {
+      for await (const _ of httpProvider({ baseURL, fetch: busyOnce })
+        .chat('m')
+        .stream(requestWith(waiting.signal))) {
         // aborted before any part
       }
     })()
-    await expect(reading).rejects.toBe(reason)
+    await expect(retrying).rejects.toBe(deadline)
     expect(requests).toBe(1)
 
-    // Retry-After 0: the default sleep resolves at once and the retry streams the reply.
+    // A wait that ends (Retry-After 0) retries and streams the reply.
     requests = 0
     const busyBriefly: Fetch = async (input, init) =>
       ++requests > 1
         ? reply(input, init)
         : new Response('busy', { status: 503, headers: { 'retry-after': '0' } })
-    const parts: ModelStreamPart[] = []
-    const retried = httpProvider({ baseURL, fetch: busyBriefly }).chat('m')
-    for await (const part of retried.stream(requestWith(new AbortController().signal))) {
-      parts.push(part)
+    const retried: ModelStreamPart[] = []
+    for await (const part of httpProvider({ baseURL, fetch: busyBriefly })
+      .chat('m')
+      .stream(requestWith(new AbortController().signal))) {
+      retried.push(part)
     }
     expect(requests).toBe(2)
-    expect(parts.at(-1)).toMatchObject({ type: 'finish' })
-  })
+    expect(retried.at(-1)).toMatchObject({ type: 'finish' })
 
-  it('given an agent whose endpoint keeps failing, when the run signal aborts during a retry wait, then the run ends with stop reason aborted', async () => {
+    // Through an agent: the run's signal ends the run with stop reason aborted.
     const down: Fetch = async () =>
       new Response('busy', { status: 503, headers: { 'retry-after': '30' } })
     const agent = defineAgent({
@@ -107,11 +102,9 @@ describe('cancel a model call', () => {
       model: httpProvider({ baseURL, fetch: down }).chat('m'),
       budget: { maxSteps: 2 },
     })
-    const controller = new AbortController()
-    setTimeout(() => controller.abort(), 0)
-
-    const result = await agent.run('Say hello.', { signal: controller.signal }).result
-
+    const run = new AbortController()
+    setTimeout(() => run.abort(), 0)
+    const result = await agent.run('Say hello.', { signal: run.signal }).result
     expect(result.stopReason).toBe('aborted')
   })
 })

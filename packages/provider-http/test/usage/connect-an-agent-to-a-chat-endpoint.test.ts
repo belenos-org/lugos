@@ -29,7 +29,7 @@ const orderStatus: Tool = {
 }
 
 describe('connect an agent to a chat endpoint', () => {
-  it('given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls', async () => {
+  it('given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls; with a key the endpoint refuses (401), the run ends with run.error holding the provider error after a single request', async () => {
     type ChatBody = { readonly messages: readonly { readonly role: string }[] }
     const requests: { url: string; authorization: string | null; body: ChatBody }[] = []
     const endpoint: Fetch = async (input, init) => {
@@ -115,17 +115,17 @@ describe('connect an agent to a chat endpoint', () => {
       tool_call_id: 'call_1',
       content: '{"orderId":"A-1001","status":"shipped"}',
     })
-  })
 
-  it('given an endpoint that refuses the key with 401, when the agent runs, then the run ends with run.error holding the provider error, after a single request', async () => {
-    let requests = 0
+    // The error a user meets most: the endpoint refuses the key (401). It is not retried, and the
+    // run ends with run.error holding the provider error.
+    let refused = 0
     const refusing: Fetch = async () => {
-      requests += 1
+      refused += 1
       return new Response(JSON.stringify({ error: { message: 'invalid key', type: 'auth' } }), {
         status: 401,
       })
     }
-    const assistant = defineAgent({
+    const rejected = defineAgent({
       name: 'order-assistant',
       model: httpProvider({
         baseURL: 'https://inference.example.com/v1',
@@ -135,11 +135,11 @@ describe('connect an agent to a chat endpoint', () => {
       budget: { maxSteps: 2 },
     })
 
-    const result = await assistant.run('Where is order A-1001?').result
+    const failed = await rejected.run('Where is order A-1001?').result
 
-    expect(requests).toBe(1)
-    expect(result.stopReason).toBeUndefined()
-    expect(result.error).toMatchObject({
+    expect(refused).toBe(1)
+    expect(failed.stopReason).toBeUndefined()
+    expect(failed.error).toMatchObject({
       name: 'ProviderError',
       code: 'provider_error',
       message: 'invalid key',

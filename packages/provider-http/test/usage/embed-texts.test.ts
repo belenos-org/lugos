@@ -22,21 +22,23 @@ function endpoint(answer: unknown) {
 }
 
 describe('embed texts', () => {
-  it('given three texts and a dimension, when embed runs, then the body lists the values in order with dimensions as floats, and the vectors come back in input order whatever the order of the response, with the reported tokens', async () => {
+  it('given three texts, a dimension and a model with its own key, when embed runs, then the body lists the values in order with dimensions as floats, the model key wins with JSON content type and accept, and the vectors come back in input order whatever the order of the response, with the reported prompt tokens', async () => {
     const { fetch, requests } = endpoint({
       data: [
         { index: 2, embedding: [0.3, 0.3] },
         { index: 0, embedding: [0.1, 0.1] },
         { index: 1, embedding: [0.2, 0.2] },
       ],
-      usage: { prompt_tokens: 9, total_tokens: 9 },
+      usage: { prompt_tokens: 9, total_tokens: 12 },
     })
-    const embedder = httpProvider({
+    const provider = httpProvider({
       name: 'p',
       baseURL,
-      apiKey: () => 'fake-key',
+      apiKey: () => 'application-key',
+      headers: { 'content-type': 'text/plain', accept: 'text/html' },
       fetch,
-    }).embedding('embedder')
+    })
+    const embedder = provider.embedding('embedder', { apiKey: () => 'personal-key' })
 
     const { embeddings, usage } = await embedder.embed({
       values: ['first', 'second', 'third'],
@@ -58,6 +60,9 @@ describe('embed texts', () => {
       dimensions: 2,
       encoding_format: 'float',
     })
+    expect(requests[0]?.headers.get('authorization')).toBe('Bearer personal-key')
+    expect(requests[0]?.headers.get('content-type')).toBe('application/json')
+    expect(requests[0]?.headers.get('accept')).toBe('application/json')
   })
 
   it('given no dimension and a response without usage or indexes, when embed runs, then no dimensions are sent, the list order is kept and usage is absent', async () => {
@@ -71,23 +76,7 @@ describe('embed texts', () => {
     expect(await requests[0]?.json()).not.toHaveProperty('dimensions')
   })
 
-  it('given a model with its own key and a provider with conflicting headers, when embed runs, then the model key wins and the content type and accept stay JSON', async () => {
-    const { fetch, requests } = endpoint({ data: [{ index: 0, embedding: [1] }] })
-    const provider = httpProvider({
-      baseURL,
-      apiKey: () => 'application',
-      headers: { 'content-type': 'text/plain', accept: 'text/html' },
-      fetch,
-    })
-
-    await provider.embedding('e', { apiKey: () => 'personal' }).embed({ values: ['a'], signal })
-
-    expect(requests[0]?.headers.get('authorization')).toBe('Bearer personal')
-    expect(requests[0]?.headers.get('content-type')).toBe('application/json')
-    expect(requests[0]?.headers.get('accept')).toBe('application/json')
-  })
-
-  it('given a response that does not hold exactly one vector of numbers per value, when embed runs, then it rejects with a ProviderError', async () => {
+  it('given a response without exactly one vector of numbers per value, an endpoint error, an aborted signal or a key that cannot be read, when embed runs, then it rejects with a ProviderError, with the abort reason, or with credentials_unavailable without sending anything', async () => {
     const malformed = [
       {},
       { data: [{ index: 0, embedding: [1] }] },
@@ -118,9 +107,7 @@ describe('embed texts', () => {
         retryable: false,
       })
     }
-  })
 
-  it('given an endpoint error, an aborted signal and a key that cannot be read, when embed runs, then it rejects with the ProviderError, with the abort reason, and with credentials_unavailable without sending anything', async () => {
     const refused = endpoint(
       Response.json({ error: { message: 'invalid key', type: 'auth' } }, { status: 401 }),
     )

@@ -44,34 +44,7 @@ async function drain(stream: AsyncIterable<ModelStreamPart>): Promise<ModelStrea
 }
 
 describe('handle endpoint failures and retries', () => {
-  it('given a 429 with Retry-After then a 200, when a model call runs, then it waits what the server asked, through the injected sleep, and streams the reply', async () => {
-    const endpoint = scripted([
-      () =>
-        failure(
-          429,
-          { error: { message: 'slow down', code: 'rate_limit' } },
-          { 'retry-after': '2' },
-        ),
-      reply,
-    ])
-    const sleeps: number[] = []
-    const model = httpProvider({
-      baseURL,
-      fetch: endpoint.fetch,
-      // A test or a scheduler can take over the wait; by default it is a timer.
-      sleep: async (ms) => {
-        sleeps.push(ms)
-      },
-    }).chat('m')
-
-    const parts = await drain(model.stream(request))
-
-    expect(endpoint.requests()).toBe(2)
-    expect(sleeps).toEqual([2_000])
-    expect(parts.at(-1)).toMatchObject({ type: 'finish', finishReason: { unified: 'stop' } })
-  })
-
-  it('given a server that keeps answering 503, when a model call runs with maxRetries 2, then it makes 3 attempts with an exponential backoff and ends with an error part holding the last ProviderError', async () => {
+  it('given a server that keeps answering 503, when a model call runs with maxRetries 2, then it makes 3 attempts with an exponential backoff and ends with an error part holding the last ProviderError; with maxRetries raised to 6, the backoff doubles from 0.5 s and stops growing at 8 s', async () => {
     const endpoint = scripted([() => failure(503, { error: { message: 'busy', code: 'busy' } })])
     const sleeps: number[] = []
     const model = httpProvider({
@@ -99,28 +72,53 @@ describe('handle endpoint failures and retries', () => {
       message: 'busy',
       retryable: true,
     })
+
+    // maxRetries raised to 6: the backoff stops growing at 8 s.
+    const down = scripted([() => failure(503, { error: { message: 'busy' } })])
+    const waits: number[] = []
+    const patient = httpProvider({
+      baseURL,
+      fetch: down.fetch,
+      maxRetries: 6,
+      random: () => 0,
+      sleep: async (ms) => {
+        waits.push(ms)
+      },
+    }).chat('m')
+
+    await drain(patient.stream(request))
+
+    expect(down.requests()).toBe(7)
+    expect(waits).toEqual([500, 1_000, 2_000, 4_000, 8_000, 8_000])
   })
 
-  it('given a server that stays down and maxRetries raised to 6, when a model call runs, then the backoff doubles from 0.5 s and stops growing at 8 s', async () => {
-    const endpoint = scripted([() => failure(503, { error: { message: 'busy' } })])
+  it('given a 429 with Retry-After then a 200, and each other Retry-After form, when the model call is retried, then it waits what the server asked through the injected sleep and streams the reply; seconds up to 60 are honoured, and a date or a longer wait falls back to the backoff, less up to 25 % of jitter', async () => {
+    const endpoint = scripted([
+      () =>
+        failure(
+          429,
+          { error: { message: 'slow down', code: 'rate_limit' } },
+          { 'retry-after': '2' },
+        ),
+      reply,
+    ])
     const sleeps: number[] = []
     const model = httpProvider({
       baseURL,
       fetch: endpoint.fetch,
-      maxRetries: 6,
-      random: () => 0,
+      // A test or a scheduler can take over the wait; by default it is a timer.
       sleep: async (ms) => {
         sleeps.push(ms)
       },
     }).chat('m')
 
-    await drain(model.stream(request))
+    const parts = await drain(model.stream(request))
 
-    expect(endpoint.requests()).toBe(7)
-    expect(sleeps).toEqual([500, 1_000, 2_000, 4_000, 8_000, 8_000])
-  })
+    expect(endpoint.requests()).toBe(2)
+    expect(sleeps).toEqual([2_000])
+    expect(parts.at(-1)).toMatchObject({ type: 'finish', finishReason: { unified: 'stop' } })
 
-  it('given each Retry-After form, when the model call is retried, then seconds up to 60 are honoured and a date or a longer wait falls back to the backoff, less up to 25 % of jitter', async () => {
+    // The other forms of Retry-After, after a 503.
     const waits: number[] = []
     for (const [retryAfter, random] of [
       ['0.5', 0.9],
