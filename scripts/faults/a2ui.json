@@ -1,0 +1,303 @@
+[
+  {
+    "id": "catalog-defaults-missing-catalog-id",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "const { catalogId, components, functions = {}, $defs = {} } = document",
+    "replace": "const { catalogId = 'catalog', components, functions = {}, $defs = {} } = document",
+    "guarantee": "readCatalog throws LugosConfigError for a catalogue without a catalogId"
+  },
+  {
+    "id": "catalog-accepts-one-function",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "if (Object.keys(functions).length > 0) fail(",
+    "replace": "if (Object.keys(functions).length > 1) fail(",
+    "guarantee": "readCatalog throws LugosConfigError for a non-empty functions"
+  },
+  {
+    "id": "catalog-accepts-component-named-surface",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "if (name === 'Surface') fail(",
+    "replace": "if (name === 'surface') fail(",
+    "guarantee": "readCatalog throws LugosConfigError for a component named Surface"
+  },
+  {
+    "id": "catalog-accepts-component-without-constant",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "if (!isRecord(properties) || !isRecord(constant) || constant.const !== name) {",
+    "replace": "if (!isRecord(properties) || (isRecord(constant) && constant.const !== name)) {",
+    "guarantee": "readCatalog throws LugosConfigError for a component without its component constant"
+  },
+  {
+    "id": "catalog-accepts-unsupported-common-type",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": ": !Object.hasOwn(COMMON_TYPES, common)",
+    "replace": ": common.length === 0",
+    "guarantee": "readCatalog throws LugosConfigError for a $ref to an unsupported common type"
+  },
+  {
+    "id": "catalog-skips-ref-check",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "if (keyword === '$ref') checkRef(",
+    "replace": "if (keyword === '$Ref') checkRef(",
+    "guarantee": "readCatalog throws LugosConfigError for a $ref to another document"
+  },
+  {
+    "id": "catalog-skips-keywords-inside-properties",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "if (keyword === 'oneOf' || keyword === 'properties') {",
+    "replace": "if (keyword === 'oneOf') {",
+    "guarantee": "readCatalog throws LugosConfigError for a keyword outside the subset, also inside a property's schema (minLength in the guide)"
+  },
+  {
+    "id": "catalog-accepts-unknown-allowed-child",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "allowedChildren: readNames(allowedChildren, pointer(place, 'allowedChildren'), isComponent),",
+    "replace": "allowedChildren: readNames(allowedChildren, pointer(place, 'allowedChildren'), (other) => other !== ''),",
+    "guarantee": "readCatalog throws LugosConfigError when allowedChildren names an unknown component"
+  },
+  {
+    "id": "catalog-accepts-unknown-allowed-parent",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "return other === 'Surface' || isComponent(other)",
+    "replace": "return other !== ''",
+    "guarantee": "readCatalog throws LugosConfigError when allowedParents names an unknown component"
+  },
+  {
+    "id": "catalog-error-omits-place",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "throw new LugosConfigError(`A2UI catalogue, at \\`${place}\\`: ${problem}`)",
+    "replace": "throw new LugosConfigError(`A2UI catalogue: ${problem}`)",
+    "guarantee": "readCatalog's LugosConfigError names the place in the catalogue"
+  },
+  {
+    "id": "catalog-component-open-when-additional-properties-true",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "      additionalProperties: false,",
+    "replace": "      additionalProperties: schema.additionalProperties ?? false,",
+    "guarantee": "components are closed whatever their additionalProperties: an undeclared property is VALIDATION_FAILED"
+  },
+  {
+    "id": "catalog-drops-last-required-property",
+    "file": "packages/a2ui/src/domain/catalog.ts",
+    "find": "required: [...(isNameList(required) ? required : []), 'id'],",
+    "replace": "required: [...(isNameList(required) ? required.slice(0, -1) : []), 'id'],",
+    "guarantee": "a component missing a property its catalogue requires is VALIDATION_FAILED"
+  },
+  {
+    "id": "envelope-accepts-any-version",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "version: { const: '1.0' }",
+    "replace": "version: { type: 'string' }",
+    "guarantee": "a message whose version is not \"1.0\" is VALIDATION_FAILED"
+  },
+  {
+    "id": "envelope-accepts-theme",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "const create = closed({ ...surface, dataModel: { type: 'object' } }",
+    "replace": "const create = closed({ ...surface, dataModel: { type: 'object' }, theme: { type: 'object' } }",
+    "guarantee": "createSurface holds only surfaceId, catalogId, components and an optional dataModel: a theme is VALIDATION_FAILED"
+  },
+  {
+    "id": "envelope-accepts-other-catalog-id",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "catalogId: { const: catalogId },",
+    "replace": "catalogId: STRING,",
+    "guarantee": "a createSurface whose catalogId is not the catalogue's is VALIDATION_FAILED"
+  },
+  {
+    "id": "envelope-requires-data-model",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "...Object.keys(surface))",
+    "replace": "...Object.keys(surface), 'dataModel')",
+    "guarantee": "dataModel is optional: a surface without one is valid"
+  },
+  {
+    "id": "binding-accepts-path-key",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "const BINDING = closed({ '@path': STRING }, '@path')",
+    "replace": "const BINDING = closed({ '@path': STRING, path: STRING })",
+    "guarantee": "a DataBinding is exactly { \"@path\": string }: a binding written { path } is VALIDATION_FAILED"
+  },
+  {
+    "id": "dynamic-string-rejects-binding",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "const DYNAMIC_STRING = { oneOf: [STRING, BINDING] }",
+    "replace": "const DYNAMIC_STRING = { oneOf: [STRING] }",
+    "guarantee": "a DynamicString may be a literal or a { \"@path\" } binding"
+  },
+  {
+    "id": "action-context-rejects-numbers",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "oneOf: [STRING, { type: 'number' }, BOOLEAN, BINDING]",
+    "replace": "oneOf: [STRING, BOOLEAN, BINDING]",
+    "guarantee": "Action event context values may be strings, numbers, booleans or bindings"
+  },
+  {
+    "id": "action-event-name-optional",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "context: CONTEXT }, 'name')",
+    "replace": "context: CONTEXT })",
+    "guarantee": "an Action event without a name is VALIDATION_FAILED"
+  },
+  {
+    "id": "child-list-loses-child-references",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "ChildList: { type: 'array', items: { $ref: 'common_types.json#/$defs/ComponentId' } },",
+    "replace": "ChildList: { type: 'array', items: STRING },",
+    "guarantee": "ChildList entries reference children: a valid tree through children is accepted"
+  },
+  {
+    "id": "accessibility-live-rejects-assertive",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "live: { enum: ['off', 'polite', 'assertive'] }",
+    "replace": "live: { enum: ['off', 'polite'] }",
+    "guarantee": "implicit @accessibility.live accepts off, polite and assertive"
+  },
+  {
+    "id": "identifier-accepts-hyphen",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "[\\p{XID_Continue}]*$/u",
+    "replace": "[\\p{XID_Continue}-]*$/u",
+    "guarantee": "component ids are UAX #31 identifiers: answer-card is VALIDATION_FAILED"
+  },
+  {
+    "id": "depth-limit-missing",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "if (typeof value !== 'object' || depth >= MAX_DEPTH) return path",
+    "replace": "if (typeof value !== 'object') return path",
+    "guarantee": "a value nested more than 64 levels deep is an error"
+  },
+  {
+    "id": "unknown-component-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (rules === undefined) report(",
+    "replace": "if (rules === undefined && typeof type !== 'string') report(",
+    "guarantee": "a component the catalogue does not declare is VALIDATION_FAILED"
+  },
+  {
+    "id": "unknown-property-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (rule === false) return [{ path: pointer(path, key), message: `unknown property ${key}` }]",
+    "replace": "if (rule === false) return []",
+    "guarantee": "a property the catalogue does not declare is VALIDATION_FAILED"
+  },
+  {
+    "id": "empty-operations-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "operations.length !== 1",
+    "replace": "operations.length > 1",
+    "guarantee": "a2ui_operations holds exactly one message: an empty list is VALIDATION_FAILED"
+  },
+  {
+    "id": "missing-root-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (root === undefined) return report(path, 'no component has the id root')",
+    "replace": "if (root === undefined) return",
+    "guarantee": "a surface without a component whose id is root is VALIDATION_FAILED"
+  },
+  {
+    "id": "duplicate-id-overwrites",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "report(`${node.path}/id`, 'not unique')",
+    "replace": "nodes.set(node.id, node)",
+    "guarantee": "two components with the same id are VALIDATION_FAILED"
+  },
+  {
+    "id": "extension-keys-not-checked",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (!IDENTIFIER.test(key)) report(",
+    "replace": "if (key === '') report(",
+    "guarantee": "@metadata.extensions keys must be identifiers"
+  },
+  {
+    "id": "dangling-child-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (child === undefined) report(ref.path, `no component has the id ${ref.id}`)",
+    "replace": "if (child === undefined) continue",
+    "guarantee": "a child reference to a missing id is VALIDATION_FAILED"
+  },
+  {
+    "id": "leaf-orphan-accepted",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (!open.has(node.id)) report(",
+    "replace": "if (!open.has(node.id) && node.kids.length > 0) report(",
+    "guarantee": "a component unreachable from root is VALIDATION_FAILED"
+  },
+  {
+    "id": "only-self-cycles-detected",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (open.get(ref.id)) report(",
+    "replace": "if (open.get(ref.id) && ref.id === node.id) report(",
+    "guarantee": "a cycle root -> a -> b -> a is VALIDATION_FAILED"
+  },
+  {
+    "id": "allowed-parents-of-one-ignored",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (parents.length > 0 && parent !== '' && !parents.includes(parent)) {",
+    "replace": "if (parents.length > 1 && parent !== '' && !parents.includes(parent)) {",
+    "guarantee": "a child under a parent its allowedParents excludes is UNALLOWED_PARENT"
+  },
+  {
+    "id": "root-not-checked-against-surface",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "placed(root, 'Surface')",
+    "replace": "placed(root, '')",
+    "guarantee": "a root whose allowedParents excludes Surface is UNALLOWED_PARENT (the guide's Line at the top)"
+  },
+  {
+    "id": "allowed-children-of-one-ignored",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (child?.type && allowed.length > 0 && !allowed.includes(child.type)) {",
+    "replace": "if (child?.type && allowed.length > 1 && !allowed.includes(child.type)) {",
+    "guarantee": "a child its parent's allowedChildren excludes is UNALLOWED_CHILD"
+  },
+  {
+    "id": "unallowed-child-coded-as-parent",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "cannot contain ${child.type}`, 'UNALLOWED_CHILD')",
+    "replace": "cannot contain ${child.type}`, 'UNALLOWED_PARENT')",
+    "guarantee": "the error code for a child its parent's allowedChildren excludes is UNALLOWED_CHILD"
+  },
+  {
+    "id": "error-surface-id-is-catalog-id",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "surfaceId = create.surfaceId",
+    "replace": "surfaceId = catalog.catalogId",
+    "guarantee": "each A2uiError carries the surfaceId of the checked surface"
+  },
+  {
+    "id": "check-messages-path-keeps-envelope-prefix",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "return { ...error, path: error.path.slice(prefix.length) }",
+    "replace": "return { ...error, path: error.path }",
+    "guarantee": "checkMessages paths are JSON Pointers into the a2ui_operations list it was given"
+  },
+  {
+    "id": "payload-issue-message-without-path",
+    "file": "packages/a2ui/src/runtime/carriers.ts",
+    "find": "message: `${error.path || '/'}: ${error.message}`,",
+    "replace": "message: error.message,",
+    "guarantee": "each a2uiPayload issue's message starts with the JSON Pointer of its place"
+  },
+  {
+    "id": "payload-reports-only-first-error",
+    "file": "packages/a2ui/src/runtime/carriers.ts",
+    "find": "const issues = checkPayload(catalog, value).map(",
+    "replace": "const issues = checkPayload(catalog, value).slice(0, 1).map(",
+    "guarantee": "a2uiPayload gives one issue per error"
+  },
+  {
+    "id": "nesting-errors-pass-as-valid",
+    "file": "packages/a2ui/src/runtime/carriers.ts",
+    "find": "checkPayload(catalog, value).length === 0",
+    "replace": "checkPayload(catalog, value).filter((error) => error.code === 'VALIDATION_FAILED').length === 0",
+    "guarantee": "invalid interfaces fail closed: a payload with only UNALLOWED_PARENT or UNALLOWED_CHILD errors is output_invalid and gives no activity"
+  },
+  {
+    "id": "activity-message-id-without-prefix",
+    "file": "packages/a2ui/src/runtime/carriers.ts",
+    "find": "messageId: `a2ui-surface-${callId}`,",
+    "replace": "messageId: callId,",
+    "guarantee": "a2uiActivity's messageId is a2ui-surface-<callId>"
+  }
+]

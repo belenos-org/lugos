@@ -1,0 +1,373 @@
+{
+  "package": "a2ui",
+  "reports": [
+    {
+      "id": "catalog-defaults-missing-catalog-id",
+      "guarantee": "readCatalog throws LugosConfigError for a catalogue without a catalogId",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-accepts-one-function",
+      "guarantee": "readCatalog throws LugosConfigError for a non-empty functions",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-accepts-component-named-surface",
+      "guarantee": "readCatalog throws LugosConfigError for a component named Surface",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-accepts-component-without-constant",
+      "guarantee": "readCatalog throws LugosConfigError for a component without its component constant",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-accepts-unsupported-common-type",
+      "guarantee": "readCatalog throws LugosConfigError for a $ref to an unsupported common type",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-skips-ref-check",
+      "guarantee": "readCatalog throws LugosConfigError for a $ref to another document",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
+        "readCatalog > names the place of each malformed document, component or keyword"
+      ]
+    },
+    {
+      "id": "catalog-skips-keywords-inside-properties",
+      "guarantee": "readCatalog throws LugosConfigError for a keyword outside the subset, also inside a property's schema (minLength in the guide)",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
+        "readCatalog > names the place of each malformed document, component or keyword"
+      ]
+    },
+    {
+      "id": "catalog-accepts-unknown-allowed-child",
+      "guarantee": "readCatalog throws LugosConfigError when allowedChildren names an unknown component",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-accepts-unknown-allowed-parent",
+      "guarantee": "readCatalog throws LugosConfigError when allowedParents names an unknown component",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded"
+      ]
+    },
+    {
+      "id": "catalog-error-omits-place",
+      "guarantee": "readCatalog's LugosConfigError names the place in the catalogue",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
+        "readCatalog > names the place of each malformed document, component or keyword"
+      ]
+    },
+    {
+      "id": "catalog-component-open-when-additional-properties-true",
+      "guarantee": "components are closed whatever their additionalProperties: an undeclared property is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > keeps every component closed, even with additionalProperties true"
+      ]
+    },
+    {
+      "id": "catalog-drops-last-required-property",
+      "guarantee": "a component missing a property its catalogue requires is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "envelope-accepts-any-version",
+      "guarantee": "a message whose version is not \"1.0\" is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "envelope-accepts-theme",
+      "guarantee": "createSurface holds only surfaceId, catalogId, components and an optional dataModel: a theme is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "envelope-accepts-other-catalog-id",
+      "guarantee": "a createSurface whose catalogId is not the catalogue's is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "envelope-requires-data-model",
+      "guarantee": "dataModel is optional: a surface without one is valid",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > resolves $refs into the document’s own $defs",
+        "readCatalog > keeps every component closed, even with additionalProperties true",
+        "checkMessages > refuses envelopes that are not exactly one createSurface message",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
+        "checkMessages > compares constants and enums by value, and needs exactly one matching form"
+      ]
+    },
+    {
+      "id": "binding-accepts-path-key",
+      "guarantee": "a DataBinding is exactly { \"@path\": string }: a binding written { path } is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "dynamic-string-rejects-binding",
+      "guarantee": "a DynamicString may be a literal or a { \"@path\" } binding",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "a2uiPayload and the validators > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
+        "a2uiActivity > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
+        "checkMessages > refuses envelopes that are not exactly one createSurface message",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "action-context-rejects-numbers",
+      "guarantee": "Action event context values may be strings, numbers, booleans or bindings",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "a2uiPayload and the validators > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
+        "a2uiActivity > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
+        "checkMessages > refuses envelopes that are not exactly one createSurface message",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "action-event-name-optional",
+      "guarantee": "an Action event without a name is VALIDATION_FAILED",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "child-list-loses-child-references",
+      "guarantee": "ChildList entries reference children: a valid tree through children is accepted",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "a2uiPayload and the validators > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
+        "a2uiActivity > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
+        "checkMessages > refuses envelopes that are not exactly one createSurface message",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "accessibility-live-rejects-assertive",
+      "guarantee": "implicit @accessibility.live accepts off, polite and assertive",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "identifier-accepts-hyphen",
+      "guarantee": "component ids are UAX #31 identifiers: answer-card is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "depth-limit-missing",
+      "guarantee": "a value nested more than 64 levels deep is an error",
+      "outcome": "caught",
+      "failures": [
+        "readCatalog > names the place of each malformed document, component or keyword"
+      ]
+    },
+    {
+      "id": "unknown-component-accepted",
+      "guarantee": "a component the catalogue does not declare is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "a2uiActivity > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "unknown-property-accepted",
+      "guarantee": "a property the catalogue does not declare is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "readCatalog > keeps every component closed, even with additionalProperties true"
+      ]
+    },
+    {
+      "id": "empty-operations-accepted",
+      "guarantee": "a2ui_operations holds exactly one message: an empty list is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "a2uiPayload and the validators > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps"
+      ]
+    },
+    {
+      "id": "missing-root-accepted",
+      "guarantee": "a surface without a component whose id is root is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "duplicate-id-overwrites",
+      "guarantee": "two components with the same id are VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "extension-keys-not-checked",
+      "guarantee": "@metadata.extensions keys must be identifiers",
+      "outcome": "caught",
+      "failures": [
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "dangling-child-accepted",
+      "guarantee": "a child reference to a missing id is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "leaf-orphan-accepted",
+      "guarantee": "a component unreachable from root is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "only-self-cycles-detected",
+      "guarantee": "a cycle root -> a -> b -> a is VALIDATION_FAILED",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "allowed-parents-of-one-ignored",
+      "guarantee": "a child under a parent its allowedParents excludes is UNALLOWED_PARENT",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "root-not-checked-against-surface",
+      "guarantee": "a root whose allowedParents excludes Surface is UNALLOWED_PARENT (the guide's Line at the top)",
+      "outcome": "caught",
+      "failures": [
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "allowed-children-of-one-ignored",
+      "guarantee": "a child its parent's allowedChildren excludes is UNALLOWED_CHILD",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "unallowed-child-coded-as-parent",
+      "guarantee": "the error code for a child its parent's allowedChildren excludes is UNALLOWED_CHILD",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+      ]
+    },
+    {
+      "id": "error-surface-id-is-catalog-id",
+      "guarantee": "each A2uiError carries the surfaceId of the checked surface",
+      "outcome": "caught",
+      "failures": [
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+      ]
+    },
+    {
+      "id": "check-messages-path-keeps-envelope-prefix",
+      "guarantee": "checkMessages paths are JSON Pointers into the a2ui_operations list it was given",
+      "outcome": "caught",
+      "failures": [
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "readCatalog > resolves $refs into the document’s own $defs",
+        "readCatalog > keeps every component closed, even with additionalProperties true",
+        "checkMessages > refuses envelopes that are not exactly one createSurface message",
+        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
+        "checkMessages > compares constants and enums by value, and needs exactly one matching form",
+        "checkMessages > never throws on a value that cannot be read, or on a schema that never ends"
+      ]
+    },
+    {
+      "id": "payload-issue-message-without-path",
+      "guarantee": "each a2uiPayload issue's message starts with the JSON Pointer of its place",
+      "outcome": "caught",
+      "failures": [
+        "a2uiPayload and the validators > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps"
+      ]
+    },
+    {
+      "id": "payload-reports-only-first-error",
+      "guarantee": "a2uiPayload gives one issue per error",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "nesting-errors-pass-as-valid",
+      "guarantee": "invalid interfaces fail closed: a payload with only UNALLOWED_PARENT or UNALLOWED_CHILD errors is output_invalid and gives no activity",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "activity-message-id-without-prefix",
+      "guarantee": "a2uiActivity's messageId is a2ui-surface-<callId>",
+      "outcome": "caught",
+      "failures": [
+        "a2uiActivity > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined"
+      ]
+    }
+  ]
+}
