@@ -1,0 +1,282 @@
+[
+  {
+    "id": "a2a-unavailable-wrong-code",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "new LugosError('a2a_unavailable', message)",
+    "replace": "new LugosError('a2a_invalid', message)",
+    "guarantee": "An unusable or unreadable card rejects connectA2a with LugosError code a2a_unavailable"
+  },
+  {
+    "id": "interface-binding-unchecked",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "entry.protocolBinding === 'JSONRPC' &&",
+    "replace": "entry.protocolBinding !== 'GRPC' &&",
+    "guarantee": "Only a JSONRPC interface is selected: a card with only an HTTP+JSON interface rejects with a2a_unavailable"
+  },
+  {
+    "id": "interface-version-unchecked",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "/^1\\.0(\\.|$)/.test(entry.protocolVersion)",
+    "replace": "entry.protocolVersion !== ''",
+    "guarantee": "Only an interface at A2A 1.0 is selected: a JSONRPC interface at 0.3 rejects with a2a_unavailable"
+  },
+  {
+    "id": "interface-patch-version-refused",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "/^1\\.0(\\.|$)/",
+    "replace": "/^1\\.0$/",
+    "guarantee": "An interface at a patch version such as 1.0.1 is selected (VER-CLIENT-002)"
+  },
+  {
+    "id": "relative-interface-url-accepted",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "if (typeof url !== 'string' || !URL.canParse(url)) {",
+    "replace": "if (typeof url !== 'string') {",
+    "guarantee": "A selected interface whose url is not absolute rejects with a2a_unavailable"
+  },
+  {
+    "id": "skill-description-dropped",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "...(said !== undefined && { description: said })",
+    "replace": "",
+    "guarantee": "card.skills hold each skill's description, and the tool's description lists '- <name>: <description>'"
+  },
+  {
+    "id": "origin-scheme-and-port-ignored",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "if (origin !== base.origin && !origins.includes(origin)) {",
+    "replace": "if (new URL(endpoint).hostname !== base.hostname && !origins.includes(origin)) {",
+    "guarantee": "An endpoint on another scheme or port of the same host rejects with LugosConfigError naming its origin"
+  },
+  {
+    "id": "origins-option-ignored",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": " && !origins.includes(origin)",
+    "replace": "",
+    "guarantee": "An endpoint on an origin listed in origins is allowed, and SendMessage goes there"
+  },
+  {
+    "id": "tool-name-dot-accepted",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "/^[a-zA-Z0-9_-]{1,64}$/",
+    "replace": "/^[a-zA-Z0-9_.-]{1,64}$/",
+    "guarantee": "A tool name outside ^[a-zA-Z0-9_-]{1,64}$ (such as a.b) rejects with LugosConfigError naming it"
+  },
+  {
+    "id": "text-parts-joined-without-newline",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": ".join('\\n')",
+    "replace": ".join('')",
+    "guarantee": "The value's text is the text parts in order, joined with a newline"
+  },
+  {
+    "id": "data-part-not-unwrapped",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "if ('data' in part) data.push(part.data)",
+    "replace": "if ('data' in part) data.push(part)",
+    "guarantee": "The value's data holds each data part's value, not the part"
+  },
+  {
+    "id": "raw-file-bytes-leaked",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "files.push({ ...about, bytes: byteCount(part.raw) })",
+    "replace": "files.push({ ...about, bytes: byteCount(part.raw), raw: part.raw })",
+    "guarantee": "A raw file part reaches the model by its decoded size only, never its bytes"
+  },
+  {
+    "id": "completed-task-later-artifacts-dropped",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "record.artifacts.flatMap(partsOf)",
+    "replace": "record.artifacts.slice(0, 1).flatMap(partsOf)",
+    "guarantee": "A completed task's value holds the parts of all its artifacts, in order"
+  },
+  {
+    "id": "completed-status-message-ignored",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "valueFrom(artifacts.length > 0 ? artifacts : said)",
+    "replace": "valueFrom(artifacts)",
+    "guarantee": "A completed task with no artifact gives the parts of its status message as the value"
+  },
+  {
+    "id": "task-context-id-dropped",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "return { ...valueFrom(artifacts.length > 0 ? artifacts : said), taskId, contextId }",
+    "replace": "return { ...valueFrom(artifacts.length > 0 ? artifacts : said), taskId }",
+    "guarantee": "A completed task's value holds its taskId and contextId"
+  },
+  {
+    "id": "max-rounds-off-by-one",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "if (round + 1 > maxRounds) {",
+    "replace": "if (round + 1 >= maxRounds) {",
+    "guarantee": "A tool call may ask exactly maxRounds times; the next INPUT_REQUIRED ends it tool_failed"
+  },
+  {
+    "id": "ask-default-message-unnamed",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "`The remote agent ${name} needs more input.`",
+    "replace": "`The remote agent needs more input.`",
+    "guarantee": "An ask without status text says 'The remote agent <tool name> needs more input.'"
+  },
+  {
+    "id": "carry-round-not-advanced",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "{ taskId, contextId, round: round + 1 },",
+    "replace": "{ taskId, contextId, round },",
+    "guarantee": "The carry's round is the next message's round (1 after the first ask), so the resume continues the task"
+  },
+  {
+    "id": "failure-state-not-named",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "is in ${state}",
+    "replace": "failed",
+    "guarantee": "A failing task gives tool_failed naming its state"
+  },
+  {
+    "id": "working-task-taken-as-completed",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "if (state === 'TASK_STATE_COMPLETED') {",
+    "replace": "if (state === 'TASK_STATE_COMPLETED' || state === 'TASK_STATE_WORKING') {",
+    "guarantee": "A task still WORKING gives tool_failed with its taskId, not a value"
+  },
+  {
+    "id": "auth-required-asked",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "if (state === 'TASK_STATE_INPUT_REQUIRED') {",
+    "replace": "if (state === 'TASK_STATE_INPUT_REQUIRED' || state === 'TASK_STATE_AUTH_REQUIRED') {",
+    "guarantee": "AUTH_REQUIRED is a tool_failed value, never a question to the human"
+  },
+  {
+    "id": "input-invalid-wrong-code",
+    "file": "packages/a2a/src/domain/rounds.ts",
+    "find": "toolError('input_invalid', 'the input must be",
+    "replace": "failed('the input must be",
+    "guarantee": "An input that is not an object with a string message gives input_invalid and sends nothing"
+  },
+  {
+    "id": "resume-task-ids-dropped",
+    "file": "packages/a2a/src/domain/rounds.ts",
+    "find": "return { round, text: answer.reply, task: { taskId, contextId } }",
+    "replace": "return { round, text: answer.reply }",
+    "guarantee": "The resume sends the reply to the same task: taskId and contextId from the carry"
+  },
+  {
+    "id": "resume-sends-model-message",
+    "file": "packages/a2a/src/domain/rounds.ts",
+    "find": "text: answer.reply,",
+    "replace": "text: input.message,",
+    "guarantee": "The resume sends the human's reply as the message text"
+  },
+  {
+    "id": "carry-fractional-round-accepted",
+    "file": "packages/a2a/src/domain/rounds.ts",
+    "find": "!Number.isInteger(round) || ",
+    "replace": "",
+    "guarantee": "A carry whose round is not an integer >= 1 gives tool_failed and sends nothing"
+  },
+  {
+    "id": "answer-extra-keys-accepted",
+    "file": "packages/a2a/src/domain/rounds.ts",
+    "find": "Object.keys(answer).length !== 1 || ",
+    "replace": "",
+    "guarantee": "An answer that does not hold only a string reply gives input_invalid and sends nothing"
+  },
+  {
+    "id": "reserved-header-case-sensitive",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "RESERVED.includes(name.toLowerCase())",
+    "replace": "RESERVED.includes(name)",
+    "guarantee": "A headers value named A2A-Version or Content-Type, in any case, is refused with LugosConfigError"
+  },
+  {
+    "id": "headers-read-once-at-connection",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "  return (input, init) => {\n    const request = new Request(input, { ...init, redirect: 'error' })\n    for (const [name, value] of Object.entries(headers?.() ?? {})) {",
+    "replace": "  const fixed = headers?.() ?? {}\n  return (input, init) => {\n    const request = new Request(input, { ...init, redirect: 'error' })\n    for (const [name, value] of Object.entries(fixed)) {",
+    "guarantee": "The headers callback is read at each request, and a later read returning a reserved header ends the tool call tool_failed"
+  },
+  {
+    "id": "redirect-followed",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "redirect: 'error'",
+    "replace": "redirect: 'follow'",
+    "guarantee": "No redirect is followed: every request is sent with redirect 'error'"
+  },
+  {
+    "id": "card-path-trailing-slash-missing",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "if (!base.pathname.endsWith('/')) base.pathname = `${base.pathname}/`",
+    "replace": "",
+    "guarantee": "The card is read at <url>/.well-known/agent-card.json, under the URL's path whatever its last segment"
+  },
+  {
+    "id": "max-rounds-zero-accepted",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "maxRounds < 1",
+    "replace": "maxRounds < 0",
+    "guarantee": "maxRounds must be a positive integer: 0 rejects with LugosConfigError"
+  },
+  {
+    "id": "card-fetch-error-wrong-class",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "throw unavailable(`the agent card under",
+    "replace": "throw new LugosConfigError(`the agent card under",
+    "guarantee": "A card that cannot be fetched (rejected fetch, non-2xx, redirect) rejects with a2a_unavailable"
+  },
+  {
+    "id": "name-option-unchecked",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "checkName(options.name ?? card.name)",
+    "replace": "options.name ?? checkName(card.name)",
+    "guarantee": "A name option outside the tool-name rule rejects with LugosConfigError"
+  },
+  {
+    "id": "tenant-not-sent",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "protocolVersion, tenant }],",
+    "replace": "protocolVersion }],",
+    "guarantee": "The selected interface's tenant is sent in every JSON-RPC request's params"
+  },
+  {
+    "id": "message-id-round-shifted",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "messageId: `${ctx.idempotencyKey}:${round}`,",
+    "replace": "messageId: `${ctx.idempotencyKey}:${round + 1}`,",
+    "guarantee": "Each message's messageId is <idempotencyKey>:<round>, round 0 first, stable across recovery"
+  },
+  {
+    "id": "aborted-signal-sends",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "    ctx.signal.throwIfAborted()\n    try {",
+    "replace": "    try {",
+    "guarantee": "execute checks the run's signal before sending: an aborted signal sends no SendMessage"
+  },
+  {
+    "id": "signal-not-forwarded",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "{ signal: ctx.signal }",
+    "replace": "{}",
+    "guarantee": "The run's signal aborts the SendMessage request in flight and the run ends aborted"
+  },
+  {
+    "id": "abort-becomes-tool-failed",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "      ctx.signal.throwIfAborted()\n      return failed(",
+    "replace": "      return failed(",
+    "guarantee": "An abort ends the run aborted, not a tool_failed value"
+  },
+  {
+    "id": "effect-default-read",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "effect = 'external'",
+    "replace": "effect = 'read'",
+    "guarantee": "The tool's effect is external by default"
+  },
+  {
+    "id": "needs-approval-dropped",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "...(needsApproval !== undefined && { needsApproval }),",
+    "replace": "",
+    "guarantee": "needsApproval is passed to the tool: true interrupts before any SendMessage"
+  }
+]
