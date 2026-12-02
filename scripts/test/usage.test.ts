@@ -155,4 +155,49 @@ describe('checkUsage', () => {
     ])
     expect(result.ok).toBe(false)
   })
+
+  it('FR-USE2: given a usage test that reaches a src path and a relative module through a dynamic import, when the check runs, then it fails naming each, while a dynamic import of an entry point is allowed and counts the names used through its namespace', () => {
+    fixture()
+    put(
+      'packages/demo/test/usage/dynamic.test.ts',
+      [
+        "const demo = await import('@lugos/demo')",
+        "const { helper } = await import('../../src/index.ts')",
+        "const other = await import('./fixture.ts')",
+        'demo.run({ steps: 1 }); helper(); other',
+        '',
+      ].join('\n'),
+    )
+    const result = checkUsage(root)
+    expect(result.violations).toEqual([
+      { file: 'packages/demo/test/usage/dynamic.test.ts', line: 2, import: '../../src/index.ts' },
+      { file: 'packages/demo/test/usage/dynamic.test.ts', line: 3, import: './fixture.ts' },
+    ])
+    expect(result.coverage[0]).toMatchObject({ used: ['run'] })
+    expect(result.ok).toBe(false)
+  })
+
+  it('FR-USE2: given a usage test that re-exports a src path with export * and a relative module with a named re-export, when the check runs, then it fails naming each, while a local export is not an import', () => {
+    fixture()
+    put(
+      'packages/demo/test/usage/reexport.test.ts',
+      [
+        "import { run } from '@lugos/demo'",
+        "export * from '../../src/index.ts'",
+        "export { other, type Shape as Other } from './fixture.ts'",
+        'export const steps = 1',
+        'export { steps as count }',
+        "export * as demo from '@lugos/demo'",
+        'run({ steps })',
+        '',
+      ].join('\n'),
+    )
+    const result = checkUsage(root)
+    expect(result.violations).toEqual([
+      { file: 'packages/demo/test/usage/reexport.test.ts', line: 2, import: '../../src/index.ts' },
+      { file: 'packages/demo/test/usage/reexport.test.ts', line: 3, import: './fixture.ts' },
+    ])
+    expect(result.coverage[0]).toMatchObject({ used: ['run'] })
+    expect(result.ok).toBe(false)
+  })
 })

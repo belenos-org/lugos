@@ -84,14 +84,86 @@ const isPunctuator = (token: Token | undefined, value: string) =>
 const isWord = (token: Token | undefined, value: string) =>
   token?.kind === 'identifier' && token.value === value
 
-/** The static import statements of a module, with their bindings. */
+/**
+ * A re-export `export * [as name] from '…'` or `export [type] { … } from '…'` starting at
+ * `index`, or undefined. It is an import for FR-USE2; it uses no name, since a usage test that
+ * re-exports does not show the export at work.
+ */
+function reExportAt(tokens: readonly Token[], index: number): ImportStatement | undefined {
+  let cursor = index + 1
+  if (isWord(tokens[cursor], 'type')) cursor += 1
+  if (isPunctuator(tokens[cursor], '*')) {
+    cursor += 1
+    if (isWord(tokens[cursor], 'as')) cursor += 2
+  } else if (isPunctuator(tokens[cursor], '{')) {
+    while (cursor < tokens.length && !isPunctuator(tokens[cursor], '}')) cursor += 1
+    cursor += 1
+  } else return undefined
+  const specifier = tokens[cursor + 1]
+  if (!isWord(tokens[cursor], 'from') || specifier?.kind !== 'string') return undefined
+  return {
+    specifier: specifier.value,
+    line: tokens[index]?.line ?? 0,
+    bindings: [],
+    from: index,
+    to: cursor + 1,
+  }
+}
+
+/**
+ * A dynamic import `import('…')` with a literal specifier at `index`, or undefined. When its
+ * result is assigned to a name (`const demo = await import('…')`), that name is a namespace whose
+ * member uses count. Limit: names taken by destructuring the result, or read from it any other
+ * way, are not counted as uses; the import itself is still checked.
+ */
+function dynamicImportAt(tokens: readonly Token[], index: number): ImportStatement | undefined {
+  const specifier = tokens[index + 2]
+  if (!isPunctuator(tokens[index + 1], '(') || specifier?.kind !== 'string') return undefined
+  const statement: ImportStatement = {
+    specifier: specifier.value,
+    line: tokens[index]?.line ?? 0,
+    bindings: [],
+    from: index,
+    to: index + 2,
+  }
+  let before = index - 1
+  if (isWord(tokens[before], 'await')) before -= 1
+  const name = tokens[before - 1]
+  const declaration = tokens[before - 2]
+  if (
+    isPunctuator(tokens[before], '=') &&
+    name?.kind === 'identifier' &&
+    (isWord(declaration, 'const') || isWord(declaration, 'let') || isWord(declaration, 'var'))
+  )
+    statement.namespace = name.value
+  return statement
+}
+
+/** The import statements of a module, with their bindings: static, dynamic and re-exports. */
 function importsOf(tokens: readonly Token[]): ImportStatement[] {
   const found: ImportStatement[] = []
   for (let index = 0; index < tokens.length; index += 1) {
     const start = tokens[index]
-    if (!isWord(start, 'import') || isPunctuator(tokens[index - 1], '.')) continue
+    if (isPunctuator(tokens[index - 1], '.')) continue
+    if (isWord(start, 'export')) {
+      const reExport = reExportAt(tokens, index)
+      if (reExport !== undefined) {
+        found.push(reExport)
+        index = reExport.to
+      }
+      continue
+    }
+    if (!isWord(start, 'import')) continue
     const next = tokens[index + 1]
-    if (isPunctuator(next, '(') || isPunctuator(next, '.')) continue
+    if (isPunctuator(next, '(')) {
+      const dynamic = dynamicImportAt(tokens, index)
+      if (dynamic !== undefined) {
+        found.push(dynamic)
+        index = dynamic.to
+      }
+      continue
+    }
+    if (isPunctuator(next, '.')) continue
     if (next?.kind === 'string') {
       found.push({
         specifier: next.value,
