@@ -18,7 +18,7 @@ The 13 packages form one fixed version group: they are versioned, packed and pub
 
 ## 1. Version
 
-On the host, which has git (the changelog generator reads the commits that added each changeset):
+On the host, which has git and Node 22 or later (the changelog generator reads the commits that added each changeset; the pinned images have no git):
 
 ```sh
 node_modules/.bin/changeset version
@@ -33,6 +33,7 @@ Check the result before going on:
 The lockfile records each workspace's version, so refresh it in the pinned Bun image (the image and its digest are `BUN_IMAGE` in `scripts/ci-local.sh`):
 
 ```sh
+BUN_IMAGE=$(grep '^BUN_IMAGE=' scripts/ci-local.sh | cut -d"'" -f2)
 podman run --rm -v "$PWD:/app:Z" -w /app "$BUN_IMAGE" bun install
 ```
 

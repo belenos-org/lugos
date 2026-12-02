@@ -2,11 +2,11 @@
 
 **A small, free-software TypeScript SDK for building AI agents you can trust in production.**
 
-`lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
+`lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M8 are accepted; M9 (`1.0`) is next. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: 1.0.0 prepared, not yet published.** Milestones M0 to M8 are accepted; M9 (`1.0`) is in exit, awaiting the maintainer's acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. From 1.0.0 on, the public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
-**Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
+**Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
 ---
 
@@ -34,21 +34,21 @@
 
 ## Packages
 
-| Package | Purpose | Status |
-|---|---|---|
-| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | M1, M4, M5, M6 |
-| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity | M1, M2, M4, M7, M8 |
-| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | M2, M5 |
-| [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
-| [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | M2 to M5 |
-| [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities; conversations and elicitation interrupts (M4); durable runs, unrecorded interrupts and unknown-outcome interrupts (M5) | M3, M4, M5 |
-| [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | M3 |
-| [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | M3, M4, M5 |
-| [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | M2, M4 |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer | M6 |
-| [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | M6 |
-| [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | M7 |
-| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | M1 to M5 |
+| Package | Purpose | Guide | Status |
+|---|---|---|---|
+| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | [guide](docs/guides/core.md) | M1, M4, M5, M6 |
+| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity | [guide](docs/guides/provider-http.md) | M1, M2, M4, M7, M8 |
+| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | [guide](docs/guides/tools.md) | M2, M5 |
+| [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | [guide](docs/guides/rag.md) | M2, M3 |
+| [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | [guide](docs/guides/hitl.md) | M2 to M5 |
+| [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities; conversations and elicitation interrupts (M4); durable runs, unrecorded interrupts and unknown-outcome interrupts (M5) | [guide](docs/guides/ag-ui.md) | M3, M4, M5 |
+| [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | [guide](docs/guides/a2ui.md) | M3 |
+| [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | [guide](docs/guides/elysia.md) | M3, M4, M5 |
+| [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | [guide](docs/guides/evals.md) | M2, M4 |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer | [guide](docs/guides/otel.md) | M6 |
+| [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | [guide](docs/guides/mcp.md) | M6 |
+| [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | [guide](docs/guides/a2a.md) | M7 |
+| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | [guide](docs/guides/testing.md) | M1 to M5 |
 
 ```text
 core  <- provider-http
@@ -453,7 +453,7 @@ Each example runs offline in CI, with scripted models.
 
 - Bun 1.4+ (primary) or Node 22+ (tested on Node 22, 24 and 26).
 - TypeScript 5.x, ESM only.
-- Any OpenAI-compatible inference endpoint for the provider package.
+- Any chat-completions-compatible inference endpoint for the provider package.
 
 ## Roadmap
 
