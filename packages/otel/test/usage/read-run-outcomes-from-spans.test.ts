@@ -183,7 +183,7 @@ describe('read run outcomes from spans', () => {
     expect(tracing.counts.started).toBe(tracing.counts.ended)
   })
 
-  it('given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true', async () => {
+  it("given a tool call that needs approval, and a durable run that crashed after its model call, when the first run pauses and a second run resumes it approved, and a traced run recovers the other from its model checkpoint, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true; the recovered model call's usage counts in the agent span's totals, with no chat span of its own", async () => {
     const tracing = memoryTracing()
     const publish: Tool = { ...lookup, name: 'publish', effect: 'write', needsApproval: true }
     const publisher = (reply: 'call' | 'answer') =>
@@ -229,11 +229,9 @@ describe('read run outcomes from spans', () => {
       'gen_ai.tool.call.id': 'call-pub',
       'lugos.resumed': true,
     })
-    expect(tracing.counts.started).toBe(tracing.counts.ended)
-  })
 
-  it("given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own", async () => {
-    const tracing = memoryTracing()
+    // A durable run recovered from its model checkpoint: the recovered model call's usage counts
+    // in the run's totals, with no chat span of its own.
     const saves: Save[] = []
     const savePort = (): SavePort => ({
       journal: [],
@@ -264,13 +262,14 @@ describe('read run outcomes from spans', () => {
       resume: checkpoint.state,
       durable: savePort(),
     }).result
-    const spans = await tracing.finished()
+    spans = await tracing.finished()
     expect(spans.filter((span) => span.name.startsWith('chat '))).toHaveLength(1)
     expect(one(spans, 'chat model').attributes['gen_ai.usage.input_tokens']).toBe(12)
     expect(recovered.usage.inputTokens).toBeGreaterThan(12)
     expect(one(spans, 'invoke_agent support').attributes['gen_ai.usage.input_tokens']).toBe(
       recovered.usage.inputTokens,
     )
+    expect(tracing.counts.started).toBe(tracing.counts.ended)
   })
 
   it("given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id", async () => {

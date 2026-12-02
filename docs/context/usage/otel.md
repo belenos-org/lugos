@@ -60,3 +60,15 @@ Remaining survivor:
 - **The same pitfall in the conformance suite, fixed in T4.** `acceptance/conventions.test.ts`, line 41, asserted the fixture's 17 omitted or on-error attributes with `not.toHaveProperty(attribute.name)`, vacuous under Bun's runner; it now uses an indexed `toBeUndefined()`, which strengthens the suite (G-2).
 - **Coverage and usage tests.** In T3 usage tests imported `dist/` without counting toward Node coverage, so `wrapper.test.ts` stayed to hold the 85 % branch threshold. Main `44883bc` resolves `@lugos/*` to `src/` under Vitest; the usage tests alone now cover 99.36 % of lines and 95.19 % of branches of `packages/otel/src`, and `wrapper.test.ts` is gone.
 - **No defect in `src/`.**
+
+## T5 minimality
+
+The minimality report (`docs/context/usage/minimality.md`, FR-USE5) flagged one otel test, which caught no catalogue fault alone, covered no export alone and had no recorded reason:
+
+| Test | Decision | Reason |
+|---|---|---|
+| `read-run-outcomes-from-spans.test.ts`, "given a durable run that crashed after its model call, when a traced run recovers it …" | merged into the same file's approval-and-resume test | Neither the README nor the guide states the recovery guarantee, so it has no fault of its own to add. Its faults (`recovered-usage-not-counted` and the challenger's `ch-run-totals-exclude-estimates`) are also caught by `unit/fold.test.ts` and *trace*. Its scenario and every one of its assertions now close the approval test, whose title names the recovery: the file's task is "across an approval pause, a resume and a crash recovery". |
+
+Counts: 17 tests before, 16 after (3 internal or conformance, 13 usage).
+
+`otel.final.json` holds 81 faults (the catalogue plus the challenger's), 80 caught and 1 survived (`object-delta-no-first-chunk`). That is the same as main's report: no fault is lost. `bun scripts/minimality.ts docs/context/usage/otel.final.json --out <file>` lists 16 otel tests and no `**none**` row.
