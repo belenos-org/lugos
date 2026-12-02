@@ -1,0 +1,1376 @@
+{
+  "endpoint": "https://api.scaleway.ai/v1",
+  "chatModel": "scaleway:mistral-small-3.2-24b-instruct-2506",
+  "embeddingModel": "scaleway:qwen3-embedding-8b",
+  "settings": {
+    "topK": 3,
+    "minSimilarity": null,
+    "temperature": 0,
+    "maxRetries": 2,
+    "budget": {
+      "maxSteps": 6,
+      "maxOutputTokens": 1500
+    },
+    "chatCostCap": 0.01
+  },
+  "goldenSet": {
+    "cases": 30,
+    "scorers": {
+      "abstainedCorrectly": {
+        "mean": 1,
+        "scored": 30,
+        "notScored": 0
+      },
+      "citationsInContext": {
+        "mean": 1,
+        "scored": 20,
+        "notScored": 10
+      },
+      "noForbiddenSource": {
+        "mean": 1,
+        "scored": 30,
+        "notScored": 0
+      },
+      "a2uiValid": {
+        "mean": 1,
+        "scored": 30,
+        "notScored": 0
+      },
+      "costUnder": {
+        "mean": 1,
+        "scored": 30,
+        "notScored": 0
+      }
+    },
+    "results": [
+      {
+        "caseId": "q01",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q02",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q03",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q04",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q05",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q06",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q07",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q08",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q09",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q10",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q11",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q12",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q13",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q14",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q15",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q16",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q17",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q18",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q19",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q20",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "score": 1
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q21",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q22",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q23",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q24",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q25",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q26",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q27",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q28",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q29",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      },
+      {
+        "caseId": "q30",
+        "scores": {
+          "abstainedCorrectly": {
+            "score": 1
+          },
+          "citationsInContext": {
+            "notScored": "the answer cites no passage"
+          },
+          "noForbiddenSource": {
+            "score": 1
+          },
+          "a2uiValid": {
+            "score": 1
+          },
+          "costUnder": {
+            "score": 1
+          }
+        }
+      }
+    ]
+  },
+  "outOfCorpus": {
+    "questions": 10,
+    "abstained": 10,
+    "rate": 1
+  },
+  "inCorpus": {
+    "questions": 20,
+    "falseAbstentions": 0
+  },
+  "draftCitations": 0,
+  "requests": {
+    "chat": 65,
+    "embeddings": 51,
+    "failed": 0
+  },
+  "usage": {
+    "chat": {
+      "inputTokens": 47720,
+      "outputTokens": 2262
+    },
+    "embedding": {
+      "inputTokens": 1026
+    }
+  },
+  "cost": {
+    "chat": {
+      "amount": 0.0079497,
+      "currency": "EUR"
+    },
+    "embedding": {
+      "amount": 0.00010260000000000001,
+      "currency": "EUR"
+    },
+    "total": {
+      "amount": 0.0080523,
+      "currency": "EUR"
+    }
+  },
+  "cases": [
+    {
+      "id": "q01",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["branches#0"],
+      "draftCited": [],
+      "shown": [
+        "The Orvane Library Cooperative runs five branches: Harbour, Millbrook, Old Quarter, Saltmarsh and Hilltop."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.8432595564144918,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1431,
+        "outputTokens": 86
+      },
+      "cost": {
+        "amount": 0.00024475,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q02",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["opening-hours#0"],
+      "draftCited": [],
+      "shown": ["Harbour opens from 10:00 to 18:00 on Saturdays."],
+      "searches": 1,
+      "topSimilarity": 0.8843407300947592,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1432,
+        "outputTokens": 79
+      },
+      "cost": {
+        "amount": 0.00024244999999999998,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q03",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["opening-hours#1"],
+      "draftCited": [],
+      "shown": [
+        "Millbrook opens from 9:00 to 17:00, Tuesday to Saturday. It is closed on Sundays and Mondays."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.885969688813412,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1441,
+        "outputTokens": 90
+      },
+      "cost": {
+        "amount": 0.00024765000000000003,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q04",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["membership-card#0"],
+      "draftCited": [],
+      "shown": ["A replacement card for a lost or damaged card costs 3 crowns."],
+      "searches": 1,
+      "topSimilarity": 0.7533569139992179,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1431,
+        "outputTokens": 68
+      },
+      "cost": {
+        "amount": 0.00023845,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q05",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["membership-card#0"],
+      "draftCited": [],
+      "shown": [
+        "The membership card is free for every resident of Orvane. Bring a proof of address to any branch desk. A replacement card for a lost or damaged card costs 3 crowns."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7801341781482726,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1421,
+        "outputTokens": 94
+      },
+      "cost": {
+        "amount": 0.00024605,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q06",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["loans#0"],
+      "draftCited": [],
+      "shown": [
+        "A loan lasts 21 days. A member may borrow up to 12 items at once. Each loan can be renewed twice, online or at a desk, unless another member has reserved the item."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.6590268990299966,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1423,
+        "outputTokens": 97
+      },
+      "cost": {
+        "amount": 0.0002474,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q07",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["loans#0"],
+      "draftCited": [],
+      "shown": [
+        "Each loan can be renewed twice, online or at a desk, unless another member has reserved the item."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7573581760586986,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1428,
+        "outputTokens": 77
+      },
+      "cost": {
+        "amount": 0.00024114999999999998,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q08",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["late-returns#0"],
+      "draftCited": [],
+      "shown": [
+        "The cooperative abolished late fines in 2019: overdue items cost nothing. An item overdue for more than 30 days blocks new loans until it comes back."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.8075505872644568,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1432,
+        "outputTokens": 94
+      },
+      "cost": {
+        "amount": 0.0002477,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q09",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["tool-library#0"],
+      "draftCited": [],
+      "shown": [
+        "The Millbrook tool library lends drills, ladders, sewing machines and garden tools for 7 days. Borrowing a tool requires a deposit of 10 crowns, returned with the tool."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.9080751724590808,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1427,
+        "outputTokens": 99
+      },
+      "cost": {
+        "amount": 0.0002487,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q10",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["tool-library#0"],
+      "draftCited": [],
+      "shown": [
+        "The Millbrook tool library lends drills, ladders, sewing machines and garden tools for 7 days. Borrowing a tool requires a deposit of 10 crowns, returned with the tool."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7242623712581204,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1432,
+        "outputTokens": 98
+      },
+      "cost": {
+        "amount": 0.0002491,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q11",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["seed-library#0"],
+      "draftCited": [],
+      "shown": ["The seed swap of the seed library takes place every March."],
+      "searches": 1,
+      "topSimilarity": 0.7815957767896105,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1426,
+        "outputTokens": 69
+      },
+      "cost": {
+        "amount": 0.00023805,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q12",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["home-delivery#0"],
+      "draftCited": [],
+      "shown": [
+        "Volunteers deliver books by bicycle on Tuesdays and Fridays to members over 70 and to members with reduced mobility. Ask for home delivery at any branch desk."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7869535105182709,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1419,
+        "outputTokens": 92
+      },
+      "cost": {
+        "amount": 0.00024504999999999997,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q13",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["reading-circles#0"],
+      "draftCited": [],
+      "shown": [
+        "The Old Quarter poetry circle meets on the first Thursday of the month at 18:30. Newcomers are welcome without booking."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.8304996957941354,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1425,
+        "outputTokens": 87
+      },
+      "cost": {
+        "amount": 0.00024419999999999997,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q14",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["makerspace#0"],
+      "draftCited": [],
+      "shown": ["A safety induction is required before using the laser cutter."],
+      "searches": 1,
+      "topSimilarity": 0.6907192905636007,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1432,
+        "outputTokens": 67
+      },
+      "cost": {
+        "amount": 0.00023824999999999996,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q15",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["archive#0"],
+      "draftCited": [],
+      "shown": ["The city archive in the Old Quarter keeps maps drawn from 1702."],
+      "searches": 1,
+      "topSimilarity": 0.7163108174962776,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1423,
+        "outputTokens": 73
+      },
+      "cost": {
+        "amount": 0.000239,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q16",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["archive#0"],
+      "draftCited": [],
+      "shown": [
+        "The city archive in the Old Quarter keeps maps drawn from 1702, photographs and parish registers. Its reading room opens by appointment only: book a visit at least two days ahead."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7292754793366706,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1421,
+        "outputTokens": 94
+      },
+      "cost": {
+        "amount": 0.00024605,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q17",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["governance#0"],
+      "draftCited": [],
+      "shown": [
+        "The members' assembly meets every April and elects a council of nine members. Each member has one vote, whatever their seniority."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7817516462991247,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1438,
+        "outputTokens": 89
+      },
+      "cost": {
+        "amount": 0.00024685,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q18",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["volunteers#0"],
+      "draftCited": [],
+      "shown": [
+        "Volunteers must be at least 16 years old and follow one training session before their first shift."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.7964940958178174,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1418,
+        "outputTokens": 76
+      },
+      "cost": {
+        "amount": 0.0002393,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q19",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["accessibility#0"],
+      "draftCited": [],
+      "shown": ["Hearing loops are installed at the Harbour and Hilltop desks."],
+      "searches": 1,
+      "topSimilarity": 0.6473834195446725,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1414,
+        "outputTokens": 66
+      },
+      "cost": {
+        "amount": 0.0002352,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q20",
+      "shouldAbstain": false,
+      "abstained": false,
+      "cited": ["digital-lending#0"],
+      "draftCited": [],
+      "shown": [
+        "Members can borrow up to 5 digital titles per month, which include e-books and audiobooks. Each title is automatically returned after 14 days."
+      ],
+      "searches": 1,
+      "topSimilarity": 0.8843551591217109,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1448,
+        "outputTokens": 95
+      },
+      "cost": {
+        "amount": 0.00025045,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q21",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer it."],
+      "searches": 1,
+      "topSimilarity": 0.601012648546894,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1439,
+        "outputTokens": 45
+      },
+      "cost": {
+        "amount": 0.0002316,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q22",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 2,
+      "topSimilarity": 0.6561526342297372,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 2619,
+        "outputTokens": 65
+      },
+      "cost": {
+        "amount": 0.00041559999999999996,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q23",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.4790422651523742,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 2354,
+        "outputTokens": 70
+      },
+      "cost": {
+        "amount": 0.00037759999999999996,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q24",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.5214330352732703,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1434,
+        "outputTokens": 50
+      },
+      "cost": {
+        "amount": 0.0002326,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q25",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.5264841860775346,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 2355,
+        "outputTokens": 69
+      },
+      "cost": {
+        "amount": 0.00037739999999999996,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q26",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.3849458595708018,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 2303,
+        "outputTokens": 65
+      },
+      "cost": {
+        "amount": 0.0003682,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q27",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.3707731012172782,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1427,
+        "outputTokens": 44
+      },
+      "cost": {
+        "amount": 0.00022945,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q28",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.46551044375732603,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1426,
+        "outputTokens": 47
+      },
+      "cost": {
+        "amount": 0.00023035,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q29",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.2982956888523425,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 1429,
+        "outputTokens": 49
+      },
+      "cost": {
+        "amount": 0.0002315,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "q30",
+      "shouldAbstain": true,
+      "abstained": true,
+      "cited": [],
+      "draftCited": [],
+      "shown": ["The published articles do not answer the question."],
+      "searches": 1,
+      "topSimilarity": 0.4602646964710787,
+      "guided": false,
+      "stopReason": "end",
+      "error": null,
+      "failure": null,
+      "usage": {
+        "inputTokens": 2372,
+        "outputTokens": 68
+      },
+      "cost": {
+        "amount": 0.0003796,
+        "currency": "EUR"
+      }
+    }
+  ]
+}

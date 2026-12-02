@@ -1,0 +1,143 @@
+{
+  "max-tokens": {
+    "httpStatus": 200,
+    "finishReason": {
+      "unified": "length",
+      "raw": "length"
+    },
+    "outputTokens": 16,
+    "withinLimit": true,
+    "text": "**The Sea: A Vast and Mysterious World**\n\nThe sea,",
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_tokens": 16,
+          "temperature": 0
+        }
+      }
+    ]
+  },
+  "max-completion-tokens": {
+    "httpStatus": 200,
+    "finishReason": {
+      "unified": "length",
+      "raw": "length"
+    },
+    "outputTokens": 16,
+    "withinLimit": true,
+    "text": "**The Sea: A Vast and Mysterious World**\n\nThe sea,",
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_completion_tokens": 16,
+          "temperature": 0
+        }
+      }
+    ]
+  },
+  "tool-choice-required-1": {
+    "stopReason": "end",
+    "endedViaTool": true,
+    "toolInputs": [
+      {
+        "text": "Sure, I'm ready to assist you with a plain sentence."
+      }
+    ],
+    "usage": {
+      "inputTokens": 75,
+      "outputTokens": 22
+    },
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_tokens": 100,
+          "tool_choice": "required",
+          "temperature": 0
+        }
+      }
+    ]
+  },
+  "tool-choice-required-2": {
+    "stopReason": "end",
+    "endedViaTool": true,
+    "toolInputs": [
+      {
+        "text": "Sure, I'm ready to assist you with a plain sentence."
+      }
+    ],
+    "usage": {
+      "inputTokens": 75,
+      "outputTokens": 22
+    },
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_tokens": 100,
+          "tool_choice": "required",
+          "temperature": 0
+        }
+      }
+    ]
+  },
+  "tool-choice-required-3": {
+    "stopReason": "end",
+    "endedViaTool": true,
+    "toolInputs": [
+      {
+        "text": "Sure, I'm ready to assist you with a plain sentence."
+      }
+    ],
+    "usage": {
+      "inputTokens": 75,
+      "outputTokens": 22
+    },
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_tokens": 100,
+          "tool_choice": "required",
+          "temperature": 0
+        }
+      }
+    ]
+  },
+  "tool-choice-named": {
+    "stopReason": "end",
+    "endedViaTool": true,
+    "toolInputs": [
+      {
+        "text": "Sure, I'm ready to assist you with a plain sentence."
+      }
+    ],
+    "usage": {
+      "inputTokens": 75,
+      "outputTokens": 22
+    },
+    "exchanges": [
+      {
+        "path": "/v1/chat/completions",
+        "status": 200,
+        "sent": {
+          "max_tokens": 100,
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "answer"
+            }
+          },
+          "temperature": 0
+        }
+      }
+    ]
+  }
+}

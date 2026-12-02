@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
 // SPDX-License-Identifier: CECILL-C
 // M3 D-3: the live recording of the golden set (record.live.ts), replayed offline from its
 // cassettes through the reader conversation's plugin and client. The answers are a real model's,

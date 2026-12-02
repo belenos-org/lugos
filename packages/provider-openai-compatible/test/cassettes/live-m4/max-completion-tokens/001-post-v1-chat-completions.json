@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.scaleway.ai/v1/chat/completions",
+    "headers": {
+      "accept": "text/event-stream",
+      "authorization": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": "{\"max_completion_tokens\":16,\"messages\":[{\"content\":\"Write a 300-word essay about the sea.\",\"role\":\"user\"}],\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"stream\":true,\"stream_options\":{\"include_usage\":true},\"temperature\":0}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type, Range,Authorization,Access-Control-Allow-Origin,Referer,X-Stainless-Os,X-Stainless-Runtime, X-Stainless-Runtime-Version,X-Stainless-Arch,X-Stainless-Lang,X-Stainless-Package-Version, X-Stainless-Retry-Count,X-Stainless-Timeout",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-origin": "*",
+      "content-type": "text/event-stream; charset=utf-8",
+      "date": "Wed, 02 Dec 2026 06:37:20 GMT",
+      "server": "envoy",
+      "vary": "Origin",
+      "x-envoy-upstream-service-time": "1850",
+      "x-ratelimit-limit-requests": "600",
+      "x-ratelimit-limit-tokens": "2000000",
+      "x-ratelimit-remaining-requests": "599",
+      "x-ratelimit-remaining-tokens": "1999999",
+      "x-ratelimit-reset-requests": "100ms",
+      "x-ratelimit-reset-tokens": "0ms",
+      "x-request-id": "[REDACTED]"
+    },
+    "body": "data: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1796193441,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1796193441,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"**The Sea: A Vast and Myst\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1796193441,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"er\"},\"logprobs\":null,\"finish_reason\":null,\"token_ids\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1796193441,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ious World**\\n\\nThe sea,\"},\"logprobs\":null,\"finish_reason\":\"length\",\"stop_reason\":null,\"token_ids\":null,\"weight_versions\":null}],\"usage\":null}\n\ndata: {\"id\":\"[REDACTED]\",\"object\":\"chat.completion.chunk\",\"created\":1796193441,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[],\"usage\":{\"prompt_tokens\":15,\"total_tokens\":31,\"completion_tokens\":16},\"system_fingerprint\":null}\n\ndata: [DONE]\n\n"
+  }
+}

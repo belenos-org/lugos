@@ -28,9 +28,13 @@ scripts/ci-local.sh record-golden   # prompts for the key, input hidden
 
 ## Replay
 
-`replay.ts` replays every question from the cassettes with `recordReplay` in replay mode, passed to the provider as its fetch, and returns the report. After the recording, rename `golden-live.test.ts.pending` to `golden-live.test.ts`. That test checks, offline:
+`replay.ts` replays every question from the cassettes with `recordReplay` in replay mode, passed to the provider as its fetch, and returns the report. `golden-live.test.ts` checks, offline:
 
 - that replays make no network attempt;
 - that two replays, and `report.json`, are identical;
 - that no draft is cited;
 - that out-of-corpus abstention is at least 90 %, as a separate test named after the roadmap criterion. If the model scores lower, only that test fails.
+
+## The recording of 2026-12-02
+
+Recorded by the maintainer on 2026-12-02 against `https://api.scaleway.ai/v1` (`report.json`): 30 questions, no failure; the 10 out-of-corpus questions all abstained (100 %), none of the 20 in-corpus questions abstained, and no draft was cited. It took 65 chat and 51 embedding requests, 47,720 input and 2,262 output chat tokens, for about 0.008 € at the catalogue prices above. These are measures of that model on that day, not of lugos.

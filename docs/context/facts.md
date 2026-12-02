@@ -59,6 +59,7 @@ These facts were checked on 2026-11-29 against the npm registry (`https://regist
   - embeddings;
   - `/v1/audio/transcriptions`, with model `whisper-large-v3`.
   - The **Responses API is stateless and supports `function` tools only**. Target chat completions.
+- **Output-token field and tool choice** (live session of 2026-12-02, `lugos-1n9`, model `mistral-small-3.2-24b-instruct-2506`, recorded in `packages/provider-openai-compatible/test/cassettes/live-m4/`): `max_tokens` and `max_completion_tokens` are both honoured, the same way: a limit of 16 gives 16 output tokens and finish reason `length` (the limit counts output tokens only). `tool_choice: "required"` was enforced in 3 of 3 runs of a prompt asking for no tool call, and a named `tool_choice` too.
 - **Models and prices** (catalogue API, assumed excluding VAT, € per million tokens, input/output):
 
   | Model | Price (in/out) |
