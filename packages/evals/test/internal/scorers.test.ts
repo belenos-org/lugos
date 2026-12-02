@@ -1,8 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// Internal tests. They exist for the coverage thresholds of vitest.config.ts (90 % of lines and
+// 85 % of branches of packages/evals/src on Node), which only count code loaded from src/: the
+// usage tests load the built entry point and count for nothing there. They keep the coverage of
+// the suite before M10 (100 % of lines, 98 % of branches). The documentation is in ../usage/.
 import type { AgentEvent } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
-import { citationsInContext, noForbiddenSource, schemaValid } from '../../src/index.ts'
+import {
+  abstainedCorrectly,
+  citationsInContext,
+  noForbiddenSource,
+  schemaValid,
+} from '../../src/index.ts'
 import { found, passage, retrieval, runOf } from '../support/runs.ts'
 
 const testCase = { id: 'q1' }
@@ -32,16 +41,7 @@ describe('reading passages', () => {
     expect(await scorer.score({ case: testCase, ...runOf(events) })).toEqual({ score: 0.5 })
   })
 
-  it('reads every tool whose result has the citation shape when no tool is named', async () => {
-    const scorer = citationsInContext({ cited: citing('a#0', 'b#0') })
-    const events = [
-      found(passage('a#0')),
-      retrieval({ abstain: false, passages: [passage('b#0')] }, 'other'),
-    ]
-    expect(await scorer.score({ case: testCase, ...runOf(events) })).toEqual({ score: 1 })
-  })
-
-  it('does not score a truncated retrieval result, edited or not, nor a malformed one', async () => {
+  it('does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations', async () => {
     const scorer = citationsInContext({ cited: citing('a#0') })
     const truncatedEdit = retrieval({
       editedInput: {},
@@ -52,16 +52,25 @@ describe('reading passages', () => {
       expect(
         await scorer.score({ case: testCase, ...runOf([found(passage('a#0')), event]) }),
       ).toEqual(notScored)
+      expect(
+        await noForbiddenSource({ forbidden: [] }).score({ case: testCase, ...runOf([event]) }),
+      ).toEqual(notScored)
     }
+    const silent = citationsInContext({ cited: citing() })
+    expect(await silent.score({ case: testCase, ...runOf([found(passage('a#0'))]) })).toEqual(
+      notScored,
+    )
   })
+})
 
-  it('ignores a truncated result of another tool when the retrieval tool is named', async () => {
-    const scorer = citationsInContext({ cited: citing('a#0'), tool: 'search' })
-    const events = [
-      found(passage('a#0')),
-      retrieval({ truncated: true, originalBytes: 9, preview: '' }, 'other'),
-    ]
-    expect(await scorer.score({ case: testCase, ...runOf(events) })).toEqual({ score: 1 })
+describe('abstainedCorrectly', () => {
+  it('scores a labelled case and does not score an unlabelled one', async () => {
+    const scorer = abstainedCorrectly({ abstained: ({ result }) => result.output === 'No.' })
+    const run = runOf([], { output: 'No.' })
+    expect(await scorer.score({ case: { id: 'q1', shouldAbstain: true }, ...run })).toEqual({
+      score: 1,
+    })
+    expect(await scorer.score({ case: { id: 'q2' }, ...run })).toEqual(notScored)
   })
 })
 
@@ -84,7 +93,7 @@ describe('noForbiddenSource', () => {
 })
 
 describe('schemaValid', () => {
-  it('accepts a synchronous Standard Schema', async () => {
+  it('scores a synchronous and an asynchronous Standard Schema', async () => {
     const strings = {
       '~standard': {
         version: 1,
@@ -93,6 +102,14 @@ describe('schemaValid', () => {
           typeof value === 'string' ? { value } : { issues: [{ message: 'a string' }] },
       },
     } as const
-    expect(await schemaValid(strings).score({ case: testCase, ...runOf([]) })).toEqual({ score: 1 })
+    const numbers = {
+      '~standard': {
+        validate: async (value: unknown) =>
+          typeof value === 'number' ? {} : { issues: [{ message: 'a number' }] },
+      },
+    }
+    const run = { case: testCase, ...runOf([]) }
+    expect(await schemaValid(strings).score(run)).toEqual({ score: 1 })
+    expect(await schemaValid(numbers).score(run)).toEqual({ score: 0 })
   })
 })
