@@ -4,6 +4,8 @@
 
 **Guide:** [Delegating to a remote agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2a.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/a2a/test/usage) holds one short, complete program per user task (connect, delegate, answer a question, approve, stop, credentials, origins), each run offline in CI.
+
 ## Purpose
 
 Uses a remote A2A 1.0 agent from a lugos agent, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0, pinned exactly) over JSON-RPC: the remote agent becomes one lugos tool, a completed remote task or a direct reply becomes the tool's value, and a remote task in `INPUT_REQUIRED` becomes an interrupt answered by a resume ([ADR 0011](../../docs/decisions/0011-open-responses-and-a2a.md)).
