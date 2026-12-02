@@ -4,7 +4,7 @@
 // tenant's documents). The guide forbids another workspace's documents with a predicate over a
 // live retrieval (docs/guides/evals.md, "A complete program"); this file shows both forms of
 // `forbidden`, edited and truncated retrieval results, on recorded runs.
-import { type AgentEvent, type JsonValue, resultFromEvents } from '@lugos/core'
+import { type AgentEvent, type JsonValue, LugosConfigError, resultFromEvents } from '@lugos/core'
 import { type Forbidden, noForbiddenSource, type Passage } from '@lugos/evals'
 import { describe, expect, it } from 'vitest'
 
@@ -82,14 +82,16 @@ describe('forbid sources', () => {
     expect(await scorer.score(recordedRun([]))).toEqual({ score: 1 })
   })
 
-  it('given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only', async () => {
+  it('given a predicate and a cited accessor, when noForbiddenSource is defined, then it throws LugosConfigError (lugos-qo5): a predicate judges retrieved passages only, and to forbid citations too the ids are listed', async () => {
     const drafts: Forbidden = (retrieved) => retrieved.source.status === 'draft'
-    const scorer = noForbiddenSource({ forbidden: drafts, cited: citedInText })
-
-    // pricing#0 is a draft, but the predicate needs a Passage, which a cited id alone is not.
-    expect(
-      await scorer.score(recordedRun([found(passage('refunds#0'))], 'See [pricing#0].')),
-    ).toEqual({ score: 1 })
+    // A cited id alone is not a Passage, so a predicate could never judge it: the combination
+    // would ignore `cited`, and is refused rather than silently weaker than it reads.
+    expect(() => noForbiddenSource({ forbidden: drafts, cited: citedInText })).toThrow(
+      LugosConfigError,
+    )
+    expect(() => noForbiddenSource({ forbidden: drafts, cited: citedInText })).toThrow(
+      'noForbiddenSource: cited is checked against a list of forbidden ids, not a predicate',
+    )
     // To forbid citations too, list the ids: the list form checks retrieved and cited ids.
     const byId = noForbiddenSource({ forbidden: ['pricing#0'], cited: citedInText })
     expect(

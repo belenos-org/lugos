@@ -320,5 +320,19 @@
     "find": ".length / ids.size",
     "replace": ".length / Math.max(ids.size, known.size)",
     "guarantee": "citationsInContext is the share of distinct cited ids that were retrieved: retrieving more passages than cited does not lower it; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-forbidden-predicate-with-cited-accepted",
+    "file": "packages/evals/src/runtime/scorers.ts",
+    "find": "if (typeof options.forbidden === 'function' && options.cited !== undefined)",
+    "replace": "if (false)",
+    "guarantee": "README: cited ids are checked only against a list, so a predicate with `cited` throws `LugosConfigError` (lugos-qo5)"
+  },
+  {
+    "id": "min-bare-number-score-unnamed",
+    "file": "packages/evals/src/domain/score.ts",
+    "find": "typeof result !== 'object' ||",
+    "replace": "false &&",
+    "guarantee": "A scorer that returns something other than { score } or { notScored } fails with LugosConfigError naming it (lugos-6v5)"
   }
 ]

@@ -19,6 +19,15 @@ export type ScorerInput<Case extends EvalCase = EvalCase> = ScoredRun & { readon
 
 /** Throws when a scorer returned a score outside [0, 1]: a programming error of that scorer. */
 export function checkScore(name: string, result: ScoreResult): ScoreResult {
+  // The type forbids anything else, but a scorer compiled without it must still fail by name.
+  if (
+    typeof result !== 'object' ||
+    result === null ||
+    !('score' in result || 'notScored' in result)
+  )
+    throw new LugosConfigError(
+      `scorer ${name} returned ${JSON.stringify(result)}, not { score } or { notScored }`,
+    )
   if ('score' in result && !(result.score >= 0 && result.score <= 1)) {
     throw new LugosConfigError(`scorer ${name} returned ${result.score}, outside [0, 1]`)
   }

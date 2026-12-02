@@ -27,7 +27,7 @@
     },
     {
       "file": "packages/evals/test/usage/forbid-sources.test.ts",
-      "name": "forbid sources > given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only"
+      "name": "forbid sources > given a predicate and a cited accessor, when noForbiddenSource is defined, then it throws LugosConfigError (lugos-qo5): a predicate judges retrieved passages only, and to forbid citations too the ids are listed"
     },
     {
       "file": "packages/evals/test/usage/forbid-sources.test.ts",
@@ -103,7 +103,7 @@
     },
     {
       "file": "packages/evals/test/usage/write-a-scorer-of-your-own.test.ts",
-      "name": "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile"
+      "name": "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined or scores, then the empty name throws LugosConfigError, the bare number does not compile, and compiled anyway it rejects with LugosConfigError (lugos-6v5)"
     }
   ],
   "reports": [
@@ -359,7 +359,7 @@
       "outcome": "caught",
       "failures": [
         "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "forbid sources > given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only"
+        "forbid sources > given a predicate and a cited accessor, when noForbiddenSource is defined, then it throws LugosConfigError (lugos-qo5): a predicate judges retrieved passages only, and to forbid citations too the ids are listed"
       ]
     },
     {
@@ -419,7 +419,7 @@
       "guarantee": "defineScorer throws LugosConfigError on an empty name",
       "outcome": "caught",
       "failures": [
-        "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile"
+        "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined or scores, then the empty name throws LugosConfigError, the bare number does not compile, and compiled anyway it rejects with LugosConfigError (lugos-6v5)"
       ]
     },
     {
@@ -501,6 +501,22 @@
       "outcome": "caught",
       "failures": [
         "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored"
+      ]
+    },
+    {
+      "id": "min-forbidden-predicate-with-cited-accepted",
+      "guarantee": "README: cited ids are checked only against a list, so a predicate with `cited` throws `LugosConfigError` (lugos-qo5)",
+      "outcome": "caught",
+      "failures": [
+        "forbid sources > given a predicate and a cited accessor, when noForbiddenSource is defined, then it throws LugosConfigError (lugos-qo5): a predicate judges retrieved passages only, and to forbid citations too the ids are listed"
+      ]
+    },
+    {
+      "id": "min-bare-number-score-unnamed",
+      "guarantee": "A scorer that returns something other than { score } or { notScored } fails with LugosConfigError naming it (lugos-6v5)",
+      "outcome": "caught",
+      "failures": [
+        "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined or scores, then the empty name throws LugosConfigError, the bare number does not compile, and compiled anyway it rejects with LugosConfigError (lugos-6v5)"
       ]
     }
   ]

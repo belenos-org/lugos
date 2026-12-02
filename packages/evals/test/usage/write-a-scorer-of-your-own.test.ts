@@ -82,13 +82,15 @@ describe('write a scorer of your own', () => {
     ).rejects.toThrow('scorer percent returned 80, outside [0, 1]')
   })
 
-  it('given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile', async () => {
+  it('given a scorer without a name, or one that returns a bare number, when it is defined or scores, then the empty name throws LugosConfigError, the bare number does not compile, and compiled anyway it rejects with LugosConfigError (lugos-6v5)', async () => {
     expect(() => defineScorer({ name: '', score: () => ({ score: 1 }) })).toThrow(LugosConfigError)
 
     // @ts-expect-error: a scorer returns `{ score }` or `{ notScored: reason }`, never a number.
     const bare = defineScorer({ name: 'bare', score: () => 1 })
-    // Compiled anyway, it fails when it scores, with a TypeError rather than a LugosConfigError:
-    // the type is the guard.
-    await expect(bare.score({ case: { id: 'q1' }, ...run })).rejects.toBeInstanceOf(TypeError)
+    // Compiled anyway, it fails when it scores, naming the scorer.
+    await expect(bare.score({ case: { id: 'q1' }, ...run })).rejects.toThrow(LugosConfigError)
+    await expect(bare.score({ case: { id: 'q1' }, ...run })).rejects.toThrow(
+      'scorer bare returned 1, not { score } or { notScored }',
+    )
   })
 })

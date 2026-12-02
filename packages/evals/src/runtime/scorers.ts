@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // defineScorer and the four built-in scorers (ADR 0004, section 5).
+import { LugosConfigError } from '@lugos/core'
 import {
   checkName,
   checkScore,
@@ -59,6 +60,11 @@ export function noForbiddenSource(options: {
   readonly cited?: CitedAccessor
   readonly tool?: string
 }): Scorer {
+  // A cited id alone is not a Passage, so a predicate could never judge it (lugos-qo5).
+  if (typeof options.forbidden === 'function' && options.cited !== undefined)
+    throw new LugosConfigError(
+      'noForbiddenSource: cited is checked against a list of forbidden ids, not a predicate; list the ids to forbid citations too',
+    )
   return defineScorer({
     name: 'noForbiddenSource',
     score: (input) => scoreForbidden(input, options.forbidden, options.cited, options.tool),
