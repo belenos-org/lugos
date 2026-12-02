@@ -957,9 +957,7 @@
       "id": "modelcontract-accepts-a-wrapped-abort",
       "guarantee": "modelPortContract: the abort case fails a port that rejects with anything but the signal's reason, unwrapped.",
       "outcome": "caught",
-      "failures": [
-        "modelPortContract > fails the abort case for a port that wraps the reason"
-      ]
+      "failures": ["modelPortContract > fails the abort case for a port that wraps the reason"]
     },
     {
       "id": "modelcontract-accepts-an-id-without-colon",
