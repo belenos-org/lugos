@@ -34,6 +34,7 @@ describe('no side effect on import', () => {
         import('@lugos/elysia'),
         import('@lugos/mcp'),
         import('@lugos/otel'),
+        import('@lugos/a2a'),
       ])
     const remote = provider.openAICompatible({
       name: 'example',

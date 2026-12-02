@@ -54,6 +54,7 @@ describe('size report', () => {
       elysia: 400,
       mcp: 400,
       otel: 350,
+      a2a: 350,
     })
   })
 

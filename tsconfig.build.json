@@ -36,6 +36,9 @@
     },
     {
       "path": "packages/otel/tsconfig.build.json"
+    },
+    {
+      "path": "packages/a2a/tsconfig.build.json"
     }
   ]
 }

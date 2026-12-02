@@ -85,6 +85,13 @@
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
+    },
+    "@lugos/a2a": {
+      "lugos": ["@lugos/core"],
+      "external": ["@a2a-js/sdk"],
+      "test": ["@lugos/testing", "@lugos/hitl"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
     }
   }
 }
