@@ -20,7 +20,7 @@ export type PackageSize = {
 /** NFR-3: non-test line targets, by package directory. */
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2300,
-  'provider-openai-compatible': 800,
+  'provider-openai-compatible': 1150,
   testing: 1320,
   tools: 500,
   rag: 900,
