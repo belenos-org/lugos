@@ -721,6 +721,121 @@ Rules:
 - **Review.** Each task gets a limited self-review (small-task mode). The epic review is T9's independent judge (rubric `slice-acceptance` v1.1.0, weighted mode), blocked by every implementation task; M5 exits after it and the maintainer's acceptance.
 - **Stop budget.** At most three correction attempts per task, then report.
 
+## M6 — specification
+
+**Status:** proposed (2026-12-02), revised after an independent review ("revise", all findings applied; ADR 0010, *Revision of 2026-12-02*). It waits for the maintainer's yes on the dependencies D1 to D4 of [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 9, and for a delta review; the agent approves it under the delegation of 2026-11-29 (19:33) once both are in. No M6 code is written before.
+
+The design decisions are in [ADR 0010](../decisions/0010-mcp-client-and-otel.md). The research behind them is the M6 research of 2026-12-01 (decisions 22:43), with its primary sources listed in the ADR.
+
+### Goals
+
+- **G1.** An agent uses the tools of an MCP 2026-07-28 server through `@lugos/mcp`, built on the official client SDK, with nothing reaching the network but the caller's URL through the caller's `fetch`.
+- **G2.** Tool annotations map to effects, and only the caller's trust relaxes a safeguard: an untrusted tool is `external` and not idempotent.
+- **G3.** A server elicitation during a tool call becomes a lugos interrupt; the resume, in the same process or after a restart, calls the tool again with the answer, and a durable run keeps the attempt rule of ADR 0008.
+- **G4.** `@lugos/otel` records spans that follow the GenAI semantic conventions `v0.1.0`, derived from the event stream; nothing is traced or exported without it, and message content is off by default.
+- **G5.** The applicable client scenarios of the official conformance suite pass, ported in-process against a server built with the official server SDK.
+
+### Non-goals
+
+- The stdio transport, OAuth and every `auth/*` conformance scenario, URL-mode elicitation, sampling and roots requests, `tools/list_changed`, MCP resources and prompts (ADR 0010, Consequences).
+- Forwarding a denied elicitation's `decline` or `cancel` to the server (ADR 0010, assumption 2).
+- Running the official conformance harness itself (ADR 0010, section 8).
+- OTel metrics, log events (`EVENT_ONLY`, `SPAN_AND_EVENT`), MCP span attributes and `traceparent` propagation, finish reasons, response ids, nesting the provider's HTTP spans.
+- Client-side validation of `structuredContent` against `outputSchema` (ADR 0010, section 1).
+- Carrying `answer` and `carry` into an approved unknown-outcome retry (ADR 0010, section 4).
+- Any network access in tests: every criterion runs offline, without cassette.
+
+### Criteria
+
+The seam is each package's public API. Every test is offline under `denyNetwork`, with scripted models and fixed clocks and ids. *The server* is an in-process MCP server built with `@modelcontextprotocol/server` 2.4.0 (`createMcpHandler`), reached through a `fetch` passed to `connectMcp` that calls its `fetch(Request)` and records each raw `Request`; it never touches the global `fetch`. A behaviour that SDK refuses to produce comes from a `Request => Response` handler written in the test, named as a hand-written wire fixture (ADR 0010, section 6). *The tracer* is a `TracerProvider` from `@opentelemetry/sdk-trace` 3.1.1 with an in-memory exporter, never registered globally unless a criterion says so. *A durable run* uses a save port double written in the package's own tests, like M5's (FR-RS3), or `@lugos/hitl`'s desk.
+
+| ID | Given | When | Then | Task |
+|---|---|---|---|---|
+| FR-MI1 | A tool whose `execute` returns `toolElicitation(e, carry)` the first time (no `ctx.answer`) and a value V built from `ctx.answer` and `ctx.carry` the second; a tool that asks with `toolElicitation(e)` and no carry; a plain object with the same keys returned by another tool | The run calls each, then is resumed approved with `content`, after a JSON round trip of the interrupt state | The first run ends `interrupted` with one request holding `elicitation` e, `carry`, the call and the effect; `afterTool` was not consulted for the ask. The resume runs `execute` once more with the same `callId` and `idempotencyKey`, `ctx.answer` equal to `content` and `ctx.carry` equal to `carry`; the model's next request holds V. The carry-less ask is re-run the same way, with `ctx.carry` undefined. The plain object is a value result, not an ask | T2 |
+| FR-MI2 | The interrupt of FR-MI1 | It is resumed denied with a `reason` and `action: 'decline'` | `execute` is not called again; the model receives a `denied` result with the reason; the run continues | T2 |
+| FR-MI3 | A durable run whose `write` tool asks through `toolElicitation` (round 1), then again (round 2), then returns V | It runs, is resumed approved, resumed approved again | Each execution is preceded by a `begin` save for the same key; the first carries no `attempt`, the second the round-1 `requestId`, the third the round-2 `requestId`; no ask produces a `settle` save; no unknown-outcome request is raised; the last execution's `settle` holds V | T2 |
+| FR-MI4 | The durable run of FR-MI3 whose save port stops answering after the round-1 retry's `begin` (the process dies); a recovery with the journal holding that `begin` and the same answers; a run whose save port stops answering after round 1's ask returned, before the interrupt save, recovered from its `reply` checkpoint | The recoveries run; the unknown-outcome request is then answered approved | The first ends `interrupted` with an unknown-outcome request for the same key; `execute` has run twice in total, not a third time; approved, it runs once more with `ctx.answer` and `ctx.carry` undefined. The second ends `interrupted` with an unknown-outcome request, not a re-run | T2 |
+| FR-MI5 | `@lugos/ag-ui` and `@lugos/elysia` served with a run interrupted by a returned ask whose `carry` holds a canary string | The client runs it; the Elysia plugin lists the requests (`GET /approvals`) and answers them | No AG-UI frame and no Elysia response body contains the canary; the interrupt is the elicitation interrupt of ADR 0007 | T6 |
+| FR-MD1 | An agent whose model id is `a:m`; a run with a per-run model of the same id; a resume | They run | Each `run.started` carries `model: 'a:m'` | T2 |
+| FR-MD2 | `defineAgent` with two tools named `publish`; with distinct names | The agents are defined | The first throws `LugosConfigError` naming `publish`; the second is defined | T2 |
+| FR-MCP1 | The server with three tools over two pages of `tools/list`, one with `outputSchema` | `connectMcp({ url, fetch, headers, prefix: 's_' })`; then a run calling the tool with `outputSchema` against a hand-written server (the SDK server validates its own output) returning a `structuredContent` that does not match it | It resolves with three `Tool`s named `s_<name>`, each with the server's description and its `inputSchema` deep-equal to the listed one, no `validate`; the mismatching `structuredContent` reaches the model unchanged, as a value (not validated: ADR 0010, section 1); the recorded requests are the discovery and the listing pages, each with the `headers` callback's values, the callback read once per request | T4 |
+| FR-MCP2 | Servers declaring each annotation combination of ADR 0010, section 3, and none; `trust` false, true and a predicate; `effects` naming one tool; `effects` naming no listed tool | `connectMcp` lists them | Effects and `idempotent` follow the table, untrusted and absent alike giving `external` and not idempotent; the predicate receives each tool's `McpToolInfo` and decides per tool; `effects` wins whatever the trust; the unknown `effects` key rejects with `LugosConfigError`; `needsApproval` comes from the caller's option with the tool's `McpToolInfo`; with `include` dropping one tool, that tool is absent and `include` saw every listed tool's `McpToolInfo` | T4 |
+| FR-MCP3 | A server with a tool named `a.b`; the same with `include` dropping `a.b`; a prefix making a name longer than 64; a hand-written server listing one name twice | `connectMcp` lists them | The invalid, too-long and duplicate names reject with `LugosConfigError` naming the tool; with `a.b` dropped, the connection resolves with the other tools; a listed `publish` combined without prefix with a local `publish` makes `defineAgent` throw `LugosConfigError` | T4 |
+| FR-MCP4 | An agent with the listed tools and a script calling one returning `structuredContent`, one returning only `content`, one returning `isError: true`, and one whose server handler throws | The run executes them | The model's next request holds the structured content, then the content array, then a `tool_failed` error with the server's text, then a `tool_failed` error; the run ends `end`; nothing throws | T4 |
+| FR-MCP5 | A tool call in flight when the run's signal aborts | The run is aborted | The `tools/call` request's signal is aborted and the run ends `aborted` | T4 |
+| FR-MCP6 | A server whose tool answers `input_required` with one form elicitation and a `requestState` S, then completes with the answer | A run calls it, the interrupt state goes through JSON, the connection is closed, a **new** connection lists the tools again, and the run resumes approved with `content` | The run ends `end` with the tool's result; the retry carries `inputResponses` `{ <key>: { action: 'accept', content } }`, `requestState` exactly S and a JSON-RPC id other than the first request's; the server ran the tool twice | T5 |
+| FR-MCP7 | Servers (hand-written where the SDK refuses) answering `input_required` with: two elicitations at once; no `inputRequests` and a `requestState`; a URL-mode elicitation; a `sampling/createMessage` request; a form schema with a nested object; more rounds than `maxRounds` | Runs call them, resuming approved each time they interrupt | Two elicitations give two interrupts in key order and one retry holding both answers; the bare `requestState` is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with `tool_failed` and no interrupt; no retry carries a `requestState` when the result had none | T5 |
+| FR-MCP8 | A resumed approval whose `content` fails the form (written to the state without the desk) | The run resumes | The call ends with an `input_invalid` error and no retry is sent | T5 |
+| FR-MCP9 | A fresh module scope; a hand-written server that speaks only 2025-11-25; an unreachable URL (a `fetch` that rejects) | `@lugos/mcp` is imported and `connectMcp` is called | The import adds no `globalThis` key, starts no timer and calls no `fetch`; both connections reject with `LugosError` code `mcp_unavailable`; the only `fetch` called is the caller's | T4 |
+| FR-MCP10 | `@lugos/hitl`'s desk with `memoryApprovalStore` and `runs: { store: memoryRunStore(), ... }`; a durable run whose untrusted (`external`) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry's `begin`; a second process acting on `desk.resumeOptions` at `expiresAt` | The second process runs | It ends `interrupted` with an unknown-outcome request for the tool's key; the server's tool handler ran exactly twice; the run record's state holds the request's `carry` and the approval record does not | T5 |
+| FR-CF1 | A vendored fixture of the 2026-07-28 client scenarios and their checks, with its source (`@modelcontextprotocol/conformance` 0.2.0-alpha.12, `requirements/2026-07-28.yaml` and each scenario's checks), marking the `auth/*` scenarios not applicable | The fixture is read | It lists `tools_call`, `request-metadata`, `sep-2322-client-request-state`, `http-standard-headers`, `http-custom-headers`, `http-invalid-tool-headers` and `json-schema-ref-no-deref` as applicable, each with a test named for it below, and every other required scenario as not applicable with its reason | T3 |
+| FR-CF2 | The `tools_call` and `request-metadata` scenarios, reproduced on the server | `connectMcp` and a run calling a tool | Every check of both scenarios in the fixture holds on the recorded requests and results | T3 |
+| FR-CF3 | The `sep-2322-client-request-state` scenario, reproduced on the server | Runs resumed approved, two of them in parallel | Every check of the scenario holds: the exact `requestState` echo, a new id, no `requestState` when absent, the parallel retries isolated, an absent `resultType` read as complete | T5 |
+| FR-CF4 | The `http-standard-headers`, `http-custom-headers` and `http-invalid-tool-headers` scenarios, reproduced on the server | `connectMcp` and runs calling the tools | Every check holds on the recorded raw requests' headers; the tools with invalid header declarations are not among the listed tools | T3 |
+| FR-CF5 | The `json-schema-ref-no-deref` scenario: a tool whose `inputSchema` holds a `$ref` to a URL | `connectMcp` and a run whose model receives the tool | The model's tool definition holds the `$ref` unchanged; no request is made to its URL (the recorded requests and `denyNetwork` show none) | T3 |
+| FR-OT1 | A vendored fixture of the span names, kinds and required and conditionally required attributes of `invoke_agent`, `chat` and `execute_tool` in `semantic-conventions-genai` `v0.1.0`, with file and line, marking each conditionally required attribute lugos sets or omits, with the reason (ADR 0010, section 5); `tracedAgent(agent, { tracer, clock })` with a model `prov:mod`, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text | It runs | The exported spans are `invoke_agent <agent>` (INTERNAL), two `chat mod` (CLIENT) and one `execute_tool <tool>` (INTERNAL), the `chat` and tool spans children of the agent span; each holds the fixture's required attributes and the conditionally required ones it marks as set, with the run's values (`gen_ai.provider.name: 'prov'`, `gen_ai.agent.name` and `gen_ai.conversation.id` on every span, usage tokens, `gen_ai.tool.call.id`), and the agent span `lugos.run.id`; none holds an attribute the fixture marks as omitted; a model id without `:` gives both attributes the whole id; start and end times equal the clock's readings as `HrTime`; `GEN_AI_SEMCONV` is `'v0.1.0'`. With `parent` set to a context holding a span P, the agent span's parent is P; without it, the agent span is a root | T7 |
+| FR-OT2 | Traced runs with: a tool returning a `tool_failed` error; a denied tool call; a run ending `max_steps`; a run ending with `run.error` `model_incomplete`; an interrupted run resumed approved; a durable run recovered from a `model` checkpoint | They run | The failed tool span has `error.type: 'tool_failed'` and status ERROR; the denied one has `lugos.tool.result: 'denied'` and status UNSET; the `max_steps` agent span has `lugos.stop_reason` and status UNSET; the errored run's open spans end with `error.type: 'model_incomplete'` and status ERROR; the resume makes a second `invoke_agent` span with the same `lugos.run.id` and the resumed call an `execute_tool` span with its `gen_ai.tool.call.id` and `lugos.resumed: true`; a recovered run's `usage` before any step adds to the totals with no `chat` span; no span is left open | T7 |
+| FR-OT3 | A provider registered globally with a span processor counting `onStart` and an exporter counting exports, unregistered (`trace.disable()`) in a `finally`; a fresh module scope | An agent runs without `tracedAgent`; `@lugos/otel` is imported and `tracedAgent` built but not run | The processor counts 0 started spans and the exporter 0 exports; the import and the call add no `globalThis` key, start no timer and call no `fetch` | T7 |
+| FR-OT4 | A canary string in the run's input, a tool's arguments, its result, another tool's error message and the output; a traced run with default options; the same with `content: 'span'` | They run | With the default, no attribute or span event of any span holds a content key (`gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`) or a value (status descriptions included) containing the canary; with `'span'`, `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` hold the structured content, `gen_ai.system_instructions` stays absent, and no status description holds the error message's canary | T7 |
+| FR-OT5 | The same run traced and untraced; a traced run broken out of after its first `text.delta`; a traced run consumed only by awaiting `result`; the AG-UI handler serving a traced agent | They run | The traced events equal the untraced ones (ids normalised) and the results are equal; the broken run ends `aborted`, and its agent span ends with `lugos.stop_reason: 'aborted'` and the step's `chat` span ended; the result-only run exports the same spans as the iterated one; the served run's spans are exported and the client completes the stream | T7 |
+| FR-OT6 | The fold `spans` (domain), applied to event sequences listed in the test: each terminal outcome (`end`, `max_steps`, `budget`, `denied`, `aborted`, `interrupted`, `run.error`), a parallel tool batch, a resume, a recovery whose `usage` comes before any step, and a replayed `run.started` without `model` | It folds them | Every started span is ended exactly once; `ops` hold no content unless `content: 'span'`; the fold is pure (same input, same output) | T7 |
+
+### Roadmap exit criteria, traced
+
+The roadmap row for M6 is amended in one place (ADR 0010, section 8): "passes the applicable official conformance scenarios against an in-process server built with the official server SDK" becomes "passes acceptance tests ported from the applicable client scenarios of the official conformance suite (0.2.0-alpha.12, 2026-07-28), against an in-process server built with the official server SDK".
+
+| Roadmap exit criterion | Shown by | Flag |
+|---|---|---|
+| The MCP client passes the applicable conformance scenarios (amended) | FR-CF1 to FR-CF5; FR-MCP1, FR-MCP4, FR-MCP9 | Ported checks, not the official harness |
+| Tool annotations map to effects | FR-MCP2, FR-MCP3, FR-MD2 | — |
+| A server elicitation goes through an interrupt and a resume | FR-MCP6 to FR-MCP8, FR-MCP10 (served by the official server SDK); FR-MI1 to FR-MI5 | — |
+| OTel spans follow the pinned conventions | FR-OT1, FR-OT2, FR-OT6 | Conventions in *Development* status |
+| With OTel disabled, 0 spans and 0 exports | FR-OT3 | — |
+| Message content is off by default | FR-OT4 | — |
+
+### Deliverables
+
+- **D-1.** ADR 0010 approved after its independent review and the maintainer's yes on D1 to D4; [decisions.md](decisions.md) logs the approval, its main choices, the roadmap amendment, the size targets (`mcp` 400, `otel` 350) and the core cap (70 lines, tripwire 55); `dependency-graph.json` and [design.md](design.md) gain the `@lugos/mcp` entry and the `@lugos/otel` layers.
+- **D-2.** READMEs of `@lugos/mcp` and `@lugos/otel` (purpose, install, a `ts runnable` example against an in-process server or a test tracer, API, non-goals and the limits of ADR 0010, Consequences); the core, `hitl` and root READMEs for the new core API, the duplicate-name rule, `parseElicitation` and the sensitivity of stored run state; API snapshots and changesets; glossary terms (*returned ask*, *carry*, *trusted server*, *traced agent*, `mcp_unavailable`), written in T1 with the approval.
+
+### Non-functional requirements
+
+- **NFR-1.** Coverage of at least 90 % of lines and 85 % of branches for the core, `mcp` and `otel` (Vitest on Node 22).
+- **NFR-2.** 0 network attempts; every stage except `install` and `live` runs with `--network=none`.
+- **NFR-3.** Core growth capped at 70 lines, tripwire at 55 after T2 (ADR 0010, section 7); `mcp` ≤ 400, `otel` ≤ 350, `hitl` ≤ 900.
+- **NFR-4.** New dependencies only D1 to D4, at the versions of ADR 0010, section 9; the licence scan and the deny-list stay green; `@lugos/mcp`'s source imports only the SDK's main entry and no `node:*`.
+- **NFR-5.** No SDK or zod type in `api/mcp.d.ts`; no `@opentelemetry/*` type in `api/otel.d.ts` but `Tracer` and `Context`.
+- **NFR-6.** Both new packages pass on Bun and on Node 22, 24 and 26.
+
+### Pending maintainer decisions
+
+D1 to D4 (ADR 0010, section 9).
+
+### Tasks
+
+Each task ships its package's README, API snapshot and changeset in the same commit; the coordinator owns `api/`, `.changeset/`, root files and `docs/`, and writes them when integrating. Each behavioural task starts with the failing acceptance test of every criterion it owns.
+
+| # | Deliverable | Owner (exclusive paths) | Blocked by |
+|---|---|---|---|
+| T1 | ADR 0010 and this specification: independent review, the maintainer's yes on D1 to D4, approval; D1 to D4 installed; both packages scaffolded and registered (graph, `size.ts`, `typecheck`, `tsconfig.build.json`, coverage, licence copies); glossary; decisions.md (D-1); Beads tasks | Coordinator | — |
+| T2 | Core: `toolElicitation`, `isToolElicitation`, `ApprovalRequest.carry`, `ToolContext.carry`, the extended attempt rule, `run.started.model`, duplicate tool names refused (FR-MI1 to FR-MI4, FR-MD1, FR-MD2); the earlier core tests whose exact `run.started` gains `model` updated, as ADR 0010, section 7 records; report the core growth (tripwire) | Core owner (`packages/core/**`) | T1 |
+| T3 | `mcp`: the conformance fixture (FR-CF1, green) and the ported scenarios that need no elicitation (FR-CF2, FR-CF4, FR-CF5), written first; once their red is observed and recorded, committed as `.test.ts.pending` so the gate stays green without skipping a test (the precedent of decisions 08:40, 30 Nov) | Worker A (`packages/mcp/test/conformance/**`) | T1 |
+| T4 | `mcp`: `connectMcp`, selection, listing, names, effects, `execute` and errors (FR-MCP1 to FR-MCP5, FR-MCP9); T3's `.pending` files renamed and FR-CF2, FR-CF4, FR-CF5 green | Worker A (`packages/mcp/**`) | T2, T3 |
+| T5 | `mcp`: input-required rounds, retries and the durable end-to-end case (FR-MCP6 to FR-MCP8, FR-MCP10, FR-CF3); `parseElicitation` in `hitl`, with its README, snapshot and changeset | Worker A; `packages/hitl/src/index.ts`, `packages/hitl/src/domain/elicitation.ts` and the hitl README, snapshot and changeset by the coordinator, before Worker A starts | T2, T4 |
+| T6 | `ag-ui` and `elysia`: FR-MI5 (tests first; source changes only if a frame or a response leaks `carry`) | Worker B (`packages/ag-ui/**`, `packages/elysia/**`) | T2 |
+| T7 | `otel`: the fold, `tracedAgent`, the conventions fixture and constants (FR-OT1 to FR-OT6) | Worker C (`packages/otel/**`) | T1, T2 (FR-MD1) |
+| T8 | READMEs and root README (D-2), changesets, glossary sync; **Status:** `in exit`; independent judge; milestone report with the roadmap amendment | Coordinator | T2 to T7 |
+
+Rules:
+
+- **Core tripwire.** After T2 the core owner reports the measured core growth; above 55 lines work stops and reports (ADR 0010, section 7).
+- **Parallelism.** After T1: T2, T3 and the scaffold-only part of T7 in parallel; after T2: T5 (once T4 is done), T6 and T7. Paths are disjoint.
+- **Frozen seams.** The core API of T2 is frozen when T2 closes; a later change is announced to Workers A to C.
+- **No cassette changes** and no live call.
+- **Commits.** One commit per task, with a DCO sign-off.
+- **Review.** A limited self-review per task; the epic review is T8's independent judge (rubric `slice-acceptance` v1.1.0, weighted mode); M6 exits after it and the maintainer's acceptance.
+- **Stop budget.** At most three correction attempts per task, then report.
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
