@@ -70,8 +70,8 @@ describe('index documents', () => {
     expect(await index(changed)).toEqual({ indexed: ['cafe'], unchanged: [] })
     const contents = chunkMarkdown(changed, chunking).map((chunk) => chunk.content)
     expect(embedded).toEqual([contents]) // one embedding call for the whole document
-    const ids = contents.map((_, position) => `cafe#${position}`)
-    expect(ids[0]).toBe('cafe#0')
+    const ids = ['cafe#0', 'cafe#1', 'cafe#2', 'cafe#3'] // `${documentId}#${index}`, from 0
+    expect(contents).toHaveLength(ids.length)
     expect(written).toEqual([{ documentId: 'cafe', ids }]) // one atomic replacement
     const [vector = []] = (
       await model.embed({ values: ['breakfast'], signal: new AbortController().signal })
@@ -80,13 +80,32 @@ describe('index documents', () => {
     expect(stored.map((hit) => hit.id).sort()).toEqual([...ids].sort())
   })
 
+  it('given two indexed documents, when the corpus is indexed again with the first unchanged, the second edited and a new third added, then the report lists the edited and new documents as indexed and the first as unchanged, in input order', async () => {
+    const options = {
+      embedder: hashEmbedder({ dimensions: 64 }),
+      vectors: memoryVectorPort(),
+      chunking: { size: 200, overlap: 20 },
+    }
+    const faq: SourceDocument = { documentId: 'faq', text: '# FAQ\n\nAsk us anything.' }
+    const hours: SourceDocument = { documentId: 'hours', text: '# Hours\n\nOpen at eight.' }
+    const menu: SourceDocument = { documentId: 'menu', text: '# Menu\n\nSoup of the day.' }
+    await indexDocuments({ ...options, documents: [faq, hours] })
+
+    const report = await indexDocuments({
+      ...options,
+      documents: [faq, { ...hours, text: '# Hours\n\nOpen at nine.' }, menu],
+    })
+
+    expect(report).toEqual({ indexed: ['hours', 'menu'], unchanged: ['faq'] })
+  })
+
   it('given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it', async () => {
     const vectors = memoryVectorPort()
     const embedder = hashEmbedder({ dimensions: 64 })
     const draft: SourceDocument = {
       documentId: 'tides',
       text: '# Tides\n\nTides follow the Moon.',
-      metadata: { status: 'draft', author: 'ana' },
+      metadata: { status: 'draft', author: 'ana', review: [{ by: 'li', at: 1 }] },
     }
     const options: IndexOptions = {
       embedder,
@@ -97,7 +116,10 @@ describe('index documents', () => {
     await indexDocuments(options)
 
     // The same metadata in another key order is the same document.
-    const reordered = { ...draft, metadata: { author: 'ana', status: 'draft' } }
+    const reordered = {
+      ...draft,
+      metadata: { review: [{ at: 1, by: 'li' }], author: 'ana', status: 'draft' },
+    }
     expect(await indexDocuments({ ...options, documents: [reordered] })).toEqual({
       indexed: [],
       unchanged: ['tides'],

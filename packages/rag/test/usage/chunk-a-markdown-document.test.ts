@@ -68,11 +68,12 @@ describe('chunk a Markdown document', () => {
     expect(contents('🎭🎭🎭 🎭🎭', 5)).toEqual(['🎭🎭🎭', '🎭🎭'])
   })
 
-  it('given headings of several levels, closing hashes, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only with a long enough run of its own character, and an unclosed fence runs to the end', () => {
-    const headings = chunkMarkdown('# A\n### C ###\nc\n## B\nb\n# D\nd', { size: 10, overlap: 0 })
-    expect(headings).toEqual([
-      { content: 'c', headingPath: ['A', 'C'] },
+  it('given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end', () => {
+    const markdown = '# A\n### C ###\nc\n## B\nb\n## C#\nsharp\n# D\nd'
+    expect(chunkMarkdown(markdown, { size: 10, overlap: 0 })).toEqual([
+      { content: 'c', headingPath: ['A', 'C'] }, // " ###" closes the heading: it is dropped
       { content: 'b', headingPath: ['A', 'B'] }, // B replaces C, which is deeper
+      { content: 'sharp', headingPath: ['A', 'C#'] }, // "#" without a space before it is text
       { content: 'd', headingPath: ['D'] },
     ])
 
@@ -85,6 +86,11 @@ describe('chunk a Markdown document', () => {
     const fence = '````md\n# not a heading\n```\n~~~~\n````'
     expect(chunkMarkdown(`# Real\n${fence}\nafter`, { size: 100, overlap: 0 })).toEqual([
       { content: `${fence}\nafter`, headingPath: ['Real'] },
+    ])
+    // A fence closes only on a line holding its marker alone: "```python" inside it is code.
+    const nested = '```md\n```python\n# a comment\n```'
+    expect(chunkMarkdown(`# Real\n${nested}\nafter`, { size: 100, overlap: 0 })).toEqual([
+      { content: `${nested}\nafter`, headingPath: ['Real'] },
     ])
 
     // A fence left open swallows the rest of the document, headings included.

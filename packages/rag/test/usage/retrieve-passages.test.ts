@@ -3,8 +3,8 @@
 // Task: retrieve the passages that answer a question, or abstain when none is relevant enough.
 // The guide indexes documents and retrieves from them with `memoryVectorPort`:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md#a-complete-program
-// Here a vector store adapter returns hits with chosen similarities, to show exactly which
-// passages a retrieval keeps and in which order.
+// The first test does the same over a small index; the others use a vector store adapter that
+// returns hits with chosen similarities, to show exactly which passages a retrieval keeps.
 import type { EmbeddingPort, VectorHit, VectorPort } from '@lugos/core'
 import { LugosConfigError, LugosError } from '@lugos/core'
 import {
@@ -13,9 +13,10 @@ import {
   type RetrieveOptions,
   type Retriever,
   type RetrieverOptions,
+  indexDocuments,
   retriever,
 } from '@lugos/rag'
-import { hashEmbedder } from '@lugos/testing'
+import { hashEmbedder, memoryVectorPort } from '@lugos/testing'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 /** A vector store adapter whose query returns `hits` as they are. */
@@ -39,6 +40,53 @@ const hit = (id: string, similarity: number): VectorHit => ({
 })
 
 describe('retrieve passages', () => {
+  it('given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains', async () => {
+    const embedder = hashEmbedder({ dimensions: 256 })
+    const vectors = memoryVectorPort()
+    await indexDocuments({
+      embedder,
+      vectors,
+      chunking: { size: 400, overlap: 40 },
+      documents: [
+        {
+          documentId: 'bread',
+          text: '# Bread\n\nBread rises with yeast, flour and water.',
+          metadata: { status: 'published', owner: 'bakery' },
+        },
+        {
+          documentId: 'tides',
+          text: '# Tides\n\nTides follow the Moon and the Sun.',
+          metadata: { status: 'published', owner: 'harbour' },
+        },
+        {
+          documentId: 'trains',
+          text: '# Trains\n\nTrains leave the station every hour.',
+          metadata: { status: 'published', owner: 'railway' },
+        },
+      ],
+    })
+    const options = { embedder, vectors, mandatoryFilter: [{ status: 'published' }], topK: 3 }
+
+    // No threshold: the best three, best first. No sourceKeys: no metadata reaches the model.
+    const all = await retriever(options).retrieve('What do the tides follow?')
+    expect(all.passages.map(({ id, source }) => ({ id, source }))).toEqual([
+      { id: 'tides#0', source: {} },
+      { id: 'trains#0', source: {} },
+      { id: 'bread#0', source: {} },
+    ])
+
+    // Calibrated on the out-of-corpus question below: it scores 0.27 with this embedder.
+    const calibrated = retriever({ ...options, minSimilarity: 0.35 })
+    const tides = await calibrated.retrieve('What do the tides follow?')
+    expect(tides.passages.map((passage) => passage.content)).toEqual([
+      'Tides follow the Moon and the Sun.',
+    ])
+    expect(await calibrated.retrieve('Which colour is the office cat?')).toEqual({
+      abstain: true,
+      passages: [],
+    })
+  })
+
   it('FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source', async () => {
     const options = {
       embedder: hashEmbedder({ dimensions: 8 }),
@@ -71,6 +119,23 @@ describe('retrieve passages', () => {
       ]),
     })
     const retrieval = await mixed.retrieve('Anything?')
+    // The store's order does not matter: the same hits reversed give the same passages.
+    const reversed = retriever({
+      ...options,
+      vectors: storeReturning(
+        ['f#0', 'e#0', 'c#0', 'a#0', 'd#0', 'b#0'].map((id) =>
+          hit(
+            id,
+            { 'a#0': 0.9, 'b#0': 0.9, 'c#0': 0.95, 'd#0': 0.5, 'e#0': 0.85, 'f#0': 0.79 }[id] ?? 0,
+          ),
+        ),
+      ),
+    })
+    expect((await reversed.retrieve('Anything?')).passages.map((passage) => passage.id)).toEqual([
+      'c#0',
+      'a#0',
+      'b#0',
+    ])
     // Best first, equal similarities by id, at most topK: e#0 (0.85) is the fourth and is left out.
     expect(retrieval).toEqual({
       abstain: false,

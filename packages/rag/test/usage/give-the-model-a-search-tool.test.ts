@@ -157,7 +157,7 @@ describe('give the model a search tool', () => {
     expectTypeOf(search).toEqualTypeOf<Tool<RetrievalInput, unknown>>()
   })
 
-  it("given a mandatory filter computed from the run's context and a tool renamed lookup, when the model looks up French passages, then the store receives the tenant clause then the model's clause and only the tenant's passages come back", async () => {
+  it("given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back", async () => {
     type Tenant = { readonly tenant: string }
     const vectors = storeReturning(twoTenants)
     const byTenant: MandatoryFilter<Tenant> = ({ tenant }) => [{ tenant }]
@@ -173,6 +173,8 @@ describe('give the model a search tool', () => {
       model: fakeModel([
         toolCalls(['lookup', '{"query":"refunds","filter":{"lang":"fr"}}']),
         finalText('Done.'),
+        toolCalls(['lookup', '{"query":"refunds","filter":{"lang":null,"stars":5,"public":true}}']),
+        finalText('I do not know.'),
       ]),
       tools: [lookup],
       budget: { maxSteps: 4 },
@@ -184,7 +186,15 @@ describe('give the model a search tool', () => {
 
     expect(result?.kind).toBe('value')
     expect(result?.output).toMatchObject({ abstain: false, passages: [{ id: 'a#0' }] })
-    expect(vectors.filters).toEqual([[{ tenant: 'a' }, { lang: 'fr' }]])
+
+    // The same agent serves the next caller: b's run gets b's clause, never a's.
+    const [next] = await toolResults(agent.run('Refunds?', { context: { tenant: 'b' } }))
+    expect(next?.kind).toBe('value')
+    expect(next?.output).toEqual({ abstain: true, passages: [] }) // no b passage has those values
+    expect(vectors.filters).toEqual([
+      [{ tenant: 'a' }, { lang: 'fr' }],
+      [{ tenant: 'b' }, { lang: null, stars: 5, public: true }],
+    ])
   })
 
   it('given a run without a context, a mandatory filter function that returns no clause, an input that is not { query, filter? } of scalar values, or an embedder that fails, when the model searches, then it receives a tool error (tool_failed or input_invalid), nothing is queried and the run goes on', async () => {
@@ -254,5 +264,41 @@ describe('give the model a search tool', () => {
     expect(
       await search({ mandatoryFilter: [{ tenant: 'a' }], embedder: down }, '{"query":"q"}'),
     ).toEqual(failed)
+  })
+
+  it("given an application that aborts a run while the search tool is embedding the model's query, when the run ends, then the embedding adapter saw the abort on its signal, so it could cancel its request", async () => {
+    const stop = new AbortController()
+    const seen: boolean[] = []
+    // An embedding adapter whose request takes long: the user leaves while it runs.
+    const slow: EmbeddingPort = {
+      id: 'slow',
+      async embed(request) {
+        stop.abort(new Error('the user closed the page'))
+        seen.push(request.signal.aborted)
+        return embedder.embed({ ...request, signal: new AbortController().signal })
+      },
+    }
+    const agent = defineAgent({
+      name: 'reader',
+      model: fakeModel([toolCalls(['search', '{"query":"refunds"}']), finalText('Done.')]),
+      tools: [
+        retrievalTool(
+          retriever({
+            embedder: slow,
+            vectors: storeReturning(twoTenants),
+            mandatoryFilter: [{ tenant: 'a' }],
+            topK: 5,
+          }),
+        ),
+      ],
+      budget: { maxSteps: 4 },
+      clock: fixedClock(0),
+      ids: sequentialIds(),
+    })
+
+    const result = await agent.run('Refunds?', { signal: stop.signal }).result
+
+    expect(result.stopReason).toBe('aborted')
+    expect(seen).toEqual([true])
   })
 })

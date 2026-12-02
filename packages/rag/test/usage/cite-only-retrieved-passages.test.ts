@@ -5,8 +5,8 @@
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md#the-steps
 // Here the application's citations are data: the `citations` of an `answer` tool call. The
 // guard reads them through `cited`, and guides the model when one was never retrieved.
-import type { AgentEvent, AssistantMessage, ModelStreamPart, Tool } from '@lugos/core'
-import { defineAgent } from '@lugos/core'
+import type { AgentEvent, AssistantMessage, JsonValue, ModelStreamPart, Tool } from '@lugos/core'
+import { defineAgent, toolError } from '@lugos/core'
 import {
   type GroundedCitationsOptions,
   groundedCitations,
@@ -303,5 +303,78 @@ describe('cite only retrieved passages', () => {
 
     // The search's tool.call event came before the pause; the answer is shown, not guided.
     expect(resumed).toEqual({ guidance: [], ran: ['a1'], stopReason: ['end'] })
+  })
+
+  it('given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation', async () => {
+    const agent = defineAgent({
+      name: 'reader',
+      model: fakeModel([
+        // First run: search, then cite.
+        reply(search('s1')),
+        reply(answer('a1', 'tides#0')),
+        done,
+        // Second run: cite at once, then search and cite again.
+        reply(answer('a2', 'tides#0')),
+        reply(search('s2')),
+        reply(answer('a3', 'tides#0')),
+        done,
+      ]),
+      tools: [await publishedSearch(), answerTool([])],
+      middleware: [groundedCitations({ cited })],
+      budget: { maxSteps: 6 },
+      clock: fixedClock(0),
+      ids: sequentialIds(),
+    })
+
+    const first = await observe(agent.run('What drives the tides?'))
+    const second = await observe(agent.run('And what drives them again?'))
+
+    expect(first).toEqual({ guidance: [], ran: ['s1', 'a1'], stopReason: ['end'] })
+    expect(second.guidance).toHaveLength(1)
+    expect(second.guidance[0]).toContain('"tides#0"')
+    expect(second.ran).toEqual(['s2', 'a3'])
+  })
+
+  it('given a search tool of the application whose results lack the citation shape { abstain, passages: [{ id }] } or are errors, when a reply cites ids those results mention, then the guard grounds none of them and guides the model', async () => {
+    const shown = { abstain: false, passages: [{ id: 'a#0' }] }
+    const outputs: JsonValue[] = [
+      { truncated: true, originalBytes: 900, preview: JSON.stringify(shown) },
+      { passages: [{ id: 'b#0' }] }, // no abstain
+      { abstain: false, passages: 'c#0' },
+      { abstain: false, passages: [{ id: 7 }, 'd#0', null] },
+      { editedInput: 'x', output: null },
+      'Search again for e#0.',
+    ]
+    // The guard reads any tool named `search`, not only retrievalTool.
+    const ownSearch: Tool<{ readonly n: number }> = {
+      name: 'search',
+      description: 'Searches the archive.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      execute: ({ n }) =>
+        n < outputs.length ? (outputs[n] ?? null) : toolError('tool_failed', 'f#0 is gone'),
+    }
+    const ids = ['a#0', 'b#0', 'c#0', 'd#0', 'e#0', 'f#0']
+    const agent = defineAgent({
+      name: 'reader',
+      model: fakeModel([
+        reply(...ids.map((_, n) => [`s${n}`, 'search', { n }] as const)),
+        reply(answer('a1', ...ids)),
+        reply(answer('a2')),
+        done,
+      ]),
+      tools: [ownSearch, answerTool([])],
+      middleware: [groundedCitations({ cited })],
+      budget: { maxSteps: 6 },
+      clock: fixedClock(0),
+      ids: sequentialIds(),
+    })
+
+    const { guidance, ran, stopReason } = await observe(agent.run('Anything?'))
+
+    expect(guidance).toHaveLength(1)
+    for (const id of ids) expect(guidance[0]).toContain(JSON.stringify(id))
+    expect(ran).toEqual([...ids.map((_, n) => `s${n}`), 'a2'])
+    expect(stopReason).toEqual(['end'])
   })
 })

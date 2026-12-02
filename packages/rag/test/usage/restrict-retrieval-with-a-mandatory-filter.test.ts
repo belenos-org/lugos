@@ -110,7 +110,7 @@ describe('restrict retrieval with a mandatory filter', () => {
     )
   })
 
-  it("given a mandatory filter computed from the caller's context, when a tenant retrieves, then only that tenant's passages come back; without a context, or when the function returns an empty filter, the retrieval rejects with LugosConfigError", async () => {
+  it("given one retriever shared by all tenants, its mandatory filter computed from the caller's context, when tenants a, b and a again retrieve, then each gets only its own passages; without a context, or when the function returns an empty filter, the retrieval rejects with LugosConfigError", async () => {
     type Tenant = { readonly tenant: string }
     const vectors = storeIgnoringFilters([
       { id: 'a#0', documentId: 'a', content: 'A.', metadata: { tenant: 'a' }, similarity: 0.9 },
@@ -119,15 +119,22 @@ describe('restrict retrieval with a mandatory filter', () => {
     const byTenant: MandatoryFilter<Tenant> = ({ tenant }) => [{ tenant }]
     const search = retriever<Tenant>({ embedder, vectors, mandatoryFilter: byTenant, topK: 5 })
 
-    const retrieval = await search.retrieve('Anything?', { context: { tenant: 'b' } })
-    expect(retrieval.passages.map((passage) => passage.id)).toEqual(['b#0'])
+    // One retriever for the whole application: each retrieval applies its own caller's filter.
+    const idsFor = async (tenant: string) =>
+      (await search.retrieve('Anything?', { context: { tenant } })).passages.map(
+        (passage) => passage.id,
+      )
+    expect(await idsFor('a')).toEqual(['a#0'])
+    expect(await idsFor('b')).toEqual(['b#0'])
+    expect(await idsFor('a')).toEqual(['a#0'])
 
     await expect(search.retrieve('Anything?')).rejects.toThrow(LugosConfigError)
     const nobody = retriever<Tenant>({ embedder, vectors, mandatoryFilter: () => [], topK: 5 })
     await expect(nobody.retrieve('Anything?', { context: { tenant: 'a' } })).rejects.toThrow(
       LugosConfigError,
     )
-    expect(vectors.filters).toEqual([[{ tenant: 'b' }]]) // the failed retrievals queried nothing
+    // The store saw each tenant's clause in turn; the failed retrievals queried nothing.
+    expect(vectors.filters).toEqual([[{ tenant: 'a' }], [{ tenant: 'b' }], [{ tenant: 'a' }]])
   })
 
   it('given a fixed mandatory filter whose object the application changes after creating the retriever, when it retrieves, then the retriever still applies the filter it was given', async () => {
