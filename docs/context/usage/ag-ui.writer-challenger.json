@@ -1,0 +1,151 @@
+{
+  "package": "ag-ui",
+  "reports": [
+    {
+      "id": "c-not-json-body-rejects",
+      "guarantee": "A body that is not JSON gets 400 (README, Requests and responses; guide, Failure cases)",
+      "outcome": "caught",
+      "failures": [
+        "serving an agent to an AG-UI client > FR-AG7: given bodies that are not JSON or not a RunAgentInput, resume entries sent to a handler without a resume hook, and a valid body whose start gives no input, when each is posted, then each response is 400 and not an event stream, no model call is made, and start and resume are never called for the invalid bodies",
+        "serving an agent to an AG-UI client > FR-AG7: given bodies that are not JSON or not a RunAgentInput, resume entries sent to a handler without a resume hook, and a valid body whose start gives no input, when each is posted, then each response is 400 and not an event stream, no model call is made, and start and resume are never called for the invalid bodies"
+      ]
+    },
+    {
+      "id": "c-activity-replace-dropped",
+      "guarantee": "An activity's `replace` reaches its ACTIVITY_SNAPSHOT (README, The handler's options, activities)",
+      "outcome": "caught",
+      "failures": [
+        "FR-AG4 > FR-AG4: given a run interrupted by an approval on a write tool and a beforeTool interrupt on a read tool with a sentinel in its instructions, a run interrupted by beforeModel, a delayed interrupts hook and an activity per interrupt, when they are served, then each run finishes with one interrupt per request with its id, reason, message, expiry, tool call and effect, no frame is written while the hook runs, the activities follow it before RUN_FINISHED, the sentinel is in no frame and the client completes both streams",
+        "FR-AG6 > FR-AG6: given an activities function that returns an activity for one tool result and nothing for other events, when the run is served, then exactly one ACTIVITY_SNAPSHOT with its fields follows that tool result and the client completes",
+        "showing tool results as activities > given an activities function that renders forecast results, when a run calls forecast and clock, then exactly one weather card follows the forecast result, and the summary comes right before RUN_FINISHED",
+        "FR-AG4 > FR-AG4: given a run interrupted by an approval on a write tool and a beforeTool interrupt on a read tool with a sentinel in its instructions, a run interrupted by beforeModel, a delayed interrupts hook and an activity per interrupt, when they are served, then each run finishes with one interrupt per request with its id, reason, message, expiry, tool call and effect, no frame is written while the hook runs, the activities follow it before RUN_FINISHED, the sentinel is in no frame and the client completes both streams",
+        "FR-AG6 > FR-AG6: given an activities function that returns an activity for one tool result and nothing for other events, when the run is served, then exactly one ACTIVITY_SNAPSHOT with its fields follows that tool result and the client completes",
+        "showing tool results as activities > given an activities function that renders forecast results, when a run calls forecast and clock, then exactly one weather card follows the forecast result, and the summary comes right before RUN_FINISHED"
+      ]
+    },
+    {
+      "id": "c-body-cancel-does-not-abort",
+      "guarantee": "A new run stops when the reader cancels the response body (README, Requests and responses)",
+      "outcome": "caught",
+      "failures": [
+        "FR-AG10 > FR-AG10: given stub resume hooks returning a stored run with a per-run model and context or pending requests, and an interrupts hook waiting on a latch, when new runs are aborted by their request or by cancelling their body, a resumed run is aborted both ways, and an interrupting run is aborted while the hook waits, then the resumed run uses the per-run model and context and reaches its end unaborted, the pending result streams its interrupts without a model call, the new runs' model calls are aborted with no later call, and the hook runs to completion",
+        "stopping a run when the client leaves > given a new run streaming its reply, when the reader cancels the response body, then its model call is aborted",
+        "FR-AG10 > FR-AG10: given stub resume hooks returning a stored run with a per-run model and context or pending requests, and an interrupts hook waiting on a latch, when new runs are aborted by their request or by cancelling their body, a resumed run is aborted both ways, and an interrupting run is aborted while the hook waits, then the resumed run uses the per-run model and context and reaches its end unaborted, the pending result streams its interrupts without a model call, the new runs' model calls are aborted with no later call, and the hook runs to completion",
+        "stopping a run when the client leaves > given a new run streaming its reply, when the reader cancels the response body, then its model call is aborted"
+      ]
+    },
+    {
+      "id": "c-empty-resume-list-is-a-resume",
+      "guarantee": "A body with an empty resume list starts a new run (registry, merged unit test)",
+      "outcome": "caught",
+      "failures": [
+        "serving an agent to an AG-UI client > given a body with an empty resume list and keys lugos does not know, when it is posted, then it starts a new run and start sees the whole body",
+        "serving an agent to an AG-UI client > given a body with an empty resume list and keys lugos does not know, when it is posted, then it starts a new run and start sees the whole body"
+      ]
+    },
+    {
+      "id": "c-codeless-error-leaks-message",
+      "guarantee": "run.error messages are never sent (README, What reaches the browser; mapping table)",
+      "outcome": "caught",
+      "failures": [
+        "mapping run events with aguiEvents > given a stored event log whose run.error has no code, when it is replayed through aguiEvents, then RUN_ERROR says only that the run failed and nothing follows it",
+        "mapping run events with aguiEvents > given a stored event log whose run.error has no code, when it is replayed through aguiEvents, then RUN_ERROR says only that the run failed and nothing follows it"
+      ]
+    },
+    {
+      "id": "c-events-after-terminal",
+      "guarantee": "Nothing follows RUN_ERROR or RUN_FINISHED (README, The mapping, run.error)",
+      "outcome": "caught",
+      "failures": [
+        "FR-AG2 > FR-AG2: given runs ending with max_steps, budget, aborted during a text stream and denied, a run whose second model call fails unsent with a sentinel and provider_error, and a variant that fails sent without usage, when they are mapped and served, then the first four end cancelled with their stop reason after closing every message and step, the failure ends with a fixed RUN_ERROR carrying RunResult usage and nothing after it and no sentinel, the variant has no usage, and the client completes each stream",
+        "mapping run events with aguiEvents > given a stored event log whose run.error has no code, when it is replayed through aguiEvents, then RUN_ERROR says only that the run failed and nothing follows it",
+        "FR-AG2 > FR-AG2: given runs ending with max_steps, budget, aborted during a text stream and denied, a run whose second model call fails unsent with a sentinel and provider_error, and a variant that fails sent without usage, when they are mapped and served, then the first four end cancelled with their stop reason after closing every message and step, the failure ends with a fixed RUN_ERROR carrying RunResult usage and nothing after it and no sentinel, the variant has no usage, and the client completes each stream",
+        "mapping run events with aguiEvents > given a stored event log whose run.error has no code, when it is replayed through aguiEvents, then RUN_ERROR says only that the run failed and nothing follows it"
+      ]
+    },
+    {
+      "id": "c-stale-reply-across-steps",
+      "guarantee": "lugos.discarded names only the reply afterModel guided or denied (README, The mapping, decision)",
+      "outcome": "caught",
+      "failures": [
+        "mapping run events with aguiEvents > given a reply that afterModel denies and a tool call that beforeTool denies, when the runs are mapped, then only a reply with text that afterModel rejected is marked lugos.discarded, and the denied tool call gets a result with the reason",
+        "mapping run events with aguiEvents > given a reply that afterModel denies and a tool call that beforeTool denies, when the runs are mapped, then only a reply with text that afterModel rejected is marked lugos.discarded, and the denied tool call gets a result with the reason"
+      ]
+    },
+    {
+      "id": "c-resume-conversation-store-dropped",
+      "guarantee": "A resume runs with conversation: { store } and appends to its run's conversation (README, Conversations)",
+      "outcome": "caught",
+      "failures": [
+        "keeping a conversation across runs > given a run that paused on an approval, when a resume hook passes on start's answer with another conversation id, then the resumed run still appends to the conversation of the run it resumes and to no other",
+        "keeping a conversation across runs > given a run that paused on an approval, when a resume hook passes on start's answer with another conversation id, then the resumed run still appends to the conversation of the run it resumes and to no other"
+      ]
+    },
+    {
+      "id": "c-elicitation-message-is-request-reason",
+      "guarantee": "An elicitation interrupt's message is the elicitation's message (README, The mapping)",
+      "outcome": "caught",
+      "failures": [
+        "FR-ASK5 > FR-ASK5: given an agent whose ask call interrupts, served with an interrupts hook that records its arguments and gives an expiresAt, when the client runs it, then the hook receives the interrupt events and the request context (request, body) of that AG-UI run; RUN_FINISHED has outcome interrupt with one interrupt { id, reason: 'elicitation', message, toolCallId, responseSchema, expiresAt }: id is the requestId; message equals the input's message; responseSchema is the oneOf of ADR 0007, section 4, whose accept branch's content equals the input's requestedSchema; metadata.lugos.requestedSchema equals it too; each event passes the schema; the client completes the stream",
+        "asking the user to fill a form > given an agent whose tool asks for a contact form, when the run is served, then RUN_FINISHED carries one elicitation interrupt with the message, the form and a responseSchema for the answer; and the answer the page sends back reaches the tool",
+        "FR-ASK5 > FR-ASK5: given an agent whose ask call interrupts, served with an interrupts hook that records its arguments and gives an expiresAt, when the client runs it, then the hook receives the interrupt events and the request context (request, body) of that AG-UI run; RUN_FINISHED has outcome interrupt with one interrupt { id, reason: 'elicitation', message, toolCallId, responseSchema, expiresAt }: id is the requestId; message equals the input's message; responseSchema is the oneOf of ADR 0007, section 4, whose accept branch's content equals the input's requestedSchema; metadata.lugos.requestedSchema equals it too; each event passes the schema; the client completes the stream",
+        "asking the user to fill a form > given an agent whose tool asks for a contact form, when the run is served, then RUN_FINISHED carries one elicitation interrupt with the message, the form and a responseSchema for the answer; and the answer the page sends back reaches the tool"
+      ]
+    },
+    {
+      "id": "c-pending-lugos-run-id-dropped",
+      "guarantee": "A pending result's RUN_STARTED carries runId as metadata.lugos.runId (README, The handler's options, resume)",
+      "outcome": "caught",
+      "failures": [
+        "FR-AG10 > FR-AG10: given stub resume hooks returning a stored run with a per-run model and context or pending requests, and an interrupts hook waiting on a latch, when new runs are aborted by their request or by cancelling their body, a resumed run is aborted both ways, and an interrupting run is aborted while the hook waits, then the resumed run uses the per-run model and context and reaches its end unaborted, the pending result streams its interrupts without a model call, the new runs' model calls are aborted with no later call, and the hook runs to completion",
+        "resuming a run from the answers of a client > given a resume hook that finds requests still waiting for another answer, when it returns them as pending, then the client reads RUN_STARTED and an interrupt outcome listing them with their expiry, and no model call is made",
+        "FR-AG10 > FR-AG10: given stub resume hooks returning a stored run with a per-run model and context or pending requests, and an interrupts hook waiting on a latch, when new runs are aborted by their request or by cancelling their body, a resumed run is aborted both ways, and an interrupting run is aborted while the hook waits, then the resumed run uses the per-run model and context and reaches its end unaborted, the pending result streams its interrupts without a model call, the new runs' model calls are aborted with no later call, and the hook runs to completion",
+        "resuming a run from the answers of a client > given a resume hook that finds requests still waiting for another answer, when it returns them as pending, then the client reads RUN_STARTED and an interrupt outcome listing them with their expiry, and no model call is made"
+      ]
+    },
+    {
+      "id": "c-start-response-rebuilt",
+      "guarantee": "A Response that start returns is sent as is (README, start; FR-AG8)",
+      "outcome": "caught",
+      "failures": [
+        "deciding in start who runs what > FR-AG8: given a start hook that refuses with its own 429 Response, and one that throws an error holding a secret, when each is served, then the client gets that very 429 with its Retry-After header and no stream, then a 500 whose body hides the secret, and no model call is made",
+        "deciding in start who runs what > FR-AG8: given a start hook that refuses with its own 429 Response, and one that throws an error holding a secret, when each is served, then the client gets that very 429 with its Retry-After header and no stream, then a 500 whose body hides the secret, and no model call is made"
+      ]
+    },
+    {
+      "id": "c-resume-response-rebuilt",
+      "guarantee": "A Response that resume returns is sent as is (README, resume; guide, Your own statuses)",
+      "outcome": "caught",
+      "failures": [
+        "resuming a run from the answers of a client > given a run that paused on an approval, when the client sends its approval as a new AG-UI run, then the resume hook gives the stored run and the approvals, the same lugos run goes on with its tool call, and the stream ends with the answer; an unknown interrupt gets the hook's own 409 as is",
+        "resuming a run from the answers of a client > given a run that paused on an approval, when the client sends its approval as a new AG-UI run, then the resume hook gives the stored run and the approvals, the same lugos run goes on with its tool call, and the stream ends with the answer; an unknown interrupt gets the hook's own 409 as is"
+      ]
+    },
+    {
+      "id": "c-unrecorded-lugos-run-id-lost",
+      "guarantee": "An unrecorded resume's RUN_STARTED carries runId as metadata.lugos.runId (README, Durable runs)",
+      "outcome": "caught",
+      "failures": [
+        "FR-DU4 > FR-DU4: given aguiHandler with a start returning a save port double as durable; a resume hook returning another double, then { unrecorded: events, runId }; a run that interrupts with an unknown-outcome request; a start that also returns a durable when resuming, when the client runs a new run, resumes the interrupted one, then sends a resume answered unrecorded, then the first double's created save comes before the RUN_STARTED frame is written; the unknown-outcome run ends with RUN_FINISHED outcome interrupt and one interrupt { id: requestId, reason: 'outcome_unknown', message, toolCallId } with metadata.lugos.effect: 'write' and metadata.lugos.idempotencyKey equal to the key; the resumed run saves through the resume's double, never start's; on unrecorded, the interrupts hook receives those events and the request context, the stream ends with the interrupt outcome listing them, and no model call is made; each event passes the schema; the client completes the streams",
+        "serving a durable run > given a durable run that paused but whose requests were never recorded, when the client sends a resume and the hook answers unrecorded, then the interrupts hook records them with this request, the client reads the interrupt outcome, and no model call is made",
+        "FR-DU4 > FR-DU4: given aguiHandler with a start returning a save port double as durable; a resume hook returning another double, then { unrecorded: events, runId }; a run that interrupts with an unknown-outcome request; a start that also returns a durable when resuming, when the client runs a new run, resumes the interrupted one, then sends a resume answered unrecorded, then the first double's created save comes before the RUN_STARTED frame is written; the unknown-outcome run ends with RUN_FINISHED outcome interrupt and one interrupt { id: requestId, reason: 'outcome_unknown', message, toolCallId } with metadata.lugos.effect: 'write' and metadata.lugos.idempotencyKey equal to the key; the resumed run saves through the resume's double, never start's; on unrecorded, the interrupts hook receives those events and the request context, the stream ends with the interrupt outcome listing them, and no model call is made; each event passes the schema; the client completes the streams",
+        "serving a durable run > given a durable run that paused but whose requests were never recorded, when the client sends a resume and the hook answers unrecorded, then the interrupts hook records them with this request, the client reads the interrupt outcome, and no model call is made"
+      ]
+    },
+    {
+      "id": "c10-new-run-durable-dropped",
+      "guarantee": "A durable that start returns for a new run is used: its record is created before RUN_STARTED (README, Durable runs; C10)",
+      "outcome": "caught",
+      "failures": [
+        "FR-DU4 > FR-DU4: given aguiHandler with a start returning a save port double as durable; a resume hook returning another double, then { unrecorded: events, runId }; a run that interrupts with an unknown-outcome request; a start that also returns a durable when resuming, when the client runs a new run, resumes the interrupted one, then sends a resume answered unrecorded, then the first double's created save comes before the RUN_STARTED frame is written; the unknown-outcome run ends with RUN_FINISHED outcome interrupt and one interrupt { id: requestId, reason: 'outcome_unknown', message, toolCallId } with metadata.lugos.effect: 'write' and metadata.lugos.idempotencyKey equal to the key; the resumed run saves through the resume's double, never start's; on unrecorded, the interrupts hook receives those events and the request context, the stream ends with the interrupt outcome listing them, and no model call is made; each event passes the schema; the client completes the streams",
+        "serving a durable run > given a start hook that returns a save port as durable, when a client starts a run, then the run is saved as created before the client reads RUN_STARTED",
+        "serving a durable run > given a durable run that paused but whose requests were never recorded, when the client sends a resume and the hook answers unrecorded, then the interrupts hook records them with this request, the client reads the interrupt outcome, and no model call is made",
+        "serving a durable run > given a durable run whose process died while a write tool ran, when the client resumes it from its last checkpoint, then the client reads an outcome_unknown interrupt with the idempotency key the tool received, and the tool does not run again",
+        "FR-DU4 > FR-DU4: given aguiHandler with a start returning a save port double as durable; a resume hook returning another double, then { unrecorded: events, runId }; a run that interrupts with an unknown-outcome request; a start that also returns a durable when resuming, when the client runs a new run, resumes the interrupted one, then sends a resume answered unrecorded, then the first double's created save comes before the RUN_STARTED frame is written; the unknown-outcome run ends with RUN_FINISHED outcome interrupt and one interrupt { id: requestId, reason: 'outcome_unknown', message, toolCallId } with metadata.lugos.effect: 'write' and metadata.lugos.idempotencyKey equal to the key; the resumed run saves through the resume's double, never start's; on unrecorded, the interrupts hook receives those events and the request context, the stream ends with the interrupt outcome listing them, and no model call is made; each event passes the schema; the client completes the streams",
+        "serving a durable run > given a start hook that returns a save port as durable, when a client starts a run, then the run is saved as created before the client reads RUN_STARTED",
+        "serving a durable run > given a durable run that paused but whose requests were never recorded, when the client sends a resume and the hook answers unrecorded, then the interrupts hook records them with this request, the client reads the interrupt outcome, and no model call is made",
+        "serving a durable run > given a durable run whose process died while a write tool ran, when the client resumes it from its last checkpoint, then the client reads an outcome_unknown interrupt with the idempotency key the tool received, and the tool does not run again"
+      ]
+    }
+  ]
+}
