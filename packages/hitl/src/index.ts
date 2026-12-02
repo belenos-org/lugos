@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // The public API of @lugos/hitl. Only what this file exports is public.
 
-export { checkElicitation } from './domain/elicitation.ts'
+export { checkElicitation, parseAsk as parseElicitation } from './domain/elicitation.ts'
 export type { AnswerInput, RecordOptions } from './domain/requests.ts'
 export type {
   A2aTaskState,

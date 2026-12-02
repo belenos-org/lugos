@@ -14,6 +14,7 @@ describe('@lugos/hitl entry point', () => {
       'mcpTaskStatus',
       'memoryApprovalStore',
       'memoryRunStore',
+      'parseElicitation',
       'runStatus',
     ])
     expect(typeof entry.memoryApprovalStore.fromJSON).toBe('function')

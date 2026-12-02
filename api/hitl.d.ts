@@ -111,7 +111,7 @@ export declare function mcpTaskStatus(status: RunStatus): McpTaskStatus;
  */
 export declare function a2aTaskState(status: RunStatus): A2aTaskState;
 // index.d.ts
-export { checkElicitation } from './domain/elicitation.ts';
+export { checkElicitation, parseAsk as parseElicitation } from './domain/elicitation.ts';
 export type { AnswerInput, RecordOptions } from './domain/requests.ts';
 export type { A2aTaskState, FinishedStopReason, McpTaskStatus, RunStatus, } from './domain/task-status.ts';
 export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts';
