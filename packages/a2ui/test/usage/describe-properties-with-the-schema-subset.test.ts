@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Task: describe a component's properties with the supported JSON Schema subset (const, enum,
-// oneOf, $ref into the catalogue's own $defs), and know how checkMessages reads them:
+// Task: describe a component's properties with the supported JSON Schema subset (type, const,
+// enum, oneOf, $ref into the catalogue's own $defs), and know how checkMessages reads them:
 // https://github.com/belenos-org/lugos/blob/main/packages/a2ui/README.md#supported-scope
 import { checkMessages, readCatalog } from '@lugos/a2ui'
 import type { JsonValue } from '@lugos/core'
@@ -20,7 +20,9 @@ const catalog = readCatalog({
       properties: {
         component: { const: 'Slot' },
         preset: { const: { theme: 'dark', density: [1, 2] } },
+        guests: { type: 'integer' },
         size: { enum: ['small', 'large'] },
+        table: { enum: [{ seats: 2, window: true }] },
         // 'today' matches both forms: oneOf wants exactly one.
         when: { oneOf: [{ type: 'string' }, { enum: ['today', 'tomorrow'] }] },
         looping: { $ref: '#/$defs/Loop' },
@@ -46,12 +48,18 @@ const paths = (fields: { [key: string]: JsonValue }) =>
   checkMessages(catalog, slot(fields)).map((error) => error.path)
 
 describe('describe properties with the schema subset', () => {
-  it('given a catalogue with const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then const compares by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging', () => {
+  it('given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging', () => {
     expect(paths({ preset: { density: [1, 2], theme: 'dark' }, size: 'small' })).toEqual([])
     expect(paths({ preset: { theme: 'dark', density: [2, 1] } })).toEqual([
       '/0/createSurface/components/0/preset',
     ])
     expect(paths({ size: 'huge' })).toEqual(['/0/createSurface/components/0/size'])
+    expect(paths({ table: { window: true, seats: 2 } })).toEqual([])
+    expect(paths({ table: { window: true, seats: 4 } })).toEqual([
+      '/0/createSurface/components/0/table',
+    ])
+    expect(paths({ guests: 2 })).toEqual([])
+    expect(paths({ guests: 1.5 })).toEqual(['/0/createSurface/components/0/guests'])
 
     expect(paths({ when: 'next week' })).toEqual([])
     const [twice] = checkMessages(catalog, slot({ when: 'today' }))

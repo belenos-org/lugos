@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Task: make an invalid interface go back to the model as output_invalid, so it can repair it.
-// The guide's complete program shows a tool whose output is a2uiPayload on the happy path:
+// The model fills the application's blocks and a pure render builds the surface; the model never
+// writes the component tree. The guide's complete program shows the happy path:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/a2ui.md#a-complete-program
 import { type A2uiPayload, a2uiPayload, checkMessages, readCatalog } from '@lugos/a2ui'
 import { type AgentEvent, defineAgent, type JsonValue } from '@lugos/core'
@@ -27,6 +28,7 @@ const catalog = readCatalog({
       properties: {
         component: { const: 'Text' },
         text: { $ref: 'common_types.json#/$defs/DynamicString' },
+        tone: { enum: ['info', 'warn'] },
       },
       required: ['component', 'text'],
     },
@@ -53,6 +55,8 @@ describe('let the model repair an invalid interface', () => {
 
     const valid = payload({ id: 'hours', component: 'Text', text: 'Open from 8:00.' })
     expect(await validator.validate(valid)).toEqual({ value: valid })
+    // An issue about the whole value names its place too: the root pointer '/'.
+    expect((await validator.validate(undefined)).issues?.[0]?.message).toMatch(/^\/: /)
 
     const twoErrors = payload({ id: 'hours', component: 'Text', text: 8, color: 'red' })
     const checked = await validator.validate(twoErrors)
@@ -101,6 +105,9 @@ describe('let the model repair an invalid interface', () => {
       },
     })
     hostile.push(deep, [deep], loop, [loop], [unreadable])
+    expect(checkMessages(catalog, [unreadable])).toEqual([
+      { code: 'VALIDATION_FAILED', path: '', message: 'the value cannot be read' },
+    ])
     for (const dataModel of [loop, { deep }]) {
       const components = [{ id: 'root', component: 'Card', children: [] }]
       const createSurface = { surfaceId: 'hours', catalogId: 'example.com:hours', components }
@@ -114,19 +121,23 @@ describe('let the model repair an invalid interface', () => {
       expect(wrapped.issues?.length).toBeGreaterThan(0)
     }
 
-    // The model fills the tool's input; here the input is the surface itself, to plant errors.
+    // The model fills a block; the tool's pure render turns it into the surface.
+    const Block = z.object({ tone: z.string(), text: z.string() })
+    const render = ({ tone, text }: z.infer<typeof Block>): A2uiPayload =>
+      payload({ id: 'hours', component: 'Text', tone, text })
     const show = defineTool({
-      name: 'show',
-      description: 'Shows an interface to the reader.',
-      input: z.object({ a2ui_operations: z.array(z.unknown()) }),
+      name: 'show_hours',
+      description: 'Shows the opening hours. tone is info or warn.',
+      input: Block,
       output: a2uiPayload(catalog),
       effect: 'read',
-      execute: (input) => input,
+      execute: render,
     })
-    const invalid = payload({ id: 'hours', component: 'Text', text: 8 })
-    const valid = payload({ id: 'hours', component: 'Text', text: 'Open from 8:00.' })
-    const showStep = (output: A2uiPayload, callId: string) => [
-      { type: 'tool-call' as const, callId, name: 'show', input: JSON.stringify(output) },
+    // 'loud' is no tone of the catalogue: the surface is invalid and goes back to the model.
+    const invalid = { tone: 'loud', text: 'Open from 8:00.' }
+    const valid = { tone: 'info', text: 'Open from 8:00.' }
+    const showStep = (block: z.infer<typeof Block>, callId: string) => [
+      { type: 'tool-call' as const, callId, name: 'show_hours', input: JSON.stringify(block) },
       { type: 'finish' as const, finishReason: { unified: 'tool-calls' as const } },
     ]
     const results = async (events: AsyncIterable<AgentEvent>) => {
@@ -156,10 +167,15 @@ describe('let the model repair an invalid interface', () => {
       kind: 'error',
       output: {
         code: 'output_invalid',
-        message: expect.stringContaining('/a2ui_operations/0/createSurface/components/1/text'),
+        message: expect.stringContaining('/a2ui_operations/0/createSurface/components/1/tone'),
       },
     })
-    expect(second).toEqual({ callId: 'call-2', name: 'show', kind: 'value', output: valid })
+    expect(second).toEqual({
+      callId: 'call-2',
+      name: 'show_hours',
+      kind: 'value',
+      output: render(valid),
+    })
     expect((await repaired.result).stopReason).toBe('end')
 
     const stubborn = defineAgent({
