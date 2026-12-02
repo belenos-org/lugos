@@ -1,13 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-6: the licence allow-list and the package-name deny-list (ADR 0001, section 6).
+// FR-6: the licence allow-list and the package-name deny-list (ADR 0001, section 6); FR-SB2: the
+// same allow-list over each package's runtime closure (ADR 0013, section 6).
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  checkClosureLicences,
   checkLicences,
   entriesFromBunReport,
+  formatClosureViolation,
   isLicenceAllowed,
   namesFromBunLock,
 } from '../lib/licences.ts'
+import { closureOf, parseLock, storeLicences, workspaceNames } from '../lib/sbom.ts'
 
 describe('licence expressions', () => {
   it('accepts every licence of the allow-list', () => {
@@ -115,5 +120,42 @@ describe('inputs', () => {
       },
     }`
     expect(namesFromBunLock(lock)).toEqual(['@biomejs/biome', '@biomejs/cli-win32-x64'])
+  })
+})
+
+describe('per-package closures', () => {
+  const lock = parseLock(readFileSync('bun.lock', 'utf8'))
+  const closures = () =>
+    workspaceNames(lock).map((name) => closureOf(lock, name, storeLicences('.', lock)))
+
+  it('FR-SB2: given the 13 closures from bun.lock, when the licence check runs, then it passes, and a planted component outside the allow-list fails naming the package, the component, its version and its licence', () => {
+    const all = closures()
+    expect(all.map((closure) => closure.root.name)).toHaveLength(13)
+    expect(checkClosureLicences(all)).toEqual([])
+
+    const planted = all.map((closure) =>
+      closure.root.name === '@lugos/mcp'
+        ? {
+            ...closure,
+            components: [
+              ...closure.components,
+              {
+                name: 'left-pad',
+                version: '1.3.0',
+                purl: 'pkg:npm/left-pad@1.3.0',
+                licence: 'WTFPL',
+                dependsOn: [],
+              },
+            ],
+          }
+        : closure,
+    )
+    const violations = checkClosureLicences(planted)
+    expect(violations).toEqual([
+      { package: '@lugos/mcp', component: 'left-pad', version: '1.3.0', licence: 'WTFPL' },
+    ])
+    expect(violations.map(formatClosureViolation)).toEqual([
+      '@lugos/mcp: component left-pad@1.3.0 has licence "WTFPL", which is not in the allow-list',
+    ])
   })
 })

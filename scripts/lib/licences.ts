@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Licence allow-list and package-name deny-list (ADR 0001, section 6).
+import type { Closure } from './sbom.ts'
 
 export const ALLOWED_LICENCES: ReadonlySet<string> = new Set(
   ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'CECILL-B', 'CECILL-C'].map(
@@ -107,3 +108,26 @@ export function namesFromBunLock(text: string): string[] {
     return [at > 0 ? resolved.slice(0, at) : resolved]
   })
 }
+
+export type ClosureLicenceViolation = {
+  package: string
+  component: string
+  version: string
+  licence: unknown
+}
+
+/** FR-SB2: every component of each package's runtime closure has an allowed licence. */
+export const checkClosureLicences = (closures: readonly Closure[]): ClosureLicenceViolation[] =>
+  closures.flatMap((closure) =>
+    closure.components
+      .filter((component) => !isLicenceAllowed(component.licence))
+      .map(({ name, version, licence }) => ({
+        package: closure.root.name,
+        component: name,
+        version,
+        licence,
+      })),
+  )
+
+export const formatClosureViolation = (violation: ClosureLicenceViolation): string =>
+  `${violation.package}: component ${violation.component}@${violation.version} has licence ${JSON.stringify(violation.licence)}, which is not in the allow-list`

@@ -1,0 +1,125 @@
+{
+  "$comment": "Excerpt of the CycloneDX 1.6 JSON schema (bom-1.6.schema.json). Source: https://github.com/CycloneDX/specification/blob/1.6/schema/bom-1.6.schema.json (tag 1.6, $id http://cyclonedx.org/schema/bom-1.6.schema.json). Copyright OWASP Foundation; licensed under the Apache License 2.0 (https://github.com/CycloneDX/specification/blob/1.6/LICENSE). Kept: the definitions bom, metadata, component, licenseChoice, license and dependency, with their required properties, their enumerations and the types of the properties lugos's sbom.ts can emit. Transcribed from the published schema without network access, so not byte-for-byte; the SPDX identifier enumeration of license.id (spdx.schema.json) is not vendored. Properties the full schema allows but this excerpt omits are refused here, so the excerpt is stricter than the schema.",
+  "$ref": "#/definitions/bom",
+  "definitions": {
+    "bom": {
+      "type": "object",
+      "required": ["bomFormat", "specVersion"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "bomFormat": { "type": "string", "enum": ["CycloneDX"] },
+        "specVersion": { "type": "string" },
+        "serialNumber": {
+          "type": "string",
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "version": { "type": "integer", "minimum": 1 },
+        "metadata": { "$ref": "#/definitions/metadata" },
+        "components": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/component" }
+        },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/dependency" }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timestamp": { "type": "string" },
+        "component": { "$ref": "#/definitions/component" },
+        "licenses": { "$ref": "#/definitions/licenseChoice" }
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["type", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "application",
+            "framework",
+            "library",
+            "container",
+            "platform",
+            "operating-system",
+            "device",
+            "device-driver",
+            "firmware",
+            "file",
+            "machine-learning-model",
+            "data",
+            "cryptographic-asset"
+          ]
+        },
+        "bom-ref": { "type": "string", "minLength": 1 },
+        "group": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "description": { "type": "string" },
+        "scope": { "type": "string", "enum": ["required", "optional", "excluded"] },
+        "licenses": { "$ref": "#/definitions/licenseChoice" },
+        "purl": { "type": "string" }
+      }
+    },
+    "licenseChoice": {
+      "type": "array",
+      "oneOf": [
+        {
+          "items": {
+            "type": "object",
+            "required": ["license"],
+            "additionalProperties": false,
+            "properties": { "license": { "$ref": "#/definitions/license" } }
+          }
+        },
+        {
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["expression"],
+            "additionalProperties": false,
+            "properties": {
+              "expression": { "type": "string" },
+              "acknowledgement": { "type": "string", "enum": ["declared", "concluded"] },
+              "bom-ref": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      ]
+    },
+    "license": {
+      "type": "object",
+      "oneOf": [{ "required": ["id"] }, { "required": ["name"] }],
+      "additionalProperties": false,
+      "properties": {
+        "bom-ref": { "type": "string", "minLength": 1 },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "acknowledgement": { "type": "string", "enum": ["declared", "concluded"] },
+        "url": { "type": "string" }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["ref"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "dependsOn": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
