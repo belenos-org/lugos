@@ -4,6 +4,8 @@
 
 **Guide:** [Testing an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/testing.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/testing/test/usage), one complete, offline program per task (script a model, forbid the network, replay cassettes, check an adapter with a contract suite), which you can copy.
+
 ## Purpose
 
 Deterministic test helpers for lugos and for code built on it. This release provides a scripted model, a fixed clock and sequential ids, a seeded random generator, a token-hashing embedder and an in-memory vector store, network denial for test suites, record/replay of HTTP exchanges as JSON cassettes, and contract suites that any `ModelPort`, `VectorPort`, `ApprovalStore`, `ConversationStore` or `RunStore` adapter can run, so that tests run offline, deterministically, and never stub `fetch` by hand.

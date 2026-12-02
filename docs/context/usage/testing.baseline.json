@@ -1,0 +1,542 @@
+{
+  "package": "testing",
+  "reports": [
+    {
+      "id": "fakemodel-cycles-past-the-script",
+      "guarantee": "fakeModel: a model call past the script throws (FR-K1); here it replays the script from the start.",
+      "outcome": "caught",
+      "failures": [
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws"
+      ]
+    },
+    {
+      "id": "fakemodel-skips-the-first-turn",
+      "guarantee": "fakeModel: model call n answers with turn n of the script, in order.",
+      "outcome": "caught",
+      "failures": [
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "fakeModel, fixedClock and sequentialIds > given a script whose first turn holds a provider-data part, when an agent runs it, then the part streams as given and the next recorded request holds it first in the assistant message",
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > accepts an error part as the terminal part",
+        "modelPortContract > fails the ordering case on no terminal part",
+        "modelPortContract > fails the ordering case on two finish parts",
+        "modelPortContract > fails the ordering case on a finish then an error part",
+        "modelPortContract > fails the tool-call case when the tool-call scenario yields no tool-call part",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > records each received request, the same object, in order",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream",
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "fakeModel, fixedClock and sequentialIds > given a script whose first turn holds a provider-data part, when an agent runs it, then the part streams as given and the next recorded request holds it first in the assistant message",
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > accepts an error part as the terminal part",
+        "modelPortContract > fails the ordering case on no terminal part",
+        "modelPortContract > fails the ordering case on two finish parts",
+        "modelPortContract > fails the ordering case on a finish then an error part",
+        "modelPortContract > fails the tool-call case when the tool-call scenario yields no tool-call part",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > records each received request, the same object, in order",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream"
+      ]
+    },
+    {
+      "id": "fakemodel-ignores-an-aborted-signal",
+      "guarantee": "fakeModel: once the request's signal is aborted, iteration rejects and yields nothing more.",
+      "outcome": "caught",
+      "failures": [
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream",
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream"
+      ]
+    },
+    {
+      "id": "fakemodel-wraps-the-abort-reason",
+      "guarantee": "fakeModel: an aborted iteration rejects with signal.reason, unwrapped.",
+      "outcome": "caught",
+      "failures": [
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream",
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "fakeModel > rejects with the unwrapped reason when the signal is aborted before the model call",
+        "fakeModel > stops with the abort reason, yielding nothing more, when aborted mid-stream"
+      ]
+    },
+    {
+      "id": "fixedclock-advances-before-the-first-reading",
+      "guarantee": "fixedClock: the first now() returns start, then each reading advances by step.",
+      "outcome": "caught",
+      "failures": [
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "fixedClock > starts at start and advances by step on each call",
+        "fixedClock > stays at start without a step, and instances are independent",
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "fixedClock > starts at start and advances by step on each call",
+        "fixedClock > stays at start without a step, and instances are independent"
+      ]
+    },
+    {
+      "id": "fixedclock-default-step-is-one",
+      "guarantee": "fixedClock: step defaults to 0, so a clock without step always returns start.",
+      "outcome": "caught",
+      "failures": [
+        "fixedClock > stays at start without a step, and instances are independent",
+        "fixedClock > stays at start without a step, and instances are independent"
+      ]
+    },
+    {
+      "id": "sequentialids-start-at-zero",
+      "guarantee": "sequentialIds: ids are <prefix>1, <prefix>2, and so on.",
+      "outcome": "caught",
+      "failures": [
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "sequentialIds > numbers ids from 1 with the default prefix id-",
+        "sequentialIds > uses the given prefix, and instances count independently",
+        "fakeModel, fixedClock and sequentialIds > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "sequentialIds > numbers ids from 1 with the default prefix id-",
+        "sequentialIds > uses the given prefix, and instances count independently"
+      ]
+    },
+    {
+      "id": "sequentialids-default-prefix-lacks-dash",
+      "guarantee": "sequentialIds: the prefix defaults to id-.",
+      "outcome": "caught",
+      "failures": [
+        "sequentialIds > numbers ids from 1 with the default prefix id-",
+        "sequentialIds > numbers ids from 1 with the default prefix id-"
+      ]
+    },
+    {
+      "id": "replay-ignores-the-body",
+      "guarantee": "recordReplay replay: a cassette matches on its method, URL and normalized body; another body does not match.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs",
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs"
+      ]
+    },
+    {
+      "id": "replay-serves-a-cassette-twice",
+      "guarantee": "recordReplay replay: serves the first UNUSED matching cassette, so two identical requests get two recorded responses in order.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third",
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third"
+      ]
+    },
+    {
+      "id": "replay-json-key-order-matters",
+      "guarantee": "recordReplay replay: JSON bodies compare with keys sorted, so key order does not matter.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response",
+        "recordReplay > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response"
+      ]
+    },
+    {
+      "id": "replay-answers-404-instead-of-rejecting",
+      "guarantee": "recordReplay replay: a request with no matching cassette rejects (FR-K3).",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response",
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs",
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third",
+        "recordReplay > distinguishes the method and the body",
+        "recordReplay > throws in replay mode when the folder does not exist",
+        "recordReplay > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response",
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs",
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third",
+        "recordReplay > distinguishes the method and the body",
+        "recordReplay > throws in replay mode when the folder does not exist"
+      ]
+    },
+    {
+      "id": "replay-ignores-the-method",
+      "guarantee": "recordReplay replay: a cassette matches on its method; a GET never serves a recorded POST.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "record-keeps-a-non-key-authorization-header",
+      "guarantee": "recordReplay record: the Authorization header is replaced by [REDACTED] whatever its value (FR-K4).",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
+        "recordReplay > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files"
+      ]
+    },
+    {
+      "id": "record-redactheaders-is-case-sensitive",
+      "guarantee": "recordReplay record: redactHeaders names are case-insensitive.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "record-keeps-a-key-in-the-request-body",
+      "guarantee": "recordReplay record: key-like values in the request body are redacted in the written cassette (FR-K4).",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file"
+      ]
+    },
+    {
+      "id": "record-ignores-the-fetch-option",
+      "guarantee": "recordReplay record: calls options.fetch when given, the global fetch only by default.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "recordReplay > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs",
+        "recordReplay > records a multipart body as boundary-free fields, with a file as its size and digest rather than its bytes",
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third",
+        "recordReplay > distinguishes the method and the body",
+        "recordReplay > compares a malformed multipart body as text",
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "recordReplay > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
+        "recordReplay > matches a multipart request field by field whatever its boundary, and not when the file differs",
+        "recordReplay > records a multipart body as boundary-free fields, with a file as its size and digest rather than its bytes",
+        "recordReplay > replays recorded interactions, in order for identical requests, and refuses a third",
+        "recordReplay > distinguishes the method and the body",
+        "recordReplay > compares a malformed multipart body as text"
+      ]
+    },
+    {
+      "id": "multipart-digest-written-ungrouped",
+      "guarantee": "recordReplay multipart: a file is kept as its SHA-256 digest in hexadecimal groups of eight, and matches on that digest.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > records a multipart body as boundary-free fields, with a file as its size and digest rather than its bytes",
+        "recordReplay > records a multipart body as boundary-free fields, with a file as its size and digest rather than its bytes"
+      ]
+    },
+    {
+      "id": "findkeylike-misses-short-sk-keys",
+      "guarantee": "findKeyLike: finds sk- keys (16 or more characters after sk-).",
+      "outcome": "caught",
+      "failures": ["findKeyLike > finds an sk- key", "findKeyLike > finds an sk- key"]
+    },
+    {
+      "id": "findkeylike-misses-uuid-keys",
+      "guarantee": "findKeyLike: finds UUID-shaped keys.",
+      "outcome": "caught",
+      "failures": [
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "findKeyLike > finds a UUID-shaped key",
+        "recordReplay > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "findKeyLike > finds a UUID-shaped key"
+      ]
+    },
+    {
+      "id": "denynetwork-records-no-attempt",
+      "guarantee": "denyNetwork: each refused access is recorded in attempts (FR-K2).",
+      "outcome": "caught",
+      "failures": [
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
+        "denyNetwork > records the URL of a Request and of a URL object",
+        "denyNetwork > records an attempt only in the innermost instance and restores in reverse order",
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
+        "denyNetwork > records the URL of a Request and of a URL object",
+        "denyNetwork > records an attempt only in the innermost instance and restores in reverse order"
+      ]
+    },
+    {
+      "id": "denynetwork-request-target-is-object",
+      "guarantee": "denyNetwork: a fetch of a Request records its URL as the target.",
+      "outcome": "caught",
+      "failures": [
+        "denyNetwork > records the URL of a Request and of a URL object",
+        "denyNetwork > records the URL of a Request and of a URL object"
+      ]
+    },
+    {
+      "id": "denynetwork-websocket-unrecorded",
+      "guarantee": "denyNetwork: a WebSocket is refused AND recorded, like fetch and EventSource.",
+      "outcome": "caught",
+      "failures": [
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back"
+      ]
+    },
+    {
+      "id": "denynetwork-restore-not-idempotent",
+      "guarantee": "denyNetwork: restore() is idempotent; a second call does not reinstall a stacked denial's stand-ins.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "denynetwork-restore-drops-fetch",
+      "guarantee": "denyNetwork: restore() puts back the previous globals, fetch included.",
+      "outcome": "caught",
+      "failures": [
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
+        "denyNetwork > records an attempt only in the innermost instance and restores in reverse order",
+        "denyNetwork > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
+        "denyNetwork > records an attempt only in the innermost instance and restores in reverse order"
+      ]
+    },
+    {
+      "id": "seededrandom-int-excludes-max",
+      "guarantee": "seededRandom: int(min, max) is inclusive of max.",
+      "outcome": "caught",
+      "failures": [
+        "seededRandom > keeps next in [0, 1), int within its bounds and pick within the array",
+        "seededRandom > keeps next in [0, 1), int within its bounds and pick within the array"
+      ]
+    },
+    {
+      "id": "seededrandom-small-seeds-collide",
+      "guarantee": "seededRandom: the sequence depends on the seed; different seeds give different sequences.",
+      "outcome": "caught",
+      "failures": [
+        "seededRandom > gives the same sequence for the same seed, and another for another seed",
+        "seededRandom > gives the same sequence for the same seed, and another for another seed"
+      ]
+    },
+    {
+      "id": "seededrandom-pick-always-first",
+      "guarantee": "seededRandom: pick draws an element at random, not always the first.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "hashembedder-case-sensitive",
+      "guarantee": "hashEmbedder: texts sharing words get the same token vectors whatever their case.",
+      "outcome": "caught",
+      "failures": [
+        "hashEmbedder > makes texts sharing tokens closer than unrelated texts, whatever their case and punctuation",
+        "hashEmbedder > makes texts sharing tokens closer than unrelated texts, whatever their case and punctuation"
+      ]
+    },
+    {
+      "id": "hashembedder-not-normalised",
+      "guarantee": "hashEmbedder: every vector of a text with tokens is L2-normalised (length 1).",
+      "outcome": "caught",
+      "failures": [
+        "hashEmbedder > computes lengths with plain arithmetic, so every runtime gives the same digits",
+        "hashEmbedder > embeds each value deterministically into an L2-normalised vector of the given size, in input order",
+        "hashEmbedder > makes texts sharing tokens closer than unrelated texts, whatever their case and punctuation",
+        "hashEmbedder > computes lengths with plain arithmetic, so every runtime gives the same digits",
+        "hashEmbedder > embeds each value deterministically into an L2-normalised vector of the given size, in input order",
+        "hashEmbedder > makes texts sharing tokens closer than unrelated texts, whatever their case and punctuation"
+      ]
+    },
+    {
+      "id": "hashembedder-ignores-request-dimensions",
+      "guarantee": "hashEmbedder: honours a request's dimensions.",
+      "outcome": "caught",
+      "failures": [
+        "hashEmbedder > gives a zero vector for a text without tokens, honours the requested dimensions, and rejects on an aborted signal",
+        "hashEmbedder > gives a zero vector for a text without tokens, honours the requested dimensions, and rejects on an aborted signal"
+      ]
+    },
+    {
+      "id": "hashembedder-accepts-zero-dimensions",
+      "guarantee": "hashEmbedder: throws LugosConfigError unless dimensions is a positive integer.",
+      "outcome": "caught",
+      "failures": [
+        "hashEmbedder > throws LugosConfigError for dimensions that are not a positive integer",
+        "hashEmbedder > throws LugosConfigError for dimensions that are not a positive integer"
+      ]
+    },
+    {
+      "id": "memoryvector-applies-only-the-first-clause",
+      "guarantee": "memoryVectorPort: a hit satisfies every filter clause.",
+      "outcome": "caught",
+      "failures": [
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case",
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
+      ]
+    },
+    {
+      "id": "memoryvector-returns-one-hit-for-topk-zero",
+      "guarantee": "memoryVectorPort: returns at most topK hits; topK below 1 returns none.",
+      "outcome": "caught",
+      "failures": [
+        "memoryVectorPort > returns nothing for a topK below 1",
+        "memoryVectorPort > returns nothing for a topK below 1"
+      ]
+    },
+    {
+      "id": "memoryvector-sorts-ascending",
+      "guarantee": "memoryVectorPort: hits come by similarity descending.",
+      "outcome": "caught",
+      "failures": [
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case",
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
+      ]
+    },
+    {
+      "id": "memoryvector-replace-appends",
+      "guarantee": "memoryVectorPort: replaceDocument replaces the document's old chunks.",
+      "outcome": "caught",
+      "failures": [
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case",
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
+      ]
+    },
+    {
+      "id": "memoryvector-delete-keeps-fingerprint",
+      "guarantee": "memoryVectorPort: after deleteDocument the fingerprint is undefined.",
+      "outcome": "caught",
+      "failures": [
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case",
+        "vectorPortContract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
+      ]
+    },
+    {
+      "id": "memoryconversation-loads-the-first-exchanges",
+      "guarantee": "memoryConversationStore: load returns the LAST `last` exchanges, in append order.",
+      "outcome": "caught",
+      "failures": [
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > passes against memoryConversationStore",
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > passes against memoryConversationStore"
+      ]
+    },
+    {
+      "id": "memoryconversation-shares-ids",
+      "guarantee": "memoryConversationStore: conversation ids are isolated.",
+      "outcome": "caught",
+      "failures": [
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > passes against memoryConversationStore",
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > passes against memoryConversationStore"
+      ]
+    },
+    {
+      "id": "memoryconversation-duplicate-checks-only-the-last",
+      "guarantee": "memoryConversationStore: append stores nothing when ANY held exchange has the same runId.",
+      "outcome": "caught",
+      "failures": [
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case",
+        "conversationStoreContract > passes against memoryConversationStore",
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case",
+        "conversationStoreContract > passes against memoryConversationStore"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-a-part-after-finish",
+      "guarantee": "modelPortContract: the ordering case fails a port that emits a part after finish (FR-A4).",
+      "outcome": "caught",
+      "failures": [
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "modelPortContract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-an-object-input",
+      "guarantee": "modelPortContract: the tool-call case fails a port whose tool-call input is not a string.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "modelcontract-accepts-a-wrapped-abort",
+      "guarantee": "modelPortContract: the abort case fails a port that rejects with anything but the signal's reason, unwrapped.",
+      "outcome": "caught",
+      "failures": [
+        "modelPortContract > fails the abort case for a port that wraps the reason",
+        "modelPortContract > fails the abort case for a port that wraps the reason"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-an-id-without-colon",
+      "guarantee": "modelPortContract: the id case fails a port whose id is not provider:model.",
+      "outcome": "caught",
+      "failures": [
+        "modelPortContract > fails the id case for the id \"model\"",
+        "modelPortContract > fails the id case for the id \":model\"",
+        "modelPortContract > fails the id case for the id \"provider:\"",
+        "modelPortContract > fails the id case for the id \"model\"",
+        "modelPortContract > fails the id case for the id \":model\"",
+        "modelPortContract > fails the id case for the id \"provider:\""
+      ]
+    },
+    {
+      "id": "modelcontract-scenario-loses-provider-data",
+      "guarantee": "modelPortScenarios: the tool-call reply starts with a provider-data part.",
+      "outcome": "caught",
+      "failures": [
+        "modelPortScenarios > starts the tool-call reply with a provider-data part, as a model that thinks before a tool call",
+        "modelPortScenarios > starts the tool-call reply with a provider-data part, as a model that thinks before a tool call"
+      ]
+    },
+    {
+      "id": "vectorcontract-accepts-a-partial-replace",
+      "guarantee": "vectorPortContract: fails a port whose query during replaceDocument sees a mix of old and new chunks.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "vectorcontract-ignores-topk",
+      "guarantee": "vectorPortContract: fails a port that returns more than topK hits.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "approvalcontract-accepts-unordered-pending",
+      "guarantee": "approvalStoreContract: fails a store whose pendingFor is not ordered by createdAt.",
+      "outcome": "caught",
+      "failures": [
+        "approvalStoreContract > fails \"pendingFor: lists pending records by createdAt, for one assignee or all, expired or not\" for a store that breaks it",
+        "approvalStoreContract > fails \"pendingFor: lists pending records by createdAt, for one assignee or all, expired or not\" for a store that breaks it"
+      ]
+    },
+    {
+      "id": "approvalcontract-accepts-a-second-claim",
+      "guarantee": "approvalStoreContract: fails a store that lets the same version be claimed twice.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "conversationcontract-ignores-last",
+      "guarantee": "conversationStoreContract: fails a store whose load ignores `last`.",
+      "outcome": "caught",
+      "failures": [
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > fails \"load: returns the last `last` exchanges, in append order\" for a store that breaks it",
+        "conversationStoreContract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > fails \"load: returns the last `last` exchanges, in append order\" for a store that breaks it"
+      ]
+    },
+    {
+      "id": "conversationcontract-accepts-a-duplicate-runid",
+      "guarantee": "conversationStoreContract: fails a store that appends an exchange whose runId it already holds.",
+      "outcome": "caught",
+      "failures": [
+        "conversationStoreContract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case",
+        "conversationStoreContract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
+      ]
+    },
+    {
+      "id": "runcontract-accepts-strict-expiry",
+      "guarantee": "runStoreContract: fails a store that refuses a lease whose expiresAt equals now (expiresAt <= now is expired).",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "runcontract-writes-sequentially",
+      "guarantee": "runStoreContract: fails a store that loses one of two concurrent journal writes.",
+      "outcome": "caught",
+      "failures": [
+        "runStoreContract > FR-RS1: given runStoreContract, when it runs against a reference store written in the test, and against planted stores: one whose `create` overwrites; one whose `acquire` ignores a live lease, ignores a stale version, acquires an `ended` run or does not increment the version; one whose `write` ignores fencing after a takeover or changes an `ended` record; one that appends a journal entry instead of replacing it by key; one that drops an entry's outcome or `attempt`; one that reads, modifies and writes the whole record, so that one of two concurrent writes is lost, then the reference store passes every case, including two `write`s of distinct entries run with `Promise.all` and records equal after a JSON round trip; each planted store fails at least one case",
+        "runStoreContract > fails the case for readsModifiesWrites",
+        "runStoreContract > FR-RS1: given runStoreContract, when it runs against a reference store written in the test, and against planted stores: one whose `create` overwrites; one whose `acquire` ignores a live lease, ignores a stale version, acquires an `ended` run or does not increment the version; one whose `write` ignores fencing after a takeover or changes an `ended` record; one that appends a journal entry instead of replacing it by key; one that drops an entry's outcome or `attempt`; one that reads, modifies and writes the whole record, so that one of two concurrent writes is lost, then the reference store passes every case, including two `write`s of distinct entries run with `Promise.all` and records equal after a JSON round trip; each planted store fails at least one case",
+        "runStoreContract > fails the case for readsModifiesWrites"
+      ]
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Unit tests of modelPortContract: each case fails on the violation it names, and only on it.
+// The cases of modelPortContract, each checked against ports that break its rule: each case fails
+// on the violation it names, and only on it. These guard the contract suite itself (M10 G-2); how
+// an adapter author uses it is in test/usage/check-a-model-port-with-the-contract.test.ts.
 import type { ModelPort, ModelStreamPart } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+import { modelPortContract, modelPortScenarios } from '@lugos/testing/contracts'
 import { describe, expect, it } from 'vitest'
-import { modelPortContract, modelPortScenarios } from '../../src/contracts.ts'
-import { fakeModel } from '../../src/index.ts'
 
 const ORDERING = 'its last part is its only finish or error part'
 const TOOL_CALL = 'whose input is a string'
@@ -32,21 +34,6 @@ const scripted =
     fakeModel([edit(scenario.reply)], { id })
 
 const finish: ModelStreamPart = { type: 'finish', finishReason: { unified: 'stop' } }
-
-describe('modelPortScenarios', () => {
-  it('fixes a text reply and a reply with one forced tool call, without a signal', () => {
-    const [text, tool] = modelPortScenarios
-    expect(text?.request.tools).toEqual([])
-    expect(tool?.request.toolChoice).toEqual({ type: 'tool', name: 'get_weather' })
-    expect(tool?.request.tools.map((t) => t.name)).toEqual(['get_weather'])
-    for (const scenario of modelPortScenarios) expect('signal' in scenario.request).toBe(false)
-  })
-
-  it('starts the tool-call reply with a provider-data part, as a model that thinks before a tool call', () => {
-    const tool = modelPortScenarios.find((scenario) => scenario.name === 'tool-call reply')
-    expect(tool?.reply.map((part) => part.type)).toEqual(['provider-data', 'tool-call', 'finish'])
-  })
-})
 
 describe('modelPortContract', () => {
   it('names each case once', () => {
