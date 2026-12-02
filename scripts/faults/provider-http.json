@@ -1,0 +1,317 @@
+[
+  {
+    "id": "base-url-query-dropped",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "query: at < 0 ? '' : baseURL.slice(at)",
+    "replace": "query: ''",
+    "guarantee": "A baseURL query such as ?api-version=... is kept after each path (chat, responses, messages, embeddings, transcriptions)."
+  },
+  {
+    "id": "base-url-fragment-accepted",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "if (baseURL.includes('#')) {",
+    "replace": "if (baseURL.includes('##')) {",
+    "guarantee": "httpProvider throws LugosConfigError for a baseURL holding a fragment."
+  },
+  {
+    "id": "messages-max-tokens-zero-accepted",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "maxTokens < 1",
+    "replace": "maxTokens < 0",
+    "guarantee": "messages throws LugosConfigError unless maxTokens is a positive integer (0 is refused)."
+  },
+  {
+    "id": "model-credentials-lose-to-provider",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "credentials: [...transport.credentials, credentialsOf('httpProvider', credentials)],",
+    "replace": "credentials: [credentialsOf('httpProvider', credentials), ...transport.credentials],",
+    "guarantee": "A model's own apiKey and headers are applied after the provider's, so a personal key per run wins over the application key."
+  },
+  {
+    "id": "model-body-loses-to-provider",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "const bodies = [config.body, options?.body]",
+    "replace": "const bodies = [options?.body, config.body]",
+    "guarantee": "body fields merge shallowly with the model's body applied after the provider's: a field both set takes the model's value."
+  },
+  {
+    "id": "fetch-read-at-construction",
+    "file": "packages/provider-http/src/transport/provider.ts",
+    "find": "    fetch: config.fetch,",
+    "replace": "    fetch: config.fetch ?? globalThis.fetch,",
+    "guarantee": "Without a fetch option, globalThis.fetch is read at each request, not when the provider is constructed (FR-P5)."
+  },
+  {
+    "id": "api-key-empty-accepted",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "if (typeof key !== 'string' || key === '') throw",
+    "replace": "if (typeof key !== 'string') throw",
+    "guarantee": "An apiKey returning an empty string fails the model call with credentials_unavailable, and no request is sent."
+  },
+  {
+    "id": "api-key-sent-without-bearer",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "headers.set('authorization', `Bearer ${key}`)",
+    "replace": "headers.set('authorization', key)",
+    "guarantee": "apiKey is sent as Authorization: Bearer <key>."
+  },
+  {
+    "id": "headers-later-source-loses",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "headers.set(name, value)",
+    "replace": "if (!headers.has(name)) headers.set(name, value)",
+    "guarantee": "Headers merge case-insensitively with a later source winning: provider apiKey, provider headers, model apiKey, model headers."
+  },
+  {
+    "id": "credentials-failure-wrong-code",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "code: 'credentials_unavailable',",
+    "replace": "code: 'provider_error',",
+    "guarantee": "A credential or body callback that throws or rejects gives a ProviderError of code credentials_unavailable."
+  },
+  {
+    "id": "body-callback-reserved-field-sent",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "if (field !== undefined) return reservedError('httpProvider', field)",
+    "replace": "if (field === 'never.reserved') return reservedError('httpProvider', field)",
+    "guarantee": "A body callback returning a reserved field ends the model call with an error part holding a LugosConfigError naming the field, with nothing sent."
+  },
+  {
+    "id": "output-config-effort-dropped",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "body[key] = { ...value, ...fields[key] }",
+    "replace": "body[key] = fields[key]",
+    "guarantee": "Messages: body { output_config: { effort } } is kept, lugos adding format to it for a JSON response format."
+  },
+  {
+    "id": "abort-while-credentials-pending-becomes-error",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "    signal.throwIfAborted()\n    return unavailable(cause)\n  }\n  // A FormData",
+    "replace": "    return unavailable(cause)\n  }\n  // A FormData",
+    "guarantee": "An abort while an apiKey or headers callback is pending ends the model call: iteration rejects with signal.reason, not with a credentials_unavailable error part."
+  },
+  {
+    "id": "credentials-error-retryable",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "this.retryable = code === 'provider_error' && isRetryableStatus(options.status)",
+    "replace": "this.retryable = isRetryableStatus(options.status)",
+    "guarantee": "ProviderError.retryable is never true for code credentials_unavailable."
+  },
+  {
+    "id": "retry-on-any-4xx",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "status >= 500",
+    "replace": "status >= 400",
+    "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried: a 401 or a 400 is not (FR-P4)."
+  },
+  {
+    "id": "legacy-envelope-ignored",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "value.object === 'error'",
+    "replace": "value.object === 'error.legacy'",
+    "guarantee": "The legacy error envelope { object: 'error', message, type, code } is parsed like { error: {...} } (FR-P4)."
+  },
+  {
+    "id": "max-retries-off-by-one",
+    "file": "packages/provider-http/src/transport/http.ts",
+    "find": "retries >= transport.maxRetries",
+    "replace": "retries > transport.maxRetries",
+    "guarantee": "With maxRetries: 2 a failing endpoint gets 3 attempts in all, then the model call fails with a ProviderError (FR-P4)."
+  },
+  {
+    "id": "credentials-failure-marked-sent",
+    "file": "packages/provider-http/src/transport/http.ts",
+    "find": "if (headers instanceof ProviderError) return { failure: headers, requestSent: retries > 0 }",
+    "replace": "if (headers instanceof ProviderError) return { failure: headers, requestSent: true }",
+    "guarantee": "When credentials cannot be resolved, the error part carries requestSent: false, so no usage is counted."
+  },
+  {
+    "id": "messages-version-header-overridable",
+    "file": "packages/provider-http/src/transport/http.ts",
+    "find": "for (const [name, value] of Object.entries(transport.own ?? {})) headers.set(name, value)",
+    "replace": "for (const [name, value] of Object.entries(transport.own ?? {})) if (!headers.has(name)) headers.set(name, value)",
+    "guarantee": "Messages: anthropic-version 2026-10-21 is set after the caller's headers, replacing a caller's anthropic-version."
+  },
+  {
+    "id": "retry-after-ignored",
+    "file": "packages/provider-http/src/mapping/retry.ts",
+    "find": "if (seconds * 1000 <= MAX_RETRY_AFTER_MS)",
+    "replace": "if (seconds * 1000 < 0)",
+    "guarantee": "A Retry-After in seconds (up to 60 s) sets the wait before the retry, through the injected sleep (FR-P4)."
+  },
+  {
+    "id": "abort-mid-stream-keeps-yielding",
+    "file": "packages/provider-http/src/transport/sse.ts",
+    "find": "        for (const part of step.parts) {\n          signal.throwIfAborted()\n",
+    "replace": "        for (const part of step.parts) {\n",
+    "guarantee": "Once request.signal aborts, iteration rejects with signal.reason and no further part comes out."
+  },
+  {
+    "id": "error-part-not-final",
+    "file": "packages/provider-http/src/transport/sse.ts",
+    "find": "if (part.type === 'error') return",
+    "replace": "if (part.type === 'error' && step.parts.length < 0) return",
+    "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it."
+  },
+  {
+    "id": "chat-eof-not-interrupted",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "{ unified: state.done ? 'other' : 'interrupted' }",
+    "replace": "{ unified: state.done ? 'other' : 'stop' }",
+    "guarantee": "A chat stream that ends without [DONE] and without a finish reason finishes { unified: 'interrupted' } (FR-P6)."
+  },
+  {
+    "id": "chat-usage-first-not-last",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "if (usage !== undefined) next = { ...next, usage }",
+    "replace": "if (usage !== undefined && next.usage === undefined) next = { ...next, usage }",
+    "guarantee": "The chat finish part carries the last usage reported in the stream (FR-P1)."
+  },
+  {
+    "id": "chat-tool-arguments-not-joined",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "input: (found?.input ?? '') + (text(fn.arguments) ?? ''),",
+    "replace": "input: text(fn.arguments) ?? found?.input ?? '',",
+    "guarantee": "Chat tool-call fragments keyed by index are assembled into complete tool calls with their whole JSON input (FR-P2)."
+  },
+  {
+    "id": "chat-max-tokens-field-ignored",
+    "file": "packages/provider-http/src/mapping/request.ts",
+    "find": "{ [maxTokensField]: maxOutputTokens }",
+    "replace": "{ max_tokens: maxOutputTokens }",
+    "guarantee": "maxTokensField: 'max_completion_tokens' sends maxOutputTokens as max_completion_tokens instead of max_tokens."
+  },
+  {
+    "id": "chat-json-schema-dropped",
+    "file": "packages/provider-http/src/mapping/request.ts",
+    "find": "json_schema: { name: 'output', schema: responseFormat.schema },",
+    "replace": "json_schema: { name: 'output' },",
+    "guarantee": "responseFormat json becomes response_format { type: 'json_schema', json_schema: { name: 'output', schema } } (FR-P3)."
+  },
+  {
+    "id": "chat-include-usage-dropped",
+    "file": "packages/provider-http/src/mapping/request.ts",
+    "find": "stream_options: { include_usage: true },",
+    "replace": "stream_options: { include_usage: false },",
+    "guarantee": "A chat body asks for usage with stream_options.include_usage: true (FR-P3)."
+  },
+  {
+    "id": "responses-store-true",
+    "file": "packages/provider-http/src/mapping/responses-request.ts",
+    "find": "store: false,",
+    "replace": "store: true,",
+    "guarantee": "Open Responses is stateless: every body sends store: false."
+  },
+  {
+    "id": "responses-completed-with-calls-stays-stop",
+    "file": "packages/provider-http/src/mapping/responses-stream.ts",
+    "find": "terminal.finishReason.unified === 'stop' && calls.length > 0",
+    "replace": "terminal.finishReason.unified === 'stop' && calls.length > 1",
+    "guarantee": "Open Responses: after response.completed the finish reason is tool-calls when a tool call came out."
+  },
+  {
+    "id": "responses-no-terminal-not-interrupted",
+    "file": "packages/provider-http/src/mapping/responses-stream.ts",
+    "find": "return [...toolCalls, { type: 'finish', finishReason: { unified: 'interrupted' } }]",
+    "replace": "return [...toolCalls, { type: 'finish', finishReason: { unified: 'stop' } }]",
+    "guarantee": "Open Responses: a stream that ends without a terminal event finishes interrupted, after any tool call it streamed."
+  },
+  {
+    "id": "responses-reasoning-without-encrypted-kept",
+    "file": "packages/provider-http/src/mapping/responses-stream.ts",
+    "find": "if (encrypted === undefined && content.length === 0) return undefined",
+    "replace": "if (encrypted === undefined && content.length < 0) return undefined",
+    "guarantee": "Open Responses: a reasoning item without encrypted_content (and without reasoningText) is dropped: no provider-data part, nothing sent back."
+  },
+  {
+    "id": "responses-reasoning-id-sent-back",
+    "file": "packages/provider-http/src/mapping/responses-stream.ts",
+    "find": "    type: 'reasoning',\n    summary:",
+    "replace": "    type: 'reasoning',\n    ...(typeof item.id === 'string' && { id: item.id }),\n    summary:",
+    "guarantee": "Open Responses: a reasoning item is sent back as { type: 'reasoning', summary, encrypted_content }, without its id."
+  },
+  {
+    "id": "provider-data-of-other-source-sent",
+    "file": "packages/provider-http/src/mapping/placement.ts",
+    "find": "part.source !== source || ",
+    "replace": "",
+    "guarantee": "Only provider data whose source is this provider's (open-responses/<name>, messages/<name>) is sent back (FR-PD3)."
+  },
+  {
+    "id": "provider-data-placed-before-tool-calls",
+    "file": "packages/provider-http/src/mapping/placement.ts",
+    "find": "Math.min(typeof calls === 'number' ? calls : 0, base.calls.length)",
+    "replace": "Math.min(typeof calls === 'number' ? calls : 0, 0)",
+    "guarantee": "A reasoning item or thinking block goes back at its place among the text and the tool calls."
+  },
+  {
+    "id": "messages-tool-error-flag-dropped",
+    "file": "packages/provider-http/src/mapping/messages-request.ts",
+    "find": "...(result.kind === 'error' && { is_error: true }),",
+    "replace": "...(result.kind === 'error' && { is_error: false }),",
+    "guarantee": "Messages: a tool error goes as a tool_result block with is_error: true."
+  },
+  {
+    "id": "messages-required-not-any",
+    "file": "packages/provider-http/src/mapping/messages-request.ts",
+    "find": "{ type: choice === 'required' ? 'any' : choice }",
+    "replace": "{ type: choice }",
+    "guarantee": "Messages: toolChoice required becomes tool_choice { type: 'any' }."
+  },
+  {
+    "id": "messages-max-tokens-ignores-budget",
+    "file": "packages/provider-http/src/mapping/messages-request.ts",
+    "find": "max_tokens: Math.min(maxTokens, maxOutputTokens ?? maxTokens),",
+    "replace": "max_tokens: Math.max(maxTokens, maxOutputTokens ?? maxTokens),",
+    "guarantee": "Messages: max_tokens is maxTokens, or the request's maxOutputTokens when smaller."
+  },
+  {
+    "id": "messages-cache-tokens-not-counted",
+    "file": "packages/provider-http/src/mapping/messages-stream.ts",
+    "find": "count(usage.cache_read_input_tokens)",
+    "replace": "0",
+    "guarantee": "Messages: inputTokens is input_tokens plus cache_creation_input_tokens and cache_read_input_tokens."
+  },
+  {
+    "id": "messages-pause-turn-taken-as-stop",
+    "file": "packages/provider-http/src/mapping/messages-stream.ts",
+    "find": "['pause_turn', 'interrupted'],",
+    "replace": "['pause_turn', 'stop'],",
+    "guarantee": "Messages: stop_reason pause_turn finishes interrupted, so the run ends model_incomplete rather than taking the reply as the answer."
+  },
+  {
+    "id": "messages-error-event-ignored",
+    "file": "packages/provider-http/src/mapping/messages-stream.ts",
+    "find": "case 'error': {",
+    "replace": "case 'error-event': {",
+    "guarantee": "Messages: an error event ends the stream with an error part holding a ProviderError."
+  },
+  {
+    "id": "embedding-index-ignored",
+    "file": "packages/provider-http/src/mapping/embedding.ts",
+    "find": "const index = typeof item.index === 'number' ? item.index : position",
+    "replace": "const index = position",
+    "guarantee": "Embeddings come back in input order, placed by each item's index (FR-P7)."
+  },
+  {
+    "id": "embedding-dimensions-dropped",
+    "file": "packages/provider-http/src/mapping/embedding.ts",
+    "find": "{ dimensions: request.dimensions }",
+    "replace": "{}",
+    "guarantee": "embed passes dimensions when set (FR-P7)."
+  },
+  {
+    "id": "transcription-language-not-sent",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "if (language !== undefined) form.append('language', language)",
+    "replace": "if (language === '') form.append('language', language)",
+    "guarantee": "transcribe sends language in the multipart form when set (FR-P8)."
+  },
+  {
+    "id": "transcription-segments-dropped",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "const raw: readonly unknown[] = Array.isArray(value.segments) ? value.segments : []",
+    "replace": "const raw: readonly unknown[] = []",
+    "guarantee": "transcribe returns the start, end and text of each segment the endpoint returns (FR-P8)."
+  }
+]
