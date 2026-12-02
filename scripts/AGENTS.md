@@ -13,7 +13,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 | `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
-| `live [smoke\|completion-tokens]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt | yes |
+| `live [smoke\|completion-tokens\|responses]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt | yes |
 
 Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exit code. The build empties each package's `dist/`, so two builds at once can fail each other; re-run before blaming the code.
 

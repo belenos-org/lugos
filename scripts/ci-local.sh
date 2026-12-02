@@ -77,13 +77,14 @@ test_node_latest() {
 }
 
 LIVE_DIR='./packages/provider-openai-compatible/test/live'
-LIVE_CASES='smoke completion-tokens'
+LIVE_CASES='smoke completion-tokens responses'
 
 # live [case]: the case file and the folder its cassettes go to, from the allow-list only.
 live() {
   case "${1:-smoke}" in
     smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live' ;;
     completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live-m4' ;;
+    responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='packages/provider-openai-compatible/test/cassettes/live-m7' ;;
     *)
       echo "unknown live case: $1 (expected one of: $LIVE_CASES)" >&2
       exit 2
