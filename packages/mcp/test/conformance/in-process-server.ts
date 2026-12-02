@@ -9,6 +9,7 @@ import type { ModelRequest, ToolResultPart } from '@lugos/core'
 import {
   type CallToolResult,
   createMcpHandler,
+  type InputRequiredResult,
   McpServer,
   type Tool as McpTool,
 } from '@modelcontextprotocol/server'
@@ -58,15 +59,26 @@ function rpcOf(body: unknown): Rpc {
   }
 }
 
+/** The request's JSON-RPC id and what a retried `tools/call` carries, as the SDK lifts it. */
+export type Retry = {
+  readonly id: string | number
+  readonly inputResponses: Readonly<Record<string, unknown>> | undefined
+  readonly requestState: string | undefined
+}
+
 export type ServerSpec = {
   readonly name: string
   /** What `tools/list` answers, verbatim. */
   readonly tools: readonly McpTool[]
-  /** What `tools/call` answers for a tool name and its arguments. */
+  /**
+   * What `tools/call` answers for a tool name, its arguments and, on a retry, the client's
+   * `inputResponses` and `requestState` (MCP 2026-07-28, multi round-trip requests).
+   */
   readonly call: (
     name: string,
     args: JsonRecord | undefined,
-  ) => CallToolResult | Promise<CallToolResult>
+    retry: Retry,
+  ) => CallToolResult | InputRequiredResult | Promise<CallToolResult | InputRequiredResult>
   /** When set, `tools/list` answers pages of at most this many tools, with a `nextCursor`. */
   readonly pageSize?: number
   /**
@@ -98,8 +110,12 @@ export function scenarioServer(spec: ServerSpec): ScenarioServer {
       const tools = spec.tools.slice(start, end)
       return end < spec.tools.length ? { tools, nextCursor: String(end) } : { tools }
     })
-    server.server.setRequestHandler('tools/call', (request) =>
-      spec.call(request.params.name, request.params.arguments),
+    server.server.setRequestHandler('tools/call', (request, ctx) =>
+      spec.call(request.params.name, request.params.arguments, {
+        id: ctx.mcpReq.id,
+        inputResponses: ctx.mcpReq.inputResponses,
+        requestState: ctx.mcpReq.requestState<string>(),
+      }),
     )
     return server
   })

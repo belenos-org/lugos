@@ -54,7 +54,8 @@ const isJson = (value: unknown): value is JsonValue =>
   ['boolean', 'number', 'string'].includes(typeof value) ||
   (Array.isArray(value) ? value.every(isJson) : isJsonSchema(value))
 
-const isJsonSchema = (value: unknown): value is JsonSchema =>
+/** A JSON object, such as a JSON Schema document or a form's answer. */
+export const isJsonSchema = (value: unknown): value is JsonSchema =>
   isObject(value) && Object.values(value).every(isJson)
 
 /** The listed tool's `inputSchema`, verbatim; anything parsed from the wire is JSON. */

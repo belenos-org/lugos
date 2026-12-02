@@ -1,5 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/rounds.d.ts
+import { type JsonValue, type ToolElicitation, type ToolError } from '@lugos/core';
+/** What a `tools/call` sends: the answers and the state of the server's latest result, if any. */
+export type Send = {
+    readonly round: number;
+    readonly inputResponses?: {
+        readonly [key: string]: {
+            action: 'accept';
+            content: JsonValue;
+        };
+    };
+    readonly requestState?: string;
+};
+/** The next `tools/call` to send, or the call's end: an ask, or an error for the model. */
+export type Step = {
+    readonly kind: 'send';
+    readonly send: Send;
+} | {
+    readonly kind: 'done';
+    readonly value: ToolElicitation | ToolError;
+};
+/**
+ * Where a call starts: a first `tools/call`, or, when it runs again with the user's `answer`,
+ * the next question of the same result, or the retry with every answer, checked again first.
+ */
+export declare function startOf(carried: JsonValue | undefined, answer: JsonValue | undefined): Step;
+/**
+ * What follows the server's input-required result in round `round`: an immediate retry when it
+ * asks nothing, else an ask for its first question in key order; past `maxRounds`, an error.
+ */
+export declare function nextOf(result: {
+    readonly inputRequests?: Readonly<Record<string, unknown>> | undefined;
+    readonly requestState?: string | undefined;
+}, round: number, maxRounds: number): Step;
 // domain/tools.d.ts
 import { type Effect, type JsonSchema, type Tool, type ToolError } from '@lugos/core';
 /** What the server declares about one of its tools: the caller's options decide on it. */
@@ -21,6 +55,8 @@ export type McpToolInfo = {
 export declare function checkNames(names: readonly string[]): void;
 /** A JSON object, such as the arguments of a tool call. */
 export declare const isObject: (value: unknown) => value is Readonly<Record<string, unknown>>;
+/** A JSON object, such as a JSON Schema document or a form's answer. */
+export declare const isJsonSchema: (value: unknown) => value is JsonSchema;
 /** The listed tool's `inputSchema`, verbatim; anything parsed from the wire is JSON. */
 export declare function schemaOf(tool: {
     readonly name: string;

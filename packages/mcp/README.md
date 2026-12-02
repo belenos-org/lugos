@@ -1,6 +1,6 @@
 # @lugos/mcp
 
-> **Status: pre-alpha, not published.** Milestone M6 (in progress): `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects. Answering a server's questions during a tool call (input-required rounds, as interrupts) comes next in M6.
+> **Status: pre-alpha, not published.** Milestone M6 (in progress): `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
 
 ## Purpose
 
@@ -10,6 +10,7 @@ Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the offic
 - **Listed once.** `connectMcp` discovers the server, lists every page of its tools once and returns them; a run never lists tools. The protocol version is pinned to 2026-07-28, without fallback: a server that cannot be reached or does not speak it makes `connectMcp` reject with `LugosError` code `mcp_unavailable`.
 - **Names are never rewritten.** A tool's name is `prefix + MCP name`; a name outside `^[a-zA-Z0-9_-]{1,64}$` (MCP allows `.` and `/`) or listed twice rejects with `LugosConfigError` naming the tool. Drop it with `include`.
 - **Effects.** An untrusted server's tools are `external` and not idempotent, MCP's own defaults; see the table below.
+- **Server questions are interrupts.** When a server answers a tool call with `input_required` and a form, the run interrupts; the resume calls the tool again, and the tool retries the request with the answer. Nothing is kept in memory across the interrupt, so the resume can happen in another process.
 
 ## Install
 
@@ -89,9 +90,96 @@ await connection.close()
 | `trust` | `false` | `true`, or `(tool: McpToolInfo) => boolean`: whether the server's annotations may relax a safeguard |
 | `effects` | none | A tool's effect by its MCP name, whatever the trust; a key that names no listed tool rejects with `LugosConfigError` |
 | `needsApproval` | none | `(tool: McpToolInfo) => Tool['needsApproval']`: lugos sets no approval policy, the caller does |
-| `maxRounds` | `10` | How many times one tool call may ask for input (rounds come next in M6); a positive integer |
+| `maxRounds` | `10` | How many `input_required` results one tool call accepts from the server, immediate retries included; a positive integer |
 
 Each tool has the server's `description` and its `inputSchema` verbatim (never dereferenced: a `$ref` stays a `$ref`), no `validate` (the server validates, and its error comes back as a value), and an `execute` that sends `tools/call` with the run's signal. It gives the model the result's `structuredContent` when present, else its `content` array. A result with `isError: true`, a protocol error or a transport error gives a `tool_failed` error with the server's text, as a value; arguments that are not a JSON object give `input_invalid` and send nothing. An aborted run aborts the request, and the run ends `aborted`.
+
+### Server questions (input-required rounds)
+
+MCP 2026-07-28 lets a server answer `tools/call` with an `input_required` result: questions (`inputRequests`) and an opaque `requestState`, which the client sends back when it retries the request. lugos turns each form question into an interrupt ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md), section 4):
+
+- **One interrupt per question.** A form-mode `elicitation/create` request, checked with `@lugos/hitl`'s form rule (`parseElicitation`: MCP's primitive and enum schemas only), interrupts the run with an elicitation request `{ message, requestedSchema }`. Several questions in one result interrupt one after another, in key order; the server is retried once every one is answered.
+- **The retry.** Resumed approved with `content`, the call runs again: the answer is checked against the form again (`checkElicitation`; content that fails it, for example written to the state without the desk, ends the call with `input_invalid` and sends nothing), then `tools/call` goes out with the same arguments, `inputResponses` `{ <key>: { action: 'accept', content } }` and exactly the `requestState` the server sent, never one it did not send. The SDK gives the retry a new JSON-RPC id within its connection; the tool definition is the same, so its `Mcp-Param-*` headers are mirrored again.
+- **Rounds.** The server may answer the retry with new questions, a new round. A result with a `requestState` and no questions is retried at once, without interrupt. Each `input_required` result counts as one round; past `maxRounds`, the call ends with `tool_failed`.
+- **What lugos does not answer.** A URL-mode elicitation, a `sampling/createMessage` or `roots/list` request, or a form outside MCP's rules ends the call with `tool_failed` and no interrupt. The client declares only the form `elicitation` capability, so a conforming server never sends the others.
+- **A denied question is not sent to the server.** Denied (or declined, or cancelled), the call ends `denied` and the model receives the denial; the server is not called again, which MCP allows.
+- **Which server asks.** The question's `message` is the server's own text. The only mark of the asking server is the tool call in the request (`call.name`, with its prefix): show it next to the question, as MCP asks clients to make the asking server clear.
+- **`requestState` is sensitive.** It travels in the request's `carry`, which lugos never sends to a client (the AG-UI and Elysia adapters do not map it), but it is stored at rest in the serialized run state that your approval store's `saveRun` or your run store holds. A server may use it as a short-lived credential: protect those stores as you would a session store, and never send a raw `AgentEvent` stream (whose `interrupt` events hold the whole state) to a client.
+- **An expired `requestState`.** A long pause before the answer may find the server's state expired: the server answers the retry with an error, which ends the call with `tool_failed`, as a value.
+- **After a crash.** A process that dies while the retry is in flight leaves its outcome unknown: a durable run then interrupts with an unknown-outcome request for the call's key (`@lugos/hitl`), as for any `external` tool. Approved, the call starts over with a fresh `tools/call`, without the answer, so the server asks again from its first round.
+
+```ts runnable
+import { defineAgent, type SerializedRunState, type Tool } from '@lugos/core'
+import { connectMcp } from '@lugos/mcp'
+import { fakeModel } from '@lugos/testing'
+import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
+
+const deployer = createMcpHandler(() => {
+  const server = new McpServer({ name: 'deployer', version: '1.0.0' })
+  server.registerTool('deploy', { description: 'Deploys the release.' }, (ctx) =>
+    ctx.mcpReq.inputResponses?.confirm === undefined
+      ? {
+          resultType: 'input_required',
+          inputRequests: {
+            confirm: {
+              method: 'elicitation/create',
+              params: {
+                message: 'Deploy to production?',
+                requestedSchema: {
+                  type: 'object',
+                  properties: { ok: { type: 'boolean' } },
+                  required: ['ok'],
+                },
+              },
+            },
+          },
+          requestState: 'signed-by-the-server',
+        }
+      : { content: [{ type: 'text', text: 'Deployed.' }] },
+  )
+  return server
+})
+const connect = () =>
+  connectMcp({
+    url: 'http://deployer.test/mcp',
+    fetch: (input, init) => deployer.fetch(new Request(input, init)),
+  })
+const release = (tools: readonly Tool[], reply: 'call' | 'text') =>
+  defineAgent({
+    name: 'release',
+    model: fakeModel([
+      reply === 'call'
+        ? [
+            { type: 'tool-call', callId: 'c1', name: 'deploy', input: '{}' },
+            { type: 'finish', finishReason: { unified: 'tool-calls' } },
+          ]
+        : [
+            { type: 'text-delta', delta: 'Released.' },
+            { type: 'finish', finishReason: { unified: 'stop' } },
+          ],
+    ]),
+    tools,
+    budget: { maxSteps: 2 },
+  })
+
+// The server asks; the run interrupts, and its state is stored (it holds the requestState).
+const first = await connect()
+const asked = await release(first.tools, 'call').run('Ship it.').result
+await first.close()
+const saved = JSON.stringify(asked.state)
+
+// Later, maybe in another process: a new connection, and the resume with the answer.
+const state: SerializedRunState = JSON.parse(saved)
+const [question] = state.approvals
+console.log(question?.call?.name, question?.elicitation?.message) // deploy Deploy to production?
+const second = await connect()
+const result = await release(second.tools, 'text').run(undefined, {
+  resume: state,
+  approvals: { [question?.requestId ?? '']: { answer: 'approved', content: { ok: true } } },
+}).result
+console.log(result.stopReason, result.output) // end Released.
+await second.close()
+```
 
 ### Effects
 
@@ -111,7 +199,6 @@ MCP says clients must consider annotations untrusted unless they come from trust
 - **One prefix per server.** `defineAgent` refuses two tools with one name, so a server listing `publish` beside your own `publish` fails at definition instead of taking the model's calls.
 - **Tools are listed once.** `tools/list_changed` is not followed. A resume or a recovery in another process connects again; a tool the server no longer lists ends its call with an error value, as any missing tool.
 - **The SDK writes to the console** on its own in a few cases (`console.warn` when it excludes a tool whose `x-mcp-header` declarations are invalid, `console.debug` when a server lacks a capability). It sends nothing anywhere, and the console cannot be injected.
-- **Coming next in M6:** a server's elicitation during a tool call becomes a lugos interrupt, and the resume retries the call with the answer (a denied elicitation is not sent to the server); stores of run state then hold the server's `requestState` and are sensitive.
 
 ## Non-goals
 

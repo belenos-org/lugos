@@ -2,8 +2,16 @@
 // SPDX-License-Identifier: CECILL-C
 // The connection (ADR 0010, sections 1 and 2): the official client SDK, pinned to MCP
 // 2026-07-28, over the caller's `fetch`; every tool listed once and returned as a core `Tool`.
-import { type Effect, LugosConfigError, LugosError, type Tool, toolError } from '@lugos/core'
+import {
+  type Effect,
+  LugosConfigError,
+  LugosError,
+  type Tool,
+  type ToolContext,
+  toolError,
+} from '@lugos/core'
 import type { Tool as McpTool } from '@modelcontextprotocol/client'
+import { nextOf, startOf } from '../domain/rounds.ts'
 import {
   checkNames,
   effectOf,
@@ -81,19 +89,24 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
     await client.close()
     throw new LugosError('mcp_unavailable', `MCP server ${String(url)}: ${messageOf(error)}`)
   }
-  const call: Call = async (tool, input, signal) => {
+  const call: Call = async (tool, input, { signal, answer, carry }) => {
     if (!isObject(input)) return toolError('input_invalid', 'the arguments must be an object')
     const { outputSchema: _, ...toolDefinition } = tool
+    // The rounds of ADR 0010, section 4: every answer goes back with the same arguments.
+    let step = startOf(carry, answer)
     try {
-      const params = { name: tool.name, arguments: input }
-      const result = await client.callTool(params, {
-        allowInputRequired: true,
-        toolDefinition,
-        signal,
-      })
-      // The seam of input-required rounds (ADR 0010, section 4): not answered yet, so it fails.
-      if (isInputRequiredResult(result)) return failed('the MCP server asked for input')
-      return outputOf(result)
+      while (step.kind === 'send') {
+        const { round, ...retry } = step.send
+        const params = { name: tool.name, arguments: input, ...retry }
+        const result = await client.callTool(params, {
+          allowInputRequired: true,
+          toolDefinition,
+          signal,
+        })
+        if (!isInputRequiredResult(result)) return outputOf(result)
+        step = nextOf(result, round, maxRounds)
+      }
+      return step.value
     } catch (error) {
       return failed(messageOf(error))
     }
@@ -106,7 +119,7 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
   }
 }
 
-type Call = (tool: McpTool, input: unknown, signal: AbortSignal) => Promise<unknown>
+type Call = (tool: McpTool, input: unknown, ctx: ToolContext) => Promise<unknown>
 
 /** The caller's `fetch`, with its `headers` read and set on each request. */
 function withHeaders({ fetch, headers }: McpOptions): Fetch {
@@ -146,7 +159,7 @@ function toolsOf(listed: readonly McpTool[], options: McpOptions, call: Call): T
       inputSchema: schemaOf(tool),
       ...effectOf(info, trusted, effects.get(info.name)),
       ...(approval !== undefined && { needsApproval: approval }),
-      execute: (input, ctx) => call(tool, input, ctx.signal),
+      execute: (input, ctx) => call(tool, input, ctx),
     }
   })
 }

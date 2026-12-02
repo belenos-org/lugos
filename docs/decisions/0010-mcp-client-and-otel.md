@@ -275,3 +275,7 @@ Porting the scenarios in T3 (`packages/mcp/test/conformance/scenarios.ts`, from 
 - **The conventions fixture lists more omitted attributes** than section 5: the inference span's conditionally required `gen_ai.prompt.name`, `gen_ai.prompt.version`, `gen_ai.request.top_k` and `server.port`, each with its reason (not in lugos's events).
 - **FR-OT6 tests the pure fold in `test/unit/`**: the fold is not public, and an acceptance test may not import its package's `domain` (`check-deps`); `check-criteria` reads every test folder.
 
+## Amendment of 2026-12-02: two criteria amended during T5
+
+- **FR-MCP6, the retry's id across a new connection.** JSON-RPC ids are scoped to a connection, and the client SDK 2.4.0 numbers each `Client`'s requests from 0 with no public way to set them, so a retry sent on a new connection may carry the same id as the first `tools/call`. The criterion now asks that the retry be a separate `tools/call` on the new connection; the new-id rule within one connection is FR-CF3's check. `requestState`, not the id, binds the retry to the first request.
+- **FR-CF3, a result without `resultType`.** The 2026-07-28 schema requires `resultType` of servers on that version and keeps absent-means-complete for servers on earlier ones; the SDK refuses such a result from a server that negotiated 2026-07-28. The scenario's check only reads that the client does not retry it, which holds; the criterion now says so, and that the call ends `tool_failed`.

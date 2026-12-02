@@ -296,6 +296,7 @@ const applicable: readonly ApplicableScenario[] = [
         description: 'Client MUST assume resultType "complete" when not specified',
         scope: 'asserted',
         at: bundle(1145, 27989),
+        port: 'the scenario records SUCCESS when the tools/call of test_mrtr_no_result_type carries no inputResponses, and FAILURE when the client retries it; it answers without resultType through a hand-written wire fixture, since the SDK server always sets it. The check does not read what the client makes of that answer: the client SDK, for a server that negotiated 2026-07-28, refuses a result without resultType (the schema requires it of such servers and keeps absent-means-complete for earlier ones), so the model receives tool_failed',
       },
     ],
   },
@@ -746,3 +747,47 @@ export const refTool = (canaryUrl: string): McpTool => ({
     required: ['id'],
   },
 })
+
+/** `sep-2322-client-request-state`: the mock's `tools/list` (dist/index.js 1145:27196). */
+export const MRTR_TOOLS: readonly McpTool[] = [
+  {
+    name: 'test_mrtr_echo_state',
+    description:
+      'Test tool: triggers MRTR flow with requestState. Client must echo state back unchanged.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'test_mrtr_no_state',
+    description:
+      'Test tool: triggers MRTR flow WITHOUT requestState. Client must NOT include requestState in retry.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'test_mrtr_unrelated',
+    description:
+      'Test tool: simple tool called between MRTR rounds. Must NOT carry inputResponses or requestState from another tool.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'test_mrtr_no_result_type',
+    description:
+      'Test tool: returns a result without resultType. Client must treat it as complete (default).',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+]
+
+/** `sep-2322-client-request-state`: the form its MRTR tools ask (dist/index.js 1145:29107). */
+export const MRTR_FORM = {
+  type: 'object',
+  properties: { confirmed: { type: 'boolean', description: 'Confirm?' } },
+} as const
+
+/** `sep-2322-client-request-state`: each tool's question and its final text. */
+export const MRTR_TEXT = {
+  echoMessage: 'Please confirm to continue',
+  noStateMessage: 'Please confirm to continue (no state test)',
+  echo: 'echo-state-ok',
+  noState: 'no-state-ok',
+  unrelated: 'unrelated-ok',
+  noResultType: 'no-result-type-test-ok',
+} as const

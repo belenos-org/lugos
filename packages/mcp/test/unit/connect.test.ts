@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The options `connectMcp` refuses, and the tool calls it answers without the model's help.
-import { LugosConfigError, type Tool, type ToolContext } from '@lugos/core'
+import { isToolElicitation, LugosConfigError, type Tool, type ToolContext } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { connectMcp } from '../../src/index.ts'
 import { MCP_URL, scenarioServer, textResult } from '../conformance/in-process-server.ts'
@@ -86,9 +86,14 @@ describe('connectMcp', () => {
     await close()
   })
 
-  it('ends a call the server answers with input_required with tool_failed, until rounds exist', async () => {
+  it('turns the server’s form question into a returned ask that carries its requestState', async () => {
     const { tool, close } = await echo()
-    expect(await tool.execute({ ask: true }, context())).toMatchObject({ code: 'tool_failed' })
+    const asked = await tool.execute({ ask: true }, context())
     await close()
+    expect(isToolElicitation(asked)).toBe(true)
+    expect(asked).toMatchObject({
+      elicitation: { message: 'Sure?' },
+      carry: { requestState: 'state-1', collected: {}, round: 1 },
+    })
   })
 })
