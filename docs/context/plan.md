@@ -723,7 +723,7 @@ Rules:
 
 ## M6 — specification
 
-**Status:** approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02), after an independent review ("revise", all findings applied), its delta review ("approve with changes", C1 to C11 applied; ADR 0010, *Revision of 2026-12-02*) and the maintainer's yes on the dependencies D1 to D4 of [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 9.
+**Status:** in exit (2026-12-02: T1 to T7 committed, T8's documentation done; the independent judge follows). Approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02), after an independent review ("revise", all findings applied), its delta review ("approve with changes", C1 to C11 applied; ADR 0010, *Revision of 2026-12-02*) and the maintainer's yes on the dependencies D1 to D4 of [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 9.
 
 The design decisions are in [ADR 0010](../decisions/0010-mcp-client-and-otel.md). The research behind them is the M6 research of 2026-12-01 (decisions 22:43), with its primary sources listed in the ADR.
 

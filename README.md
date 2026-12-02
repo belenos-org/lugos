@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any OpenAI-compatible inference API.
 
-> **Status: pre-alpha, not published.** Milestones M0 to M5 are accepted. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia` and `@lugos/evals` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
+> **Status: pre-alpha, not published.** Milestones M0 to M5 are accepted, and M6 is in exit. `@lugos/core`, `@lugos/testing`, `@lugos/provider-openai-compatible`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp` and `@lugos/otel` exist in this repository, and their sections below describe the shipped API. Every other package, and anything marked *Planned*, describes the intended design. Names and signatures may change before `1.0`.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the OpenAI-compatible wire format works the same way.
 
@@ -36,7 +36,7 @@
 
 | Package | Purpose | Status |
 |---|---|---|
-| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5) | M1, M4, M5 |
+| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | M1, M4, M5, M6 |
 | [`@lugos/provider-openai-compatible`](#lugos-provider-openai-compatible) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint | M1, M2, M4 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | M2, M5 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
@@ -45,8 +45,9 @@
 | [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | M3 |
 | [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | M3, M4, M5 |
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | M2, M4 |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry instrumentation following the pinned GenAI semantic conventions | planned (M6) |
-| [`@lugos/mcp` and `@lugos/a2a`](#lugos-mcp-and-lugos-a2a) | A Model Context Protocol client (M6) and an Agent-to-Agent client (M7) | planned (M6, M7) |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer | M6 |
+| [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | M6 |
+| [`@lugos/a2a`](#lugos-a2a) | An Agent-to-Agent client | planned (M7) |
 | [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | M1 to M5 |
 
 ```text
@@ -133,7 +134,9 @@ The run loop: the model decides, tools act, middleware governs. See the [package
 - **The guarantee.** `execute` of a `write` or `external` tool runs **at most once per idempotency key and per human approval**, unless the tool declares itself idempotent; `read` tools and hooks run at least once. A tool that dies during `execute` cannot be known to have run: that is what the unknown outcome hands to a human.
 - **Structured output.** With an `output` schema (a Standard Schema that also provides its JSON Schema, or a JSON Schema plus a Standard Schema validator), the model is asked for JSON and the run's `output` is the validated, typed value.
 - **Cancellation** through `AbortSignal`: the signal travels in every model request and tool context, and the run ends at once with `aborted`. Aborting a durable run saves its end and ends it for good, and a save is never abortable, so a hung run store blocks an abort (see [Operating durable runs](#operating-durable-runs)).
-- **Typed event stream** (`AgentEvent`), with 11 event types: `run.started`, `step.started`, `text.delta`, `object.delta` (declared, not emitted yet), `tool.call`, `tool.result`, `decision`, `interrupt`, `usage`, `run.finished` and `run.error`. `run.result` is folded from the same events.
+- **Returned asks.** A tool that has started work can still ask the user: `execute` returns `toolElicitation(elicitation, carry?)`, and the call interrupts like an elicitation. Approved with `content`, the same tool call runs again, with the same `callId` and idempotency key, `ctx.answer` and `ctx.carry`, the JSON value the tool handed to its next execution; denied, the model receives a denied result. In a durable run each execution is journaled as a new attempt. `@lugos/mcp` answers a server's questions this way. The `carry` is stored with the run's state and never reaches a client.
+- **Unique tool names.** `defineAgent` refuses two tools with one name, with `LugosConfigError` naming it.
+- **Typed event stream** (`AgentEvent`), with 11 event types: `run.started` (with the id of the run's model), `step.started`, `text.delta`, `object.delta` (declared, not emitted yet), `tool.call`, `tool.result`, `decision`, `interrupt`, `usage`, `run.finished` and `run.error`. `run.result` is folded from the same events.
 
 ```ts
 import type { AssistantMessage, Message, ModelRequest, ModelStreamPart, ToolCall, ToolResult, Usage } from '@lugos/core'
@@ -236,6 +239,7 @@ Humans stay in charge of what matters. See the [package README](packages/hitl/RE
 - **Survives a restart, resumes once.** Storage is any `ApprovalStore` adapter. The bundled `memoryApprovalStore` serializes with `toJSON()` and comes back with `memoryApprovalStore.fromJSON(json)`, so an approval given after a restart resumes the run with its original `runId`. Resuming claims the run by compare-and-set, so an approved tool never runs twice. `resumeOptions(runId, { agent })` reads a run recorded by another agent as missing, before any claim, so it never resumes with the wrong agent's tools.
 - **Questions to the user.** `askTool()` is a `read` tool, named `ask` by default, whose input is an MCP 2026-07-28 form request (`message`, `requestedSchema` limited to MCP's flat primitives); any other input gets `input_invalid` and nothing is asked. A valid call interrupts with an elicitation; the accepted answer is checked with `checkElicitation(requestedSchema, content)`, and the resumed `ask` call gives the model MCP's `{ action: 'accept', content }`. A declined or cancelled answer gives the model a denied result.
 - **Bound to the asker.** `desk.record(events, { assignees, ttlMs, asker })` assigns an elicitation to its asker alone, whatever `assignees` says; an answer from anyone else returns `{ kind: 'forbidden' }`, and content that does not fit the form returns `{ kind: 'invalid' }`, both without writing. The asker is the actor of the request whose execution raised the question, so a reviewer's resume that leads the model to ask asks the reviewer. Without the desk (the core alone has no actor), binding an answer to its asker is your application's job.
+- **Form rule.** `parseElicitation(params)` checks MCP's form elicitation parameters (`mode`, `message`, `requestedSchema`, nothing else) with the `ask` tool's rule and returns the form or its issues; `@lugos/mcp` checks a server's questions with it.
 - **Release.** `resumeOptions` returns the claimed `version`; when the claimed run could not start, `desk.release(runId, version)` gives the claim back, and the same resume can be sent again.
 - **Trust boundaries.** `ask` messages and form titles are model text: a `beforeTool` hook can guard or deny them before anything is asked. A form must never ask for passwords, API keys, access tokens or payment credentials; lugos cannot detect such a request. MCP `default` values let the model pre-fill a form, which the user reviews before submitting.
 - **Durable desk.** `createApprovals({ store, clock, runs: { store, ids, leaseMs } })` returns a `DurableDesk`: run state lives in the `RunStore` under **leases**, never in the approval store. `desk.durableRun()` gives a new run its `SavePort`, whose created save creates the run's record under a lease; every later save writes under that lease and renews it. `leaseMs` has no default.
@@ -282,10 +286,13 @@ Measure an agent offline. See the [package README](packages/evals/README.md).
 
 ### `@lugos/otel`
 
-*Planned (M6).*
+Traces runs with OpenTelemetry, only when you ask. See the [package README](packages/otel/README.md).
 
-- **Opt-in tracing** following a pinned version of the OpenTelemetry GenAI semantic conventions.
-- **No bundled exporter.** You pass your own tracer. Message content is **not recorded** unless you enable it explicitly.
+- **`tracedAgent(agent, { tracer })`** returns an agent whose runs re-yield the inner agent's events unchanged and record spans derived from them, in the tracer you pass: `invoke_agent {agent}` (INTERNAL), one `chat {model}` (CLIENT) per step and one `execute_tool {tool}` (INTERNAL) per tool call, children of the agent span, with the attributes of the GenAI semantic conventions `v0.1.0` (`GEN_AI_SEMCONV`) and the run's usage.
+- **Nothing without it.** lugos never reads the global tracer provider or the active context; `parent` sets the agent span's parent explicitly. `@opentelemetry/api` is a peer dependency, and you bring your own SDK and exporter.
+- **No content by default.** `content: 'span'` records the run's input and output and the tool calls' arguments and results on the spans; the default, `'none'`, records no message content.
+- **Stop reasons are values.** A run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` leaves its span status UNSET; tool errors and `run.error` set `error.type` and status ERROR.
+- **Limits.** The conventions are in *Development* and may rename attributes; spans are timed when the consumer pulls each event; no metrics, log events or trace propagation.
 
 ### `@lugos/ag-ui`
 
@@ -301,7 +308,7 @@ Streams a run to any AG-UI 1.0 client. See the [package README](packages/ag-ui/R
 - **Unrecorded interrupts.** The `resume` hook may answer `{ unrecorded: events, runId }` (`AguiUnrecorded`) for a durable run whose interrupt was saved but never recorded: the handler runs its `interrupts` hook on those events with the request's context, as after a run that interrupts, and streams the interrupt outcome; nothing runs and no model call is made.
 - **Unknown outcomes.** An unknown-outcome request maps to an interrupt with `reason: 'outcome_unknown'`, the request's reason as `message`, the `toolCallId`, and `metadata.lugos.effect` and `metadata.lugos.idempotencyKey`: approved, the tool runs again with that key; denied, the model receives `tool_outcome_unknown`.
 - **Activities.** An `activities` function turns events into `ACTIVITY_SNAPSHOT`s, for example A2UI surfaces.
-- **What reaches the browser.** Tool results reach the client as they reach the model, and an elicitation's message and form reach it as the tool returned them. Run state, instructions, decision reasons and `run.error` messages never do, and the client's `tools`, `context` and `state` never reach the model.
+- **What reaches the browser.** Tool results reach the client as they reach the model, and an elicitation's message and form reach it as the tool returned them. Run state (with a returned ask's `carry`), instructions, decision reasons and `run.error` messages never do, and the client's `tools`, `context` and `state` never reach the model.
 
 ### `@lugos/a2ui`
 
@@ -312,12 +319,21 @@ Agents show interfaces that a renderer can trust. See the [package README](packa
 - **Fail closed.** `a2uiPayload(catalog)` is a tool's output schema: an invalid interface goes back to the model as `output_invalid`, so it can repair it. `a2uiActivity(catalog)` turns only valid surfaces into AG-UI activities.
 - **Fixed schema, pure render.** The model fills the application's own blocks; the application's code compiles them into one `createSurface`. The agent never writes code or HTML.
 
-### `@lugos/mcp` and `@lugos/a2a`
+### `@lugos/mcp`
 
-*Planned (M6, M7).*
+Uses an MCP server's tools from a lugos agent. See the [package README](packages/mcp/README.md).
 
-- **`@lugos/mcp`** (M6) is a Model Context Protocol client for the 2026-07-28 specification, built on the official TypeScript client SDK: a server's tools become lugos tools, their annotations become effects, and a server's elicitation goes through an interrupt and a resume. It is a separate optional package, because of its dependency footprint.
-- **`@lugos/a2a`** (M7) is an Agent-to-Agent client: a remote agent's task becomes a tool, and `INPUT_REQUIRED` becomes an interrupt.
+- **`connectMcp({ url, fetch })`** connects to a server speaking MCP 2026-07-28, through the official TypeScript client SDK and the `fetch` you pass, lists its tools once and returns them as lugos tools, with `close()`. A server that cannot be reached or does not speak 2026-07-28 rejects with `LugosError` code `mcp_unavailable`. Importing the package touches no global and makes no request.
+- **Names are never rewritten.** A tool's name is `prefix + MCP name`; an invalid, too long or repeated name rejects with `LugosConfigError`, and `include` drops tools.
+- **Effects from trust.** An untrusted server's tools are `external` and not idempotent, MCP's own defaults; only `trust` lets the server's annotations make a tool `read`, `write` or idempotent, and `effects` sets one by name. lugos sets no approval policy: `needsApproval` is yours.
+- **Calls.** Each tool sends `tools/call` with the run's signal and gives the model the result's `structuredContent`, else its `content`; server errors are `tool_failed` values. Input schemas are passed verbatim, `$ref` included, and never fetched.
+- **Server questions are interrupts.** A server that answers `input_required` with form questions interrupts the run, one question at a time; the resume retries `tools/call` with the answers and exactly the server's `requestState`, even in another process over a new connection. `maxRounds` caps the rounds; URL-mode questions, sampling and roots requests end the call `tool_failed`. The `requestState` travels in the request's carry: stores of run state hold it and are sensitive.
+- **An untrusted server's text is untrusted content.** Tool results reach the model in `tool` parts, but tool descriptions and input schemas reach it as tool definitions, which that rule does not contain: choose servers with `include`, or wrap the tools.
+- **Tested against the official suite.** The applicable client scenarios of the MCP conformance suite (0.2.0-alpha.12) are ported as offline tests against an in-process server built with the official server SDK.
+
+### `@lugos/a2a`
+
+*Planned (M7).* An Agent-to-Agent client: a remote agent's task becomes a tool, and `INPUT_REQUIRED` becomes an interrupt.
 
 ### `@lugos/testing`
 
@@ -426,7 +442,7 @@ Each example runs offline in CI, with scripted models.
 | M3 (accepted) | `ag-ui`, `a2ui`, `elysia`, the grounding guard, the `reader-conversation` and `summary-to-validate` examples |
 | M4 (accepted) | Trusted conversation: tool-only answers, held text, a conversation store, elicitation through a resume, `evals`: JSONL datasets, Markdown reports and CI thresholds |
 | M5 (accepted) | Durable runs: a run store port with leases, idempotency keys for `write` and `external` tools, recovery at every save point, and run statuses mapped to MCP tasks and A2A task states |
-| M6 | `mcp` (client of MCP 2026-07-28) and `otel` |
+| M6 (in exit) | `mcp` (client of MCP 2026-07-28) and `otel` (GenAI semantic conventions `v0.1.0`), returned asks in the core |
 | M7 | An Open Responses provider adapter and an A2A client |
 | M8 | API freeze, guides, a standards conformance table, `1.0` |
 
