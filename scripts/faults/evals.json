@@ -1,0 +1,254 @@
+[
+  {
+    "id": "read-cases-line-number-off-by-one",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "const number = index + 1",
+    "replace": "const number = index",
+    "guarantee": "readCases names the faulty line counted from 1"
+  },
+  {
+    "id": "read-cases-missing-id-error-without-line",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "throw new LugosConfigError(`line ${number}: no string id`)",
+    "replace": "throw new LugosConfigError('no string id')",
+    "guarantee": "readCases's error for a line without a string id names that line"
+  },
+  {
+    "id": "read-cases-accepts-non-boolean-should-abstain",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "    if (shouldAbstain !== undefined && typeof shouldAbstain !== 'boolean') {\n      throw new LugosConfigError(`line ${number}: shouldAbstain is not a boolean`)\n    }\n    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push(shouldAbstain === undefined ? { ...value, id } : { ...value, id, shouldAbstain })\n",
+    "replace": "    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push({ ...value, id, shouldAbstain } as JsonCase)\n",
+    "guarantee": "readCases throws LugosConfigError on a non-boolean shouldAbstain"
+  },
+  {
+    "id": "read-cases-accepts-repeated-id",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "    seen.set(id, number)\n",
+    "replace": "",
+    "guarantee": "readCases throws LugosConfigError on a repeated id"
+  },
+  {
+    "id": "read-cases-reverses-file-order",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "cases.push(",
+    "replace": "cases.unshift(",
+    "guarantee": "readCases returns the cases in file order"
+  },
+  {
+    "id": "read-cases-drops-extra-fields",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "shouldAbstain === undefined ? { ...value, id } :",
+    "replace": "shouldAbstain === undefined ? { id } :",
+    "guarantee": "readCases keeps a line's other fields on the JsonCase"
+  },
+  {
+    "id": "read-cases-null-line-throws-type-error",
+    "file": "packages/evals/src/domain/dataset.ts",
+    "find": "typeof value === 'object' && value !== null && !Array.isArray(value)",
+    "replace": "typeof value === 'object'",
+    "guarantee": "readCases throws LugosConfigError (not a TypeError) on a line that is not a JSON object, such as null"
+  },
+  {
+    "id": "format-report-mean-two-decimals",
+    "file": "packages/evals/src/domain/markdown.ts",
+    "find": "mean.toFixed(3)",
+    "replace": "mean.toFixed(2)",
+    "guarantee": "formatReport renders each scorer's mean with three decimals"
+  },
+  {
+    "id": "format-report-not-scored-shown-as-zero",
+    "file": "packages/evals/src/domain/markdown.ts",
+    "find": "result.score.toFixed(3) : 'not scored'",
+    "replace": "result.score.toFixed(3) : '0.000'",
+    "guarantee": "formatReport shows a not-scored case as 'not scored', never as 0"
+  },
+  {
+    "id": "format-report-no-scored-case-shown-as-zero",
+    "file": "packages/evals/src/domain/markdown.ts",
+    "find": "mean === null ? 'no scored case'",
+    "replace": "mean === null ? '0.000'",
+    "guarantee": "formatReport shows 'no scored case' for a scorer without scored cases"
+  },
+  {
+    "id": "format-report-scored-count-includes-not-scored",
+    "file": "packages/evals/src/domain/markdown.ts",
+    "find": "`${scored}`,",
+    "replace": "`${scored + notScored}`,",
+    "guarantee": "formatReport shows the scored and not-scored counts apart"
+  },
+  {
+    "id": "by-name-sorts-descending",
+    "file": "packages/evals/src/domain/report.ts",
+    "find": "(a < b ? -1 : 1)",
+    "replace": "(a < b ? 1 : -1)",
+    "guarantee": "formatReport and checkThresholds list scorers sorted by name, ascending code-unit order"
+  },
+  {
+    "id": "report-mean-counts-not-scored-as-zero",
+    "file": "packages/evals/src/domain/report.ts",
+    "find": "total / scores.length,",
+    "replace": "total / results.length,",
+    "guarantee": "runGoldenSet's mean is over scored cases only; not-scored cases never count as 0"
+  },
+  {
+    "id": "report-mean-zero-when-no-scored-case",
+    "file": "packages/evals/src/domain/report.ts",
+    "find": "scores.length === 0 ? null",
+    "replace": "scores.length === 0 ? 0",
+    "guarantee": "a scorer with no scored case has mean null, so its threshold fails with 'no scored case'"
+  },
+  {
+    "id": "report-not-scored-count-is-case-count",
+    "file": "packages/evals/src/domain/report.ts",
+    "find": "notScored: results.length - scores.length,",
+    "replace": "notScored: results.length,",
+    "guarantee": "the report counts not-scored cases per scorer"
+  },
+  {
+    "id": "golden-set-accepts-duplicate-scorer",
+    "file": "packages/evals/src/runtime/golden-set.ts",
+    "find": "checkUnique('scorer', names)",
+    "replace": "void names",
+    "guarantee": "runGoldenSet throws LugosConfigError on duplicate scorer names"
+  },
+  {
+    "id": "golden-set-accepts-duplicate-case",
+    "file": "packages/evals/src/runtime/golden-set.ts",
+    "find": "set.cases.map((testCase) => testCase.id),",
+    "replace": "[...new Set(set.cases.map((testCase) => testCase.id))],",
+    "guarantee": "runGoldenSet throws LugosConfigError on duplicate case ids"
+  },
+  {
+    "id": "golden-set-result-misses-last-event",
+    "file": "packages/evals/src/runtime/golden-set.ts",
+    "find": "result: resultFromEvents(events) }",
+    "replace": "result: resultFromEvents(events.slice(0, -1)) }",
+    "guarantee": "runGoldenSet folds each run's RunResult from all its events (output of run.finished)"
+  },
+  {
+    "id": "golden-set-case-id-wrong",
+    "file": "packages/evals/src/runtime/golden-set.ts",
+    "find": "results.push({ caseId: testCase.id,",
+    "replace": "results.push({ caseId: `${results.length}`,",
+    "guarantee": "the report's per-case results carry each case's id, in case order"
+  },
+  {
+    "id": "thresholds-strict-comparison",
+    "file": "packages/evals/src/domain/thresholds.ts",
+    "find": "passed: mean >= minimum",
+    "replace": "passed: mean > minimum",
+    "guarantee": "checkThresholds passes when the mean reaches (equals) the minimum"
+  },
+  {
+    "id": "thresholds-unknown-scorer-not-thrown",
+    "file": "packages/evals/src/domain/thresholds.ts",
+    "find": "const mean = summaries.get(scorer)?.mean",
+    "replace": "const mean = summaries.get(scorer)?.mean ?? null",
+    "guarantee": "checkThresholds throws LugosConfigError for a threshold naming a scorer the report lacks"
+  },
+  {
+    "id": "abstention-false-label-not-scored",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "if (expected === undefined)",
+    "replace": "if (!expected)",
+    "guarantee": "abstainedCorrectly scores a case labelled shouldAbstain: false; only unlabelled cases are not scored"
+  },
+  {
+    "id": "abstention-ignores-label",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "binary(abstained({ events: input.events, result: input.result }) === expected)",
+    "replace": "binary(abstained({ events: input.events, result: input.result }))",
+    "guarantee": "abstainedCorrectly scores 1 only when the observed abstention matches shouldAbstain"
+  },
+  {
+    "id": "citations-duplicates-in-denominator",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "length / ids.size }",
+    "replace": "length / cited(input.result).length }",
+    "guarantee": "citationsInContext scores the share of distinct cited ids"
+  },
+  {
+    "id": "citations-no-citation-scores-one",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "if (ids.size === 0) return { notScored: 'the answer cites no passage' }",
+    "replace": "if (ids.size === 0) return { score: 1 }",
+    "guarantee": "citationsInContext does not score an answer that cites nothing"
+  },
+  {
+    "id": "citations-truncated-scores-zero",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "if ('notScored' in retrieved) return retrieved\n  const known",
+    "replace": "if ('notScored' in retrieved) return { score: 0 }\n  const known",
+    "guarantee": "citationsInContext does not score a run whose retrieval result was truncated"
+  },
+  {
+    "id": "forbidden-truncated-passes",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "if ('notScored' in retrieved) return retrieved\n  const isForbidden",
+    "replace": "if ('notScored' in retrieved) return { score: 1 }\n  const isForbidden",
+    "guarantee": "noForbiddenSource does not score a run whose retrieval result was truncated, so a hidden passage never passes"
+  },
+  {
+    "id": "forbidden-list-matches-document-id",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "forbidden.includes(passage.id)",
+    "replace": "forbidden.includes(passage.documentId)",
+    "guarantee": "noForbiddenSource's list form matches retrieved passage ids"
+  },
+  {
+    "id": "forbidden-cited-ids-ignored",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "const forbiddenIds = typeof forbidden === 'function' ? [] : forbidden",
+    "replace": "const forbiddenIds: readonly string[] = []",
+    "guarantee": "noForbiddenSource scores 0 when a cited id is in the forbidden list"
+  },
+  {
+    "id": "forbidden-predicate-skips-first-passage",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "!retrieved.passages.some(isForbidden)",
+    "replace": "!retrieved.passages.slice(1).some(isForbidden)",
+    "guarantee": "noForbiddenSource scores 0 when any retrieved passage is forbidden"
+  },
+  {
+    "id": "passages-tool-filter-ignored",
+    "file": "packages/evals/src/domain/passages.ts",
+    "find": "    if (tool !== undefined && event.result.name !== tool) continue\n",
+    "replace": "",
+    "guarantee": "with tool given, citation scorers read only that tool's results"
+  },
+  {
+    "id": "passages-edited-result-not-unwrapped",
+    "file": "packages/evals/src/domain/passages.ts",
+    "find": "'editedInput' in output &&",
+    "replace": "'edited' in output &&",
+    "guarantee": "an edited tool result { editedInput, output } is unwrapped before reading passages"
+  },
+  {
+    "id": "passages-malformed-skipped",
+    "file": "packages/evals/src/domain/passages.ts",
+    "find": "if (passage === undefined) return { notScored: 'a retrieved passage is malformed' }",
+    "replace": "if (passage === undefined) continue",
+    "guarantee": "a malformed retrieved passage makes the run not scored rather than hidden"
+  },
+  {
+    "id": "schema-valid-validates-whole-result",
+    "file": "packages/evals/src/runtime/scorers.ts",
+    "find": "validate(input.result.output)",
+    "replace": "validate(input.result)",
+    "guarantee": "schemaValid validates the run's output"
+  },
+  {
+    "id": "define-scorer-accepts-negative-score",
+    "file": "packages/evals/src/domain/score.ts",
+    "find": "!(result.score >= 0 && result.score <= 1)",
+    "replace": "result.score > 1",
+    "guarantee": "defineScorer rejects with LugosConfigError a score outside [0, 1], negative included"
+  },
+  {
+    "id": "define-scorer-accepts-empty-name",
+    "file": "packages/evals/src/domain/score.ts",
+    "find": "if (name === '') throw",
+    "replace": "if (name === undefined) throw",
+    "guarantee": "defineScorer throws LugosConfigError on an empty name"
+  }
+]
