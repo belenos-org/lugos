@@ -1036,6 +1036,104 @@ P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 | T7 | P4 approved: live sessions, their cassettes and replay tests | Coordinator | T4 |
 | T8 | Documentation (D-1, the matrix, to D-3), the milestone in exit, the independent judge, the report | Coordinator | T4 to T6 |
 
+## M9 — specification
+
+**Status:** approved (by the maintainer on 2026-12-02 at 18:45: "approved, go ahead with T2"). Before that: proposed (2026-12-02, 18:44; M9 is outside the delegation, decisions, 12:57, 2 Dec). His answers of 18:40 (one fixed version group, union widening as minor, local publication) are built in. An independent review returned "revise" (B1, B2, I1 to I7, M1 to M6), all applied (decisions, 18:44).
+
+The design decisions are in [ADR 0013](../decisions/0013-one-point-zero.md). The research behind them is the M9 research of 2026-12-02 (three read-only workers: packaging and release, API freeze, guides and standards).
+
+### Goals
+
+- **G1.** A developer who installs `@lugos/*` 1.0.0 knows what is public API and what each kind of change will cost them later: the boundary and the versioning rules are written, every type in a public signature can be named, and the `api/` snapshots are the type report.
+- **G2.** A developer new to lugos can solve a task with each package by reading one guide, whose code is type-checked and run offline.
+- **G3.** A reader sees in one table which version of each standard lugos follows, which parts it covers and does not, and which tests prove it; the table cannot drift from the code.
+- **G4.** What npm installs is what was tested: the archives published are the files the `pack` stage built and tested; each holds its licence texts, its README, its SBOM and its built code, pins its `@lugos/*` dependencies exactly, and runs, installed, on Bun 1.4.5 and Node 22, 24 and 26.
+- **G5.** Each package ships a reproducible CycloneDX SBOM whose every component has an allowed licence.
+- **G6.** The maintainer can publish 1.0.0 from his machine by following a runbook, and nothing in the repository can publish on its own.
+
+### Non-goals
+
+- Narrowing the snapshots to the entry-point surface (ADR 0013, section 1); renaming exported functions; moving the durable desk out of `hitl`.
+- Any feature ADRs 0010 to 0012 deferred (MCP OAuth and stdio, A2A streaming, thinking options, and the rest): they are additive, minor releases after 1.0.
+- npm provenance; publishing from CI; a documentation website; translations of the guides.
+- The publication itself is not a test: T11 is the maintainer's action, after acceptance and with his yes on the day.
+
+### Criteria
+
+Every test is offline under `denyNetwork`. *The archives* are the outputs of `bun scripts/pack.ts`, run in the pinned Bun image, for the 13 packages, kept in the git-ignored `.pack/` with a `SHA256SUMS` file. *The scratch install* is `node_modules/.cache/lugos-pack/` (ADR 0013, section 5): `node_modules/@lugos/<name>` is each archive extracted, and each third-party runtime dependency named in an extracted manifest is a link to its store directory under `node_modules/.bun/`, located from `bun.lock`.
+
+| ID | Given | When | Then | Task |
+|---|---|---|---|---|
+| FR-API1 | The `api/` snapshots; then a snapshot with one planted case at a time: an entry point's exported function whose parameter type is a module-local type, and one whose return type is exported by its module but not re-exported by the entry point | `check-api` runs its reachability check | It passes on the snapshots (before T2 it fails, naming at least `DeskOptions` in `hitl`, `Fetch` in `a2a` and `mcp`, `ApprovalPredicate`, `UsageEvent` and `Step`); each planted case fails, naming the package, the exported declaration and the type | T2 |
+| FR-API2 | The changesets configuration | It is read | `fixed` holds one group with the 13 package names, and only them | T7 |
+| FR-API3 | A scratch copy of the repository with `changelog: false`, the manifests at `0.0.0` and one pending changeset that bumps the 13 packages `major` | `changeset version` runs offline in the Bun image | Every manifest reads `1.0.0`; every internal dependency stays `workspace:*` | T9 |
+| FR-STD1 | `docs/standards.md` and the code at the candidate | The table is read | It has one row per standard of ADR 0013, section 4, each with a version, a role, parts covered, parts not covered and at least one evidence path that exists; each pinned version equals the value read from its source: `GEN_AI_SEMCONV` (`packages/otel/src/domain/spans.ts`), `VERSION` (`packages/mcp/src/runtime/connect.ts`), the `A2A-Version` literal the conformance test asserts (`packages/a2a/test/conformance/versions.test.ts`), the `@ag-ui/core` range (`packages/ag-ui/package.json`), the A2UI `version` (`packages/a2ui/src/domain/common-types.ts`), the Open Responses fixture's directory name (`packages/provider-http/test/fixtures/`), `MESSAGES_VERSION` (`packages/provider-http/src/mapping/messages-request.ts`) and the `@standard-schema/spec` range (`packages/core/package.json`) | T4 |
+| FR-STD2 | The table with one planted drift at a time: a version changed, an evidence path renamed, a row removed | The check runs | It fails, naming the row and the difference | T4 |
+| FR-GD1 | `docs/guides/` | It is listed | It holds one guide per package (13 files), each with the sections of ADR 0013, section 3 (the problem, a complete program, the steps, failure cases, next guide) and linked from its package README by an absolute repository URL | T5a, T5b, T5c |
+| FR-GD2 | The guides' `ts` blocks; a guide with a planted type error | `check-readme` runs | The guides type-check; the planted error fails the check, naming the guide and the block | T5a |
+| FR-GD3 | The guides' blocks tagged `ts runnable`, at least one in every guide (scripted models, cassettes and in-memory servers stand in for the network) | `examples/readme-blocks.test.ts` runs them under `denyNetwork` | Each block completes; a planted outbound request fails it | T5a, T5b, T5c |
+| FR-PK1 | The archives | Each is listed | Each holds `package.json`, `README.md`, `LICENSE`, `LICENSE.fr`, `sbom.cdx.json` and `dist/index.js` with its declarations; none holds a test file, a `.tsbuildinfo` or a `src/` file; `LICENSE` and `LICENSE.fr` are byte-identical to the repository root's | T7 |
+| FR-PK2 | The archives' `package.json` | Each is read | None holds `private` or a `workspace:` range; every `@lugos/*` dependency is pinned exactly to the group's version; `publishConfig.access` is `public`; `license` is `CECILL-C`; `keywords` is a non-empty list holding `lugos` | T7 |
+| FR-PK3 | `pack.ts` with one planted fault at a time: `LICENSE.fr` removed from a package's `files`, a `workspace:*` left in a packed manifest, a test file in `dist` | It runs | It fails, naming the package and the fault | T7 |
+| FR-PK4 | The scratch install; a smoke program that, from each extracted archive's directory, imports every third-party runtime dependency of its packed manifest, then imports every `exports` entry of the 13 packages and runs one agent with one tool on a scripted model; then the same with one dependency link removed | It runs on Bun 1.4.5 and on Node 22, 24 and 26, in the pinned images | Every import resolves inside the scratch install (the resolved path is checked), not to `packages/`; the run ends `end` with the tool's result in its output, on all four runtimes; with the link removed it fails naming the package and the dependency | T8 |
+| FR-SB1 | `bun scripts/sbom.ts @lugos/mcp`, run twice in the Bun image; a vendored excerpt of the CycloneDX 1.6 JSON schema (required properties and enumerations of `bom`, `metadata`, `component`, `dependency`, `license`), with its source and licence | Both outputs are compared and checked against the excerpt | They are byte-identical, hold no timestamp, and satisfy the excerpt; `metadata.component` names `@lugos/mcp` and its version; `components` equals the expected set written in the test from `bun.lock` (the closure of ADR 0013, section 6), each with name, version, `purl` and the SPDX licence read from that version's own `package.json`; `dependencies` gives the graph | T6 |
+| FR-SB2 | The 13 closures computed in memory from `bun.lock`; then one with a planted component whose licence is outside the allow-list | The licence check runs (in `check`) | It passes, then fails naming the package, the component, its version and its licence | T6 |
+| FR-RL1 | `scripts/`, `.github/workflows/` and the `package.json` scripts; then one planted case at a time: a workflow `run:` line `npm publish`, a `package.json` script `bun publish`, a `spawn` in a script whose argument list holds `publish` | The no-publish check runs | It passes, then fails on each planted case naming the file and line. *Invokes* means: a spawn or exec argument list, a workflow `run:` line or a `package.json` script; text that `pack.ts` prints and documents are not invocations. `pack.ts` prints the publish commands in dependency order, core first, each with its archive's shasum | T9 |
+
+### Roadmap exit criteria, traced
+
+| Exit criterion (roadmap row M9) | Criteria |
+|---|---|
+| API frozen (type report) | FR-API1 to FR-API3, the `api/` snapshots (existing `check`), D-1 |
+| Guides for each package | FR-GD1 to FR-GD3 |
+| A standards conformance table | FR-STD1, FR-STD2 |
+| `LICENSE` and `LICENSE.fr` in every npm archive | FR-PK1 to FR-PK3 |
+| Tested on Node 22, 24 and 26 and on Bun | FR-PK4, and the existing test stages on the sources |
+| SBOM and licences clean | FR-SB1, FR-SB2, and the existing licence check |
+| npm publication with approval | FR-RL1, D-3, then T11 by the maintainer |
+
+### Deliverables
+
+- **D-1.** `docs/versioning.md`: the public API boundary, the change table, the default-branch rule, the Development-attribute rule and the deprecation rule (ADR 0013, sections 1 and 2); linked from the root README and `packages/AGENTS.md`, whose "breaking changes are allowed during `0.x`" line is replaced.
+- **D-2.** `docs/standards.md` (FR-STD1) and the 13 guides (FR-GD1).
+- **D-3.** `docs/releasing.md`: the runbook of ADR 0013, section 7, including the check that each `CHANGELOG.md` holds the pending changesets after `changeset version` (on the host, which has git).
+- **D-4.** The root README: roadmap, packages table with links to the guides, the standards table link.
+- **D-5.** Glossary rows: *public API*, *type report*, *guide*, *conformance table*, *SBOM*, *archive*.
+
+### Non-functional requirements
+
+- **NFR-1.** Size targets unchanged: no package grows by more than 10 non-test lines (T2's exports); `scripts/` are not counted.
+- **NFR-2.** No new dependency, package or graph edge. The CycloneDX document is written by `sbom.ts`; the archives are made by `bun pm pack`.
+- **NFR-3.** API snapshots change only by T2's added exports, each with a changeset.
+- **NFR-4.** The `pack` stage chains the pinned images (build, SBOMs and archives in the Bun image; the smoke in the Bun image and in each Node image), runs offline after the install stage, and takes under 5 minutes on the local machine (measured, reported in T8).
+- **NFR-5.** Public documents (guides, `standards.md`, `versioning.md`, `releasing.md`) name no other agent framework, vendor or provider host, except the Messages API's owner; they never call lugos "OSI-approved".
+- **NFR-6.** `.pack/`, `node_modules/.cache/` and each package's `sbom.cdx.json` are git-ignored and excluded from Biome; nothing generated is committed.
+
+### Pending maintainer decisions
+
+The approval of this specification and of ADR 0013. Publication (T11) needs his yes on the day.
+
+### Review
+
+A limited self-review per task (small-task mode). The epic review is T10's independent judge in a fresh context (rubric `slice-acceptance` v1.1.0, weighted mode), blocked by every task from T2 to T9; M9 exits after it and the maintainer's acceptance; T11 follows acceptance.
+
+### Tasks
+
+| Task | Content | Owner (exclusive paths) | Depends on |
+|---|---|---|---|
+| T1 | ADR 0013 and this specification: the independent review, the maintainer's approval; decisions.md; glossary rows; the Beads epic and tasks | Coordinator | — |
+| T2 | The reachability check in `check-api` (FR-API1) seen failing, then every reported type exported from its entry point; the snapshots and a changeset | Worker A (`scripts/lib/api.ts`, `scripts/test/api.test.ts`, `packages/*/src/index.ts`, `api/`, `.changeset/`) | T1 |
+| T3 | `docs/versioning.md` (D-1) and the `packages/AGENTS.md` line | Coordinator | T1 |
+| T4 | `docs/standards.md` and its check (FR-STD1, FR-STD2), added to the root `check` script | Worker B (`docs/standards.md`, `scripts/lib/standards.ts`, `scripts/check-standards.ts`, its test, the root `package.json`) | T1 |
+| T5a | The guide gate: `check-readme` and `readme-blocks.test.ts` extended to `docs/guides/` (FR-GD2, FR-GD3's runner); the core, testing, tools and provider-http guides | Worker C (`scripts/lib/readme.ts`, `examples/readme-blocks.test.ts`, those four guides, their READMEs' link lines) | T2 |
+| T5b | The rag, hitl, evals, ag-ui and a2ui guides | Worker C (those guides and link lines) | T5a |
+| T5c | The elysia, mcp, otel and a2a guides; FR-GD1's listing test | Worker C (those guides and link lines, the listing test) | T5b |
+| T6 | `scripts/sbom.ts`, the closure computed from `bun.lock` with licences from each version's `package.json`, the vendored schema excerpt, and the per-package licence check in `check-licences` (FR-SB1, FR-SB2) | Worker D (`scripts/sbom.ts`, `scripts/lib/sbom.ts`, `scripts/check-licences.ts`, `scripts/lib/licences.ts`, their tests and fixtures) | T1 |
+| T7 | Manifests (`private` removed, `publishConfig`, `keywords`, `sbom.cdx.json` in `files`), the fixed group (FR-API2), `.gitignore` and Biome exclusions (NFR-6), `scripts/pack.ts`, which builds, writes each SBOM, packs into `.pack/` and writes `SHA256SUMS`, and its checks (FR-PK1 to FR-PK3) | Worker D (`packages/*/package.json`, `.changeset/config.json`, `.gitignore`, `biome.json`, `scripts/pack.ts`, `scripts/lib/pack.ts`, their tests) | T2, T6 |
+| T8 | The scratch install, the smoke program and the `pack` stage in `ci-local.sh` and CI, chaining the images (FR-PK4, NFR-4) | Worker D (`scripts/ci-local.sh`, `.github/workflows/ci.yml`, `scripts/lib/workflow.ts` if the stage list is checked, `scripts/test/pack/**`) | T7 |
+| T9 | The 1.0 changeset and its scratch-copy test (FR-API3); the no-publish check (FR-RL1); `docs/releasing.md` (D-3) | Coordinator | T7, T8 |
+| T10 | D-4, D-5, the milestone in exit, the independent judge, the report | Coordinator | T2 to T9 |
+| T11 | After acceptance and the maintainer's yes: the runbook (`changeset version` on the host, commit, `scripts/ci-local.sh all`, publication of exactly the `.pack/` archives whose shasums match, the tag) | Maintainer, with the coordinator | T10 |
 
 ## Way of working
 
