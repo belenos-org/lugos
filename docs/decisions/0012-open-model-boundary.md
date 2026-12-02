@@ -1,6 +1,6 @@
 # ADR 0012 — An open model boundary: wire formats, provider data and caller identity (M8)
 
-- **Status:** Proposed (agent, 2026-12-02), on the maintainer's request of the same day ("write both up as one spec and ADR"). Not yet reviewed. P1 was answered yes by the maintainer on 2026-12-02 at 12:57 ("yes, M8 and move 1.0 to M9"); it can be approved under the delegation after an independent review, with his answers on P2 to P4 for the parts they name (section 11).
+- **Status:** Proposed (agent, 2026-12-02), on the maintainer's request of the same day ("write both up as one spec and ADR"). Revised after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied); a delta review comes next. P1 was answered yes by the maintainer on 2026-12-02 at 12:57 ("yes, M8 and move 1.0 to M9"); it can be approved under the delegation after an independent review, with his answers on P2 to P4 for the parts they name (section 11).
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), for the design once P1 is answered; the maintainer for P1 to P4 (AGENTS.md, "Ask before acting": product decisions, paid calls, changes to the numbers the contract states).
 - **Sources:**
   - the maintainer's requirements of 2026-12-02: "the lugos sdk should be designed to be able to extend with a new schema api without to rework on the code" (three wire formats: Chat Completions, Responses, Anthropic Messages), and "lugos should be agnostic and anyone could bring its LLM endpoint from anywhere, with the possibility to bring user id, agent id";
@@ -53,18 +53,19 @@ type ProviderDataPart = { readonly type: 'provider-data'; readonly source: strin
 // readonly (ProviderDataPart | TextPart | ToolCallPart)[]
 ```
 
-- **What it is.** State a model returns that the next model call must send back as it was: thinking blocks and their signatures, redacted thinking, encrypted reasoning items. The core stores it and replays it; it never reads, merges, measures or edits `data`.
-- **`source`** is set by the adapter: its wire format and its model id, for example `messages/p:m` or `open-responses/p:m`. An adapter sends back only the parts whose `source` is its own and ignores the others, so a history that changes model or format stays valid. (A per-run model has the same id as the agent's, ADR 0005, so its parts replay.)
-- **Order.** The core keeps provider-data parts in arrival order and puts them **first** in the assistant message, before its text and tool calls. That is the order both formats use for thinking and reasoning before the answer. Interleaved thinking between tool calls is a non-goal (section 10).
-- **Where it goes.** Into the assistant message the loop builds (`transition.ts`, `assistantMessage`), so into the history, the run state, the journal and the conversation store, like any message part. **Not into events**: no event carries it, so `@lugos/ag-ui`, `@lugos/a2ui` and the stream a user sees are unchanged. `@lugos/otel` never exports it, whatever its content setting.
+- **What it is.** State a model returns that the next model call must send back as it was: thinking blocks and their signatures, redacted thinking, encrypted reasoning items. The core stores it and replays it; it never reads, merges, measures or edits `data`, and checks only that it is JSON (`isJsonValue`).
+- **`source`** is set by the adapter: its wire format and the provider's `name`, for example `messages/p` or `open-responses/p`, **not the model id**. An adapter sends back only the parts whose `source` is its own: a history that changes format or provider stays valid, and a history that changes model within one provider keeps its blocks, as the Messages API asks ("Don't strip thinking blocks when you switch"; the API drops those it cannot read). A per-run model has the provider's name too (ADR 0005), so its parts replay.
+- **Order is the adapter's job.** The core keeps provider-data parts in arrival order, first in the assistant message, before its text and tool calls. **The adapter records in `data` where each block stood** (for the Messages model: before which `tool_use` id, before the text, or after everything) and rebuilds the format's order when it sends the history back. The Messages API needs this: on its current models thinking is on by default and a reply may hold a thinking block "immediately before the `tool_use` … block it introduces", and within the latest assistant message blocks "can't [be] rearrange[d], edit[ed], or partially drop[ped]". The core's merged text part stays one block (assumption 1).
+- **Where it lives.** In the assistant message the loop builds (`transition.ts`, `assistantMessage`), so in the run's history and in its serialized state: a resume replays it. **Not in the conversation store** (an exchange is `{ runId, input, output }`, `run-state.ts:15-19`, rebuilt as text by `withHistory`), nor in the journal: a later run of the same conversation starts without it, which is what the formats need (thinking matters within a tool loop). **Not in events**: no event carries it, so `@lugos/ag-ui`, `@lugos/a2ui` and the stream a user sees are unchanged, and `@lugos/otel` never exports it.
+- **Hooks see it.** `afterModel(ctx, reply)` and every hook's `ctx.messages` include provider-data parts, like any message part. The core README says so: thinking may hold what the user wrote, and a hook that logs messages logs it.
 - **What it costs.** Provider data can be large (encrypted reasoning). It counts in the request's byte measure, so in the input-token upper bound of the budget; that is conservative and correct.
-- **Budget:** at most **40 core lines** for M8 (types, the reply field, the message builder, the run-state shape), from ADR 0009's 204 remaining; the core owner stops and reports at 2,103 lines.
-- **Rejected:** a `providerOptions`/`providerMetadata` bag on every part (a second, untyped channel through the whole API, for one need); keeping the provider state inside the adapter (a `ModelPort` is stateless and shared across runs: the state would leak between runs and be lost at resume); re-deriving thinking from text (signatures make it impossible).
+- **Budget:** at most **40 core lines** for M8 (types, the reply field, the `receivePart` case, the message builder, the recovery paths and the JSON check; the review estimates 20 to 28), from ADR 0009's 204 remaining; the core owner stops and reports at 2,103 lines.
+- **Rejected:** a `providerOptions`/`providerMetadata` bag on every part (a second, untyped channel through the whole API, for one need); keeping the provider state inside the adapter (a `ModelPort` is stateless and shared across runs: the state would leak between runs and be lost at resume); an ordered reply in the core (more core lines for an order only the adapter understands); re-deriving thinking from text (signatures make it impossible).
 
 ### 2. A wire format is an adapter of three parts; the matrix is a deliverable
 
 - A format is a **pure request mapping** (`ModelRequest` to body), a **pure stream fold** (events to parts) and the shared **transport** (credentials, retries, errors, SSE). ADR 0011 already shaped the provider package this way; M8 writes it down as the rule for every format, with the **field-by-field matrix** of the three formats in `docs/context/wire-formats.md`: for each concept (system prompt, user text, tool calls, tool results, tool choice, JSON output, output limit, temperature, seed, finish reasons, usage, provider data, identity), what each format does: *mapped*, *dropped* or *sent back*.
-- **The test of extensibility is measured, not argued.** The Messages model (section 3) is written **after** the core change (section 1) lands, and its commit may touch only the provider package, its API snapshot, its README, a changeset and the matrix. Criterion FR-MB1 checks it with `git diff --stat`.
+- **The test of extensibility is measured, not argued.** The Messages model (section 3) is written **after** the core change (section 1) lands, in one commit that touches no path under `packages/` but the provider package, no file under `api/` but the provider's snapshot, and nothing under `scripts/` (the size target is raised by T1, before). It is **exit evidence E-1**, checked by the judge with `git show --stat`, not a test: the test images have no git, and a test cannot know its own commit.
 
 ### 3. The Messages API is a third model of the provider package
 
@@ -73,28 +74,37 @@ provider.messages(modelId, { maxTokens, ...overrides }) // → ModelPort, id `<n
 ```
 
 - **Pinned version `2026-10-21`**, sent as `anthropic-version` by the adapter after the caller's headers, like `content-type`: the version is the wire format, not a credential.
-- **Credentials:** `apiKey` goes as `Authorization: Bearer`, which the API accepts; a server that wants `x-api-key` gets it through `headers`, as ADR 0005 already allows.
-- **Request mapping:** system messages join, in order, the top-level `system`; user text as `text` blocks; tool results as `tool_result` blocks in a `user` message, a string output as is and other JSON stringified, `is_error` when the result is a failure value; tool calls as `tool_use` blocks with their input parsed (the input is JSON text in lugos; an input that is not a JSON object is sent as `{}` with the original kept nowhere, and this is documented); provider data first, as its blocks; `tool_choice` `auto`, `none`, `required` → `any`, a named tool → `{ type: 'tool', name }`; JSON output → `output_config.format`.
+- **Credentials:** `apiKey` goes as `Authorization: Bearer`, which the API accepts; a server that wants `x-api-key` gets it through `headers`, as ADR 0005 already allows. The README says to send one credential, not both ("expects one credential for each request").
+- **Request mapping:** system messages join, in order, the top-level `system`; user text as `text` blocks; tool results as `tool_result` blocks in a `user` message (the server combines consecutive same-role messages), a string output as is and other JSON stringified, `is_error` when the result is a failure value; tool calls as `tool_use` blocks with their input parsed (an input that is not a JSON object is sent as `{}`, documented); provider data put back where its `data` says (section 1); `tool_choice` `auto`, `none`, `required` → `any`, a named tool → `{ type: 'tool', name }`; JSON output → `output_config.format`.
 - **`max_tokens`** is required by the API and lugos has no default: `maxTokens` is a **required option** of `messages()` (a `LugosConfigError` without a positive integer). A request's `maxOutputTokens`, which the budget lowers, wins when it is smaller.
-- **Not sent:** `temperature` (refused by the pinned version on every model) and `seed` (no field). Documented, like `seed` for Open Responses.
-- **Stream fold:** `text_delta` → `text-delta`; a `tool_use` block → one `tool-call` at its `content_block_stop`, its `partial_json` deltas joined (passed through, never repaired); `thinking`/`redacted_thinking` blocks with their deltas and `signature` → one `provider-data` part per block at its stop; `citations_delta`, `ping` and unknown events ignored; an `error` event → an `error` part.
-- **Finish:** `end_turn` and `stop_sequence` → `stop`; `tool_use` → `tool-calls`; `max_tokens` and `model_context_window_exceeded` → `length`; `refusal` → `content-filter`; `pause_turn` and anything else → `other`, with `raw` kept; a stream without `message_stop` → `interrupted`.
-- **Usage:** `inputTokens` = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens` (what was really read; the budget needs it); `outputTokens` = the last `message_delta`'s cumulative `output_tokens`.
+- **Not sent:** `temperature` (the pinned version answers 400 to `temperature`, `top_p` and `top_k` "even at the parameter's default value") and `seed` (no field). Documented, like `seed` for Open Responses.
+- **The current models' defaults, documented in the README and the matrix, not worked around:** thinking is on by default and counts in `max_tokens`, so a budget-lowered limit can end a reply with `length`; forced tool use (`tool_choice` `any` or a named tool, so lugos's `required`, a named tool and tool-only answers) is refused with a 400 on some models, which surfaces as a `ProviderError` and `run.error`.
+- **Stream fold:** `text_delta` → `text-delta`; a `tool_use` block → one `tool-call` at its `content_block_stop`, its `partial_json` deltas joined (passed through, never repaired; **no delta at all gives `{}`**, a tool without input); `thinking`/`redacted_thinking` blocks with their deltas and `signature` → one `provider-data` part per block at its stop, recording its position; `citations_delta`, `ping` and unknown events ignored; an `error` event → an `error` part.
+- **Finish:** `end_turn` and `stop_sequence` → `stop`; `tool_use` → `tool-calls`; `max_tokens` and `model_context_window_exceeded` → `length`; `refusal` → `content-filter`; **`pause_turn` → `interrupted`** with `raw` kept (the reply is unfinished, so the core treats it as incomplete instead of taking it as the answer); anything else → `other`, with `raw`; a stream without `message_stop` → `interrupted`.
+- **Usage:** `inputTokens` = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`, a null count read as 0 ("Total input tokens … is the summation"; the budget needs what was really read); `outputTokens` = the last `message_delta`'s cumulative `output_tokens`.
 - **Size:** the provider package's target goes from 1,150 to **1,500** non-test lines (estimate +330 with section 4's changes).
 - **Rejected:** a separate package for the Messages API (it would duplicate about 250 lines of transport or make it public API, ADR 0011, section 1); the vendor SDK (a large tree, a default endpoint, and a `ModelPort` mapping of the same size anyway).
 
+### 3b. Open Responses reasoning items as provider data
+
+- A `reasoning` output item becomes one `provider-data` part (`source: 'open-responses/<name>'`) **only when it carries `encrypted_content`**; it is sent back as the input item `{ type: 'reasoning', summary, encrypted_content }`, at its place before the `function_call` items, **without its `id`** (ADR 0011 sends no item ids) and with no `content` (the input schema allows only null). Raw reasoning text (`content`, as some open-weight models return it) is not sent back.
+- `encrypted_content` comes only when the request's `include` holds `reasoning.encrypted_content`; lugos does not send `include` (ADR 0011; some servers refuse it), so a caller who wants reasoning kept sets it through `body` (section 4).
+
 ### 4. Bring your own endpoint: one fix, one option, one rule
 
-- **URL fix.** The path is joined to the base URL's **path**, and the base URL's query is kept: `https://h/x?api-version=v` with `/chat/completions` gives `https://h/x/chat/completions?api-version=v`. A base URL with a fragment is refused with `LugosConfigError`.
-- **`body` option**, beside `apiKey` and `headers`, on the provider and per model:
+- **URL fix.** The path is joined to the base URL's **path**, and the base URL's query is kept: `https://h/x?api-version=v` with `/chat/completions` gives `https://h/x/chat/completions?api-version=v`. A base URL with a fragment is refused with `LugosConfigError`. It applies to every endpoint of the provider.
+- **`body` option** for the **model calls** (chat, Open Responses, Messages), on the provider and per model; embeddings and transcription (a multipart form) do not take it:
 
   ```ts
   body?: Readonly<JsonObject> | Resolvable<Readonly<JsonObject>>
   ```
 
-  - Resolved **at every attempt**, with `headers`, under the same rules (ADR 0005, sections 1 and 3): a later source wins (provider, then per model), shallowly; a callback that throws gives `credentials_unavailable`, not retried, no request sent.
-  - Its fields are **added** to the body. A field the model itself may set is **reserved**, whatever this request sets: the model call ends with an `error` part carrying a `LugosConfigError` that names the field, `requestSent: false`. The reserved lists are fixed per format and documented (for example `model`, `messages`, `stream`, `stream_options`, `tools`, `tool_choice`, `response_format`, `max_tokens`, `max_completion_tokens`, `temperature`, `seed` for chat; `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store` for Open Responses; `model`, `system`, `messages`, `tools`, `tool_choice`, `output_config`, `max_tokens`, `stream`, `temperature` for Messages).
-  - **What it is for:** `safety_identifier`, `prompt_cache_key` and `metadata` (Chat Completions, Open Responses), `metadata.user_id` (Messages), and any server extension.
+  - Resolved **at every attempt**, with `headers`, under the same rules (ADR 0005, sections 1 and 3): a later source wins (provider, then per model), shallowly; a callback that throws gives `credentials_unavailable`, not retried, whose message now reads "apiKey, headers or body failed".
+  - Its fields are **added** to the body. A **reserved** field is one the model sets, or one whose presence would break its stream or its statelessness, whatever this request sets. A static `body` holding one throws `LugosConfigError` when the model is built; a callback returning one ends the model call with an `error` part carrying a `LugosConfigError` that names the field, nothing sent for that attempt, and `requestSent` following the rule of `http.ts` (false only when no earlier attempt was sent). The lists, fixed per format and documented:
+    - chat: `model`, `messages`, `stream`, `stream_options`, `n`, `tools`, `tool_choice`, `response_format`, `max_tokens`, `max_completion_tokens`, `temperature`, `seed`;
+    - Open Responses: `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store`, `previous_response_id`, `conversation`, `background`;
+    - Messages: `model`, `system`, `messages`, `tools`, `tool_choice`, `output_config`, `max_tokens`, `stream`, `temperature`, `top_p`, `top_k`.
+  - **What it is for:** `safety_identifier`, `prompt_cache_key` and `metadata` (Chat Completions, Open Responses), `metadata.user_id` (Messages), `include` (section 3b), thinking settings, and any server extension.
 - **The rule for identity: the caller sets it, lugos never does.** lugos fills no identity field and no identity header on its own; the caller passes them through `headers` or `body` on a per-run model, so they live only in the caller's closure (ADR 0005, section 2). The READMEs state that a user id sent to a provider is **personal data**, and quote the formats' own advice (an opaque or hashed id, no name, email or phone number).
 - **Rejected:** identity fields in `ModelRequest` or in `RunOptions` (the pure state machine builds and measures requests, ADR 0005; and the field differs per format); a `userId` option per format (a policy on the caller's data); passing the run or the step to `Resolvable` (a per-run model already knows its run; no criterion needs more).
 
@@ -102,8 +112,8 @@ provider.messages(modelId, { maxTokens, ...overrides }) // → ModelPort, id `<n
 
 - `tracedAgent(agent, { ..., agentId?, runAttributes? })`:
   - `agentId?: string` is recorded as `gen_ai.agent.id` on every span of the agent's runs; it is the caller's stable id, never generated;
-  - `runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>` adds the caller's attributes to the run's span, for example `{ 'user.id': hashedId }`. lugos's own attributes are written after it, so the caller cannot overwrite them.
-- Off by default: without these options nothing changes. The README says that `user.id` is personal data and that both conventions are at Development stability.
+  - `runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>` adds the caller's attributes to the agent span (`invoke_agent`), for example `{ 'user.hash': hashed }`. lugos's own attributes are written after it, so the caller cannot overwrite them.
+- Off by default: without these options nothing changes. The README says that `user.id` is personal data, suggests `user.hash` (the convention's own advice when the id is confidential), and says that both conventions are at Development stability.
 
 ### 6. Endpoint independence is tested offline
 
@@ -118,19 +128,20 @@ None is an exit criterion. Each needs the maintainer's yes and his key: a Messag
 ### 8. Packages, graph, sizes
 
 - **No new package, no new dependency, no new graph edge.** The Messages model lives in the provider package; `@lugos/testing` gains the hand-written port test and a provider-data scenario; `@lugos/otel` gains two options.
-- **Targets:** core: at most +40 (section 1); `provider-openai-compatible` 1,150 → 1,500; `testing` 1,320 → **1,380** (it is at 1,317; the provider-data scenario and `fakeModel` support for provider-data parts are about +45); `otel` unchanged unless its measure shows otherwise at T5, then the ADR is amended.
+- **Targets:** core: at most +40 (section 1); `provider-openai-compatible` 1,150 → 1,500; `testing` 1,320 → **1,380** (it is at 1,317; the provider-data scenario and `fakeModel` support for provider-data parts are about +45); `otel` 350 → **400** (it is at 328; the two options are about +25).
 - **The package name** (P2): it serves three wire formats and keeps a vendor's name. Renaming before the first publication costs nothing to users. Recommended: `@lugos/provider-http`, with `httpProvider(config)` and `openAICompatible` removed; the maintainer decides.
 
 ### 9. Assumptions
 
-1. Thinking and reasoning come before the text and tool calls they accompany, in both formats (section 1, order). If a cassette or a live session shows otherwise, the order rule is amended.
-2. A server that combines consecutive same-role messages accepts lugos's separate `tool` and `user` messages as one turn (the Messages reference says it combines them).
-3. The cumulative `output_tokens` of the last `message_delta` is the call's output.
-4. `max_tokens` of the Messages API accepts the values the budget sends (minimum 0 in the reference).
+1. The Messages API accepts the core's merged text as one `text` block between the thinking and `tool_use` blocks it stood among; a reply with several text blocks is rare. A live session (P4) or a refusal would amend this.
+2. The cumulative `output_tokens` of the last `message_delta` is the call's output.
+3. A hosted Open Responses server accepts a reasoning input item without its `id` when `store` is false. Unverified (P4).
+
+Confirmed by the reference, no longer assumptions: consecutive same-role messages are combined by the server; `max_tokens` has a minimum of 0.
 
 ### 10. Non-goals
 
-- Interleaved thinking between tool calls; thinking configuration (`thinking: { type, budget_tokens }`) as a lugos option (a caller sets it through `body`, which reserves no such field); prompt caching marks (`cache_control`); citations; server tools; images and documents; batch and token-counting endpoints; `pause_turn` continuation.
+- Thinking configuration (`thinking: { type, budget_tokens }`) as a lugos option (a caller sets it through `body`, which reserves no such field); prompt caching marks (`cache_control`); citations; server tools; images and documents; batch and token-counting endpoints; `pause_turn` continuation.
 - Reasoning **text** as an event or a lugos part the user sees.
 - Any default identity, any automatic id, any identity in events.
 - A plugin registry or string-to-format resolution (it would break "no string resolves to a remote service").
@@ -139,7 +150,7 @@ None is an exit criterion. Each needs the maintainer's yes and his key: a Messag
 
 - **P1 — Roadmap** (answered yes, 2026-12-02, 12:57: M8 inserted, 1.0 renumbered M9; the delegation's range stays "M2 to M8", so 1.0's specification comes to him). Insert this work as **M8 — Open model boundary** and renumber 1.0 to **M9**, before the API freeze; the delegation's range ("M2 to M8", AGENTS.md) then reads "M2 to M9", or stays "M2 to M8" and 1.0's specification comes to him. ADR 0009's "M6 to M8" cap of 250 core lines reads "M6 to 1.0". Default without an answer: nothing starts.
 - **P2 — The provider package's name:** keep `@lugos/provider-openai-compatible`, or rename it before publication (recommended: `@lugos/provider-http`, `httpProvider`).
-- **P3 — Naming the Messages API's vendor in public documents.** The format is identified by its owner's name, as "OpenAI-compatible" already is; no comparison is made. Default: the README and this ADR name it as the format's owner only.
+- **P3 — Naming the Messages API's vendor in public documents**, the READMEs and the ADRs (this one cites its documentation, as ADRs 0002 and 0011 cite theirs). The format is identified by its owner's name, as "OpenAI-compatible" already is; no comparison is made. Default: the documents name it as the format's owner only.
 - **P4 — Live sessions** (section 7): yes, later or no, and whether he holds a key for the Messages API.
 
 ## Alternatives rejected
@@ -150,7 +161,8 @@ None is an exit criterion. Each needs the maintainer's yes and his key: a Messag
 
 ## Consequences
 
-- **Public API:** core `ProviderDataPart` and the widened `AssistantMessage` and `ModelStreamPart` (a minor version: a consumer's exhaustive `switch` on parts gains a case); provider `messages()`, the `body` option, the URL fix; `tracedAgent`'s `agentId` and `runAttributes`; testing's provider-data support. Every package that switches over assistant parts (`otel`, `evals`, `hitl`, `ag-ui`) is checked to ignore provider data, by test.
+- **Public API:** core `ProviderDataPart` and the widened `AssistantMessage` and `ModelStreamPart` (a minor version: a consumer's exhaustive `switch` on parts gains a case); provider `messages()`, the `body` option, the URL fix; `tracedAgent`'s `agentId` and `runAttributes`; testing's provider-data support.
+- **Every reader of assistant parts handles provider data, by test:** the core's tool-call extraction and recovery paths (`transition.ts:281-285`, `run-state.ts:175`), the chat model (which never sends it) and the Open Responses mapping (`request.ts:24-27`, `responses-request.ts:22-26`), testing's contracts (`contracts.ts:142`), and rag's `cited(reply)`. `otel`, `evals`, `hitl` and `ag-ui` fold events, which never carry it.
 - **The glossary gains** *provider data*, *wire format*, *Messages model* and *caller identity*.
 - **Documentation:** `docs/context/wire-formats.md` (the matrix), a "Bring your own endpoint" section in the provider README, the identity and personal-data notes in the provider and otel READMEs.
 - **Risk:** a server that enforces the order of thinking blocks differently from section 1's rule rejects the second step; the cassettes and P4 would show it.

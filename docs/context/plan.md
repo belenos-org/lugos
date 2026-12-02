@@ -948,7 +948,7 @@ Rules:
 
 ## M8 — specification
 
-**Status:** proposed (agent, 2026-12-02), on the maintainer's request of the same day. P1 answered yes at 12:57 (this milestone before 1.0, which becomes M9). Not yet reviewed: it waits for an independent review and approval under the delegation, P2 to P4 answered for the parts they name.
+**Status:** proposed (agent, 2026-12-02), on the maintainer's request of the same day. Revised after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied); a delta review comes next. P1 answered yes at 12:57 (this milestone before 1.0, which becomes M9). Not yet reviewed: it waits for an independent review and approval under the delegation, P2 to P4 answered for the parts they name.
 
 The design decisions are in [ADR 0012](../decisions/0012-open-model-boundary.md), with their primary sources.
 
@@ -962,7 +962,7 @@ The design decisions are in [ADR 0012](../decisions/0012-open-model-boundary.md)
 
 ### Non-goals
 
-ADR 0012, section 10: interleaved thinking, a thinking option, cache marks, citations, server tools, images and documents, batch and token counting, `pause_turn` continuation; reasoning text as an event; any default or automatic identity; a format registry. Any network access in tests; live sessions are not exit criteria.
+ADR 0012, section 10: a thinking option, cache marks, citations, server tools, images and documents, batch and token counting, `pause_turn` continuation; reasoning text as an event; any default or automatic identity; a format registry. Any network access in tests; live sessions are not exit criteria.
 
 ### Criteria
 
@@ -972,44 +972,48 @@ Every test is offline under `denyNetwork`, with scripted models and fixed clocks
 |---|---|---|---|---|
 | FR-PD1 | A scripted model whose first reply is a `provider-data` part (`source: 's/p:m'`, `data: { sig: 'x' }`), text and a tool call, then a final text | The agent runs | The second model call's history holds the assistant message with the provider-data part first, then the text, then the tool call, `data` deep-equal to what was streamed; no event carries it | T2 |
 | FR-PD2 | The run of FR-PD1 interrupted for approval after the first reply, serialized, then resumed in a new agent | The resumed run's next model call | Its history holds the same provider-data part, unchanged | T2 |
-| FR-PD3 | A conversation store holding a history with provider-data parts from `a/p:m` and `b/p:m` | The Open Responses model and the Messages model each build a request from it | Each sends back only the parts whose `source` is its own; the others are absent from the body | T3, T4 |
-| FR-PD4 | Provider data in a history; `tracedAgent` with `content: 'all'`; the `ag-ui` and `evals` adapters | A run is traced, streamed and scored | No span attribute, AG-UI event or score input holds the provider data | T2, T5 |
-| FR-OR12 | An Open Responses cassette whose output holds a `reasoning` item with `encrypted_content`, then a `function_call` | Two steps run | The first step yields one `provider-data` part (`source: 'open-responses/p:m'`) holding the item; the second request's `input` holds it unchanged, before the `function_call` item | T3 |
+| FR-PD3 | A `ModelRequest` whose history holds an assistant message with provider-data parts from `open-responses/p`, `messages/p` and `other/p`, then text and a tool call | The chat, Open Responses and Messages models of provider `p` each build their body | The Open Responses body holds only the `open-responses/p` item, the Messages body only the `messages/p` block, the chat body none; the text and the tool call are in all three | T3, T4 |
+| FR-PD4 | The run of FR-PD1, traced by `tracedAgent` with `content: 'span'` | The run ends | No event and no span attribute holds the provider data's `data`; the `afterModel` hook's reply and `ctx.messages` do hold it | T2, T5 |
+| FR-PD5 | A history whose assistant message holds a provider-data part before its text and tool call | The core recovers the reply's tool calls after a resume, and `cited(reply)` of `@lugos/rag` reads the reply | The tool calls and the cited text are those without provider data; nothing throws | T2 |
+| FR-OR12 | An Open Responses cassette whose output holds a `reasoning` item with `id`, `summary`, `content` and `encrypted_content`, then a `function_call`; a second one whose `reasoning` item has no `encrypted_content`; `body: { include: ['reasoning.encrypted_content'] }` | Two steps run on each | The first yields one `provider-data` part (`source: 'open-responses/p'`); its second request's `input` holds `{ type: 'reasoning', summary, encrypted_content }`, without `id` or `content`, before the `function_call` item, and its first request holds the caller's `include`; the second cassette yields no provider-data part and sends no reasoning item | T3 |
 | FR-MSG1 | `messages('m', { maxTokens: 512 })` over Messages cassettes written for `modelPortContract`'s scenarios | Each contract case runs | Every case passes; the id is `p:m` | T4 |
 | FR-MSG2 | A request with two system messages, user text, an assistant tool call, a tool result (one failure value), a named tool choice, a JSON response format, `maxOutputTokens: 100`, `temperature: 0.2` and `seed: 7` | The body is built | `system` holds both system texts in order; the tool result is a `tool_result` block in a `user` message with `is_error: true` for the failure; `tool_choice` is `{ type: 'tool', name }`; `output_config.format` holds the schema; `max_tokens` is 100; no `temperature`, no `seed`; `anthropic-version: 2026-10-21` and `Authorization: Bearer test-key` are sent, the version even when the caller's headers set another | T4 |
 | FR-MSG3 | `messages('m', {})`, `messages('m', { maxTokens: 0.5 })` | The model is built | Each throws `LugosConfigError` | T4 |
-| FR-MSG4 | A cassette with a `thinking` block (deltas and a `signature_delta`), a `redacted_thinking` block, a text block and a `tool_use` block whose `partial_json` arrives in three deltas | The stream is read, then a second step runs | Two `provider-data` parts, a `text-delta` per delta and one `tool-call` with the joined input; the second request's assistant message holds the two blocks unchanged and first | T4 |
-| FR-MSG5 | Cassettes ending with each `stop_reason` (`end_turn`, `stop_sequence`, `tool_use`, `max_tokens`, `model_context_window_exceeded`, `refusal`, `pause_turn`), and one cut before `message_stop` | Each is read | `stop`, `stop`, `tool-calls`, `length`, `length`, `content-filter`, `other` with `raw: 'pause_turn'`, and `interrupted` | T4 |
-| FR-MSG6 | A cassette whose `message_start` reports `input_tokens: 10`, `cache_creation_input_tokens: 20`, `cache_read_input_tokens: 30`, and two `message_delta` events with `output_tokens` 5 then 12 | The stream is read | `usage` is `{ inputTokens: 60, outputTokens: 12 }` | T4 |
+| FR-MSG4 | A cassette whose content is a `thinking` block (deltas and a `signature_delta`), a text block, a `redacted_thinking` block, a `tool_use` block whose `partial_json` arrives in three deltas, a `thinking` block and a second `tool_use` block with no `input_json_delta` | The stream is read, then a second step runs | Three `provider-data` parts, a `text-delta` per delta and two `tool-call` parts, the second with input `{}`; the second request's assistant message holds, in this order, the thinking block, the text, the redacted block, the first `tool_use`, the second thinking block and the second `tool_use`, each thinking block unchanged | T4 |
+| FR-MSG5 | Cassettes ending with each `stop_reason` (`end_turn`, `stop_sequence`, `tool_use`, `max_tokens`, `model_context_window_exceeded`, `refusal`, `pause_turn`), and one cut before `message_stop` | Each is read | `stop`, `stop`, `tool-calls`, `length`, `length`, `content-filter`, `interrupted` with `raw: 'pause_turn'`, and `interrupted` | T4 |
+| FR-MSG6 | A cassette whose `message_start` reports `input_tokens: 10`, `cache_creation_input_tokens: 20`, `cache_read_input_tokens: 30`, and two `message_delta` events with `output_tokens` 5 then 12; a second whose cache counts are `null` | Each stream is read | `usage` is `{ inputTokens: 60, outputTokens: 12 }`, then `inputTokens: 10` | T4 |
 | FR-MSG7 | A cassette with `ping`, a `citations_delta`, an unknown event type, then an `error` event | The stream is read | The unknown events produce no part; the `error` event produces one `error` part, last | T4 |
-| FR-MB1 | The commit of T4, which adds the Messages model after the core change of T2 | `git diff --stat` of that commit | It touches only `packages/provider-openai-compatible/**`, `api/provider-openai-compatible.d.ts`, `.changeset/**` and `docs/context/wire-formats.md` | T4 |
 | FR-EP1 | `baseURL` `https://h.example.invalid/x?api-version=2024-10-21`, a recording fetch | A chat model call | The request URL is `https://h.example.invalid/x/chat/completions?api-version=2024-10-21`; a `baseURL` with a fragment throws `LugosConfigError` | T3 |
 | FR-EP2 | A recording fetch; providers with `headers: { 'api-key': 'k' }` and no `apiKey`, with an `apiKey` callback that returns `t1` then `t2` across a 503 and a retry, with no credential at all, and with a signing `fetch` that adds a header computed from the final body | One model call each | The first request has `api-key` and no `authorization`; the retry carries `Bearer t2`; the third has no `authorization`; the signing fetch sees the body that is sent, provider data and `body` fields included | T6 |
 | FR-EP3 | A `ModelPort` written in the test in about 20 lines, importing nothing from a provider package | `modelPortContract` runs on it, then an agent runs one tool call with it | Every case passes; the run ends `end` | T6 |
 | FR-ID1 | `body: { safety_identifier: 'h1', metadata: { tenant: 't' } }` on the provider, `body: () => ({ safety_identifier: 'h2' })` on the model | A chat and an Open Responses model call | Each body holds `safety_identifier: 'h2'` and `metadata: { tenant: 't' }` beside the fields the model sets | T3 |
-| FR-ID2 | `body` returning `{ model: 'other' }`, and for the Messages model `{ temperature: 1 }` | A model call each | It ends with one `error` part carrying a `LugosConfigError` naming the field, `requestSent: false`; nothing is sent | T3, T4 |
+| FR-ID2 | A provider with a static `body: { model: 'other' }`; a model whose `body` callback returns `{ stream: false }`; a Messages model whose `body` callback returns `{ top_k: 5 }` | The first is built; the others make a model call | The first throws `LugosConfigError` naming `model`; each call ends with one `error` part carrying a `LugosConfigError` naming its field, `requestSent: false`, and nothing is sent | T3, T4 |
 | FR-ID3 | One provider; two runs at once with per-run models whose `headers` and `body` carry `u1` and `u2` | Both run to the end | Every request of the first run carries only `u1`, every request of the second only `u2`; no event, `RunResult` or serialized state holds either | T6 |
-| FR-OT7 | `tracedAgent(agent, { tracer, agentId: 'agent-7', runAttributes: () => ({ 'user.id': 'h1', 'gen_ai.agent.name': 'x' }) })` | A run is traced | Every span has `gen_ai.agent.id: 'agent-7'`; the run span has `user.id: 'h1'` and keeps lugos's `gen_ai.agent.name`; without the options no such attribute exists | T5 |
+| FR-OT7 | `tracedAgent(agent, { tracer, agentId: 'agent-7', runAttributes: () => ({ 'user.hash': 'h1', 'gen_ai.agent.name': 'x' }) })` | A run is traced | Every span has `gen_ai.agent.id: 'agent-7'`; the agent span (`invoke_agent`) has `user.hash: 'h1'` and keeps lugos's `gen_ai.agent.name`; without the options no such attribute exists | T5 |
 
 ### Roadmap exit criteria, traced
 
 | Exit criterion (roadmap row M8, proposed) | Criteria |
 |---|---|
-| A third wire format added with no change outside its adapter, after the core change | FR-MB1, FR-MSG1 to FR-MSG7 |
-| Thinking and reasoning survive a tool loop and a resume | FR-PD1 to FR-PD4, FR-OR12, FR-MSG4 |
+| A third wire format added with no change outside its adapter, after the core change | FR-MSG1 to FR-MSG7, and exit evidence E-1 |
+| Thinking and reasoning survive a tool loop and a resume | FR-PD1 to FR-PD5, FR-OR12, FR-MSG4 |
 | Any endpoint and caller-supplied identity, offline-tested | FR-EP1 to FR-EP3, FR-ID1 to FR-ID3, FR-OT7 |
+
+### Exit evidence
+
+- **E-1.** The commit of T4, which adds the Messages model after T2's core change, touches no path under `packages/` but `packages/provider-openai-compatible/`, no file under `api/` but `api/provider-openai-compatible.d.ts`, and nothing under `scripts/`. The judge checks it with `git show --stat` (the test images have no git, so it is not a test).
 
 ### Deliverables
 
 - **D-1.** `docs/context/wire-formats.md`: the field-by-field matrix of the three formats (ADR 0012, section 2).
-- **D-2.** READMEs: core (provider data), provider (the Messages model, `body`, "Bring your own endpoint", identity as personal data, the reserved fields), testing, otel; the root README's packages table.
+- **D-2.** READMEs: core (provider data, and that hooks see it), provider (the Messages model, `body`, "Bring your own endpoint", identity as personal data, the reserved fields), testing, otel; the root README's packages table.
 - **D-3.** Glossary rows: *provider data*, *wire format*, *Messages model*, *caller identity*.
 
 ### Non-functional requirements
 
-- **NFR-1.** Every package that reads assistant parts ignores provider data, by test.
+- **NFR-1.** Every reader of assistant parts handles provider data, by test: the core's tool-call extraction and recovery, the chat and Open Responses mappings, testing's contracts and rag's `cited` (FR-PD3, FR-PD5); `otel`, `evals`, `hitl` and `ag-ui` fold events, which never carry it (FR-PD4).
 - **NFR-2.** API snapshots change only by ADR 0012's additions.
-- **NFR-3.** Sizes: core at most +40 lines (stop and report at 2,103); `provider-openai-compatible` ≤ 1,500; `testing` ≤ 1,380; other targets unchanged.
+- **NFR-3.** Sizes: core at most +40 lines (stop and report at 2,103); `provider-openai-compatible` ≤ 1,500; `testing` ≤ 1,380; `otel` ≤ 400; other targets unchanged.
 - **NFR-4.** No new package, dependency or graph edge.
 
 ### Pending maintainer decisions
@@ -1020,10 +1024,10 @@ P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 
 | Task | Content | Owner (exclusive paths) | Depends on |
 |---|---|---|---|
-| T1 | ADR 0012 and this specification: P1 put to the maintainer; independent review and approval; size targets; glossary; decisions.md; Beads tasks | Coordinator | P1 |
-| T2 | Core provider data; `testing`'s provider-data support and scenario; the other packages' tests for NFR-1 (FR-PD1, FR-PD2, FR-PD4) | Worker A (`packages/core/**`, `packages/testing/**`, tests of `otel`, `evals`, `hitl`, `ag-ui`) | T1 |
+| T1 | ADR 0012 and this specification: independent review, delta review and approval; the size targets of NFR-3 (`size.ts` and its test); glossary; decisions.md; Beads tasks | Coordinator | P1 (answered) |
+| T2 | Core provider data; `testing`'s provider-data support and scenario; rag's `cited` test (FR-PD1, FR-PD2, FR-PD4's core half, FR-PD5) | Worker A (`packages/core/**`, `packages/testing/**`, `packages/rag/test/**`) | T1 |
 | T3 | Provider: the URL fix, `body`, Open Responses reasoning items as provider data (FR-EP1, FR-ID1, FR-ID2, FR-OR12, FR-PD3's Open Responses half) | Worker B (`packages/provider-openai-compatible/**`) | T2 |
-| T4 | Provider: the Messages model and the matrix, in one commit (FR-MSG1 to FR-MSG7, FR-MB1, FR-PD3's Messages half, FR-ID2's Messages case) | Worker B | T3 |
+| T4 | Provider: the Messages model and the matrix, in one commit meeting E-1 (FR-MSG1 to FR-MSG7, FR-PD3's Messages half, FR-ID2's Messages case) | Worker B | T3 |
 | T5 | `otel`: `agentId` and `runAttributes` (FR-OT7, FR-PD4's span half) | Worker C (`packages/otel/**`) | T2 |
 | T6 | Endpoint matrix, hand-written port and concurrency tests (FR-EP2, FR-EP3, FR-ID3) | Worker C (`packages/testing/test/**`, `packages/provider-openai-compatible/test/endpoints/**`) | T3 |
 | T7 | Only after a yes to P4: live sessions, their cassettes and replay tests | Coordinator | T4 |
