@@ -39,7 +39,11 @@ export type {
 export { requestByteLength } from './domain/model-call.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
-export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts'
+export type {
+  CheckpointPoint,
+  ConversationExchange,
+  SerializedRunState,
+} from './domain/run-state.ts'
 export type {
   Effect,
   ToolCall,
@@ -49,7 +53,7 @@ export type {
   ToolResult,
 } from './domain/tool-call.ts'
 export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts'
-export type { JournalEntry, RunEnd, Save } from './domain/transition.ts'
+export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
 export type {
   ApprovalRecord,
@@ -66,7 +70,7 @@ export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports
 export type { Middleware, StepContext } from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts'
-export type { Tool, ToolContext } from './ports/tool.ts'
+export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts'
 export type {
   TranscriptionPort,
   TranscriptionRequest,

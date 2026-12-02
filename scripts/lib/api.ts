@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-D1 (ADR 0002, section 10): each package's emitted declarations, concatenated into the
-// committed api/<package>.d.ts. Any difference is a public-API change.
+// committed api/<package>.d.ts. Any difference is a public-API change. FR-API1 (ADR 0013,
+// section 1): every type an entry point's exports name is exported by that entry point.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listFiles, listPackages } from './dist.ts'
+import { entryPointsOf, unreachableTypes } from './reachability.ts'
 import { COPYRIGHT_HEADER, SPDX_HEADER } from './spdx.ts'
 
 export type DeclarationFile = { path: string; content: string }
@@ -67,6 +69,14 @@ export async function checkApi(
       continue
     }
     const report = concatDeclarations(declarations)
+    const manifest = await readOptional(join(root, 'packages', name, 'package.json'))
+    const entries = entryPointsOf(manifest === null ? null : JSON.parse(manifest))
+    for (const finding of unreachableTypes(name, declarations, entries)) {
+      differences.push({
+        package: name,
+        reason: `${finding.entry} exports ${finding.declaration}, which names ${finding.type}: export ${finding.type} from ${finding.entry}`,
+      })
+    }
     if (options.update) {
       await writeFile(join(root, snapshot), report)
       continue

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // domain/elicitation.d.ts
 import type { Elicitation, JsonSchema } from '@lugos/core';
-type Parsed<T> = {
+export type Parsed<T> = {
     readonly value: T;
 } | {
     readonly issues: readonly string[];
@@ -15,7 +15,6 @@ export declare function parseAsk(input: unknown): Parsed<Elicitation>;
  * type with no coercion. String lengths count code points; `format` is not checked.
  */
 export declare function checkElicitation(schema: JsonSchema, content: unknown): readonly string[];
-export {};
 // domain/requests.d.ts
 import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate, SerializedRunState } from '@lugos/core';
 /** An `interrupt` event: an approval request and the state to resume from. */
@@ -111,11 +110,12 @@ export declare function mcpTaskStatus(status: RunStatus): McpTaskStatus;
  */
 export declare function a2aTaskState(status: RunStatus): A2aTaskState;
 // index.d.ts
+export type { Parsed } from './domain/elicitation.ts';
 export { checkElicitation, parseAsk as parseElicitation } from './domain/elicitation.ts';
-export type { AnswerInput, RecordOptions } from './domain/requests.ts';
+export type { AnswerInput, InterruptEvent, RecordOptions } from './domain/requests.ts';
 export type { A2aTaskState, FinishedStopReason, McpTaskStatus, RunStatus, } from './domain/task-status.ts';
 export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts';
-export type { AnswerOutcome, ApprovalDesk, DurableDesk, DurableReadiness, DurableRuns, ResumeReadiness, } from './runtime/approvals.ts';
+export type { AnswerOutcome, ApprovalDesk, DeskOptions, DurableDesk, DurableReadiness, DurableRuns, ResumeReadiness, } from './runtime/approvals.ts';
 export { createApprovals } from './runtime/approvals.ts';
 export { askTool } from './runtime/ask-tool.ts';
 export { memoryRunStore } from './runtime/memory-run-store.ts';
@@ -218,7 +218,7 @@ export interface DurableDesk extends ApprovalDesk {
         readonly agent?: string;
     }): Promise<DurableReadiness>;
 }
-type DeskOptions = {
+export type DeskOptions = {
     readonly store: ApprovalStore;
     readonly clock: Clock;
     readonly runs?: DurableRuns;
@@ -227,7 +227,6 @@ export declare function createApprovals(options: DeskOptions & {
     readonly runs: DurableRuns;
 }): DurableDesk;
 export declare function createApprovals(options: DeskOptions): ApprovalDesk;
-export {};
 // runtime/ask-tool.d.ts
 import type { Elicitation, Tool } from '@lugos/core';
 /**

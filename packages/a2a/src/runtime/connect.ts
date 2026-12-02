@@ -27,7 +27,7 @@ import {
 import { failed, messageValue, taskOutcome } from '../domain/reply.ts'
 import { startOf } from '../domain/rounds.ts'
 
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 export type A2aOptions = {
   /** The agent's base URL: its card is read at `<url>/.well-known/agent-card.json`. */

@@ -4,5 +4,5 @@
 // appears in it (ADR 0011, section 6).
 
 export type { A2aCardInfo } from './domain/card.ts'
-export type { A2aConnection, A2aOptions } from './runtime/connect.ts'
+export type { A2aConnection, A2aOptions, Fetch } from './runtime/connect.ts'
 export { connectA2a } from './runtime/connect.ts'

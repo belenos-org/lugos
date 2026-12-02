@@ -20,7 +20,7 @@ export type ToolContext<Context = unknown> = {
 }
 
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
-type ApprovalPredicate<Input, Context> = {
+export type ApprovalPredicate<Input, Context> = {
   check(input: Input, ctx: ToolContext<Context>): boolean | Promise<boolean>
 }['check']
 

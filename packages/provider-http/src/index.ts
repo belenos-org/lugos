@@ -4,6 +4,7 @@
 
 export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.ts'
 export { ProviderError } from './mapping/errors.ts'
+export type { JsonObject, MaxTokensField } from './mapping/request.ts'
 export type {
   BodyOption,
   CredentialOptions,

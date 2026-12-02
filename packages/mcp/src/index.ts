@@ -4,5 +4,5 @@
 // or of zod appears in it (ADR 0010, section 1).
 
 export type { McpToolInfo } from './domain/tools.ts'
-export type { McpConnection, McpOptions } from './runtime/connect.ts'
+export type { Fetch, McpConnection, McpOptions } from './runtime/connect.ts'
 export { connectMcp } from './runtime/connect.ts'

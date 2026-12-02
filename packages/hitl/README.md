@@ -153,7 +153,7 @@ if (options.ready) {
 | `mcpTaskStatus(status)` | The MCP Tasks `TaskStatus` (extension `io.modelcontextprotocol/tasks`, 2026-07-28) of a run status, per the table below. |
 | `a2aTaskState(status)` | The A2A 1.0.1 `TaskState`, in its JSON form (the enum name), of a run status, per the table below. |
 
-Types: `ApprovalDesk`, `DurableDesk`, `DurableRuns`, `DurableReadiness`, `AnswerInput`, `AnswerOutcome`, `RecordOptions`, `ResumeReadiness`, `MemoryApprovalStore`, `MemoryApprovalStoreJSON`, `RunStatus`, `FinishedStopReason`, `McpTaskStatus` and `A2aTaskState` (each standard's full set of values). Records, statuses and the store ports (`ApprovalRecord`, `ApprovalStatus`, `ApprovalStore`, `RunRecord`, `RunStore`, `SavePort`) come from `@lugos/core`.
+Types: `ApprovalDesk`, `DeskOptions` (the options of `createApprovals`), `DurableDesk`, `DurableRuns`, `DurableReadiness`, `AnswerInput`, `AnswerOutcome`, `RecordOptions`, `ResumeReadiness`, `InterruptEvent` (the `interrupt` event of `AgentEvent`), `Parsed` (what `parseElicitation` returns: a value or issues), `MemoryApprovalStore`, `MemoryApprovalStoreJSON`, `RunStatus`, `FinishedStopReason`, `McpTaskStatus` and `A2aTaskState` (each standard's full set of values). Records, statuses and the store ports (`ApprovalRecord`, `ApprovalStatus`, `ApprovalStore`, `RunRecord`, `RunStore`, `SavePort`) come from `@lugos/core`.
 
 ### Run status and task statuses
 

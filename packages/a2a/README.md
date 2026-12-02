@@ -91,6 +91,7 @@ console.log(result.stopReason, result.output) // end It is sunny in Lyon.
 |---|---|
 | `connectA2a(options)` | Reads the agent card once and resolves with `{ tool, card }`. Rejects with `LugosError` code `a2a_unavailable` when the card cannot be read or is not usable, and with `LugosConfigError` for invalid options, an invalid tool name, a reserved header or an endpoint on an origin not allowed |
 | `A2aOptions` | The options below |
+| `Fetch` | The type of the `fetch` option: `(input, init?) => Promise<Response>` |
 | `A2aConnection` | `{ tool: Tool, card: A2aCardInfo }`: one core `Tool`, ready for `defineAgent`, and what the card declares. There is no `close()`: A2A over HTTP has no session |
 | `A2aCardInfo` | What lugos read from the card: `name`, `description?`, `version?`, `endpoint` (`{ url, protocolVersion, tenant? }`, the selected interface) and `skills` (`{ name, description? }[]`) |
 

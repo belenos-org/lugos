@@ -171,6 +171,7 @@ export const runFor = (userId: string, input: string) =>
 | `ModelOptions` | type | `CredentialOptions` and `body?: BodyOption`. |
 | `ResponsesOptions` | type | `ModelOptions` and `reasoningText?: boolean` (default `false`): keep a reasoning item's raw text and send it back, outside the 2026-04-24 schema (see the Open Responses section). |
 | `MessagesOptions` | type | `ModelOptions` and `maxTokens`, a required positive integer: `messages` throws `LugosConfigError` without it. |
+| `JsonObject`, `MaxTokensField` | types | A JSON object, as `BodyOption` takes it; the values of `maxTokensField`. |
 | `BodyOption` | type | `Readonly<JsonObject> \| Resolvable<Readonly<JsonObject>>`: fields added to a model call's body. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |

@@ -68,12 +68,12 @@ export type Send = {
 export declare function startOf(input: unknown, carry: JsonValue | undefined, answer: JsonValue | undefined): Send | ToolError;
 // index.d.ts
 export type { A2aCardInfo } from './domain/card.ts';
-export type { A2aConnection, A2aOptions } from './runtime/connect.ts';
+export type { A2aConnection, A2aOptions, Fetch } from './runtime/connect.ts';
 export { connectA2a } from './runtime/connect.ts';
 // runtime/connect.d.ts
 import { type Effect, type Tool } from '@lugos/core';
 import { type A2aCardInfo } from '../domain/card.ts';
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export type A2aOptions = {
     /** The agent's base URL: its card is read at `<url>/.well-known/agent-card.json`. */
     readonly url: string | URL;
@@ -103,4 +103,3 @@ export type A2aConnection = {
  * and with `LugosConfigError` for invalid options, names, headers or an unlisted origin.
  */
 export declare function connectA2a(options: A2aOptions): Promise<A2aConnection>;
-export {};

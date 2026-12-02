@@ -8,7 +8,7 @@ type JsonObject = { readonly [key: string]: JsonValue }
 type Kind = 'string' | 'number' | 'integer' | 'boolean' | 'single' | 'multi'
 type Property = { readonly kind: Kind; readonly schema: JsonObject; readonly allowed: string[] }
 type Form = { readonly properties: Map<string, Property>; readonly required: readonly string[] }
-type Parsed<T> = { readonly value: T } | { readonly issues: readonly string[] }
+export type Parsed<T> = { readonly value: T } | { readonly issues: readonly string[] }
 
 const FORMATS: readonly JsonValue[] = ['email', 'uri', 'date', 'date-time']
 const COMMON = ['type', 'title', 'description', 'default']

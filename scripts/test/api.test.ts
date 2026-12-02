@@ -93,4 +93,27 @@ describe('checkApi', () => {
     ])
     expect(existsSync(join(root, 'api/alpha.d.ts'))).toBe(false)
   })
+
+  it('FR-API1: given a package whose exported function takes a type its entry point does not export, when check-api runs, then it fails naming the package, the declaration and the type, even with an updated snapshot', async () => {
+    fixture()
+    put(
+      'packages/alpha/package.json',
+      JSON.stringify({ exports: { '.': { types: './dist/index.d.ts' } } }),
+    )
+    put('packages/alpha/dist/index.d.ts', "export { open } from './desk.js';\n")
+    put(
+      'packages/alpha/dist/desk.d.ts',
+      'type DeskOptions = { readonly clock: number };\nexport declare function open(options: DeskOptions): void;\n',
+    )
+
+    const differences = await checkApi(root, { update: true })
+
+    expect(differences).toEqual([
+      {
+        package: 'alpha',
+        reason:
+          'index.d.ts exports open, which names DeskOptions: export DeskOptions from index.d.ts',
+      },
+    ])
+  })
 })

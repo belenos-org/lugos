@@ -25,7 +25,7 @@ import {
 } from '../domain/tools.ts'
 import { distinctIds } from './distinct-ids.ts'
 
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 export type McpOptions = {
   /** The server's endpoint: there is no default server. */

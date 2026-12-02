@@ -726,10 +726,10 @@ export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolC
 export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
-export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts';
+export type { CheckpointPoint, ConversationExchange, SerializedRunState, } from './domain/run-state.ts';
 export type { Effect, ToolCall, ToolElicitation, ToolError, ToolErrorCode, ToolResult, } from './domain/tool-call.ts';
 export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts';
-export type { JournalEntry, RunEnd, Save } from './domain/transition.ts';
+export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
@@ -738,7 +738,7 @@ export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports
 export type { Middleware, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts';
-export type { Tool, ToolContext } from './ports/tool.ts';
+export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts';
 export type { TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment, } from './ports/transcription.ts';
 export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts';
 export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts';
@@ -989,7 +989,7 @@ export type ToolContext<Context = unknown> = {
     readonly carry?: JsonValue;
 };
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
-type ApprovalPredicate<Input, Context> = {
+export type ApprovalPredicate<Input, Context> = {
     check(input: Input, ctx: ToolContext<Context>): boolean | Promise<boolean>;
 }['check'];
 /**
@@ -1009,7 +1009,6 @@ export interface Tool<Input = unknown, Context = unknown> {
     elicitation?(input: Input): Elicitation;
     execute(input: Input, ctx: ToolContext<Context>): unknown;
 }
-export {};
 // ports/transcription.d.ts
 export type TranscriptionRequest = {
     readonly audio: Blob | Uint8Array;

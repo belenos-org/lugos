@@ -79,12 +79,12 @@ export declare function outputOf(result: CallOutcome): unknown;
 export declare const failed: (message: string) => ToolError;
 // index.d.ts
 export type { McpToolInfo } from './domain/tools.ts';
-export type { McpConnection, McpOptions } from './runtime/connect.ts';
+export type { Fetch, McpConnection, McpOptions } from './runtime/connect.ts';
 export { connectMcp } from './runtime/connect.ts';
 // runtime/connect.d.ts
 import { type Effect, type IdGen, type Tool } from '@lugos/core';
 import { type McpToolInfo } from '../domain/tools.ts';
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export type McpOptions = {
     /** The server's endpoint: there is no default server. */
     readonly url: string | URL;
@@ -118,7 +118,6 @@ export type McpConnection = {
  * `LugosConfigError` for invalid options or tool names.
  */
 export declare function connectMcp(options: McpOptions): Promise<McpConnection>;
-export {};
 // runtime/distinct-ids.d.ts
 /**
  * The SDK's transport interface, as far as the wrapper uses it, without naming SDK types: `M` is

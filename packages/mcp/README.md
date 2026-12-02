@@ -75,6 +75,7 @@ await connection.close()
 |---|---|
 | `connectMcp(options)` | Connects to an MCP 2026-07-28 server, lists its tools once and resolves with `{ tools, close }`. Rejects with `LugosError` code `mcp_unavailable` when the server cannot be reached or does not speak 2026-07-28, and with `LugosConfigError` for invalid options or tool names |
 | `McpOptions` | The options below |
+| `Fetch` | The type of the `fetch` option: `(input, init?) => Promise<Response>` |
 | `McpConnection` | `{ tools: readonly Tool[], close(): Promise<void> }`: the core `Tool`s, ready for `defineAgent` |
 | `McpToolInfo` | What the server declares about one tool: `name` (without the prefix), `title?`, `description?` and `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`; empty when it declares none) |
 

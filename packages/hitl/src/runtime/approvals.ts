@@ -117,7 +117,7 @@ export interface DurableDesk extends ApprovalDesk {
   resumeOptions(runId: string, options?: { readonly agent?: string }): Promise<DurableReadiness>
 }
 
-type DeskOptions = {
+export type DeskOptions = {
   readonly store: ApprovalStore
   readonly clock: Clock
   readonly runs?: DurableRuns
