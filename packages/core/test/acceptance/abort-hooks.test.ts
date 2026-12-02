@@ -52,7 +52,7 @@ function hangingHook() {
   return { hook, entered: entered.promise }
 }
 
-describe('abort during hooks and output validation', () => {
+describe('abort during hooks and output validation (regression lugos-yfo)', () => {
   const hooks = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool'] as const
   for (const name of hooks) {
     it(`given a ${name} hook that never settles, when the signal fires, then the run ends with aborted at once`, async () => {

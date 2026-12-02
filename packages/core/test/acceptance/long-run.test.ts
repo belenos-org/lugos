@@ -23,7 +23,7 @@ const noop: Tool = {
   execute: () => null,
 }
 
-describe('a long run', () => {
+describe('a long run (regression lugos-ho1)', () => {
   // The timeout is the time bound: a loop whose cost grows with each step does not finish in it.
   it(`given a model that calls a tool at every step, when the run lasts ${steps} steps, then it ends with max_steps and exactly one terminal event`, async () => {
     const agent = defineAgent({

@@ -317,7 +317,7 @@ describe('the answer channel', () => {
     })
   })
 
-  it('keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one', async () => {
+  it('keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one (Regression: M4 T2b, 307b7dc)', async () => {
     const guideThird: Middleware = {
       beforeTool: (_ctx, call) =>
         call.callId === 'c3' ? { kind: 'guide', feedback: 'Not now.' } : { kind: 'proceed' },
