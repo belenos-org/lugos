@@ -272,3 +272,22 @@ bun scripts/check-criteria.ts   # green
   }
 ]
 ```
+
+## Answer
+
+Writer's single round, after merging main (`44883bc`: the Node run resolves `@lugos/*` to `src/`). Tests in `19e32fc`; registry, fault report and this answer in the next commit. The catalogue still gives 29 caught and 1 survived (the equivalent mutant), with every baseline catch kept. The challenger's 14 faults, rerun on the final suite: **14 caught**.
+
+| Finding | Answer |
+|---|---|
+| C1 | Fixed (`19e32fc`): the first FR-TL1 test of `define-a-tool-from-a-schema` asserts `model.requests[0].tools` equals `[{ name, description, inputSchema }]` and keeps the `$schema` and `required` checks. Catches ch-description-replaced-by-name. |
+| C2 | Fixed (`19e32fc`): the FR-RV1 coded error's message is longer than the 64-byte cap, with a comment saying why. Catches ch-tool-error-truncated-by-cap. The registry row of the merge is corrected. |
+| C3 | Fixed (`19e32fc`): `bound-a-tool-call-in-time` "given timeoutMs without timeoutSignal…" uses `timeoutMs: 10` and work that never settles. Catches ch-timeout-applies-only-with-injected-signal and ch-system-timeout-in-seconds. |
+| C4 | Fixed (`19e32fc`): FR-IK2 also checks that `idempotent: false` stays `false`. Catches ch-idempotent-false-becomes-true. |
+| C5 | Fixed (`19e32fc`): `validate-what-a-tool-returns` has a hand-written output validator whose `validate` is asynchronous, showing both the validated value and `output_invalid`. Catches ch-async-output-validator-not-awaited. |
+| C6 | Fixed (`19e32fc`): `validate-what-a-tool-returns` has a tool with an output schema whose `execute` returns nothing, and expects `output_invalid`. Catches ch-output-schema-skipped-for-nothing. |
+| C7 | Fixed (`19e32fc`): the `maxResultBytes: 63` case also expects `/find_events/`. Catches ch-max-result-bytes-error-unnamed. |
+| C8 | Fixed (`19e32fc`), going further than asked: the internal tests are deleted, since the usage tests now carry Node coverage, and both guarantees moved into usage tests. "A run abort is not a timeout" cannot be observed through an agent: a probe run gives the same events and `aborted` with or without the fault. So the usage test calls the tool's `execute` directly with a `ToolContext` ("a timed tool tested on its own"). The converter whose JSON Schema form is not a JSON object is now in `fix-a-refused-tool-definition`. Both faults are caught. |
+| C9 | Fixed (`19e32fc`): the run-abort scenario uses its own `heldSignal`. |
+| C10 | Fixed (`19e32fc`): `planTripTool()` builds the tool and its `received` array in each test. |
+| C11 | Fixed (`19e32fc`): the misnamed internal test is deleted with the others. The README line lists all nine tasks. The approval test's header points to the guide's step 5 for approving and resuming. |
+| C12 | Fixed. The claim is corrected and the margin is gone: coverage of `packages/tools/src` from the usage tests alone is `define-tool.ts` 100 % lines and 95 % branches, `schema.ts` 100 % and 93.3 %, `truncation.ts` 100 % and 100 %. |
