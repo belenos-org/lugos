@@ -10,7 +10,7 @@ import { checkUsage } from './lib/usage.ts'
 const args = process.argv.slice(2)
 const at = args.indexOf('--out')
 const out = at === -1 ? undefined : args[at + 1]
-const paths = args.filter((arg, index) => arg !== '--out' && index !== at + 1)
+const paths = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1))
 if (paths.length === 0) {
   console.error('minimality: usage: bun scripts/minimality.ts <report.json>... [--out <file.md>]')
   process.exit(2)

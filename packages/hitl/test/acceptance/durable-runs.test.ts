@@ -178,7 +178,7 @@ describe('the desk with runs', () => {
     expect(await runs.load('run-third')).toBeUndefined()
   })
 
-  it('keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost', async () => {
+  it('Regression: M5 judge findings (52eb82d): keeps two ADR 0008 rules for direct desk users: a run of another agent reads as missing before any claim, and a save port whose created save meets an existing record answers lost', async () => {
     const { clock, runs, desk } = durableDesk()
     const events = await collect(scenario(clock, true).run(INPUT, { durable: desk.durableRun() }))
     const runId = runIdIn(events)

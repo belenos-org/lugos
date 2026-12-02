@@ -79,6 +79,23 @@ Baseline: 38 caught, 1 survived (answer-repeat-by-other-actor-ok). Final after T
 
 No catalogue entry looked wrong.
 
+## T5 minimality (FR-USE5)
+
+The minimality report on main flagged 8 hitl tests with no fault alone, no export alone and no automatic reason. Decisions:
+
+| Flagged test | Decision |
+|---|---|
+| `acceptance/durable-runs.test.ts` "keeps two ADR 0008 rules for direct desk users…" | regression named: its title now starts `Regression: M5 judge findings (52eb82d)` |
+| answer-an-approval-request "given one request denied with a reason and one without…" | fault added: `min-denial-without-reason-gets-one` (guide, Failure cases; README, `desk.answer`), caught by this test alone |
+| answer-an-approval-request "given two reviewers who click at the same time…" | fault added: `min-race-same-answer-conflicts` (guide, The problem; README, `desk.answer`), caught by this test alone |
+| ask-the-user-a-question "given answers that do not fit their request…" | fault added: `min-approval-accepts-content` (README, `desk.answer`), caught by this test alone |
+| ask-the-user-a-question "given askTool with its own name and description…" | fault added: `min-ask-description-without-secrets-warning` (README, Asking the user), caught by this test alone |
+| record-approval-requests "given events already recorded, when they are recorded again…" | merged with the next one into "…recorded again before and after the run is claimed…", which alone catches record-saves-state-every-time |
+| record-approval-requests "given a run already answered and claimed…, recorded again late…" | merged (above) |
+| record-approval-requests "given a middleware that pauses the run before a model call…" | fault added: `min-model-interrupt-gets-tool-fields` (README, Purpose and `desk.record`), caught by this test alone |
+
+Tests: 84 → 83 (64 usage, 19 acceptance). Catalogue (`scripts/faults/hitl.json`, 52 entries from main plus 5 `min-` faults): 57 caught, 0 survived ([hitl.final.json](hitl.final.json)); every fault caught in main's `hitl.final.json` is still caught. `bun scripts/minimality.ts docs/context/usage/hitl.final.json --out …` lists 83 tests and 0 without a reason.
+
 ## Defects found in `src/`
 
 None.

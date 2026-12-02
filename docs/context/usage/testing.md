@@ -26,7 +26,7 @@ All files are in [`packages/testing/test/usage/`](../../../packages/testing/test
 | Make a run repeatable: pin time and ids | `fixedClock`, `sequentialIds` | The steps 3 | `pin-the-clock-and-ids.test.ts` |
 | Draw repeatable random values | `seededRandom`, `SeededRandom` | — | `draw-repeatable-random-values.test.ts` |
 | Test retrieval without an embedding model or a database | `hashEmbedder`, `memoryVectorPort` | — | `search-documents-without-an-embedding-model.test.ts` |
-| Test an agent that remembers a conversation | `memoryConversationStore` | — | `keep-a-conversation-in-memory.test.ts` |
+| Keep a conversation in memory for a test | `memoryConversationStore` | — | `check-a-conversation-store-with-the-contract.test.ts` (FR-IK7 shows the store directly; `keep-a-conversation-in-memory.test.ts` removed in T5, the agent side is @lugos/core's `continue-a-conversation.test.ts`) |
 | Make a suite fail when a test reaches the network | `denyNetwork`, `NetworkDenial`, `NetworkAttempt` (`./deny-network`) | The steps 1; Failure cases | `forbid-network-access-in-tests.test.ts` (FR-K2) |
 | Test HTTP code offline from cassettes | `recordReplay`, `Cassette`, `Fetch`, `RecordReplayOptions` | HTTP through cassettes; Failure cases | `replay-recorded-http-exchanges.test.ts` (FR-K3) |
 | Record cassettes without secrets; scan for keys | `recordReplay`, `findKeyLike`, `Cassette`, `CassetteBody`, `CassetteFormField`, `Fetch` | HTTP through cassettes | `record-http-exchanges-without-secrets.test.ts` (FR-K4, FR-AU6) |
@@ -86,6 +86,19 @@ Changes, all in usage tests: the `modelPortScenarios` check again asserts that t
 Challenger faults, report [testing.challenger-faults.json](testing.challenger-faults.json): 11 of 12 caught by the Bun runner. `ch-replay-serves-empty-body-as-text` survives on Bun only: Bun accepts `new Response('', { status: 204 })`, so the planted code behaves the same there. Node rejects that constructor, and with the fault planted by hand, Vitest on Node 22 fails the 204 usage test ("given a recorded 204 and a response the service sent compressed…"). The catalogue's 53 faults are still all caught (`testing.writer.json`, rerun after T4).
 
 The three `contracts/` files are not coverage carriers: they reach the package through its entry points and alone catch modelcontract-accepts-a-wrapped-abort, modelcontract-accepts-an-id-without-colon, approvalcontract-accepts-unordered-pending and (with FR-RS1) the eleven planted run stores, so they stay under G-2.
+
+## T5 minimality (FR-USE5, lugos-aj9.5)
+
+The minimality report flagged four tests with no fault alone, no export alone and no recorded reason. Decisions:
+
+| Flagged test | Decision |
+|---|---|
+| `keep-a-conversation-in-memory` › given an agent and a memoryConversationStore, when two runs share a conversation id… | deleted: every fault it caught is caught by the conversation contract usage tests; the agent side of a conversation is @lugos/core's `continue-a-conversation` usage test (FR-CV1 there) |
+| `keep-a-conversation-in-memory` › given a memoryConversationStore, when exchanges are appended and loaded… | merged into FR-IK7 in `check-a-conversation-store-with-the-contract` (last `last`, JSON output, isolated ids, unknown id, a retried runId behind a later one); file removed |
+| `pin-the-clock-and-ids` › given an agent with fixedClock and sequentialIds, when the same test runs twice… | merged with the sequentialIds test of the same file (its assertions kept whole); the merged test alone catches sequentialids-default-prefix-lacks-dash |
+| `search-documents-without-an-embedding-model` › plain-arithmetic cosine | regression-named: `Regression: 2cffbef (Math.hypot gave other last digits on Bun and Node)` |
+
+Counts: 139 tests in 16 files before T5, 136 in 15 after. Catalogue on main (65 faults, challengers' included): 64 caught before and after ([testing.final.json](testing.final.json)); the one survivor, ch-replay-serves-empty-body-as-text, is Bun-equivalent and caught on Node (T4 answer). `bun scripts/minimality.ts docs/context/usage/testing.final.json`: no `**none**` row for testing.
 
 ## Defects found in `src/`
 
