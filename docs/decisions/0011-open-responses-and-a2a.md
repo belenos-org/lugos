@@ -1,6 +1,6 @@
 # ADR 0011 — More standards: an Open Responses model and an A2A client (M7)
 
-- **Status:** Accepted (agent, under the delegation, 2026-12-02, 10:17), after an independent review ("revise", all findings applied) and its delta review ("approve with changes", C1 to C4 applied); the parts that need D1 wait for the maintainer's yes. It names one dependency (D1, section 13) that no approved specification or ADR names, so the parts that need it wait for the maintainer's yes; it asks one question (Q1, a live session) that is not an exit criterion.
+- **Status:** Accepted (agent, under the delegation, 2026-12-02, 10:17), after an independent review ("revise", all findings applied) and its delta review ("approve with changes", C1 to C4 applied); D1 and Q1 were approved by the maintainer at 10:27. It names one dependency (D1, section 13) that no approved specification or ADR names, so the parts that need it wait for the maintainer's yes; it asks one question (Q1, a live session) that is not an exit criterion.
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), for every choice but the dependency and the live session; the maintainer for D1 and Q1 (AGENTS.md, "Ask before acting").
 - **Sources:**
   - [roadmap row M7](../context/plan.md#milestones-and-exit-criteria) and the [M7 specification](../context/plan.md#m7--specification);
