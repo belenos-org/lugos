@@ -3,7 +3,10 @@
 // Node 22 run of the same test files that `bun test` runs (ADR 0001, section 4).
 // Vitest enforces the coverage thresholds, including branches, of the core and of the M2
 // M3, M6 and M7 packages (NFR-1): over all of them together, and over each package on its own.
+// `@lugos/*` resolves to the sources here, so the usage tests count toward that coverage (M10);
+// Bun loads `dist/`, and the `pack` stage runs the usage tests against the archives.
 import { defineConfig } from 'vitest/config'
+import { sourceAliases } from './scripts/lib/aliases.ts'
 
 const COVERED = [
   'core',
@@ -21,6 +24,7 @@ const COVERED = [
 const THRESHOLDS = { lines: 90, branches: 85 }
 
 export default defineConfig({
+  resolve: { alias: sourceAliases(import.meta.dirname) },
   test: {
     include: ['packages/*/test/**/*.test.ts', 'examples/**/*.test.ts'],
     setupFiles: ['./test-setup.ts'],
