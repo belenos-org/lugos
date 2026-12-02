@@ -1,0 +1,268 @@
+[
+  {
+    "id": "elicitation-cancelled-reads-as-decline",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (entry.status === 'cancelled') return { answer: 'denied', action: 'cancel' }",
+    "replace": "if (entry.status === 'cancelled') return { answer: 'denied', action: 'decline' }",
+    "guarantee": "A cancelled resume entry on an elicitation answers with the action cancel."
+  },
+  {
+    "id": "elicitation-accept-skips-one-form-issue",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "issues.length === 0 ? { answer: 'approved', content } : undefined",
+    "replace": "issues.length <= 1 ? { answer: 'approved', content } : undefined",
+    "guarantee": "An accepted elicitation whose content fails checkElicitation against the form gets 400 before anything is written."
+  },
+  {
+    "id": "elicitation-decline-rejected",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "const declined = action === 'decline' || action === 'cancel'",
+    "replace": "const declined = action === 'cancel'",
+    "guarantee": "An elicitation answered { action: 'decline' } resumes the run as declined."
+  },
+  {
+    "id": "approval-cancelled-reason-misspelt",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (entry.status === 'cancelled') return { answer: 'denied', reason: 'cancelled' }",
+    "replace": "if (entry.status === 'cancelled') return { answer: 'denied', reason: 'canceled' }",
+    "guarantee": "A cancelled resume entry on a tool approval denies it with the reason 'cancelled', which the model receives."
+  },
+  {
+    "id": "approved-edited-input-dropped",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "return isJson(input) ? { answer, input } : undefined",
+    "replace": "return isJson(input) ? { answer } : undefined",
+    "guarantee": "An approval with input replaces the tool call's input: the tool runs with the edited input and the record is edited."
+  },
+  {
+    "id": "denied-reason-dropped",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "return typeof reason === 'string' ? { answer, reason } : undefined",
+    "replace": "return typeof reason === 'string' ? { answer } : undefined",
+    "guarantee": "A denial's reason goes back to the model."
+  },
+  {
+    "id": "unknown-request-among-known-not-404",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (known.length < entries.length) return { status: 404 }",
+    "replace": "if (known.length === 0) return { status: 404 }",
+    "guarantee": "A resume naming an unknown request gets 404, even with known requests beside it, and writes nothing."
+  },
+  {
+    "id": "requests-of-two-runs-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (runIds.size !== 1 || ids.size !== known.length || runId === undefined) return { status: 400 }",
+    "replace": "if (runIds.size < 1 || ids.size !== known.length || runId === undefined) return { status: 400 }",
+    "guarantee": "A resume naming requests of two runs gets 400 and writes nothing."
+  },
+  {
+    "id": "repeated-request-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (runIds.size !== 1 || ids.size !== known.length || runId === undefined) return { status: 400 }",
+    "replace": "if (runIds.size !== 1 || ids.size > known.length || runId === undefined) return { status: 400 }",
+    "guarantee": "A resume naming one request twice gets 400 and writes nothing."
+  },
+  {
+    "id": "outcome-unknown-edited-input-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (record.outcomeUnknown && answer.answer === 'approved' && answer.input !== undefined) {",
+    "replace": "if (record.outcomeUnknown && answer.answer === 'approved' && answer.input === null) {",
+    "guarantee": "An input on an unknown-outcome request gets 400: the retry runs under the same idempotency key with the original input."
+  },
+  {
+    "id": "elicitation-answered-by-non-asker",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (known.some((record) => record.elicitation && !record.assignees.includes(actor))) {",
+    "replace": "if (known.some((record) => record.elicitation && record.assignees.length === 0)) {",
+    "guarantee": "An elicitation answered by anyone but its asker gets 403, before canAnswer is asked."
+  },
+  {
+    "id": "expired-record-reads-as-contradicted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (record.status === 'pending' || record.status === 'expired') return false",
+    "replace": "if (record.status === 'pending') return false",
+    "guarantee": "A request past its time to live resumes as denied with the reason expired, never 409."
+  },
+  {
+    "id": "resend-with-edited-input-contradicts",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "!sameJson(record.editedInput, input) ||",
+    "replace": "record.editedInput !== input ||",
+    "guarantee": "The same resume sent again by the actor who wrote its answers (an edited input included) is not a contradiction: it recovers a durable run."
+  },
+  {
+    "id": "pending-interrupt-loses-elicitation",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "...(elicitation !== undefined && { elicitation }),",
+    "replace": "",
+    "guarantee": "A still-pending elicitation listed in the interrupt outcome keeps its question (reason elicitation, form)."
+  },
+  {
+    "id": "expires-at-milliseconds-two-digits",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "${pad(inDay % 1000, 3)}Z",
+    "replace": "${pad(inDay % 1000)}Z",
+    "guarantee": "An interrupt's expiresAt is the record's expiry in ISO 8601 (three-digit milliseconds), as toISOString writes it."
+  },
+  {
+    "id": "missing-assign-hook-accepted",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "const HOOKS = ['desk', 'actor', 'canAnswer', 'assign'] as const",
+    "replace": "const HOOKS = ['desk', 'actor', 'canAnswer'] as const",
+    "guarantee": "Building the plugin with approvals but no assign throws LugosConfigError: approvals fail closed."
+  },
+  {
+    "id": "duplicate-agent-names-accepted",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "for (const { name } of Object.values(agents)) {",
+    "replace": "for (const name of Object.keys(agents)) {",
+    "guarantee": "Two agents with the same defineAgent name, under different route names, throw LugosConfigError naming it."
+  },
+  {
+    "id": "resume-bound-to-route-key-not-agent-name",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "resume: resumer(agent.name, start, approvals),",
+    "replace": "resume: resumer(name, start, approvals),",
+    "guarantee": "A run resumes on the route of its agent, whatever route name the application gives that agent."
+  },
+  {
+    "id": "unknown-request-404-before-actor",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "    const actor = await actorOf(request)\n    if (actor instanceof Response) return actor\n    const entries = body.resume ?? []\n    const records = await Promise.all(entries.map((entry) => desk.get(entry.interruptId)))\n",
+    "replace": "    const entries = body.resume ?? []\n    const records = await Promise.all(entries.map((entry) => desk.get(entry.interruptId)))\n    if (records.includes(undefined)) return refuse(404)\n    const actor = await actorOf(request)\n    if (actor instanceof Response) return actor\n",
+    "guarantee": "The actor hook runs before any lookup: an unauthenticated resume naming an unknown request gets the actor's 401, not 404."
+  },
+  {
+    "id": "resume-on-other-agent-route-accepted",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ((await desk.runAgent(runId)) !== agent) return refuse(404)",
+    "replace": "if ((await desk.runAgent(runId)) === undefined) return refuse(404)",
+    "guarantee": "A resume posted to another agent's route gets 404 and writes nothing; the run stays resumable on its own route."
+  },
+  {
+    "id": "can-answer-truthy-consents",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
+    "replace": "if (!(await canAnswer(actor, record, answer))) return refuse(403)",
+    "guarantee": "canAnswer consents only by returning exactly true; 'yes' or 1 refuses with 403 and nothing is written."
+  },
+  {
+    "id": "can-answer-does-not-see-edited-input",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
+    "replace": "if ((await canAnswer(actor, record, answer.answer === 'approved' ? { answer: 'approved' } : answer)) !== true) return refuse(403)",
+    "guarantee": "canAnswer receives the answer each entry gives, edited input included, so a policy can allow approving but not editing."
+  },
+  {
+    "id": "start-response-on-resume-becomes-500",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if (started instanceof Response) return started",
+    "replace": "if (started instanceof Response) return refuse(500)",
+    "guarantee": "A start hook's Response (for example 429) is sent as is on a resume, before anything is written."
+  },
+  {
+    "id": "desk-refusals-other-than-conflict-ignored",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if (written.kind !== 'ok' && written.kind !== 'expired') return refuse(WRITTEN[written.kind])",
+    "replace": "if (written.kind === 'conflict') return refuse(WRITTEN[written.kind])",
+    "guarantee": "An answer the desk refuses when it is written (missing 404, invalid 400, forbidden 403) stops the resume with its status."
+  },
+  {
+    "id": "resume-context-dropped",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(context !== undefined && { context }),",
+    "replace": "",
+    "guarantee": "On a resume, the context start returns reaches the resumed run's tools."
+  },
+  {
+    "id": "resume-model-dropped",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(model !== undefined && { model }),",
+    "replace": "",
+    "guarantee": "On a resume, the per-run model start returns serves the resumed run's model calls."
+  },
+  {
+    "id": "resume-durable-port-dropped",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(durable !== undefined && { durable }),",
+    "replace": "",
+    "guarantee": "With a durable desk, a resumed run saves through the port the desk gives, so a resend can recover it from its latest save."
+  },
+  {
+    "id": "claimed-run-never-released",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "release: () => desk.release(plan.runId, version),",
+    "replace": "release: () => Promise.resolve(),",
+    "guarantee": "A run that could not start after its claim is released: its answers stay written and the same resume can be sent again."
+  },
+  {
+    "id": "unrecorded-interrupts-give-409",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ('requests' in ready) return { unrecorded: ready.requests, runId: plan.runId }",
+    "replace": "if ('requests' in ready) return refuse(409)",
+    "guarantee": "Interrupts saved but never recorded are recorded on the next resume, through actor and assign, and streamed as the outcome."
+  },
+  {
+    "id": "pending-interrupt-loses-tool-input",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "input: JSON.stringify(input ?? null)",
+    "replace": "input: String(input ?? null)",
+    "guarantee": "A still-pending request listed in the interrupt outcome of a partial resume carries its tool call's input as JSON text."
+  },
+  {
+    "id": "claimed-run-gives-404",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if ('reason' in ready) return refuse(ready.reason === 'missing' ? 404 : 409)",
+    "replace": "if ('reason' in ready) return refuse(404)",
+    "guarantee": "A resume of a run that another resume already claimed (a live lease) gets 409."
+  },
+  {
+    "id": "elicitation-not-bound-to-asker",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "const writes = await desk.record(events, { ...options, asker: actor })",
+    "replace": "const writes = await desk.record(events, { ...options, ...(events.length > 1 && { asker: actor }) })",
+    "guarantee": "An elicitation is assigned to the actor of the request that raised it, whatever assign returns."
+  },
+  {
+    "id": "interrupt-expires-at-is-created-at",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "[record.requestId, { expiresAt: isoTime(record.expiresAt) }]",
+    "replace": "[record.requestId, { expiresAt: isoTime(record.createdAt) }]",
+    "guarantee": "A run that interrupts streams each interrupt with expiresAt equal to its record's expiry."
+  },
+  {
+    "id": "unknown-agent-gives-400",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "refusal(404, 'Unknown agent.')",
+    "replace": "refusal(400, 'Unknown agent.')",
+    "guarantee": "A run of an unknown agent name gets 404 with no event stream."
+  },
+  {
+    "id": "conversations-not-passed",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(conversations !== undefined && { conversations }),",
+    "replace": "",
+    "guarantee": "A conversations store is passed to every handler: a new run with a conversationId loads and extends it."
+  },
+  {
+    "id": "activities-not-passed",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "...(activities !== undefined && { activities }),",
+    "replace": "",
+    "guarantee": "An activities function is passed to every handler, so its activity events reach the stream."
+  },
+  {
+    "id": "queue-actor-response-replaced-by-403",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if (actor instanceof Response) return actor\n      return Response.json",
+    "replace": "if (actor instanceof Response) return refuse(403)\n      return Response.json",
+    "guarantee": "GET /approvals sends the actor hook's Response as is (for example 401)."
+  },
+  {
+    "id": "queue-error-leaks-message",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "    } catch {\n      return refuse(500)\n    }",
+    "replace": "    } catch (error) {\n      return refusal(500, String(error))\n    }",
+    "guarantee": "A throw on GET /approvals gives a generic 500 whose body does not reveal the error."
+  }
+]
