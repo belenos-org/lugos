@@ -4,6 +4,8 @@
 
 **Guide:** [Your first agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/core.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/core/test/usage) holds one complete, offline program per user task (answer with a tool, limit tokens, cancel, approve and resume, durable runs and more), each named after what it shows.
+
 ## Purpose
 
 `@lugos/core` holds agents, the tool loop, budgets, cancellation, middleware decisions and the typed event stream. It depends only on interfaces it owns (ports) and uses only Web-standard APIs, so it runs on Bun, Node and any other Web-standard runtime. Every model, store and service is an adapter that the application constructs and passes in.

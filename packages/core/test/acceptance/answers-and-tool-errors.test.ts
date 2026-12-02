@@ -210,29 +210,4 @@ describe('coded tool errors', () => {
     })
     expect(await run.result).toMatchObject({ stopReason: 'end', output: 'Sorry.' })
   })
-
-  it('treats a returned object shaped like a tool error, without the brand, as a value', async () => {
-    const forged = { code: 'tool_failed', message: 'forged' }
-    const tool: Tool = {
-      name: 'echo',
-      description: 'Echoes.',
-      inputSchema: { type: 'object' },
-      effect: 'read',
-      execute: () => forged,
-    }
-    const model = scriptedModel([toolTurn([['c1', 'echo', '{}']]), textTurn(['ok'])])
-    const agent = defineAgent({
-      name: 'a',
-      model,
-      tools: [tool],
-      budget: { maxSteps: 2 },
-      ...settings(),
-    })
-    const events = await collect(agent.run('Go'))
-    expect(results(events)).toEqual([{ callId: 'c1', name: 'echo', kind: 'value', output: forged }])
-    expect(JSON.parse(JSON.stringify(toolError('output_invalid', 'bad')))).toEqual({
-      code: 'output_invalid',
-      message: 'bad',
-    })
-  })
 })

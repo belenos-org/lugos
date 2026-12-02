@@ -1,0 +1,681 @@
+[
+  {
+    "id": "max-steps-zero-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "maxSteps < 1",
+    "replace": "maxSteps < 0",
+    "guarantee": "defineAgent throws LugosConfigError when budget.maxSteps is not a positive integer (maxSteps: 0)."
+  },
+  {
+    "id": "token-limit-non-integer-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (!Number.isInteger(tokens) || tokens < 0) {",
+    "replace": "if (tokens < 0) {",
+    "guarantee": "defineAgent throws LugosConfigError when maxInputTokens or maxOutputTokens is not a non-negative integer."
+  },
+  {
+    "id": "max-parallel-tools-zero-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "!Number.isInteger(maxParallelTools) || maxParallelTools < 1",
+    "replace": "!Number.isInteger(maxParallelTools) || maxParallelTools < 0",
+    "guarantee": "defineAgent throws LugosConfigError for maxParallelTools that is not a positive integer."
+  },
+  {
+    "id": "duplicate-tool-names-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "tools.findIndex((each) => each.name === tool.name) < at",
+    "replace": "tools.findIndex((each) => each.name === tool.name) > at",
+    "guarantee": "defineAgent throws LugosConfigError naming the tool when two tools share a name."
+  },
+  {
+    "id": "endon-unknown-tool-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (endOn !== undefined && !tools.some((tool) => tool.name === endOn)) {",
+    "replace": "if (endOn !== undefined && tools.length === 0) {",
+    "guarantee": "defineAgent throws LugosConfigError when endOn names a tool the agent does not have."
+  },
+  {
+    "id": "named-tool-choice-any-tool",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "typeof toolChoice === 'object' && toolChoice.name !== endOn",
+    "replace": "typeof toolChoice === 'object' && endOn === undefined",
+    "guarantee": "defineAgent throws LugosConfigError for a named toolChoice of another tool than the end tool."
+  },
+  {
+    "id": "endon-default-tool-choice-auto",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "toolChoice = endOn === undefined ? 'auto' : 'required'",
+    "replace": "toolChoice = 'auto'",
+    "guarantee": "toolChoice defaults to 'required' with endOn: every model request of an endOn agent carries toolChoice 'required'."
+  },
+  {
+    "id": "held-text-streamed-live",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "endOn === undefined ? (config.streamText ?? 'live') : 'none'",
+    "replace": "endOn === undefined ? 'live' : 'none'",
+    "guarantee": "streamText 'held' emits a reply's text as one text.delta once afterModel proceeds, never as live deltas."
+  },
+  {
+    "id": "user-input-sent-as-system",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "const messages: Message[] = [{ role: 'user', content: [{ type: 'text', text: input }] }]",
+    "replace": "const messages: Message[] = [{ role: 'system', content: input }]",
+    "guarantee": "User input travels in a user message, never in the system message; instructions are the system message."
+  },
+  {
+    "id": "per-run-model-other-id-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (runModel.id !== model.id) {",
+    "replace": "if (runModel.id.length === 0) {",
+    "guarantee": "RunOptions.model with another id than the agent model throws LugosConfigError."
+  },
+  {
+    "id": "resume-new-run-id",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "runId: resume?.runId ?? ids.next()",
+    "replace": "runId: ids.next()",
+    "guarantee": "A resumed run keeps the original runId in run.started (and in idempotency keys)."
+  },
+  {
+    "id": "resume-wrong-version-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (input !== undefined || resume.version !== 1) {",
+    "replace": "if (input !== undefined) {",
+    "guarantee": "Resuming a state of another version throws LugosConfigError."
+  },
+  {
+    "id": "resume-without-answer-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "return answer !== undefined && (elicitation !== undefined || answer.action === undefined)",
+    "replace": "return elicitation !== undefined || answer?.action === undefined",
+    "guarantee": "Resuming without an answer to every approval request throws LugosConfigError."
+  },
+  {
+    "id": "elicitation-approved-without-content",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (elicitation) return answer.input === undefined && answer.content !== undefined",
+    "replace": "if (elicitation) return answer.input === undefined",
+    "guarantee": "An elicitation approved without content throws LugosConfigError on resume."
+  },
+  {
+    "id": "checkpoint-resumes-without-durable",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (resume.saved && !durable)",
+    "replace": "if (resume.saved && !durable && !resume.saved.point)",
+    "guarantee": "Resuming a checkpoint (state with saved) without durable throws LugosConfigError."
+  },
+  {
+    "id": "conversation-new-run-without-id-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (conversation && !conversation.id)",
+    "replace": "if (conversation && conversation.id === '')",
+    "guarantee": "A new run with a conversation but no id throws LugosConfigError, with no store call."
+  },
+  {
+    "id": "conversation-resume-other-id-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (saved !== undefined && id !== saved)",
+    "replace": "if (saved !== undefined && id === undefined)",
+    "guarantee": "Resuming a conversation run with another conversation id throws LugosConfigError."
+  },
+  {
+    "id": "output-request-format-text",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "return build(config, { type: 'json', schema }, () => {",
+    "replace": "return build(config, { type: 'text' }, () => {",
+    "guarantee": "With output, every request carries responseFormat { type: 'json', schema } and the answer is parsed and validated."
+  },
+  {
+    "id": "max-steps-off-by-one",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (state.step >= state.budget.maxSteps) return finish",
+    "replace": "if (state.step > state.budget.maxSteps) return finish",
+    "guarantee": "The run ends with max_steps after budget.maxSteps steps: no model call beyond maxSteps."
+  },
+  {
+    "id": "output-limit-ignores-used-tokens",
+    "file": "packages/core/src/domain/budget.ts",
+    "find": "maxOutputTokens - used.outputTokens",
+    "replace": "maxOutputTokens",
+    "guarantee": "maxOutputTokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left."
+  },
+  {
+    "id": "input-limit-refuses-exact-fit",
+    "file": "packages/core/src/domain/budget.ts",
+    "find": "used.inputTokens + inputBound > maxInputTokens",
+    "replace": "used.inputTokens + inputBound >= maxInputTokens",
+    "guarantee": "A model call starts when its input bound fits the input tokens left exactly (requestByteLength <= tokens left)."
+  },
+  {
+    "id": "request-omits-max-output-tokens",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const request = bounded ? { ...input, maxOutputTokens: allowed } : input",
+    "replace": "const request = input",
+    "guarantee": "With an output limit, the model request carries the output tokens left as maxOutputTokens."
+  },
+  {
+    "id": "missing-usage-not-estimated",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "          estimated: true,\n",
+    "replace": "          estimated: false,\n",
+    "guarantee": "A missing reported count is replaced by its worst case and the usage is marked estimated: true."
+  },
+  {
+    "id": "negative-usage-trusted",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "Number.isSafeInteger(tokens) && tokens >= 0",
+    "replace": "Number.isSafeInteger(tokens)",
+    "guarantee": "A reported count that is not a non-negative integer (e.g. negative) is replaced by its worst case, estimated."
+  },
+  {
+    "id": "usage-event-skipped",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return { state: next, commands: [emit({ type: 'usage', usage })] }",
+    "replace": "return { state: { ...next, usage: state.usage }, commands: [] }",
+    "guarantee": "Each model call emits a usage event with the tokens counted for it, and run usage sums them."
+  },
+  {
+    "id": "estimated-lost-in-sum",
+    "file": "packages/core/src/domain/usage.ts",
+    "find": "a.estimated === true || b.estimated === true",
+    "replace": "a.estimated === true && b.estimated === true",
+    "guarantee": "The run usage is estimated when any model call was estimated."
+  },
+  {
+    "id": "request-not-sent-charged",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return fail(state, toSerializableError(part.error), part.requestSent !== false)",
+    "replace": "return fail(state, toSerializableError(part.error), true)",
+    "guarantee": "A model call whose error part says requestSent: false is not counted and emits no usage event."
+  },
+  {
+    "id": "result-keeps-last-usage-only",
+    "file": "packages/core/src/domain/run-result.ts",
+    "find": "result.usage = addUsage(result.usage, event.usage)",
+    "replace": "result.usage = event.usage",
+    "guarantee": "resultFromEvents (and run.result) sums the usage of every usage event."
+  },
+  {
+    "id": "result-drops-interrupt-state",
+    "file": "packages/core/src/domain/run-result.ts",
+    "find": "      result.state = event.state\n",
+    "replace": "      void event.state\n",
+    "guarantee": "An interrupted run result carries its SerializedRunState as result.state."
+  },
+  {
+    "id": "result-ignores-run-error",
+    "file": "packages/core/src/domain/run-result.ts",
+    "find": "      result.error = event.error\n",
+    "replace": "      void event.error\n",
+    "guarantee": "A failed run resolves result with error { name, message, code }."
+  },
+  {
+    "id": "length-finish-accepted",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "  'length',\n  'content-filter',",
+    "replace": "  'content-filter',",
+    "guarantee": "A reply whose finish reason is length ends the run with run.error code model_incomplete; its text is not an answer."
+  },
+  {
+    "id": "missing-finish-accepted",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "  undefined,\n  'length',",
+    "replace": "  'length',",
+    "guarantee": "A reply that ends without a finish part ends the run with run.error code model_incomplete."
+  },
+  {
+    "id": "incomplete-reply-not-charged",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return fail(state, { name: 'LugosError', message, code: 'model_incomplete' })",
+    "replace": "return fail({ ...state, status: 'deciding' }, { name: 'LugosError', message, code: 'model_incomplete' })",
+    "guarantee": "An incomplete reply is still charged: a usage event is emitted and counted."
+  },
+  {
+    "id": "provider-data-not-checked",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (!isJsonValue(part.data)) {",
+    "replace": "if (part.data === undefined) {",
+    "guarantee": "Provider data that is not JSON ends the run with run.error code provider_data_invalid."
+  },
+  {
+    "id": "provider-data-after-text",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "      ...providerData,\n      ...(text === '' ? [] : [{ type: 'text' as const, text }]),",
+    "replace": "      ...(text === '' ? [] : [{ type: 'text' as const, text }]),\n      ...providerData,",
+    "guarantee": "Provider data parts come first in the AssistantMessage, before its text and tool calls, so they are sent back in order."
+  },
+  {
+    "id": "unknown-tool-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "errorResult(call, 'unknown_tool', `Unknown tool",
+    "replace": "errorResult(call, 'tool_failed', `Unknown tool",
+    "guarantee": "A tool call naming an unknown tool goes back to the model as an error result with code unknown_tool."
+  },
+  {
+    "id": "invalid-json-input-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "errorResult(call, 'input_invalid', 'Invalid input: not valid JSON')",
+    "replace": "errorResult(call, 'tool_failed', 'Invalid input: not valid JSON')",
+    "guarantee": "A tool call with invalid JSON input goes back as an error result with code input_invalid."
+  },
+  {
+    "id": "validate-failure-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "errorResult(call, 'input_invalid', `Invalid input: ${",
+    "replace": "errorResult(call, 'tool_failed', `Invalid input: ${",
+    "guarantee": "A tool call whose input fails the tool validate goes back as an error result with code input_invalid."
+  },
+  {
+    "id": "thrown-tool-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "errorResult(call, 'tool_failed', `${outcome.error.name}",
+    "replace": "errorResult(call, 'unknown_tool', `${outcome.error.name}",
+    "guarantee": "A tool that throws produces an error result with code tool_failed; the run goes on."
+  },
+  {
+    "id": "tool-error-becomes-value",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "if (isToolError(value))",
+    "replace": "if (isToolError(value) && value.code === 'denied')",
+    "guarantee": "A tool returning toolError(code, message) produces an error result { code, message }, not a value."
+  },
+  {
+    "id": "tool-calls-exceed-max-parallel",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "if (running.size >= setup.maxParallelTools) break",
+    "replace": "if (running.size > setup.maxParallelTools) break",
+    "guarantee": "At most maxParallelTools tool calls of a reply run at the same time."
+  },
+  {
+    "id": "idempotency-key-without-step",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return `${state.runId}:${state.step}:${index}`",
+    "replace": "return `${state.runId}:${index}`",
+    "guarantee": "ctx.idempotencyKey is runId:step:index, unique per tool call of the run."
+  },
+  {
+    "id": "edited-input-ignored",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return Object.hasOwn(state.edits, callId) ? state.edits[callId] : JSON.parse(input)",
+    "replace": "return JSON.parse(input)",
+    "guarantee": "An approval with an edited input runs the tool with that input."
+  },
+  {
+    "id": "edited-result-not-wrapped",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "editedInput === undefined ? outcome.value : { editedInput, output: outcome.value }",
+    "replace": "outcome.value",
+    "guarantee": "The result of an edited tool call goes back to the model as { editedInput, output }."
+  },
+  {
+    "id": "chain-continues-after-decision",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "      if (decision.kind !== 'proceed') break\n",
+    "replace": "",
+    "guarantee": "Hooks run in declaration order and the first decision other than proceed stops the chain."
+  },
+  {
+    "id": "decision-event-only-for-interrupt",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (decision.kind === 'proceed') return then",
+    "replace": "if (decision.kind !== 'interrupt') return then",
+    "guarantee": "A non-proceed decision (deny, guide, interrupt) emits a decision event { hook, decision }."
+  },
+  {
+    "id": "before-model-deny-proceeds",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (decision.kind === 'deny') return finish(state, 'denied')\n      return interrupt",
+    "replace": "if (decision.kind === 'deny') return callModel(state)\n      return interrupt",
+    "guarantee": "beforeModel deny ends the run with denied without a model call."
+  },
+  {
+    "id": "before-model-guide-drops-feedback",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return callModel(withFeedback(state, decision.feedback))",
+    "replace": "return callModel(state)",
+    "guarantee": "beforeModel guide adds its feedback as a user message before the model call."
+  },
+  {
+    "id": "after-model-guide-keeps-reply",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (decision.kind === 'guide') return nextStep(withFeedback(reset, decision.feedback))",
+    "replace": "if (decision.kind === 'guide') return afterReply(reset, state.reply)",
+    "guarantee": "afterModel guide discards the reply, adds the feedback and starts a new step."
+  },
+  {
+    "id": "after-tool-interrupt-allowed",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "consult.hook.startsWith('after')",
+    "replace": "consult.hook === 'afterModel'",
+    "guarantee": "An interrupt from afterTool ends the run with run.error { name: LugosConfigError, code: config_invalid }."
+  },
+  {
+    "id": "before-tool-deny-asks-approval",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (decision.kind === 'deny' || decision.kind === 'guide') {",
+    "replace": "if (decision.kind === 'guide') {",
+    "guarantee": "beforeTool deny gives a denied result to the model without running the tool, not an approval request."
+  },
+  {
+    "id": "after-tool-deny-keeps-result",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const result = proceed ? consult.result : decidedResult(consult.call, decision)",
+    "replace": "const result = consult.result",
+    "guarantee": "afterTool deny or guide replaces the tool result by a denied result or by the feedback."
+  },
+  {
+    "id": "hook-context-missing",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "      context: setup.context,\n    }",
+    "replace": "      context: undefined,\n    }",
+    "guarantee": "Hooks receive the caller context in ctx.context (StepContext)."
+  },
+  {
+    "id": "needs-approval-predicate-ignored",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "? await tool.needsApproval(input, ctx)",
+    "replace": "? false",
+    "guarantee": "A tool whose needsApproval predicate holds for the input interrupts the run instead of executing."
+  },
+  {
+    "id": "approval-request-without-effect",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const request = { requestId, reason, call, effect, ...asked }",
+    "replace": "const request = { requestId, reason, call, ...asked }",
+    "guarantee": "An approval request about a tool call carries the tool effect."
+  },
+  {
+    "id": "denied-reason-dropped",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const reason = answer?.reason ?? 'The approver denied this call.'",
+    "replace": "const reason = 'The approver denied this call.'",
+    "guarantee": "A denied answer gives the model a denied result whose message is the answer reason."
+  },
+  {
+    "id": "before-model-denied-calls-model",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return approvals[first.requestId]?.answer === 'approved'",
+    "replace": "return approvals[first.requestId] !== undefined",
+    "guarantee": "Resuming a beforeModel interrupt with denied ends the run with denied, without a model call."
+  },
+  {
+    "id": "resume-forgets-steps",
+    "file": "packages/core/src/domain/run-state.ts",
+    "find": "    runId,\n    step,\n    usage,\n    batch,",
+    "replace": "    runId,\n    step: 0,\n    usage,\n    batch,",
+    "guarantee": "A resumed execution enforces maxSteps from the steps the state carries: interrupting cannot bypass the step limit."
+  },
+  {
+    "id": "resume-forgets-usage",
+    "file": "packages/core/src/domain/run-state.ts",
+    "find": "    usage,\n    batch,\n    results,",
+    "replace": "    usage: zeroUsage,\n    batch,\n    results,",
+    "guarantee": "A resumed execution enforces the token limits from the usage the state carries, and hooks see that usage."
+  },
+  {
+    "id": "elicitation-runs-execute",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "(tool.elicitation !== undefined ||\n",
+    "replace": "(\n",
+    "guarantee": "A tool with elicitation always interrupts with an ApprovalRequest carrying the elicitation; execute does not run."
+  },
+  {
+    "id": "elicitation-answer-not-passed",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "answer.content !== undefined && { answer: answer.content }",
+    "replace": "answer.content !== undefined && { answer: null }",
+    "guarantee": "An approved elicitation runs the tool once with ctx.answer equal to the content."
+  },
+  {
+    "id": "returned-ask-drops-carry",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "return settled({ type: 'approval', ...asking, ...(carry !== undefined && { carry }) })",
+    "replace": "return settled({ type: 'approval', ...asking })",
+    "guarantee": "A returned ask carries its carry in the ApprovalRequest and back as ctx.carry on resume."
+  },
+  {
+    "id": "end-first-call-wins",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (!end || (state.endOutput?.index ?? -1) > index) return state",
+    "replace": "if (!end || state.endOutput !== undefined) return state",
+    "guarantee": "With several end tool calls in one reply, the last kept one in reply order gives the output."
+  },
+  {
+    "id": "end-value-ignores-after-tool-deny",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "kept(state, consult.index, proceed && consult.end)",
+    "replace": "kept(state, consult.index, consult.end)",
+    "guarantee": "A value afterTool did not let through is never an end value: it goes back to the model."
+  },
+  {
+    "id": "tool-only-reply-without-call-accepted",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (reply.toolCalls.length === 0 && state.endOn !== undefined) {",
+    "replace": "if (reply.toolCalls.length === 0 && state.endOn === '') {",
+    "guarantee": "With endOn, a reply without tool calls ends the run with run.error code tool_call_missing."
+  },
+  {
+    "id": "endon-text-streamed",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "commands: state.streamText === 'live' ? [delta] : [],",
+    "replace": "commands: state.streamText !== 'held' ? [delta] : [],",
+    "guarantee": "With endOn (tool-only answer mode) no text.delta is ever emitted."
+  },
+  {
+    "id": "output-not-validated",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "return input.issues.length === 0\n",
+    "replace": "return input.issues.length >= 0\n",
+    "guarantee": "A structured answer that fails validation ends the run with run.error code output_invalid."
+  },
+  {
+    "id": "output-stored-after-transform",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "end(state, input.value, input.parsed)",
+    "replace": "end(state, input.value, input.value as JsonValue)",
+    "guarantee": "A conversation stores the parsed JSON answer before any transform the schema applies."
+  },
+  {
+    "id": "conversation-last-default-one",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "const { store, last = 10 } = setup.conversation ?? {}",
+    "replace": "const { store, last = 1 } = setup.conversation ?? {}",
+    "guarantee": "A conversation run loads the last 10 exchanges by default."
+  },
+  {
+    "id": "conversation-last-zero-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "!Number.isInteger(last) || last < 1",
+    "replace": "!Number.isInteger(last) || last < 0",
+    "guarantee": "conversation.last must be a positive integer, else LugosConfigError."
+  },
+  {
+    "id": "history-after-input",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "messages: state.messages.toSpliced(-1, 0, ...history)",
+    "replace": "messages: [...state.messages, ...history]",
+    "guarantee": "Loaded exchanges are sent after the system message and before the new input."
+  },
+  {
+    "id": "history-json-output-not-stringified",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "typeof output === 'string' ? output : JSON.stringify(output)",
+    "replace": "String(output)",
+    "guarantee": "A non-string exchange output is sent back as its JSON text."
+  },
+  {
+    "id": "conversation-store-failure-wrong-code",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "code: 'conversation_failed'",
+    "replace": "code: 'conversation_error'",
+    "guarantee": "A store that rejects a load or an append ends the run with run.error code conversation_failed."
+  },
+  {
+    "id": "conversation-append-not-awaited",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "const failed = await store?.append(id, exchange).then(() => undefined, toSerializableError)",
+    "replace": "const failed = (store?.append(id, exchange), undefined)",
+    "guarantee": "The append is the commit point: run.finished end comes only after the store accepted it, and a rejected append fails the run."
+  },
+  {
+    "id": "lease-lost-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "code: 'lease_lost'",
+    "replace": "code: 'run_store_failed'",
+    "guarantee": "A save answered lost ends the run with run.error code lease_lost."
+  },
+  {
+    "id": "save-throw-swallowed",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "return { type: 'store-failed', message: toSerializableError(error).message }",
+    "replace": "return { type: 'saved' }",
+    "guarantee": "A save that rejects or throws ends the run with run.error code run_store_failed."
+  },
+  {
+    "id": "write-tool-not-journaled",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "tool.effect !== 'read' && begun === undefined",
+    "replace": "tool.effect === 'external' && begun === undefined",
+    "guarantee": "A durable run saves begin and settle around each write or external tool call."
+  },
+  {
+    "id": "journaled-outcome-reexecuted",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (entry?.outcome) {",
+    "replace": "if (entry?.outcome && entry.attempt !== undefined) {",
+    "guarantee": "A tool call whose key has an outcome in the journal is never executed again: the journaled outcome is its result."
+  },
+  {
+    "id": "unknown-outcome-idempotent-asks",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (outcome.idempotent) return begin",
+    "replace": "if (outcome.idempotent && outcome.effect === 'read') return begin",
+    "guarantee": "An unknown outcome of an idempotent tool runs again with the same key without asking a human."
+  },
+  {
+    "id": "denied-unknown-outcome-wrong-code",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "? errorResult(call, 'tool_outcome_unknown', reason)",
+    "replace": "? denied(call, reason)",
+    "guarantee": "A denied unknown-outcome request gives the model an error result with code tool_outcome_unknown."
+  },
+  {
+    "id": "recovery-counts-lost-call-as-step",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const next = nextStep({ ...charged.state, step: state.step - 1 })",
+    "replace": "const next = nextStep({ ...charged.state, step: state.step })",
+    "guarantee": "Recovering from a model checkpoint charges the lost model call but does not count it as a step."
+  },
+  {
+    "id": "checkpoint-missing-saved-point",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "saving({ point, state: serializeRunState(state, point) }, then)",
+    "replace": "saving({ point, state: serializeRunState(state) }, then)",
+    "guarantee": "A checkpoint save carries a SerializedRunState with saved: { point }."
+  },
+  {
+    "id": "abort-before-start-starts-step",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "return drive(setup.signal.aborted ? { ...setup.start, aborted: true } : setup.start)",
+    "replace": "return drive(setup.start)",
+    "guarantee": "A signal aborted before the run starts gives run.started then run.finished aborted, without a step or model call."
+  },
+  {
+    "id": "aborted-model-call-not-charged",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const charged = charge(state)\n      const ended = finish",
+    "replace": "const charged = { state, commands: [] as Command[] }\n      const ended = finish",
+    "guarantee": "An aborted model call is still charged: its usage is counted."
+  },
+  {
+    "id": "break-does-not-abort",
+    "file": "packages/core/src/runtime/run-handle.ts",
+    "find": "if (!ended) stop()",
+    "replace": "if (ended) stop()",
+    "guarantee": "Breaking out of the iteration before result is read aborts the run: result ends with aborted."
+  },
+  {
+    "id": "second-iteration-allowed",
+    "file": "packages/core/src/runtime/run-handle.ts",
+    "find": "if (consumer !== 'none') {",
+    "replace": "if (consumer === 'result') {",
+    "guarantee": "A RunHandle is single-consumer: a second iteration throws LugosError run_consumed."
+  },
+  {
+    "id": "is-tool-error-accepts-plain-object",
+    "file": "packages/core/src/domain/tool-call.ts",
+    "find": "brand in value",
+    "replace": "'code' in value",
+    "guarantee": "isToolError is true only for a value toolError made; a plain { code, message } is a value."
+  },
+  {
+    "id": "is-tool-elicitation-accepts-plain-object",
+    "file": "packages/core/src/domain/tool-call.ts",
+    "find": "asks in value",
+    "replace": "'elicitation' in value",
+    "guarantee": "isToolElicitation is true only for a value toolElicitation made."
+  },
+  {
+    "id": "filter-any-clause-suffices",
+    "file": "packages/core/src/domain/filter.ts",
+    "find": "return filter.every((clause) =>",
+    "replace": "return filter.some((clause) =>",
+    "guarantee": "matchesFilter: every clause of the filter must hold; an empty filter holds."
+  },
+  {
+    "id": "filter-missing-key-matches-null",
+    "file": "packages/core/src/domain/filter.ts",
+    "find": "Object.hasOwn(metadata, key) && metadata[key] === clause[key]",
+    "replace": "(metadata[key] ?? null) === clause[key]",
+    "guarantee": "matchesFilter: a missing key never matches, not even null."
+  },
+  {
+    "id": "filter-matches-inherited-key",
+    "file": "packages/core/src/domain/filter.ts",
+    "find": "Object.hasOwn(metadata, key) &&",
+    "replace": "key in metadata &&",
+    "guarantee": "matchesFilter: inherited keys never count; only own keys of the metadata match."
+  },
+  {
+    "id": "request-bytes-counts-signal",
+    "file": "packages/core/src/domain/model-call.ts",
+    "find": "return this === rest && key === 'signal' ? undefined : value",
+    "replace": "return value",
+    "guarantee": "requestByteLength counts the JSON request without its signal."
+  },
+  {
+    "id": "request-bytes-miss-separators",
+    "file": "packages/core/src/domain/model-call.ts",
+    "find": "Math.max(0, request.messages.length - 1)",
+    "replace": "Math.max(0, request.messages.length - 2)",
+    "guarantee": "requestByteLength equals the UTF-8 byte length of JSON.stringify(request without signal), separators included."
+  },
+  {
+    "id": "json-bytes-count-utf16-units",
+    "file": "packages/core/src/domain/model-call.ts",
+    "find": "return new TextEncoder().encode(JSON.stringify(value)).length",
+    "replace": "return JSON.stringify(value).length",
+    "guarantee": "requestByteLength counts UTF-8 bytes, not UTF-16 code units (non-ASCII text)."
+  },
+  {
+    "id": "config-error-wrong-code",
+    "file": "packages/core/src/domain/errors.ts",
+    "find": "super('config_invalid', message)",
+    "replace": "super('config_error', message)",
+    "guarantee": "LugosConfigError has the stable code config_invalid."
+  },
+  {
+    "id": "thrown-error-code-dropped",
+    "file": "packages/core/src/domain/errors.ts",
+    "find": "const code = 'code' in error && typeof error.code === 'string' ? error.code : undefined",
+    "replace": "const code: string | undefined = undefined",
+    "guarantee": "A failed model call or a throwing hook ends the run with run.error carrying the thrown error, its string code included."
+  },
+  {
+    "id": "random-ids-not-uuids",
+    "file": "packages/core/src/runtime/ids.ts",
+    "find": "crypto.randomUUID()",
+    "replace": "String(Date.now())",
+    "guarantee": "randomIds yields random UUIDs (distinct ids)."
+  }
+]

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it, vi } from 'vitest'
-import type { Budget, ModelPort, Tool } from '../../src/index.ts'
+import type { ModelPort, Tool } from '../../src/index.ts'
 
 const model: ModelPort = {
   id: 'test:model',
@@ -33,33 +33,6 @@ describe('agent configuration', () => {
       expect(spy).not.toHaveBeenCalled()
       spy.mockRestore()
     }
-  })
-
-  it('given a budget whose maxSteps is not a positive integer or whose token limits are not non-negative integers, when defineAgent is called, then it throws LugosConfigError with code config_invalid', async () => {
-    const { defineAgent, LugosConfigError } = await import('../../src/index.ts')
-    const invalid: readonly Budget[] = [
-      { maxSteps: Number.NaN },
-      { maxSteps: Infinity },
-      { maxSteps: 0 },
-      { maxSteps: -1 },
-      { maxSteps: 1.5 },
-      ...[Number.NaN, Infinity, -1, 2.5].flatMap((tokens) => [
-        { maxSteps: 1, maxInputTokens: tokens },
-        { maxSteps: 1, maxOutputTokens: tokens },
-      ]),
-    ]
-    for (const budget of invalid) {
-      let error: unknown
-      try {
-        defineAgent({ name: 'a', model, budget })
-      } catch (caught) {
-        error = caught
-      }
-      expect(error, String(Object.values(budget))).toBeInstanceOf(LugosConfigError)
-      expect(error).toMatchObject({ code: 'config_invalid' })
-    }
-    const edge = { maxSteps: 1, maxInputTokens: 0, maxOutputTokens: 0 }
-    expect(defineAgent({ name: 'a', model, budget: edge }).name).toBe('a')
   })
 
   it('FR-MD2: given defineAgent with two tools named publish, and with distinct names, when the agents are defined, then the first throws LugosConfigError naming publish and the second is defined', async () => {

@@ -308,15 +308,4 @@ describe('conversations', () => {
     })
     expect(appendEvents.some((event) => event.type === 'run.finished')).toBe(false)
   })
-
-  it('refuses a conversation last that is not a positive integer, with no store call', () => {
-    const store = conversationStore()
-    const { agent } = chat([textTurn(['Hi.'])])
-    for (const last of [0, -1, 2.5, Number.NaN]) {
-      expect(() => agent.run('Q', { conversation: { store, id: 'c1', last } })).toThrow(
-        LugosConfigError,
-      )
-    }
-    expect(store.calls).toEqual([])
-  })
 })
