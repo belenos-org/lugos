@@ -27,7 +27,7 @@ const specifiers = (text: string): string[] =>
   )
 
 describe('the source’s imports', () => {
-  it('imports only @a2a-js/sdk/client, @a2a-js/sdk and @a2a-js/sdk/errors outside lugos, and no node:* module', () => {
+  it('carries NFR-4 of M7: imports only @a2a-js/sdk/client, @a2a-js/sdk and @a2a-js/sdk/errors outside lugos, and no node:* module', () => {
     const files = sources(SRC)
     expect(files.length).toBeGreaterThan(1)
     const outside = files.flatMap((file) =>
@@ -41,7 +41,7 @@ describe('the source’s imports', () => {
     }
   })
 
-  it('reads every import form, so a node:* import or a server entry would be caught', () => {
+  it('carries NFR-4 of M7: reads every import form, so a node:* import or a server entry would be caught', () => {
     const planted = [
       "import { readFile } from 'node:fs/promises'",
       "export { x } from '@a2a-js/sdk/server'",

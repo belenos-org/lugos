@@ -90,7 +90,7 @@ const contextWith = (signal: AbortSignal): ToolContext => ({
 })
 
 describe('stop a delegated task', () => {
-  it('given a remote agent that has not answered yet, when the run’s signal aborts, then the request in flight is aborted, the run ends aborted and nothing else is sent', async () => {
+  it('given a remote agent that has not answered yet, when the run’s signal aborts during the first message or during the person’s reply to a remote question, or your own code aborts execute, then the request in flight is aborted, the run ends aborted, execute rejects with exactly the signal’s reason (Regression: M7 judge, F2), and no CancelTask or other request is sent', async () => {
     const remote = slowAgent()
     const { tool } = await connectA2a({ url: 'http://research.test', fetch: remote.fetch })
     const controller = new AbortController()
@@ -102,54 +102,49 @@ describe('stop a delegated task', () => {
     expect(await settled(finished)).toMatchObject({ stopReason: 'aborted' })
     expect(remote.requests.map(({ method }) => method)).toEqual(['GET', 'POST'])
     expect(remote.requests[1]?.signal.aborted).toBe(true)
-  })
 
-  it('given a run resumed with the person’s reply to a remote question, when its signal aborts while the reply is in flight, then that request is aborted, the run ends aborted and no CancelTask is sent', async () => {
-    const remote = slowAgent(1)
-    const { tool } = await connectA2a({ url: 'http://research.test', fetch: remote.fetch })
-    const agent = assistant(tool)
+    // The same while the person's reply to a remote question is in flight.
+    const asking = slowAgent(1)
+    const connection = await connectA2a({ url: 'http://research.test', fetch: asking.fetch })
+    const agent = assistant(connection.tool)
     const asked = await agent.run('Research this.').result
     if (asked.state === undefined) throw new Error('an interrupted run carries its state')
     const [question] = asked.state.approvals
-
-    const controller = new AbortController()
-    const finished = agent.run(undefined, {
+    const stop = new AbortController()
+    const resumed = agent.run(undefined, {
       resume: asked.state,
       approvals: {
         [question?.requestId ?? '']: { answer: 'approved', content: { reply: 'Rivers' } },
       },
-      signal: controller.signal,
+      signal: stop.signal,
     }).result
-    await remote.arrived
-    controller.abort(new Error('the user left'))
+    await asking.arrived
+    stop.abort(new Error('the user left'))
+    expect(await settled(resumed)).toMatchObject({ stopReason: 'aborted' })
+    expect(asking.bodies.map(({ method }) => method)).toEqual(['SendMessage', 'SendMessage'])
+    expect(asking.bodies[1]?.message.taskId).toBe('task-1')
+    expect(asking.requests.at(-1)?.signal.aborted).toBe(true)
 
-    expect(await settled(finished)).toMatchObject({ stopReason: 'aborted' })
-    expect(remote.bodies.map(({ method }) => method)).toEqual(['SendMessage', 'SendMessage'])
-    expect(remote.bodies[1]?.message.taskId).toBe('task-1')
-    expect(remote.requests.at(-1)?.signal.aborted).toBe(true)
-  })
-
-  // Regression: M7 judge, F2. A tool_failed value here would let a durable journal record a
-  // failed tool call instead of an abort.
-  it('given your own code calling execute, when its signal aborts in flight or was aborted before, then execute rejects with exactly the signal’s reason, and an already aborted signal sends nothing', async () => {
-    const remote = slowAgent()
-    const { tool } = await connectA2a({ url: 'http://research.test', fetch: remote.fetch })
-
+    // Regression: M7 judge, F2. Your own code calling execute gets a rejection with the signal's
+    // reason: a tool_failed value would let a durable journal record a failure, not an abort.
+    const direct = slowAgent()
+    const own = await connectA2a({ url: 'http://research.test', fetch: direct.fetch })
     const inFlight = new AbortController()
     const reason = new Error('stopped in flight')
-    const pending = tool.execute({ message: 'Dig.' }, contextWith(inFlight.signal))
-    await remote.arrived
+    const pending = own.tool.execute({ message: 'Dig.' }, contextWith(inFlight.signal))
+    await direct.arrived
     inFlight.abort(reason)
     expect(await settled(pending)).toBe(reason)
-    expect(remote.requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
+    expect(direct.requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
 
-    const before = remote.requests.length
+    // A signal aborted before execute runs: nothing is sent.
+    const before = direct.requests.length
     const already = new AbortController()
     const earlier = new Error('already stopped')
     already.abort(earlier)
-    expect(await settled(tool.execute({ message: 'Dig.' }, contextWith(already.signal)))).toBe(
+    expect(await settled(own.tool.execute({ message: 'Dig.' }, contextWith(already.signal)))).toBe(
       earlier,
     )
-    expect(remote.requests).toHaveLength(before)
+    expect(direct.requests).toHaveLength(before)
   })
 })
