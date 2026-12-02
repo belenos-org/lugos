@@ -4,6 +4,8 @@
 
 **Guide:** [Serving an agent over HTTP](https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/elysia/test/usage), one complete program per task (serving an agent, approving, asking through a form, the queue, durable runs, conversations), run offline in CI.
+
 ## Purpose
 
 Mounts lugos agents in an Elysia application:
