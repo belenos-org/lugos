@@ -25,7 +25,10 @@ import { type Fetch, fixedClock, recordReplay, sequentialIds } from '@lugos/test
 import { afterAll, describe, expect, it } from 'vitest'
 import { openAICompatible } from '../../src/index.ts'
 
-const MODEL = 'mistral-small-3.2-24b-instruct-2506'
+// The model Scaleway serves on /v1/responses; the chat model there answers 422 route_not_supported
+// (first session, 2 Dec), kept as the `route-chat-model` case.
+const MODEL = 'gpt-oss-120b'
+const CHAT_MODEL = 'mistral-small-3.2-24b-instruct-2506'
 const TIMEOUT = 120_000
 const SYSTEM = 'You are a terse assistant. Answer in one short sentence.'
 
@@ -176,7 +179,11 @@ const refusal = (name: string) => {
 /** Case a or c: one model call, read part by part. */
 async function streamCase(
   name: string,
-  options: { readonly maxOutputTokens?: number; readonly toolChoice?: ToolChoice },
+  options: {
+    readonly maxOutputTokens?: number
+    readonly toolChoice?: ToolChoice
+    readonly model?: string
+  },
 ): Promise<void> {
   await startCase(name)
   const parts: ModelStreamPart[] = []
@@ -187,7 +194,7 @@ async function streamCase(
     inputSchema: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
   }
   try {
-    for await (const part of provider.responses(MODEL).stream({
+    for await (const part of provider.responses(options.model ?? MODEL).stream({
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: [{ type: 'text', text: 'What is the weather in Paris?' }] },
@@ -279,6 +286,12 @@ describe('live check of the Open Responses model against Scaleway (M7 Q1)', () =
     )
     console.log(`[live] cassettes and observations.json written under ${LIVE_DIR}`)
   })
+
+  it(
+    'route on a chat model: the same text request to mistral-small',
+    () => streamCase('route-chat-model', { model: CHAT_MODEL }),
+    TIMEOUT,
+  )
 
   it('text: a system input item and a question, no tool', () => streamCase('text', {}), TIMEOUT)
 
