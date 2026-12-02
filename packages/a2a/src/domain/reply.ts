@@ -66,7 +66,7 @@ export type Round = { readonly name: string; readonly round: number; readonly ma
 /** A `Task` reply, as its JSON: a value, an ask, or a failure naming its state. */
 export function taskOutcome(
   task: unknown,
-  { name, round }: Round,
+  { name, round, maxRounds }: Round,
 ): ReplyValue | ToolElicitation | ToolError {
   const record = isRecord(task) ? task : {}
   const taskId = typeof record.id === 'string' ? record.id : ''
@@ -79,6 +79,9 @@ export function taskOutcome(
     return { ...valueFrom(artifacts.length > 0 ? artifacts : said), taskId, contextId }
   }
   if (state === 'TASK_STATE_INPUT_REQUIRED') {
+    if (round + 1 > maxRounds) {
+      return failed(`the remote agent ${name} asked for input more than ${maxRounds} times`)
+    }
     const message = textOf(said) || `The remote agent ${name} needs more input.`
     return toolElicitation(
       { message, requestedSchema: FORM },

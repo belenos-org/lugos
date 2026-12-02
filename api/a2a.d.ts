@@ -52,7 +52,20 @@ export type Round = {
     readonly maxRounds: number;
 };
 /** A `Task` reply, as its JSON: a value, an ask, or a failure naming its state. */
-export declare function taskOutcome(task: unknown, { name, round }: Round): ReplyValue | ToolElicitation | ToolError;
+export declare function taskOutcome(task: unknown, { name, round, maxRounds }: Round): ReplyValue | ToolElicitation | ToolError;
+// domain/rounds.d.ts
+import { type JsonValue, type ToolError } from '@lugos/core';
+/** The message a tool call sends: its round, its text, and the task it continues, if any. */
+export type Send = {
+    readonly round: number;
+    readonly text: string;
+    readonly task?: {
+        readonly taskId: string;
+        readonly contextId: string;
+    };
+};
+/** The message to send, or why none is sent. */
+export declare function startOf(input: unknown, carry: JsonValue | undefined, answer: JsonValue | undefined): Send | ToolError;
 // index.d.ts
 export type { A2aCardInfo } from './domain/card.ts';
 export type { A2aConnection, A2aOptions } from './runtime/connect.ts';

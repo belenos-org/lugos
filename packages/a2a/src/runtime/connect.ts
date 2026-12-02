@@ -10,23 +10,22 @@ import {
 } from '@a2a-js/sdk/client'
 import {
   type Effect,
-  type JsonValue,
+  isToolError,
   LugosConfigError,
   LugosError,
   type Tool,
   type ToolContext,
-  toolError,
 } from '@lugos/core'
 import {
   type A2aCardInfo,
   checkName,
   checkOrigin,
   describe,
-  isRecord,
   readCard,
   unavailable,
 } from '../domain/card.ts'
 import { failed, messageValue, taskOutcome } from '../domain/reply.ts'
+import { startOf } from '../domain/rounds.ts'
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
@@ -134,19 +133,14 @@ export async function connectA2a(options: A2aOptions): Promise<A2aConnection> {
   const { maxRounds = 10, effect = 'external', needsApproval } = options
 
   const execute = async (input: unknown, ctx: ToolContext): Promise<unknown> => {
-    if (!isRecord(input) || typeof input.message !== 'string') {
-      return toolError('input_invalid', 'the input must be an object with a string message')
-    }
-    const carry: JsonValue | undefined = ctx.carry
-    const answer: JsonValue | undefined = ctx.answer
-    const resumed = isRecord(carry) && isRecord(answer)
-    const round = resumed && typeof carry.round === 'number' ? carry.round : 0
-    const text = resumed && typeof answer.reply === 'string' ? answer.reply : input.message
+    const send = startOf(input, ctx.carry, ctx.answer)
+    if (isToolError(send)) return send
+    const { round, text, task } = send
     const message = {
       messageId: `${ctx.idempotencyKey}:${round}`,
       role: 'ROLE_USER',
       parts: [{ text }],
-      ...(resumed && { taskId: carry.taskId, contextId: carry.contextId }),
+      ...task,
     }
     ctx.signal.throwIfAborted()
     try {
