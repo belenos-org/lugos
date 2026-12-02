@@ -23,7 +23,7 @@ function endpoint(answer: unknown = { text: 'Bonjour.' }) {
 }
 
 describe('transcribe audio', () => {
-  it('given a WAV recording and a language, when transcribe runs, then a form with file, model, language and verbose_json is sent, and the text, the language and each segment come back', async () => {
+  it('given a WAV recording, a language and a model with an x-api-key header, when transcribe runs, then a multipart form with file, model, language and verbose_json is sent with that header and no Authorization, and the text, the language and each segment come back', async () => {
     const { fetch, requests } = endpoint({
       task: 'transcribe',
       language: 'french',
@@ -37,9 +37,9 @@ describe('transcribe audio', () => {
     const listener = httpProvider({
       name: 'p',
       baseURL,
-      apiKey: () => 'fake-key',
+      headers: { 'Content-Type': 'text/plain' },
       fetch,
-    }).transcription('listener')
+    }).transcription('listener', { headers: async () => ({ 'x-api-key': 'fake-key' }) })
 
     const transcript = await listener.transcribe({
       audio: new TextEncoder().encode('RIFF fake audio WAVE'),
@@ -58,6 +58,9 @@ describe('transcribe audio', () => {
       ],
     })
     expect(requests[0]?.url).toBe(`${baseURL}/audio/transcriptions`)
+    expect(requests[0]?.headers.get('x-api-key')).toBe('fake-key')
+    expect(requests[0]?.headers.has('authorization')).toBe(false)
+    expect(requests[0]?.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/)
     // The file part is typed with the request's media type, as sent on the wire.
     expect(await requests[0]?.clone().text()).toContain(
       'filename="audio.wav"\r\nContent-Type: audio/wav\r\n',
@@ -118,17 +121,6 @@ describe('transcribe audio', () => {
       'audio.octet-stream',
       'audio',
     ])
-  })
-
-  it('given a model with an x-api-key header, when transcribe runs, then the header is sent with no Authorization and the content type stays multipart', async () => {
-    const { fetch, requests } = endpoint()
-    await httpProvider({ baseURL, headers: { 'Content-Type': 'text/plain' }, fetch })
-      .transcription('t', { headers: async () => ({ 'x-api-key': 'fake-key' }) })
-      .transcribe({ audio: new Uint8Array([1]), mediaType: 'audio/mpeg', signal })
-
-    expect(requests[0]?.headers.get('x-api-key')).toBe('fake-key')
-    expect(requests[0]?.headers.has('authorization')).toBe(false)
-    expect(requests[0]?.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/)
   })
 
   it('given a response without text, with a malformed segment or an HTTP error, and an aborted signal, when transcribe runs, then it rejects with a ProviderError, or with the abort reason', async () => {

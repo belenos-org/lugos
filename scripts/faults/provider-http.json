@@ -411,5 +411,117 @@
     "find": "if (typeof body === 'string') headers.set('content-type', 'application/json')",
     "replace": "if (typeof body === 'string' && !headers.has('content-type')) headers.set('content-type', 'application/json')",
     "guarantee": "content-type stays the adapter's whatever headers the caller sets; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-provider-error-name",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "override readonly name: string = 'ProviderError'",
+    "replace": "override readonly name: string = 'LugosError'",
+    "guarantee": "A failed exchange is a ProviderError: the run ends with run.error { name: 'ProviderError', code: 'provider_error', … } (guide, Failure cases)."
+  },
+  {
+    "id": "min-retry-after-over-60s-honoured",
+    "file": "packages/provider-http/src/mapping/retry.ts",
+    "find": "const MAX_RETRY_AFTER_MS = 60_000",
+    "replace": "const MAX_RETRY_AFTER_MS = 3_600_000",
+    "guarantee": "Retries wait after Retry-After in seconds, up to 60 s, else after an exponential backoff (README, Behaviour of chat)."
+  },
+  {
+    "id": "min-409-not-retried",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "status === 409 || ",
+    "replace": "",
+    "guarantee": "Network errors, 408, 409, 429 and 5xx are retried (guide, Failure cases)."
+  },
+  {
+    "id": "min-plain-body-message",
+    "file": "packages/provider-http/src/mapping/errors.ts",
+    "find": "errorFromEnvelope(status, value) ?? new ProviderError({ status, message: `HTTP ${status}` })",
+    "replace": "errorFromEnvelope(status, value) ?? new ProviderError({ status, message: body })",
+    "guarantee": "The final failure comes out as a ProviderError parsed from either error envelope; anything else gives the HTTP status (README, Behaviour of chat; ProviderError.status)."
+  },
+  {
+    "id": "min-network-error-status",
+    "file": "packages/provider-http/src/transport/http.ts",
+    "find": "return { failure: new ProviderError({ status: 0, message, cause }), retryAfter: null }",
+    "replace": "return { failure: new ProviderError({ status: 503, message, cause }), retryAfter: null }",
+    "guarantee": "An HTTP error has status the HTTP status, 0 when no response arrived (guide, Failure cases)."
+  },
+  {
+    "id": "min-chat-empty-delta-emitted",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "if (content) parts.push",
+    "replace": "if (content !== undefined) parts.push",
+    "guarantee": "Text deltas come out as they arrive (README, Behaviour of chat): an empty delta is no text."
+  },
+  {
+    "id": "min-chat-new-id-continues-last",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "return id === '' || id === last?.id ? last : undefined",
+    "replace": "return last",
+    "guarantee": "A server that sends no index starts a new call with each new id, and a fragment with neither continues the last call (README, Behaviour of chat)."
+  },
+  {
+    "id": "min-chat-function-call-not-tool-calls",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "['function_call', 'tool-calls'],",
+    "replace": "",
+    "guarantee": "The chat finish reason is mapped (README, Purpose: a mapped finish reason): function_call is tool-calls."
+  },
+  {
+    "id": "min-chat-done-without-finish-stop",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "{ unified: state.done ? 'other' : 'interrupted' }",
+    "replace": "{ unified: state.done ? 'stop' : 'interrupted' }",
+    "guarantee": "Without a finish reason, the reason is other after [DONE], interrupted without (mapping/stream.ts endOfStream; README, Behaviour of chat)."
+  },
+  {
+    "id": "min-chat-envelope-in-stream-ignored",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "if (failure !== undefined) return { state, parts: [{ type: 'error', error: failure }] }",
+    "replace": "if (failure !== undefined && status !== 200) return { state, parts: [{ type: 'error', error: failure }] }",
+    "guarantee": "A failed exchange is a value: the model call ends with an error part holding a ProviderError (guide, Failure cases), also for an error envelope inside a 200 stream."
+  },
+  {
+    "id": "min-embedding-usage-total-tokens",
+    "file": "packages/provider-http/src/mapping/embedding.ts",
+    "find": "value.usage.prompt_tokens",
+    "replace": "value.usage.total_tokens",
+    "guarantee": "usage.inputTokens is the reported prompt_tokens (README, Behaviour of embedding)."
+  },
+  {
+    "id": "min-embedding-usage-invented",
+    "file": "packages/provider-http/src/mapping/embedding.ts",
+    "find": "    : { embeddings: vectors }\n",
+    "replace": "    : { embeddings: vectors, usage: { inputTokens: 0 } }\n",
+    "guarantee": "usage is absent when none is reported (README, Behaviour of embedding)."
+  },
+  {
+    "id": "min-transcription-wave-not-wav",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "['wave', 'wav'],",
+    "replace": "",
+    "guarantee": "The file is named audio.<extension> after mediaType; the extension is the subtype without x-, except mpeg (mp3) and wave (wav) (README, Behaviour of transcription; mapping/transcription.ts fileNameOf)."
+  },
+  {
+    "id": "min-transcription-caller-content-type-kept",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "else headers.delete('content-type')",
+    "replace": "else if (!headers.has('content-type')) headers.delete('content-type')",
+    "guarantee": "Headers merge with content-type and accept set last by the adapter (README, Authentication): a multipart form keeps its own content type."
+  },
+  {
+    "id": "min-transcription-malformed-segment-dropped",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "if (segments.length !== raw.length) return invalid('a segment lacks start, end or text')",
+    "replace": "if (segments.length > raw.length) return invalid('a segment lacks start, end or text')",
+    "guarantee": "A malformed segment gives a ProviderError rather than a transcript missing that segment (mapping/transcription.ts transcriptionResponseOf; README, Behaviour of transcription: the start, end and text of each segment)."
+  },
+  {
+    "id": "min-transcription-segments-invented",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "Array.isArray(value.segments) ? value.segments : []",
+    "replace": "Array.isArray(value.segments) ? value.segments : [{ start: 0, end: 0, text: '' }]",
+    "guarantee": "segments: [] when none are returned (README, Behaviour of transcription)."
   }
 ]

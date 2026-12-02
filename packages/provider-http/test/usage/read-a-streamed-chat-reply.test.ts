@@ -35,7 +35,7 @@ async function drain(stream: AsyncIterable<ModelStreamPart>): Promise<ModelStrea
 }
 
 describe('read a streamed chat reply', () => {
-  it('given text deltas, an empty delta and usage reported in each chunk, when the reply is read, then the text comes out as it arrives and the finish part carries the last usage reported', async () => {
+  it('given text deltas, an empty delta and usage reported in each chunk, or in a final chunk with no choices after the finish reason as stream_options.include_usage asks, when the reply is read, then the text comes out as it arrives and the finish part carries the last usage reported', async () => {
     const parts = await drain(
       modelStreaming(
         [
@@ -63,10 +63,9 @@ describe('read a streamed chat reply', () => {
         usage: { inputTokens: 9, outputTokens: 3 },
       },
     ])
-  })
 
-  it('given a server that reports usage in a final chunk with no choices, after the finish reason, as stream_options.include_usage asks, when the reply is read, then that chunk is read and finish carries its usage', async () => {
-    const parts = await drain(
+    // Usage in a final chunk with no choices, after the finish reason: that chunk is read.
+    const finalChunk = await drain(
       modelStreaming(
         [
           event(choice({ content: 'Hello.' })),
@@ -77,7 +76,7 @@ describe('read a streamed chat reply', () => {
       ).stream(request),
     )
 
-    expect(parts).toEqual([
+    expect(finalChunk).toEqual([
       { type: 'text-delta', delta: 'Hello.' },
       {
         type: 'finish',

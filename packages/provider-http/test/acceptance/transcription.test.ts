@@ -60,17 +60,4 @@ describe('httpProvider transcription', () => {
       language: 'french',
     })
   })
-
-  it('sends no language for a Blob without one, and returns empty segments when none come back', async () => {
-    const { fetch } = cassettes('transcription-text')
-    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).transcription(modelId)
-
-    const response = await model.transcribe({
-      audio: new Blob([audio]),
-      mediaType: 'audio/mpeg',
-      signal: new AbortController().signal,
-    })
-
-    expect(response).toEqual({ text: 'Hello.', segments: [] })
-  })
 })

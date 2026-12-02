@@ -61,8 +61,8 @@ Fault ids are those of the catalogue. "Now caught by" names the final usage test
 | `acceptance/messages.test.ts` | FR-MSG1 to FR-MSG8, FR-PD3, FR-ID2 and the contract cases kept; two cases deleted (below) | **kept**, two cases merged | criterion IDs, contract suite | (see baseline) | itself |
 | `acceptance/responses.test.ts` | FR-OR1, FR-OR3 to FR-OR13 and the contract cases | **kept** | criterion IDs, contract suite | (see baseline) | itself |
 | `acceptance/responses-schema.test.ts` | FR-OR2 | **kept** | standards conformance: the cassettes against the pinned Open Responses schema (G-2) | — | itself |
-| `acceptance/live-replay.test.ts` | live chat tool loop; FR-P1, FR-P3, FR-P7, FR-P8 on live cassettes | **kept** | recorded exchanges with a real endpoint: the only check that the mapping matches a server's actual output | (see baseline) | itself |
-| `acceptance/responses-live-replay.test.ts` | five cases of the M7 Q1 live session | **kept** | recorded real-server behaviour the README cites | (see baseline) | itself |
+| `acceptance/live-replay.test.ts` (moved to `conformance/` in T5) | live chat tool loop; FR-P1, FR-P3, FR-P7, FR-P8 on live cassettes | **kept** | recorded exchanges with a real endpoint: the only check that the mapping matches a server's actual output | (see baseline) | itself |
+| `acceptance/responses-live-replay.test.ts` (moved to `conformance/` in T5) | five cases of the M7 Q1 live session | **kept** | recorded real-server behaviour the README cites | (see baseline) | itself |
 | `endpoints/credentials.test.ts`, `endpoints/caller-identity.test.ts` | FR-EP2, FR-ID3 | **kept** | criterion IDs | api-key-sent-without-bearer | itself |
 
 ### Cases deleted from kept files
@@ -103,3 +103,33 @@ Fault ids are those of the catalogue. "Now caught by" names the final usage test
 - **Standards evidence.** [docs/standards.md](../../standards.md), row "Server-sent events", cited `unit/responses-stream.test.ts`, now deleted; it now cites `acceptance/responses.test.ts` and `usage/read-a-streamed-chat-reply.test.ts`, which read the same streams through the public model.
 - **A multipart detail of Bun.** Bun's `Request.formData()` reads a part sent as `audio/wav` back as `audio/x-wav`; the usage test therefore checks the media type on the bytes sent (`Content-Type: audio/wav` in the part), which is what the endpoint reads. Not a lugos defect.
 - **No defect found in `src/`.**
+
+## T5 minimality (FR-USE5, lugos-aj9.5)
+
+On main `8efc6c3`, the minimality report flagged 33 tests of this package (26 usage, 7 acceptance) that caught no fault alone, covered no export alone and had no recorded reason. After this round, `bun scripts/minimality.ts docs/context/usage/provider-http.final.json` flags none. Final report: [provider-http.final.json](provider-http.final.json). It holds 75 faults, all caught: the 59 of main (45 from the catalogue, 14 from the challenger) and 16 new `min-` faults, each caught by its test alone.
+
+| Flagged test | Decision |
+|---|---|
+| `live-replay.test.ts` (the live chat tool loop) and the five cases of `responses-live-replay.test.ts` | **Moved** to `test/conformance/`. They replay exchanges recorded from a real server, the "recorded cassettes" evidence that `docs/standards.md` cites. `docs/standards.md` and the README cite the new paths. |
+| `acceptance/transcription.test.ts`, Blob case | **Deleted**, merged into the Blob case of `usage/transcribe-audio`. `docs/standards.md` row 28 now cites that usage test instead of `cassettes/transcription-text/`, which no test reads any more (the third orphan cassette, a T5 matter). |
+| `cancel-a-model-call`: mid-stream, already aborted, agent run | **Merged** into the default-sleep case. The file now holds one test covering the four places an abort can land; that test alone catches `ch-abortable-sleep-ignores-abort`. |
+| `connect-an-agent-to-a-chat-endpoint`: the 401 case | **Merged** into the main case. Fault added: `min-provider-error-name`. |
+| `embed-texts`: main case | Model-key case **merged** into it. Its usage data now reports `total_tokens` different from `prompt_tokens`. Fault added: `min-embedding-usage-total-tokens`. |
+| `embed-texts`: no dimension | Fault added: `min-embedding-usage-invented`. |
+| `embed-texts`: errors, abort, credentials | **Merged** into the malformed-response case. |
+| `handle-endpoint-failures-and-retries`: 429 | **Merged** into the Retry-After forms case. Fault added: `min-retry-after-over-60s-honoured`. |
+| `handle-endpoint-failures-and-retries`: 503 with maxRetries 2 | **Merged** into the 8 s cap case (`retry-backoff-uncapped`). |
+| `handle-endpoint-failures-and-retries`: status table | Fault added: `min-409-not-retried`. |
+| `handle-endpoint-failures-and-retries`: legacy envelope and plain body | Fault added: `min-plain-body-message`. |
+| `handle-endpoint-failures-and-retries`: network error | Fault added: `min-network-error-status`. |
+| `read-a-streamed-chat-reply`: inline usage | Final-chunk case **merged** into it. Fault added: `min-chat-empty-delta-emitted`. |
+| `read-a-streamed-chat-reply`: fragments without index | Fault added: `min-chat-new-id-continues-last`. |
+| `read-a-streamed-chat-reply`: finish reasons | Fault added: `min-chat-function-call-not-tool-calls`. |
+| `read-a-streamed-chat-reply`: stream cut | Fault added: `min-chat-done-without-finish-stop`. |
+| `read-a-streamed-chat-reply`: errors in a 200 stream | Fault added: `min-chat-envelope-in-stream-ignored`. |
+| `transcribe-audio`: main case | x-api-key case **merged** into it. Fault added: `min-transcription-caller-content-type-kept`. |
+| `transcribe-audio`: Blob | Fault added: `min-transcription-segments-invented`. |
+| `transcribe-audio`: media types | Fault added: `min-transcription-wave-not-wav`. |
+| `transcribe-audio`: malformed responses | Fault added: `min-transcription-malformed-segment-dropped`. |
+
+Test counts went from 139 (68 usage, 71 internal) to 128 (58 usage, 70 internal). No assertion was dropped: each merged case keeps its assertions in the test it joined.
