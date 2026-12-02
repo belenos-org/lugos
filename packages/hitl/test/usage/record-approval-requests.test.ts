@@ -81,7 +81,7 @@ describe('record approval requests', () => {
     })
   })
 
-  it('given events already recorded, when they are recorded again, then each write is a conflict holding the first record, and the run state is not written again', async () => {
+  it('given events already recorded, when they are recorded again before and after the run is claimed, as a retried webhook would, then each write is a conflict holding the first record, the run state is not written again, and the claimed run cannot be resumed twice', async () => {
     const store = memoryApprovalStore()
     const desk = createApprovals({ store, clock: fixedClock(5_000) })
     const events = await pausedRun()
@@ -90,17 +90,11 @@ describe('record approval requests', () => {
     const again = await desk.record(events, { assignees: ['bob'], ttlMs: 1 })
     expect(again).toEqual(first.map(({ record }) => ({ kind: 'conflict', record })))
     expect(await store.loadRun('sup-1')).toMatchObject({ version: 1 })
-  })
 
-  it('given a run already answered and claimed for its resume, when its events are recorded again late, then the run stays claimed and cannot be resumed twice', async () => {
-    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(5_000) })
-    const events = await pausedRun()
-    const writes = await desk.record(events, { assignees: ['ana'], ttlMs: 60_000 })
-    for (const { record } of writes) {
+    for (const { record } of first) {
       await desk.answer(record.requestId, { actor: 'ana', answer: 'approved' })
     }
     expect(await desk.resumeOptions('sup-1')).toMatchObject({ ready: true })
-
     await desk.record(events, { assignees: ['ana'], ttlMs: 60_000 })
     expect(await desk.resumeOptions('sup-1')).toEqual({ ready: false, reason: 'claimed' })
   })

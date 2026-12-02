@@ -60,10 +60,33 @@ Criterion IDs moved: FR-EL6, from `acceptance/plugin.test.ts` to `usage/list-the
 | Before | 9 (6 acceptance, 3 unit) | 66 (15 acceptance, 51 unit) |
 | After T3 | 15 (6 acceptance, 1 unit, 8 usage) | 35 (14 acceptance, 2 unit, 19 usage) |
 | After T4 | 15 (6 acceptance, 1 unit, 8 usage) | 36 (13 acceptance, 2 unit, 21 usage) |
+| After T5 | 15 (6 acceptance, 1 unit, 8 usage) | 29 (13 acceptance, 2 unit, 14 usage) |
 
 Faults caught: 36 of 38 in the baseline, 38 of 38 on the final suite. No fault caught in the baseline survives. The challenger's 13 faults (`elysia.challenge.md`): 8 caught after T3, 12 after T4; the survivor is `ch-missing-run-state-gives-409` (below).
 
 Node coverage of `packages/elysia/src` (Vitest, Node 22, after T4). Whole suite: `plugin.ts` 100 % lines, 96.22 % branches; `resume.ts` 98.7 % lines, 91.2 % branches. Usage tests alone: 98.57 % lines and 88.2 % branches over the package (`plugin.ts` 98.41 % and 94.33 %, `resume.ts` 98.7 % and 85.6 %). Thresholds unchanged (90 % lines, 85 % branches).
+
+## T5 minimality
+
+FR-USE5 (lugos-aj9.5). The report on main flagged 11 elysia tests with no fault alone, no export alone and no automatic reason. Decisions:
+
+| Flagged test | Decision |
+|---|---|
+| `unit/resume.test.ts`, `isoTime` | Fault added: `min-iso-time-era-end` (the last day of a 400-year era, such as 2000-02-29). Only this test catches it; the usage tests see dates in 2200 |
+| `approve-edit-or-deny-a-tool-call`, approving an edited input | Merged into the partial-resume test of the same file. That test now also asserts the first interrupt (both requests, `expiresAt` in ISO 8601) and that nothing runs before a human answers; it already asserted the edited input and the context `start` gives the resume |
+| `approve-edit-or-deny-a-tool-call`, a request past its time to live | Merged into the deny-or-cancel test, as a third case (`expired`) |
+| `ask-the-user-through-a-form`, decline, cancel and cancelled interrupt | Merged into the file's first test, as a loop over three more runs |
+| `decide-who-may-answer`, approve but not edit | Merged into the refusals test: its policy is now "editors approve as is only", with an edited answer refused (403) and the final approval as is |
+| `decide-who-may-answer`, only exactly `true` consents | Merged into the refusals test (`'yes'`, `1`, `{}` give 403) |
+| `decide-who-may-answer`, the typed hooks | Merged into the per-tool policy test (`expectTypeOf`, `@ts-expect-error` on an `assign` returning a list) |
+| `decide-who-may-answer`, policy per tool and `assign` by actor | Fault added: `min-can-answer-not-awaited` (README: "only `true`, awaited, consents"). Its `canAnswer` is now asynchronous, the only one in the suite |
+| `keep-conversations-on-the-server` | Fault added: `min-conversations-need-approvals` (README: the store is "passed to every handler"). It is the only test that uses conversations without approvals |
+| `wrap-the-approval-desk`, the publishing freeze | Merged with the file's other test into one: `forbidden`, `invalid`, `missing`, `conflict` |
+| `wrap-the-approval-desk`, `invalid`, `missing` and `conflict` | Merged (see above) |
+
+The catalogue grows from 51 to 54 faults (three `min-` faults appended). On the final suite 53 are caught; `ch-missing-run-state-gives-409` still survives (see Survivors). No fault caught on main's `elysia.final.json` survives. The regenerated minimality report lists no flagged elysia test (0 of 29).
+
+Tests after T5: 29 (13 acceptance, 2 unit, 14 usage), down from 36.
 
 ## Survivors
 

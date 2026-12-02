@@ -348,5 +348,40 @@
     "find": "      { action: 'accept' as const, content },",
     "replace": "      { action: 'accept' as const, content: answer },",
     "guarantee": "Several questions in one result: each answer goes back under its own question's key; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-default-max-rounds-not-ten",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "const { url, maxRounds = 10, ids = randomIds } = options",
+    "replace": "const { url, maxRounds = 11, ids = randomIds } = options",
+    "guarantee": "README, McpOptions table: maxRounds defaults to 10, how many input_required results one tool call accepts"
+  },
+  {
+    "id": "min-error-text-first-part-only",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "const text = content.flatMap(textOf).join('\\n')",
+    "replace": "const text = content.flatMap(textOf).slice(0, 1).join('\\n')",
+    "guarantee": "README, API surface: a result with isError: true gives a tool_failed error with the server's text (every text part, not the first only)"
+  },
+  {
+    "id": "min-non-json-schema-replaced",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "  throw new LugosConfigError(`MCP tool \"${tool.name}\" has an inputSchema that is not JSON`)",
+    "replace": "  return {}",
+    "guarantee": "README, API surface: each tool has the server's inputSchema verbatim; one lugos cannot keep as JSON is refused, never replaced"
+  },
+  {
+    "id": "min-foreign-request-state-sent",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "  if (requestState !== undefined && typeof requestState !== 'string') return undefined",
+    "replace": "  if (requestState !== undefined && typeof requestState !== 'string')\n    return { pending: [first, ...others], collected, round, requestState: String(requestState) }",
+    "guarantee": "README, Server questions: the retry sends exactly the requestState the server sent, never one it did not send (a carry lugos did not write ends the call tool_failed)"
+  },
+  {
+    "id": "min-answer-without-content-sent",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "  if (!isJsonSchema(answer) || issues.length > 0) {\n    return done(\n      toolError('input_invalid', `the answer does not fit the form: ${issues.join('; ')}`),\n    )\n  }\n  const collected = { ...carry.collected, [asked.key]: answer }",
+    "replace": "  if (answer !== undefined && (!isJsonSchema(answer) || issues.length > 0)) {\n    return done(\n      toolError('input_invalid', `the answer does not fit the form: ${issues.join('; ')}`),\n    )\n  }\n  const collected = { ...carry.collected, [asked.key]: answer ?? null }",
+    "guarantee": "README, Server questions: resumed approved, the answer is checked against the form again, and an answer that fails it (none at all included) ends the call with input_invalid and sends nothing"
   }
 ]

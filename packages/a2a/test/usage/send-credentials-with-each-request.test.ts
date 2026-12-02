@@ -60,7 +60,7 @@ async function callOnce(tool: Tool) {
 }
 
 describe('send credentials with each request', () => {
-  it('given a headers callback whose token rotates, when connecting and calling the tool twice, then each request carries the token read for it', async () => {
+  it('given a headers callback whose token rotates, when connecting and calling the tool twice, then each request carries the token read for it; a callback returning A2A-Version or Content-Type is refused with LugosConfigError at connection, and with tool_failed when a later read returns one, and nothing is sent', async () => {
     const remote = remoteAgent()
     let reads = 0
     const { tool } = await connectA2a({
@@ -75,14 +75,13 @@ describe('send credentials with each request', () => {
       { method: 'POST', authorization: 'Bearer token-2' },
       { method: 'POST', authorization: 'Bearer token-3' },
     ])
-  })
 
-  it('given headers returning A2A-Version or Content-Type, when connectA2a connects, then it rejects with LugosConfigError naming the header and sends nothing', async () => {
+    // lugos sets A2A-Version and Content-Type itself: a callback returning either is refused.
     for (const name of ['A2A-Version', 'Content-Type', 'content-type']) {
-      const remote = remoteAgent()
+      const refusing = remoteAgent()
       const error = await connectA2a({
         url: 'http://weather.test',
-        fetch: remote.fetch,
+        fetch: refusing.fetch,
         headers: () => ({ [name]: 'x' }),
       }).then(
         () => expect.fail(`${name} was accepted`),
@@ -90,20 +89,20 @@ describe('send credentials with each request', () => {
       )
       expect(error, name).toBeInstanceOf(LugosConfigError)
       expect(String(error), name).toContain(name)
-      expect(remote.seen).toEqual([])
+      expect(refusing.seen).toEqual([])
     }
-  })
 
-  it('given a headers callback that returns a reserved header after connection, when the model calls the tool, then the tool call ends tool_failed naming it and no message is sent', async () => {
-    const remote = remoteAgent()
-    let reads = 0
-    const headers = (): Record<string, string> => (++reads === 1 ? {} : { 'a2a-version': '0.3' })
-    const { tool } = await connectA2a({ url: 'http://weather.test', fetch: remote.fetch, headers })
-    const [result] = await callOnce(tool)
+    // Every read is checked: a reserved header returned later ends that tool call.
+    const later = remoteAgent()
+    let laterReads = 0
+    const headers = (): Record<string, string> =>
+      ++laterReads === 1 ? {} : { 'a2a-version': '0.3' }
+    const connected = await connectA2a({ url: 'http://weather.test', fetch: later.fetch, headers })
+    const [result] = await callOnce(connected.tool)
     expect(result).toMatchObject({
       kind: 'error',
       output: { code: 'tool_failed', message: expect.stringContaining('a2a-version') },
     })
-    expect(remote.seen.map(({ method }) => method)).toEqual(['GET'])
+    expect(later.seen.map(({ method }) => method)).toEqual(['GET'])
   })
 })

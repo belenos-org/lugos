@@ -796,5 +796,12 @@
     "find": "const ctx = { context, signal, step, callId, idempotencyKey, ...asked }",
     "replace": "const ctx = { context, signal, step: step - 1, callId, idempotencyKey, ...asked }",
     "guarantee": "A tool's ctx.step is the run's current step number; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-provider-data-reversed",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "const providerData = [...(reply.providerData ?? []), kept]",
+    "replace": "const providerData = [kept, ...(reply.providerData ?? [])]",
+    "guarantee": "README, ProviderDataPart: the core keeps the parts in arrival order first in the AssistantMessage."
   }
 ]

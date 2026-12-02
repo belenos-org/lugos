@@ -181,7 +181,7 @@ describe('durable runs: the journal', () => {
     expect(most).toBeGreaterThan(1)
   })
 
-  it('journals an external tool call that is not idempotent like a write call: a begin save precedes its execute, a settle save follows it, and a begun entry recovers as an unknown outcome', async () => {
+  it('journals an external tool call that is not idempotent like a write call: a begin save precedes its execute, a settle save follows it, and a begun entry recovers as an unknown outcome (Regression: M5 judge finding C19, 52eb82d)', async () => {
     const notifier = (turns: Turns, log: string[]) =>
       defineAgent({
         name: 'notifier',
@@ -431,7 +431,7 @@ describe('durable runs: recovery from a checkpoint', () => {
     }
   })
 
-  it('recovers a conversation run from its created checkpoint by loading its history before the first model call', async () => {
+  it('recovers a conversation run from its created checkpoint by loading its history before the first model call (Regression: M5 judge finding C46, 52eb82d)', async () => {
     const prior = { runId: 'r0', input: 'Earlier?', output: 'Earlier.' }
     const build = () => {
       const model = scriptedModel([textTurn(['Now.'])])

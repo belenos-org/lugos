@@ -30,21 +30,6 @@ async function callOnce(tool: Tool) {
 }
 
 describe('validate what a tool returns', () => {
-  it('given a tool whose output schema trims and defaults its value, when it returns, then the model receives the validated value, not the raw one', async () => {
-    const shelf = defineTool({
-      name: 'shelf_of',
-      description: 'Where a book is shelved.',
-      input: z.object({}),
-      output: z.object({ shelf: z.string().trim(), floor: z.number().default(0) }),
-      effect: 'read',
-      execute: () => ({ shelf: '  B12  ' }),
-    })
-
-    const { results } = await callOnce(shelf)
-
-    expect(results).toMatchObject([{ kind: 'value', output: { shelf: 'B12', floor: 0 } }])
-  })
-
   it('FR-TL2: given a tool with an output schema that returns a value the schema refuses, when it runs, then the model receives an output_invalid error result that does not contain the value, and the run continues', async () => {
     const count = defineTool({
       name: 'count_copies',
@@ -77,7 +62,20 @@ describe('validate what a tool returns', () => {
     expect(results).toMatchObject([{ kind: 'error', output: { code: 'output_invalid' } }])
   })
 
-  it('given an output validator whose validate is asynchronous, when the tool returns, then the model receives the value it validated, or output_invalid when it refuses', async () => {
+  it('given output schemas that transform the value, a zod schema that trims and defaults or a hand-written validator whose validate is asynchronous, when the tool returns, then the model receives the validated value, not the raw one, or output_invalid when the validator refuses', async () => {
+    const shelf = defineTool({
+      name: 'shelf_of',
+      description: 'Where a book is shelved.',
+      input: z.object({}),
+      output: z.object({ shelf: z.string().trim(), floor: z.number().default(0) }),
+      effect: 'read',
+      execute: () => ({ shelf: '  B12  ' }),
+    })
+
+    const zod = await callOnce(shelf) // the zod schema trims and fills the default
+
+    expect(zod.results).toMatchObject([{ kind: 'value', output: { shelf: 'B12', floor: 0 } }])
+
     // A hand-written Standard Schema validator that checks the value asynchronously, as a
     // validator that consults a service would.
     const knownShelf: ToolValidator<string> = {

@@ -64,3 +64,7 @@ Baseline: 38 caught, 5 survived. Final: **43 caught, 0 survived**. Every fault c
 ## Catalogue and `src/` remarks
 
 No defect found in `src/`, and no catalogue entry believed wrong. `envelope-accepts-theme` and `binding-accepts-path-key`, caught only by the oracle in T3, are now caught by usage tests too: `theme` and the `{ path }` binding are mistakes a user porting a surface from A2UI or an earlier draft writes (challenge C3).
+
+## T5 minimality
+
+After merging main (8efc6c3, the catalogue now holding the challenger's faults: 56), the catalogue was run again into [a2ui.final.json](a2ui.final.json): 56 caught, 0 survived, the same failing tests per fault as main's report. `bun scripts/minimality.ts docs/context/usage/a2ui.final.json` lists 14 tests for `a2ui` and **0** with no fault alone, no export alone and no automatic reason; main's `minimality.md` also has no `**none**` row for `a2ui`. No test was renamed, merged or deleted and no fault was added: 14 tests before and after (12 usage, 2 oracle). Two tests catch no fault alone and share their file's exports, with the reasons recorded above: the malformed-documents test of `read-a-closed-catalogue` (the errors a catalogue author meets) and the run mapped through `a2uiActivity` in `send-only-valid-surfaces` (the README's pattern, asserted).

@@ -81,6 +81,20 @@ Baseline survivors, now caught by a usage test:
 
 Since main `44883bc`, Vitest resolves `@lugos/*` to `src/`, so the usage tests count toward the Node coverage. `scripts/ci-local.sh test-node` passes with the per-package thresholds (90 % lines, 85 % branches). The usage tests alone cover `packages/ag-ui/src` at 98.83 % lines and 96.96 % branches (Node 22, `vitest run packages/ag-ui/test/usage --coverage`); uncovered: `input.ts` lines 35 and 41, `mapping.ts` line 261, `handler.ts` line 93 (the handler's guard for a run stream that throws, which the core never does on purpose).
 
+## T5 minimality
+
+The minimality report (FR-USE5, main `8efc6c3`) flagged 7 `@lugos/ag-ui` tests that caught no fault on their own, covered no export on their own, and had no recorded reason. Decisions (task lugos-aj9.5):
+
+| Test | Decision |
+|---|---|
+| `unit/entry-point` (exports aguiEvents and aguiHandler) | Fault added: `min-entry-extra-export` (an extra runtime export in `src/index.ts`; README, API surface). Only this test catches it. |
+| `unit/client-helper` (the shared client helper fails when the official client rejects the stream) | Deleted. It tests the test harness and guards no lugos guarantee or fault; the acceptance tests still read every stream through the official client. |
+| `usage/ask-the-user-to-fill-a-form` | Its tool now asks from `execute` with `toolElicitation(form, carry)`, and the test also asserts that the carried state reaches no frame and comes back to the tool with the answer. Fault added: `min-returned-ask-carry-sent` (README: "Its carry is server state and reaches no frame"). Only this test catches it. |
+| `usage/show-tool-results-as-activities` | Fault added: `min-run-activity-after-terminal` (an activity for an event outside the interrupt path is written after the terminal frame; README, The handler's options, `activities`). Only this test catches it. |
+| `usage/stop-a-run-when-the-client-leaves`, its 3 tests | Merged into one test (request abort, body cancel, detached resume), with every assertion kept. Fault added: `min-resume-attached-without-model` (a resume without a per-run model is tied to the request's signal; README, "A resumed run is detached"). Only this test catches it, because FR-AG10's resumes all pass a per-run model. |
+
+Counts: 42 tests before T5 (30 usage, 10 acceptance, 2 unit); 39 after (28 usage, 10 acceptance, 1 unit) in 16 files. Faults ([`ag-ui.final.json`](ag-ui.final.json)): 61 of 61 caught (the 57 of main's final report, plus the 4 `min-` faults). Every fault caught before is still caught. The minimality report regenerated for this package lists 39 tests, with no `**none**` row.
+
 ## Defects found in `src/`
 
 None.

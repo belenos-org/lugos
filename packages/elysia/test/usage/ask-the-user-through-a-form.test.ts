@@ -101,7 +101,7 @@ function bookshop() {
 }
 
 describe('ask the user through a form', () => {
-  it("given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, and the accepted answer reaches the model", async () => {
+  it("given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, or declines, cancels, or cancels the whole interrupt in other runs, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, the accepted answer reaches the model, and a decline or a cancel reaches it as a denied result whose message is declined or cancelled", async () => {
     const shop = bookshop()
 
     const run = await shop.post('alice', {})
@@ -153,25 +153,23 @@ describe('ask the user through a form', () => {
       JSON.stringify({ action: 'accept', content: { title: 'Dune', copies: 2 } }),
     ])
     expect(answered.finished).toMatchObject({ outcome: { type: 'success' } })
-  })
 
-  it('given a question asked of alice, when she declines it, cancels it, or cancels the whole interrupt, then the run goes on and the model receives a denied result whose message is declined, cancelled and cancelled', async () => {
+    // She may also decline the question, cancel it, or cancel the whole interrupt: the run goes
+    // on and the model receives a denied result.
     const answers = [
       [{ status: 'resolved', payload: { action: 'decline' } }, 'declined'],
       [{ status: 'resolved', payload: { action: 'cancel' } }, 'cancelled'],
       [{ status: 'cancelled' }, 'cancelled'],
     ] as const
     for (const [entry, message] of answers) {
-      const shop = bookshop()
-      const run = await shop.post('alice', {})
-      const id = run.finished?.outcome?.interrupts?.[0]?.id ?? ''
+      const other = bookshop()
+      const asked = await other.post('alice', {})
+      const question = asked.finished?.outcome?.interrupts?.[0]?.id ?? ''
 
-      const answered = await shop.answer('alice', id, entry)
+      const reply = await other.answer('alice', question, entry)
 
-      expect(shop.toolResults(answered.frames)).toEqual([
-        JSON.stringify({ code: 'denied', message }),
-      ])
-      expect(answered.finished).toMatchObject({ outcome: { type: 'success' } })
+      expect(other.toolResults(reply.frames)).toEqual([JSON.stringify({ code: 'denied', message })])
+      expect(reply.finished).toMatchObject({ outcome: { type: 'success' } })
     }
   })
 })

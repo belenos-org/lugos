@@ -149,44 +149,20 @@ function newsroom(
 }
 
 describe('decide who may answer', () => {
-  it('given a canAnswer policy that lets editors approve but not edit, when an editor approves an edited input, then 403 and nothing is written; the same editor then approves as is and the tool runs with the model’s input', async () => {
-    // `canAnswer` sees the answer the actor would give: here, approving as is only.
+  it("given a pending request and a canAnswer that lets editors approve but not edit, when resumes come without a user, from a user the policy refuses, from an editor who edits the input, name an unknown request beside it, name it twice, name it beside a request of another run, meet a start that refuses resumes with 429, or meet a canAnswer that answers 'yes', 1 or {}, then they get 401, 403, 403, 404, 400, 400, 429 and 403 with the requests still pending, and the editor's approval as is then runs the tool with the model's input", async () => {
+    // `canAnswer` sees the answer the actor would give: here, editors may approve as is only.
     const approveOnly = (actor: string, _record: ApprovalRecord, answer: ApprovalAnswer) =>
       actor === 'editor' && answer.answer === 'approved' && answer.input === undefined
-    const app = newsroom(approveOnly)
-    const id = await app.interrupted()
-
-    const edited = await app.resume([app.approve(id, { slug: 'final' })], 'editor')
-
-    expect(edited.status).toBe(403)
-    expect(app.ran).toEqual([])
-    expect(await app.queue('editor')).toEqual(['pending'])
-
-    const approved = await app.resume([app.approve(id)], 'editor')
-
-    expect(approved.status).toBe(200)
-    expect(app.ran).toEqual([{ slug: 'draft' }])
-    expect(approved.finished).toMatchObject({ type: 'RUN_FINISHED', outcome: { type: 'success' } })
-  })
-
-  it("given a canAnswer that returns a truthy value other than true, such as 'yes' or 1, when the editor approves, then 403: only exactly true consents", async () => {
-    for (const consent of ['yes', 1, {}]) {
-      const app = newsroom(() => consent)
-      const id = await app.interrupted()
-
-      expect((await app.resume([app.approve(id)], 'editor')).status).toBe(403)
-      expect(app.ran).toEqual([])
-    }
-  })
-
-  it('given a pending request, when resumes come without a user, from a user the policy refuses, name an unknown request beside it, name it twice, name it beside a request of another run, or meet a start that refuses resumes with 429, then they get 401, 403, 404, 400, 400 and 429 with the requests still pending, and the same approval then runs the tool', async () => {
-    const app = newsroom((actor) => actor === 'editor')
+    let policy: LugosApprovals['canAnswer'] = approveOnly
+    const app = newsroom((actor, record, answer) => policy(actor, record, answer))
     const id = await app.interrupted()
 
     // The actor hook runs before any lookup, so an anonymous caller learns nothing about ids.
     expect((await app.resume([app.approve('no-such-request')])).status).toBe(401)
     // The writer is not an editor: the policy refuses her.
     expect((await app.resume([app.approve(id)], 'alice')).status).toBe(403)
+    // An editor may not edit the input.
+    expect((await app.resume([app.approve(id, { slug: 'final' })], 'editor')).status).toBe(403)
     // One unknown request fails the whole resume, even beside a known one.
     const mixed = [app.approve(id), app.approve('no-such-request')]
     expect((await app.resume(mixed, 'editor')).status).toBe(404)
@@ -197,33 +173,36 @@ describe('decide who may answer', () => {
     // `start` runs after every check, and its Response is sent as is.
     app.limits.resume = new Response(null, { status: 429 })
     expect((await app.resume([app.approve(id)], 'editor')).status).toBe(429)
+    delete app.limits.resume
+    // Only exactly `true` consents: a truthy value refuses.
+    for (const consent of ['yes', 1, {}]) {
+      policy = () => consent
+      expect((await app.resume([app.approve(id)], 'editor')).status).toBe(403)
+    }
+    policy = approveOnly
     expect(await app.queue('editor')).toEqual(['pending', 'pending'])
     expect(app.ran).toEqual([])
 
-    delete app.limits.resume
-    expect((await app.resume([app.approve(id)], 'editor')).status).toBe(200)
+    const approved = await app.resume([app.approve(id)], 'editor')
+    expect(approved.status).toBe(200)
     expect(app.ran).toEqual([{ slug: 'draft' }])
+    expect(approved.finished).toMatchObject({ type: 'RUN_FINISHED', outcome: { type: 'success' } })
   })
 
-  it('given approvals hooks written by the application, when TypeScript checks them, then actor may return a user or a Response, canAnswer may answer asynchronously, and an assign returning a list of users is refused', () => {
+  it('given a policy per tool read asynchronously (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded', async () => {
+    // The hooks may answer asynchronously, for example from a database; TypeScript checks them.
     expectTypeOf<LugosApprovals['actor']>().returns.toEqualTypeOf<
       string | Response | Promise<string | Response>
     >()
     expectTypeOf<LugosApprovals['canAnswer']>().parameters.toEqualTypeOf<
       [actor: string, record: ApprovalRecord, answer: ApprovalAnswer]
     >()
-    const approvals: Omit<LugosApprovals, 'desk'> = {
-      actor: async () => 'editor',
-      canAnswer: async () => true,
-      // @ts-expect-error assign returns the assignees and their time to live, not a list of users
-      assign: () => ['editor'],
-    }
-    expect(approvals).toBeDefined()
-  })
-
-  it('given a policy per tool (editors approve publish, archivists archive) and an assign that routes by the asking actor, when a run asks for both, then each reviewer sees the requests assigned to them, a resume answering both as the editor gets 403 with both pending, each reviewer answers their own, and the tools run once; a run started without a user ends with RUN_ERROR interrupt_not_recorded', async () => {
-    const byTool = (actor: string, record: ApprovalRecord) =>
-      record.toolName === 'archive' ? actor === 'archivist' : actor === 'editor'
+    // @ts-expect-error assign returns the assignees and their time to live, not a list of users
+    const wrong: LugosApprovals['assign'] = () => ['editor']
+    expect(wrong).toBeTypeOf('function')
+    const reviewers: Record<string, string> = { publish: 'editor', archive: 'archivist' }
+    const byTool = async (actor: string, record: ApprovalRecord) =>
+      reviewers[record.toolName ?? ''] === actor
     // `assign` sees the interrupt events and who raised them: interns' requests also go to a mentor.
     const app = newsroom(byTool, {
       tools: ['publish', 'archive'],
@@ -235,7 +214,7 @@ describe('decide who may answer', () => {
     const [publish = '', archive = ''] = await app.requests('intern')
     expect(await app.queue('mentor')).toEqual(['pending', 'pending'])
 
-    // `canAnswer` must consent to every entry: the editor may not archive.
+    // `canAnswer` must consent to every entry, awaited: the editor may not archive.
     const both = [app.approve(publish), app.approve(archive)]
     expect((await app.resume(both, 'editor')).status).toBe(403)
     expect(await app.queue('editor')).toEqual(['pending', 'pending'])

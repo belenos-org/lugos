@@ -144,45 +144,26 @@ function newsroom() {
 }
 
 describe('approve, edit or deny a tool call', () => {
-  it('given a write tool that needs approval, when the run interrupts and the editor approves an edited input, then the interrupt carries its expiry in ISO 8601, the tool runs once with the edited input in the context start gave the resume, and the run ends with success', async () => {
-    const app = newsroom()
-
-    const { run, requestId } = await app.interrupted('harbour-festval')
-
-    expect(run.finished).toMatchObject({
-      type: 'RUN_FINISHED',
-      outcome: {
-        type: 'interrupt',
-        interrupts: [{ id: requestId, expiresAt: '2200-01-02T00:00:00.007Z' }],
-      },
-    })
-    expect(app.published).toEqual([]) // nothing runs before a human answers
-
-    const resumed = await app.resume({
-      interruptId: requestId,
-      status: 'resolved',
-      payload: { answer: 'approved', input: { slug: 'harbour-festival' } }, // the typo fixed
-    })
-
-    expect(resumed.status).toBe(200)
-    expect(app.published).toEqual([{ slug: 'harbour-festival', by: 'editor' }])
-    expect(resumed.finished).toMatchObject({ type: 'RUN_FINISHED', outcome: { type: 'success' } })
-  })
-
-  it('given an interrupted run, when the editor denies it with a reason or cancels it, then the tool never runs and the model receives a denied result whose message is the reason, or cancelled', async () => {
+  it('given an interrupted run, when the editor denies it with a reason, cancels it, or approves it past its time to live, then the tool never runs and the model receives a denied result whose message is the reason, cancelled, or expired', async () => {
+    const approved = { status: 'resolved', payload: { answer: 'approved' } }
     const answers = [
       [
         { status: 'resolved', payload: { answer: 'denied', reason: 'Embargo until Monday.' } },
         'Embargo until Monday.',
+        0,
       ],
-      [{ status: 'cancelled' }, 'cancelled'],
+      [{ status: 'cancelled' }, 'cancelled', 0],
+      // A request past its time to live resumes as denied, whatever the answer.
+      [approved, 'expired', DAY + 1],
     ] as const
-    for (const [answer, message] of answers) {
+    for (const [answer, message, wait] of answers) {
       const app = newsroom()
       const { requestId } = await app.interrupted('harbour-festival')
+      app.later(wait)
 
       const resumed = await app.resume({ interruptId: requestId, ...answer })
 
+      expect(resumed.status).toBe(200)
       expect(app.published).toEqual([])
       expect(resumed.toolResults).toMatchObject([
         {
@@ -197,38 +178,26 @@ describe('approve, edit or deny a tool call', () => {
     }
   })
 
-  it('given a request past its time to live, when the editor approves it, then the run resumes as denied with the message expired and the tool never runs', async () => {
+  it('given a write tool that needs approval and a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the run interrupts with both requests and their expiry in ISO 8601, the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once, with the edited input in the context start gave the resume, and ends with success', async () => {
     const app = newsroom()
-    const { requestId } = await app.interrupted('harbour-festival')
-    app.later(DAY + 1)
-
-    const resumed = await app.resume({
-      interruptId: requestId,
-      status: 'resolved',
-      payload: { answer: 'approved' },
-    })
-
-    expect(resumed.status).toBe(200)
-    expect(app.published).toEqual([])
-    expect(resumed.toolResults).toMatchObject([
-      {
-        type: 'tool-result',
-        callId: 'call-1',
-        name: 'publish',
-        kind: 'denied',
-        output: { code: 'denied', message: 'expired' },
-      },
-    ])
-  })
-
-  it('given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once and ends with success', async () => {
-    const app = newsroom()
-    const { ids } = await app.interrupted('harbour-festval', 'market-day')
+    const { run, ids } = await app.interrupted('harbour-festval', 'market-day')
     const [first, second] = ids
+    const expiresAt = '2200-01-02T00:00:00.007Z'
+    expect(run.finished).toMatchObject({
+      type: 'RUN_FINISHED',
+      outcome: {
+        type: 'interrupt',
+        interrupts: [
+          { id: first, expiresAt },
+          { id: second, expiresAt },
+        ],
+      },
+    })
+    expect(app.published).toEqual([]) // nothing runs before a human answers
     const edited = {
       interruptId: first,
       status: 'resolved',
-      payload: { answer: 'approved', input: { slug: 'harbour-festival' } },
+      payload: { answer: 'approved', input: { slug: 'harbour-festival' } }, // the typo fixed
     }
 
     const partial = await app.resume(edited)
@@ -238,7 +207,7 @@ describe('approve, edit or deny a tool call', () => {
       type: 'RUN_FINISHED',
       outcome: {
         type: 'interrupt',
-        interrupts: [{ id: second, expiresAt: '2200-01-02T00:00:00.007Z' }],
+        interrupts: [{ id: second, expiresAt }],
       },
     })
     expect(partial.model.requests).toEqual([])

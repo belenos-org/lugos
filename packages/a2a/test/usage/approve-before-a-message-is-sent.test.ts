@@ -37,16 +37,17 @@ function hotelAgent() {
   return { fetch, booked }
 }
 
-const travel = (tool: Tool) =>
+/** An assistant whose model sends `message` to the hotels tool once, then answers. */
+const travel = (tool: Tool, message: string) =>
   defineAgent({
     name: 'travel',
     model: fakeModel([
       [
-        { type: 'tool-call', callId: 'c1', name: 'hotels', input: '{"message":"A room in Lyon."}' },
+        { type: 'tool-call', callId: 'c1', name: 'hotels', input: JSON.stringify({ message }) },
         { type: 'finish', finishReason: { unified: 'tool-calls' } },
       ],
       [
-        { type: 'text-delta', delta: 'Your room is booked.' },
+        { type: 'text-delta', delta: 'Done.' },
         { type: 'finish', finishReason: { unified: 'stop' } },
       ],
     ]),
@@ -54,16 +55,29 @@ const travel = (tool: Tool) =>
     budget: { maxSteps: 4 },
   })
 
+/** Your policy: a message that books spends money, so a person approves it first. */
+const books = (input: unknown) =>
+  typeof input === 'object' && input !== null && 'message' in input
+    ? String(input.message).startsWith('Book')
+    : true
+
 describe('approve before a message is sent', () => {
-  it('given a tool connected with needsApproval: true, when the model calls it, then the run waits for approval with nothing sent, and once approved the message goes out', async () => {
+  it('given a tool connected with your needsApproval policy, when the model asks a question and then books, then the question goes out at once, the booking waits for approval with nothing sent, and once approved it goes out; with effect: read the approval request declares read', async () => {
     const remote = hotelAgent()
     const { tool } = await connectA2a({
       url: 'http://hotels.test',
       fetch: remote.fetch,
-      needsApproval: true, // booking spends money: a person approves each tool call
+      needsApproval: books, // true would ask before every message
     })
-    const agent = travel(tool)
+    expect(tool.effect).toBe('external')
 
+    // A question: the policy lets it through, and it is sent at once.
+    const asked = await travel(tool, 'Which rooms are free in Lyon?').run('Rooms in Lyon?').result
+    expect(asked.stopReason).toBe('end')
+    expect(remote.booked).toEqual(['Which rooms are free in Lyon?'])
+
+    // A booking: the run waits for a person, and nothing is sent.
+    const agent = travel(tool, 'Book a room in Lyon.')
     const waiting = await agent.run('Book me a room in Lyon.').result
     expect(waiting.stopReason).toBe('interrupted')
     if (waiting.state === undefined) throw new Error('an interrupted run carries its state')
@@ -71,29 +85,25 @@ describe('approve before a message is sent', () => {
     expect(approval?.call?.name).toBe('hotels')
     expect(approval?.effect).toBe('external')
     expect(approval?.elicitation).toBeUndefined() // an approval, not a question
-    expect(remote.booked).toEqual([])
+    expect(remote.booked).toHaveLength(1)
 
+    // Approved: the message goes out.
     const done = await agent.run(undefined, {
       resume: waiting.state,
       approvals: { [approval?.requestId ?? '']: { answer: 'approved' } },
     }).result
     expect(done.stopReason).toBe('end')
-    expect(remote.booked).toEqual(['A room in Lyon.'])
-  })
+    expect(remote.booked).toEqual(['Which rooms are free in Lyon?', 'Book a room in Lyon.'])
 
-  it('given a remote agent you know only reads, when connected with effect: read, then its tool and its approval requests declare read instead of external', async () => {
-    const remote = hotelAgent()
-    const { tool } = await connectA2a({
+    // A remote agent you know only reads: say so with effect, which the approval request carries.
+    const lookup = await connectA2a({
       url: 'http://hotels.test',
       fetch: remote.fetch,
       effect: 'read',
       needsApproval: true,
     })
-    expect(tool.effect).toBe('read')
-    // The approval request carries the effect, so a reviewer sees that nothing is written.
-    const waiting = await travel(tool).run('Which rooms are free in Lyon?').result
-    expect(waiting.stopReason).toBe('interrupted')
-    expect(waiting.state?.approvals.map(({ effect }) => effect)).toEqual(['read'])
-    expect(remote.booked).toEqual([])
+    expect(lookup.tool.effect).toBe('read')
+    const reading = await travel(lookup.tool, 'Book a room in Lyon.').run('Lyon?').result
+    expect(reading.state?.approvals.map(({ effect }) => effect)).toEqual(['read'])
   })
 })

@@ -132,7 +132,7 @@ describe('delegate a task to a remote agent', () => {
     expect(sent?.message).not.toHaveProperty('taskId')
   })
 
-  it('given a completed task without artifacts, when the model calls the tool, then the value is its status message', async () => {
+  it('given a completed task without artifacts, or a direct message instead of a task, when the model calls the tool, then the value is the status message’s parts, or the message’s parts without task ids', async () => {
     const { outputs } = await delegate({
       task: {
         id: 'task-2',
@@ -144,16 +144,15 @@ describe('delegate a task to a remote agent', () => {
       },
     })
     expect(outputs).toEqual([{ text: 'Sunny in Lyon.', taskId: 'task-2', contextId: 'context-2' }])
-  })
 
-  it('given a remote agent that replies with a direct message, when the model calls the tool, then the value holds its parts and no task ids', async () => {
-    const { outputs } = await delegate({
+    // An agent may answer with a message, no task: its parts are the value.
+    const direct = await delegate({
       message: {
         messageId: 'm2',
         role: 'ROLE_AGENT',
         parts: [{ text: 'Sunny in Lyon.' }, { data: { temperature: 21 } }],
       },
     })
-    expect(outputs).toEqual([{ text: 'Sunny in Lyon.', data: [{ temperature: 21 }] }])
+    expect(direct.outputs).toEqual([{ text: 'Sunny in Lyon.', data: [{ temperature: 21 }] }])
   })
 })

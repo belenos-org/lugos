@@ -2,12 +2,24 @@
   "package": "mcp",
   "tests": [
     {
-      "file": "packages/mcp/test/unit/distinct-ids.test.ts",
-      "name": "distinctIds > tags request ids and cancellations, restores response ids, and leaves the rest alone"
+      "file": "packages/mcp/test/conformance/fixture.test.ts",
+      "name": "the conformance fixture > FR-CF1: given a vendored fixture of the 2026-07-28 client scenarios and their checks, with its source (@modelcontextprotocol/conformance 0.2.0-alpha.12, requirements/2026-07-28.yaml and each scenario’s checks), when the fixture is read, then it lists the seven non-auth scenarios as applicable, each with the criterion whose test ports it and its checks, and every other required scenario as not applicable with its reason"
     },
     {
-      "file": "packages/mcp/test/unit/distinct-ids.test.ts",
-      "name": "distinctIds > passes everything else through to the inner transport"
+      "file": "packages/mcp/test/conformance/http-headers.test.ts",
+      "name": "ported conformance scenarios: SEP-2243 HTTP headers > FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools"
+    },
+    {
+      "file": "packages/mcp/test/conformance/json-schema-ref.test.ts",
+      "name": "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show"
+    },
+    {
+      "file": "packages/mcp/test/conformance/request-state.test.ts",
+      "name": "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed"
+    },
+    {
+      "file": "packages/mcp/test/conformance/tools-call.test.ts",
+      "name": "ported conformance scenarios: tools_call and request-metadata > FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results"
     },
     {
       "file": "packages/mcp/test/unit/rounds.test.ts",
@@ -22,44 +34,8 @@
       "name": "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool"
     },
     {
-      "file": "packages/mcp/test/conformance/fixture.test.ts",
-      "name": "the conformance fixture > FR-CF1: given a vendored fixture of the 2026-07-28 client scenarios and their checks, with its source (@modelcontextprotocol/conformance 0.2.0-alpha.12, requirements/2026-07-28.yaml and each scenario’s checks), when the fixture is read, then it lists the seven non-auth scenarios as applicable, each with the criterion whose test ports it and its checks, and every other required scenario as not applicable with its reason"
-    },
-    {
-      "file": "packages/mcp/test/conformance/http-headers.test.ts",
-      "name": "ported conformance scenarios: SEP-2243 HTTP headers > FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools"
-    },
-    {
-      "file": "packages/mcp/test/conformance/json-schema-ref.test.ts",
-      "name": "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show"
-    },
-    {
-      "file": "packages/mcp/test/conformance/tools-call.test.ts",
-      "name": "ported conformance scenarios: tools_call and request-metadata > FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results"
-    },
-    {
-      "file": "packages/mcp/test/conformance/request-state.test.ts",
-      "name": "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed"
-    },
-    {
-      "file": "packages/mcp/test/usage/abort-a-tool-call.test.ts",
-      "name": "stop a run during a server’s tool call > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted"
-    },
-    {
-      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
-      "name": "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice"
-    },
-    {
-      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
-      "name": "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent"
-    },
-    {
-      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
-      "name": "answer a server’s question > given a server whose tool asks a question, when the operator denies it with a reason, then the model receives a denied error carrying that reason and the server is not called again"
-    },
-    {
-      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
-      "name": "answer a server’s question > given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on"
+      "file": "packages/mcp/test/unit/distinct-ids.test.ts",
+      "name": "distinctIds > tags request ids and cancellations, restores response ids, and passes everything else through to the inner transport"
     },
     {
       "file": "packages/mcp/test/usage/connect-to-a-server.test.ts",
@@ -90,18 +66,6 @@
       "name": "decide what a server’s tools may do > given the McpToolInfo type, when an option reads it, then the name is a string and the annotations are always present, possibly empty"
     },
     {
-      "file": "packages/mcp/test/usage/follow-rounds-of-questions.test.ts",
-      "name": "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
-    },
-    {
-      "file": "packages/mcp/test/usage/follow-rounds-of-questions.test.ts",
-      "name": "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed"
-    },
-    {
-      "file": "packages/mcp/test/usage/handle-an-unavailable-server.test.ts",
-      "name": "handle an unavailable server > FR-MCP9: given a fresh module scope, a server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s"
-    },
-    {
       "file": "packages/mcp/test/usage/keep-tool-names-apart.test.ts",
       "name": "keep tool names valid and apart > FR-MCP3: given a server with a tool named a.b, a prefix making a name longer than 64 characters and a server listing one name twice, when connectMcp lists them, then each rejects with LugosConfigError naming the tool; with a.b dropped by include the other tools connect, a prefix reaching exactly 64 characters is accepted, and a listed publish next to a local publish makes defineAgent throw LugosConfigError"
     },
@@ -118,8 +82,32 @@
       "name": "read what the model receives from a server’s tools > given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text"
     },
     {
+      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
+      "name": "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text"
+    },
+    {
+      "file": "packages/mcp/test/usage/answer-a-server-question.test.ts",
+      "name": "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent; resumed denied with a reason instead, the model receives a denied error carrying that reason and the server is not called again"
+    },
+    {
+      "file": "packages/mcp/test/usage/follow-rounds-of-questions.test.ts",
+      "name": "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
+    },
+    {
+      "file": "packages/mcp/test/usage/follow-rounds-of-questions.test.ts",
+      "name": "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed"
+    },
+    {
+      "file": "packages/mcp/test/usage/handle-an-unavailable-server.test.ts",
+      "name": "handle an unavailable server > FR-MCP9: given a fresh module scope, a server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s"
+    },
+    {
       "file": "packages/mcp/test/usage/recover-a-question-in-a-durable-run.test.ts",
       "name": "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not"
+    },
+    {
+      "file": "packages/mcp/test/usage/abort-a-tool-call.test.ts",
+      "name": "stop a run during a server’s tool call > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted"
     }
   ],
   "reports": [
@@ -146,25 +134,23 @@
       "failures": [
         "ported conformance scenarios: SEP-2243 HTTP headers > FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",
         "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
-        "ported conformance scenarios: tools_call and request-metadata > FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results",
         "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
-        "stop a run during a server’s tool call > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted",
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
-        "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent",
-        "answer a server’s question > given a server whose tool asks a question, when the operator denies it with a reason, then the model receives a denied error carrying that reason and the server is not called again",
-        "answer a server’s question > given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on",
+        "ported conformance scenarios: tools_call and request-metadata > FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results",
         "connect to an MCP server > FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it",
         "connect to an MCP server > given an IdGen and the url given as a URL object, when two connections are made, then every request goes to that URL and each connection tags every JSON-RPC request id with its own lugos-<id>: prefix",
         "connect to an MCP server > given a closed connection, when a run calls one of its tools, then the model receives a tool_failed error and nothing is sent to the server",
         "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
-        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
-        "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed",
-        "handle an unavailable server > FR-MCP9: given a fresh module scope, a server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s",
         "keep tool names valid and apart > FR-MCP3: given a server with a tool named a.b, a prefix making a name longer than 64 characters and a server listing one name twice, when connectMcp lists them, then each rejects with LugosConfigError naming the tool; with a.b dropped by include the other tools connect, a prefix reaching exactly 64 characters is accepted, and a listed publish next to a local publish makes defineAgent throw LugosConfigError",
         "read what the model receives from a server’s tools > FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the isError text, and a tool_failed error with the handler’s error message, and the run ends end",
         "read what the model receives from a server’s tools > given a model that calls a tool with arguments that are not a JSON object, when the run executes it, then the model receives an input_invalid error and nothing is sent to the server",
         "read what the model receives from a server’s tools > given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text",
-        "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not"
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text",
+        "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent; resumed denied with a reason instead, the model receives a denied error carrying that reason and the server is not called again",
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
+        "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed",
+        "handle an unavailable server > FR-MCP9: given a fresh module scope, a server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s",
+        "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not",
+        "stop a run during a server’s tool call > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted"
       ]
     },
     {
@@ -196,8 +182,8 @@
       "guarantee": "A protocol or transport error during a tool call (such as an expired requestState) gives a tool_failed error value carrying the server's text",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on",
-        "read what the model receives from a server’s tools > FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the isError text, and a tool_failed error with the handler’s error message, and the run ends end"
+        "read what the model receives from a server’s tools > FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the isError text, and a tool_failed error with the handler’s error message, and the run ends end",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text"
       ]
     },
     {
@@ -213,7 +199,7 @@
       "guarantee": "By default (random UUIDs) each connection prefixes its JSON-RPC request ids distinctly, so a retry over a new connection never repeats the first request's id",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice"
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text"
       ]
     },
     {
@@ -344,8 +330,8 @@
       "guarantee": "Each tool's inputSchema is the listed one, verbatim",
       "outcome": "caught",
       "failures": [
-        "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool",
         "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+        "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool",
         "connect to an MCP server > FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it"
       ]
     },
@@ -381,14 +367,14 @@
       "guarantee": "Server errors, protocol and transport errors and unanswerable questions give a tool_failed error",
       "outcome": "caught",
       "failures": [
-        "rounds > ends with tool_failed for a carry lugos did not write",
         "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
-        "answer a server’s question > given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on",
+        "rounds > ends with tool_failed for a carry lugos did not write",
         "connect to an MCP server > given a closed connection, when a run calls one of its tools, then the model receives a tool_failed error and nothing is sent to the server",
-        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
-        "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed",
         "read what the model receives from a server’s tools > FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the isError text, and a tool_failed error with the handler’s error message, and the run ends end",
-        "read what the model receives from a server’s tools > given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text"
+        "read what the model receives from a server’s tools > given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text",
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
+        "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed"
       ]
     },
     {
@@ -397,8 +383,7 @@
       "outcome": "caught",
       "failures": [
         "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
-        "answer a server’s question > given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on"
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text"
       ]
     },
     {
@@ -414,7 +399,7 @@
       "guarantee": "A resumed answer whose content fails the form ends the call with input_invalid and sends no retry",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent",
+        "answer a server’s question > FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent; resumed denied with a reason instead, the model receives a denied error carrying that reason and the server is not called again",
         "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
       ]
     },
@@ -464,7 +449,7 @@
       "guarantee": "The interrupt's elicitation carries the server's own message and requestedSchema",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text",
         "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
       ]
     },
@@ -514,7 +499,7 @@
       "guarantee": "The retry goes out with the same arguments as the first tools/call; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice"
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text"
       ]
     },
     {
@@ -538,7 +523,7 @@
       "guarantee": "An aborted tool call's notifications/cancelled names the request id the server received; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "distinctIds > tags request ids and cancellations, restores response ids, and leaves the rest alone"
+        "distinctIds > tags request ids and cancellations, restores response ids, and passes everything else through to the inner transport"
       ]
     },
     {
@@ -546,7 +531,7 @@
       "guarantee": "The interrupt's elicitation carries the server's requestedSchema; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text",
         "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not"
       ]
     },
@@ -565,6 +550,42 @@
       "failures": [
         "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
       ]
+    },
+    {
+      "id": "min-default-max-rounds-not-ten",
+      "guarantee": "README, McpOptions table: maxRounds defaults to 10, how many input_required results one tool call accepts",
+      "outcome": "caught",
+      "failures": [
+        "follow a server’s rounds of questions > given a server that keeps answering input_required and no maxRounds, when a run calls its tool, then lugos sends 10 rounds and the 11th input_required ends the tool call with tool_failed"
+      ]
+    },
+    {
+      "id": "min-error-text-first-part-only",
+      "guarantee": "README, API surface: a result with isError: true gives a tool_failed error with the server's text (every text part, not the first only)",
+      "outcome": "caught",
+      "failures": [
+        "read what the model receives from a server’s tools > given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text"
+      ]
+    },
+    {
+      "id": "min-non-json-schema-replaced",
+      "guarantee": "README, API surface: each tool has the server's inputSchema verbatim; one lugos cannot keep as JSON is refused, never replaced",
+      "outcome": "caught",
+      "failures": [
+        "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool"
+      ]
+    },
+    {
+      "id": "min-foreign-request-state-sent",
+      "guarantee": "README, Server questions: the retry sends exactly the requestState the server sent, never one it did not send (a carry lugos did not write ends the call tool_failed)",
+      "outcome": "caught",
+      "failures": ["rounds > ends with tool_failed for a carry lugos did not write"]
+    },
+    {
+      "id": "min-answer-without-content-sent",
+      "guarantee": "README, Server questions: resumed approved, the answer is checked against the form again, and an answer that fails it (none at all included) ends the call with input_invalid and sends nothing",
+      "outcome": "caught",
+      "failures": ["rounds > ends with input_invalid when an approved answer has no content"]
     }
   ]
 }

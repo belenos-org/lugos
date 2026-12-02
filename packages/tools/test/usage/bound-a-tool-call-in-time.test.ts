@@ -138,30 +138,6 @@ describe('bound a tool call in time', () => {
     expect(results).toMatchObject([{ kind: 'error', output: { code: 'tool_timeout' } }])
   })
 
-  it('given a tool that passes its signal on to a slow service, when the timeout fires, then the service call is cancelled and the model receives tool_timeout', async () => {
-    const timer = new AbortController()
-    /** A service call that never answers and rejects when its signal aborts, as fetch does. */
-    const slowService = (signal: AbortSignal) =>
-      new Promise<string>((_resolve, reject) => {
-        signal.addEventListener('abort', () => reject(signal.reason))
-        timer.abort() // the time limit fires while the service call is pending
-      })
-    const search = defineTool<Record<string, never>, Member>({
-      name: 'search_books',
-      description: 'Search the catalogue.',
-      input: z.object({}),
-      effect: 'read',
-      timeoutMs: 50,
-      timeoutSignal: () => timer.signal,
-      execute: (_input, { signal }) => slowService(signal),
-    })
-
-    const { results, result } = await callOnce(search)
-
-    expect(results).toMatchObject([{ kind: 'error', output: { code: 'tool_timeout' } }])
-    expect(result.stopReason).toBe('end')
-  })
-
   it('given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds', async () => {
     const stuck = defineTool<Record<string, never>, Member>({
       name: 'stuck',

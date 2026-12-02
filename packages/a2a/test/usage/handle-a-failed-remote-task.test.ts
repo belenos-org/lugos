@@ -78,7 +78,7 @@ async function ask(answer: (id: unknown) => Response, input = '{"message":"A roo
 }
 
 describe('handle a failed remote task', () => {
-  it('given a remote task that ends failed, rejected, canceled or needing credentials, when the model calls the tool, then it receives tool_failed naming the state and the agent’s status text', async () => {
+  it('given a remote task that ends failed, rejected, canceled or needing credentials, one still submitted or working, a JSON-RPC error, an HTTP 500, and a model input without a string message, when the model calls the tool, then it receives tool_failed naming the state with the agent’s status text, the task id, or the error, and input_invalid with nothing sent; every run goes on', async () => {
     for (const state of [
       'TASK_STATE_FAILED',
       'TASK_STATE_REJECTED',
@@ -91,30 +91,28 @@ describe('handle a failed remote task', () => {
       expect(JSON.stringify(result?.output), state).toContain(state)
       expect(JSON.stringify(result?.output), state).toContain('No rooms left.')
     }
-  })
 
-  it('given a remote task still working when the blocking reply comes back, when the model calls the tool, then it receives tool_failed holding the task id, and nothing is polled', async () => {
-    const { result, messages } = await ask(taskIn('TASK_STATE_WORKING'))
-    expect(result).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
-    expect(JSON.stringify(result?.output)).toContain('task-9')
-    expect(messages).toBe(1)
-  })
+    // The blocking reply came back before the task finished: nothing is polled.
+    for (const state of ['TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING']) {
+      const { result, messages } = await ask(taskIn(state))
+      expect(result, state).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
+      expect(JSON.stringify(result?.output), state).toContain('task-9')
+      expect(messages, state).toBe(1)
+    }
 
-  it('given a JSON-RPC error or an HTTP 500, when the model calls the tool, then it receives tool_failed naming the error', async () => {
+    // Protocol and HTTP errors are named.
     const notFound = await ask((id) =>
       Response.json({ jsonrpc: '2.0', id, error: { code: -32001, message: 'Task not found' } }),
     )
     expect(notFound.result).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
     expect(JSON.stringify(notFound.result?.output)).toContain('TaskNotFoundError')
-
     const broken = await ask(() => new Response('upstream exploded', { status: 500 }))
     expect(broken.result).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
     expect(JSON.stringify(broken.result?.output)).toContain('500')
-  })
 
-  it('given a model input without a string message, when the model calls the tool, then it receives input_invalid and nothing is sent', async () => {
-    const { result, messages } = await ask(taskIn('TASK_STATE_COMPLETED'), '{"city":"Lyon"}')
-    expect(result).toMatchObject({ kind: 'error', output: { code: 'input_invalid' } })
-    expect(messages).toBe(0)
+    // The model's input has no message: nothing is sent.
+    const invalid = await ask(taskIn('TASK_STATE_COMPLETED'), '{"city":"Lyon"}')
+    expect(invalid.result).toMatchObject({ kind: 'error', output: { code: 'input_invalid' } })
+    expect(invalid.messages).toBe(0)
   })
 })

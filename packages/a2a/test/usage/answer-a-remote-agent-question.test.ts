@@ -89,13 +89,15 @@ const stored = (state: SerializedRunState | undefined): SerializedRunState =>
   JSON.parse(JSON.stringify(state ?? expect.fail('the run did not interrupt')))
 
 describe('answer a remote agent’s question', () => {
-  it('given a remote task that asks which city, when the run is stored and resumed in another process with the person’s reply, then the reply goes to the same task and the model gets the completed booking', async () => {
-    const remote = bookingAgent(['Which city?'])
-    const connect = () => connectA2a({ url: 'http://booking.test', fetch: remote.fetch })
+  it('given a remote task that asks which city, then asks again without text, when each interrupted run is stored and resumed in another process with the person’s reply, then each reply goes to the same task and the model gets the completed booking; with maxRounds: 1 the second ask ends the tool call tool_failed', async () => {
+    const remote = bookingAgent(['Which city?', undefined])
+    // maxRounds bounds how many times one tool call may ask: here, twice.
+    const connect = () =>
+      connectA2a({ url: 'http://booking.test', fetch: remote.fetch, maxRounds: 2 })
 
     const asked = await assistant((await connect()).tool).run('Book me a room.').result
     expect(asked.stopReason).toBe('interrupted')
-    const state = stored(asked.state)
+    let state = stored(asked.state)
     const [question] = state.approvals
     // Show the question next to the tool call's name: the text is the remote agent's own.
     expect(question?.call?.name).toBe('booking')
@@ -109,77 +111,60 @@ describe('answer a remote agent’s question', () => {
     })
 
     // Later, maybe in another process: connect again and resume with the person's reply.
+    const questions: (string | undefined)[] = []
     const outputs: unknown[] = []
-    const run = resumer((await connect()).tool).run(undefined, {
-      resume: state,
-      approvals: {
-        [question?.requestId ?? '']: { answer: 'approved', content: { reply: 'Lyon' } },
-      },
-    })
-    for await (const event of run) {
-      if (event.type === 'tool.result') outputs.push(event.result.output)
+    for (const reply of ['Lyon', 'Saturday']) {
+      const [pending] = state.approvals
+      questions.push(pending?.elicitation?.message)
+      const run = resumer((await connect()).tool).run(undefined, {
+        resume: state,
+        approvals: { [pending?.requestId ?? '']: { answer: 'approved', content: { reply } } },
+      })
+      for await (const event of run) {
+        if (event.type === 'tool.result') outputs.push(event.result.output)
+      }
+      const result = await run.result
+      if (result.stopReason === 'interrupted') state = stored(result.state)
+      else expect(result.stopReason).toBe('end')
     }
-    expect((await run.result).stopReason).toBe('end')
-    expect(outputs).toEqual([{ text: 'Booked: Lyon.', taskId: 'task-1', contextId: 'context-1' }])
+    // An ask without text is shown in the tool's name.
+    expect(questions).toEqual(['Which city?', 'The remote agent booking needs more input.'])
+    expect(outputs).toEqual([
+      { text: 'Booked: Lyon,Saturday.', taskId: 'task-1', contextId: 'context-1' },
+    ])
 
-    const [first, reply] = remote.sent
+    const [first, ...replies] = remote.sent
     expect(first).not.toHaveProperty('taskId')
-    expect(reply).toMatchObject({
-      taskId: 'task-1',
-      contextId: 'context-1',
-      parts: [{ text: 'Lyon' }],
-    })
-    // Same tool call, next round: the messageId ends with the round, 0 then 1.
-    expect([first?.messageId, reply?.messageId]).toEqual([
+    expect(replies).toMatchObject([
+      { taskId: 'task-1', contextId: 'context-1', parts: [{ text: 'Lyon' }] },
+      { taskId: 'task-1', contextId: 'context-1', parts: [{ text: 'Saturday' }] },
+    ])
+    // Same tool call, next round: the messageId ends with the round, 0, then 1, then 2.
+    expect(remote.sent.map(({ messageId }) => messageId)).toEqual([
       expect.stringMatching(/:0$/),
       first?.messageId.replace(/:0$/, ':1'),
+      first?.messageId.replace(/:0$/, ':2'),
     ])
-  })
 
-  it('given a remote agent that asks twice, the second time without text, when the tool allows two rounds, then each ask interrupts, the textless one in the tool’s name, and the third message completes', async () => {
-    const remote = bookingAgent(['Which city?', undefined])
-    const connect = () =>
-      connectA2a({ url: 'http://booking.test', fetch: remote.fetch, maxRounds: 2 })
-
-    const first = await assistant((await connect()).tool).run('Book me a room.').result
-    let state = stored(first.state)
-    const asked: (string | undefined)[] = []
-    for (const reply of ['Lyon', 'Saturday']) {
-      const [question] = state.approvals
-      asked.push(question?.elicitation?.message)
-      const resumed = await resumer((await connect()).tool).run(undefined, {
-        resume: state,
-        approvals: { [question?.requestId ?? '']: { answer: 'approved', content: { reply } } },
-      }).result
-      if (resumed.stopReason === 'interrupted') state = stored(resumed.state)
-      else expect(resumed.stopReason).toBe('end')
-    }
-    expect(asked).toEqual(['Which city?', 'The remote agent booking needs more input.'])
-    expect(remote.sent).toHaveLength(3)
-    expect(new Set(remote.sent.slice(1).map(({ taskId }) => taskId))).toEqual(new Set(['task-1']))
-  })
-
-  it('given a tool allowed one round, when the remote agent asks a second time, then the tool call ends tool_failed instead of asking again', async () => {
-    const remote = bookingAgent(['Which city?', 'Which day?'])
-    const connect = () =>
-      connectA2a({ url: 'http://booking.test', fetch: remote.fetch, maxRounds: 1 })
-
-    const first = await assistant((await connect()).tool).run('Book me a room.').result
-    expect(first.stopReason).toBe('interrupted')
-    const state = stored(first.state)
-    const [question] = state.approvals
-    const outputs: unknown[] = []
-    const run = resumer((await connect()).tool).run(undefined, {
-      resume: state,
-      approvals: {
-        [question?.requestId ?? '']: { answer: 'approved', content: { reply: 'Lyon' } },
-      },
+    // With maxRounds: 1, the second ask is a tool_failed value for the model, not a question.
+    const strict = bookingAgent(['Which city?', 'Which day?'])
+    const once = () => connectA2a({ url: 'http://booking.test', fetch: strict.fetch, maxRounds: 1 })
+    const firstAsk = await assistant((await once()).tool).run('Book me a room.').result
+    expect(firstAsk.stopReason).toBe('interrupted')
+    const saved = stored(firstAsk.state)
+    const [only] = saved.approvals
+    const failures: unknown[] = []
+    const capped = resumer((await once()).tool).run(undefined, {
+      resume: saved,
+      approvals: { [only?.requestId ?? '']: { answer: 'approved', content: { reply: 'Lyon' } } },
     })
-    for await (const event of run) {
-      if (event.type === 'tool.result') outputs.push(event.result.output)
+    for await (const event of capped) {
+      if (event.type === 'tool.result') failures.push(event.result.output)
     }
-    expect((await run.result).stopReason).toBe('end')
-    expect(outputs).toMatchObject([{ code: 'tool_failed' }])
+    expect((await capped.result).stopReason).toBe('end')
+    expect(failures).toMatchObject([{ code: 'tool_failed' }])
+    // The model is told why: the remote agent asked more than maxRounds times.
+    expect(JSON.stringify(failures)).toContain('more than 1 time')
   })
 
   it('given a question, when the person denies it, answers with more than a reply, or the stored state was altered, then the tool call ends denied, input_invalid or tool_failed and nothing more is sent', async () => {
