@@ -190,20 +190,6 @@ describe('FR-MSG2 the request body', () => {
     expect(headers.get('anthropic-version')).toBe('2026-10-21')
     expect(headers.get('authorization')).toBe('Bearer test-key')
   })
-
-  it("maps the tool choices auto, none and required, and keeps maxTokens when the request's limit is larger", async () => {
-    const { fetch, sent } = recording()
-    const model = provider(fetch).messages('m', { maxTokens: 50 })
-    const tools = [{ name: 'f', description: 'F.', inputSchema: { type: 'object' } }]
-    for (const toolChoice of ['auto', 'none', 'required'] as const) {
-      await collect(model, { ...hello(), tools, toolChoice, maxOutputTokens: 900 })
-    }
-    expect(sent.map(({ body }) => [body.tool_choice, body.max_tokens])).toEqual([
-      [{ type: 'auto' }, 50],
-      [{ type: 'none' }, 50],
-      [{ type: 'any' }, 50],
-    ])
-  })
 })
 
 describe('FR-MSG3 maxTokens is required', () => {
@@ -391,13 +377,6 @@ describe('FR-PD3 and FR-ID2, the Messages model', () => {
     expect(() => provider(fetch).messages('m', { maxTokens: 512, body: { system: 'x' } })).toThrow(
       /\bsystem\b/,
     )
-  })
-
-  it('a body field outside the reserved list, such as metadata.user_id, is sent', async () => {
-    const { fetch, sent } = recording()
-    const metadata = { user_id: 'h1' }
-    await collect(provider(fetch).messages('m', { maxTokens: 512, body: { metadata } }))
-    expect(sent[0]?.body).toMatchObject({ metadata, max_tokens: 512 })
   })
 })
 

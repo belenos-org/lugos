@@ -3,7 +3,9 @@
 // FR-OT3 (ADR 0010, section 5): without tracedAgent nothing is traced, even with a provider
 // registered globally; importing the package and building a traced agent has no side effect.
 // This file imports the package only inside the test, so that Vitest gives it a fresh module
-// scope. The suite-wide denyNetwork has already replaced fetch; the spy passes through it.
+// scope. Bun's runner shares the module cache and globalThis between files, so there the import
+// may be cached and the no-side-effect half holds only under Vitest (test-node). The suite-wide
+// denyNetwork has already replaced fetch; the spy passes through it.
 import { fakeModel } from '@lugos/testing'
 import { trace } from '@opentelemetry/api'
 import { describe, expect, it, vi } from 'vitest'

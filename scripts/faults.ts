@@ -3,12 +3,18 @@
 // Usage: bun scripts/faults.ts <package> [--out <report.json>] [--only <id,id>]
 // FR-USE3 (plan.md, M10): plants each fault of scripts/faults/<package>.json alone, rebuilds the
 // package (its usage tests import the built entry point), runs packages/<package>/test, and
-// reports which tests failed. Run it in the pinned Bun image, in a tree no one else is using:
+// reports which tests failed, with every test of the clean run (for the minimality report). Run it in the pinned Bun image, in a tree no one else is using:
 // it edits the sources in place and restores them, also on SIGINT and SIGTERM.
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Fault, parseFailures, runFaults, validateCatalogue } from './lib/faults.ts'
+import {
+  type Fault,
+  parseFailures,
+  parseTests,
+  runFaults,
+  validateCatalogue,
+} from './lib/faults.ts'
 
 const root = process.cwd()
 const pkg = process.argv[2]
@@ -67,9 +73,10 @@ const test = () => {
     timeout: 300_000,
     maxBuffer: 64 * 1024 * 1024,
   })
-  const failures = parseFailures(`${result.stdout}\n${result.stderr}`)
-  if (result.status === null) return { status: 1, failures: [...failures, '(timeout)'] }
-  return { status: result.status, failures }
+  const output = `${result.stdout}\n${result.stderr}`
+  const failures = parseFailures(output)
+  if (result.status === null) return { status: 1, failures: [...failures, '(timeout)'], tests: [] }
+  return { status: result.status, failures, tests: parseTests(output) }
 }
 
 if (!build().ok) {
@@ -94,4 +101,5 @@ console.log(
   `faults: ${pkg}: ${reports.length} fault(s): ${count('caught')} caught, ${count('survived')} survived, ${count('build-error')} build error(s), ${count('error')} error(s)`,
 )
 const out = option('--out')
-if (out !== undefined) writeFileSync(out, `${JSON.stringify({ package: pkg, reports }, null, 2)}\n`)
+if (out !== undefined)
+  writeFileSync(out, `${JSON.stringify({ package: pkg, tests: clean.tests, reports }, null, 2)}\n`)

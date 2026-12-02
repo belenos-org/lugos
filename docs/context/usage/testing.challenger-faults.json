@@ -1,0 +1,112 @@
+{
+  "package": "testing",
+  "reports": [
+    {
+      "id": "ch-record-keeps-cookie-headers",
+      "guarantee": "recordReplay record: cookie headers (Cookie, Set-Cookie) are written as [REDACTED] (README: 'token and cookie headers').",
+      "outcome": "caught",
+      "failures": [
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-auth-token-headers",
+      "guarantee": "recordReplay record: token headers such as x-auth-token are written as [REDACTED] (README).",
+      "outcome": "caught",
+      "failures": [
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-the-url",
+      "guarantee": "recordReplay record: a key-like value in the URL (?api_key=...) is redacted in the cassette (README: 'every key-like value in URLs').",
+      "outcome": "caught",
+      "failures": [
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-a-form-field",
+      "guarantee": "recordReplay record: a key-like value in a multipart text field is redacted (README: 'every key-like value in ... bodies').",
+      "outcome": "caught",
+      "failures": [
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
+      ]
+    },
+    {
+      "id": "ch-record-writes-status-200",
+      "guarantee": "recordReplay record: the cassette keeps the response status, so a recorded 429 or 500 replays as such.",
+      "outcome": "caught",
+      "failures": [
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again"
+      ]
+    },
+    {
+      "id": "ch-replay-drops-response-headers",
+      "guarantee": "recordReplay replay: the recorded response headers (content-type...) are served back.",
+      "outcome": "caught",
+      "failures": [
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette"
+      ]
+    },
+    {
+      "id": "ch-replay-serves-empty-body-as-text",
+      "guarantee": "recordReplay replay: a recorded empty response, such as a 204, replays (a null-body status cannot carry a body).",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "ch-record-keeps-content-encoding",
+      "guarantee": "recordReplay: a recorded gzip response replays as the decoded text it was read as (content-encoding is not written).",
+      "outcome": "caught",
+      "failures": [
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again",
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again"
+      ]
+    },
+    {
+      "id": "ch-record-unpadded-file-numbers",
+      "guarantee": "recordReplay record: files are <nnn>-<method>-<path>.json, so the 10th identical request sorts after the 9th on replay.",
+      "outcome": "caught",
+      "failures": [
+        "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file"
+      ]
+    },
+    {
+      "id": "ch-replay-ignores-the-query-string",
+      "guarantee": "recordReplay replay: a cassette matches on the URL, query string included (README: 'matches the method, URL and normalized body').",
+      "outcome": "caught",
+      "failures": [
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette"
+      ]
+    },
+    {
+      "id": "ch-scenario-offers-another-tool",
+      "guarantee": "modelPortScenarios: the tool-call scenario offers get_weather, the tool its toolChoice forces (deleted modelPortScenarios case).",
+      "outcome": "caught",
+      "failures": [
+        "check a model port with the contract > given the scenarios, when a provider records its cassettes, then each gives a request without a signal and a reply that passes every case; the tool-call reply thinks first",
+        "check a model port with the contract > given the scenarios, when a provider records its cassettes, then each gives a request without a signal and a reply that passes every case; the tool-call reply thinks first"
+      ]
+    },
+    {
+      "id": "ch-denynetwork-restore-keeps-an-added-global",
+      "guarantee": "denyNetwork restore: a global that did not exist before (EventSource on Node 22) is removed again, so restore puts the previous globals back (FR-K2).",
+      "outcome": "caught",
+      "failures": [
+        "forbid network access in tests > given a runtime without EventSource, when a denial is installed and restored, then EventSource is absent again",
+        "forbid network access in tests > given a runtime without EventSource, when a denial is installed and restored, then EventSource is absent again"
+      ]
+    }
+  ]
+}

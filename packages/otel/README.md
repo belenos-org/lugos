@@ -4,6 +4,8 @@
 
 **Guide:** [Tracing runs](https://github.com/belenos-org/lugos/blob/main/docs/guides/otel.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [test/usage](https://github.com/belenos-org/lugos/tree/main/packages/otel/test/usage), one small offline program per task an application performs with this package.
+
 ## Purpose
 
 Records OpenTelemetry spans of lugos runs, following the GenAI semantic conventions `v0.1.0`. A traced agent wraps any agent and derives its spans from the run's events, with the tracer the application supplies. Nothing is traced without it, and message content is off by default ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).

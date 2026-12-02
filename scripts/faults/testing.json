@@ -1,0 +1,373 @@
+[
+  {
+    "id": "fakemodel-cycles-past-the-script",
+    "file": "packages/testing/src/index.ts",
+    "find": "const turn = script[requests.length - 1]",
+    "replace": "const turn = script[(requests.length - 1) % Math.max(1, script.length)]",
+    "guarantee": "fakeModel: a model call past the script throws (FR-K1); here it replays the script from the start."
+  },
+  {
+    "id": "fakemodel-skips-the-first-turn",
+    "file": "packages/testing/src/index.ts",
+    "find": "const turn = script[requests.length - 1]",
+    "replace": "const turn = script[requests.length]",
+    "guarantee": "fakeModel: model call n answers with turn n of the script, in order."
+  },
+  {
+    "id": "fakemodel-ignores-an-aborted-signal",
+    "file": "packages/testing/src/index.ts",
+    "find": "    signal.throwIfAborted()\n    yield part",
+    "replace": "    yield part",
+    "guarantee": "fakeModel: once the request's signal is aborted, iteration rejects and yields nothing more."
+  },
+  {
+    "id": "fakemodel-wraps-the-abort-reason",
+    "file": "packages/testing/src/index.ts",
+    "find": "    signal.throwIfAborted()\n    yield part",
+    "replace": "    if (signal.aborted) throw new Error('fakeModel: aborted', { cause: signal.reason })\n    yield part",
+    "guarantee": "fakeModel: an aborted iteration rejects with signal.reason, unwrapped."
+  },
+  {
+    "id": "fixedclock-advances-before-the-first-reading",
+    "file": "packages/testing/src/index.ts",
+    "find": "      const now = next\n      next += step\n      return now",
+    "replace": "      next += step\n      const now = next\n      return now",
+    "guarantee": "fixedClock: the first now() returns start, then each reading advances by step."
+  },
+  {
+    "id": "fixedclock-default-step-is-one",
+    "file": "packages/testing/src/index.ts",
+    "find": "export function fixedClock(start: number, step = 0)",
+    "replace": "export function fixedClock(start: number, step = 1)",
+    "guarantee": "fixedClock: step defaults to 0, so a clock without step always returns start."
+  },
+  {
+    "id": "sequentialids-start-at-zero",
+    "file": "packages/testing/src/index.ts",
+    "find": "next: () => `${prefix}${++count}`",
+    "replace": "next: () => `${prefix}${count++}`",
+    "guarantee": "sequentialIds: ids are <prefix>1, <prefix>2, and so on."
+  },
+  {
+    "id": "sequentialids-default-prefix-lacks-dash",
+    "file": "packages/testing/src/index.ts",
+    "find": "export function sequentialIds(prefix = 'id-')",
+    "replace": "export function sequentialIds(prefix = 'id')",
+    "guarantee": "sequentialIds: the prefix defaults to id-."
+  },
+  {
+    "id": "replay-ignores-the-body",
+    "file": "packages/testing/src/index.ts",
+    "find": "redact(normalize(cassette.request.body)) === key",
+    "replace": "key !== undefined",
+    "guarantee": "recordReplay replay: a cassette matches on its method, URL and normalized body; another body does not match."
+  },
+  {
+    "id": "replay-serves-a-cassette-twice",
+    "file": "packages/testing/src/index.ts",
+    "find": "          !used.has(cassette) &&\n",
+    "replace": "",
+    "guarantee": "recordReplay replay: serves the first UNUSED matching cassette, so two identical requests get two recorded responses in order."
+  },
+  {
+    "id": "replay-json-key-order-matters",
+    "file": "packages/testing/src/index.ts",
+    "find": "return JSON.stringify(JSON.parse(body), sorted)",
+    "replace": "return JSON.stringify(JSON.parse(body))",
+    "guarantee": "recordReplay replay: JSON bodies compare with keys sorted, so key order does not matter."
+  },
+  {
+    "id": "replay-answers-404-instead-of-rejecting",
+    "file": "packages/testing/src/index.ts",
+    "find": "if (!match) throw new Error(`recordReplay: no cassette in ${dir} matches ${method} ${url}`)",
+    "replace": "if (!match) return new Response(null, { status: 404 })",
+    "guarantee": "recordReplay replay: a request with no matching cassette rejects (FR-K3)."
+  },
+  {
+    "id": "replay-ignores-the-method",
+    "file": "packages/testing/src/index.ts",
+    "find": "          cassette.request.method === method &&\n",
+    "replace": "",
+    "guarantee": "recordReplay replay: a cassette matches on its method; a GET never serves a recorded POST."
+  },
+  {
+    "id": "record-keeps-a-non-key-authorization-header",
+    "file": "packages/testing/src/index.ts",
+    "find": "const SECRET_HEADER = /authorization|api-key|auth-token|cookie/i",
+    "replace": "const SECRET_HEADER = /api-key|auth-token|cookie/i",
+    "guarantee": "recordReplay record: the Authorization header is replaced by [REDACTED] whatever its value (FR-K4)."
+  },
+  {
+    "id": "record-redactheaders-is-case-sensitive",
+    "file": "packages/testing/src/index.ts",
+    "find": "options.redactHeaders?.map((name) => name.toLowerCase())",
+    "replace": "options.redactHeaders?.map((name) => name)",
+    "guarantee": "recordReplay record: redactHeaders names are case-insensitive."
+  },
+  {
+    "id": "record-keeps-a-key-in-the-request-body",
+    "file": "packages/testing/src/index.ts",
+    "find": ": redact(normalize(await request.clone().text()))",
+    "replace": ": normalize(await request.clone().text())",
+    "guarantee": "recordReplay record: key-like values in the request body are redacted in the written cassette (FR-K4)."
+  },
+  {
+    "id": "record-ignores-the-fetch-option",
+    "file": "packages/testing/src/index.ts",
+    "find": "(options.fetch ?? globalThis.fetch)(request)",
+    "replace": "globalThis.fetch(request)",
+    "guarantee": "recordReplay record: calls options.fetch when given, the global fetch only by default."
+  },
+  {
+    "id": "multipart-digest-written-ungrouped",
+    "file": "packages/testing/src/index.ts",
+    "find": "return (hex.match(/.{8}/g) ?? []).join(' ')",
+    "replace": "return hex",
+    "guarantee": "recordReplay multipart: a file is kept as its SHA-256 digest in hexadecimal groups of eight, and matches on that digest."
+  },
+  {
+    "id": "findkeylike-misses-short-sk-keys",
+    "file": "packages/testing/src/index.ts",
+    "find": "/\\bsk-[\\w-]{16,}/",
+    "replace": "/\\bsk-[\\w-]{40,}/",
+    "guarantee": "findKeyLike: finds sk- keys (16 or more characters after sk-)."
+  },
+  {
+    "id": "findkeylike-misses-uuid-keys",
+    "file": "packages/testing/src/index.ts",
+    "find": "[0-9a-f]{4}-[0-9a-f]{12}\\b/",
+    "replace": "[0-9a-f]{4}-[0-9a-f]{12}-\\b/",
+    "guarantee": "findKeyLike: finds UUID-shaped keys."
+  },
+  {
+    "id": "denynetwork-records-no-attempt",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "    attempts.push(attempt)\n",
+    "replace": "",
+    "guarantee": "denyNetwork: each refused access is recorded in attempts (FR-K2)."
+  },
+  {
+    "id": "denynetwork-request-target-is-object",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "input instanceof Request ? input.url : String(input)",
+    "replace": "String(input)",
+    "guarantee": "denyNetwork: a fetch of a Request records its URL as the target."
+  },
+  {
+    "id": "denynetwork-websocket-unrecorded",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "throw deny('WebSocket', String(url))",
+    "replace": "throw refused({ api: 'WebSocket', target: String(url) })",
+    "guarantee": "denyNetwork: a WebSocket is refused AND recorded, like fetch and EventSource."
+  },
+  {
+    "id": "denynetwork-restore-not-idempotent",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "      if (restored) return\n",
+    "replace": "",
+    "guarantee": "denyNetwork: restore() is idempotent; a second call does not reinstall a stacked denial's stand-ins."
+  },
+  {
+    "id": "denynetwork-restore-drops-fetch",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "if (descriptor) Object.defineProperty(globalThis, name, descriptor)",
+    "replace": "if (descriptor && name !== 'fetch') Object.defineProperty(globalThis, name, descriptor)",
+    "guarantee": "denyNetwork: restore() puts back the previous globals, fetch included."
+  },
+  {
+    "id": "seededrandom-int-excludes-max",
+    "file": "packages/testing/src/random.ts",
+    "find": "min + Math.floor(next() * (max - min + 1))",
+    "replace": "min + Math.floor(next() * (max - min))",
+    "guarantee": "seededRandom: int(min, max) is inclusive of max."
+  },
+  {
+    "id": "seededrandom-small-seeds-collide",
+    "file": "packages/testing/src/random.ts",
+    "find": "let a = seed >>> 0",
+    "replace": "let a = seed >>> 16",
+    "guarantee": "seededRandom: the sequence depends on the seed; different seeds give different sequences."
+  },
+  {
+    "id": "seededrandom-pick-always-first",
+    "file": "packages/testing/src/random.ts",
+    "find": "(index === chosen ? item : picked)",
+    "replace": "(index === 0 ? item : picked)",
+    "guarantee": "seededRandom: pick draws an element at random, not always the first."
+  },
+  {
+    "id": "hashembedder-case-sensitive",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "    .toLowerCase()\n",
+    "replace": "",
+    "guarantee": "hashEmbedder: texts sharing words get the same token vectors whatever their case."
+  },
+  {
+    "id": "hashembedder-not-normalised",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "return normalise(vector)",
+    "replace": "return vector",
+    "guarantee": "hashEmbedder: every vector of a text with tokens is L2-normalised (length 1)."
+  },
+  {
+    "id": "hashembedder-ignores-request-dimensions",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "const size = request.dimensions ?? dimensions",
+    "replace": "const size = dimensions",
+    "guarantee": "hashEmbedder: honours a request's dimensions."
+  },
+  {
+    "id": "hashembedder-accepts-zero-dimensions",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "dimensions < 1",
+    "replace": "dimensions < 0",
+    "guarantee": "hashEmbedder: throws LugosConfigError unless dimensions is a positive integer."
+  },
+  {
+    "id": "memoryvector-applies-only-the-first-clause",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "matchesFilter(record.metadata, filter)",
+    "replace": "matchesFilter(record.metadata, filter.slice(0, 1))",
+    "guarantee": "memoryVectorPort: a hit satisfies every filter clause."
+  },
+  {
+    "id": "memoryvector-returns-one-hit-for-topk-zero",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "Math.max(0, topK)",
+    "replace": "Math.max(1, topK)",
+    "guarantee": "memoryVectorPort: returns at most topK hits; topK below 1 returns none."
+  },
+  {
+    "id": "memoryvector-sorts-ascending",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "b.similarity - a.similarity",
+    "replace": "a.similarity - b.similarity",
+    "guarantee": "memoryVectorPort: hits come by similarity descending."
+  },
+  {
+    "id": "memoryvector-replace-appends",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "documents.set(documentId, { fingerprint, chunks: [...chunks] })",
+    "replace": "documents.set(documentId, {\n        fingerprint,\n        chunks: [...(documents.get(documentId)?.chunks ?? []), ...chunks],\n      })",
+    "guarantee": "memoryVectorPort: replaceDocument replaces the document's old chunks."
+  },
+  {
+    "id": "memoryvector-delete-keeps-fingerprint",
+    "file": "packages/testing/src/vectors.ts",
+    "find": "      documents.delete(documentId)",
+    "replace": "      const kept = documents.get(documentId)\n      if (kept) documents.set(documentId, { ...kept, chunks: [] })",
+    "guarantee": "memoryVectorPort: after deleteDocument the fingerprint is undefined."
+  },
+  {
+    "id": "memoryconversation-loads-the-first-exchanges",
+    "file": "packages/testing/src/conversations.ts",
+    "find": "(conversations.get(conversationId) ?? []).slice(-last)",
+    "replace": "(conversations.get(conversationId) ?? []).slice(0, last)",
+    "guarantee": "memoryConversationStore: load returns the LAST `last` exchanges, in append order."
+  },
+  {
+    "id": "memoryconversation-shares-ids",
+    "file": "packages/testing/src/conversations.ts",
+    "find": "(conversations.get(conversationId) ?? []).slice(-last)",
+    "replace": "[...conversations.values()].flat().slice(-last)",
+    "guarantee": "memoryConversationStore: conversation ids are isolated."
+  },
+  {
+    "id": "memoryconversation-duplicate-checks-only-the-last",
+    "file": "packages/testing/src/conversations.ts",
+    "find": "held.some((stored) => stored.runId === exchange.runId)",
+    "replace": "held.at(-1)?.runId === exchange.runId",
+    "guarantee": "memoryConversationStore: append stores nothing when ANY held exchange has the same runId."
+  },
+  {
+    "id": "modelcontract-accepts-a-part-after-finish",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "last === undefined || !isTerminal(last)",
+    "replace": "last === undefined",
+    "guarantee": "modelPortContract: the ordering case fails a port that emits a part after finish (FR-A4)."
+  },
+  {
+    "id": "modelcontract-accepts-an-object-input",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "typeof call.input !== 'string'",
+    "replace": "typeof call.input === 'number'",
+    "guarantee": "modelPortContract: the tool-call case fails a port whose tool-call input is not a string."
+  },
+  {
+    "id": "modelcontract-accepts-a-wrapped-abort",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "if (error !== controller.signal.reason) {",
+    "replace": "if (!(error instanceof Error)) {",
+    "guarantee": "modelPortContract: the abort case fails a port that rejects with anything but the signal's reason, unwrapped."
+  },
+  {
+    "id": "modelcontract-accepts-an-id-without-colon",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "/^[^\\s:]+:\\S+$/",
+    "replace": "/^\\S+$/",
+    "guarantee": "modelPortContract: the id case fails a port whose id is not provider:model."
+  },
+  {
+    "id": "modelcontract-scenario-loses-provider-data",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "      { type: 'provider-data', source: 'fake/fake', data: { thinking: 'Paris', signature: 's' } },\n",
+    "replace": "",
+    "guarantee": "modelPortScenarios: the tool-call reply starts with a provider-data part."
+  },
+  {
+    "id": "vectorcontract-accepts-a-partial-replace",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "if (during !== canonical(['old 0', 'old 1', 'old 2']) && during !== canonical(['new 0'])) {",
+    "replace": "if (during === canonical([])) {",
+    "guarantee": "vectorPortContract: fails a port whose query during replaceDocument sees a mix of old and new chunks."
+  },
+  {
+    "id": "vectorcontract-ignores-topk",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "expectSame('ids for topK 3', await ids(port, [published], 3), ['a#0', 'b#0', 'd#0'])",
+    "replace": "await ids(port, [published], 3)",
+    "guarantee": "vectorPortContract: fails a port that returns more than topK hits."
+  },
+  {
+    "id": "approvalcontract-accepts-unordered-pending",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "(await store.pendingFor(assignee === undefined ? {} : { assignee })).map(\n            (r) => r.requestId,\n          )",
+    "replace": "(await store.pendingFor(assignee === undefined ? {} : { assignee }))\n            .map((r) => r.requestId)\n            .sort(byName)",
+    "guarantee": "approvalStoreContract: fails a store whose pendingFor is not ordered by createdAt."
+  },
+  {
+    "id": "approvalcontract-accepts-a-second-claim",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "expectSame('second claim', await store.claimRun('run-1', current), {\n          kind: 'conflict',\n          run,\n        })",
+    "replace": "await store.claimRun('run-1', current)",
+    "guarantee": "approvalStoreContract: fails a store that lets the same version be claimed twice."
+  },
+  {
+    "id": "conversationcontract-ignores-last",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "{ last: 2 }),\n          exchanges.slice(2),",
+    "replace": "{ last: 4 }),\n          exchanges,",
+    "guarantee": "conversationStoreContract: fails a store whose load ignores `last`."
+  },
+  {
+    "id": "conversationcontract-accepts-a-duplicate-runid",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "expectSame('load', await store.load('conv-1', { last: 10 }), first)",
+    "replace": "expectSame('load', (await store.load('conv-1', { last: 10 })).slice(0, 2), first)",
+    "guarantee": "conversationStoreContract: fails a store that appends an exchange whose runId it already holds."
+  },
+  {
+    "id": "runcontract-accepts-strict-expiry",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "const expired = await store.acquire('run-1', 4, c.lease, 200)",
+    "replace": "const expired = await store.acquire('run-1', 4, c.lease, 201)",
+    "guarantee": "runStoreContract: fails a store that refuses a lease whose expiresAt equals now (expiresAt <= now is expired)."
+  },
+  {
+    "id": "runcontract-writes-sequentially",
+    "file": "packages/testing/src/store-contracts.ts",
+    "find": "const all = entries.map((entry) => store.write('run-1', lease, { entry, expiresAt: 100 }))",
+    "replace": "const all: unknown[] = []\n        for (const entry of entries) all.push(await store.write('run-1', lease, { entry, expiresAt: 100 }))",
+    "guarantee": "runStoreContract: fails a store that loses one of two concurrent journal writes."
+  }
+]
