@@ -1,0 +1,167 @@
+# Guide: trace runs with `@lugos/otel`
+
+This guide traces an agent with OpenTelemetry: one span per run, per model call and per tool call, with token usage and stop reasons, and no message content unless you ask for it. The reference for every option and attribute is the [`@lugos/otel` README](../../packages/otel/README.md).
+
+## The problem
+
+A support assistant runs in production. The operations team wants to see, for each run, how many steps it took, how many tokens it used, which tools ran and which failed, and which (pseudonymous) user it served. The privacy officer wants no user message, tool argument or answer in the tracing backend by default.
+
+`tracedAgent(agent, options)` wraps any agent and records spans that follow the OpenTelemetry GenAI semantic conventions `v0.1.0`, derived from the run's events, with the tracer your application supplies. lugos never reads a global tracer provider, sets up no exporter and reads no environment variable: nothing is traced unless you wrap the agent. Message content is off by default. The program below uses the OpenTelemetry SDK's in-memory exporter, so the spans can be read back offline.
+
+## A complete program
+
+```ts runnable
+import { defineAgent, type Tool } from '@lugos/core'
+import { tracedAgent } from '@lugos/otel'
+import { fakeModel, fixedClock } from '@lugos/testing'
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+
+// The application's own provider and exporter; in production, an exporter to your backend.
+const exporter = new InMemorySpanExporter()
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+
+type Session = { readonly userHash: string }
+
+const lookup: Tool<unknown, Session> = {
+  name: 'lookup_order',
+  description: 'Look up an order.',
+  inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+  effect: 'read',
+  execute: () => ({ status: 'shipped' }),
+}
+const agent = defineAgent<Session>({
+  name: 'support',
+  instructions: 'Answer questions about orders.',
+  model: fakeModel(
+    [
+      [
+        { type: 'tool-call', callId: 'c1', name: 'lookup_order', input: '{"id":"A-1"}' },
+        { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 80, outputTokens: 12 } },
+      ],
+      [
+        { type: 'text-delta', delta: 'Order A-1 has shipped.' },
+        { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 110, outputTokens: 7 } },
+      ],
+    ],
+    { id: 'example:small-model' },
+  ),
+  tools: [lookup],
+  budget: { maxSteps: 4 },
+})
+
+const traced = tracedAgent(agent, {
+  tracer: provider.getTracer('support-app'),
+  agentId: 'support-desk', // your stable id for this agent
+  runAttributes: ({ context }) => ({ 'user.hash': context?.userHash ?? 'anonymous' }), // never a name or email
+  clock: fixedClock(Date.UTC(2026, 0, 1), 5),
+})
+
+// The traced agent is an agent: run it, or pass it to a handler or plugin, as is.
+const result = await traced.run('Where is order A-1?', { context: { userHash: 'u-9f3a' } }).result
+await provider.forceFlush()
+
+const spans = exporter.getFinishedSpans()
+for (const span of spans) console.log(span.name)
+// chat small-model, execute_tool lookup_order, chat small-model, invoke_agent support
+const run = spans.find((span) => span.name === 'invoke_agent support')
+console.log(run?.attributes['gen_ai.usage.input_tokens'], run?.attributes['gen_ai.usage.output_tokens']) // 190 19
+console.log(run?.attributes['lugos.stop_reason'], run?.attributes['user.hash']) // end u-9f3a
+console.log(spans.some((span) => 'gen_ai.input.messages' in span.attributes)) // false: no content
+
+if (result.stopReason !== 'end' || run?.attributes['gen_ai.agent.id'] !== 'support-desk') {
+  throw new Error('the run was not traced as expected')
+}
+```
+
+## The steps
+
+1. **Your provider.** The application builds its OpenTelemetry `TracerProvider` and exporter, and keeps a single copy of `@opentelemetry/api` (a peer dependency). `@lugos/otel` brings neither an SDK nor an exporter.
+2. **The agent.** Nothing about tracing goes in `defineAgent`: the agent is the same, traced or not.
+3. **`tracedAgent`.** It returns an agent with the same name. Each run re-yields every event of the inner agent unchanged and turns them into spans with your `tracer`. `clock` times the spans (here fixed, for a reproducible output; leave it out in production).
+4. **Identity is yours.** `agentId` becomes `gen_ai.agent.id` on every span. `runAttributes` is called once per run with its options and puts your attributes on the agent span; here a hashed user id from the run's context. A user id is personal data: send an opaque or hashed value, never a name, email address or phone number. Without these options no identity attribute exists.
+5. **The spans.** `invoke_agent support` covers the run, with its total usage, `lugos.run.id` and `lugos.stop_reason`. Each step has a `chat {model}` CLIENT span with that model call's usage and time to first chunk, and each tool call an `execute_tool {tool}` span. Spans end in the order shown: children first.
+6. **No content.** With the default `content: 'none'`, no span holds the user's question, the tool arguments, the tool results or the answer. `content: 'span'` records them, for a backend that may hold them; system instructions and provider data (such as thinking blocks) are never recorded.
+
+## Failure cases
+
+Stop reasons are values, so a run that stops early is not an error span. Failures are:
+
+```ts runnable
+import { defineAgent, type Tool, toolError } from '@lugos/core'
+import { tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { SpanStatusCode } from '@opentelemetry/api'
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+
+const exporter = new InMemorySpanExporter()
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+const tracer = provider.getTracer('support-app')
+const statusOf = (name: string) => {
+  const span = exporter.getFinishedSpans().find((candidate) => candidate.name === name)
+  return [span?.status.code === SpanStatusCode.ERROR ? 'ERROR' : 'UNSET', span?.attributes['error.type']]
+}
+
+// A tool error: the tool span is ERROR with the error code; the run goes on and ends `end`.
+const broken: Tool = {
+  name: 'lookup_order',
+  description: 'Look up an order.',
+  inputSchema: { type: 'object' },
+  effect: 'read',
+  execute: () => toolError('tool_failed', 'the order service is down'),
+}
+const withTool = defineAgent({
+  name: 'support',
+  model: fakeModel([
+    [
+      { type: 'tool-call', callId: 'c1', name: 'lookup_order', input: '{}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    ],
+    [
+      { type: 'text-delta', delta: 'Sorry, try later.' },
+      { type: 'finish', finishReason: { unified: 'stop' } },
+    ],
+  ]),
+  tools: [broken],
+  budget: { maxSteps: 4 },
+})
+await tracedAgent(withTool, { tracer }).run('Where is A-1?').result
+console.log(statusOf('execute_tool lookup_order'), statusOf('invoke_agent support')) // [ 'ERROR', 'tool_failed' ] [ 'UNSET', undefined ]
+exporter.reset()
+
+// A failed run: run.error ends the open spans with status ERROR and its code.
+const cut = defineAgent({
+  name: 'cut',
+  model: fakeModel([[{ type: 'text-delta', delta: 'Your order' }, { type: 'finish', finishReason: { unified: 'length' } }]]),
+  budget: { maxSteps: 2 },
+})
+await tracedAgent(cut, { tracer }).run('Where is A-1?').result
+console.log(statusOf('invoke_agent cut')) // [ 'ERROR', 'model_incomplete' ]
+exporter.reset()
+
+// A stop reason is not an error: max_steps leaves the status UNSET.
+const looping = defineAgent({
+  name: 'looping',
+  model: fakeModel([
+    [
+      { type: 'tool-call', callId: 'c1', name: 'lookup_order', input: '{}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    ],
+  ]),
+  tools: [broken],
+  budget: { maxSteps: 1 },
+})
+await tracedAgent(looping, { tracer }).run('Where is A-1?').result
+const loopingRun = exporter.getFinishedSpans().find((span) => span.name === 'invoke_agent looping')
+console.log(statusOf('invoke_agent looping')[0], loopingRun?.attributes['lugos.stop_reason']) // UNSET max_steps
+```
+
+- **A tool error** (`tool_failed`, `input_invalid`, `tool_timeout`…) sets `error.type` to its code and the tool span's status to ERROR. A denied tool call is not an error: it sets `lugos.tool.result: 'denied'`.
+- **`run.error`** ends every open span with status ERROR and `error.type`, the error's code (else its name).
+- **Stop reasons** (`max_steps`, `budget`, `denied`, `aborted`, `interrupted`) leave the status UNSET and are recorded as `lugos.stop_reason`. An interrupted run marks the waiting tool span `lugos.interrupted`; the resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
+- **No message text in statuses.** Status descriptions and span events are never built from error messages, which may hold content.
+- **Nothing traced.** If you see no span, check that you run the traced agent, not the inner one: lugos never uses a globally registered provider.
+- **Timing.** Spans are timed when the consumer pulls each event, so a slow consumer stretches them.
+
+## Next guide
+
+The last guide, [a2a](a2a.md), lets an agent delegate a task to a remote agent over the A2A protocol, as one tool.

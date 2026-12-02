@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M6: `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
 
+**Guide:** [Using tools from an MCP server](https://github.com/belenos-org/lugos/blob/main/docs/guides/mcp.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the official MCP TypeScript client SDK (`@modelcontextprotocol/client`, pinned): the server's tools become plain lugos `Tool`s, and their annotations relax a safeguard only when the caller trusts the server ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).

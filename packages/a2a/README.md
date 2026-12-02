@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M7: `connectA2a` reads a remote A2A 1.0 agent's card once and returns the agent as one lugos tool, over JSON-RPC; a remote task that needs input becomes an interrupt that a resume answers.
 
+**Guide:** [Delegating to a remote agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2a.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Uses a remote A2A 1.0 agent from a lugos agent, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0, pinned exactly) over JSON-RPC: the remote agent becomes one lugos tool, a completed remote task or a direct reply becomes the tool's value, and a remote task in `INPUT_REQUIRED` becomes an interrupt answered by a resume ([ADR 0011](../../docs/decisions/0011-open-responses-and-a2a.md)).

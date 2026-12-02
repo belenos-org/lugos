@@ -2,6 +2,8 @@
 
 > **Status: pre-alpha, not published.** Milestone M4: the plugin, its two routes, approvals and elicitations answered through an AG-UI resume, and server-side conversations.
 
+**Guide:** [Serving an agent over HTTP](https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md), a task-oriented walk-through with a complete program.
+
 ## Purpose
 
 Mounts lugos agents in an Elysia application:
