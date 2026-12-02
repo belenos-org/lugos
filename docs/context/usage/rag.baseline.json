@@ -1,0 +1,564 @@
+{
+  "package": "rag",
+  "reports": [
+    {
+      "id": "chunk-accepts-overlap-equal-to-size",
+      "guarantee": "chunkMarkdown throws LugosConfigError unless overlap is below size (overlap >= size is rejected)",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > throws LugosConfigError for a size or an overlap that is not a valid integer",
+        "indexDocuments > throws LugosError embedding_invalid when the embedder returns a wrong count, and LugosConfigError for invalid chunk options",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > throws LugosConfigError for a size or an overlap that is not a valid integer",
+        "indexDocuments > throws LugosError embedding_invalid when the embedder returns a wrong count, and LugosConfigError for invalid chunk options"
+      ]
+    },
+    {
+      "id": "chunk-accepts-fractional-size",
+      "guarantee": "chunkMarkdown and indexDocuments throw LugosConfigError unless size is a positive integer",
+      "outcome": "caught",
+      "failures": [
+        "chunkMarkdown > throws LugosConfigError for a size or an overlap that is not a valid integer",
+        "chunkMarkdown > throws LugosConfigError for a size or an overlap that is not a valid integer"
+      ]
+    },
+    {
+      "id": "chunk-exceeds-size-by-one",
+      "guarantee": "every chunk is at most size code points, except an oversize fence or word",
+      "outcome": "caught",
+      "failures": [
+        "chunkMarkdown > counts code points, so a character outside the BMP counts once",
+        "chunkMarkdown > counts code points, so a character outside the BMP counts once"
+      ]
+    },
+    {
+      "id": "chunk-ignores-overlap",
+      "guarantee": "consecutive chunks of a section overlap by up to overlap code points, on a word boundary (the overlap option takes effect)",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit"
+      ]
+    },
+    {
+      "id": "chunk-overlap-exceeds-option",
+      "guarantee": "consecutive chunks of a section overlap by at most overlap code points",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit"
+      ]
+    },
+    {
+      "id": "chunk-splits-backtick-fence",
+      "guarantee": "fenced code (``` fences) is never split, and a heading line inside it does not start a section",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "chunk-sibling-heading-nests",
+      "guarantee": "each chunk carries the titles of the headings it sits under, outermost first (a sibling heading replaces the previous one)",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > pops headings of the same or a deeper level and strips closing hashes",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > pops headings of the same or a deeper level and strips closing hashes"
+      ]
+    },
+    {
+      "id": "chunk-drops-last-word",
+      "guarantee": "a chunk's content is the full text of its pieces: no word is lost",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > reads CR and CRLF line endings as LF",
+        "chunkMarkdown > keeps a heading inside fenced code as code, and closes a fence only with a long enough run of its character",
+        "chunkMarkdown > runs an unclosed fence to the end of the document",
+        "chunkMarkdown > does not read #word or seven hashes as a heading",
+        "chunkMarkdown > counts code points, so a character outside the BMP counts once",
+        "chunkMarkdown > prefers a paragraph boundary to a line boundary, and a line boundary to a word boundary",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "chunkMarkdown > reads CR and CRLF line endings as LF",
+        "chunkMarkdown > keeps a heading inside fenced code as code, and closes a fence only with a long enough run of its character",
+        "chunkMarkdown > runs an unclosed fence to the end of the document",
+        "chunkMarkdown > does not read #word or seven hashes as a heading",
+        "chunkMarkdown > counts code points, so a character outside the BMP counts once",
+        "chunkMarkdown > prefers a paragraph boundary to a line boundary, and a line boundary to a word boundary",
+        "chunkMarkdown > does not overlap into a chunk when the next piece would not fit"
+      ]
+    },
+    {
+      "id": "chunk-ignores-paragraph-boundary",
+      "guarantee": "a section is cut on paragraph, then line, then word boundaries",
+      "outcome": "caught",
+      "failures": [
+        "chunkMarkdown > prefers a paragraph boundary to a line boundary, and a line boundary to a word boundary",
+        "chunkMarkdown > prefers a paragraph boundary to a line boundary, and a line boundary to a word boundary"
+      ]
+    },
+    {
+      "id": "chunk-drops-text-before-first-heading",
+      "guarantee": "text before the first heading is chunked too, with an empty heading path",
+      "outcome": "caught",
+      "failures": [
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError",
+        "Markdown chunking > FR-R4: given a Markdown document with headings, fenced code (one block longer than size) and long sections, when it is chunked with size and overlap, then chunks fit size except an oversize fence or word, overlap by at most overlap on a boundary, never split fenced code, carry their heading path, are identical on a second run, and overlap >= size throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "fingerprint-ignores-metadata",
+      "guarantee": "a metadata change (a draft published) changes the fingerprint, so the document is indexed again",
+      "outcome": "caught",
+      "failures": [
+        "fingerprint > changes with the text, the chunker options, the model id and the metadata, not with key order",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path",
+        "fingerprint > changes with the text, the chunker options, the model id and the metadata, not with key order",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path"
+      ]
+    },
+    {
+      "id": "fingerprint-ignores-embedding-model",
+      "guarantee": "a change of embedding model id changes the fingerprint, so the document is re-embedded",
+      "outcome": "caught",
+      "failures": [
+        "fingerprint > changes with the text, the chunker options, the model id and the metadata, not with key order",
+        "fingerprint > changes with the text, the chunker options, the model id and the metadata, not with key order"
+      ]
+    },
+    {
+      "id": "fingerprint-ignores-chunk-size",
+      "guarantee": "a change of chunk options changes the fingerprint, so the document is re-chunked",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "fingerprint-keeps-crlf",
+      "guarantee": "the fingerprint covers the text normalized to LF line endings: a CRLF copy of an indexed text is unchanged",
+      "outcome": "caught",
+      "failures": [
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "fingerprint > normalizes to NFC and LF",
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "fingerprint > normalizes to NFC and LF"
+      ]
+    },
+    {
+      "id": "index-reembeds-unchanged-document",
+      "guarantee": "an unchanged document makes no embedding call and no write and is reported unchanged",
+      "outcome": "caught",
+      "failures": [
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path",
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path"
+      ]
+    },
+    {
+      "id": "index-reports-unchanged-as-indexed",
+      "guarantee": "IndexReport lists unchanged documents in unchanged, not in indexed",
+      "outcome": "caught",
+      "failures": [
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path",
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path"
+      ]
+    },
+    {
+      "id": "index-chunk-ids-start-at-one",
+      "guarantee": "chunk ids are `${documentId}#${index}`, from 0",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "indexDocuments > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>"
+      ]
+    },
+    {
+      "id": "index-drops-document-metadata",
+      "guarantee": "each chunk gets the document's metadata (so the mandatory filter can match it)",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path"
+      ]
+    },
+    {
+      "id": "index-drops-heading-path",
+      "guarantee": "each chunk's metadata carries its headingPath",
+      "outcome": "caught",
+      "failures": [
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path",
+        "indexDocuments > re-indexes a document whose metadata changed, and gives each chunk the metadata and its heading path"
+      ]
+    },
+    {
+      "id": "index-accepts-extra-embeddings",
+      "guarantee": "indexDocuments rejects with LugosError embedding_invalid when the embedder returns a wrong number of embeddings, and writes nothing of that document",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "index-wrong-error-code",
+      "guarantee": "the error for a wrong embedding count has the code embedding_invalid",
+      "outcome": "caught",
+      "failures": [
+        "indexDocuments > throws LugosError embedding_invalid when the embedder returns a wrong count, and LugosConfigError for invalid chunk options",
+        "indexDocuments > throws LugosError embedding_invalid when the embedder returns a wrong count, and LugosConfigError for invalid chunk options"
+      ]
+    },
+    {
+      "id": "index-ignores-signal",
+      "guarantee": "the signal passed to indexDocuments reaches the embedder",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "mandatory-accepts-empty-filter",
+      "guarantee": "an empty mandatory filter throws LugosConfigError",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given",
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given"
+      ]
+    },
+    {
+      "id": "mandatory-accepts-empty-clause",
+      "guarantee": "a mandatory filter with an empty clause throws LugosConfigError",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one",
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one"
+      ]
+    },
+    {
+      "id": "mandatory-filter-not-copied",
+      "guarantee": "the retriever keeps a frozen copy of a fixed mandatory filter: a later change to the caller's object does not reach it",
+      "outcome": "caught",
+      "failures": [
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one",
+        "checkMandatory > keeps its own copy of each clause, so a later change by the caller does not reach it",
+        "checkMandatory > refuses an empty filter or an empty clause and copies a valid one",
+        "checkMandatory > keeps its own copy of each clause, so a later change by the caller does not reach it"
+      ]
+    },
+    {
+      "id": "filters-merged-not-concatenated",
+      "guarantee": "filters are concatenated, never merged: a key the caller or the model sets cannot replace a mandatory one",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "combine > concatenates the clauses, mandatory first, so a conflicting key matches nothing",
+        "combine > keeps a __proto__ key as its own clause instead of a prototype",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "combine > concatenates the clauses, mandatory first, so a conflicting key matches nothing",
+        "combine > keeps a __proto__ key as its own clause instead of a prototype",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it"
+      ]
+    },
+    {
+      "id": "hits-not-rechecked",
+      "guarantee": "every hit is checked against the filter again, so an adapter that ignores filters cannot leak a passage",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "select > drops hits that fail the filter and exposes only the own source keys present",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "select > drops hits that fail the filter and exposes only the own source keys present",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter"
+      ]
+    },
+    {
+      "id": "min-similarity-excludes-equal",
+      "guarantee": "passages are the hits at or above minSimilarity",
+      "outcome": "caught",
+      "failures": [
+        "select > abstains on no hits, and keeps a hit exactly at minSimilarity",
+        "select > abstains on no hits, and keeps a hit exactly at minSimilarity"
+      ]
+    },
+    {
+      "id": "passages-ascending-similarity",
+      "guarantee": "passages come by similarity descending",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source"
+      ]
+    },
+    {
+      "id": "passages-ties-not-ordered-by-id",
+      "guarantee": "equal similarities are ordered by id",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "select > orders equal similarities by id whatever the input order",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "select > orders equal similarities by id whatever the input order"
+      ]
+    },
+    {
+      "id": "top-k-off-by-one",
+      "guarantee": "a retrieval returns at most topK passages",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source"
+      ]
+    },
+    {
+      "id": "abstain-follows-hits",
+      "guarantee": "the retrieval abstains exactly when no passage remains, e.g. all hits are below minSimilarity",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source"
+      ]
+    },
+    {
+      "id": "source-exposes-all-metadata",
+      "guarantee": "a passage's source holds only the metadata keys listed in sourceKeys (none by default)",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "select > drops hits that fail the filter and exposes only the own source keys present",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "select > drops hits that fail the filter and exposes only the own source keys present"
+      ]
+    },
+    {
+      "id": "passage-document-id-is-chunk-id",
+      "guarantee": "each passage carries its document's documentId",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retriever > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source"
+      ]
+    },
+    {
+      "id": "retriever-accepts-zero-top-k",
+      "guarantee": "retriever throws LugosConfigError for a topK that is not a positive integer",
+      "outcome": "caught",
+      "failures": [
+        "retriever > throws LugosConfigError for a topK that is not a positive integer or a minSimilarity that is not finite",
+        "retriever > throws LugosConfigError for a topK that is not a positive integer or a minSimilarity that is not finite"
+      ]
+    },
+    {
+      "id": "retriever-accepts-infinite-min-similarity",
+      "guarantee": "retriever throws LugosConfigError for a minSimilarity that is not a finite number",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "mandatory-function-without-context-not-config-error",
+      "guarantee": "retrieve rejects with LugosConfigError when a mandatory filter function has no context",
+      "outcome": "caught",
+      "failures": [
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter"
+      ]
+    },
+    {
+      "id": "mandatory-function-result-unchecked",
+      "guarantee": "retrieve rejects with LugosConfigError when a mandatory filter function returns an empty filter (fails closed)",
+      "outcome": "caught",
+      "failures": [
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given",
+        "retriever > takes the mandatory filter from the context and rejects without context or with an empty filter",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given"
+      ]
+    },
+    {
+      "id": "retriever-ignores-caller-filter",
+      "guarantee": "a caller filter adds clauses that narrow the retrieval",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retriever > FR-R1: given 500 seeded cases of mandatory and caller filters (conflicting keys, __proto__, missing keys, null values) over a vector port that ignores filters, and an empty mandatory filter, when the retriever runs or is created, then every returned passage satisfies every mandatory clause and the empty mandatory filter throws LugosConfigError",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it"
+      ]
+    },
+    {
+      "id": "retriever-ignores-signal",
+      "guarantee": "the signal passed to retrieve reaches the embedder",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "tool-default-name-not-search",
+      "guarantee": "retrievalTool is named search by default",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "retrievalTool > lets an adapter failure become a tool_failed error result",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "retrievalTool > lets an adapter failure become a tool_failed error result"
+      ]
+    },
+    {
+      "id": "tool-ignores-name-option",
+      "guarantee": "retrievalTool takes the name given in options",
+      "outcome": "caught",
+      "failures": [
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given",
+        "retrievalTool > refuses an input that is not { query, filter? } of scalar values with input_invalid",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given",
+        "retrievalTool > refuses an input that is not { query, filter? } of scalar values with input_invalid"
+      ]
+    },
+    {
+      "id": "tool-effect-not-read",
+      "guarantee": "retrievalTool is a read tool",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains"
+      ]
+    },
+    {
+      "id": "tool-ignores-model-filter",
+      "guarantee": "the model's filter adds a clause that narrows the retrieval",
+      "outcome": "caught",
+      "failures": [
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retriever > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it"
+      ]
+    },
+    {
+      "id": "tool-drops-run-context",
+      "guarantee": "the run's context reaches a mandatory filter function through the tool",
+      "outcome": "caught",
+      "failures": [
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it",
+        "retrievalTool > uses the run context for the mandatory filter and adds the model clause after it"
+      ]
+    },
+    {
+      "id": "tool-failure-wrong-code",
+      "guarantee": "a mandatory filter function that fails gives a tool_failed tool error",
+      "outcome": "caught",
+      "failures": [
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given",
+        "retrievalTool > fails closed with tool_failed when the context function returns an empty filter or no context is given"
+      ]
+    },
+    {
+      "id": "tool-accepts-nested-filter",
+      "guarantee": "the model's filter must be one clause of scalar values; anything else is refused as invalid input",
+      "outcome": "caught",
+      "failures": [
+        "retrievalTool > refuses an input that is not { query, filter? } of scalar values with input_invalid",
+        "retrievalTool > refuses an input that is not { query, filter? } of scalar values with input_invalid"
+      ]
+    },
+    {
+      "id": "grounding-default-tool-not-search",
+      "guarantee": "groundedCitations reads results of the tool named search by default",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "groundedCitations > guides with the default feedback, which reads the search tool by default",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "groundedCitations > guides with the default feedback, which reads the search tool by default"
+      ]
+    },
+    {
+      "id": "grounding-lets-one-ungrounded-id-pass",
+      "guarantee": "a reply citing any passage id not retrieved earlier in the run is guided",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "groundedCitations > guides with the caller's feedback, given the ungrounded ids",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "groundedCitations > guides with the caller's feedback, given the ungrounded ids"
+      ]
+    },
+    {
+      "id": "grounding-ignores-custom-feedback",
+      "guarantee": "the caller's feedback(ids) replaces the default guidance",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > guides with the caller's feedback, given the ungrounded ids",
+        "groundedCitations > guides with the caller's feedback, given the ungrounded ids"
+      ]
+    },
+    {
+      "id": "grounding-feedback-repeats-ids",
+      "guarantee": "the guidance names the distinct ungrounded ids, in citation order",
+      "outcome": "caught",
+      "failures": [
+        "ungrounded > keeps the distinct cited ids that were not retrieved, in citation order",
+        "ungrounded > keeps the distinct cited ids that were not retrieved, in citation order"
+      ]
+    },
+    {
+      "id": "grounding-default-feedback-omits-ids",
+      "guarantee": "the default guidance names the ungrounded ids, quoted as JSON strings",
+      "outcome": "caught",
+      "failures": [
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "ungrounded > names the ids as JSON strings in the default feedback",
+        "groundedCitations > FR-G1: given an agent with retrievalTool and groundedCitations({ cited }), scripted replies that cite a passage retrieved in an earlier step, a guessed draft id never retrieved, a passage in the same reply as its search, or a passage only from a truncated retrieval result, and a model that always cites an unretrieved id under maxSteps: 3, when the runs execute, then the first is not guided, the next three are guided with feedback naming the ids and the discarded reply tool calls do not run, and the last run ends with max_steps",
+        "ungrounded > names the ids as JSON strings in the default feedback"
+      ]
+    },
+    {
+      "id": "grounding-edited-result-not-unwrapped",
+      "guarantee": "an edited retrieval result { editedInput, output } grounds the passages of its output",
+      "outcome": "caught",
+      "failures": [
+        "retrievedIds > collects the passage ids of every citation-shaped result of the tool, edited ones unwrapped",
+        "retrievedIds > collects the passage ids of every citation-shaped result of the tool, edited ones unwrapped"
+      ]
+    },
+    {
+      "id": "grounding-accepts-any-tool-result",
+      "guarantee": "only results of the retrieval tool ground citations",
+      "outcome": "caught",
+      "failures": [
+        "retrievedIds > retrieves nothing from other tools, truncated, malformed, error or guided results",
+        "groundedCitations > guides with the default feedback, which reads the search tool by default",
+        "retrievedIds > retrieves nothing from other tools, truncated, malformed, error or guided results",
+        "groundedCitations > guides with the default feedback, which reads the search tool by default"
+      ]
+    }
+  ]
+}
