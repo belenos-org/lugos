@@ -237,6 +237,8 @@ export type HarnessSetup = {
   readonly rival?: boolean
   /** Adds the logged `ask` tool and the `answer` end tool, with `endOn: 'answer'`. */
   readonly ask?: boolean
+  /** More tools for `writer`, after the approval tools. */
+  readonly extra?: readonly Tool<unknown, Ctx>[]
 }
 
 /**
@@ -257,6 +259,7 @@ export function harness(setup: HarnessSetup = {}) {
     prefix = '',
     rival = false,
     ask = false,
+    extra = [],
   } = setup
   const clock = movableClock(FUTURE)
   const store = memoryApprovalStore()
@@ -283,6 +286,7 @@ export function harness(setup: HarnessSetup = {}) {
   const writerTools = [
     ...tools.map((name) => approvalTool(name, log, wait)),
     ...(ask ? askTools(log) : []),
+    ...extra,
   ]
   const writerConfig = {
     name: 'writer',
