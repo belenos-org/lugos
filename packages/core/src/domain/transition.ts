@@ -7,6 +7,7 @@ import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
+import { isJsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart } from './model-call.ts'
 import { jsonByteLength, requestBytes } from './model-call.ts'
@@ -401,6 +402,15 @@ function callModel(state: RunState): Transition {
 function receivePart(state: RunState, messageId: string, part: ModelStreamPart): Transition {
   const reply = { ...state.reply, messageId }
   switch (part.type) {
+    case 'provider-data': {
+      if (!isJsonValue(part.data)) {
+        const message = 'the model reply holds provider data that is not JSON'
+        return fail(state, { name: 'LugosError', message, code: 'provider_data_invalid' })
+      }
+      const kept = { type: part.type, source: part.source, data: part.data }
+      const providerData = [...(reply.providerData ?? []), kept]
+      return { state: { ...state, reply: { ...reply, providerData } }, commands: [] }
+    }
     case 'text-delta': {
       // Held text waits for `afterModel`; in tool-only answer mode, text never reaches an event.
       const delta = emit({ type: 'text.delta', messageId, delta: part.delta })
@@ -494,10 +504,11 @@ function endModelCall(state: RunState): Transition {
   return { state: then.state, commands: [...charged.commands, ...then.commands] }
 }
 
-function assistantMessage({ text, toolCalls }: Reply): AssistantMessage {
+function assistantMessage({ providerData = [], text, toolCalls }: Reply): AssistantMessage {
   return {
     role: 'assistant',
     content: [
+      ...providerData,
       ...(text === '' ? [] : [{ type: 'text' as const, text }]),
       ...toolCalls.map((call) => ({ type: 'tool-call' as const, ...call })),
     ],

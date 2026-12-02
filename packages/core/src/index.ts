@@ -20,6 +20,7 @@ export type { JsonSchema, JsonValue } from './domain/json.ts'
 export type {
   AssistantMessage,
   Message,
+  ProviderDataPart,
   SystemMessage,
   TextPart,
   ToolCallPart,

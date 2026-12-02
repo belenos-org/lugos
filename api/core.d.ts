@@ -180,6 +180,7 @@ export declare function isJsonObject(value: unknown): value is {
     readonly [key: string]: JsonValue;
 };
 // domain/messages.d.ts
+import type { JsonValue } from './json.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 export type TextPart = {
     readonly type: 'text';
@@ -191,6 +192,12 @@ export type ToolCallPart = {
 export type ToolResultPart = {
     readonly type: 'tool-result';
 } & ToolResult;
+/** State a model returned for its next model call, from the adapter `source`; never read here. */
+export type ProviderDataPart = {
+    readonly type: 'provider-data';
+    readonly source: string;
+    readonly data: JsonValue;
+};
 /** Trusted instructions. Untrusted content never goes here. */
 export type SystemMessage = {
     readonly role: 'system';
@@ -202,7 +209,7 @@ export type UserMessage = {
 };
 export type AssistantMessage = {
     readonly role: 'assistant';
-    readonly content: readonly (TextPart | ToolCallPart)[];
+    readonly content: readonly (ProviderDataPart | TextPart | ToolCallPart)[];
 };
 export type ToolMessage = {
     readonly role: 'tool';
@@ -211,7 +218,7 @@ export type ToolMessage = {
 export type Message = SystemMessage | UserMessage | AssistantMessage | ToolMessage;
 // domain/model-call.d.ts
 import type { JsonSchema } from './json.ts';
-import type { Message } from './messages.ts';
+import type { Message, ProviderDataPart } from './messages.ts';
 import type { ReportedUsage } from './usage.ts';
 /** A tool as the model sees it. */
 export type ToolSpec = {
@@ -245,7 +252,7 @@ export type FinishReason = {
     readonly raw?: string;
 };
 /** One part of a model stream. A completed stream ends with exactly one `finish` or `error`. */
-export type ModelStreamPart = {
+export type ModelStreamPart = ProviderDataPart | {
     readonly type: 'text-delta';
     readonly delta: string;
 } | {
@@ -301,7 +308,7 @@ export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResul
 import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
-import type { Message } from './messages.ts';
+import type { Message, ProviderDataPart } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { Command, JournalEntry } from './transition.ts';
@@ -343,6 +350,8 @@ export type CheckpointPoint = 'created' | 'model' | 'reply';
 export type Reply = {
     /** The id of the model call's parts, kept so that held text is emitted with it. */
     readonly messageId?: string;
+    /** Provider data in arrival order, first in the assistant message (ADR 0012). */
+    readonly providerData?: readonly ProviderDataPart[];
     readonly text: string;
     readonly toolCalls: readonly ToolCall[];
     readonly usage?: ReportedUsage;
@@ -712,7 +721,7 @@ export type { AgentEvent, StopReason } from './domain/events.ts';
 export type { Filter, FilterClause } from './domain/filter.ts';
 export { matchesFilter } from './domain/filter.ts';
 export type { JsonSchema, JsonValue } from './domain/json.ts';
-export type { AssistantMessage, Message, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
+export type { AssistantMessage, Message, ProviderDataPart, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
 export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
 export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';

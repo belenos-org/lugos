@@ -3,7 +3,7 @@
 import type { Budget } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
 import type { JsonValue } from './json.ts'
-import type { Message } from './messages.ts'
+import type { Message, ProviderDataPart } from './messages.ts'
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts'
 import { jsonByteLength } from './model-call.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
@@ -44,6 +44,8 @@ export type CheckpointPoint = 'created' | 'model' | 'reply'
 export type Reply = {
   /** The id of the model call's parts, kept so that held text is emitted with it. */
   readonly messageId?: string
+  /** Provider data in arrival order, first in the assistant message (ADR 0012). */
+  readonly providerData?: readonly ProviderDataPart[]
   readonly text: string
   readonly toolCalls: readonly ToolCall[]
   readonly usage?: ReportedUsage

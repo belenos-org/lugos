@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { JsonSchema } from './json.ts'
-import type { Message } from './messages.ts'
+import type { Message, ProviderDataPart } from './messages.ts'
 import type { ReportedUsage } from './usage.ts'
 
 /** A tool as the model sees it. */
@@ -47,6 +47,7 @@ export type FinishReason = {
 
 /** One part of a model stream. A completed stream ends with exactly one `finish` or `error`. */
 export type ModelStreamPart =
+  | ProviderDataPart
   | { readonly type: 'text-delta'; readonly delta: string }
   | {
       readonly type: 'tool-call'
