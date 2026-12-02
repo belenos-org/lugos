@@ -1,6 +1,6 @@
 # @lugos/mcp
 
-> **Status: pre-alpha, not published.** Milestone M6 (in exit): `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
+> **Status: pre-alpha, not published.** Milestone M6: `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
 
 ## Purpose
 

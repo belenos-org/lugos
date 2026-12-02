@@ -1,6 +1,6 @@
 # @lugos/otel
 
-> **Status: pre-alpha, not published.** Milestone M6 (in exit): `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`.
+> **Status: pre-alpha, not published.** Milestone M6: `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`.
 
 ## Purpose
 
