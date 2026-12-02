@@ -167,3 +167,27 @@ Without `test/internal/`, the only lines or branches lost are `requests.ts:83` (
   }
 ]
 ```
+
+## Answer
+
+The writer's single round, on the branch after merging main (`44883bc`, merge `c28afc2`); the tests are in `407c500`. Final suite: 84 tests in 17 files (65 usage, 19 acceptance, no internal). Catalogue: 39/39 caught, each by at least one usage test. The challenger's 13 faults: 13/13 caught, 12 by a usage test.
+
+- **C1 — fixed (`407c500`).** `test/internal/` is deleted, after C2. Node 22 coverage of `packages/hitl/src`: 99.69 % of lines and 98.68 % of branches for the whole suite, 98.79 % and 96.06 % for the usage tests alone. No internal case is kept: the store-race branch (`approvals.ts:179`) carries no fault, criterion or regression. `support/runs.ts` has no helper left that only the internal tests used. The registry's coverage paragraph, the `unit/*` rows and the counts are rewritten.
+- **C2 — fixed (`407c500`).** answer-an-approval-request, the edited-input test: an edit that only adds a field (`memo`) is a `conflict`, and so is an approval without the edit. It catches ch-same-json-ignores-extra-keys.
+- **C3 — fixed (`407c500`).**
+  - recover-a-run-after-a-crash, "…released at its version…" covers `runAgent` and the agent check on a durable desk, a stale `release` (still `claimed`), and a `release` at the claimed version, after which the run reads `interrupted` and is claimed again. It catches durable-release-restarted-run-not-interrupted, ch-durable-resume-other-agent and ch-durable-run-agent-from-approval-store.
+  - "…one save port passed to two runs…": the second run ends with `run.error` `lease_lost`. It catches save-port-reused-for-second-run.
+  - report-a-run-as-a-task reads a durable run whose model fails as `failed` with the `run.error`'s error, `completed` and `TASK_STATE_FAILED`. It catches ch-run-status-error-dropped.
+  - **Rejected in part:** ch-durable-release-any-version stays caught by FR-LS4 only. A stale `release` writes under a stale version, which `memoryRunStore` and every store passing `runStoreContract` refuse, so the user sees no difference. Only the count of store writes shows it, and that takes a store double.
+- **C4 — fixed (`407c500`).** The four type-only tests are deleted. The type exports annotate real values instead:
+  - `AnswerOutcome` on the first answer of FR-H2;
+  - `DeskOptions`, `ApprovalDesk`, `RecordOptions`, `AnswerInput` and `ResumeReadiness` in FR-H4;
+  - `MemoryApprovalStoreJSON` in the restart helper;
+  - `DurableDesk` and `DurableReadiness` in the crash test.
+
+  `check-usage` still reports 26/26.
+- **C5 — fixed (`407c500`).** The running and stranded statuses now come from a durable run whose `read` tool never returns. The test reads it before and at the lease's `expiresAt`, taken from the record.
+- **C6 — fixed (`407c500`).** `profile` gains `format: 'date'`, an `enum` with `enumNames`, and an `items.anyOf` multi-select, all in the valid answer. A "below its minimum" row is added. It catches ch-check-date-format-refused and ch-check-multi-anyof-refused.
+- **C7 — fixed (`407c500`).** The FR-ASK4 title is shortened to the then clause a reader needs. The program stays one test because its four runs share the desk.
+- **C8 — fixed (`407c500`).** The payment tool resolves a `started` promise that the test awaits; no `setImmediate`.
+- **Note on the doubled failure counts:** left to the coordinator (the runner is in `scripts/`).
