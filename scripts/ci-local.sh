@@ -80,12 +80,13 @@ test_node_latest() {
   run --network=none "$2" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run'
 }
 
-# pack: the archives as npm would install them, on every supported runtime (FR-PK4, NFR-4).
+# pack: the archives as npm would install them, on every supported runtime (FR-PK4, NFR-4), and
+# the usage tests run against them (FR-USE6).
 pack() {
   stage pack
-  run --network=none "$BUN_IMAGE" sh -c 'bun scripts/pack.ts && bun scripts/test/pack/smoke.ts'
+  run --network=none "$BUN_IMAGE" sh -c 'bun scripts/pack.ts && bun scripts/test/pack/smoke.ts && bun scripts/test/pack/usage.ts install && bun scripts/test/pack/usage.ts run'
   for image in "$NODE_IMAGE" "$NODE24_IMAGE" "$NODE26_IMAGE"; do
-    run --network=none "$image" node scripts/test/pack/smoke.ts
+    run --network=none "$image" sh -c 'node scripts/test/pack/smoke.ts && node scripts/test/pack/usage.ts run'
   done
 }
 
