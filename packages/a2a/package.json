@@ -1,8 +1,13 @@
 {
   "name": "@lugos/a2a",
   "version": "0.0.0",
-  "private": true,
   "description": "A client of A2A 1.0 agents over JSON-RPC: a remote agent as one lugos tool, its INPUT_REQUIRED tasks as interrupts.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "a2a"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -30,8 +35,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@a2a-js/sdk": "1.3.0",
     "@lugos/core": "workspace:*"

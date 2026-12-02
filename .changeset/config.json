@@ -1,11 +1,30 @@
 {
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [],
+  "fixed": [
+    [
+      "@lugos/a2a",
+      "@lugos/a2ui",
+      "@lugos/ag-ui",
+      "@lugos/core",
+      "@lugos/elysia",
+      "@lugos/evals",
+      "@lugos/hitl",
+      "@lugos/mcp",
+      "@lugos/otel",
+      "@lugos/provider-http",
+      "@lugos/rag",
+      "@lugos/testing",
+      "@lugos/tools"
+    ]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],
-  "privatePackages": { "version": true, "tag": false }
+  "privatePackages": {
+    "version": true,
+    "tag": false
+  }
 }

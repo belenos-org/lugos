@@ -1,8 +1,14 @@
 {
   "name": "@lugos/tools",
   "version": "0.0.0",
-  "private": true,
   "description": "Tool definitions from a schema: the model sees its JSON Schema, input and output are validated, and each tool call is bounded in time and result size.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "tools",
+    "json-schema"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -30,8 +36,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@lugos/core": "workspace:*"
   }

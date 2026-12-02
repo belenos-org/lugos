@@ -1,8 +1,13 @@
 {
   "name": "@lugos/otel",
   "version": "0.0.0",
-  "private": true,
   "description": "OpenTelemetry spans of lugos runs, following the GenAI semantic conventions v0.1.0; content off by default.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "opentelemetry"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -30,8 +35,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@lugos/core": "workspace:*"
   },

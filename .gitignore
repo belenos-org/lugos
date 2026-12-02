@@ -2,11 +2,15 @@
 docs/context/local.md
 docs/context/local/
 
-# Dependencies and build output
+# Dependencies and build output (node_modules/ also holds the scratch install, .cache/lugos-pack/)
 node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Archives and SBOMs written by scripts/pack.ts (ADR 0013, sections 5 and 6)
+.pack/
+packages/*/sbom.cdx.json
 
 # Environment and secrets
 .env

@@ -1,8 +1,13 @@
 {
   "name": "@lugos/testing",
   "version": "0.0.0",
-  "private": true,
   "description": "Deterministic test helpers: scripted models, fixed clocks and ids, network denial, cassettes and port contract suites.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "testing"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -38,8 +43,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@lugos/core": "workspace:*"
   }

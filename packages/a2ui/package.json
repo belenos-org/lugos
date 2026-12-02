@@ -1,8 +1,13 @@
 {
   "name": "@lugos/a2ui",
   "version": "0.0.0",
-  "private": true,
   "description": "A2UI v1.0 surfaces from tool results: a dependency-free validator over a closed catalogue.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "a2ui"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -30,8 +35,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@lugos/core": "workspace:*"
   }

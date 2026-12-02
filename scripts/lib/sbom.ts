@@ -5,7 +5,7 @@
 // optional peers and optional dependencies excluded. Each licence is read from that version's own
 // package.json, in the store (`node_modules/.bun/`) or in the workspace. No timestamp and no
 // serial number: the same lockfile gives the same bytes.
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 type Manifest = {
@@ -231,3 +231,14 @@ export function toCycloneDx(closure: Closure): object {
 }
 
 export const serializeBom = (bom: object): string => `${JSON.stringify(bom, null, 2)}\n`
+
+/** Writes each package's `sbom.cdx.json` from bun.lock and the store, just before packing. */
+export function writeSboms(root: string): string[] {
+  const lock = parseLock(readFileSync(join(root, 'bun.lock'), 'utf8'))
+  const licenceOf = storeLicences(root, lock)
+  return workspaceNames(lock).map((name) => {
+    const path = join(root, workspaceDirectory(lock, name), 'sbom.cdx.json')
+    writeFileSync(path, serializeBom(toCycloneDx(closureOf(lock, name, licenceOf))))
+    return path
+  })
+}

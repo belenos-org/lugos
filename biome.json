@@ -14,7 +14,10 @@
       "!.entire",
       "!.claude",
       "!api",
-      "!**/test/cassettes/live"
+      "!**/test/cassettes/live",
+      "!.pack",
+      "!node_modules",
+      "!**/sbom.cdx.json"
     ]
   },
   "formatter": {

@@ -1,8 +1,14 @@
 {
   "name": "@lugos/provider-http",
   "version": "0.0.0",
-  "private": true,
   "description": "An adapter for OpenAI-compatible endpoints: chat with streaming and tools, embeddings and transcription.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "llm",
+    "http"
+  ],
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
@@ -30,8 +36,12 @@
     "!dist/.tsbuildinfo",
     "README.md",
     "LICENSE",
-    "LICENSE.fr"
+    "LICENSE.fr",
+    "sbom.cdx.json"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@lugos/core": "workspace:*",
     "eventsource-parser": "4.1.3"
