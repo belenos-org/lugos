@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // FR-7: every source file and package manifest declares CeCILL-C; every source file names its
 // copyright holders, and every package ships the licence texts (lugos-8hx).
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -153,6 +153,20 @@ describe('files git ignores', () => {
       'docs/context/locally.ts',
       'kept.ts',
     ])
+  })
+
+  it('never opens an ignored folder, so an unreadable one, such as another container worktree, does not stop the scan (red only for a non-root user, who cannot read it)', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-ignored-'))
+    put('.claude/worktrees/other/src.ts', 'export {}\n')
+    put('kept.ts', 'export {}\n')
+    chmodSync(join(root, '.claude/worktrees'), 0o000)
+    try {
+      expect((await scanTree(root, ['.claude/worktrees/'])).map(({ path }) => path)).toEqual([
+        'kept.ts',
+      ])
+    } finally {
+      chmodSync(join(root, '.claude/worktrees'), 0o755)
+    }
   })
 
   it('reads the list the host git wrote, one path per line, blank lines ignored', () => {
