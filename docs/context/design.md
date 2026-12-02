@@ -66,8 +66,10 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
-| `mcp`, `a2a` (M6) | `core` + the official protocol SDK; flat packages, as ADR 0006 decides for M3 | — |
-| `evals`, `otel` | `core` | — |
+| `mcp` (M6) | `core`, `hitl` (its form check), `@modelcontextprotocol/client` 2.4.0, pinned (ADR 0010) | ≤ 400 LOC (ADR 0010) |
+| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 350 LOC (ADR 0010) |
+| `a2a` (M7) | `core` + the official protocol SDK; a flat package, as ADR 0006 decides for M3 | — |
+| `evals` | `core` | ≤ 400 LOC |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 

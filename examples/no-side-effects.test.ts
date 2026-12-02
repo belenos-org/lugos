@@ -32,6 +32,8 @@ describe('no side effect on import', () => {
         import('@lugos/ag-ui'),
         import('@lugos/a2ui'),
         import('@lugos/elysia'),
+        import('@lugos/mcp'),
+        import('@lugos/otel'),
       ])
     const remote = provider.openAICompatible({
       name: 'example',

@@ -30,6 +30,12 @@
     },
     {
       "path": "packages/elysia/tsconfig.build.json"
+    },
+    {
+      "path": "packages/mcp/tsconfig.build.json"
+    },
+    {
+      "path": "packages/otel/tsconfig.build.json"
     }
   ]
 }

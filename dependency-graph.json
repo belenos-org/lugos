@@ -73,7 +73,18 @@
     },
     "@lugos/otel": {
       "lugos": ["@lugos/core"],
-      "external": ["@opentelemetry/api"]
+      "external": ["@opentelemetry/api"],
+      "test": ["@lugos/testing", "@lugos/ag-ui"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"],
+      "ambient": ["runtime/clock.ts"]
+    },
+    "@lugos/mcp": {
+      "lugos": ["@lugos/core", "@lugos/hitl"],
+      "external": ["@modelcontextprotocol/client"],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
     }
   }
 }

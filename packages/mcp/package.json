@@ -1,0 +1,40 @@
+{
+  "name": "@lugos/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations mapped to effects, server elicitations as interrupts.",
+  "type": "module",
+  "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/belenos-org/lugos.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/belenos-org/lugos/issues"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr"
+  ],
+  "dependencies": {
+    "@lugos/core": "workspace:*",
+    "@lugos/hitl": "workspace:*",
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}

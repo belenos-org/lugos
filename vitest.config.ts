@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: CECILL-C
 // Node 22 run of the same test files that `bun test` runs (ADR 0001, section 4).
 // Vitest enforces the coverage thresholds, including branches, of the core and of the M2
-// and M3 packages (NFR-1): over all of them together, and over each package on its own.
+// M3 and M6 packages (NFR-1): over all of them together, and over each package on its own.
 import { defineConfig } from 'vitest/config'
 
-const COVERED = ['core', 'tools', 'rag', 'hitl', 'evals', 'ag-ui', 'a2ui', 'elysia']
+const COVERED = ['core', 'tools', 'rag', 'hitl', 'evals', 'ag-ui', 'a2ui', 'elysia', 'mcp', 'otel']
 const THRESHOLDS = { lines: 90, branches: 85 }
 
 export default defineConfig({

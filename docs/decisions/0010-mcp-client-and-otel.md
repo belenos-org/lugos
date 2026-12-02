@@ -1,6 +1,6 @@
 # ADR 0010 — Standards interop: the MCP client and OpenTelemetry spans (M6)
 
-- **Status:** Proposed (agent, 2026-12-02), revised the same day after an independent review ("revise": B1, B2, I1 to I11, M1 to M15, all applied), then a delta review ("approve with changes": C1 to C11, all applied; see *Revision of 2026-12-02*). Not approved: it names four dependencies (D1 to D4, section 9) that no approved specification or ADR names yet, so it waits for the maintainer's yes on them.
+- **Status:** Accepted (agent, under the delegation, 2026-12-02, after an independent review and its delta review: approve with changes C1 to C11, applied; the maintainer said yes to D1 to D4: "Dépendances! oui"). Proposed (agent, 2026-12-02), revised the same day after an independent review ("revise": B1, B2, I1 to I11, M1 to M15, all applied), then a delta review ("approve with changes": C1 to C11, all applied; see *Revision of 2026-12-02*). It named four dependencies (D1 to D4, section 9) that no approved specification or ADR named, so it waited for the maintainer's yes on them.
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), for every choice but the dependencies; the maintainer for D1 to D4 (AGENTS.md, "Ask before acting").
 - **Sources:**
   - [roadmap row M6](../context/plan.md#milestones-and-exit-criteria) and the [M6 specification](../context/plan.md#m6--specification);
@@ -232,7 +232,7 @@ Every licence in these trees is MIT, ISC, BSD-3-Clause or Apache-2.0. Neither tr
 
 ## Pending maintainer decisions
 
-- **D1 to D4** (section 9). Nothing in M6 that needs them starts before his yes.
+- ~~**D1 to D4** (section 9). Nothing in M6 that needs them starts before his yes.~~ Answered yes on 2026-12-02.
 - Not a question, reported in the milestone report: the roadmap amendment of section 8 and assumptions 2 and 3.
 
 ## Consequences

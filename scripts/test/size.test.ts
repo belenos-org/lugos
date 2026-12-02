@@ -52,6 +52,8 @@ describe('size report', () => {
       'ag-ui': 600,
       a2ui: 400,
       elysia: 400,
+      mcp: 400,
+      otel: 350,
     })
   })
 

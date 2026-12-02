@@ -14,7 +14,7 @@ The roadmap from M4 on was re-baselined on 2026-11-30 (decisions 11:05): lugos k
 | **M3 — MVP for the first consumer** | `elysia`, `ag-ui`, `a2ui` (flat packages, ADR 0006), examples "reader conversation" and "summary to validate" | 2.5 | The official AG-UI client receives the events in lugos's tests (the Nuxt page is tested in the first consumer's repository: lugos is a library and needs no full-stack framework). 0 citations of a draft. 100 % of A2UI outputs valid against the closed catalogue. Network capture shows only the provider (and an optional OTel collector). No `@ai-sdk/gateway` or `@vercel/*` in the tree |
 | M4 — Trusted conversation | `core`: tool choice, end on a tool, text held until `afterModel` decides, usage in the hook context, budget reduced to a mechanism (G4, done ahead of the milestone as an amendment of M1); a conversation store port with a memory implementation; an `ask` tool for elicitation answered only by a resume (shapes of the MCP 2026-07-28 form elicitation); `evals`: JSONL datasets, Markdown reports and CI thresholds (the LLM-judge scorer is deferred, [ADR 0007](../decisions/0007-trusted-conversation.md)); review leftovers (`lugos-nhn`, `lugos-1n9`, `lugos-hxd`, `lugos-lbm`) | L | In tool-only answer mode, a reply in free text cannot end a run and reaches no client. With held text, nothing is streamed before `afterModel` decides. A follow-up is answered from the stored conversation, and an ambiguous one ends in an elicitation answered by a resume. History sent by a client never reaches the model as assistant or tool messages. An evaluation report is identical across two replays |
 | M5 — Durable runs | A run store port with leases, idempotency keys for `write` and `external` tools, and run statuses mapped to MCP tasks and A2A task states | M | A run killed at any command resumes, and `execute` of a `write` or `external` tool runs at most once per idempotency key, unless the tool declares itself idempotent or a human approves each retry (tested at every kill point; amended 2026-11-30, [ADR 0008](../decisions/0008-durable-runs.md), section 12). A stranded claim expires and the run can be resumed. The status mapping is tested against both specifications |
-| M6 — Standards interop | `@lugos/mcp` (client of MCP 2026-07-28, on the official TypeScript client SDK), `@lugos/otel` (pinned GenAI semantic conventions) | M | The MCP client passes the applicable official conformance scenarios against an in-process server built with the official server SDK; tool annotations map to effects; a server elicitation goes through an interrupt and a resume. OTel spans follow the pinned conventions; with OTel disabled, 0 spans and 0 exports; message content is off by default |
+| M6 — Standards interop | `@lugos/mcp` (client of MCP 2026-07-28, on the official TypeScript client SDK), `@lugos/otel` (pinned GenAI semantic conventions) | M | The MCP client passes acceptance tests ported from the applicable client scenarios of the official conformance suite (0.2.0-alpha.12, 2026-07-28), against an in-process server built with the official server SDK (amended 2026-12-02, [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 8); tool annotations map to effects; a server elicitation goes through an interrupt and a resume. OTel spans follow the pinned conventions; with OTel disabled, 0 spans and 0 exports; message content is off by default |
 | M7 — More standards | An Open Responses provider adapter and an A2A client (each dependency needs the maintainer's yes) | M | The Open Responses adapter passes the provider contract suite on cassettes. The A2A client completes a task against an in-process server built with the official SDK, and `INPUT_REQUIRED` becomes an interrupt |
 | M8 — 1.0 | Stabilisation | S | API frozen (type report). Guides for each package. A standards conformance table (which version of each standard, which parts). `LICENSE` and `LICENSE.fr` in every npm archive. Tested on Node 22, 24 and 26 and on Bun. SBOM and licences clean. npm publication **with approval** |
 
@@ -723,7 +723,7 @@ Rules:
 
 ## M6 — specification
 
-**Status:** proposed (2026-12-02), revised after an independent review ("revise", all findings applied; ADR 0010, *Revision of 2026-12-02*). It waits for the maintainer's yes on the dependencies D1 to D4 of [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 9, and for a delta review; the agent approves it under the delegation of 2026-11-29 (19:33) once both are in. No M6 code is written before.
+**Status:** approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02), after an independent review ("revise", all findings applied), its delta review ("approve with changes", C1 to C11 applied; ADR 0010, *Revision of 2026-12-02*) and the maintainer's yes on the dependencies D1 to D4 of [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 9.
 
 The design decisions are in [ADR 0010](../decisions/0010-mcp-client-and-otel.md). The research behind them is the M6 research of 2026-12-01 (decisions 22:43), with its primary sources listed in the ADR.
 
@@ -809,7 +809,7 @@ The roadmap row for M6 is amended in one place (ADR 0010, section 8): "passes th
 
 ### Pending maintainer decisions
 
-D1 to D4 (ADR 0010, section 9).
+None: D1 to D4 were answered yes on 2026-12-02.
 
 ### Tasks
 
