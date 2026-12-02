@@ -444,7 +444,7 @@ Each example runs offline in CI, with scripted models.
 | M5 (accepted) | Durable runs: a run store port with leases, idempotency keys for `write` and `external` tools, recovery at every save point, and run statuses mapped to MCP tasks and A2A task states |
 | M6 (accepted) | `mcp` (client of MCP 2026-07-28) and `otel` (GenAI semantic conventions `v0.1.0`), returned asks in the core |
 | M7 | An Open Responses provider adapter and an A2A client |
-| M8 | An open model boundary: provider data, a Messages API model, any endpoint and caller identity (proposed) |
+| M8 | An open model boundary: provider data, a Messages API model, any endpoint and caller identity |
 | M9 | API freeze, guides, a standards conformance table, `1.0` |
 
 ## Contributing

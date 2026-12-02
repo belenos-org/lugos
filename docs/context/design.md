@@ -58,16 +58,16 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | Package | May depend on | Size target |
 |---|---|---|
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,300 LOC (ADR 0009), no runtime code from dependencies |
-| `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 800 LOC |
+| `provider-openai-compatible` | `core`, `eventsource-parser` | ≤ 1,500 LOC (ADR 0011, then ADR 0012) |
 | `tools` | `core` only | ≤ 500 LOC |
-| `testing` | `core` | ≤ 1,320 LOC (ADR 0008) |
+| `testing` | `core` | ≤ 1,380 LOC (ADR 0012) |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 900 LOC (ADR 0008, amended 2026-12-01) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
 | `mcp` (M6) | `core`, `hitl` (its form check), `@modelcontextprotocol/client` 2.4.0, pinned (ADR 0010) | ≤ 400 LOC (ADR 0010) |
-| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 350 LOC (ADR 0010) |
+| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 400 LOC (ADR 0012) |
 | `a2a` (M7) | `core` + the official protocol SDK; a flat package, as ADR 0006 decides for M3 | — |
 | `evals` | `core` | ≤ 400 LOC |
 

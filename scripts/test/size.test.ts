@@ -43,8 +43,8 @@ describe('size report', () => {
   it('holds the NFR-3 targets', () => {
     expect(SIZE_TARGETS).toEqual({
       core: 2300,
-      'provider-openai-compatible': 1150,
-      testing: 1320,
+      'provider-openai-compatible': 1500,
+      testing: 1380,
       tools: 500,
       rag: 900,
       hitl: 900,
@@ -53,7 +53,7 @@ describe('size report', () => {
       a2ui: 400,
       elysia: 400,
       mcp: 400,
-      otel: 350,
+      otel: 400,
       a2a: 350,
     })
   })
