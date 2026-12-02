@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Task: ask the user to fill a form from the page. A tool with `elicitation` (such as `askTool`
-// of @lugos/hitl) pauses the run with an elicitation request; the client reads it as an
+// Task: ask the user to fill a form from the page. A tool that returns `toolElicitation(form,
+// carry)` from `execute` (or one that declares `elicitation`, such as `askTool` of @lugos/hitl)
+// pauses the run with an elicitation request; the client reads it as an
 // interrupt with reason `elicitation`, the form in `metadata.lugos.requestedSchema`, and a
 // `responseSchema` describing the whole answer it sends back, MCP's `ElicitResult`. The README
 // describes the mapping (packages/ag-ui/README.md, "The mapping"); the form never asks for
-// passwords, keys or payment credentials ("What reaches the browser").
+// passwords, keys or payment credentials ("What reaches the browser"). The `carry` is server
+// state: it comes back to the tool with the answer and never reaches a frame.
 import { aguiHandler, type InterruptEvent } from '@lugos/ag-ui'
-import { defineAgent, type Elicitation, type JsonValue, type Tool } from '@lugos/core'
+import { defineAgent, type JsonValue, type Tool, toolElicitation } from '@lugos/core'
 import { fakeModel } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
 
@@ -20,17 +22,28 @@ const contactForm = {
   required: ['email', 'topic'],
 }
 
-/** Asks the user for a reply address, then returns the answer the user gave. */
+/** The server state each ask carried, as the tool received it back with the answer. */
+const carried: JsonValue[] = []
+
+/**
+ * Asks the user for a reply address, keeping the ticket it is about as server state; run again
+ * with the answer, it returns what the user gave.
+ */
 const askContact: Tool = {
   name: 'ask_contact',
   description: 'Asks the user how to reply.',
   inputSchema: { type: 'object' },
   effect: 'read',
-  elicitation: (): Elicitation => ({
-    message: 'Which address should we reply to?',
-    requestedSchema: contactForm,
-  }),
-  execute: (_input, ctx): JsonValue => ({ action: 'accept', content: ctx.answer ?? null }),
+  execute: (_input, ctx) => {
+    if (ctx.answer === undefined) {
+      return toolElicitation(
+        { message: 'Which address should we reply to?', requestedSchema: contactForm },
+        { ticket: 'TICKET-CARRY-7' },
+      )
+    }
+    carried.push(ctx.carry ?? null)
+    return { action: 'accept', content: ctx.answer }
+  },
 }
 
 type Frame = { type: string; [key: string]: unknown }
@@ -49,7 +62,7 @@ const framesOf = async (response: Response): Promise<Frame[]> =>
     .map((frame) => JSON.parse(frame.slice('data: '.length)))
 
 describe('asking the user to fill a form', () => {
-  it('given an agent whose tool asks for a contact form, when the run is served, then RUN_FINISHED carries one elicitation interrupt with the message, the form and a responseSchema for the answer; and the answer the page sends back reaches the tool', async () => {
+  it('given an agent whose tool asks for a contact form, when the run is served, then RUN_FINISHED carries one elicitation interrupt with the message, the form and a responseSchema for the answer, and never the carried state; and the answer the page sends back reaches the tool with its carried state', async () => {
     const model = fakeModel([
       [
         { type: 'tool-call', callId: 'call-ask', name: 'ask_contact', input: '{}' },
@@ -103,6 +116,9 @@ describe('asking the user to fill a form', () => {
     })
 
     const paused = await framesOf(await handle(posted({ runId: 'run-1' })))
+
+    // The carried state stays on the server.
+    expect(JSON.stringify(paused)).not.toContain('TICKET-CARRY-7')
 
     const requestId = asked[0]?.request.requestId
     expect(paused.at(-1)).toEqual({
@@ -165,5 +181,7 @@ describe('asking the user to fill a form', () => {
       }),
     })
     expect(answered.at(-1)).toMatchObject({ result: 'We will reply to ada@example.org.' })
+    expect(carried).toEqual([{ ticket: 'TICKET-CARRY-7' }])
+    expect(JSON.stringify(answered)).not.toContain('TICKET-CARRY-7')
   })
 })
