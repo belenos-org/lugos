@@ -65,7 +65,7 @@ const surface = (components: JsonValue[]): JsonValue[] => [
 ]
 
 describe('check a surface before rendering', () => {
-  it('given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error', () => {
+  it('given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error; with the smallest catalogue, one Text with a string text, a text that is not a string is the only error', () => {
     const errors = checkMessages(
       catalog,
       surface([
@@ -101,6 +101,32 @@ describe('check a surface before rendering', () => {
     )
     expectTypeOf(errors).toEqualTypeOf<A2uiError[]>()
     expect(errors).toEqual([])
+
+    // The smallest catalogue: one Text component with a string text property. allowedParents,
+    // allowedChildren and the common types are optional; an empty list of errors means valid.
+    const texts = readCatalog({
+      catalogId: 'example.com:texts',
+      components: {
+        Text: {
+          properties: { component: { const: 'Text' }, text: { type: 'string' } },
+          required: ['component', 'text'],
+        },
+      },
+    })
+    const message = (text: JsonValue): JsonValue[] => [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'hello',
+          catalogId: 'example.com:texts',
+          components: [{ id: 'root', component: 'Text', text }],
+        },
+      },
+    ]
+    expect(checkMessages(texts, message('Hello.'))).toEqual([])
+    expect(checkMessages(texts, message(42))).toMatchObject([
+      { code: 'VALIDATION_FAILED', surfaceId: 'hello', path: '/0/createSurface/components/0/text' },
+    ])
   })
 
   it('given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place', () => {

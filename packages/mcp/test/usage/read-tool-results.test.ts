@@ -6,7 +6,7 @@
 import { defineAgent, type ToolResult } from '@lugos/core'
 import { connectMcp, type Fetch } from '@lugos/mcp'
 import { fakeModel } from '@lugos/testing'
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
+import { createMcpHandler, fromJsonSchema, McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, it } from 'vitest'
 
 describe('read what the model receives from a server’s tools', () => {
@@ -98,11 +98,16 @@ describe('read what the model receives from a server’s tools', () => {
     })
   })
 
-  it('given a model that calls a tool with arguments that are not a JSON object, when the run executes it, then the model receives an input_invalid error and nothing is sent to the server', async () => {
+  it('given a model that calls a tool with arguments that are not a JSON object, when the run executes it, then the model receives an input_invalid error and nothing is sent to the server; an object reaches the handler of a tool registered with an input schema as its arguments', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'echo', version: '1.0.0' })
-      server.registerTool('echo', { description: 'Echoes.' }, () => ({
-        content: [{ type: 'text', text: 'echoed' }],
+      // A tool with an input schema: the model's input reaches the handler as its arguments.
+      const inputSchema = fromJsonSchema<{ readonly text?: string }>({
+        type: 'object',
+        properties: { text: { type: 'string' } },
+      })
+      server.registerTool('echo', { description: 'Echoes.', inputSchema }, ({ text }) => ({
+        content: [{ type: 'text', text: text ?? 'echoed' }],
       }))
       return server
     })
@@ -120,7 +125,7 @@ describe('read what the model receives from a server’s tools', () => {
           { type: 'tool-call', callId: 'c1', name: 'echo', input: '[1]' },
           { type: 'tool-call', callId: 'c2', name: 'echo', input: '"text"' },
           { type: 'tool-call', callId: 'c3', name: 'echo', input: 'null' },
-          { type: 'tool-call', callId: 'c4', name: 'echo', input: '{}' },
+          { type: 'tool-call', callId: 'c4', name: 'echo', input: '{"text":"ping"}' },
           { type: 'finish', finishReason: { unified: 'tool-calls' } },
         ],
         [
@@ -141,9 +146,14 @@ describe('read what the model receives from a server’s tools', () => {
       { code: 'input_invalid', message: 'the arguments must be an object' },
       { code: 'input_invalid', message: 'the arguments must be an object' },
       { code: 'input_invalid', message: 'the arguments must be an object' },
-      [{ type: 'text', text: 'echoed' }],
+      [{ type: 'text', text: 'ping' }],
     ])
     expect(calls).toBe(1)
+    // The model saw the schema the server declared.
+    expect(connection.tools[0]?.inputSchema).toMatchObject({
+      type: 'object',
+      properties: { text: { type: 'string' } },
+    })
   })
 
   it('given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text', async () => {

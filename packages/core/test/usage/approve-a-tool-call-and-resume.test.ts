@@ -20,9 +20,10 @@ import {
   type ModelStreamPart,
   type SerializedRunState,
   type Tool,
+  type ToolCall,
   type ToolResult,
 } from '@lugos/core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 function scriptedModel(turns: readonly (readonly ModelStreamPart[])[]) {
   const requests: ModelRequest[] = []
@@ -374,7 +375,7 @@ describe('approve a tool call and resume', () => {
     ])
   })
 
-  it('given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then approved calls the model and denied ends the run with denied without a model call', async () => {
+  it('given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then the request carries no tool call, approved calls the model and denied ends the run with denied without a model call', async () => {
     const review: Middleware = {
       beforeModel: () => ({ kind: 'interrupt', reason: 'a supervisor must allow this chat' }),
     }
@@ -392,6 +393,12 @@ describe('approve a tool call and resume', () => {
     expect(first.state?.approvals).toEqual([
       { requestId: 'sup-2', reason: 'a supervisor must allow this chat' },
     ])
+    // A request from a model-level hook (beforeModel) carries no tool call: `call` and `effect`
+    // are optional, so narrow before reading the tool's name.
+    const request: ApprovalRequest | undefined = first.state?.approvals[0]
+    expectTypeOf<ApprovalRequest['call']>().toEqualTypeOf<ToolCall | undefined>()
+    const subject = request?.call === undefined ? 'the conversation' : `tool ${request.call.name}`
+    expect(subject).toBe('the conversation')
     const stored = JSON.stringify(first.state)
 
     const allowed = scriptedModel([say('Hello.')])

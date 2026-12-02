@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Task: mount an agent in an Elysia application, so that a browser runs it over AG-UI at
-// `POST <prefix>/agents/:name/runs`. The guide builds the same app with approvals:
+// `POST <prefix>/agents/:name/runs` (`/agents/:name/runs` without a prefix). The guide builds the same app with approvals:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md#a-complete-program
 // This file shows the options without approvals, `activities` for custom frames, the refusals
 // before a run starts, the configuration errors the plugin throws at start-up, and several
@@ -158,6 +158,8 @@ describe('serve an agent over HTTP', () => {
       tools: [publish],
       budget: { maxSteps: 4 },
     })
+    // Without prefix, the routes sit at the root of the app: POST /agents/<name>/runs, and with
+    // approvals GET /approvals.
     const app = new Elysia().use(
       lugos({ agents: { writer }, start: () => ({ input: 'Publish.' }) }),
     )
@@ -178,7 +180,9 @@ describe('serve an agent over HTTP', () => {
       )
 
     // Nobody could answer the request, so the run must not look resumable.
-    const frames = await framesOf(await post({}))
+    const served = await post({})
+    expect(served.status).toBe(200)
+    const frames = await framesOf(served)
     expect(frames.at(-1)).toMatchObject({ type: 'RUN_ERROR', code: 'interrupt_not_recorded' })
     expect(frames.map((frame) => frame.type)).not.toContain('RUN_FINISHED')
 

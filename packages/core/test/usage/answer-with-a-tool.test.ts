@@ -208,6 +208,15 @@ describe('answer a question with a tool', () => {
     const history: readonly Message[] = [system, user, reply, results]
     expect(requests[0]?.messages).toEqual([system, user])
     expect(requests[1]?.messages).toEqual(history)
+
+    // What the model received for the tool call is the tool-result part of the next model call's
+    // last message, and it equals the output of the tool.result event. Narrowing a message on its
+    // role gives its content type: a tool message's content is ToolResultPart[], no cast needed.
+    const last = requests[1]?.messages.at(-1)
+    const received = last?.role === 'tool' ? last.content[0]?.output : undefined
+    const emitted = events.flatMap((event) => (event.type === 'tool.result' ? [event.result] : []))
+    expect(received).toEqual({ orderId: 'A-1001', status: 'shipped, arriving Thursday' })
+    expect(received).toEqual(emitted[0]?.output)
   })
 
   it('given another customer’s order id, when the tool answers with toolError, then the model receives an error result with its code and message and the run goes on', async () => {

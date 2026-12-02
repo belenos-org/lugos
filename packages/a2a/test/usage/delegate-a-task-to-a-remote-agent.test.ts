@@ -50,41 +50,40 @@ function remoteAgent(result: object) {
   return { fetch, received }
 }
 
-/** An assistant whose model asks `tool` about Lyon once, then answers. */
-const assistant = (tool: Tool) =>
-  defineAgent({
-    name: 'assistant',
-    model: fakeModel([
-      [
-        { type: 'tool-call', callId: 'c1', name: tool.name, input: '{"message":"Lyon today?"}' },
-        { type: 'finish', finishReason: { unified: 'tool-calls' } },
-      ],
-      [
-        { type: 'text-delta', delta: 'Sunny in Lyon.' },
-        { type: 'finish', finishReason: { unified: 'stop' } },
-      ],
-    ]),
-    tools: [tool],
-    budget: { maxSteps: 2 },
-  })
+/** An assistant whose model asks `tool` about Lyon once, then answers; and that model. */
+const assistant = (tool: Tool) => {
+  const model = fakeModel([
+    [
+      { type: 'tool-call', callId: 'c1', name: tool.name, input: '{"message":"Lyon today?"}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    ],
+    [
+      { type: 'text-delta', delta: 'Sunny in Lyon.' },
+      { type: 'finish', finishReason: { unified: 'stop' } },
+    ],
+  ])
+  const agent = defineAgent({ name: 'assistant', model, tools: [tool], budget: { maxSteps: 2 } })
+  return { agent, model }
+}
 
 /** Runs the assistant over a remote agent answering `result`: the tool's value, and the run. */
 async function delegate(result: object) {
   const remote = remoteAgent(result)
   const { tool } = await connectA2a({ url: 'http://weather.test', fetch: remote.fetch })
   const outputs: JsonValue[] = []
-  const run = assistant(tool).run('What is the weather in Lyon?')
+  const { agent, model } = assistant(tool)
+  const run = agent.run('What is the weather in Lyon?')
   for await (const event of run) {
     if (event.type === 'tool.result') {
       expect(event.result.kind).toBe('value')
       outputs.push(event.result.output)
     }
   }
-  return { outputs, result: await run.result, received: remote.received }
+  return { outputs, result: await run.result, received: remote.received, seen: model.requests }
 }
 
 describe('delegate a task to a remote agent', () => {
-  it('given a remote agent that completes the task with text, data and file artifacts, when the model calls its tool, then the model gets the text joined by lines, the data values, the files by reference or size, and the task’s ids', async () => {
+  it('given a remote agent that completes the task with text, data and file artifacts, when the model calls its tool, named and described after the card with one message as input, then the model gets the text joined by lines, the data values, the files by reference or size, and the task’s ids', async () => {
     const completed = {
       task: {
         id: 'task-1',
@@ -104,7 +103,23 @@ describe('delegate a task to a remote agent', () => {
         ],
       },
     }
-    const { outputs, result, received } = await delegate(completed)
+    const { outputs, result, received, seen } = await delegate(completed)
+
+    // The tool as the model sees it: named after the card, described by it, taking one message.
+    expect(seen[0]?.tools).toEqual([
+      {
+        name: 'weather',
+        description: 'Answers questions about the weather.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            message: { type: 'string', description: 'The message to send to the remote agent' },
+          },
+          required: ['message'],
+          additionalProperties: false,
+        },
+      },
+    ])
 
     expect(outputs).toEqual([
       {

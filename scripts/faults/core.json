@@ -803,5 +803,12 @@
     "find": "const providerData = [...(reply.providerData ?? []), kept]",
     "replace": "const providerData = [kept, ...(reply.providerData ?? [])]",
     "guarantee": "README, ProviderDataPart: the core keeps the parts in arrival order first in the AssistantMessage."
+  },
+  {
+    "id": "min-budget-overshoot-calls-again",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (allowed < 1) return undefined",
+    "replace": "if (allowed === 0) return undefined",
+    "guarantee": "README, AgentConfig.budget: a reply that reports more output tokens than its request's maxOutputTokens is counted as reported, and the next model call then does not start."
   }
 ]

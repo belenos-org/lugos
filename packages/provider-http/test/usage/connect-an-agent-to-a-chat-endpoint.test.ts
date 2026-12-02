@@ -29,7 +29,7 @@ const orderStatus: Tool = {
 }
 
 describe('connect an agent to a chat endpoint', () => {
-  it('given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls; with a key the endpoint refuses (401), the run ends with run.error holding the provider error after a single request', async () => {
+  it('given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls; the retry options apply to each model call of the run; with a key the endpoint refuses (401), the run ends with run.error holding the provider error after a single request', async () => {
     type ChatBody = { readonly messages: readonly { readonly role: string }[] }
     const requests: { url: string; authorization: string | null; body: ChatBody }[] = []
     const endpoint: Fetch = async (input, init) => {
@@ -92,6 +92,10 @@ describe('connect an agent to a chat endpoint', () => {
       output: 'Order A-1001 has shipped.',
       usage: { inputTokens: 250, outputTokens: 18 },
     })
+    // Usage holds no total, because lugos only counts what the endpoint reports: an application
+    // that wants one (for a quota or a bill) adds input and output tokens itself.
+    const { inputTokens, outputTokens } = result.usage
+    expect(inputTokens + outputTokens).toBe(268)
 
     // What went over the wire: the key as a bearer token, the tool, the budget, and usage asked for.
     expect(requests.map(({ url }) => url)).toEqual([
@@ -115,6 +119,34 @@ describe('connect an agent to a chat endpoint', () => {
       tool_call_id: 'call_1',
       content: '{"orderId":"A-1001","status":"shipped"}',
     })
+
+    // The provider options apply to every model call the agent makes: with maxRetries and sleep,
+    // a 503 before each of the two model calls is retried, and the run ends as before.
+    let attempts = 0
+    const busyFirst: Fetch = async (input, init) => {
+      attempts += 1
+      return attempts % 2 === 1 ? new Response('busy', { status: 503 }) : endpoint(input, init)
+    }
+    const waits: number[] = []
+    const patient = defineAgent({
+      name: 'order-assistant',
+      model: httpProvider({
+        baseURL: 'https://inference.example.com/v1',
+        apiKey: () => readSecret('INFERENCE_API_KEY'),
+        fetch: busyFirst,
+        maxRetries: 1,
+        random: () => 0, // no jitter
+        sleep: async (ms) => {
+          waits.push(ms)
+        },
+      }).chat('support-model'),
+      tools: [orderStatus],
+      budget: { maxSteps: 4 },
+    })
+    const retried = await patient.run('Where is order A-1001?').result
+    expect(retried).toMatchObject({ stopReason: 'end', output: 'Order A-1001 has shipped.' })
+    expect(attempts).toBe(4)
+    expect(waits).toEqual([500, 500])
 
     // The error a user meets most: the endpoint refuses the key (401). It is not retried, and the
     // run ends with run.error holding the provider error.

@@ -25,7 +25,7 @@ function gate() {
 }
 
 describe('cancel a run', () => {
-  it('given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged', async () => {
+  it('given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work', async () => {
     const requests: ModelRequest[] = []
     const model: ModelPort = {
       id: 'test:slow',
@@ -51,6 +51,40 @@ describe('cancel a run', () => {
       { type: 'run.finished', stopReason: 'aborted' },
     ])
     expect((await run.result).stopReason).toBe('aborted')
+
+    // The run does not wait for a port that ignores its signal, but it cannot stop the port's own
+    // work: a pending timer or socket in that port lives on, and can keep the process from
+    // exiting. A port honours request.signal instead, as a fetch does: it stops its work on abort.
+    let pending = false
+    const honouring: ModelPort = {
+      id: 'test:honouring',
+      async *stream(request) {
+        const answer = new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 60_000) // a slow answer, on its way
+          pending = true
+          request.signal.addEventListener('abort', () => {
+            clearTimeout(timer)
+            pending = false
+            resolve()
+          })
+        })
+        yield { type: 'text-delta', delta: 'Let me think' }
+        await answer
+      },
+    }
+    const polite = new AbortController()
+    const second = defineAgent({ name: 'slow', model: honouring, budget: { maxSteps: 1 } }).run(
+      'Hi',
+      { signal: polite.signal },
+    )
+    for await (const event of second) {
+      if (event.type === 'text.delta') {
+        expect(pending).toBe(true)
+        polite.abort()
+      }
+    }
+    expect((await second.result).stopReason).toBe('aborted')
+    expect(pending).toBe(false) // the port's timer is cleared: nothing is left running
   })
 
   it('given a tool that ignores its signal, when the caller aborts during the tool call, then the run ends with aborted without waiting for the tool', async () => {

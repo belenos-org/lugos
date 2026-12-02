@@ -40,7 +40,7 @@ const hit = (id: string, similarity: number): VectorHit => ({
 })
 
 describe('retrieve passages', () => {
-  it('given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains', async () => {
+  it('given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains', async () => {
     const embedder = hashEmbedder({ dimensions: 256 })
     const vectors = memoryVectorPort()
     await indexDocuments({
@@ -65,6 +65,9 @@ describe('retrieve passages', () => {
         },
       ],
     })
+    // mandatoryFilter is required, and an empty one throws LugosConfigError: every retrieval is
+    // restricted to what the caller may read, even through a store that ignores filters
+    // (restrict-retrieval-with-a-mandatory-filter shows it). Here, only published articles.
     const options = { embedder, vectors, mandatoryFilter: [{ status: 'published' }], topK: 3 }
 
     // No threshold: the best three, best first. No sourceKeys: no metadata reaches the model.
@@ -74,6 +77,12 @@ describe('retrieve passages', () => {
       { id: 'trains#0', source: {} },
       { id: 'bread#0', source: {} },
     ])
+
+    // indexDocuments stores each chunk's section heading as headingPath metadata: list it in
+    // sourceKeys to give each passage the heading of its section.
+    const withHeadings = retriever({ ...options, topK: 1, sourceKeys: ['headingPath'] })
+    const [heading] = (await withHeadings.retrieve('What do the tides follow?')).passages
+    expect(heading?.source).toEqual({ headingPath: ['Tides'] })
 
     // Calibrated on the out-of-corpus question below: it scores 0.27 with this embedder.
     const calibrated = retriever({ ...options, minSimilarity: 0.35 })

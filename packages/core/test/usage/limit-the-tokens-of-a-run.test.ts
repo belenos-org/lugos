@@ -70,7 +70,7 @@ async function eventsOf(run: AsyncIterable<AgentEvent>): Promise<AgentEvent[]> {
 }
 
 describe('limit the tokens of a run', () => {
-  it('given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call', async () => {
+  it('given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it', async () => {
     const { model, requests } = scriptedModel([
       toolTurn({ inputTokens: 10, outputTokens: 60 }),
       toolTurn({ inputTokens: 10, outputTokens: 40 }),
@@ -84,6 +84,20 @@ describe('limit the tokens of a run', () => {
     expect(requests.map((request) => request.maxOutputTokens)).toEqual([100, 40])
     expect(result.stopReason).toBe('budget')
     expect(result.usage).toEqual({ inputTokens: 20, outputTokens: 100 })
+
+    // A model call may report more output tokens than were left: the run still counts them all,
+    // and stops after that model call with budget, without a model call allowed below one token.
+    const over = scriptedModel([toolTurn({ inputTokens: 10, outputTokens: 60 }), textTurn('never')])
+    const small = defineAgent({
+      name: 'writer',
+      model: over.model,
+      tools: [echo],
+      budget: { maxSteps: 5, maxOutputTokens: 20 },
+    })
+    const overrun = await small.run('Write a long story.').result
+    expect(over.requests.map((request) => request.maxOutputTokens)).toEqual([20])
+    expect(overrun.stopReason).toBe('budget')
+    expect(overrun.usage).toEqual({ inputTokens: 10, outputTokens: 60 })
   })
 
   it('given maxInputTokens equal to the request’s byte length, then one below it, when the run starts, then the first calls the model and the second ends with budget without calling it', async () => {
