@@ -18,7 +18,7 @@ export const MESSAGES_RESERVED: ReadonlySet<string> = new Set([
   'messages',
   'tools',
   'tool_choice',
-  'output_config',
+  'output_config.format',
   'max_tokens',
   'stream',
   'temperature',

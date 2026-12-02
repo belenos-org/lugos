@@ -135,7 +135,7 @@ The fields a model sets are **reserved**: a static `body` holding one throws `Lu
 
 - chat: `model`, `messages`, `stream`, `stream_options`, `n`, `tools`, `tool_choice`, `response_format`, `max_tokens`, `max_completion_tokens`, `temperature`, `seed`;
 - Open Responses: `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store`, `previous_response_id`, `conversation`, `background`;
-- Messages: `model`, `system`, `messages`, `tools`, `tool_choice`, `output_config`, `max_tokens`, `stream`, `temperature`, `top_p`, `top_k`.
+- Messages: `model`, `system`, `messages`, `tools`, `tool_choice`, `output_config.format`, `max_tokens`, `stream`, `temperature`, `top_p`, `top_k`. `output_config` itself is open: `body: { output_config: { effort: 'high' } }` sets the effort, and lugos adds `format` to it for a JSON response format.
 
 For the Messages API, a user id goes in `metadata.user_id`: `body: { metadata: { user_id: hashed } }`.
 

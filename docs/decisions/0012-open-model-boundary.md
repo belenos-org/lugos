@@ -191,3 +191,11 @@ The maintainer's decision of 2 Dec, after the T7 session against Scaleway (`gpt-
 - **Off means not kept:** without the option, raw text is neither stored in the run's history nor seen by hooks nor counted in the request's byte measure. A model without the option sends back no raw text, even from provider data a model with it stored, for example in a resumed state.
 - **The pinned-schema check (FR-OR2)** lists the one deviation of the new cassette, `body.input[1].content`, beside the malformed cassette it already listed, so that any other deviation still fails.
 - Criterion **FR-OR13**; Scaleway's acceptance of the raw text sent back is a T7 live case, not a criterion.
+
+## Amendment 2026-12-02: `output_config` through `body` (after T7)
+
+The T7 Messages session showed that effort, which governs how much current models think, is `output_config.effort`, and section 4 reserved the whole of `output_config` because lugos sets `output_config.format` for JSON output; so a caller could not set effort, although this ADR lists thinking settings among `body`'s uses. The maintainer's decision of 2 Dec:
+
+- **A reserved field may be nested:** `MESSAGES_RESERVED` holds `output_config.format`, not `output_config`. A caller's `body` (static or resolved) may set `output_config`; setting `output_config.format` is refused like any reserved field, the error naming `output_config.format`.
+- **Merging:** the caller's fields win at the top level, as before; an object that both the model call and the caller set, under a nested reservation, is merged one level deep, the model call's fields winning (they are the reserved ones). Without a JSON response format, the caller's `output_config` goes as it is.
+- Criterion **FR-MSG8**. The provider's size target is raised from 1,500 to 1,550 lines by the maintainer, for this and FR-OR13.

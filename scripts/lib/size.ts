@@ -20,7 +20,7 @@ export type PackageSize = {
 /** NFR-3: non-test line targets, by package directory. */
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2300,
-  'provider-http': 1500,
+  'provider-http': 1550,
   testing: 1380,
   tools: 500,
   rag: 900,

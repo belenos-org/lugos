@@ -25,12 +25,12 @@ In the tables, *mapped* means lugos sends or reads it, *dropped* means it ignore
 | Tool choice `auto`, `none` | mapped | mapped | `{ type: 'auto' }`, `{ type: 'none' }` |
 | Tool choice `required` | mapped | mapped | `{ type: 'any' }`; refused with a 400 by some models |
 | Named tool | `{ type: 'function', function: { name } }` | `{ type: 'function', name }` | `{ type: 'tool', name }`; refused with a 400 by some models |
-| JSON output | `response_format.json_schema` | `text.format.json_schema` | `output_config.format.json_schema` |
+| JSON output | `response_format.json_schema` | `text.format.json_schema` | `output_config.format.json_schema`, added to the caller's `output_config` (effort, for example) |
 | Output limit | `max_tokens` or `max_completion_tokens` (`maxTokensField`) | `max_output_tokens`, as is, even below 16 | `max_tokens`: the model's required `maxTokens`, or the request's limit when smaller |
 | Temperature | mapped | mapped | dropped: version 2026-10-21 refuses it |
 | Seed | mapped | dropped: no field | dropped: no field |
 | Statelessness | the whole history | the whole history, `store: false`, no `previous_response_id` | the whole history |
-| Caller fields (`body`) | mapped, reserved fields refused | mapped, reserved fields refused | mapped, reserved fields refused |
+| Caller fields (`body`) | mapped, reserved fields refused | mapped, reserved fields refused | mapped, reserved fields refused; `output_config` open but for its `format` |
 
 ## The stream
 

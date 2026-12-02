@@ -53,8 +53,28 @@ export function checkBody(where: string, body: unknown, reserved: ReadonlySet<st
   if (!isRecord(body)) {
     throw new LugosConfigError(`${where}: body must be an object or a function returning one`)
   }
-  const field = Object.keys(body).find((key) => reserved.has(key))
+  const field = reservedIn(body, reserved)
   if (field !== undefined) throw reservedError(where, field)
+}
+
+/** The first reserved field `values` sets: a top-level name, or `name.sub` for a nested one. */
+function reservedIn(values: Record<string, unknown>, reserved: ReadonlySet<string>) {
+  return Object.entries(values)
+    .flatMap(([key, value]) => [
+      key,
+      ...(isRecord(value) ? Object.keys(value) : []).map((sub) => `${key}.${sub}`),
+    ])
+    .find((path) => reserved.has(path))
+}
+
+/** The model's fields, then the caller's; an object both set, with a nested reservation, merged. */
+function merged(fields: JsonObject, added: Record<string, unknown>, reserved: ReadonlySet<string>) {
+  const body: Record<string, unknown> = { ...fields, ...added }
+  for (const [key, value] of Object.entries(added)) {
+    const nested = [...reserved].some((path) => path.startsWith(`${key}.`))
+    if (nested && isRecord(value) && isRecord(fields[key])) body[key] = { ...value, ...fields[key] }
+  }
+  return body
 }
 
 /**
@@ -79,9 +99,9 @@ export async function bodyFor(
     signal.throwIfAborted()
     return unavailable(cause)
   }
-  const field = Object.keys(added).find((key) => body.reserved.has(key))
+  const field = reservedIn(added, body.reserved)
   if (field !== undefined) return reservedError('httpProvider', field)
-  return JSON.stringify({ ...body.fields, ...added })
+  return JSON.stringify(merged(body.fields, added, body.reserved))
 }
 
 /** Settles like `value()`, or rejects with `signal.reason` as soon as the signal aborts. */

@@ -388,3 +388,32 @@ describe('FR-PD3 and FR-ID2, the Messages model', () => {
     expect(sent[0]?.body).toMatchObject({ metadata, max_tokens: 512 })
   })
 })
+
+describe('FR-MSG8 output_config through body', () => {
+  it("FR-MSG8: given body { output_config: { effort: 'high' } }, a model call with a JSON response format and one without, a static body setting output_config.format, and a body callback returning it, when the model is built and called, then the first request's output_config holds the effort and lugos's format, the second only the effort, the static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying a LugosConfigError", async () => {
+    const { fetch, sent } = recording()
+    const schema = { type: 'object', properties: { sky: { type: 'string' } } }
+    const model = provider(fetch).messages('m', {
+      maxTokens: 512,
+      body: { output_config: { effort: 'high' } },
+    })
+    await collect(model, { ...hello(), responseFormat: { type: 'json', schema } })
+    await collect(model)
+    expect(sent[0]?.body.output_config).toEqual({
+      effort: 'high',
+      format: { type: 'json_schema', schema },
+    })
+    expect(sent[1]?.body.output_config).toEqual({ effort: 'high' })
+
+    const format = { output_config: { format: { type: 'json_schema', schema } } }
+    expect(() => provider(fetch).messages('m', { maxTokens: 512, body: format })).toThrow(
+      /output_config\.format/,
+    )
+    const late = provider(fetch).messages('m', { maxTokens: 512, body: () => format })
+    const parts = await collect(late)
+    expect(parts.at(-1)).toMatchObject({ type: 'error' })
+    const error = (parts.at(-1) as { error: unknown }).error
+    expect(error).toBeInstanceOf(LugosConfigError)
+    expect((error as Error).message).toContain('output_config.format')
+  })
+})

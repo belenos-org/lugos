@@ -99,6 +99,63 @@ async function streamCase(
   return parts
 }
 
+/** An agent whose model calls get_weather, then answers; `extra` joins the body. */
+async function toolLoopCase(name: string, extra: Record<string, unknown> = {}): Promise<void> {
+  await session.start(name)
+  const parts: ModelStreamPart[] = []
+  const base = withHeader.messages(MODEL, {
+    maxTokens: MAX_TOKENS,
+    body: { metadata: { user_id: 'live-user-hash-1' }, ...extra },
+  })
+  const inputs: unknown[] = []
+  const weather: Tool = {
+    name: 'get_weather',
+    description: 'Gives the weather of a city.',
+    inputSchema: {
+      type: 'object',
+      properties: { city: { type: 'string' } },
+      required: ['city'],
+    },
+    effect: 'read',
+    execute: (input) => {
+      inputs.push(input)
+      return { city: 'Paris', sky: 'sunny', celsius: 21 }
+    },
+  }
+  const agent = defineAgent({
+    name: 'live-messages',
+    model: {
+      id: base.id,
+      async *stream(request) {
+        for await (const part of base.stream(request)) {
+          parts.push(part)
+          yield part
+        }
+      },
+    },
+    instructions: `${SYSTEM} Use the get_weather tool, then answer from its result.`,
+    tools: [weather],
+    budget: { maxSteps: 3 },
+    clock: fixedClock(Date.UTC(2026, 11, 2)),
+    ids: sequentialIds(`${name}-`),
+  })
+  const result = await agent.run('What is the weather in Paris?', { signal: signal() }).result
+  const statuses = session.exchanges(name).map(({ status }) => status)
+  session.observe(name, {
+    stopReason: result.stopReason,
+    error: result.error,
+    toolInputs: inputs,
+    providerData: parts.filter((part) => part.type === 'provider-data').length,
+    // The second request carries the thinking blocks, the tool_use and the tool_result.
+    thinkingAccepted: statuses.length >= 2 ? statuses[1] === 200 : undefined,
+    errorBody: refusalOf(session.exchanges(name)),
+    output: result.output,
+    usage: result.usage,
+    rawUsage: rawUsage(name),
+  })
+  expect(statuses[0]).toBeGreaterThanOrEqual(200)
+}
+
 describe('live check of the Messages model (M8 T7)', () => {
   afterAll(() => session.write())
 
@@ -125,61 +182,13 @@ describe('live check of the Messages model (M8 T7)', () => {
 
   it(
     'tool loop: thinking blocks sent back with the tool result, metadata.user_id through body',
-    async () => {
-      await session.start('tool-loop')
-      const parts: ModelStreamPart[] = []
-      const base = withHeader.messages(MODEL, {
-        maxTokens: MAX_TOKENS,
-        body: { metadata: { user_id: 'live-user-hash-1' } },
-      })
-      const inputs: unknown[] = []
-      const weather: Tool = {
-        name: 'get_weather',
-        description: 'Gives the weather of a city.',
-        inputSchema: {
-          type: 'object',
-          properties: { city: { type: 'string' } },
-          required: ['city'],
-        },
-        effect: 'read',
-        execute: (input) => {
-          inputs.push(input)
-          return { city: 'Paris', sky: 'sunny', celsius: 21 }
-        },
-      }
-      const agent = defineAgent({
-        name: 'live-messages',
-        model: {
-          id: base.id,
-          async *stream(request) {
-            for await (const part of base.stream(request)) {
-              parts.push(part)
-              yield part
-            }
-          },
-        },
-        instructions: `${SYSTEM} Use the get_weather tool, then answer from its result.`,
-        tools: [weather],
-        budget: { maxSteps: 3 },
-        clock: fixedClock(Date.UTC(2026, 11, 2)),
-        ids: sequentialIds('tool-loop-'),
-      })
-      const result = await agent.run('What is the weather in Paris?', { signal: signal() }).result
-      const statuses = session.exchanges('tool-loop').map(({ status }) => status)
-      session.observe('tool-loop', {
-        stopReason: result.stopReason,
-        error: result.error,
-        toolInputs: inputs,
-        providerData: parts.filter((part) => part.type === 'provider-data').length,
-        // The second request carries the thinking blocks, the tool_use and the tool_result.
-        thinkingAccepted: statuses.length >= 2 ? statuses[1] === 200 : undefined,
-        errorBody: refusalOf(session.exchanges('tool-loop')),
-        output: result.output,
-        usage: result.usage,
-        rawUsage: rawUsage('tool-loop'),
-      })
-      expect(statuses[0]).toBeGreaterThanOrEqual(200)
-    },
+    () => toolLoopCase('tool-loop'),
+    TIMEOUT,
+  )
+
+  it(
+    'tool loop at high effort: output_config.effort through body, so that the model thinks',
+    () => toolLoopCase('tool-loop-effort', { output_config: { effort: 'high' } }),
     TIMEOUT,
   )
 
