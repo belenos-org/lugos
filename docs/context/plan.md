@@ -1038,7 +1038,7 @@ P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 
 ## M9 — specification
 
-**Status:** approved (by the maintainer on 2026-12-02 at 18:45: "approved, go ahead with T2"). Before that: proposed (2026-12-02, 18:44; M9 is outside the delegation, decisions, 12:57, 2 Dec). His answers of 18:40 (one fixed version group, union widening as minor, local publication) are built in. An independent review returned "revise" (B1, B2, I1 to I7, M1 to M6), all applied (decisions, 18:44).
+**Status:** in exit (2026-12-02, 19:19: T2 to T9 committed, D-1 to D-5 written; the independent judge next). Before that: approved (by the maintainer on 2026-12-02 at 18:45: "approved, go ahead with T2"). Before that: proposed (2026-12-02, 18:44; M9 is outside the delegation, decisions, 12:57, 2 Dec). His answers of 18:40 (one fixed version group, union widening as minor, local publication) are built in. An independent review returned "revise" (B1, B2, I1 to I7, M1 to M6), all applied (decisions, 18:44).
 
 The design decisions are in [ADR 0013](../decisions/0013-one-point-zero.md). The research behind them is the M9 research of 2026-12-02 (three read-only workers: packaging and release, API freeze, guides and standards).
 
