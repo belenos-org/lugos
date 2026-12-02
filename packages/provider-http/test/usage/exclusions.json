@@ -1,0 +1,6 @@
+{
+  ".": {
+    "ProviderErrorCode": "A type only read through ProviderError.code; the usage tests show both values, provider_error and credentials_unavailable, on the errors an application receives.",
+    "ProviderErrorOptions": "The constructor options of ProviderError, which only the adapter builds: an application receives a ProviderError and never constructs one."
+  }
+}
