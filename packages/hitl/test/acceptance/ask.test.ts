@@ -1,22 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Elicitation through the `ask` tool and the desk (ADR 0007, section 4): FR-ASK3 and FR-ASK4,
-// through real agent runs and the reference memory store.
-import type { AgentEvent, ApprovalRecord, JsonValue, ModelStreamPart } from '@lugos/core'
-import { defineAgent, LugosConfigError } from '@lugos/core'
+// The `ask` tool against MCP's form schema (ADR 0007, section 4): FR-ASK3, through real agent
+// runs. FR-ASK4 is carried by test/usage/ask-the-user-a-question.test.ts.
+import type { AgentEvent, JsonValue, ModelStreamPart } from '@lugos/core'
+import { defineAgent } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { askTool, createApprovals, memoryApprovalStore } from '../../src/index.ts'
-import {
-  approvalTools,
-  collect,
-  interrupts,
-  runIdOf,
-  stopReasonOf,
-  textTurn,
-} from '../support/runs.ts'
-
-const DAY = 86_400_000
+import { askTool } from '../../src/index.ts'
+import { collect, interrupts, stopReasonOf, textTurn } from '../support/runs.ts'
 
 /** A reply that calls the named tools with the given inputs, in order. */
 function callTurn(calls: readonly (readonly [string, JsonValue])[]): ModelStreamPart[] {
@@ -139,126 +130,5 @@ describe('askTool', () => {
       expect(result).toMatchObject({ kind: 'error', output: { code: 'input_invalid' } })
     }
     expect(model.requests).toHaveLength(2)
-  })
-})
-
-const question = {
-  message: 'Which edition?',
-  requestedSchema: {
-    type: 'object',
-    properties: { edition: { type: 'integer', minimum: 1 }, note: { type: 'string' } },
-    required: ['edition'],
-  },
-}
-
-/** A run whose reply calls `ask` and an approval tool, interrupted with both requests. */
-async function askAndPublish(prefix: string) {
-  const model = fakeModel([
-    callTurn([
-      ['ask', question],
-      ['publish', { to: 'publish' }],
-    ]),
-    textTurn('Published.'),
-  ])
-  const ran: string[] = []
-  const agent = defineAgent({
-    name: 'assistant',
-    model,
-    tools: [askTool(), ...approvalTools(['publish'], ran)],
-    budget: { maxSteps: 6 },
-    clock: fixedClock(0),
-    ids: sequentialIds(prefix),
-  })
-  const events = await collect(agent.run('Publish it.'))
-  const idOf = (tool: string) =>
-    interrupts(events).find(({ request }) => request.call?.name === tool)?.request.requestId ?? ''
-  return { agent, model, events, ask: idOf('ask'), publish: idOf('publish'), ran }
-}
-
-describe('the desk and elicitation', () => {
-  it("FR-ASK4: given a desk; an ask interrupt recorded with asker: 'alice' and assign giving ['editor'], alongside a tool approval request; the same elicitation recorded without asker. Answers: content valid against the schema, the same content again, different content; on a second run, content that fails the schema and an approval without content, written through desk.answer; on a third, { answer: 'denied', action: 'decline' }; on a fourth, alice's elicitation answered by bob, when they are recorded, answered and resumed, then the elicitation record holds elicitation and assignees: ['alice'], the approval record ['editor']; recording without asker throws LugosConfigError. The accepted answer is approved with content and action: 'accept'; the repeat returns the same record and the different content { kind: 'conflict' }; the resumed ask gives the model { action: 'accept', content }. The two invalid answers return { kind: 'invalid' } and the record stays pending. The declined record is denied with action: 'decline' and reason declined. bob's answer returns { kind: 'forbidden' } and the record stays pending", async () => {
-    const store = memoryApprovalStore()
-    const desk = createApprovals({ store, clock: fixedClock(1_000) })
-    const options = { assignees: ['editor'], ttlMs: DAY, asker: 'alice' }
-
-    const first = await askAndPublish('a-')
-    await desk.record(first.events, options)
-    expect(await store.get(first.ask)).toMatchObject({
-      elicitation: question,
-      assignees: ['alice'],
-      status: 'pending',
-    })
-    const approval = await store.get(first.publish)
-    expect(approval).toMatchObject({ assignees: ['editor'], status: 'pending' })
-    expect(approval).not.toHaveProperty('elicitation')
-
-    const bare = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1_000) })
-    await expect(bare.record(first.events, { assignees: ['editor'], ttlMs: DAY })).rejects.toThrow(
-      LugosConfigError,
-    )
-
-    const content = { edition: 2, note: 'ok' }
-    const accepted = await desk.answer(first.ask, { actor: 'alice', answer: 'approved', content })
-    expect(accepted).toMatchObject({
-      kind: 'ok',
-      record: { status: 'approved', content, action: 'accept', answeredBy: 'alice' },
-    })
-    expect(
-      await desk.answer(first.ask, { actor: 'alice', answer: 'approved', content: { ...content } }),
-    ).toEqual(accepted)
-    const different = await desk.answer(first.ask, {
-      actor: 'alice',
-      answer: 'approved',
-      content: { edition: 3 },
-    })
-    expect(different).toEqual({ kind: 'conflict', record: 'record' in accepted && accepted.record })
-
-    await desk.answer(first.publish, { actor: 'editor', answer: 'approved' })
-    const ready = await desk.resumeOptions(runIdOf(first.events) ?? '')
-    expect(ready).toMatchObject({ ready: true })
-    if (!ready.ready) return
-    const resumed = await collect(
-      first.agent.run(undefined, { resume: ready.resume, approvals: ready.approvals }),
-    )
-    expect(stopReasonOf(resumed)).toBe('end')
-    expect(first.ran).toEqual(['publish'])
-    const sent = first.model.requests[1]?.messages.flatMap((message) =>
-      message.role === 'tool' ? message.content : [],
-    )
-    expect(sent?.find((part) => part.name === 'ask')?.output).toEqual({
-      action: 'accept',
-      content,
-    })
-
-    const second = await askAndPublish('b-')
-    await desk.record(second.events, options)
-    expect(
-      await desk.answer(second.ask, {
-        actor: 'alice',
-        answer: 'approved',
-        content: { edition: 'two' },
-      }),
-    ).toEqual({ kind: 'invalid' })
-    expect(await desk.answer(second.ask, { actor: 'alice', answer: 'approved' })).toEqual({
-      kind: 'invalid',
-    })
-    expect(await desk.get(second.ask)).toMatchObject({ status: 'pending', version: 0 })
-
-    const third = await askAndPublish('c-')
-    await desk.record(third.events, options)
-    await desk.answer(third.ask, { actor: 'alice', answer: 'denied', action: 'decline' })
-    expect(await desk.get(third.ask)).toMatchObject({
-      status: 'denied',
-      action: 'decline',
-      reason: 'declined',
-    })
-
-    const fourth = await askAndPublish('d-')
-    await desk.record(fourth.events, options)
-    expect(
-      await desk.answer(fourth.ask, { actor: 'bob', answer: 'approved', content: { edition: 1 } }),
-    ).toEqual({ kind: 'forbidden' })
-    const untouched: ApprovalRecord | undefined = await desk.get(fourth.ask)
-    expect(untouched).toMatchObject({ status: 'pending', version: 0 })
   })
 })

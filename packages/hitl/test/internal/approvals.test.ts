@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Unit tests of createApprovals and memoryApprovalStore: configuration errors, edited and denied
-// answers, races on the store, and the edge cases of resume and queue.
+// Internal tests of createApprovals and memoryApprovalStore on the sources, kept for the Node
+// coverage thresholds of packages/hitl/src (the usage tests in test/usage/ run the built package,
+// which Vitest's coverage does not measure). The user-facing behaviour is documented there.
 import { LugosConfigError } from '@lugos/core'
 import { fixedClock } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
@@ -69,6 +70,19 @@ describe('record', () => {
 })
 
 describe('answer', () => {
+  it('records one interrupt event given alone, and answers it expired once its expiresAt is reached', async () => {
+    const approvals = createApprovals({ store: memoryApprovalStore(), clock: movableClock(0) })
+    const { first } = await interruptedRun(['a'])
+    expect(await approvals.record(first, { assignees: ['ana'], ttlMs: 1 })).toHaveLength(1)
+    const clock = movableClock(1)
+    const late = createApprovals({ store: memoryApprovalStore(), clock })
+    await late.record(first, { assignees: ['ana'], ttlMs: 1 })
+    clock.set(2)
+    expect(
+      await late.answer(first.request.requestId, { actor: 'ana', answer: 'approved' }),
+    ).toMatchObject({ kind: 'expired' })
+  })
+
   it('returns missing for an unknown request', async () => {
     const { approvals } = await recorded()
     expect(await approvals.answer('unknown', { actor: 'ana', answer: 'approved' })).toEqual({
@@ -149,6 +163,19 @@ describe('answer', () => {
 })
 
 describe('resumeOptions', () => {
+  it('resumes an expired request as denied with the reason expired, and gives one of two concurrent callers the run', async () => {
+    const { approvals, clock, ids, runId } = await recorded()
+    clock.set(1_000 + DAY)
+    const both = await Promise.all([approvals.resumeOptions(runId), approvals.resumeOptions(runId)])
+    expect(both).toEqual([
+      expect.objectContaining({
+        ready: true,
+        approvals: { [ids[0] ?? '']: { answer: 'denied', reason: 'expired' } },
+      }),
+      { ready: false, reason: 'claimed' },
+    ])
+  })
+
   it('returns missing for an unknown run, and claimed once a caller resumed it', async () => {
     const { approvals, ids, runId } = await recorded()
     expect(await approvals.resumeOptions('unknown')).toEqual({ ready: false, reason: 'missing' })

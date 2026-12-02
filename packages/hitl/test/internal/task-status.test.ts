@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// runStatus on records the core never writes but a store could hold.
+// runStatus on records the core never writes but a store could hold, on the sources: kept for
+// the Node coverage thresholds of packages/hitl/src; test/usage/report-a-run-as-a-task.test.ts
+// documents the same cases on the built package.
 import type { RunRecord } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { runStatus } from '../../src/index.ts'

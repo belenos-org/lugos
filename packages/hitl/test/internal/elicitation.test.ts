@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The rules of MCP forms, the `ask` tool's own checks, and the desk's elicitation answers and
-// `release`, beyond the acceptance criteria.
+// Internal tests of MCP forms, the `ask` tool and the desk's elicitation answers on the sources,
+// kept for the Node coverage thresholds of packages/hitl/src (the usage tests in test/usage/ run
+// the built package, which Vitest's coverage does not measure). The user-facing behaviour is
+// documented there.
 import type { JsonSchema, JsonValue } from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
@@ -143,6 +145,33 @@ async function askedRun(prefix: string) {
 }
 
 describe('the desk with elicitations', () => {
+  it('needs an asker to record an elicitation, refuses any other actor, and stores a decline', async () => {
+    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1) })
+    const { events, requestId } = await askedRun('w-')
+    await expect(desk.record(events, { assignees: ['ana'], ttlMs: DAY })).rejects.toThrow('asker')
+    await desk.record(events, { assignees: [], ttlMs: DAY, asker: 'ana' })
+    expect(await desk.answer(requestId, { actor: 'bob', answer: 'denied' })).toEqual({
+      kind: 'forbidden',
+    })
+    const declined = await desk.answer(requestId, {
+      actor: 'ana',
+      answer: 'denied',
+      action: 'decline',
+    })
+    expect(declined).toMatchObject({ record: { action: 'decline', reason: 'declined' } })
+  })
+
+  it('resumes an accepted elicitation with its content', async () => {
+    const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1) })
+    const { events, requestId, runId } = await askedRun('z-')
+    await desk.record(events, { assignees: [], ttlMs: DAY, asker: 'ana' })
+    await desk.answer(requestId, { actor: 'ana', answer: 'approved', content: { n: 2 } })
+    expect(await desk.resumeOptions(runId ?? '')).toMatchObject({
+      ready: true,
+      approvals: { [requestId]: { answer: 'approved', content: { n: 2 } } },
+    })
+  })
+
   it('refuses content or action on an approval request, and input on an elicitation', async () => {
     const desk = createApprovals({ store: memoryApprovalStore(), clock: fixedClock(1) })
     const { events, first } = await interruptedRun(['send'])
