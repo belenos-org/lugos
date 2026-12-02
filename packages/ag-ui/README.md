@@ -4,6 +4,8 @@
 
 **Guide:** [Streaming a run to a user interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/ag-ui.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/ag-ui/test/usage) holds one complete, offline program per task (serve an agent, resume a run, record approvals, keep a conversation, serve a durable run, and more), each checked in CI.
+
 ## Purpose
 
 Streams a lugos run to any AG-UI 1.0 client:
