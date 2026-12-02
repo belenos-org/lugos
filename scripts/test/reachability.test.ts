@@ -89,6 +89,22 @@ describe('unreachableTypes', () => {
     expect(unreachableTypes('pkg', files, ['index.d.ts'])).toEqual([])
   })
 
+  it('ignores the member of a qualified name, even when a module-local type has the same name', () => {
+    const files = [
+      file('index.d.ts', "export { run } from './run.ts';\n"),
+      file(
+        'run.d.ts',
+        [
+          "import type * as wire from '@lugos/wire';",
+          'type Options = { local: true };',
+          'export declare function run(options: wire.Options): typeof wire.defaults.Options;',
+          '',
+        ].join('\n'),
+      ),
+    ]
+    expect(unreachableTypes('pkg', files, ['index.d.ts'])).toEqual([])
+  })
+
   it('ignores a module-private unique symbol used as a computed key: a brand callers must not forge', () => {
     const files = [
       file('index.d.ts', "export type { Branded } from './brand.ts';\n"),

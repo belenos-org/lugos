@@ -59,8 +59,8 @@ function inManifest(file: string, text: string): PublishInvocation[] {
   })
 }
 
-/** The text a call or tagged template hands to a process, from its string and template tokens. */
-function argumentsAt(tokens: readonly Token[], open: number): string {
+/** The words a call hands to a process, from its string and template tokens. */
+function argumentsAt(tokens: readonly Token[], open: number): string[] {
   const words: string[] = []
   let depth = 0
   for (let index = open; index < tokens.length; index += 1) {
@@ -72,7 +72,13 @@ function argumentsAt(tokens: readonly Token[], open: number): string {
       if (depth === 0) break
     } else if (token.kind === 'string' || token.kind === 'template') words.push(token.value)
   }
-  return words.join(' ')
+  return words
+}
+
+/** A spawn's words publish: as a whole command, or, when the command is a variable, through its first argument. */
+function publishes(words: readonly string[], commandIsLiteral: boolean): boolean {
+  if (PUBLISH.test(words.join(' '))) return true
+  return !commandIsLiteral && /^(?:publish|dist-tag)$/.test(words[0] ?? '')
 }
 
 function inSource(file: string, text: string): PublishInvocation[] {
@@ -82,11 +88,13 @@ function inSource(file: string, text: string): PublishInvocation[] {
   tokens.forEach((token, index) => {
     if (token.kind !== 'identifier') return
     const next = tokens[index + 1]
-    let invoked: string | undefined
+    let invokes = false
     if (SPAWNERS.has(token.value) && next?.kind === 'punctuator' && next.value === '(') {
-      invoked = argumentsAt(tokens, index + 1)
-    } else if (token.value === '$' && next?.kind === 'template') invoked = next.value
-    if (invoked !== undefined && PUBLISH.test(invoked)) {
+      const command = tokens[index + 2]
+      const literal = command?.kind === 'string' || command?.kind === 'template'
+      invokes = publishes(argumentsAt(tokens, index + 1), literal)
+    } else if (token.value === '$' && next?.kind === 'template') invokes = PUBLISH.test(next.value)
+    if (invokes) {
       found.push({ file, line: token.line, command: (lines[token.line - 1] ?? '').trim() })
     }
   })

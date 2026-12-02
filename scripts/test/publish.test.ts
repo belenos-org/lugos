@@ -86,6 +86,24 @@ describe('findPublishInvocations', () => {
     ])
   })
 
+  it('FR-RL1: given a spawn whose command is a variable and whose arguments publish, when the check runs, then it fails naming the file and line', async () => {
+    fixture()
+    put(
+      'scripts/release.ts',
+      [
+        "import { execFileSync, spawnSync } from 'node:child_process'",
+        "const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'",
+        "spawnSync(npm, ['publish', archive])",
+        "execFileSync(npm, ['dist-tag', 'add', '@lugos/core@0.9.0', 'next'])",
+        "spawnSync(npm, ['pack', '--pack-destination', 'publish'])",
+        '',
+      ].join('\n'),
+    )
+    expect((await findPublishInvocations(root)).map(({ file, line }) => `${file}:${line}`)).toEqual(
+      ['scripts/release.ts:3', 'scripts/release.ts:4'],
+    )
+  })
+
   it('finds a Bun shell publish, a dist-tag, a changeset publish and a shell script line', async () => {
     fixture()
     put('scripts/a.ts', 'await $`changeset publish`\n')
