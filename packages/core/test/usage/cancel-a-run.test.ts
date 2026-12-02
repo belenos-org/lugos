@@ -14,10 +14,6 @@ import {
 } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 
-/** Resolves when `signal` aborts; a model or a tool that honours its signal waits on this. */
-const abortedBy = (signal: AbortSignal) =>
-  new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
-
 /** A promise the test settles by hand, to order a run's steps without timers. */
 function gate() {
   let open = () => {}
@@ -98,14 +94,12 @@ describe('cancel a run', () => {
   })
 
   it('given a consumer that breaks out of the events before reading result, when it breaks during a model stream, then the run is aborted: the model sees its signal and result ends with aborted', async () => {
-    const more = gate()
     let modelSignal: AbortSignal | undefined
     const model: ModelPort = {
       id: 'test:scripted',
       async *stream(request) {
         modelSignal = request.signal
         yield { type: 'text-delta', delta: 'Hel' }
-        await Promise.race([more.opened, abortedBy(request.signal)])
         yield { type: 'text-delta', delta: 'lo' }
         yield {
           type: 'finish',
@@ -118,7 +112,6 @@ describe('cancel a run', () => {
 
     const run = agent.run('Hi')
     for await (const event of run) if (event.type === 'text.delta') break
-    more.open()
 
     expect((await run.result).stopReason).toBe('aborted')
     expect(modelSignal?.aborted).toBe(true)

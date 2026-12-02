@@ -264,6 +264,22 @@ describe('handle a run that stops early', () => {
     expect(events.at(-1)).toEqual({ type: 'run.error', error: expected })
     // The request may have reached the provider, so the model call is charged at its worst case.
     expect(events.at(-2)).toMatchObject({ type: 'usage', usage: { estimated: true } })
+
+    // A stream that reports an error part ends the same way, and nothing after it is read.
+    const cut = scriptedModel([
+      [
+        { type: 'error', error: new Error('connection reset') },
+        { type: 'text-delta', delta: 'late' },
+      ],
+    ])
+    const after = await eventsOf(
+      defineAgent({ name: 'cut', model: cut.model, budget: { maxSteps: 1 } }).run('Hi'),
+    )
+    expect(after.at(-1)).toEqual({
+      type: 'run.error',
+      error: { name: 'Error', message: 'connection reset' },
+    })
+    expect(after.some((event) => event.type === 'text.delta')).toBe(false)
   })
 
   it('given any way a run ends, when it ends, then exactly one terminal event is emitted, and it is the last one', async () => {

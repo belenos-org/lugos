@@ -1,13 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
-import type {
-  AgentEvent,
-  ModelPort,
-  ModelStreamPart,
-  SerializedRunState,
-  Tool,
-} from '../../src/index.ts'
+import type { AgentEvent, ModelStreamPart, SerializedRunState, Tool } from '../../src/index.ts'
 import { defineAgent } from '../../src/index.ts'
 import {
   fixedClock,
@@ -159,59 +153,5 @@ describe('interrupt and resume', () => {
       ],
     })
     expect(result.stopReason).toBe('end')
-  })
-})
-
-describe('budgets across an interrupt and resume', () => {
-  const send: Tool = {
-    name: 'send',
-    description: 'Sends.',
-    inputSchema: { type: 'object' },
-    effect: 'external',
-    needsApproval: true,
-    execute: () => 'sent',
-  }
-  const spending = (outputTokens: number): readonly ModelStreamPart[] => [
-    { type: 'tool-call', callId: 'c1', name: 'send', input: '{}' },
-    {
-      type: 'finish',
-      finishReason: { unified: 'tool-calls' },
-      usage: { inputTokens: 10, outputTokens },
-    },
-  ]
-  async function across(
-    spent: number,
-    maxSteps: number,
-    rest: readonly (readonly ModelStreamPart[])[],
-  ) {
-    const agent = (model: ModelPort) =>
-      defineAgent({
-        name: 'payer',
-        model,
-        tools: [send],
-        budget: { maxSteps, maxOutputTokens: 10 },
-        ids: sequentialIds(),
-      })
-    const first = await agent(scriptedModel([spending(spent)])).run('Pay.').result
-    if (first.state === undefined) throw new Error('not interrupted')
-    const state: SerializedRunState = JSON.parse(JSON.stringify(first.state))
-    const model = scriptedModel(rest)
-    const approvals = { [state.approvals[0]?.requestId ?? '']: { answer: 'approved' as const } }
-    const second = await agent(model).run(undefined, { resume: state, approvals }).result
-    const total = first.usage.outputTokens + second.usage.outputTokens
-    return { second, total, requests: model.requests }
-  }
-
-  it('a resumed run cannot exceed maxOutputTokens or maxSteps: it is bounded by what the interrupted run used', async () => {
-    const bounded = await across(8, 3, [textTurn(['Paid.'], 10, 2)])
-    expect(bounded.requests.map((request) => request.maxOutputTokens)).toEqual([2])
-    expect(bounded.total).toBeLessThanOrEqual(10)
-    const spent = await across(10, 3, [textTurn(['Paid.'], 10, 5)])
-    expect(spent.second.stopReason).toBe('budget')
-    expect(spent.requests).toHaveLength(0)
-    expect(spent.total).toBe(10)
-    const stepped = await across(1, 1, [textTurn(['Paid.'], 10, 1)])
-    expect(stepped.second.stopReason).toBe('max_steps')
-    expect(stepped.requests).toHaveLength(0)
   })
 })

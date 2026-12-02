@@ -101,13 +101,14 @@ const transferReply: ModelStreamPart[] = [
   },
 ]
 
-const banker = (model: ModelPort) =>
+// `ids` is per process: a resumed run in another process draws other ids, but keeps its run id.
+const banker = (model: ModelPort, process = 'bank-') =>
   defineAgent({
     name: 'banker',
     model,
     tools: [balance, transfer],
     budget: { maxSteps: 4 },
-    ids: sequentialIds('bank-'),
+    ids: sequentialIds(process),
   })
 
 /** Runs until the interrupt and returns what the application stores: the state, as JSON text. */
@@ -158,7 +159,7 @@ describe('approve a tool call and resume', () => {
     const approved: ApprovalAnswer = { answer: 'approved' }
     const approvals: Approvals = { 'bank-3': approved }
 
-    const run = banker(second.model).run(undefined, { resume: state, approvals })
+    const run = banker(second.model, 'other-process-').run(undefined, { resume: state, approvals })
     const events: AgentEvent[] = []
     for await (const event of run) events.push(event)
 

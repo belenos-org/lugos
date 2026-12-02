@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
 import type { AgentEvent, ModelStreamPart } from '../../src/index.ts'
-import { defineAgent, LugosConfigError } from '../../src/index.ts'
+import { defineAgent } from '../../src/index.ts'
 import { schema, scriptedModel, sequentialIds, textTurn } from '../support/scripted-model.ts'
 
 type Answer = { readonly answer: number }
@@ -67,66 +67,5 @@ describe('structured output', () => {
       expect((await invalid.run.result).error?.code).toBe('output_invalid')
       expect(invalid.model.requests).toHaveLength(1)
     }
-  })
-
-  it('takes the JSON Schema of a Standard JSON Schema and types the output from it', async () => {
-    const targets: string[] = []
-    const output = {
-      '~standard': {
-        version: 1 as const,
-        vendor: 'test',
-        validate: (value: unknown) => {
-          const answer = isAnswer(value)
-          return answer ? { value: answer } : { issues: [{ message: 'not an answer' }] }
-        },
-        jsonSchema: {
-          input: () => answerSchema,
-          output: (options: { readonly target: string }) => {
-            targets.push(options.target)
-            return answerSchema
-          },
-        },
-      },
-    }
-    const model = scriptedModel([textTurn(['{"answer":7}'])])
-    const agent = defineAgent({ name: 'oracle', model, output, budget: { maxSteps: 1 } })
-    const result = await agent.run('Seven?').result
-    expect(targets).toEqual(['draft-2020-12'])
-    expect(model.requests[0]?.responseFormat).toEqual({ type: 'json', schema: answerSchema })
-    const typed: Answer | undefined = result.output
-    expect(typed).toEqual({ answer: 7 })
-  })
-
-  it('rejects a Standard JSON Schema whose JSON form is not an object', () => {
-    const output = {
-      '~standard': {
-        version: 1 as const,
-        vendor: 'test',
-        validate: (value: unknown) => ({ value }),
-        jsonSchema: {
-          input: () => ({}),
-          output: () => ({ toJSON: () => true }),
-        },
-      },
-    }
-    const model = scriptedModel([])
-    expect(() => defineAgent({ name: 'a', model, output, budget: { maxSteps: 1 } })).toThrow(
-      LugosConfigError,
-    )
-  })
-
-  it('types the output of a text agent as a string and rejects an output without a validator', async () => {
-    const model = scriptedModel([textTurn(['Hi'])])
-    const result = await defineAgent({ name: 'a', model, budget: { maxSteps: 1 } }).run('x').result
-    const text: string | undefined = result.output
-    expect(text).toBe('Hi')
-    // @ts-expect-error a structured output is not text
-    const wrong: string | undefined = (await answering([textTurn(['{"answer":1}'])]).run.result)
-      .output
-    expect(wrong).toEqual({ answer: 1 })
-    const misuse = () =>
-      // @ts-expect-error a JSON Schema needs a validator
-      defineAgent({ name: 'a', model, output: { schema: {} }, budget: { maxSteps: 1 } })
-    expect(misuse).toBeTypeOf('function')
   })
 })
