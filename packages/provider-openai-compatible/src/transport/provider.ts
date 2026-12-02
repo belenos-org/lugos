@@ -8,10 +8,11 @@ import { chatModel } from './chat.ts'
 import type { CredentialOptions } from './credentials.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
 import { embeddingModel, transcriptionModel } from './media.ts'
+import { responsesModel } from './responses.ts'
 
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
- * `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header.
  */
 export type OpenAICompatibleConfig = CredentialOptions & {
@@ -27,7 +28,7 @@ export type OpenAICompatibleConfig = CredentialOptions & {
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>
   /** A number in [0, 1) for retry jitter. Default `Math.random`. */
   readonly random?: () => number
-  /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`. */
+  /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
   readonly maxTokensField?: MaxTokensField
 }
 
@@ -35,6 +36,8 @@ export type OpenAICompatibleConfig = CredentialOptions & {
 export type OpenAICompatibleProvider = {
   /** A streaming chat model, with id `<name>:<modelId>`. */
   chat(modelId: string, credentials?: CredentialOptions): ModelPort
+  /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
+  responses(modelId: string, credentials?: CredentialOptions): ModelPort
   /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
   embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort
   /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
@@ -98,6 +101,9 @@ export function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatib
   return {
     chat(modelId, credentials) {
       return chatModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId, maxTokensField)
+    },
+    responses(modelId, credentials) {
+      return responsesModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
     },
     embedding(modelId, credentials) {
       return embeddingModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)

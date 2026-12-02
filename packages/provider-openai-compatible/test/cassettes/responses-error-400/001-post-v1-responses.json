@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/responses",
+    "headers": {},
+    "body": "{\"model\":\"m\",\"input\":[{\"type\":\"message\",\"role\":\"system\",\"content\":\"You are terse.\"},{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Say hello.\"}]}],\"max_output_tokens\":8,\"stream\":true,\"store\":false}"
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": "{\"error\":{\"message\":\"max_output_tokens must be at least 16.\",\"type\":\"invalid_request\",\"param\":\"max_output_tokens\",\"code\":\"invalid_value\"}}"
+  }
+}

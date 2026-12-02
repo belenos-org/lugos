@@ -1,10 +1,10 @@
 # @lugos/provider-openai-compatible
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7 (in progress): an Open Responses model.
 
 ## Purpose
 
-An adapter for OpenAI-compatible endpoints. It turns a chat-completions endpoint into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
+An adapter for OpenAI-compatible endpoints. It turns a chat-completions endpoint, or an Open Responses endpoint, into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
 
 ## Install
 
@@ -120,7 +120,7 @@ console.log((await run.result).output)
 |---|---|---|
 | `openAICompatible(config)` | function | Returns an `OpenAICompatibleProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
 | `OpenAICompatibleConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
-| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` returns a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
+| `OpenAICompatibleProvider` | type | `chat(modelId, credentials?)` and `responses(modelId, credentials?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
 | `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
@@ -134,6 +134,15 @@ Behaviour of `chat(modelId).stream(request)`:
 - Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent. Only the usage of the attempt that streamed is reported: tokens a provider spent on a failed attempt are not counted.
 - Text deltas come out as they arrive. Tool calls, assembled by `index` and passed through unmodified (a server that sends no `index` starts a new call with each new `id`, and a fragment with neither continues the last call), and the `finish` part come at the end. Usage is the last one reported. A stream that ends without `[DONE]` and without a finish reason finishes with `{ unified: 'interrupted' }`.
 - When `request.signal` aborts, iteration rejects with `signal.reason`, unwrapped, and no further part comes out. An abort is never retried.
+
+Behaviour of `responses(modelId).stream(request)` (Open Responses 2026-04-24, [ADR 0011](../../docs/decisions/0011-open-responses-and-a2a.md)):
+
+- It posts to `<baseURL>/responses` with the same credentials, retries, errors and `fetch` as `chat`; its id is `<name>:<modelId>`, the same as `chat`'s for the same model.
+- **Stateless.** Each model call sends the whole history as input items, with `store: false`, no item ids and never `previous_response_id`. System messages go as `system` input items, never as `instructions`; tool results go as `function_call_output` items with the matching `call_id`. Function tools carry `strict: false`.
+- `maxOutputTokens` is sent as `max_output_tokens` as is, even below the standard's minimum of 16: on a server that enforces that minimum, a run near the end of its budget may end with `run.error` instead of `budget`. `seed` has no field and is not sent.
+- Text deltas and tool calls come out as they arrive; tool calls are assembled from their argument deltas by output index. Unknown events are ignored. The finish reason is `tool-calls` when a tool call came out, else the terminal response's status or incomplete reason; a stream that ends without a terminal event finishes `interrupted`.
+- Reasoning items, refusals, annotations, log probabilities and cached and reasoning token counts are dropped.
+- Scaleway's support for tool loops over `/v1/responses` is checked by a live session of the maintainer (M7, T6).
 
 Behaviour of `embedding(modelId).embed(request)`:
 
@@ -152,7 +161,7 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 - No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one.
 - No token caching, refresh or request signing of its own: those belong in your callbacks or your `fetch`.
 - No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
-- No non-streaming mode, no legacy completions endpoint and no Responses API.
+- No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`).
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.
 

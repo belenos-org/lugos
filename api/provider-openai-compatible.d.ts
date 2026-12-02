@@ -66,6 +66,47 @@ export type JsonObject = {
 export type MaxTokensField = 'max_tokens' | 'max_completion_tokens';
 /** The streamed chat-completions body for `modelId`. Options left unset are omitted. */
 export declare function chatBody(modelId: string, request: ModelRequest, maxTokensField: MaxTokensField): JsonObject;
+// mapping/responses-request.d.ts
+import type { ModelRequest } from '@lugos/core';
+import type { JsonObject } from './request.ts';
+/** The streamed body for `modelId`. Options left unset are omitted; `seed` has no field. */
+export declare function responsesBody(modelId: string, request: ModelRequest): JsonObject;
+// mapping/responses-stream.d.ts
+import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core';
+type Call = {
+    readonly index: number;
+    readonly itemId: string;
+    readonly callId: string;
+    readonly name: string;
+    readonly input: string;
+};
+/** The end the terminal event gave: its finish reason, usage and output items. */
+type Terminal = {
+    readonly finishReason: FinishReason;
+    readonly usage?: ReportedUsage;
+    readonly output: readonly unknown[];
+};
+export type ResponsesState = {
+    readonly calls: readonly Call[];
+    readonly terminal?: Terminal;
+};
+export type ResponsesStep = {
+    readonly state: ResponsesState;
+    readonly parts: readonly ModelStreamPart[];
+};
+export declare const initialResponsesState: ResponsesState;
+/** Folds one SSE `data` field. `status` is the HTTP status of the response being read. */
+export declare function readResponsesEvent(state: ResponsesState, data: string, status: number): ResponsesStep;
+/** Whether the terminal event arrived: what follows it is not read. */
+export declare const responsesFinished: (state: ResponsesState) => boolean;
+/**
+ * The parts that close the stream: each streamed function call in `output_index` order, then
+ * the terminal output's calls that no streamed item carried, then `finish`. Without a terminal
+ * event, the finish reason is `interrupted`; after `response.completed`, it is `tool-calls`
+ * when any tool-call part was emitted.
+ */
+export declare function endOfResponses(state: ResponsesState): readonly ModelStreamPart[];
+export {};
 // mapping/retry.d.ts
 /**
  * Milliseconds to wait before retry number `attempt` (0 for the first retry). A `Retry-After` in
@@ -123,7 +164,7 @@ export declare function transcriptionResponseOf(status: number, value: unknown):
 // transport/chat.d.ts
 import type { ModelPort } from '@lugos/core';
 import { type MaxTokensField } from '../mapping/request.ts';
-import { type Transport } from './http.ts';
+import type { Transport } from './http.ts';
 /** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
 export declare function chatModel(transport: Transport, id: string, modelId: string, maxTokensField: MaxTokensField): ModelPort;
 // transport/credentials.d.ts
@@ -198,7 +239,7 @@ import type { CredentialOptions } from './credentials.ts';
 import { type Fetch } from './http.ts';
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
- * `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
+ * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
  * `authorization` header, requests carry no `Authorization` header.
  */
 export type OpenAICompatibleConfig = CredentialOptions & {
@@ -214,13 +255,15 @@ export type OpenAICompatibleConfig = CredentialOptions & {
     readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
     /** A number in [0, 1) for retry jitter. Default `Math.random`. */
     readonly random?: () => number;
-    /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`. */
+    /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
     readonly maxTokensField?: MaxTokensField;
 };
 /** Each model takes optional credentials, applied after the provider's for that model only. */
 export type OpenAICompatibleProvider = {
     /** A streaming chat model, with id `<name>:<modelId>`. */
     chat(modelId: string, credentials?: CredentialOptions): ModelPort;
+    /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
+    responses(modelId: string, credentials?: CredentialOptions): ModelPort;
     /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
     embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort;
     /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
@@ -228,3 +271,30 @@ export type OpenAICompatibleProvider = {
 };
 /** An adapter for an OpenAI-compatible endpoint. It has no default URL, model or key. */
 export declare function openAICompatible(config: OpenAICompatibleConfig): OpenAICompatibleProvider;
+// transport/responses.d.ts
+import type { ModelPort } from '@lugos/core';
+import type { Transport } from './http.ts';
+/** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
+export declare function responsesModel(transport: Transport, id: string, modelId: string): ModelPort;
+// transport/sse.d.ts
+import type { ModelStreamPart } from '@lugos/core';
+import { type Transport } from './http.ts';
+/** A wire format's reading of a stream: a pure fold over each event's `data` field. */
+export type EventFold<State> = {
+    readonly initial: State;
+    /** Folds one `data` field; `status` is the HTTP status of the response being read. */
+    read(state: State, data: string, status: number): {
+        readonly state: State;
+        readonly parts: readonly ModelStreamPart[];
+    };
+    /** Whether the stream has said all it will: the rest of the body is not read. */
+    finished(state: State): boolean;
+    /** The parts that close the stream, `finish` last. */
+    end(state: State): readonly ModelStreamPart[];
+};
+/**
+ * Posts `body` to `path` and yields the folded parts. A failed post, a body that cannot be read
+ * and an `error` part each end the stream with one `error` part. Once `signal` aborts, iteration
+ * rejects with `signal.reason` and yields nothing more; it is checked before posting.
+ */
+export declare function streamParts<State>(transport: Transport, path: string, body: string, signal: AbortSignal, fold: EventFold<State>): AsyncGenerator<ModelStreamPart>;

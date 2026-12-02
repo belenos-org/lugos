@@ -1,0 +1,177 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// Open Responses 2026-04-24 events folded into stream parts (ADR 0011, section 3). Text deltas
+// come out as they arrive; function calls and the finish part at the end of the stream. Every
+// event this fold does not name is ignored, and only a terminal event is required.
+import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core'
+import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
+
+type Call = {
+  readonly index: number
+  readonly itemId: string
+  readonly callId: string
+  readonly name: string
+  readonly input: string
+}
+
+/** The end the terminal event gave: its finish reason, usage and output items. */
+type Terminal = {
+  readonly finishReason: FinishReason
+  readonly usage?: ReportedUsage
+  readonly output: readonly unknown[]
+}
+
+export type ResponsesState = { readonly calls: readonly Call[]; readonly terminal?: Terminal }
+
+export type ResponsesStep = {
+  readonly state: ResponsesState
+  readonly parts: readonly ModelStreamPart[]
+}
+
+export const initialResponsesState: ResponsesState = { calls: [] }
+
+const INCOMPLETE: ReadonlyMap<string, FinishReason['unified']> = new Map([
+  ['max_output_tokens', 'length'],
+  ['content_filter', 'content-filter'],
+])
+
+const count = (value: unknown) => (typeof value === 'number' ? value : undefined)
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+
+/** A `function_call` item as a call at `index`, or undefined for any other item. */
+function callOf(index: number, item: unknown): Call | undefined {
+  if (!isRecord(item) || item.type !== 'function_call') return undefined
+  return {
+    index,
+    itemId: text(item.id) ?? '',
+    callId: text(item.call_id) ?? '',
+    name: text(item.name) ?? '',
+    input: text(item.arguments) ?? '',
+  }
+}
+
+/** The calls with `call` in place of the one at its `output_index`, or added. */
+function upsert(calls: readonly Call[], call: Call): readonly Call[] {
+  const found = calls.find((other) => other.index === call.index)
+  return found === undefined
+    ? [...calls, call]
+    : calls.map((other) => (other === found ? call : other))
+}
+
+function usageOf(value: unknown): ReportedUsage | undefined {
+  if (!isRecord(value)) return undefined
+  const inputTokens = count(value.input_tokens)
+  const outputTokens = count(value.output_tokens)
+  if (inputTokens === undefined && outputTokens === undefined) return undefined
+  return {
+    ...(inputTokens === undefined ? {} : { inputTokens }),
+    ...(outputTokens === undefined ? {} : { outputTokens }),
+  }
+}
+
+function terminalOf(completed: boolean, response: Record<string, unknown>): Terminal {
+  const details = isRecord(response.incomplete_details) ? response.incomplete_details : {}
+  const reason = completed ? 'completed' : text(details.reason)
+  const unified = completed ? 'stop' : (INCOMPLETE.get(reason ?? '') ?? 'other')
+  const usage = usageOf(response.usage)
+  const output = Array.isArray(response.output) ? response.output : []
+  return {
+    finishReason: reason === undefined ? { unified } : { unified, raw: reason },
+    ...(usage === undefined ? {} : { usage }),
+    output,
+  }
+}
+
+/** Folds one SSE `data` field. `status` is the HTTP status of the response being read. */
+export function readResponsesEvent(
+  state: ResponsesState,
+  data: string,
+  status: number,
+): ResponsesStep {
+  if (data.trim() === '[DONE]') return { state, parts: [] }
+  let event: unknown
+  try {
+    event = JSON.parse(data)
+  } catch (cause) {
+    const error = new ProviderError({ status, message: 'Invalid JSON in the event stream', cause })
+    return { state, parts: [{ type: 'error', error }] }
+  }
+  if (!isRecord(event)) return { state, parts: [] }
+  const response = isRecord(event.response) ? event.response : {}
+  const index = count(event.output_index) ?? -1
+  switch (event.type) {
+    case 'response.output_text.delta': {
+      const delta = text(event.delta)
+      return { state, parts: delta ? [{ type: 'text-delta', delta }] : [] }
+    }
+    case 'response.output_item.added':
+    case 'response.output_item.done': {
+      const call = callOf(index, event.item)
+      return { state: call ? { ...state, calls: upsert(state.calls, call) } : state, parts: [] }
+    }
+    case 'response.function_call_arguments.delta': {
+      const calls = state.calls.map((call) =>
+        call.itemId === event.item_id
+          ? { ...call, input: call.input + (text(event.delta) ?? '') }
+          : call,
+      )
+      return { state: { ...state, calls }, parts: [] }
+    }
+    case 'response.completed':
+    case 'response.incomplete':
+      return {
+        state: { ...state, terminal: terminalOf(event.type === 'response.completed', response) },
+        parts: [],
+      }
+    case 'error':
+    case 'response.failed': {
+      const error =
+        errorFromEnvelope(status, event.type === 'error' ? event : { error: response.error }) ??
+        new ProviderError({ status, message: 'The response failed' })
+      return { state, parts: [{ type: 'error', error }] }
+    }
+    default:
+      return { state, parts: [] }
+  }
+}
+
+/** Whether the terminal event arrived: what follows it is not read. */
+export const responsesFinished = (state: ResponsesState): boolean => state.terminal !== undefined
+
+/**
+ * The parts that close the stream: each streamed function call in `output_index` order, then
+ * the terminal output's calls that no streamed item carried, then `finish`. Without a terminal
+ * event, the finish reason is `interrupted`; after `response.completed`, it is `tool-calls`
+ * when any tool-call part was emitted.
+ */
+export function endOfResponses(state: ResponsesState): readonly ModelStreamPart[] {
+  const { terminal } = state
+  const streamed = [...state.calls].sort((a, b) => a.index - b.index)
+  const known = new Set(streamed.map((call) => call.callId))
+  const late = (terminal?.output ?? []).flatMap((item, index) => {
+    const call = callOf(index, item)
+    return call && !known.has(call.callId) ? [call] : []
+  })
+  const calls = [...streamed, ...late]
+  const toolCalls = calls.map(
+    (call): ModelStreamPart => ({
+      type: 'tool-call',
+      callId: call.callId,
+      name: call.name,
+      input: call.input,
+    }),
+  )
+  if (terminal === undefined) {
+    return [...toolCalls, { type: 'finish', finishReason: { unified: 'interrupted' } }]
+  }
+  const finishReason: FinishReason =
+    terminal.finishReason.unified === 'stop' && calls.length > 0
+      ? { ...terminal.finishReason, unified: 'tool-calls' }
+      : terminal.finishReason
+  return [
+    ...toolCalls,
+    terminal.usage === undefined
+      ? { type: 'finish', finishReason }
+      : { type: 'finish', finishReason, usage: terminal.usage },
+  ]
+}

@@ -23,3 +23,6 @@ coverage/
 *.db
 .beads-credential-key
 .beads/proxieddb/
+
+# Agent worktrees (local)
+.claude/worktrees/
