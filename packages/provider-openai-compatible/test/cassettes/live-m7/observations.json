@@ -1,0 +1,140 @@
+{
+  "route-chat-model": {
+    "httpStatus": 422,
+    "errorBody": "{\"error\":{\"code\":422,\"message\":\"endpoint '/v1/responses' is not supported for model 'mistral-small-3.2-24b-instruct-2506'\",\"type\":\"route_not_supported\",\"param\":\"\"}}",
+    "streamError": "ProviderError: endpoint '/v1/responses' is not supported for model 'mistral-small-3.2-24b-instruct-2506'",
+    "toolCalls": [],
+    "text": "",
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 422,
+        "sent": {
+          "store": false,
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user"]
+        }
+      }
+    ]
+  },
+  "text": {
+    "httpStatus": 200,
+    "finishReason": {
+      "unified": "stop",
+      "raw": "completed"
+    },
+    "usage": {
+      "inputTokens": 93,
+      "outputTokens": 95
+    },
+    "toolCalls": [],
+    "text": "I don’t have real‑time data, so I can’t provide the current weather in Paris.",
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user"]
+        }
+      }
+    ]
+  },
+  "tool-loop": {
+    "stopReason": "end",
+    "toolInputs": [
+      {
+        "city": "Paris"
+      }
+    ],
+    "toolResultAccepted": true,
+    "output": "Paris is sunny and 21 °C.",
+    "usage": {
+      "inputTokens": 357,
+      "outputTokens": 63
+    },
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "max_output_tokens": 300,
+          "tool_choice": "auto",
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user"]
+        }
+      },
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "max_output_tokens": 250,
+          "tool_choice": "auto",
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user", "function_call", "function_call_output"]
+        }
+      }
+    ]
+  },
+  "tool-choice-named": {
+    "httpStatus": 200,
+    "finishReason": {
+      "unified": "tool-calls",
+      "raw": "completed"
+    },
+    "usage": {
+      "inputTokens": 142,
+      "outputTokens": 53
+    },
+    "toolCalls": [
+      {
+        "name": "get_weather",
+        "input": "{\n  \"city\": \"Paris\"\n}"
+      }
+    ],
+    "text": "",
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "tool_choice": {
+            "type": "function",
+            "name": "get_weather"
+          },
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user"]
+        }
+      }
+    ]
+  },
+  "max-output-tokens-8": {
+    "httpStatus": 200,
+    "finishReason": {
+      "unified": "length",
+      "raw": "max_output_tokens"
+    },
+    "usage": {
+      "inputTokens": 93,
+      "outputTokens": 8
+    },
+    "toolCalls": [],
+    "text": "",
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "max_output_tokens": 8,
+          "temperature": 0,
+          "inputItems": ["message:system", "message:user"]
+        }
+      }
+    ]
+  }
+}

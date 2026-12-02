@@ -21,7 +21,7 @@ This folder gives a new working session (human or AI agent) everything it needs 
 - **Open items for the maintainer.**
   - **M8 proposed** (2026-12-02): [ADR 0012](../decisions/0012-open-model-boundary.md) and the M8 specification (an open model boundary: provider data, a Messages model, `body` and caller identity, the base-URL fix). P1 answered yes (1.0 is now M9); **approved** under the delegation at 13:11 after a review and a delta review; epic `lugos-8js` in Beads; P2 to P4 answered yes (rename to `@lugos/provider-http` as T3a, vendor naming, live sessions). M7 is finished first.
   - **D1: approved** (2026-12-02, 10:27): `@a2a-js/sdk` 1.3.0, exact.
-  - **Q1: approved, now** (2026-12-02, 10:27): the live session against Scaleway's `/v1/responses` runs as T6 once T2 is in, with his key at the hidden prompt.
+  - **Q1: answered** (2026-12-02): Scaleway's `/v1/responses` accepts the stateless tool loop with `gpt-oss-120b`; its chat model is refused there (422). M7 is **in exit**; the independent judge next.
   - **Q1, `lugos-1n9`: done** (2026-12-02, run by the maintainer). Scaleway honours `max_tokens` and `max_completion_tokens` alike and enforces `tool_choice: "required"`; `maxTokensField` keeps its default `'max_tokens'` ([decisions.md](decisions.md), 2 Dec) and `lugos-1n9` is closed.
   - **Q2, the golden-set recording: done** (2026-12-02, run by the maintainer): 10 of 10 out-of-corpus questions abstained, no false abstention, no draft cited, about 0.008 €; `examples/golden-live/golden-live.test.ts` now replays it offline in CI.
   - **Pushing** the commits after `cda8e6f` (each push needs his yes).

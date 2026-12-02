@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.scaleway.ai/v1/responses",
+    "headers": {
+      "accept": "text/event-stream",
+      "authorization": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": "{\"input\":[{\"content\":\"You are a terse assistant. Answer in one short sentence.\",\"role\":\"system\",\"type\":\"message\"},{\"content\":[{\"text\":\"What is the weather in Paris?\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"}],\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"store\":false,\"stream\":true,\"temperature\":0}"
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 12:36:16 GMT",
+      "server": "envoy",
+      "x-request-id": "[REDACTED]"
+    },
+    "body": "{\"error\":{\"code\":422,\"message\":\"endpoint '/v1/responses' is not supported for model 'mistral-small-3.2-24b-instruct-2506'\",\"type\":\"route_not_supported\",\"param\":\"\"}}"
+  }
+}

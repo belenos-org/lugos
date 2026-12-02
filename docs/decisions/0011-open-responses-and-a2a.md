@@ -271,3 +271,7 @@ The vendored test fixtures are not dependencies; their licences are recorded: th
   - The test adapter is lugos's own glue: the golden payloads check the client without it.
   - ACTS is a draft: its tests may change before release; the fixture pins the commit.
   - Long blocking requests may meet proxy timeouts: a `tool_failed` value, documented.
+
+## Amendment 2026-12-02: the outcome of Q1
+
+The maintainer's live sessions (decisions, 13:38) answered Q1. Scaleway serves `/v1/responses` per model: the chat model `mistral-small-3.2-24b-instruct-2506` answers `422 route_not_supported`. With `gpt-oss-120b` it accepts the `system` input item, `function_call` and `function_call_output` items in a tool loop (the agent ended `end` on the tool's result), a named `tool_choice` (honoured), and `max_output_tokens: 8` (ending `length`, raw `max_output_tokens`). Assumption 2 holds on that server, and the risk in Consequences (a refused `function_call_output`) did not occur. The cassettes are under `packages/provider-openai-compatible/test/cassettes/live-m7/` and replayed offline.
