@@ -43,7 +43,7 @@ const retryOf = ({ rpc }: Recorded) => ({
 })
 
 describe('input-required rounds', () => {
-  it('FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and is a separate tools/call request on the new connection; the server ran the tool twice', async () => {
+  it('FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice', async () => {
     let ran = 0
     const server = scenarioServer({
       name: 'deployer',
@@ -97,12 +97,9 @@ describe('input-required rounds', () => {
       hasState: true,
     })
     expect(retry?.rpc.arguments).toEqual({ env: 'prod' })
-    // JSON-RPC ids are scoped to a connection (amended during T5, decisions 2026-12-02): the
-    // retry is a request of its own, sent after the new connection listed the tools.
-    const [, relisted] = server.calls('tools/list')
-    expect(
-      relisted && retry && server.requests.indexOf(retry) > server.requests.indexOf(relisted),
-    ).toBe(true)
+    // MCP 2026-07-28: the retry's id differs from the first request's, across connections too.
+    expect(retry?.rpc.id).toBeDefined()
+    expect(retry?.rpc.id).not.toEqual(call?.rpc.id)
     expect(ran).toBe(2)
   })
 

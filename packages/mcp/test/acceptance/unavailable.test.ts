@@ -14,29 +14,36 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * Hand-written wire fixture (ADR 0010, section 6): a server that speaks only 2025-11-25, which
- * the server SDK 2.4.0 will not do. It answers `initialize` and refuses every other request of
- * a client that has not initialized, as a 2025-11-25 server does.
+ * Hand-written wire fixture (ADR 0010, section 6): a working server that speaks only 2025-11-25,
+ * which the server SDK 2.4.0 will not do. It completes the 2025-11-25 handshake (`initialize`,
+ * then `notifications/initialized`) and then lists one tool, so a client that fell back to that
+ * handshake would connect; before it, every request is refused, as a 2025-11-25 server does.
  */
 function legacyServer() {
   const requests: Request[] = []
+  const methods: string[] = []
+  const answer = (id: unknown, result: unknown) =>
+    Response.json({ jsonrpc: '2.0', id, result }, { headers: { 'mcp-session-id': 'session-1' } })
   const fetch: Fetch = async (input, init) => {
     const request = new Request(input, init)
     requests.push(request)
-    const body: unknown = request.method === 'POST' ? await request.json() : undefined
-    if (isRecord(body) && body.method === 'initialize') {
-      return Response.json(
-        {
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            protocolVersion: '2025-11-25',
-            capabilities: { tools: {} },
-            serverInfo: { name: 'legacy', version: '1.0.0' },
-          },
-        },
-        { headers: { 'mcp-session-id': 'session-1' } },
-      )
+    if (request.method !== 'POST') return new Response(null, { status: 405 })
+    const body: unknown = await request.json()
+    const method = isRecord(body) && typeof body.method === 'string' ? body.method : ''
+    methods.push(method)
+    const id = isRecord(body) ? body.id : null
+    const session = request.headers.get('mcp-session-id') === 'session-1'
+    if (method === 'initialize') {
+      return answer(id, {
+        protocolVersion: '2025-11-25',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'legacy', version: '1.0.0' },
+      })
+    }
+    if (session && method === 'notifications/initialized')
+      return new Response(null, { status: 202 })
+    if (session && method === 'tools/list') {
+      return answer(id, { tools: [{ name: 'old', inputSchema: { type: 'object' } }] })
     }
     return Response.json(
       {
@@ -47,7 +54,7 @@ function legacyServer() {
       { status: 400 },
     )
   }
-  return { fetch, requests }
+  return { fetch, requests, methods }
 }
 
 /** The error `promise` rejects with; fails when it resolves. */
@@ -76,6 +83,8 @@ describe('import and unavailable servers', () => {
       expect(old).toBeInstanceOf(LugosError)
       expect(old).toMatchObject({ code: 'mcp_unavailable' })
       expect(legacy.requests.length).toBeGreaterThan(0)
+      // Pinned to 2026-07-28: the client never falls back to the 2025-11-25 handshake.
+      expect(legacy.methods).not.toContain('initialize')
 
       let attempts = 0
       const unreachable: Fetch = async () => {

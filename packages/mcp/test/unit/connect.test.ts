@@ -12,26 +12,32 @@ const server = scenarioServer({
   call: () => textResult('echoed'),
   // Hand-written wire fixture (ADR 0010, section 6): an `input_required` answer to `tools/call`.
   wire: ({ rpc }) =>
-    rpc.method === 'tools/call' && rpc.arguments?.ask === true
+    rpc.method === 'tools/call' && rpc.arguments?.loop === true
       ? Response.json({
           jsonrpc: '2.0',
           id: rpc.id,
-          result: {
-            resultType: 'input_required',
-            inputRequests: {
-              confirm: {
-                method: 'elicitation/create',
-                params: {
-                  mode: 'form',
-                  message: 'Sure?',
-                  requestedSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+          result: { resultType: 'input_required', requestState: 'again' },
+        })
+      : rpc.method === 'tools/call' && rpc.arguments?.ask === true
+        ? Response.json({
+            jsonrpc: '2.0',
+            id: rpc.id,
+            result: {
+              resultType: 'input_required',
+              inputRequests: {
+                confirm: {
+                  method: 'elicitation/create',
+                  params: {
+                    mode: 'form',
+                    message: 'Sure?',
+                    requestedSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+                  },
                 },
               },
+              requestState: 'state-1',
             },
-            requestState: 'state-1',
-          },
-        })
-      : undefined,
+          })
+        : undefined,
 })
 
 const context = (): ToolContext => ({
@@ -84,6 +90,44 @@ describe('connectMcp', () => {
     expect(server.calls('tools/call').length).toBe(before)
     expect(await tool.execute({}, context())).toEqual([{ type: 'text', text: 'echoed' }])
     await close()
+  })
+
+  it('accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th', async () => {
+    const connection = await connectMcp({ url: MCP_URL, fetch: server.fetch })
+    const [tool] = connection.tools
+    const before = server.calls('tools/call').length
+    const ended = await tool?.execute({ loop: true }, context())
+    await connection.close()
+    expect(ended).toMatchObject({ code: 'tool_failed' })
+    expect(server.calls('tools/call').length - before).toBe(11)
+  })
+
+  it('tags each connection’s request ids with an id from the caller’s ids', async () => {
+    const before = server.requests.length
+    const connection = await connectMcp({
+      url: MCP_URL,
+      fetch: server.fetch,
+      ids: { next: () => 'conn-7' },
+    })
+    await connection.tools[0]?.execute({}, context())
+    await connection.close()
+    const sent = server.requests.slice(before).flatMap(({ rpc }) => (rpc.id ? [rpc.id] : []))
+    expect(sent.length).toBeGreaterThan(1)
+    for (const id of sent) expect(id).toMatch(/^lugos-conn-7:/)
+  })
+
+  it('declares only the form elicitation capability, on every request', async () => {
+    const before = server.requests.length
+    const { tool, close } = await echo()
+    await tool.execute({}, context())
+    await close()
+    const sent = server.requests.slice(before).flatMap(({ rpc }) => (rpc.meta ? [rpc.meta] : []))
+    expect(sent.length).toBeGreaterThan(1)
+    for (const meta of sent) {
+      expect(meta['io.modelcontextprotocol/clientCapabilities']).toEqual({
+        elicitation: { form: {} },
+      })
+    }
   })
 
   it('turns the server’s form question into a returned ask that carries its requestState', async () => {

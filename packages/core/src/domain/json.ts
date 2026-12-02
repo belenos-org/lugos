@@ -25,7 +25,7 @@ export function isJsonObject(value: unknown): value is { readonly [key: string]:
   return (
     typeof value === 'object' &&
     value !== null &&
-    !Array.isArray(value) &&
+    [Object.prototype, null].includes(Object.getPrototypeOf(value)) &&
     Object.values(value).every(isJsonValue)
   )
 }

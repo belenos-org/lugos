@@ -103,6 +103,12 @@ describe('annotations and effects', () => {
       ['bare', 'external', '-'],
     ])
 
+    // `effects` names tools by their MCP name, whatever the prefix.
+    const prefixed = await listed({ prefix: 's_', effects: { bare: 'read' } })
+    expect(effects(prefixed).filter(([name]) => name === 's_bare')).toEqual([
+      ['s_bare', 'read', '-'],
+    ])
+
     const pinned = { ro: 'external', bare: 'read' } as const
     const pinnedEffects = (tools: readonly Tool[]) =>
       effects(tools).filter(([name]) => name === 'ro' || name === 'bare')

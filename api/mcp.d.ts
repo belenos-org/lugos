@@ -82,7 +82,7 @@ export type { McpToolInfo } from './domain/tools.ts';
 export type { McpConnection, McpOptions } from './runtime/connect.ts';
 export { connectMcp } from './runtime/connect.ts';
 // runtime/connect.d.ts
-import { type Effect, type Tool } from '@lugos/core';
+import { type Effect, type IdGen, type Tool } from '@lugos/core';
 import { type McpToolInfo } from '../domain/tools.ts';
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export type McpOptions = {
@@ -104,6 +104,8 @@ export type McpOptions = {
     readonly needsApproval?: (tool: McpToolInfo) => Tool['needsApproval'];
     /** How many times one tool call may ask for input. Default 10. */
     readonly maxRounds?: number;
+    /** The source of each connection's request id prefix. Default: random UUIDs. */
+    readonly ids?: IdGen;
 };
 export type McpConnection = {
     /** The server's tools, listed once, at connection. */
@@ -117,3 +119,22 @@ export type McpConnection = {
  */
 export declare function connectMcp(options: McpOptions): Promise<McpConnection>;
 export {};
+// runtime/distinct-ids.d.ts
+/**
+ * The SDK's transport interface, as far as the wrapper uses it, without naming SDK types: `M` is
+ * a JSON-RPC message, `O` the send options, `E` what comes with a received message.
+ */
+export type Wire<M extends object, O, E> = {
+    start(): Promise<void>;
+    close(): Promise<void>;
+    send(message: M, options?: O): Promise<void>;
+    readonly hasPerRequestStream?: boolean;
+    sessionId?: string | undefined;
+    onclose?: (() => void) | undefined;
+    onerror?: ((error: Error) => void) | undefined;
+    onmessage?: ((message: M, extra?: E) => void) | undefined;
+    setProtocolVersion?: ((version: string) => void) | undefined;
+    setSupportedProtocolVersions?: ((versions: string[]) => void) | undefined;
+};
+/** `inner`, with each outgoing request id prefixed by `tag` and each response's id restored. */
+export declare function distinctIds<M extends object, O, E>(inner: Wire<M, O, E>, tag: string): Wire<M, O, E>;

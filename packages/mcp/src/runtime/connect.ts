@@ -4,8 +4,10 @@
 // 2026-07-28, over the caller's `fetch`; every tool listed once and returned as a core `Tool`.
 import {
   type Effect,
+  type IdGen,
   LugosConfigError,
   LugosError,
+  randomIds,
   type Tool,
   type ToolContext,
   toolError,
@@ -21,6 +23,7 @@ import {
   outputOf,
   schemaOf,
 } from '../domain/tools.ts'
+import { distinctIds } from './distinct-ids.ts'
 
 type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
@@ -43,6 +46,8 @@ export type McpOptions = {
   readonly needsApproval?: (tool: McpToolInfo) => Tool['needsApproval']
   /** How many times one tool call may ask for input. Default 10. */
   readonly maxRounds?: number
+  /** The source of each connection's request id prefix. Default: random UUIDs. */
+  readonly ids?: IdGen
 }
 
 export type McpConnection = {
@@ -62,7 +67,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
  * `LugosConfigError` for invalid options or tool names.
  */
 export async function connectMcp(options: McpOptions): Promise<McpConnection> {
-  const { url, maxRounds = 10 } = options
+  const { url, maxRounds = 10, ids = randomIds } = options
   if (!Number.isInteger(maxRounds) || maxRounds < 1) {
     throw new LugosConfigError(`maxRounds must be a positive integer, not ${maxRounds}`)
   }
@@ -80,7 +85,9 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
       inputRequired: { autoFulfill: false },
     },
   )
-  const transport = new StreamableHTTPClientTransport(new URL(url), { fetch: withHeaders(options) })
+  const http = new StreamableHTTPClientTransport(new URL(url), { fetch: withHeaders(options) })
+  // Each connection tags its request ids, so a retry after a restart never repeats an id.
+  const transport = distinctIds(http, `lugos-${ids.next()}:`)
   let listed: McpTool[]
   try {
     await client.connect(transport)

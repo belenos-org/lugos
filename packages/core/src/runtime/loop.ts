@@ -303,6 +303,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       // A returned ask interrupts like a static elicitation; `afterTool` never sees it.
       if (isToolElicitation(value)) {
         const { elicitation, carry } = value
+        if (!isJsonValue({ elicitation, carry: carry ?? null }))
+          throw new TypeError('the tool asked with a form or a carry JSON cannot carry')
         const asking = { requestId: setup.ids.next(), effect: tool.effect, elicitation }
         return settled({ type: 'approval', ...asking, ...(carry !== undefined && { carry }) })
       }

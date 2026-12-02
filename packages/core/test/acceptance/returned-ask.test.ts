@@ -392,3 +392,37 @@ describe('a returned ask', () => {
     expect(lost).toHaveLength(1)
   })
 })
+
+describe('a returned ask that JSON cannot carry', () => {
+  it('ends the call tool_failed without an interrupt when its carry or its form is not JSON', async () => {
+    const asks = [
+      toolElicitation(dateForm, { at: new Date(0) } as unknown as JsonValue),
+      toolElicitation(dateForm, { size: 1n } as unknown as JsonValue),
+      toolElicitation({ message: 'Which date?', requestedSchema: { when: Number.NaN } }),
+    ]
+    for (const asked of asks) {
+      const agent = defineAgent({
+        name: 'asker',
+        model: scriptedModel([toolTurn([['c1', 'book', '{}']]), textTurn(['Done.'])]),
+        tools: [
+          {
+            name: 'book',
+            description: 'Books.',
+            inputSchema: { type: 'object' },
+            effect: 'external',
+            execute: () => asked,
+          },
+        ],
+        budget: { maxSteps: 2 },
+        clock: fixedClock(),
+        ids: sequentialIds(),
+      })
+      const events = await collect(agent.run('Book.'))
+      expect(interruptsOf(events)).toEqual([])
+      const [result] = resultsOf(events)
+      expect(result).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
+      const finished = events.at(-1)
+      expect(finished).toMatchObject({ type: 'run.finished', stopReason: 'end' })
+    }
+  })
+})

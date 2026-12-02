@@ -75,4 +75,5 @@ export type {
 export type { VectorHit, VectorPort, VectorRecord } from './ports/vector.ts'
 export type { Agent, AgentConfig, OutputSchema, RunOptions } from './runtime/agent.ts'
 export { defineAgent } from './runtime/agent.ts'
+export { randomIds } from './runtime/ids.ts'
 export type { RunHandle } from './runtime/run-handle.ts'
