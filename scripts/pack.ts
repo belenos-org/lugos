@@ -4,15 +4,18 @@
 // Builds, writes each package's sbom.cdx.json, packs every package with `bun pm pack` into the
 // git-ignored .pack/, checks each archive (FR-PK1, FR-PK2) and writes .pack/SHA256SUMS. It fails
 // naming the package and the fault. It never publishes: it prints the publish commands, in
-// dependency order, for the maintainer to run by hand from his machine.
+// dependency order, for the maintainer to run by hand from his machine. It then installs the
+// archives in the scratch install, node_modules/.cache/lugos-pack/, for the smoke program.
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { packAll, publishOrder, sha256Sums } from './lib/pack.ts'
+import { installScratch, packAll, publishOrder, sha256Sums } from './lib/pack.ts'
 import { writeSboms } from './lib/sbom.ts'
 
 const root = process.cwd()
 const out = join(root, '.pack')
+/** The scratch install (ADR 0013, section 5). */
+const SCRATCH = 'node_modules/.cache/lugos-pack'
 
 const build = spawnSync(process.execPath, ['scripts/build.ts'], { cwd: root, stdio: 'inherit' })
 if (build.status !== 0) {
@@ -29,6 +32,8 @@ if (faults.length > 0) {
 }
 writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archives))
 console.log(`pack: ${archives.length} archive(s) checked, .pack/SHA256SUMS written`)
+installScratch({ root, out, archives, target: join(root, SCRATCH) })
+console.log(`pack: archives installed in ${SCRATCH}/ (run scripts/test/pack/smoke.ts on it)`)
 
 // Printed, never run (ADR 0013, section 7): the maintainer checks each shasum against
 // .pack/SHA256SUMS, then runs these lines in this order.

@@ -5,9 +5,18 @@
 // publishes: pack.ts prints the publish commands for the maintainer.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, join, relative } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { parseLock, resolvedVersion, storeDirectories } from './sbom.ts'
 
 export type Archive = {
   readonly name: string
@@ -262,3 +271,72 @@ export const sha256Sums = (archives: readonly Archive[]): string =>
     .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
     .map((archive) => `${archive.sha256}  ${archive.file}\n`)
     .join('')
+
+/** The third-party packages a manifest needs at run time: `dependencies` and required peers. */
+export function thirdPartyNeeds(manifest: unknown): string[] {
+  const fields = isRecord(manifest) ? manifest : {}
+  const meta = isRecord(fields.peerDependenciesMeta) ? fields.peerDependenciesMeta : {}
+  const optional = (name: string) => {
+    const entry = meta[name]
+    return isRecord(entry) && entry.optional === true
+  }
+  const names = [
+    ...Object.keys(isRecord(fields.dependencies) ? fields.dependencies : {}),
+    ...Object.keys(isRecord(fields.peerDependencies) ? fields.peerDependencies : {}).filter(
+      (name) => !optional(name),
+    ),
+  ]
+  return [...new Set(names)].filter((name) => !name.startsWith('@lugos/')).sort()
+}
+
+/**
+ * The scratch install (ADR 0013, section 5), as npm would lay it out: `target/node_modules/<name>`
+ * is each archive extracted, and each third-party package an extracted manifest needs is a
+ * relative link to its store directory under `root/node_modules/.bun/`, whose version bun.lock
+ * gives. Bun's isolated install keeps those packages out of the root node_modules.
+ */
+export function installScratch(options: {
+  root: string
+  out: string
+  archives: readonly Archive[]
+  target: string
+}): void {
+  const { root, out, archives, target } = options
+  const modules = join(target, 'node_modules')
+  rmSync(target, { recursive: true, force: true })
+  mkdirSync(modules, { recursive: true })
+  writeFileSync(
+    join(target, 'package.json'),
+    `${JSON.stringify({ name: 'lugos-pack-scratch', private: true, type: 'module' }, null, 2)}\n`,
+  )
+  const lock = parseLock(readFileSync(join(root, 'bun.lock'), 'utf8'))
+  const links = new Map<string, string>()
+  for (const archive of archives) {
+    const files = readArchive(readFileSync(join(out, archive.file)))
+    for (const [path, content] of files) {
+      const destination = join(modules, archive.name, path)
+      mkdirSync(dirname(destination), { recursive: true })
+      writeFileSync(destination, content)
+    }
+    const manifest: unknown = JSON.parse(files.get('package.json')?.toString('utf8') ?? '{}')
+    for (const dependency of thirdPartyNeeds(manifest)) {
+      const version = resolvedVersion(lock, archive.name, dependency)
+      const stores = storeDirectories(root, dependency, version)
+      if (stores.length !== 1) {
+        throw new Error(
+          `pack: ${archive.name}: ${dependency}@${version} has ${stores.length} store directories under node_modules/.bun, expected 1`,
+        )
+      }
+      const store = stores[0] ?? ''
+      const linked = links.get(dependency)
+      if (linked !== undefined && linked !== store) {
+        throw new Error(`pack: ${archive.name}: ${dependency} is needed at two versions`)
+      }
+      if (linked !== undefined) continue
+      links.set(dependency, store)
+      const link = join(modules, dependency)
+      mkdirSync(dirname(link), { recursive: true })
+      symlinkSync(relative(dirname(link), store), link, 'dir')
+    }
+  }
+}

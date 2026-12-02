@@ -15,8 +15,11 @@
 #
 # `test-node` runs Vitest with the coverage thresholds on the oldest supported Node (22);
 # `test-node24` and `test-node26` run the same suite, without coverage, on the newer LTS lines.
+# `pack` builds, writes the SBOMs and packs the archives into .pack/ in the Bun image, installs
+# them in node_modules/.cache/lugos-pack/, then runs the smoke program on that install in the Bun
+# image and in each Node image (ADR 0013, section 5). It prints the publish commands, never runs them.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -75,6 +78,15 @@ test_node() {
 test_node_latest() {
   stage "$1"
   run --network=none "$2" sh -c 'node scripts/build.ts && node node_modules/vitest/vitest.mjs run'
+}
+
+# pack: the archives as npm would install them, on every supported runtime (FR-PK4, NFR-4).
+pack() {
+  stage pack
+  run --network=none "$BUN_IMAGE" sh -c 'bun scripts/pack.ts && bun scripts/test/pack/smoke.ts'
+  for image in "$NODE_IMAGE" "$NODE24_IMAGE" "$NODE26_IMAGE"; do
+    run --network=none "$image" node scripts/test/pack/smoke.ts
+  done
 }
 
 LIVE_DIR='./packages/provider-http/test/live'
@@ -170,12 +182,13 @@ case "${1:-all}" in
   test-node) test_node ;;
   test-node24) test_node_latest test-node24 "$NODE24_IMAGE" ;;
   test-node26) test_node_latest test-node26 "$NODE26_IMAGE" ;;
+  pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
-    test_node_latest test-node26 "$NODE26_IMAGE" ;;
+    test_node_latest test-node26 "$NODE26_IMAGE" && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

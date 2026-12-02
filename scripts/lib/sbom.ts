@@ -121,6 +121,10 @@ function resolve(lock: Lock, chain: readonly string[], name: string): [Node, str
   throw new Error(`sbom: ${name}, needed by ${chain.join('/') || 'the root'}, is not in bun.lock`)
 }
 
+/** The version bun.lock resolves for dependency `name` of workspace package `workspace`. */
+export const resolvedVersion = (lock: Lock, workspace: string, name: string): string =>
+  resolve(lock, [workspace], name)[0].version
+
 /** The closure of workspace package `name`, with each component's licence from `licenceOf`. */
 export function closureOf(
   lock: Lock,
