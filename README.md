@@ -37,7 +37,7 @@
 | Package | Purpose | Status |
 |---|---|---|
 | [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | M1, M4, M5, M6 |
-| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any OpenAI-compatible endpoint; a stateless Open Responses model, a second wire format (M7) | M1, M2, M4, M7 |
+| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity | M1, M2, M4, M7, M8 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | M2, M5 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | M2, M3 |
 | [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | M2 to M5 |
@@ -170,10 +170,13 @@ export type StepContext<Context = unknown> = {
 
 ### `@lugos/provider-http`
 
-One adapter for any OpenAI-compatible inference API, whether hosted in the EU or self-hosted. See the [package README](packages/provider-http/README.md).
+One adapter for HTTP inference endpoints in three wire formats, whether hosted in the EU or self-hosted. See the [package README](packages/provider-http/README.md) and the [wire-format matrix](docs/context/wire-formats.md).
 
 - **Chat completions** with SSE streaming, tool calls and JSON-schema structured output.
-- **Open Responses** 2026-04-24 (`provider.responses(modelId)`), the second wire format: stateless, with the whole history at each model call, `store: false` and no stored item referenced; reasoning items, refusals and annotations are dropped. `max_output_tokens` is sent as is, even below 16, so on a server that refuses that a run near the end of its budget may end with `run.error` instead of `budget`.
+- **Open Responses** 2026-04-24 (`provider.responses(modelId)`), the second wire format: stateless, with the whole history at each model call, `store: false` and no stored item referenced; refusals and annotations are dropped, and reasoning items with encrypted content are kept as *provider data* and sent back. `max_output_tokens` is sent as is, even below 16, so on a server that refuses that a run near the end of its budget may end with `run.error` instead of `budget`.
+- **Messages API** 2026-10-21 (`provider.messages(modelId, { maxTokens })`), the format Anthropic defines, the third wire format: thinking blocks come out as provider data and go back unchanged within a tool loop; `temperature` and `seed` are not sent.
+- **Bring your own endpoint.** A base URL may carry a query (`?api-version=…`), kept after each path. `body` adds your own fields to every model call's body, on the provider or per model; the fields a model sets are refused.
+- **Your identity, never lugos's.** lugos sets no user or agent id; pass yours per run through a per-run model's `headers` or `body` (`safety_identifier`, `metadata.user_id`). A user id is personal data: send a hashed one.
 - **Embeddings** in batches, returned in input order.
 - **Audio transcription** (`/audio/transcriptions`, multipart upload), for dictation and voice input.
 - **Resilience.** Retries with exponential backoff and jitter, `Retry-After` support, and cancellation through the request's signal.
@@ -203,6 +206,8 @@ const provider = httpProvider({
 provider.chat('my-model') // ModelPort, id 'my-provider:my-model'
 provider.chat('my-model', { apiKey: () => userKey() }) // same id, a personal key: pass it as RunOptions.model
 provider.responses('my-model') // ModelPort over Open Responses, same id 'my-provider:my-model'
+provider.messages('my-model', { maxTokens: 4096 }) // ModelPort over the Messages API, same id
+provider.chat('my-model', { body: { safety_identifier: 'hashed-user-id' } }) // your own body fields
 provider.embedding('my-embedding-model') // embed({ values, dimensions?, signal }) => { embeddings, usage? }
 provider.transcription('my-speech-model') // transcribe({ audio, mediaType, language?, signal }) => { text, segments, language? }
 httpProvider({ baseURL: 'http://localhost:8080/v1' }) // a local server, no key

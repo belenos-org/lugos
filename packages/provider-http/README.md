@@ -114,6 +114,19 @@ const run = agent.run('Say hello.', { model: shared.chat(modelId, { apiKey: () =
 console.log((await run.result).output)
 ```
 
+## Bring your own endpoint
+
+The adapter works with any endpoint that speaks one of its three formats, wherever it runs:
+
+- **A base URL with a query**, such as `https://h.example/openai/deployments/d?api-version=2024-10-21`: the query is kept after each path. A fragment is refused.
+- **Any header scheme**: `headers: { 'api-key': key }` without `apiKey`, a tenant header, or `x-api-key` for a server that wants it.
+- **Expiring tokens**: `apiKey` and `headers` are callbacks resolved at every attempt, retries included.
+- **Request signing**: in a `fetch` you pass; it sees the final body, provider data and `body` fields included.
+- **No key**: a local server gets no `Authorization` header.
+- **Your own port**: a `ModelPort` you write yourself, in about twenty lines, drives an agent like this adapter's; `modelPortContract` from `@lugos/testing/contracts` checks it.
+
+Give each endpoint its own `name`: it prefixes model ids and names the `source` of the provider data each model sends back.
+
 ## Body fields and caller identity
 
 `body` adds the caller's fields to the body of every model call (chat, Open Responses and Messages), on the provider and per model, as an object or a `Resolvable` of one, resolved at every attempt like `headers`. A later source wins, shallowly: the provider's, then the model's. Its uses: `safety_identifier`, `prompt_cache_key` and `metadata`, `include: ['reasoning.encrypted_content']` (see the Open Responses section), and any field a server adds. Embeddings and transcription do not take it.
