@@ -10,7 +10,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 |---|---|---|
 | `dco` | sign-off of every commit | no |
 | `install` | frozen-lockfile install | yes |
-| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication | no |
+| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication, export coverage of the usage tests | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
 | `pack` | builds, writes the SBOMs and packs the 13 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
@@ -32,6 +32,8 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | Size targets (`lib/size.ts`), reported by `report-size` | A small core and small packages are a promise; a target changes only by ADR |
 | API reachability in `check-api`: every type an entry point's exports name is exported by that entry point | A caller must be able to name every type of the public API (ADR 0013, section 1) |
 | Archives checked and smoke-tested installed (`pack`), and a CycloneDX SBOM per package whose closure has only allowed licences | What npm installs is what was tested, on every supported runtime (ADR 0013, sections 5 and 6) |
+| Every export used by a usage test or excluded with a reason, and usage tests importing lugos only through `@lugos/*` entry points (`check-usage`) | The usage tests document the SDK: a newcomer learns each export from a program that imports it as an application does (M10, FR-USE1 and FR-USE2) |
+| Usage tests counted toward the Node coverage (`scripts/lib/aliases.ts`): Vitest resolves `@lugos/*` to `src/`, Bun loads `dist/`, the `pack` stage the archives | A test kept only to carry coverage is not documentation; the built output and the archives stay tested as an application sees them (decisions, 2 Dec 23:30) |
 | No publication anywhere (`check-publish`): no workflow line, package script, shell line or spawn runs `npm publish`, `bun publish`, `changeset publish` or `npm dist-tag` | Only the maintainer publishes, from his machine (ADR 0013, section 7) |
 
 ## Writing scripts
@@ -39,3 +41,7 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 - Scripts are TypeScript and use only `node:*` APIs, so they run under Bun and Node alike. Shell is limited to `ci-local.sh`.
 - Each check fails naming the file and the rule, and has tests under `test/` that plant the violation it catches.
 - Passing a key into a container goes by variable name only (`-e NAME`), never by value on a command line or on disk.
+
+## Fault catalogues
+
+`scripts/faults/<package>.json` lists planted faults, each a unique source replacement with the guarantee it breaks (M10). `bun scripts/faults.ts <package> --out <report.json>` plants each one alone, rebuilds, runs the package's tests and restores the sources; it edits the tree in place, so run it alone in a tree no one else is building, in the pinned Bun image, and check `git status` afterwards. It runs Bun only, so a fault that changes behaviour only on Node shows as survived. `compare-faults.ts` checks that every fault the pre-M10 baseline caught is still caught (FR-USE4); `minimality.ts` lists each test with the faults it alone catches and the exports its file alone covers (FR-USE5). A fault is added to a catalogue when a review finds a guarantee none of its faults breaks; one is never removed to make a report green.

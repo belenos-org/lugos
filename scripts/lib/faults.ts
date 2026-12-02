@@ -121,3 +121,18 @@ export function parseFailures(output: string): string[] {
   // bun test prints every failure again in its closing summary.
   return [...new Set(names)]
 }
+
+/** FR-USE4: the faults the baseline caught that the final report does not catch, with why. */
+export function lostFaults(
+  baseline: { reports: { id: string; outcome: string }[] },
+  final: { reports: { id: string; outcome: string }[] },
+): string[] {
+  const after = new Map(final.reports.map((report) => [report.id, report.outcome]))
+  return baseline.reports
+    .filter((report) => report.outcome === 'caught' && after.get(report.id) !== 'caught')
+    .map((report) => {
+      const outcome = after.get(report.id)
+      return `${report.id} (${outcome === undefined ? 'missing from the final report' : outcome})`
+    })
+    .sort()
+}

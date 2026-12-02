@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   type Fault,
+  lostFaults,
   parseFailures,
   parseTests,
   runFaults,
@@ -145,6 +146,18 @@ describe('the fault runner', () => {
       { file: 'packages/demo/test/usage/add.test.ts', name: 'add > adds' },
       { file: 'packages/demo/test/usage/add.test.ts', name: 'add > carries' },
       { file: 'packages/demo/test/internal/sub.test.ts', name: 'add > adds' },
+    ])
+  })
+
+  it('FR-USE4: given a baseline report and a final report, when they are compared, then every fault caught before and not caught after is named, a fault new to the catalogue is not', () => {
+    const report = (outcomes: Record<string, string>) => ({
+      reports: Object.entries(outcomes).map(([id, outcome]) => ({ id, outcome })),
+    })
+    const baseline = report({ kept: 'caught', lost: 'caught', gone: 'caught', weak: 'survived' })
+    const final = report({ kept: 'caught', lost: 'survived', weak: 'survived', added: 'caught' })
+    expect(lostFaults(baseline, final)).toEqual([
+      'gone (missing from the final report)',
+      'lost (survived)',
     ])
   })
 })
