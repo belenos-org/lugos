@@ -154,3 +154,23 @@ Run as `scripts/faults/evals.json` with `bun scripts/faults.ts evals`; the file 
   }
 ]
 ```
+
+## Answer
+
+The writer's single round (T4), in the commit after `990a312`. The answer is also built on the coordinator's change 44883bc: the usage tests now count toward the Node coverage of `src/`. Alone they give 100 % of lines and 99 % of branches of `packages/evals/src`, so the 16 internal tests and `test/support/runs.ts` are deleted. The suite is 26 usage tests in 9 files. Catalogue: 36 caught, 0 survived ([evals.writer.json](evals.writer.json)). The challenger's ten faults, rerun on the final suite: 10 caught, 0 survived ([evals.challenge.writer.json](evals.challenge.writer.json)).
+
+| Finding | Answer |
+|---|---|
+| C1 | Fixed. FR-SC2 also scores a run that retrieved three passages and cites one, giving `{ score: 1 }`; it catches ch-citations-denominator-counts-retrieved. |
+| C2 | Fixed. New forbid-sources test "given the retrieval tool named, when another tool returns a draft or a truncated result…": with `tool: 'search'` the run scores 1, and without `tool` it is not scored. It catches ch-forbidden-tool-option-ignored. |
+| C3 | Fixed. The error result in "given the retrieval tool named…" now has the citation shape and holds a cited id; it catches ch-passages-error-results-counted. |
+| C4 | Fixed. New run-a-golden-set test "given an asynchronous run function…" logs `start`/`end` per case and expects them in sequence; it catches ch-golden-set-cases-concurrent. |
+| C5 | Fixed. New score-abstention test: `abstained` reads the search tool's `abstain: true` from the run's events, and the score follows the tool, not the wording of the answer. It catches ch-abstention-accessor-gets-no-events. |
+| C6 | Fixed. The hand-written validator of validate-structured-output is now `async`; it catches ch-schema-valid-async-ignored without the deleted internal test. |
+| C7 | Fixed in tests and text, behaviour left as is. New forbid-sources test "given a predicate and a cited accessor…" shows that an unretrieved forbidden citation scores 1 with a predicate and 0 with a list. The guide's program no longer passes `cited` with the predicate, and step 3 and the README row state the rule. Whether `src/` should refuse or support the combination is left to the coordinator. |
+| C8 | Fixed. gate-ci-on-thresholds names a scorer `Judged`, which sorts before `faithfulness`; it catches ch-by-name-locale-order. |
+| C9 | Fixed. The case id of the second render test holds a backslash before the pipe; the expected cell is `q\\\|1 second line`. It catches ch-markdown-backslash-not-escaped. |
+| C10 | Fixed. The "given no tool named" test adds a `notes` result with `passages` but no `abstain`, which does not count (score 2/3); it catches ch-passages-abstain-not-required. |
+| C11 | Fixed. The `expectTypeOf` on `Forbidden` is dropped (`Forbidden` is still used to annotate the predicates and the list). The bare-number scorer now shows what scoring it does: it rejects with a `TypeError`, not a `LugosConfigError`. That is recorded in the registry as an open question for the coordinator, not a test change. |
+| C12 | Fixed, moot. No internal test remains. The registry gives the coverage measured with the usage tests alone and the reason each internal test was deleted. |
+| C13 | Fixed. The blank line in the README's API table is removed. write-a-scorer-of-your-own scores a failed run (`run.error`): its result carries the error and no output, and the scorer returns not scored. |

@@ -7,9 +7,7 @@
       "outcome": "caught",
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
-        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number"
       ]
     },
     {
@@ -18,9 +16,7 @@
       "outcome": "caught",
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
-        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number"
       ]
     },
     {
@@ -29,9 +25,7 @@
       "outcome": "caught",
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
-        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number"
       ]
     },
     {
@@ -40,9 +34,7 @@
       "outcome": "caught",
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
-        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number"
       ]
     },
     {
@@ -52,10 +44,8 @@
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
         "read a golden set from JSONL > given a file saved with Windows line ends and whitespace-only lines, when readCases reads it, then the cases come back without the blank lines",
-        "readCases > reads CRLF line ends, whitespace-only lines and extra fields",
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "read a golden set from JSONL > given a file saved with Windows line ends and whitespace-only lines, when readCases reads it, then the cases come back without the blank lines",
-        "readCases > reads CRLF line ends, whitespace-only lines and extra fields"
+        "read a golden set from JSONL > given a file saved with Windows line ends and whitespace-only lines, when readCases reads it, then the cases come back without the blank lines"
       ]
     },
     {
@@ -73,9 +63,7 @@
       "outcome": "caught",
       "failures": [
         "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
-        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
-        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+        "read a golden set from JSONL > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number"
       ]
     },
     {
@@ -84,9 +72,7 @@
       "outcome": "caught",
       "failures": [
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
-        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case"
+        "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date"
       ]
     },
     {
@@ -95,11 +81,9 @@
       "outcome": "caught",
       "failures": [
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape",
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case"
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
       ]
     },
     {
@@ -107,10 +91,8 @@
       "guarantee": "formatReport shows 'no scored case' for a scorer without scored cases",
       "outcome": "caught",
       "failures": [
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case"
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape",
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
       ]
     },
     {
@@ -119,11 +101,9 @@
       "outcome": "caught",
       "failures": [
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape",
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "render a report as Markdown > given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped so the table keeps its shape",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case"
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
       ]
     },
     {
@@ -133,12 +113,8 @@
       "failures": [
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart",
         "render a report as Markdown > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
-        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "formatReport > sorts scorers, escapes table cells, folds line breaks and shows a scorer with no scored case",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart"
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
       ]
     },
     {
@@ -149,11 +125,9 @@
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart",
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
-        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart"
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
       ]
     },
     {
@@ -163,10 +137,8 @@
       "failures": [
         "run a golden set and read its report > given a scorer that never scores and an empty golden set, when runGoldenSet runs them, then the mean is null rather than 0",
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart",
         "run a golden set and read its report > given a scorer that never scores and an empty golden set, when runGoldenSet runs them, then the mean is null rather than 0",
-        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart"
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
       ]
     },
     {
@@ -177,13 +149,11 @@
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "run a golden set and read its report > given recorded events instead of a live agent, when runGoldenSet scores them, then each scorer receives the case, every event and the RunResult folded from them",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart",
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "run a golden set and read its report > given recorded events instead of a live agent, when runGoldenSet scores them, then each scorer receives the case, every event and the RunResult folded from them",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > reports means over scored cases only and counts unscored cases apart"
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed"
       ]
     },
     {
@@ -192,11 +162,9 @@
       "outcome": "caught",
       "failures": [
         "run a golden set and read its report > given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > rejects duplicate scorer names and duplicate case ids",
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
         "run a golden set and read its report > given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > rejects duplicate scorer names and duplicate case ids"
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed"
       ]
     },
     {
@@ -205,9 +173,7 @@
       "outcome": "caught",
       "failures": [
         "run a golden set and read its report > given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case",
-        "runGoldenSet > rejects duplicate scorer names and duplicate case ids",
-        "run a golden set and read its report > given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case",
-        "runGoldenSet > rejects duplicate scorer names and duplicate case ids"
+        "run a golden set and read its report > given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case"
       ]
     },
     {
@@ -219,14 +185,12 @@
         "run a golden set and read its report > given recorded events instead of a live agent, when runGoldenSet scores them, then each scorer receives the case, every event and the RunResult folded from them",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > passes each scorer the run events and the result folded from them",
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "run a golden set and read its report > given recorded events instead of a live agent, when runGoldenSet scores them, then each scorer receives the case, every event and the RunResult folded from them",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "runGoldenSet > passes each scorer the run events and the result folded from them"
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed"
       ]
     },
     {
@@ -236,9 +200,11 @@
       "failures": [
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer",
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
         "run a golden set and read its report > given three cases, two of them with an expected answer, when runGoldenSet runs them through the agent, then the report gives each scorer its mean over scored cases only, counts the not-scored case apart and keeps one row per case in case order",
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer",
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0"
       ]
     },
@@ -248,9 +214,7 @@
       "outcome": "caught",
       "failures": [
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "checkThresholds > passes a mean equal to its minimum, fails a lower one and fails a scorer with no scored case",
-        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "checkThresholds > passes a mean equal to its minimum, fails a lower one and fails a scorer with no scored case"
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
       ]
     },
     {
@@ -260,10 +224,8 @@
       "failures": [
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
         "gate CI on thresholds > given a threshold named like an inherited object property, or no threshold at all, when checkThresholds checks them, then the property name is an unknown scorer and no threshold gives no check",
-        "checkThresholds > rejects an inherited property name and checks no threshold as none",
         "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
-        "gate CI on thresholds > given a threshold named like an inherited object property, or no threshold at all, when checkThresholds checks them, then the property name is an unknown scorer and no threshold gives no check",
-        "checkThresholds > rejects an inherited property name and checks no threshold as none"
+        "gate CI on thresholds > given a threshold named like an inherited object property, or no threshold at all, when checkThresholds checks them, then the property name is an unknown scorer and no threshold gives no check"
       ]
     },
     {
@@ -272,7 +234,9 @@
       "outcome": "caught",
       "failures": [
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
-        "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored"
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer",
+        "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer"
       ]
     },
     {
@@ -281,7 +245,9 @@
       "outcome": "caught",
       "failures": [
         "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
-        "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored"
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer",
+        "score abstention > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer"
       ]
     },
     {
@@ -290,9 +256,7 @@
       "outcome": "caught",
       "failures": [
         "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
-        "reading passages > counts a cited id once and ignores error results and other tools",
-        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
-        "reading passages > counts a cited id once and ignores error results and other tools"
+        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored"
       ]
     },
     {
@@ -301,9 +265,7 @@
       "outcome": "caught",
       "failures": [
         "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations",
-        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations"
+        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored"
       ]
     },
     {
@@ -312,9 +274,7 @@
       "outcome": "caught",
       "failures": [
         "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations",
-        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations"
+        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass"
       ]
     },
     {
@@ -323,9 +283,9 @@
       "outcome": "caught",
       "failures": [
         "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations",
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored",
         "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations"
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored"
       ]
     },
     {
@@ -334,9 +294,7 @@
       "outcome": "caught",
       "failures": [
         "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
-        "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+        "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1"
       ]
     },
     {
@@ -345,9 +303,9 @@
       "outcome": "caught",
       "failures": [
         "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
+        "forbid sources > given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only",
         "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+        "forbid sources > given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only"
       ]
     },
     {
@@ -357,10 +315,8 @@
       "failures": [
         "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
         "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
         "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
-        "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1",
-        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+        "forbid sources > given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1"
       ]
     },
     {
@@ -370,10 +326,10 @@
       "failures": [
         "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved",
         "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > counts a cited id once and ignores error results and other tools",
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored",
         "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved",
         "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > counts a cited id once and ignores error results and other tools"
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored"
       ]
     },
     {
@@ -382,9 +338,7 @@
       "outcome": "caught",
       "failures": [
         "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations",
-        "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations"
+        "forbid sources > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1"
       ]
     },
     {
@@ -393,9 +347,7 @@
       "outcome": "caught",
       "failures": [
         "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations",
-        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
-        "reading passages > does not score a truncated retrieval result, edited or not, a malformed one, nor an answer without citations"
+        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass"
       ]
     },
     {
@@ -404,11 +356,9 @@
       "outcome": "caught",
       "failures": [
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "schemaValid > scores a synchronous and an asynchronous Standard Schema",
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
         "validate structured output > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
-        "validate structured output > given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
-        "schemaValid > scores a synchronous and an asynchronous Standard Schema"
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed"
       ]
     },
     {
@@ -417,9 +367,7 @@
       "outcome": "caught",
       "failures": [
         "write a scorer of your own > given a scorer that returns a score outside [0, 1], when it scores a run, then it rejects with LugosConfigError, and so does the golden set that uses it",
-        "defineScorer > rejects a score outside [0, 1] when scoring",
-        "write a scorer of your own > given a scorer that returns a score outside [0, 1], when it scores a run, then it rejects with LugosConfigError, and so does the golden set that uses it",
-        "defineScorer > rejects a score outside [0, 1] when scoring"
+        "write a scorer of your own > given a scorer that returns a score outside [0, 1], when it scores a run, then it rejects with LugosConfigError, and so does the golden set that uses it"
       ]
     },
     {
@@ -428,9 +376,7 @@
       "outcome": "caught",
       "failures": [
         "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile",
-        "defineScorer > rejects an empty name",
-        "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile",
-        "defineScorer > rejects an empty name"
+        "write a scorer of your own > given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile"
       ]
     }
   ]
