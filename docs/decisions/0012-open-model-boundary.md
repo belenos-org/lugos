@@ -1,6 +1,6 @@
 # ADR 0012 — An open model boundary: wire formats, provider data and caller identity (M8)
 
-- **Status:** Proposed (agent, 2026-12-02), on the maintainer's request of the same day ("write both up as one spec and ADR"). Not yet reviewed. It needs the maintainer's yes on P1 (the roadmap placement and renumbering) before it can be approved under the delegation, and his answers on P2 to P4 for the parts they name (section 11).
+- **Status:** Proposed (agent, 2026-12-02), on the maintainer's request of the same day ("write both up as one spec and ADR"). Not yet reviewed. P1 was answered yes by the maintainer on 2026-12-02 at 12:57 ("yes, M8 and move 1.0 to M9"); it can be approved under the delegation after an independent review, with his answers on P2 to P4 for the parts they name (section 11).
 - **Decider:** the agent, under the delegation of 2026-11-29 (19:33), for the design once P1 is answered; the maintainer for P1 to P4 (AGENTS.md, "Ask before acting": product decisions, paid calls, changes to the numbers the contract states).
 - **Sources:**
   - the maintainer's requirements of 2026-12-02: "the lugos sdk should be designed to be able to extend with a new schema api without to rework on the code" (three wire formats: Chat Completions, Responses, Anthropic Messages), and "lugos should be agnostic and anyone could bring its LLM endpoint from anywhere, with the possibility to bring user id, agent id";
@@ -137,7 +137,7 @@ None is an exit criterion. Each needs the maintainer's yes and his key: a Messag
 
 ### 11. Pending maintainer decisions
 
-- **P1 — Roadmap.** Insert this work as **M8 — Open model boundary** and renumber 1.0 to **M9**, before the API freeze; the delegation's range ("M2 to M8", AGENTS.md) then reads "M2 to M9", or stays "M2 to M8" and 1.0's specification comes to him. ADR 0009's "M6 to M8" cap of 250 core lines reads "M6 to 1.0". Default without an answer: nothing starts.
+- **P1 — Roadmap** (answered yes, 2026-12-02, 12:57: M8 inserted, 1.0 renumbered M9; the delegation's range stays "M2 to M8", so 1.0's specification comes to him). Insert this work as **M8 — Open model boundary** and renumber 1.0 to **M9**, before the API freeze; the delegation's range ("M2 to M8", AGENTS.md) then reads "M2 to M9", or stays "M2 to M8" and 1.0's specification comes to him. ADR 0009's "M6 to M8" cap of 250 core lines reads "M6 to 1.0". Default without an answer: nothing starts.
 - **P2 — The provider package's name:** keep `@lugos/provider-openai-compatible`, or rename it before publication (recommended: `@lugos/provider-http`, `httpProvider`).
 - **P3 — Naming the Messages API's vendor in public documents.** The format is identified by its owner's name, as "OpenAI-compatible" already is; no comparison is made. Default: the README and this ADR name it as the format's owner only.
 - **P4 — Live sessions** (section 7): yes, later or no, and whether he holds a key for the Messages API.

@@ -202,3 +202,7 @@ The M0 specification excludes the following. Each item has its milestone:
 
 - **npm scope `@lugos`:** decide whether to reserve it now or at first publication. This is open question 2 in the decisions log and does not block M0.
 - **Bun 1.4.5 tag:** confirm the crash-report defaults at this exact tag; they were read on the `main` branch. This does not block M0, because `telemetry = false` covers both cases.
+
+## Amendment 2026-12-02: milestones renumbered
+
+*Milestones renumbered on 2026-12-02 (decisions, 12:57):* the maintainer inserted M8, an open model boundary ([ADR 0012](0012-open-model-boundary.md)), before `1.0`, which becomes **M9**. Here, "the M8 ADR" (provenance), the SBOM row and the release-provenance row now read M9.

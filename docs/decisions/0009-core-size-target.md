@@ -48,3 +48,7 @@ Caps were raised mid-milestone twice in a row (M4: 180 to 230; M5: now). Estimat
 
 - Applied on 2026-12-01: `scripts/lib/size.ts` and `scripts/test/size.test.ts` read `core: 2300`; `design.md` (core row) reads "≤ 2,300 LOC (ADR 0009)"; AGENTS.md as in decision 1; the M5 specification's NFR-3 and rules, ADR 0008 section 9 (line 230), section 10 (the size table) and its line 359 read the 280-line cap, the 1,990-line stop and the 2,300 target.
 - T2b, held locally until the answer, lands after it (core 2,017 lines, below the 2,030 cap).
+
+## Amendment 2026-12-02: milestones renumbered
+
+*Milestones renumbered on 2026-12-02 (decisions, 12:57):* the maintainer inserted M8, an open model boundary ([ADR 0012](0012-open-model-boundary.md)), before `1.0`, which becomes **M9**. Decision 3's cap of 250 core lines for "M6 to M8" now covers M6 to M9 (`1.0`), with ADR 0012's at most 40 lines for the new M8 inside it; decision 4's review of a core split happens at M9.

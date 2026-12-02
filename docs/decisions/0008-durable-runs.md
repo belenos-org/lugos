@@ -368,3 +368,7 @@ The delta review approved with changes C1 to C6 and minor items M-d1 to M-d6, al
 ## Amendment of 2026-12-01: the `hitl` target
 
 T5 brought `@lugos/hitl` to 878 non-test lines, above the 850 set in section 10: the estimate of about 50 lines for the desk changes counted neither the seam types (`DurableReadiness`, `DurableDesk`, the `createApprovals` overloads, the `unrecorded` and `ended` variants, about 30 lines) nor the `unrecorded`, `ended` and `release` branches. Nothing removable was left without compressing code. The `hitl` target becomes **900** lines (decisions 09:20); the placement review before M8 (section 10) also weighs whether the durable desk should leave `hitl`.
+
+## Amendment 2026-12-02: milestones renumbered
+
+*Milestones renumbered on 2026-12-02 (decisions, 12:57):* the maintainer inserted M8, an open model boundary ([ADR 0012](0012-open-model-boundary.md)), before `1.0`, which becomes **M9**. "M8's conformance table" (Consequences) now reads M9's.

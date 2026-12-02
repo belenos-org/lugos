@@ -16,8 +16,8 @@ The roadmap from M4 on was re-baselined on 2026-11-30 (decisions 11:05): lugos k
 | M5 — Durable runs | A run store port with leases, idempotency keys for `write` and `external` tools, and run statuses mapped to MCP tasks and A2A task states | M | A run killed at any command resumes, and `execute` of a `write` or `external` tool runs at most once per idempotency key, unless the tool declares itself idempotent or a human approves each retry (tested at every kill point; amended 2026-11-30, [ADR 0008](../decisions/0008-durable-runs.md), section 12). A stranded claim expires and the run can be resumed. The status mapping is tested against both specifications |
 | M6 — Standards interop | `@lugos/mcp` (client of MCP 2026-07-28, on the official TypeScript client SDK), `@lugos/otel` (pinned GenAI semantic conventions) | M | The MCP client passes acceptance tests ported from the applicable client scenarios of the official conformance suite (0.2.0-alpha.12, 2026-07-28), against an in-process server built with the official server SDK (amended 2026-12-02, [ADR 0010](../decisions/0010-mcp-client-and-otel.md), section 8); tool annotations map to effects; a server elicitation goes through an interrupt and a resume. OTel spans follow the pinned conventions; with OTel disabled, 0 spans and 0 exports; message content is off by default |
 | M7 — More standards | An Open Responses provider adapter and an A2A client (each dependency needs the maintainer's yes) | M | The Open Responses adapter passes the provider contract suite on hand-written cassettes in the Open Responses 2026-04-24 wire format, each checked against a pinned excerpt of its OpenAPI schema. The A2A client completes a task against an in-process server built with the official SDK's server classes behind a test-only `Request => Response` adapter, and `INPUT_REQUIRED` becomes an interrupt (amended 2026-12-02, [ADR 0011](../decisions/0011-open-responses-and-a2a.md)) |
-| M8 — Open model boundary (proposed, [ADR 0012](../decisions/0012-open-model-boundary.md); placement awaits the maintainer, P1) | Provider data in the core; a Messages API model; the `body` option, the base-URL fix and caller identity; `gen_ai.agent.id` and run attributes in traces | M | A third wire format is added with no change outside its adapter after the core change; thinking and reasoning survive a tool loop and a resume; any endpoint and caller-supplied identity are tested offline |
-| M9 — 1.0 (M8 until the renumbering, P1) | Stabilisation | S | API frozen (type report). Guides for each package. A standards conformance table (which version of each standard, which parts). `LICENSE` and `LICENSE.fr` in every npm archive. Tested on Node 22, 24 and 26 and on Bun. SBOM and licences clean. npm publication **with approval** |
+| M8 — Open model boundary (proposed, [ADR 0012](../decisions/0012-open-model-boundary.md); placed before 1.0 by the maintainer on 2026-12-02, P1) | Provider data in the core; a Messages API model; the `body` option, the base-URL fix and caller identity; `gen_ai.agent.id` and run attributes in traces | M | A third wire format is added with no change outside its adapter after the core change; thinking and reasoning survive a tool loop and a resume; any endpoint and caller-supplied identity are tested offline |
+| M9 — 1.0 (M8 until the renumbering of 2026-12-02) | Stabilisation | S | API frozen (type report). Guides for each package. A standards conformance table (which version of each standard, which parts). `LICENSE` and `LICENSE.fr` in every npm archive. Tested on Node 22, 24 and 26 and on Bun. SBOM and licences clean. npm publication **with approval** |
 
 **MVP = M0 to M3**, accepted on 2026-11-30. Dropped on 2026-11-30 (decisions 11:05): `guardrails` (an application policy, applied through hooks), `workflow` and `memory` (replaced by the run store and the conversation store), `multi-agent` and `optimize` (no criterion of the first consumer needs them). AG-UI and A2UI stay; the Agentic AI Foundation's UI standard, MCP Apps, is considered only when a consumer needs it.
 
@@ -49,7 +49,7 @@ This section replaces the first M0 task list. It was reviewed by an independent 
 - **NG1.** Agent features (M1).
 - **NG2.** Publishing, or reserving an npm name or scope.
 - **NG3.** Public API report: deferred to M1.
-- **NG4.** SBOM: deferred to M8. Package size report: deferred to M1.
+- **NG4.** SBOM: deferred to M8 (M9 since the renumbering of 2026-12-02). Package size report: deferred to M1.
 - **NG5.** Build tool: deferred to M1.
 - **NG6.** Running the README code examples: they stay illustrative until M1.
 
@@ -560,7 +560,7 @@ Recorded in ADR 0007 with their defaults; the specification works with each defa
 
 - **Q1 (`lugos-1n9`).** Approve one live session against Scaleway, with your key in your own terminal, to check whether `max_completion_tokens` is honoured and whether `tool_choice: "required"` is enforced? Default: `maxTokensField` ships with `'max_tokens'`; tool-only mode is enforced by the loop whatever the provider does.
 - **Q2 (timing of M3 T10).** Record the approved golden-set session after T10 below, so that its cassettes hold the tool-only requests? Recorded earlier, they would need a second paid session.
-- Not an M4 question: creating the `@lugos` npm organisation (`lugos-nod`) is your action, needed before M8.
+- Not an M4 question: creating the `@lugos` npm organisation (`lugos-nod`) is your action, needed before M8 (M9 since the renumbering of 2026-12-02).
 
 ### Tasks
 
@@ -948,7 +948,7 @@ Rules:
 
 ## M8 — specification
 
-**Status:** proposed (agent, 2026-12-02), on the maintainer's request of the same day. Not yet reviewed. It waits for the maintainer's yes on P1 (this milestone before 1.0, renumbered M9); then an independent review and approval under the delegation, P2 to P4 answered for the parts they name.
+**Status:** proposed (agent, 2026-12-02), on the maintainer's request of the same day. P1 answered yes at 12:57 (this milestone before 1.0, which becomes M9). Not yet reviewed: it waits for an independent review and approval under the delegation, P2 to P4 answered for the parts they name.
 
 The design decisions are in [ADR 0012](../decisions/0012-open-model-boundary.md), with their primary sources.
 
@@ -1014,7 +1014,7 @@ Every test is offline under `denyNetwork`, with scripted models and fixed clocks
 
 ### Pending maintainer decisions
 
-P1 to P4 of ADR 0012, section 11. Nothing starts before P1.
+P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 
 ### Tasks
 
