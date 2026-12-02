@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The result size cap: the replacement fits, is maximal and never splits a character.
+// The result size cap: the replacement fits, is maximal and never splits a character. Internal:
+// it keeps src/domain/truncation.ts covered, which the usage tests (run against dist/) do not.
 import { describe, expect, it } from 'vitest'
 import { minimumResultBytes, truncate, utf8Length } from '../../src/domain/truncation.ts'
-import { wellFormed } from '../support/runs.ts'
+
+/** True when the text holds no lone surrogate, so no character was split. */
+const wellFormed = (text: string): boolean =>
+  !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)
 
 const texts = [
   'plain ascii text '.repeat(40),
@@ -14,15 +18,6 @@ const texts = [
 ]
 
 describe('truncate', () => {
-  it('fixes the minimum cap at the empty replacement with the largest safe originalBytes', () => {
-    expect(minimumResultBytes).toBe(
-      utf8Length(
-        JSON.stringify({ truncated: true, originalBytes: Number.MAX_SAFE_INTEGER, preview: '' }),
-      ),
-    )
-    expect(minimumResultBytes).toBe(64)
-  })
-
   it('keeps the longest well-formed prefix whose serialized replacement fits the cap', () => {
     for (const text of texts) {
       const json = JSON.stringify(text)

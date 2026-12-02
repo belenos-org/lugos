@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// defineTool edges: pass-through fields, coded errors, timeouts and configuration errors.
+// Internal tests of defineTool's sources: the usage tests (test/usage/) run against dist/, which
+// the coverage thresholds of vitest.config.ts do not measure; these keep src/ covered (M10 registry).
 import type { ToolContext } from '@lugos/core'
-import { LugosConfigError, toolError } from '@lugos/core'
+import { LugosConfigError } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { defineTool } from '../../src/index.ts'
@@ -43,18 +44,6 @@ describe('defineTool', () => {
     })
     expect(tool.inputSchema).toBe(schema)
     expect(tool.validate).toBe(validate)
-  })
-
-  it('returns a coded error from execute unchanged, past the output schema and the cap', async () => {
-    const failed = toolError('tool_failed', 'x'.repeat(200))
-    const tool = defineTool({
-      ...base,
-      effect: 'read',
-      output: z.string(),
-      maxResultBytes: 64,
-      execute: () => failed,
-    })
-    expect(await tool.execute({}, ctx())).toBe(failed)
   })
 
   it('returns the validated output, and a result within the cap or without JSON text as is', async () => {
