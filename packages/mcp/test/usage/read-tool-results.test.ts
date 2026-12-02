@@ -10,7 +10,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, it } from 'vitest'
 
 describe('read what the model receives from a server’s tools', () => {
-  it('FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the server’s text, and a tool_failed error with the server’s text, and the run ends end', async () => {
+  it('FR-MCP4: given tools returning structuredContent, only content, isError: true, and one whose server handler throws, when a run calls them, then the model receives the structured content, the content array, a tool_failed error with the isError text, and a tool_failed error with the handler’s error message, and the run ends end', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer(
         { name: 'shop', version: '1.0.0' },
@@ -145,6 +145,7 @@ describe('read what the model receives from a server’s tools', () => {
     ])
     expect(calls).toBe(1)
   })
+
   it('given isError results with several text parts and with an image only, when a run calls them, then the model receives tool_failed errors whose message is the text parts on separate lines, or a fixed message when there is no text', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'render', version: '1.0.0' })

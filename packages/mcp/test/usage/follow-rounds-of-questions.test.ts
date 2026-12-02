@@ -36,12 +36,33 @@ const ask = (message: string) => ({
   },
 })
 
+/** A form question with another form: MCP's string enum primitive. */
+const pick = (message: string) => ({
+  method: 'elicitation/create' as const,
+  params: {
+    mode: 'form' as const,
+    message,
+    requestedSchema: {
+      type: 'object' as const,
+      properties: { region: { type: 'string' as const, enum: ['eu', 'us'] } },
+      required: ['region'],
+    },
+  },
+})
+
 /**
  * Connects to a server through `fetch`, runs an agent that calls `deploy` once, and resumes it
- * approved with `{ ok: true }` each time it interrupts, as an operator answering every question
- * would. Returns the questions asked, what the model received and every tools/call sent.
+ * approved each time it interrupts, as an operator answering every question would: `answer`
+ * gives the content for a question's message (by default `{ ok: true }`). Returns the questions
+ * asked, what the model received and every tools/call sent.
  */
-async function deployAnsweringAll(fetch: Fetch, maxRounds?: number) {
+async function deployAnsweringAll(
+  fetch: Fetch,
+  {
+    maxRounds,
+    answer = () => ({ ok: true }),
+  }: { maxRounds?: number; answer?: (message: string) => JsonValue } = {},
+) {
   const sent: Sent[] = []
   const recording: Fetch = async (input, init) => {
     const request = new Request(input, init)
@@ -74,7 +95,6 @@ async function deployAnsweringAll(fetch: Fetch, maxRounds?: number) {
   const deployer = agent(connection.tools)
   const asked: string[] = []
   const results: ToolResult[] = []
-  const content: JsonValue = { ok: true }
   let run = deployer.run('Ship it.')
   for (;;) {
     for await (const event of run) if (event.type === 'tool.result') results.push(event.result)
@@ -85,7 +105,10 @@ async function deployAnsweringAll(fetch: Fetch, maxRounds?: number) {
     }
     asked.push(...state.approvals.map(({ elicitation }) => elicitation?.message ?? ''))
     const approvals = Object.fromEntries(
-      state.approvals.map(({ requestId }) => [requestId, { answer: 'approved' as const, content }]),
+      state.approvals.map(({ requestId, elicitation }) => [
+        requestId,
+        { answer: 'approved' as const, content: answer(elicitation?.message ?? '') },
+      ]),
     )
     run = deployer.run(undefined, { resume: state, approvals })
   }
@@ -140,24 +163,43 @@ function wireServer(result: Record<string, unknown>): Fetch {
 const accepted = { action: 'accept', content: { ok: true } }
 
 describe('follow a server’s rounds of questions', () => {
-  it('FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order and are retried once together, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt', async () => {
-    // Two questions in one result, listed out of key order: one interrupt each, then one retry.
-    const two = await deployAnsweringAll(
-      deployServer(({ inputResponses }) =>
-        inputResponses === undefined
-          ? {
-              resultType: 'input_required',
-              inputRequests: { second: ask('Second?'), first: ask('First?') },
-            }
-          : { content: [{ type: 'text', text: 'both answered' }] },
-      ),
+  it('FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt', async () => {
+    // Two questions in one result, listed out of key order, each with its own form: one
+    // interrupt each, then one retry with each answer under its own question's key.
+    const twoQuestions = deployServer(({ inputResponses }) =>
+      inputResponses === undefined
+        ? {
+            resultType: 'input_required',
+            inputRequests: { second: pick('Which region?'), first: ask('Deploy?') },
+          }
+        : { content: [{ type: 'text', text: 'both answered' }] },
     )
-    expect(two.asked).toEqual(['First?', 'Second?'])
+    const answers: Record<string, JsonValue> = {
+      'Deploy?': { ok: true },
+      'Which region?': { region: 'eu' },
+    }
+    const two = await deployAnsweringAll(twoQuestions, {
+      answer: (message) => answers[message] ?? null,
+    })
+    expect(two.asked).toEqual(['Deploy?', 'Which region?'])
     expect(two.retries).toEqual([
       { inputResponses: undefined, requestState: undefined },
-      { inputResponses: { first: accepted, second: accepted }, requestState: undefined },
+      {
+        inputResponses: {
+          first: { action: 'accept', content: { ok: true } },
+          second: { action: 'accept', content: { region: 'eu' } },
+        },
+        requestState: undefined,
+      },
     ])
     expect(two.outputs).toEqual([[{ type: 'text', text: 'both answered' }]])
+
+    // Each answer is checked against its own question's form: the boolean answer given to the
+    // region question ends the tool call with input_invalid, and no retry is sent.
+    const mixed = await deployAnsweringAll(twoQuestions, { answer: () => ({ ok: true }) })
+    expect(mixed.asked).toEqual(['Deploy?', 'Which region?'])
+    expect(mixed.retries).toHaveLength(1)
+    expect(mixed.outputs).toEqual([expect.objectContaining({ code: 'input_invalid' })])
 
     // A requestState and no question: retried at once with it, without interrupt.
     const bare = await deployAnsweringAll(
@@ -180,7 +222,7 @@ describe('follow a server’s rounds of questions', () => {
         resultType: 'input_required',
         requestState: `${requestState ?? ''}+`,
       })),
-      2,
+      { maxRounds: 2 },
     )
     expect(endless.asked).toEqual([])
     expect(endless.retries.map(({ requestState }) => requestState)).toEqual([undefined, '+', '++'])
@@ -191,7 +233,7 @@ describe('follow a server’s rounds of questions', () => {
         resultType: 'input_required',
         inputRequests: { again: ask('Again?') },
       })),
-      2,
+      { maxRounds: 2 },
     )
     expect(again.asked).toEqual(['Again?', 'Again?'])
     expect(again.retries).toEqual([

@@ -9,7 +9,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('decide what a server’s tools may do', () => {
-  it('FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused, and needsApproval and include see each tool’s McpToolInfo', async () => {
+  it('FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'ops', version: '1.0.0' })
       const tool = (name: string, annotations: Record<string, boolean | string>) =>
@@ -57,34 +57,57 @@ describe('decide what a server’s tools may do', () => {
       ['bare', 'external', '-'],
     ])
 
-    // A predicate trusts some tools only; it receives what the server declares about each.
+    // What the server declares about each tool, as include, trust and needsApproval receive it:
+    // the MCP name, without the prefix, and the annotations (empty when there are none).
+    const declared: McpToolInfo[] = [
+      { name: 'ro', description: 'The ro tool.', annotations: { readOnlyHint: true } },
+      {
+        name: 'ro_idem',
+        description: 'The ro_idem tool.',
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      {
+        name: 'closed',
+        description: 'The closed tool.',
+        annotations: { readOnlyHint: false, openWorldHint: false },
+      },
+      {
+        name: 'closed_idem',
+        description: 'The closed_idem tool.',
+        annotations: { openWorldHint: false, idempotentHint: true },
+      },
+      {
+        name: 'open',
+        description: 'The open tool.',
+        annotations: { title: 'Open', openWorldHint: true, destructiveHint: false },
+      },
+      {
+        name: 'open_idem',
+        description: 'The open_idem tool.',
+        annotations: { idempotentHint: true },
+      },
+      { name: 'bare', title: 'Bare', description: 'No annotations.', annotations: {} },
+    ]
+
+    // A predicate trusts some tools only; with a prefix, it still sees the server's names.
     const trustSaw: McpToolInfo[] = []
     const someTrusted = await list({
+      prefix: 'ops_',
       trust: (tool) => {
         trustSaw.push(tool)
         return tool.name.startsWith('closed')
       },
     })
     expect(effects(someTrusted)).toEqual([
-      ['ro', 'external', '-'],
-      ['ro_idem', 'external', '-'],
-      ['closed', 'write', '-'],
-      ['closed_idem', 'write', true],
-      ['open', 'external', '-'],
-      ['open_idem', 'external', '-'],
-      ['bare', 'external', '-'],
+      ['ops_ro', 'external', '-'],
+      ['ops_ro_idem', 'external', '-'],
+      ['ops_closed', 'write', '-'],
+      ['ops_closed_idem', 'write', true],
+      ['ops_open', 'external', '-'],
+      ['ops_open_idem', 'external', '-'],
+      ['ops_bare', 'external', '-'],
     ])
-    expect(trustSaw.find(({ name }) => name === 'open')).toEqual({
-      name: 'open',
-      description: 'The open tool.',
-      annotations: { title: 'Open', openWorldHint: true, destructiveHint: false },
-    })
-    expect(trustSaw.find(({ name }) => name === 'bare')).toEqual({
-      name: 'bare',
-      title: 'Bare',
-      description: 'No annotations.',
-      annotations: {},
-    })
+    expect(trustSaw).toEqual(declared)
 
     // effects pins a tool you know, by its MCP name, whatever the trust and the prefix.
     for (const trust of [true, false]) {
@@ -102,28 +125,44 @@ describe('decide what a server’s tools may do', () => {
     await expect(unknown).rejects.toBeInstanceOf(LugosConfigError)
     await expect(connectMcp({ url, fetch, effects: { nope: 'read' } })).rejects.toThrow(/nope/)
 
-    // lugos sets no approval policy: needsApproval is yours, from the server's declarations.
+    // lugos sets no approval policy: needsApproval is yours, by the server's names or by its
+    // declarations, as the guide's program does under a prefix.
+    const approvalSaw: McpToolInfo[] = []
     const gated = await list({
-      needsApproval: (tool) => tool.annotations.destructiveHint !== false,
+      prefix: 'ops_',
+      needsApproval: (tool) => {
+        approvalSaw.push(tool)
+        return tool.name !== 'ro' && tool.annotations.destructiveHint !== false
+      },
     })
+    expect(approvalSaw).toEqual(declared)
     expect(gated.map(({ name, needsApproval }) => [name, needsApproval])).toEqual(
-      names.map((name) => [name, name !== 'open']),
+      names.map((name) => [`ops_${name}`, name !== 'ro' && name !== 'open']),
     )
     expect((await list({})).every(({ needsApproval }) => needsApproval === undefined)).toBe(true)
 
-    // include keeps the tools you want; it sees every listed tool.
-    const includeSaw: string[] = []
+    // include keeps the tools you want; it sees every listed tool, without the prefix.
+    const includeSaw: McpToolInfo[] = []
     const kept = await list({
+      prefix: 'ops_',
       include: (tool) => {
-        includeSaw.push(tool.name)
+        includeSaw.push(tool)
         return tool.name !== 'bare'
       },
     })
-    expect(includeSaw).toEqual(names)
-    expect(kept.map(({ name }) => name)).toEqual(names.filter((name) => name !== 'bare'))
+    expect(includeSaw).toEqual(declared)
+    expect(kept.map(({ name }) => name)).toEqual(
+      names.filter((name) => name !== 'bare').map((name) => `ops_${name}`),
+    )
+    // An effects key names a listed tool, even one that include drops: it is accepted.
+    const dropped = await list({
+      include: (tool) => tool.name !== 'bare',
+      effects: { bare: 'read' },
+    })
+    expect(dropped.map(({ name }) => name)).not.toContain('bare')
   })
 
-  it('given the McpToolInfo type, when an option reads it, then the name has no prefix and the annotations are always present, possibly empty', () => {
+  it('given the McpToolInfo type, when an option reads it, then the name is a string and the annotations are always present, possibly empty', () => {
     expectTypeOf<McpToolInfo['name']>().toEqualTypeOf<string>()
     expectTypeOf<McpToolInfo['annotations']['destructiveHint']>().toEqualTypeOf<
       boolean | undefined

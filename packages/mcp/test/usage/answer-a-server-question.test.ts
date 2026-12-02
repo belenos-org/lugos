@@ -195,6 +195,73 @@ describe('answer a server’s question', () => {
     expect(ran).toBe(1)
   })
 
+  it('given a server whose tool asks a question, when the operator denies it with a reason, then the model receives a denied error carrying that reason and the server is not called again', async () => {
+    let ran = 0
+    const handler = createMcpHandler(() => {
+      const server = new McpServer({ name: 'deployer', version: '1.0.0' })
+      server.registerTool('deploy', { description: 'Deploys the release.' }, () => {
+        ran += 1
+        return {
+          resultType: 'input_required',
+          inputRequests: {
+            confirm: {
+              method: 'elicitation/create',
+              params: {
+                message: 'Deploy to production?',
+                requestedSchema: {
+                  type: 'object',
+                  properties: { ok: { type: 'boolean' } },
+                  required: ['ok'],
+                },
+              },
+            },
+          },
+          requestState: 'kept-by-the-server',
+        }
+      })
+      return server
+    })
+    let toolCalls = 0
+    const fetch: Fetch = async (input, init) => {
+      const request = new Request(input, init)
+      if ((await request.clone().text()).includes('"tools/call"')) toolCalls += 1
+      return handler.fetch(request)
+    }
+    const connection = await connectMcp({ url: 'http://deployer.test/mcp', fetch })
+    const agent = defineAgent({
+      name: 'release',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'c1', name: 'deploy', input: '{}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+        [
+          { type: 'text-delta', delta: 'Not deployed today.' },
+          { type: 'finish', finishReason: { unified: 'stop' } },
+        ],
+      ]),
+      tools: connection.tools,
+      budget: { maxSteps: 2 },
+    })
+    const asked = await agent.run('Ship it.').result
+    const requestId = asked.state?.approvals[0]?.requestId ?? ''
+    // A denial (or a decline, or a cancel) is not sent to the server: write the reason for the model.
+    const resumed = agent.run(undefined, {
+      ...(asked.state && { resume: asked.state }),
+      approvals: { [requestId]: { answer: 'denied', reason: 'no deploys on Friday' } },
+    })
+    const results: ToolResult[] = []
+    for await (const event of resumed) if (event.type === 'tool.result') results.push(event.result)
+    await connection.close()
+
+    expect((await resumed.result).stopReason).toBe('end')
+    expect(results.map(({ output }) => output)).toEqual([
+      { code: 'denied', message: 'no deploys on Friday' },
+    ])
+    expect(ran).toBe(1)
+    expect(toolCalls).toBe(1)
+  })
+
   it('given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'deployer', version: '1.0.0' })

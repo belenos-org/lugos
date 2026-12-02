@@ -11,7 +11,7 @@ import { createMcpHandler, McpServer, type Tool as McpTool } from '@modelcontext
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('connect to an MCP server', () => {
-  it('FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it', async () => {
+  it('FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it', async () => {
     const listed: McpTool[] = [
       {
         name: 'search',
@@ -28,7 +28,8 @@ describe('connect to an MCP server', () => {
         inputSchema: { type: 'object', properties: { order: { type: 'string' } } },
         outputSchema: { type: 'object', properties: { total: { type: 'number' } } },
       },
-      { name: 'ping', description: 'Answers pong.', inputSchema: { type: 'object' } },
+      // No description: lugos invents none.
+      { name: 'ping', inputSchema: { type: 'object' } },
     ]
     const handler = createMcpHandler(() => {
       const server = new McpServer(
@@ -71,7 +72,7 @@ describe('connect to an MCP server', () => {
     expect(connection.tools.map(({ name, description }) => [name, description])).toEqual([
       ['s_search', 'Searches the catalogue.'],
       ['s_total', 'Sums an order.'],
-      ['s_ping', 'Answers pong.'],
+      ['s_ping', ''],
     ])
     expect(connection.tools.map(({ inputSchema }) => inputSchema)).toEqual(
       listed.map(({ inputSchema }) => inputSchema),
@@ -114,7 +115,7 @@ describe('connect to an MCP server', () => {
     )
   })
 
-  it('given an IdGen and a URL object, when two connections are made, then each tags every JSON-RPC request id with its own lugos-<id>: prefix', async () => {
+  it('given an IdGen and the url given as a URL object, when two connections are made, then every request goes to that URL and each connection tags every JSON-RPC request id with its own lugos-<id>: prefix', async () => {
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'clock', version: '1.0.0' })
       server.registerTool('now', { description: 'Tells the time.' }, () => ({
@@ -123,8 +124,10 @@ describe('connect to an MCP server', () => {
       return server
     })
     const ids: unknown[] = []
+    const urls = new Set<string>()
     const fetch: Fetch = async (input, init) => {
       const request = new Request(input, init)
+      urls.add(request.url)
       const text = await request.clone().text()
       const message: { id?: unknown } = text === '' ? {} : JSON.parse(text)
       if (message.id !== undefined) ids.push(message.id)
@@ -138,10 +141,54 @@ describe('connect to an MCP server', () => {
     const second = await connectMcp(options)
     await second.close()
 
+    expect([...urls]).toEqual(['http://clock.test/mcp'])
     expect(ids.length).toBeGreaterThan(2)
     for (const id of ids) expect(String(id)).toMatch(/^lugos-conn-[12]:/)
     expect(ids.some((id) => String(id).startsWith('lugos-conn-1:'))).toBe(true)
     expect(ids.some((id) => String(id).startsWith('lugos-conn-2:'))).toBe(true)
+  })
+
+  it('given a closed connection, when a run calls one of its tools, then the model receives a tool_failed error and nothing is sent to the server', async () => {
+    const handler = createMcpHandler(() => {
+      const server = new McpServer({ name: 'clock', version: '1.0.0' })
+      server.registerTool('now', { description: 'Tells the time.' }, () => ({
+        content: [{ type: 'text', text: 'noon' }],
+      }))
+      return server
+    })
+    let sent = 0
+    const fetch: Fetch = (input, init) => {
+      sent += 1
+      return handler.fetch(new Request(input, init))
+    }
+    const connection = await connectMcp({ url: 'http://clock.test/mcp', fetch })
+    // close() ends the session: close each connection once its runs are over.
+    await connection.close()
+    const afterClose = sent
+
+    const agent = defineAgent({
+      name: 'late',
+      model: fakeModel([
+        [
+          { type: 'tool-call', callId: 'c1', name: 'now', input: '{}' },
+          { type: 'finish', finishReason: { unified: 'tool-calls' } },
+        ],
+        [
+          { type: 'text-delta', delta: 'The server is gone.' },
+          { type: 'finish', finishReason: { unified: 'stop' } },
+        ],
+      ]),
+      tools: connection.tools,
+      budget: { maxSteps: 2 },
+    })
+    const events: AgentEvent[] = []
+    for await (const event of agent.run('What time is it?')) events.push(event)
+
+    const results = events.flatMap((event) => (event.type === 'tool.result' ? [event.result] : []))
+    expect(results.map(({ kind, output }) => [kind, output])).toEqual([
+      ['error', { code: 'tool_failed', message: expect.any(String) }],
+    ])
+    expect(sent).toBe(afterClose)
   })
 
   it('given options lugos cannot use (maxRounds 0, negative or fractional, a URL that does not parse), when connectMcp is called, then it rejects with LugosConfigError and sends nothing', async () => {

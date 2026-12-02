@@ -7,9 +7,9 @@
 // older version, makes it reject with LugosError code mcp_unavailable. This file imports nothing
 // that loads the MCP SDK before `@lugos/mcp`, so the import is observed on its own.
 import { LugosError } from '@lugos/core'
+// A type-only import is erased: it does not load the package before the import observed below.
+import type { Fetch } from '@lugos/mcp'
 import { describe, expect, it, vi } from 'vitest'
-
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 const url = 'http://mcp.test/mcp'
 
