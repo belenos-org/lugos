@@ -9,7 +9,12 @@ import { fixedClock, recordReplay, sequentialIds } from '@lugos/testing'
 import { modelPortContract } from '@lugos/testing/contracts'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
-import { type HttpProviderConfig, httpProvider, ProviderError } from '../../src/index.ts'
+import {
+  type HttpProviderConfig,
+  httpProvider,
+  ProviderError,
+  type ResponsesOptions,
+} from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 
@@ -576,13 +581,13 @@ describe('httpProvider responses', () => {
   })
 })
 
+const INCLUDE: ResponsesOptions = { body: { include: ['reasoning.encrypted_content'] } }
+
 describe('FR-OR12 reasoning items as provider data', () => {
   /** Runs an agent over `name` with `body` include, and gives its model's parts and requests. */
-  async function reasoningRun(name: string) {
+  async function reasoningRun(name: string, options: ResponsesOptions = INCLUDE) {
     const { fetch, sent } = cassettes(name)
-    const base = setup({ fetch, name: 'p' }).provider.responses('m', {
-      body: { include: ['reasoning.encrypted_content'] },
-    })
+    const base = setup({ fetch, name: 'p' }).provider.responses('m', options)
     const parts: ModelStreamPart[] = []
     const agent = defineAgent({
       name: 'weather',
@@ -643,5 +648,56 @@ describe('FR-OR12 reasoning items as provider data', () => {
     expect(plain.result).toMatchObject({ stopReason: 'end' })
     expect(plain.parts.filter((part) => part.type === 'provider-data')).toEqual([])
     expect(JSON.stringify(plain.sent[1]?.body.input)).not.toContain('reasoning')
+  })
+
+  it("FR-OR13: given a cassette whose reasoning item has raw reasoning_text content, no summary and no encrypted_content, then a function_call, when two steps run on a model with reasoningText: true, then one provider-data part comes out and the second request sends { type: 'reasoning', summary: [], content: [the reasoning_text] }, without id, before the function_call item; with reasoningText unset, no provider-data part comes out and no reasoning item is sent", async () => {
+    const raw = await reasoningRun('responses-reasoning-text', { reasoningText: true })
+    expect(raw.result).toMatchObject({ stopReason: 'end', output: 'It is clear in Paris.' })
+    const data = raw.parts.filter((part) => part.type === 'provider-data')
+    expect(data).toHaveLength(1)
+    expect(raw.sent[0]?.body).not.toHaveProperty('include')
+    expect(raw.sent[1]?.body.input).toEqual([
+      {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text: 'Weather in Paris?' }],
+      },
+      {
+        type: 'reasoning',
+        summary: [],
+        content: [{ type: 'reasoning_text', text: 'The user wants Paris; call get_weather.' }],
+      },
+      {
+        type: 'function_call',
+        call_id: 'call_1',
+        name: 'get_weather',
+        arguments: '{"city":"Paris"}',
+      },
+      { type: 'function_call_output', call_id: 'call_1', output: '{"sky":"clear","temp":18}' },
+    ])
+
+    const off = setup({ fetch: cassettes('responses-reasoning-text').fetch, name: 'p' })
+    const parts: ModelStreamPart[] = []
+    for await (const part of off.provider.responses('m').stream({
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Weather in Paris?' }] }],
+      tools: [
+        {
+          name: 'get_weather',
+          description: 'The current weather in a city.',
+          inputSchema: objectOf('city'),
+        },
+      ],
+      toolChoice: 'auto',
+      responseFormat: { type: 'text' },
+      signal: new AbortController().signal,
+    }))
+      parts.push(part)
+    expect(parts.filter((part) => part.type === 'provider-data')).toEqual([])
+  })
+
+  it('FR-OR13: given reasoningText that is not a boolean, when the model is built, then LugosConfigError is thrown', () => {
+    const { provider } = setup({ fetch: cassettes('responses-reasoning-text').fetch, name: 'p' })
+    const wrong = { reasoningText: 'yes' } as unknown as ResponsesOptions
+    expect(() => provider.responses('m', wrong)).toThrow(LugosConfigError)
   })
 })

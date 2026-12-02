@@ -11,5 +11,10 @@ export type {
   Resolvable,
 } from './transport/credentials.ts'
 export type { Fetch } from './transport/http.ts'
-export type { HttpProvider, HttpProviderConfig, MessagesOptions } from './transport/provider.ts'
+export type {
+  HttpProvider,
+  HttpProviderConfig,
+  MessagesOptions,
+  ResponsesOptions,
+} from './transport/provider.ts'
 export { httpProvider } from './transport/provider.ts'

@@ -23,9 +23,10 @@ export function responsesModel(
   id: string,
   modelId: string,
   source: string,
+  reasoningText: boolean,
 ): ModelPort {
   const events: EventFold<ResponsesState> = {
-    initial: responsesState(source),
+    initial: responsesState(source, reasoningText),
     read: readResponsesEvent,
     finished: responsesFinished,
     end: endOfResponses,
@@ -36,7 +37,10 @@ export function responsesModel(
       streamParts(
         transport,
         '/responses',
-        { fields: responsesBody(modelId, request, source), reserved: RESPONSES_RESERVED },
+        {
+          fields: responsesBody(modelId, request, source, reasoningText),
+          reserved: RESPONSES_RESERVED,
+        },
         request.signal,
         events,
       ),

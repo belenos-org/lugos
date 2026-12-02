@@ -39,6 +39,9 @@ export type HttpProviderConfig = ModelOptions & {
   readonly maxTokensField?: MaxTokensField
 }
 
+/** `reasoningText` keeps and sends back raw reasoning text, outside the 2026-04-24 schema. */
+export type ResponsesOptions = ModelOptions & { readonly reasoningText?: boolean }
+
 /** A Messages model's options: credentials, `body`, and its required `maxTokens`. */
 export type MessagesOptions = ModelOptions & { readonly maxTokens: number }
 
@@ -53,7 +56,7 @@ export type HttpProvider = {
    * A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`;
    * its provider data has `source` `open-responses/<name>`.
    */
-  responses(modelId: string, options?: ModelOptions): ModelPort
+  responses(modelId: string, options?: ResponsesOptions): ModelPort
   /**
    * A streaming Messages API model, version `2026-10-21` (`POST /messages`), with id
    * `<name>:<modelId>`; its provider data has `source` `messages/<name>`. `maxTokens`, a
@@ -141,8 +144,12 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
     },
     responses(modelId, options) {
       const id = `${name}:${idOf(modelId)}`
+      const reasoningText = options?.reasoningText ?? false
+      if (typeof reasoningText !== 'boolean') {
+        throw new LugosConfigError('httpProvider: reasoningText must be a boolean')
+      }
       const scope = modelScoped(options, RESPONSES_RESERVED)
-      return responsesModel(scope, id, modelId, `open-responses/${name}`)
+      return responsesModel(scope, id, modelId, `open-responses/${name}`, reasoningText)
     },
     messages(modelId, options) {
       const { maxTokens } = options ?? {}

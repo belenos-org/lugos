@@ -6,6 +6,7 @@
 import type { JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
 import { withProviderData } from './placement.ts'
 import type { JsonObject } from './request.ts'
+import { reasoningItem } from './responses-stream.ts'
 
 /** The fields an Open Responses model call sets or depends on: the caller's `body` may not. */
 export const RESPONSES_RESERVED: ReadonlySet<string> = new Set([
@@ -24,7 +25,7 @@ export const RESPONSES_RESERVED: ReadonlySet<string> = new Set([
 ])
 
 /** The input items of one message, at its position: tool calls follow the assistant's text. */
-function itemsOf(message: Message, source: string): JsonObject[] {
+function itemsOf(message: Message, source: string, reasoningText: boolean): JsonObject[] {
   switch (message.role) {
     case 'system':
       return [{ type: 'message', role: 'system', content: message.content }]
@@ -53,15 +54,9 @@ function itemsOf(message: Message, source: string): JsonObject[] {
           : [],
       )
       const said = text.length === 0 ? [] : [{ type: 'message', role: 'assistant', content: text }]
-      // A reasoning item goes back without its id or raw content (ADR 0012, section 3b).
+      // A reasoning item goes back without its id (ADR 0012, section 3b).
       return withProviderData<JsonObject>(message, source, { text: said, calls }, (item) =>
-        typeof item.encrypted_content === 'string'
-          ? {
-              type: 'reasoning',
-              summary: (Array.isArray(item.summary) ? item.summary : []) as JsonValue[],
-              encrypted_content: item.encrypted_content,
-            }
-          : undefined,
+        reasoningItem(item, reasoningText),
       )
     }
     case 'tool':
@@ -80,11 +75,16 @@ const toolChoiceOf = (choice: ToolChoice): JsonValue =>
  * The streamed body for `modelId`, sending back the provider data of `source` only. Options left
  * unset are omitted; `seed` has no field.
  */
-export function responsesBody(modelId: string, request: ModelRequest, source: string): JsonObject {
+export function responsesBody(
+  modelId: string,
+  request: ModelRequest,
+  source: string,
+  reasoningText = false,
+): JsonObject {
   const { tools, responseFormat, maxOutputTokens, temperature } = request
   return {
     model: modelId,
-    input: request.messages.flatMap((message) => itemsOf(message, source)),
+    input: request.messages.flatMap((message) => itemsOf(message, source, reasoningText)),
     ...(tools.length === 0
       ? {}
       : {

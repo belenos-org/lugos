@@ -111,6 +111,7 @@ async function toolLoop(name: string, model: ModelPort): Promise<void> {
     providerData: parts.filter((part) => part.type === 'provider-data').length,
     reasoningItems: reasoningItems(name),
     // The second request carries the reasoning items sent back, if any came.
+    sentBack: session.exchanges(name)[1]?.sent.kinds,
     secondAccepted: statuses.length >= 2 ? statuses[1] === 200 : undefined,
     errorBody: refusalOf(session.exchanges(name)),
     output: result.output,
@@ -138,6 +139,12 @@ describe('live check of Open Responses reasoning items against Scaleway (M8 T7)'
   it(
     'without include: what the reasoning items hold when nothing asks for encrypted_content',
     () => toolLoop('without-include', provider.responses(MODEL)),
+    TIMEOUT,
+  )
+
+  it(
+    'raw text sent back: reasoningText on, without include (ADR 0012, amendment of 2 Dec)',
+    () => toolLoop('raw-text', provider.responses(MODEL, { reasoningText: true })),
     TIMEOUT,
   )
 

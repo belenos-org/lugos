@@ -3,7 +3,8 @@
 // Open Responses 2026-04-24 events folded into stream parts (ADR 0011, section 3). Text deltas
 // come out as they arrive; function calls and the finish part at the end of the stream. Every
 // event this fold does not name is ignored, and only a terminal event is required. A reasoning
-// item with encrypted content becomes provider data when it is done (ADR 0012, section 3b).
+// item with encrypted content, or with raw reasoning text when the model asks for it, becomes
+// provider data when it is done (ADR 0012, section 3b and its amendment of 2 Dec).
 import type { FinishReason, JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
 
@@ -24,6 +25,7 @@ type Terminal = {
 export type ResponsesState = {
   /** The `source` of the provider data this stream yields: `open-responses/<name>`. */
   readonly source: string
+  readonly reasoningText: boolean
   readonly calls: readonly Call[]
   /** The `output_index` of the first message item, once one arrived. */
   readonly message?: number
@@ -36,7 +38,29 @@ export type ResponsesStep = {
 }
 
 /** The state before a stream's first event, for provider data from `source`. */
-export const responsesState = (source: string): ResponsesState => ({ source, calls: [] })
+export const responsesState = (source: string, reasoningText = false): ResponsesState => ({
+  source,
+  reasoningText,
+  calls: [],
+})
+
+/** A reasoning item as kept and sent back; raw `reasoning_text` only with `reasoningText`. */
+export function reasoningItem(item: Readonly<Record<string, unknown>>, reasoningText: boolean) {
+  const encrypted = text(item.encrypted_content)
+  const raw = reasoningText && Array.isArray(item.content) ? item.content : []
+  const content: JsonValue[] = raw.flatMap((part) =>
+    isRecord(part) && part.type === 'reasoning_text' && typeof part.text === 'string'
+      ? [{ type: 'reasoning_text', text: part.text }]
+      : [],
+  )
+  if (encrypted === undefined && content.length === 0) return undefined
+  return {
+    type: 'reasoning',
+    summary: (Array.isArray(item.summary) ? item.summary : []) as JsonValue[],
+    ...(encrypted !== undefined && { encrypted_content: encrypted }),
+    ...(content.length > 0 && { content }),
+  }
+}
 
 const INCOMPLETE: ReadonlyMap<string, FinishReason['unified']> = new Map([
   ['max_output_tokens', 'length'],
@@ -58,16 +82,15 @@ function callOf(index: number, item: unknown): Call | undefined {
 }
 
 /**
- * The provider-data part of a done reasoning item that carries encrypted content, with what came
- * before it: whether a message item did, and how many function calls. Undefined otherwise.
+ * The provider-data part of a done reasoning item worth keeping, with what came before it:
+ * whether a message item did, and how many function calls. Undefined otherwise.
  */
 function reasoningOf(state: ResponsesState, index: number, item: unknown) {
   if (!isRecord(item) || item.type !== 'reasoning') return undefined
-  const encrypted = text(item.encrypted_content)
-  if (encrypted === undefined) return undefined
-  const summary = (Array.isArray(item.summary) ? item.summary : []) as JsonValue[]
+  const kept = reasoningItem(item, state.reasoningText)
+  if (kept === undefined) return undefined
   const data = {
-    item: { type: 'reasoning', summary, encrypted_content: encrypted },
+    item: kept,
     text: state.message !== undefined && state.message < index,
     calls: state.calls.filter((call) => call.index < index).length,
   }

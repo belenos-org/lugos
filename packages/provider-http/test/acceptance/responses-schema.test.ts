@@ -50,12 +50,16 @@ const NOT_CHECKED = [
 ] as const
 
 /**
- * Cassettes whose wire data is malformed on purpose, with the only problems the check must find
- * in them: their other events are checked like any other.
+ * Cassettes whose wire data is malformed or outside the schema on purpose, with the only problems
+ * the check must find in them: their other events are checked like any other. The raw reasoning
+ * text sent back is the opt-in `reasoningText` extension (ADR 0012, amendment of 2 Dec).
  */
 const MALFORMED: Readonly<Record<string, readonly string[]>> = {
   'responses-invalid-json/001-post-v1-responses.json': [
     'event 1 (response.output_text.delta): data is not JSON',
+  ],
+  'responses-reasoning-text/002-post-v1-responses.json': [
+    'request: body.input[1].content: expected null, got array',
   ],
 }
 

@@ -275,23 +275,26 @@ describe('FR-MSG4 thinking blocks across a tool loop', () => {
 })
 
 describe('FR-MSG5 stop reasons', () => {
-  it.each([
-    ['end_turn', { unified: 'stop', raw: 'end_turn' }],
-    ['stop_sequence', { unified: 'stop', raw: 'stop_sequence' }],
-    ['tool_use', { unified: 'tool-calls', raw: 'tool_use' }],
-    ['max_tokens', { unified: 'length', raw: 'max_tokens' }],
-    ['model_context_window_exceeded', { unified: 'length', raw: 'model_context_window_exceeded' }],
-    ['refusal', { unified: 'content-filter', raw: 'refusal' }],
-    ['pause_turn', { unified: 'interrupted', raw: 'pause_turn' }],
-    ['cut', { unified: 'interrupted' }],
-  ])(
-    'FR-MSG5: given a cassette ending with %s, when it is read, then the finish reason is %o',
-    async (name, finishReason) => {
+  it('FR-MSG5: given cassettes ending with end_turn, stop_sequence, tool_use, max_tokens, model_context_window_exceeded, refusal and pause_turn, and one cut before message_stop, when each is read, then the finish reasons are stop, stop, tool-calls, length, length, content-filter, interrupted with raw pause_turn, and interrupted', async () => {
+    const cases: readonly (readonly [string, object])[] = [
+      ['end_turn', { unified: 'stop', raw: 'end_turn' }],
+      ['stop_sequence', { unified: 'stop', raw: 'stop_sequence' }],
+      ['tool_use', { unified: 'tool-calls', raw: 'tool_use' }],
+      ['max_tokens', { unified: 'length', raw: 'max_tokens' }],
+      [
+        'model_context_window_exceeded',
+        { unified: 'length', raw: 'model_context_window_exceeded' },
+      ],
+      ['refusal', { unified: 'content-filter', raw: 'refusal' }],
+      ['pause_turn', { unified: 'interrupted', raw: 'pause_turn' }],
+      ['cut', { unified: 'interrupted' }],
+    ]
+    for (const [name, finishReason] of cases) {
       const parts = await collect(over(`messages-stop/${name}`).model)
       expect(parts.at(-1)).toMatchObject({ type: 'finish', finishReason })
       expect((parts.at(-1) as { finishReason: unknown }).finishReason).toEqual(finishReason)
-    },
-  )
+    }
+  })
 })
 
 describe('FR-MSG6 usage', () => {

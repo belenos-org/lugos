@@ -730,3 +730,45 @@ for (const encrypted of [true, false]) {
     },
   ])
 }
+
+// FR-OR13 (ADR 0012, amendment of 2 Dec): a reasoning item with raw text only, as a server that
+// refuses `include` returns it (Scaleway, M8 T7), sent back with its text when the model sets
+// `reasoningText`. No `include` is sent.
+const RAW = 'The user wants Paris; call get_weather.'
+const rawThought = (status: 'added' | 'done'): JsonObject => ({
+  type: 'reasoning',
+  id: 'rs_1',
+  summary: [],
+  content: status === 'done' ? [{ type: 'reasoning_text', text: RAW }] : [],
+})
+const rawStep = (input: readonly Json[]) => body(input, { tools: [agentTool], tool_choice: 'auto' })
+const rawFirst = rawStep(reasoningStart)
+const rawSecond = rawStep([
+  ...reasoningStart,
+  { type: 'reasoning', summary: [], content: [{ type: 'reasoning_text', text: RAW }] },
+  functionCall('call_1', 'get_weather', '{"city":"Paris"}'),
+  functionOutput('call_1', '{"sky":"clear","temp":18}'),
+])
+await write('responses-reasoning-text', [
+  {
+    request: rawFirst,
+    body: stream([
+      itemAdded(0, rawThought('added')),
+      itemDone(0, rawThought('done')),
+      itemAdded(1, parisLookup('in_progress', '')),
+      argumentsDelta(1, 'fc_1', '{"city":"Paris"}'),
+      itemDone(1, parisLookup('completed', '{"city":"Paris"}')),
+      completed(rawFirst, [rawThought('done'), parisLookup('completed', '{"city":"Paris"}')], {
+        input: 40,
+        output: 30,
+      }),
+    ]),
+  },
+  {
+    request: rawSecond,
+    body: stream([
+      ...streamedText(0, 'msg_1', SUNNY),
+      completed(rawSecond, [textMessage('msg_1', SUNNY)], { input: 80, output: 6 }),
+    ]),
+  },
+])

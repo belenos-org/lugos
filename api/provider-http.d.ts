@@ -5,7 +5,7 @@ export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.t
 export { ProviderError } from './mapping/errors.ts';
 export type { BodyOption, CredentialOptions, ModelOptions, Resolvable, } from './transport/credentials.ts';
 export type { Fetch } from './transport/http.ts';
-export type { HttpProvider, HttpProviderConfig, MessagesOptions } from './transport/provider.ts';
+export type { HttpProvider, HttpProviderConfig, MessagesOptions, ResponsesOptions, } from './transport/provider.ts';
 export { httpProvider } from './transport/provider.ts';
 // mapping/embedding.d.ts
 import type { EmbeddingRequest, EmbeddingResponse } from '@lugos/core';
@@ -143,9 +143,9 @@ export declare const RESPONSES_RESERVED: ReadonlySet<string>;
  * The streamed body for `modelId`, sending back the provider data of `source` only. Options left
  * unset are omitted; `seed` has no field.
  */
-export declare function responsesBody(modelId: string, request: ModelRequest, source: string): JsonObject;
+export declare function responsesBody(modelId: string, request: ModelRequest, source: string, reasoningText?: boolean): JsonObject;
 // mapping/responses-stream.d.ts
-import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core';
+import type { FinishReason, JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core';
 type Call = {
     readonly index: number;
     readonly callId: string;
@@ -161,6 +161,7 @@ type Terminal = {
 export type ResponsesState = {
     /** The `source` of the provider data this stream yields: `open-responses/<name>`. */
     readonly source: string;
+    readonly reasoningText: boolean;
     readonly calls: readonly Call[];
     /** The `output_index` of the first message item, once one arrived. */
     readonly message?: number;
@@ -171,7 +172,14 @@ export type ResponsesStep = {
     readonly parts: readonly ModelStreamPart[];
 };
 /** The state before a stream's first event, for provider data from `source`. */
-export declare const responsesState: (source: string) => ResponsesState;
+export declare const responsesState: (source: string, reasoningText?: boolean) => ResponsesState;
+/** A reasoning item as kept and sent back; raw `reasoning_text` only with `reasoningText`. */
+export declare function reasoningItem(item: Readonly<Record<string, unknown>>, reasoningText: boolean): {
+    type: string;
+    summary: JsonValue[];
+    encrypted_content?: string;
+    content?: JsonValue[];
+} | undefined;
 /** Folds one SSE `data` field. `status` is the HTTP status of the response being read. */
 export declare function readResponsesEvent(state: ResponsesState, data: string, status: number): ResponsesStep;
 /** Whether the terminal event arrived: what follows it is not read. */
@@ -385,6 +393,10 @@ export type HttpProviderConfig = ModelOptions & {
     /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
     readonly maxTokensField?: MaxTokensField;
 };
+/** `reasoningText` keeps and sends back raw reasoning text, outside the 2026-04-24 schema. */
+export type ResponsesOptions = ModelOptions & {
+    readonly reasoningText?: boolean;
+};
 /** A Messages model's options: credentials, `body`, and its required `maxTokens`. */
 export type MessagesOptions = ModelOptions & {
     readonly maxTokens: number;
@@ -400,7 +412,7 @@ export type HttpProvider = {
      * A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`;
      * its provider data has `source` `open-responses/<name>`.
      */
-    responses(modelId: string, options?: ModelOptions): ModelPort;
+    responses(modelId: string, options?: ResponsesOptions): ModelPort;
     /**
      * A streaming Messages API model, version `2026-10-21` (`POST /messages`), with id
      * `<name>:<modelId>`; its provider data has `source` `messages/<name>`. `maxTokens`, a
@@ -421,7 +433,7 @@ import type { Transport } from './http.ts';
  * A ModelPort for `modelId`, identified as `id`, whose provider data has `source`
  * (`open-responses/<name>`). Nothing is sent before iteration starts.
  */
-export declare function responsesModel(transport: Transport, id: string, modelId: string, source: string): ModelPort;
+export declare function responsesModel(transport: Transport, id: string, modelId: string, source: string, reasoningText: boolean): ModelPort;
 // transport/sse.d.ts
 import type { ModelStreamPart } from '@lugos/core';
 import type { ModelBody } from './credentials.ts';
