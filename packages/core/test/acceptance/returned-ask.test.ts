@@ -394,7 +394,7 @@ describe('a returned ask', () => {
 })
 
 describe('a returned ask that JSON cannot carry', () => {
-  it('ends the call tool_failed without an interrupt when its carry or its form is not JSON', async () => {
+  it('ends the call tool_failed without an interrupt when its carry or its form is not JSON (Regression: M6 judge finding, c973b5c)', async () => {
     const asks = [
       toolElicitation(dateForm, { at: new Date(0) } as unknown as JsonValue),
       toolElicitation(dateForm, { size: 1n } as unknown as JsonValue),

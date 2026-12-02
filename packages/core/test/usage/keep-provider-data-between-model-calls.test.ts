@@ -38,6 +38,11 @@ const thinking: ProviderDataPart = {
   source: 'messages/acme',
   data: { signature: 'sig-1' },
 }
+const reasoning: ProviderDataPart = {
+  type: 'provider-data',
+  source: 'messages/acme',
+  data: { encrypted: 'enc-2' },
+}
 
 const lookup: Tool = {
   name: 'lookup',
@@ -48,12 +53,13 @@ const lookup: Tool = {
 }
 
 describe('keep provider data between model calls', () => {
-  it('given a reply that starts its text with provider data, when the next model call is made, then its history holds the provider data first in the assistant message, and no event holds it', async () => {
+  it('given a reply that starts its text with provider data, when the next model call is made, then its history holds the provider data first in the assistant message, in arrival order, and no event holds it', async () => {
     const { model, requests } = scriptedModel([
       [
         { type: 'text-delta', delta: 'Let me check.' },
         thinking,
         { type: 'tool-call', callId: 'c1', name: 'lookup', input: '{"word":"cat"}' },
+        reasoning,
         {
           type: 'finish',
           finishReason: { unified: 'tool-calls' },
@@ -83,12 +89,14 @@ describe('keep provider data between model calls', () => {
       role: 'assistant',
       content: [
         thinking,
+        reasoning,
         { type: 'text', text: 'Let me check.' },
         { type: 'tool-call', callId: 'c1', name: 'lookup', input: '{"word":"cat"}' },
       ],
     }
     expect(requests[1]?.messages[1]).toEqual(reply)
     expect(JSON.stringify(events)).not.toContain('sig-1')
+    expect(JSON.stringify(events)).not.toContain('enc-2')
     expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'end' })
   })
 

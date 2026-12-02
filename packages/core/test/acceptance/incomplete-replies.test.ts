@@ -45,7 +45,7 @@ const finish = (unified: FinishReason['unified']): ModelStreamPart => ({
 const terminals = (events: readonly AgentEvent[]) =>
   events.filter((event) => event.type === 'run.finished' || event.type === 'run.error')
 
-describe('incomplete model replies', () => {
+describe('incomplete model replies (regression lugos-d9z)', () => {
   for (const reason of ['length', 'content-filter', 'error', 'interrupted'] as const) {
     it(`given a reply whose finish reason is ${reason}, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run`, async () => {
       const { events, executed, result } = await runReply([

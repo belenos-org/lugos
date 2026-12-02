@@ -45,81 +45,83 @@ const say = (text: string): ModelStreamPart[] => [
 ]
 
 describe("run with the user's own model", () => {
-  it('given an agent and a per-run model of the same id, when a user runs it, then the run uses the per-run model, run.started names the model id, and no event holds the key', async () => {
-    const used: string[] = []
-    const shared = keyedModel('acme:large', () => 'shared-key', used, [
-      say('From the shared model.'),
-    ])
-    const agent = defineAgent({ name: 'assistant', model: shared, budget: { maxSteps: 1 } })
-    const users = keyedModel('acme:large', () => 'user-7-key', used, [say('From your model.')])
+  it('given an agent and a per-run model of the same id, when a user runs it, then the run uses the per-run model, run.started names the model id and no event or state holds the key; a resumed run uses the agent model unless the per-run model is given again; and a per-run model with another id throws LugosConfigError', async () => {
+    // A run with the user's model, then a run interrupted and resumed.
+    {
+      const used: string[] = []
+      const approve: Tool = {
+        name: 'approve',
+        description: 'Needs a human.',
+        inputSchema: { type: 'object' },
+        effect: 'write',
+        needsApproval: true,
+        execute: () => 'ok',
+      }
+      const callApprove: ModelStreamPart[] = [
+        { type: 'tool-call', callId: 'c1', name: 'approve', input: '{}' },
+        {
+          type: 'finish',
+          finishReason: { unified: 'tool-calls' },
+          usage: { inputTokens: 1, outputTokens: 1 },
+        },
+      ]
+      const shared = keyedModel('acme:large', () => 'shared-key', used, [
+        say('Resumed on the shared model.'),
+      ])
+      const agent = defineAgent({
+        name: 'assistant',
+        model: shared,
+        tools: [approve],
+        budget: { maxSteps: 3 },
+      })
+      const users = keyedModel('acme:large', () => 'user-7-key', used, [
+        say('From your model.'),
+        callApprove,
+        say('Resumed on your model.'),
+      ])
 
-    const run = agent.run('Hi', { model: users })
-    const events: AgentEvent[] = []
-    for await (const event of run) events.push(event)
+      // A run with the user's model.
+      const run = agent.run('Hi', { model: users })
+      const events: AgentEvent[] = []
+      for await (const event of run) events.push(event)
+      expect(used).toEqual(['user-7-key'])
+      expect(events[0]).toMatchObject({ type: 'run.started', model: 'acme:large' })
+      expect((await run.result).output).toBe('From your model.')
+      expect(JSON.stringify(events)).not.toContain('user-7-key')
 
-    expect(used).toEqual(['user-7-key'])
-    expect(events[0]).toMatchObject({ type: 'run.started', model: 'acme:large' })
-    expect((await run.result).output).toBe('From your model.')
-    expect(JSON.stringify(events)).not.toContain('user-7-key')
-  })
+      // A run interrupted for approval: its state holds no key, and the model is not kept in it.
+      const paused = await agent.run('Do it.', { model: users }).result
+      const state = paused.state
+      if (state === undefined) throw new Error('an interrupted run carries its state')
+      expect(JSON.stringify(state)).not.toContain('user-7-key')
+      const approvals = { [state.approvals[0]?.requestId ?? '']: { answer: 'approved' as const } }
 
-  it('given a run interrupted with a per-run model, when it resumes, then the agent model is used unless the per-run model is given again, and run.started still names the model id', async () => {
-    const used: string[] = []
-    const approve: Tool = {
-      name: 'approve',
-      description: 'Needs a human.',
-      inputSchema: { type: 'object' },
-      effect: 'write',
-      needsApproval: true,
-      execute: () => 'ok',
+      // Resumed without model: the agent's model answers.
+      const resumed: AgentEvent[] = []
+      for await (const event of agent.run(undefined, { resume: state, approvals })) {
+        resumed.push(event)
+      }
+      expect(resumed[0]).toMatchObject({ type: 'run.started', model: 'acme:large' })
+      // Resumed with the user's model again: that model answers.
+      const again = await agent.run(undefined, { resume: state, approvals, model: users }).result
+      expect(again.output).toBe('Resumed on your model.')
+      expect(used).toEqual(['user-7-key', 'user-7-key', 'shared-key', 'user-7-key'])
     }
-    const callApprove: ModelStreamPart[] = [
-      { type: 'tool-call', callId: 'c1', name: 'approve', input: '{}' },
-      {
-        type: 'finish',
-        finishReason: { unified: 'tool-calls' },
-        usage: { inputTokens: 1, outputTokens: 1 },
-      },
-    ]
-    const shared = keyedModel('acme:large', () => 'shared-key', used, [
-      say('Resumed on the shared model.'),
-    ])
-    const agent = defineAgent({
-      name: 'assistant',
-      model: shared,
-      tools: [approve],
-      budget: { maxSteps: 3 },
-    })
-    const users = keyedModel('acme:large', () => 'user-7-key', used, [callApprove])
+    // A per-run model with another id is refused: a run cannot switch models behind a policy keyed by model id.
+    {
+      const used: string[] = []
+      const agent = defineAgent({
+        name: 'assistant',
+        model: keyedModel('acme:large', () => 'k', used, []),
+        budget: { maxSteps: 1 },
+      })
+      const other = keyedModel('acme:small', () => 'k', used, [])
 
-    const paused = await agent.run('Do it.', { model: users }).result
-    const state = paused.state
-    if (state === undefined) throw new Error('an interrupted run carries its state')
-    expect(JSON.stringify(state)).not.toContain('user-7-key')
-
-    const run = agent.run(undefined, {
-      resume: state,
-      approvals: { [state.approvals[0]?.requestId ?? '']: { answer: 'approved' } },
-    })
-    const events: AgentEvent[] = []
-    for await (const event of run) events.push(event)
-    expect(used).toEqual(['user-7-key', 'shared-key'])
-    expect(events[0]).toMatchObject({ type: 'run.started', model: 'acme:large' })
-  })
-
-  it('given a per-run model with another id, when run is called, then it throws LugosConfigError: a run cannot switch models behind a policy keyed by model id', () => {
-    const used: string[] = []
-    const agent = defineAgent({
-      name: 'assistant',
-      model: keyedModel('acme:large', () => 'k', used, []),
-      budget: { maxSteps: 1 },
-    })
-    const other = keyedModel('acme:small', () => 'k', used, [])
-
-    expect(() => agent.run('Hi', { model: other })).toThrow(LugosConfigError)
-    expect(() => agent.run('Hi', { model: other })).toThrow(
-      'a per-run model must have the id acme:large, not acme:small',
-    )
-    expect(used).toEqual([])
+      expect(() => agent.run('Hi', { model: other })).toThrow(LugosConfigError)
+      expect(() => agent.run('Hi', { model: other })).toThrow(
+        'a per-run model must have the id acme:large, not acme:small',
+      )
+      expect(used).toEqual([])
+    }
   })
 })
