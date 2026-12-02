@@ -4,7 +4,7 @@
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/blob/main/packages/tools/test/usage/), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, fix a refused definition).
+**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, fix a refused definition).
 
 ## Purpose
 

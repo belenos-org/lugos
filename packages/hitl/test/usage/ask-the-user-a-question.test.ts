@@ -85,7 +85,7 @@ function askOutputSeenBy(model: ReturnType<typeof fakeModel>) {
 }
 
 describe('ask the user a question', () => {
-  it('FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending', async () => {
+  it('FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending', async () => {
     const store = memoryApprovalStore()
     const desk = createApprovals({ store, clock: fixedClock(1_000) })
     const recording = { assignees: ['editor'], ttlMs: DAY, asker: 'alice' }

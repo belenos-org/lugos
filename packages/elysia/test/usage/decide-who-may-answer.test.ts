@@ -159,7 +159,7 @@ describe('decide who may answer', () => {
 
     // The actor hook runs before any lookup, so an anonymous caller learns nothing about ids.
     expect((await app.resume([app.approve('no-such-request')])).status).toBe(401)
-    // The writer is not an editor: the policy refuses her.
+    // The writer is not an editor: the policy refuses the writer.
     expect((await app.resume([app.approve(id)], 'alice')).status).toBe(403)
     // An editor may not edit the input.
     expect((await app.resume([app.approve(id, { slug: 'final' })], 'editor')).status).toBe(403)

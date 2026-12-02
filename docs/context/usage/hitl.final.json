@@ -114,26 +114,6 @@
       "name": "approve a tool call later > given a run whose second request was never recorded, or whose stored record belongs to another run, when the first is approved and the run resumes, then the other resumes as denied, never approved, and its tool does not run"
     },
     {
-      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
-    },
-    {
-      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given"
-    },
-    {
-      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given answers that do not fit their request, when they are written, then content or an action on a tool approval, and an edited input on a question, are invalid"
-    },
-    {
-      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result"
-    },
-    {
-      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given askTool with its own name and description, when an agent offers it, then the model sees that name, the tool only reads, and the default description warns against asking for secrets"
-    },
-    {
       "file": "packages/hitl/test/usage/check-a-form-and-its-answer.test.ts",
       "name": "check a form and its answer > given a form request from a model or an MCP server, when parseElicitation reads it, then a valid request gives its message and form, without mode, and anything else gives issues"
     },
@@ -332,6 +312,26 @@
     {
       "file": "packages/hitl/test/usage/record-approval-requests.test.ts",
       "name": "record approval requests > given a middleware that pauses the run before a model call, when the pause is recorded, then its record has the middleware reason and no tool call, input or effect"
+    },
+    {
+      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+    },
+    {
+      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given"
+    },
+    {
+      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given answers that do not fit their request, when they are written, then content or an action on a tool approval, and an edited input on a question, are invalid"
+    },
+    {
+      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result"
+    },
+    {
+      "file": "packages/hitl/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given askTool with its own name and description, when an agent offers it, then the model sees that name, the tool only reads, and the default description warns against asking for secrets"
     }
   ],
   "reports": [
@@ -348,7 +348,7 @@
       "guarantee": "Recording an elicitation request without asker throws LugosConfigError.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -435,7 +435,7 @@
       "guarantee": "An elicitation answered by an actor who is not its asker returns { kind: forbidden }.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -443,7 +443,7 @@
       "guarantee": "An elicitation approved with content its form rejects returns { kind: invalid }.",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -650,7 +650,7 @@
       "outcome": "caught",
       "failures": [
         "askTool > FR-ASK3: given askTool() in an agent, scripted ask calls whose requestedSchema uses each MCP primitive (string with each format, number, integer, boolean, untitled and titled single-select, untitled and titled multi-select, legacy enumNames), and calls with a nested object property, an array of objects, a $ref, an unknown keyword, a format outside MCP's list, mode: 'url', or an extra input key such as content, when they run, then each valid call interrupts, with elicitation { message, requestedSchema } equal to the input, and each invalid call gets an input_invalid result, the run continues, and nothing interrupts",
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending",
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending",
         "ask the user a question > given a question cancelled by the user, and another denied with a reason, when each run resumes, then the ask tool call is denied with reason cancelled and action cancel, or with the reason given",
         "ask the user a question > given answers that do not fit their request, when they are written, then content or an action on a tool approval, and an edited input on a question, are invalid",
         "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result",
@@ -734,8 +734,8 @@
         "record > FR-H8: given a tool with effect write that needs approval, a beforeTool interrupt with a reason on a call to a read tool, and a beforeModel interrupt with a reason, when the runs interrupt and record stores them, then the requests have effect write, read and none, each record has that effect and requestReason equal to the request's reason, and approvalStoreContract passes on memoryApprovalStore and fails on a planted store that drops either field",
         "memoryApprovalStore > FR-H7: given approvalStoreContract, when it runs against memoryApprovalStore and a planted store that ignores version, then the first passes, including the conflict on put of an existing id and a second claimRun on the same version, and the planted store fails the compare-and-set cases",
         "memoryApprovalStore > FR-DU3: given approvalStoreContract, when it runs against a planted store that drops outcomeUnknown, then the planted store fails the new case; memoryApprovalStore passes it",
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending",
-        "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time"
+        "list a reviewer's queue > FR-H6: given requests for two assignees created at different times, one already answered, when queue is called for an assignee, then it lists that assignee's pending requests by creation time",
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -751,7 +751,7 @@
       "guarantee": "The resumed ask tool call gives the model { action: 'accept', content } (README, askTool); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {
@@ -759,8 +759,8 @@
       "guarantee": "checkElicitation keeps numbers within minimum and maximum; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result",
-        "check a form and its answer > given an answer with a number below its minimum, when checkElicitation checks it, then it lists an issue"
+        "check a form and its answer > given an answer with a number below its minimum, when checkElicitation checks it, then it lists an issue",
+        "ask the user a question > given an application that resumes without the desk, when the ask tool call resumes with content its form refuses, then the tool checks it again and the model receives an input_invalid result"
       ]
     },
     {
@@ -790,7 +790,7 @@
       "guarantee": "An elicitation request is stored with assignees: [asker], whatever assignees says (README, desk.record); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), her answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
+        "ask the user a question > FR-ASK4: given a question for alice next to an approval, when it is recorded, answered and resumed, then it goes to alice alone (no asker throws), the answer is accepted, repeats or conflicts and reaches the model, bad or no content is invalid, a decline is denied, bob forbidden, refusals pending"
       ]
     },
     {

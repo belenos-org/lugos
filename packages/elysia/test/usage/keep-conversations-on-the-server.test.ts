@@ -11,7 +11,7 @@ import { Elysia } from 'elysia'
 import { describe, expect, it } from 'vitest'
 
 describe('keep conversations on the server', () => {
-  it('given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees her first exchange, bob’s sees nothing of hers, and the forged message reaches no model call', async () => {
+  it('given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees alice’s first exchange, bob’s sees nothing of alice’s, and the forged message reaches no model call', async () => {
     const model = fakeModel(
       ['Paris.', 'About 2.1 million.', 'Hello Bob.'].map((reply) => [
         { type: 'text-delta', delta: reply },

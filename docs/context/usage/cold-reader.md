@@ -1,6 +1,6 @@
 # Cold-reader report (FR-USE7)
 
-A fresh agent, with no access to this repository, was given only the usage tests and 20 user tasks, and wrote one program per task. This report is the D-2 deliverable for FR-USE7 (M10 T6, `lugos-aj9.6`).
+A fresh agent, told to read nothing but the usage tests, was given 20 user tasks, and wrote one program per task. This report is the D-2 deliverable for FR-USE7 (M10 T6, `lugos-aj9.6`).
 
 ## Method
 
@@ -8,6 +8,12 @@ A fresh agent, with no access to this repository, was given only the usage tests
 - **Runs.** Each program ran offline in the pinned Bun 1.4.5 image (`--network=none`), at most 5 times, and had to print one JSON line whose values come from lugos.
 - **Grading.** The coordinator ran every program again and checked each value against the usage tests and how each program computes it: none is typed in by hand.
 - **One restart.** The first sandbox lacked the dependencies of dependencies, and tasks 15, 17, 19 and 20 failed on that alone. After the repair the sandbox's own `bun test` passed (455 tests), and the agent reran those four tasks with a fresh budget.
+
+## Limits
+
+- **The read restriction was an instruction, not enforced.** The sandbox shared the machine's filesystem, and `node_modules/` held each package's `dist/` with its `.d.ts` files. The agent reported reading only the usage tests; nothing prevented it from doing otherwise.
+- **`@lugos/hitl` was not among the 20 tasks.** Its approval desk and stores were tried cold later, in two extra tasks (below).
+- **The reader is the same model family as the writers**, though a fresh context that never saw their work.
 
 ## Tasks
 
@@ -22,7 +28,7 @@ Write one program per task, `programs/NN-<slug>.ts`. Every program runs offline 
 07. **A conversation.** Two runs in the same conversation: the user says "hello" then "again". Print `{"messagesInSecondModelCall": <number of messages the model received in the second run's model call>, "roles": <their roles in order>}`.
 08. **Repeatable runs.** Run the same scripted agent twice with time and ids pinned. Print `{"identical": <whether both runs emitted exactly the same events, compared as JSON>}`.
 09. **No network in tests.** In a `bun test` file (`programs/09-no-network.test.ts`, run with `bun test programs/09-no-network.test.ts`), make the suite record any network attempt, have the code under test call `fetch("https://example.org")` and swallow the error, and assert that the attempt was recorded. The test passes. (No JSON line needed; the test result is the outcome.)
-10. **A chat endpoint.** Start a local HTTP server that answers like an OpenAI-style chat completions endpoint with a streamed reply "hi" and usage of 3 prompt and 2 completion tokens. Point a lugos chat model at it, with an API key read from a callback, and run an agent. Print `{"text": <final text>, "totalTokens": <the run's total tokens>, "authorization": <the Authorization header the server received>}`.
+10. **A chat endpoint.** Start a local HTTP server that answers like a chat completions endpoint with a streamed reply "hi" and usage of 3 prompt and 2 completion tokens. Point a lugos chat model at it, with an API key read from a callback, and run an agent. Print `{"text": <final text>, "totalTokens": <the run's total tokens>, "authorization": <the Authorization header the server received>}`.
 11. **Retries.** A local endpoint that always answers 503. Configure the model to retry twice. Print `{"attempts": <requests the server received>, "lastEvent": <type of the run's last event>, "code": <the error code lugos reports>}`. Keep the program fast (configure or avoid long waits if lugos lets you).
 12. **Retrieve or abstain.** Cut a small Markdown document (two sections, about cats and about boats) into chunks, index them without any embedding service or database, then retrieve for "boats" and for "quantum chromodynamics". Print `{"boatsTopSection": <the heading or id of the top passage for boats>, "offTopicAbstains": <whether lugos abstained for the second query>}`.
 13. **A golden set.** Run a golden set of two cases (questions with expected answers) through a scripted agent, scoring one case right and one wrong with a scorer of your own. Print `{"mean": <the mean score lugos reports for your scorer>, "cases": <number of case results in the report>}`.
@@ -80,3 +86,10 @@ Every task succeeded, but the reader had to guess in ten places. Each gap was tr
 | 8 | The smallest catalogue | a2ui `check-a-surface-before-rendering`: one `Text` component, no helpers |
 | 9 | The remote agent tool's name and input schema | a2a `delegate-a-task-to-a-remote-agent`: the tool as the model sees it |
 | 10 | The routes served without `prefix` | elysia `serve-an-agent-over-http`: `POST /agents/<name>/runs` |
+
+### Considered, not changed
+
+- **Counting model calls** (task 01): the reader used the scripted model's `requests.length`. This is the intended way: a run reports usage, not a count of model calls.
+- **Choosing `minSimilarity`** (task 12): the reader relied on the comment giving the similarity this embedder yields. A threshold depends on the embedder, so a test can only show how to measure it, which `retrieve-passages` does.
+- **The `server/discover` answer** (task 15): this guess was needed only while the sandbox lacked the server SDK. After the repair the program uses the server SDK as the usage tests do.
+- **The test root** (task 09): `root = "usage"` belongs to the sandbox's `bunfig.toml`, not to lugos.

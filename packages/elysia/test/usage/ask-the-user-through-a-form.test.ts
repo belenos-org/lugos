@@ -154,7 +154,7 @@ describe('ask the user through a form', () => {
     ])
     expect(answered.finished).toMatchObject({ outcome: { type: 'success' } })
 
-    // She may also decline the question, cancel it, or cancel the whole interrupt: the run goes
+    // The user may also decline the question, cancel it, or cancel the whole interrupt: the run goes
     // on and the model receives a denied result.
     const answers = [
       [{ status: 'resolved', payload: { action: 'decline' } }, 'declined'],

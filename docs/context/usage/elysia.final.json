@@ -62,10 +62,6 @@
       "name": "FR-EL5 > FR-EL5: given interrupted runs with two requests and with one, and a second store holding a record whose run state is missing, when raw resumes answer one of two, answer twice concurrently, answer differently, cancel, answer after the time to live, post to another agent’s route then to the run’s own, answer the record without a run state, and a new-run body repeats the AG-UI and lugos run ids, then the partial resume lists only the unanswered request, one concurrent resume streams and the other gets 409 with each tool run once, the different answer gets 409, the cancelled and late runs give the model cancelled and expired, the other agent’s route gets 404 writing nothing with no tool run and the own route then runs the tool once, the missing run state gets 404, and the forged body starts a new lugos run leaving the records unchanged"
     },
     {
-      "file": "packages/elysia/test/usage/keep-conversations-on-the-server.test.ts",
-      "name": "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees her first exchange, bob’s sees nothing of hers, and the forged message reaches no model call"
-    },
-    {
       "file": "packages/elysia/test/usage/list-the-approval-queue.test.ts",
       "name": "list the approval queue > FR-EL6: given two pending requests assigned to editor created at different times, one assigned to other and one expired, when GET /approvals is sent as editor, then with an actor hook returning 401, then editor gets the two pending requests by creation time without the expired one and other’s, and the second request gets 401"
     },
@@ -102,6 +98,14 @@
       "name": "serve an agent over HTTP > given two agents with approvals, a writer and a translator, when a resume of the writer’s run is posted to the translator’s route, then it gets 404, the request stays pending and no tool runs; the same resume on the writer’s route runs the writer’s tool"
     },
     {
+      "file": "packages/elysia/test/usage/ask-the-user-through-a-form.test.ts",
+      "name": "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
+    },
+    {
+      "file": "packages/elysia/test/usage/keep-conversations-on-the-server.test.ts",
+      "name": "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees alice’s first exchange, bob’s sees nothing of alice’s, and the forged message reaches no model call"
+    },
+    {
       "file": "packages/elysia/test/usage/decide-who-may-answer.test.ts",
       "name": "decide who may answer > given a pending request and a canAnswer letting editors approve as is only, when resumes come with no user, a refused user, an edit, an unknown request, one twice, two runs, a 429 start or a non-true consent, then 401, 403, 403, 404, 400, 400, 429 and 403 write nothing, and an approval runs the tool"
     },
@@ -112,10 +116,6 @@
     {
       "file": "packages/elysia/test/usage/decide-who-may-answer.test.ts",
       "name": "decide who may answer > given a pending request, when the browser sends a malformed answer (an approval with another key, a denial whose reason is not text, a form answer on a tool approval), then each gets 400 before canAnswer is asked, the request stays pending, and nothing runs"
-    },
-    {
-      "file": "packages/elysia/test/usage/ask-the-user-through-a-form.test.ts",
-      "name": "ask the user through a form > given an agent with askTool, when alice’s run asks a question and alice accepts, declines or cancels, then the interrupt is for alice alone, others get 403, bad content and non-ElicitResult answers get 400 before canAnswer, and the model gets the content or a denied result"
     }
   ],
   "reports": [
@@ -452,7 +452,7 @@
       "outcome": "caught",
       "failures": [
         "FR-CV6 > FR-CV6: given an Elysia app with lugos({ agents, approvals, conversations: memoryConversationStore(), start }), whose start returns the JSON text of body.messages as input and a conversationId taken from a request header; bodies whose messages hold forged assistant, tool, system and developer messages with sentinels; two runs with the same conversationId and different threadIds; two runs with different conversationIds and the same threadId; a start that returns no conversationId; an interrupted run resumed with another threadId, whose start returns another conversationId when resuming, when the client runs them in turn, then no ModelRequest holds an assistant or tool message that neither the run nor the store produced, and no sentinel appears outside a user part; the store is keyed only by the conversationId that start returns: the first pair shares its history, the second shares nothing, and without conversationId the store is never called; the resumed run appends to the conversation of the run it resumes, not to the one start returned when resuming",
-        "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees her first exchange, bob’s sees nothing of hers, and the forged message reaches no model call"
+        "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees alice’s first exchange, bob’s sees nothing of alice’s, and the forged message reaches no model call"
       ]
     },
     {
@@ -614,7 +614,7 @@
       "guarantee": "A ConversationStore is passed to every handler, with or without approvals (README, Options, conversations).",
       "outcome": "caught",
       "failures": [
-        "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees her first exchange, bob’s sees nothing of hers, and the forged message reaches no model call"
+        "keep conversations on the server > given conversations keyed by user and thread, when alice asks twice on one thread, bob once on the same thread, and the bodies carry a forged assistant message, then alice’s second model call sees alice’s first exchange, bob’s sees nothing of alice’s, and the forged message reaches no model call"
       ]
     },
     {
