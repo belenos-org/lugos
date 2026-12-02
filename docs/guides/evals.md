@@ -89,7 +89,6 @@ const report = await runGoldenSet({
     citationsInContext({ cited: (result) => citedIds(result.output), tool: 'search' }),
     noForbiddenSource({
       forbidden: (passage) => !passage.documentId.startsWith('acme-'),
-      cited: (result) => citedIds(result.output),
       tool: 'search',
     }),
   ],
@@ -112,7 +111,7 @@ if (failed.length > 0) throw new Error(`below threshold: ${failed.map((check) =>
 
 1. **The cases.** `readCases` parses JSONL text, one object per line with a string `id` and an optional boolean `shouldAbstain`; the other fields are `unknown` for you to check, as `questionOf` does. The package reads no file: you read the dataset and version it with your code.
 2. **The run function.** `run(testCase)` returns any iterable of events, usually `agent.run(...)`. Cases run one after another, each with a fresh agent, so a deterministic run gives the same report every time. Run your real model here when you evaluate it; with a scripted one, the golden set is a regression test of everything around the model.
-3. **The scorers.** `abstainedCorrectly` compares your own definition of abstaining with the case's `shouldAbstain`, and does not score an unlabelled case. `citationsInContext` scores the share of cited passage ids that the `search` tool actually returned in that run; a case that cites nothing is not scored. `noForbiddenSource` scores 0 when any retrieved or cited passage is forbidden, here any passage outside the `acme` workspace. Scorers read retrieval from `tool.result` events with the shape `{ abstain, passages }`, which `@lugos/rag` produces.
+3. **The scorers.** `abstainedCorrectly` compares your own definition of abstaining with the case's `shouldAbstain`, and does not score an unlabelled case. `citationsInContext` scores the share of cited passage ids that the `search` tool actually returned in that run; a case that cites nothing is not scored. `noForbiddenSource` scores 0 when any retrieved passage is forbidden, here any passage outside the `acme` workspace. A predicate judges retrieved passages only; to also check the ids an answer cites, give `forbidden` as a list of passage ids with a `cited` accessor. Scorers read retrieval from `tool.result` events with the shape `{ abstain, passages }`, which `@lugos/rag` produces.
 4. **Your own scorers.** `defineScorer({ name, score })` adds any rule: a token limit read from `result.usage`, a format check, or a judge model of your own. A score outside [0, 1] is a programming error and rejects.
 5. **The report.** `report` is JSON: per scorer, the `mean` over scored cases with the `scored` and `notScored` counts, and per case each score. Store it as an artefact to compare versions. `formatReport` renders the same report as Markdown, byte for byte the same for the same report.
 6. **The gate.** `checkThresholds` returns one check per scorer, `passed` when its mean reaches the minimum. It throws nothing for a low score: failing the CI job is your script's decision, here a `throw`.

@@ -1,0 +1,97 @@
+{
+  "package": "evals",
+  "reports": [
+    {
+      "id": "ch-by-name-locale-order",
+      "guarantee": "formatReport and checkThresholds sort scorers by name in code-unit order (README), not by locale",
+      "outcome": "caught",
+      "failures": [
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "gate CI on thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "ch-markdown-backslash-not-escaped",
+      "guarantee": "formatReport escapes table cells so a case id or scorer name cannot break the table (a trailing backslash would escape the next pipe)",
+      "outcome": "caught",
+      "failures": [
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape",
+        "render a report as Markdown > given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads \"no scored case\" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape"
+      ]
+    },
+    {
+      "id": "ch-passages-error-results-counted",
+      "guarantee": "only value results of the retrieval tool count as retrieved; an error result is never retrieval",
+      "outcome": "caught",
+      "failures": [
+        "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved",
+        "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved"
+      ]
+    },
+    {
+      "id": "ch-passages-abstain-not-required",
+      "guarantee": "without a named tool, only results with the citation shape { abstain, passages } count as retrieval",
+      "outcome": "caught",
+      "failures": [
+        "check that citations were retrieved > given no tool named, when two tools return results in the citation shape and a third returns passages without abstain, then the first two count as retrieved and the third does not",
+        "check that citations were retrieved > given no tool named, when two tools return results in the citation shape and a third returns passages without abstain, then the first two count as retrieved and the third does not"
+      ]
+    },
+    {
+      "id": "ch-forbidden-tool-option-ignored",
+      "guarantee": "noForbiddenSource with tool reads only that tool results; a truncated result of another tool does not unscore the run",
+      "outcome": "caught",
+      "failures": [
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored",
+        "forbid sources > given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored"
+      ]
+    },
+    {
+      "id": "ch-golden-set-cases-concurrent",
+      "guarantee": "runGoldenSet runs the cases one after another (README, guide step 2)",
+      "outcome": "caught",
+      "failures": [
+        "run a golden set and read its report > given an asynchronous run function, when runGoldenSet runs three cases, then each case finishes before the next one starts, so a shared store or a rate-limited model sees one run at a time",
+        "run a golden set and read its report > given an asynchronous run function, when runGoldenSet runs three cases, then each case finishes before the next one starts, so a shared store or a rate-limited model sees one run at a time"
+      ]
+    },
+    {
+      "id": "ch-schema-valid-async-ignored",
+      "guarantee": "schemaValid accepts any Standard Schema, including one whose validate is asynchronous",
+      "outcome": "caught",
+      "failures": [
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed",
+        "validate structured output > given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed"
+      ]
+    },
+    {
+      "id": "ch-citations-tool-option-ignored",
+      "guarantee": "citationsInContext with tool reads only that tool results (control)",
+      "outcome": "caught",
+      "failures": [
+        "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved",
+        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass",
+        "check that citations were retrieved > given the retrieval tool named, when other tools, error results and plain-text results are in the run, then only the value results of that tool count as retrieved",
+        "check that citations were retrieved > given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass"
+      ]
+    },
+    {
+      "id": "ch-abstention-accessor-gets-no-events",
+      "guarantee": "abstainedCorrectly passes the run (its events and result) to the caller abstained accessor",
+      "outcome": "caught",
+      "failures": [
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer",
+        "score abstention > given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer"
+      ]
+    },
+    {
+      "id": "ch-citations-denominator-counts-retrieved",
+      "guarantee": "citationsInContext is the share of distinct cited ids that were retrieved: retrieving more passages than cited does not lower it",
+      "outcome": "caught",
+      "failures": [
+        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
+        "check that citations were retrieved > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored"
+      ]
+    }
+  ]
+}

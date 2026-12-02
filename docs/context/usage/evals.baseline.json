@@ -1,0 +1,358 @@
+{
+  "package": "evals",
+  "reports": [
+    {
+      "id": "read-cases-line-number-off-by-one",
+      "guarantee": "readCases names the faulty line counted from 1",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+      ]
+    },
+    {
+      "id": "read-cases-missing-id-error-without-line",
+      "guarantee": "readCases's error for a line without a string id names that line",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+      ]
+    },
+    {
+      "id": "read-cases-accepts-non-boolean-should-abstain",
+      "guarantee": "readCases throws LugosConfigError on a non-boolean shouldAbstain",
+      "outcome": "caught",
+      "failures": [
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+      ]
+    },
+    {
+      "id": "read-cases-accepts-repeated-id",
+      "guarantee": "readCases throws LugosConfigError on a repeated id",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+      ]
+    },
+    {
+      "id": "read-cases-reverses-file-order",
+      "guarantee": "readCases returns the cases in file order",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > reads CRLF line ends, whitespace-only lines and extra fields",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > reads CRLF line ends, whitespace-only lines and extra fields"
+      ]
+    },
+    {
+      "id": "read-cases-drops-extra-fields",
+      "guarantee": "readCases keeps a line's other fields on the JsonCase",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > reads CRLF line ends, whitespace-only lines and extra fields",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV1: given JSONL text with three cases, a blank line and a trailing newline; texts with a line that is not JSON, a line holding an array, a case without a string id, and a repeated id, when readCases reads each, then the first gives the three cases in file order; each other throws LugosConfigError naming the line number",
+        "readCases > reads CRLF line ends, whitespace-only lines and extra fields"
+      ]
+    },
+    {
+      "id": "read-cases-null-line-throws-type-error",
+      "guarantee": "readCases throws LugosConfigError (not a TypeError) on a line that is not a JSON object, such as null",
+      "outcome": "caught",
+      "failures": [
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id",
+        "readCases > names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id"
+      ]
+    },
+    {
+      "id": "format-report-mean-two-decimals",
+      "guarantee": "formatReport renders each scorer's mean with three decimals",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date"
+      ]
+    },
+    {
+      "id": "format-report-not-scored-shown-as-zero",
+      "guarantee": "formatReport shows a not-scored case as 'not scored', never as 0",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case"
+      ]
+    },
+    {
+      "id": "format-report-no-scored-case-shown-as-zero",
+      "guarantee": "formatReport shows 'no scored case' for a scorer without scored cases",
+      "outcome": "caught",
+      "failures": [
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case",
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case"
+      ]
+    },
+    {
+      "id": "format-report-scored-count-includes-not-scored",
+      "guarantee": "formatReport shows the scored and not-scored counts apart",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "formatReport > escapes table cells, folds line breaks and shows a scorer with no scored case"
+      ]
+    },
+    {
+      "id": "by-name-sorts-descending",
+      "guarantee": "formatReport and checkThresholds list scorers sorted by name, ascending code-unit order",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV2: given a GoldenSetReport with two scorers, scored and not-scored cases, and means with long decimals; a copy whose scorer keys were inserted in the other order, when formatReport renders the report twice and the copy once, then the three outputs are byte-identical and equal the expected Markdown: scorers by name, cases in the report's order, means with three decimals, not-scored cases counted apart, no date",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "report-mean-counts-not-scored-as-zero",
+      "guarantee": "runGoldenSet's mean is over scored cases only; not-scored cases never count as 0",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts"
+      ]
+    },
+    {
+      "id": "report-mean-zero-when-no-scored-case",
+      "guarantee": "a scorer with no scored case has mean null, so its threshold fails with 'no scored case'",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts",
+        "runGoldenSet > reports an empty golden set with no mean",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts",
+        "runGoldenSet > reports an empty golden set with no mean"
+      ]
+    },
+    {
+      "id": "report-not-scored-count-is-case-count",
+      "guarantee": "the report counts not-scored cases per scorer",
+      "outcome": "caught",
+      "failures": [
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts"
+      ]
+    },
+    {
+      "id": "golden-set-accepts-duplicate-scorer",
+      "guarantee": "runGoldenSet throws LugosConfigError on duplicate scorer names",
+      "outcome": "caught",
+      "failures": [
+        "runGoldenSet > rejects duplicate scorer names and duplicate case ids",
+        "runGoldenSet > rejects duplicate scorer names and duplicate case ids"
+      ]
+    },
+    {
+      "id": "golden-set-accepts-duplicate-case",
+      "guarantee": "runGoldenSet throws LugosConfigError on duplicate case ids",
+      "outcome": "caught",
+      "failures": [
+        "runGoldenSet > rejects duplicate scorer names and duplicate case ids",
+        "runGoldenSet > rejects duplicate scorer names and duplicate case ids"
+      ]
+    },
+    {
+      "id": "golden-set-result-misses-last-event",
+      "guarantee": "runGoldenSet folds each run's RunResult from all its events (output of run.finished)",
+      "outcome": "caught",
+      "failures": [
+        "runGoldenSet > passes each scorer the run events and the result folded from them",
+        "runGoldenSet > passes each scorer the run events and the result folded from them"
+      ]
+    },
+    {
+      "id": "golden-set-case-id-wrong",
+      "guarantee": "the report's per-case results carry each case's id, in case order",
+      "outcome": "caught",
+      "failures": [
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts",
+        "runGoldenSet > runs every case in order and reports totals, means over scored cases and unscored counts"
+      ]
+    },
+    {
+      "id": "thresholds-strict-comparison",
+      "guarantee": "checkThresholds passes when the mean reaches (equals) the minimum",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "thresholds-unknown-scorer-not-thrown",
+      "guarantee": "checkThresholds throws LugosConfigError for a threshold naming a scorer the report lacks",
+      "outcome": "caught",
+      "failures": [
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "checkThresholds > rejects an inherited property name and checks no threshold as none",
+        "JSONL datasets, Markdown reports and thresholds > FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with \"no scored case\"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError",
+        "checkThresholds > rejects an inherited property name and checks no threshold as none"
+      ]
+    },
+    {
+      "id": "abstention-false-label-not-scored",
+      "guarantee": "abstainedCorrectly scores a case labelled shouldAbstain: false; only unlabelled cases are not scored",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "scorers > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored"
+      ]
+    },
+    {
+      "id": "abstention-ignores-label",
+      "guarantee": "abstainedCorrectly scores 1 only when the observed abstention matches shouldAbstain",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored",
+        "scorers > FR-SC1: given cases labelled to abstain or answer, observed runs and a caller abstained accessor, when abstainedCorrectly scores them, then matching cases score 1, others 0 and an unlabelled case is not scored"
+      ]
+    },
+    {
+      "id": "citations-duplicates-in-denominator",
+      "guarantee": "citationsInContext scores the share of distinct cited ids",
+      "outcome": "caught",
+      "failures": [
+        "reading passages > counts a cited id once and ignores error results and other tools",
+        "reading passages > counts a cited id once and ignores error results and other tools"
+      ]
+    },
+    {
+      "id": "citations-no-citation-scores-one",
+      "guarantee": "citationsInContext does not score an answer that cites nothing",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored",
+        "scorers > FR-SC2: given a run that cites retrieved and unretrieved passage ids read by a caller cited accessor, when citationsInContext scores it, then the score is the share of cited ids retrieved in that run and an answer without citations is not scored"
+      ]
+    },
+    {
+      "id": "citations-truncated-scores-zero",
+      "guarantee": "citationsInContext does not score a run whose retrieval result was truncated",
+      "outcome": "caught",
+      "failures": [
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one",
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one"
+      ]
+    },
+    {
+      "id": "forbidden-truncated-passes",
+      "guarantee": "noForbiddenSource does not score a run whose retrieval result was truncated, so a hidden passage never passes",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1"
+      ]
+    },
+    {
+      "id": "forbidden-list-matches-document-id",
+      "guarantee": "noForbiddenSource's list form matches retrieved passage ids",
+      "outcome": "caught",
+      "failures": [
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+      ]
+    },
+    {
+      "id": "forbidden-cited-ids-ignored",
+      "guarantee": "noForbiddenSource scores 0 when a cited id is in the forbidden list",
+      "outcome": "caught",
+      "failures": [
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+      ]
+    },
+    {
+      "id": "forbidden-predicate-skips-first-passage",
+      "guarantee": "noForbiddenSource scores 0 when any retrieved passage is forbidden",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages",
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
+        "noForbiddenSource > matches forbidden passage ids among retrieved and cited passages"
+      ]
+    },
+    {
+      "id": "passages-tool-filter-ignored",
+      "guarantee": "with tool given, citation scorers read only that tool's results",
+      "outcome": "caught",
+      "failures": [
+        "reading passages > counts a cited id once and ignores error results and other tools",
+        "reading passages > ignores a truncated result of another tool when the retrieval tool is named",
+        "reading passages > counts a cited id once and ignores error results and other tools",
+        "reading passages > ignores a truncated result of another tool when the retrieval tool is named"
+      ]
+    },
+    {
+      "id": "passages-edited-result-not-unwrapped",
+      "guarantee": "an edited tool result { editedInput, output } is unwrapped before reading passages",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one",
+        "scorers > FR-SC3: given a run that retrieved a forbidden passage, one with an edited retrieval result and one with a truncated retrieval result, when noForbiddenSource scores them, then the first scores 0, the edited one is unwrapped and scored, the truncated one is not scored and a run without forbidden passages scores 1",
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one"
+      ]
+    },
+    {
+      "id": "passages-malformed-skipped",
+      "guarantee": "a malformed retrieved passage makes the run not scored rather than hidden",
+      "outcome": "caught",
+      "failures": [
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one",
+        "reading passages > does not score a truncated retrieval result, edited or not, nor a malformed one"
+      ]
+    },
+    {
+      "id": "schema-valid-validates-whole-result",
+      "guarantee": "schemaValid validates the run's output",
+      "outcome": "caught",
+      "failures": [
+        "scorers > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
+        "schemaValid > accepts a synchronous Standard Schema",
+        "scorers > FR-SC4: given outputs valid and invalid against a schema, when schemaValid scores them, then a valid output scores 1 and an invalid one 0",
+        "schemaValid > accepts a synchronous Standard Schema"
+      ]
+    },
+    {
+      "id": "define-scorer-accepts-negative-score",
+      "guarantee": "defineScorer rejects with LugosConfigError a score outside [0, 1], negative included",
+      "outcome": "caught",
+      "failures": [
+        "defineScorer > rejects a score outside [0, 1] when scoring",
+        "defineScorer > rejects a score outside [0, 1] when scoring"
+      ]
+    },
+    {
+      "id": "define-scorer-accepts-empty-name",
+      "guarantee": "defineScorer throws LugosConfigError on an empty name",
+      "outcome": "caught",
+      "failures": ["defineScorer > rejects an empty name", "defineScorer > rejects an empty name"]
+    }
+  ]
+}
