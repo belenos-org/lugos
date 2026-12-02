@@ -47,8 +47,7 @@
       "outcome": "caught",
       "failures": [
         "read a closed catalogue > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
-        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix",
-        "readCatalog > names the place of each malformed document, component or keyword"
+        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix"
       ]
     },
     {
@@ -57,8 +56,7 @@
       "outcome": "caught",
       "failures": [
         "read a closed catalogue > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
-        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix",
-        "readCatalog > names the place of each malformed document, component or keyword"
+        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix"
       ]
     },
     {
@@ -83,8 +81,7 @@
       "outcome": "caught",
       "failures": [
         "read a closed catalogue > FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded",
-        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix",
-        "readCatalog > names the place of each malformed document, component or keyword"
+        "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix"
       ]
     },
     {
@@ -118,7 +115,8 @@
       "guarantee": "createSurface holds only surfaceId, catalogId, components and an optional dataModel: a theme is VALIDATION_FAILED",
       "outcome": "caught",
       "failures": [
-        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "check a surface before rendering > given a2ui_operations lists that are not exactly one createSurface message, when checkMessages checks each, then it returns VALIDATION_FAILED errors whose paths name the faulty message or field"
       ]
     },
     {
@@ -139,11 +137,9 @@
         "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
         "let the model repair an invalid interface > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
         "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
+        "send only valid surfaces to the client > given a run whose model first fills a block the catalogue refuses, then a valid one, when each event of the run goes through a2uiActivity, then only the valid tool result becomes an activity",
         "check a surface before rendering > given a2ui_operations lists that are not exactly one createSurface message, when checkMessages checks each, then it returns VALIDATION_FAILED errors whose paths name the faulty message or field",
-        "describe properties with the schema subset > given a catalogue with const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then const compares by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging",
-        "checkMessages > refuses envelopes that are not exactly one createSurface message",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "checkMessages > compares constants and enums by value, and needs exactly one matching form"
+        "describe properties with the schema subset > given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging"
       ]
     },
     {
@@ -151,7 +147,8 @@
       "guarantee": "a DataBinding is exactly { \"@path\": string }: a binding written { path } is VALIDATION_FAILED",
       "outcome": "caught",
       "failures": [
-        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case"
+        "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -161,10 +158,7 @@
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
-        "check a surface before rendering > given a surface that uses bindings, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error",
-        "checkMessages > refuses envelopes that are not exactly one createSurface message",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
       ]
     },
     {
@@ -174,10 +168,7 @@
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI1: given a closed catalogue written for lugos and valid payloads using every supported common type, @accessibility and @metadata.extensions, when checkMessages and the oracle check each payload, then checkMessages returns [] and the oracle accepts every payload",
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
-        "check a surface before rendering > given a surface that uses bindings, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error",
-        "checkMessages > refuses envelopes that are not exactly one createSurface message",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
       ]
     },
     {
@@ -199,11 +190,9 @@
         "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
         "let the model repair an invalid interface > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
         "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
-        "check a surface before rendering > given a surface that uses bindings, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > refuses envelopes that are not exactly one createSurface message",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "send only valid surfaces to the client > given a run whose model first fills a block the catalogue refuses, then a valid one, when each event of the run goes through a2uiActivity, then only the valid tool result becomes an activity",
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error",
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -211,7 +200,7 @@
       "guarantee": "implicit @accessibility.live accepts off, polite and assertive",
       "outcome": "caught",
       "failures": [
-        "check a surface before rendering > given a surface that uses bindings, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
+        "check a surface before rendering > given a surface that uses bindings, a non-ASCII id, an action with context values of every kind, accessibility and extensions, when checkMessages checks it, then it returns no error"
       ]
     },
     {
@@ -220,8 +209,7 @@
       "outcome": "caught",
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -230,7 +218,7 @@
       "outcome": "caught",
       "failures": [
         "read a closed catalogue > given catalogue documents with a malformed shape, a keyword outside the subset (minLength, as in the guide) or a reference to themselves, when readCatalog reads each, then each throws LugosConfigError naming the place to fix",
-        "readCatalog > names the place of each malformed document, component or keyword"
+        "check a surface before rendering > given a dataModel holding Infinity, a Date, or values nested past the bound of 64 levels, when checkMessages checks each, then it returns VALIDATION_FAILED at the place of the value that is not JSON data"
       ]
     },
     {
@@ -240,9 +228,7 @@
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
         "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -252,7 +238,9 @@
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
         "read a closed catalogue > given the catalogue JSON an application ships, with a shared shape in its own $defs, when readCatalog reads it, then checkMessages accepts a surface built from its components and refuses any property the catalogue does not declare, even under additionalProperties true",
-        "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both"
+        "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
+        "check a surface before rendering > given a2ui_operations lists that are not exactly one createSurface message, when checkMessages checks each, then it returns VALIDATION_FAILED errors whose paths name the faulty message or field"
       ]
     },
     {
@@ -286,8 +274,7 @@
       "guarantee": "@metadata.extensions keys must be identifiers",
       "outcome": "caught",
       "failures": [
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -305,8 +292,7 @@
       "outcome": "caught",
       "failures": [
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -326,8 +312,7 @@
         "A2UI messages against a closed catalogue > FR-UI2: given one planted payload per rule, each breaking exactly that rule, when checkMessages checks each and the oracle checks the protocol-rule cases, then checkMessages returns an error with the expected code and a path to the faulty place, and the oracle rejects every protocol-rule case",
         "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
         "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -336,8 +321,7 @@
       "outcome": "caught",
       "failures": [
         "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
-        "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined"
       ]
     },
     {
@@ -363,8 +347,7 @@
       "outcome": "caught",
       "failures": [
         "read a closed catalogue > given the catalogue JSON an application ships, with a shared shape in its own $defs, when readCatalog reads it, then checkMessages accepts a surface built from its components and refuses any property the catalogue does not declare, even under additionalProperties true",
-        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface"
+        "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place"
       ]
     },
     {
@@ -376,11 +359,8 @@
         "read a closed catalogue > given the catalogue JSON an application ships, with a shared shape in its own $defs, when readCatalog reads it, then checkMessages accepts a surface built from its components and refuses any property the catalogue does not declare, even under additionalProperties true",
         "check a surface before rendering > given surfaces that each break one rule of the catalogue or of the tree, when checkMessages checks each, then it returns that error with its A2UI code, the surface id and a JSON Pointer to the faulty place",
         "check a surface before rendering > given a2ui_operations lists that are not exactly one createSurface message, when checkMessages checks each, then it returns VALIDATION_FAILED errors whose paths name the faulty message or field",
-        "describe properties with the schema subset > given a catalogue with const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then const compares by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging",
-        "checkMessages > refuses envelopes that are not exactly one createSurface message",
-        "checkMessages > reports odd components, extension keys and a root that refuses the surface",
-        "checkMessages > compares constants and enums by value, and needs exactly one matching form",
-        "checkMessages > never throws on a value that cannot be read, or on a schema that never ends"
+        "check a surface before rendering > given a dataModel holding Infinity, a Date, or values nested past the bound of 64 levels, when checkMessages checks each, then it returns VALIDATION_FAILED at the place of the value that is not JSON data",
+        "describe properties with the schema subset > given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging"
       ]
     },
     {
@@ -389,8 +369,7 @@
       "outcome": "caught",
       "failures": [
         "let the model repair an invalid interface > given a surface with two errors, and one whose only error is a Text at the top, when the a2uiPayload validator checks them, then it returns one issue per error, each starting with the JSON Pointer of its place, and refuses both",
-        "let the model repair an invalid interface > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "let the model repair an invalid interface > FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps"
       ]
     },
     {
@@ -416,7 +395,7 @@
       "outcome": "caught",
       "failures": [
         "send only valid surfaces to the client > FR-UI5: given a2uiActivity(catalog), when it receives a tool.result value with a valid payload, one with an invalid payload, an error result and a text.delta, then the first returns { messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true } and the others return undefined",
-        "a2uiPayload and a2uiActivity > accept a valid payload, give one issue per error with its path, and carry only valid surfaces"
+        "send only valid surfaces to the client > given a run whose model first fills a block the catalogue refuses, then a valid one, when each event of the run goes through a2uiActivity, then only the valid tool result becomes an activity"
       ]
     }
   ]

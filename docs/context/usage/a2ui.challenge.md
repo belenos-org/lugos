@@ -203,3 +203,22 @@ Expected change: write "19 faults (10 alone in the baseline; alone now: …)".
   }
 ]
 ```
+
+## Answer
+
+The writer's single answer, on the branch after merging main (44883bc: the usage tests now count toward the Node coverage of `src/`). Tests are in commit `30ad57c`; the registry and reports in the next commit. Final suite: 43 of 43 catalogue faults caught, every baseline catch kept; the 13 challenger faults all caught, each by a usage test ([a2ui.challenger-faults.json](a2ui.challenger-faults.json)).
+
+| Finding | Answer |
+|---|---|
+| C1 | Fixed (`30ad57c`). `describe-properties-with-the-schema-subset` adds `guests: { type: 'integer' }` (`2` valid, `1.5` refused) and `table: { enum: [{ seats: 2, window: true }] }` matched by the same object with its keys swapped. The internal test is deleted. Catches `ch-integer-accepts-fraction` and `ch-enum-by-identity`. |
+| C2 | Fixed (`30ad57c`). Rule table case `1st` (`VALIDATION_FAILED` at `.../1/id`); the valid surface holds a `café` component. Catches `ch-identifier-accepts-leading-digit` and, with the oracle, `ch-identifier-ascii-only`. |
+| C3 | Fixed (`30ad57c`). Envelope cases: `createSurface` without `surfaceId` and with `theme`; rule table case: a `Text` whose `text` is `{ path: '/title' }`. Catches `ch-surface-id-optional`, `envelope-accepts-theme` and `binding-accepts-path-key`. The registry's remark is corrected. |
+| C4 | Fixed (`30ad57c`). A new `check-a-surface` test: `dataModel` holding `8 / 0` and a `Date`, each refused at its place; 60 levels inside `dataModel` accepted, 61 refused at the value 64 levels down, with the comment that the bound counts from the tool output. Catches `ch-non-finite-number-accepted`, `ch-class-instance-accepted` and `ch-depth-limit-raised`. |
+| C5 | Fixed (`30ad57c`). The tool's input is a block `{ tone, text }` and `execute` is a pure render; the model first sends `tone: 'loud'`, outside the catalogue's `enum`, so `output_invalid` names `.../components/1/tone`, then repairs the block. The FR-UI3 name and its hostile values are kept. |
+| C6 | Fixed (`30ad57c`). The three internal files are deleted; their own cases moved to usage tests: the `/: ` issue for the whole value (two-errors test, catches `ch-root-issue-without-pointer`), an entry that is not a component (rule table) and the exact `the value cannot be read` error (FR-UI3). The registry's claim is rewritten. |
+| C7 | Fixed (`30ad57c`). The valid surface binds `@accessibility.label` and the action's `userMessage`; the rule table refuses `@metadata: { trace }`. Catches `ch-accessibility-label-refuses-binding`, `ch-metadata-open` and `ch-user-message-refuses-binding`. |
+| C8 | Fixed (`30ad57c`). Replaced by `expectTypeOf<'NOT_FOUND'>().not.toMatchTypeOf<A2uiErrorCode>()`. |
+| C9 | Fixed (`30ad57c`). `send-only-valid-surfaces` adds a run of `defineAgent` with `fakeModel` whose events go through `a2uiActivity`: one activity, for the valid tool call only. |
+| C10 | Fixed in the registry: "19 faults (10 alone in the baseline)"; each of the 19 is now also caught by a usage test. |
+
+Coverage of `packages/a2ui/src` on Node 22 from the usage tests alone: 100 % lines, 97.7 % branches. Gates: `scripts/ci-local.sh check`, `test-bun` and `test-node` exit 0. No `src/` change is asked by any finding; no open item.
