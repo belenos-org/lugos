@@ -948,7 +948,7 @@ Rules:
 
 ## M8 — specification
 
-**Status:** approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02 at 13:11), after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied) and its delta review ("approve with changes": C1 to C8 applied) of this specification and [ADR 0012](../decisions/0012-open-model-boundary.md). P1 was answered yes by the maintainer (this milestone before 1.0, which becomes M9). Waiting for his answers: P2 (the package name; the code keeps `@lugos/provider-openai-compatible` until then), P3 (naming the Messages API's vendor in the READMEs) and P4 (T7, live sessions).
+**Status:** approved (agent, under the delegation of 2026-11-29 (19:33), on 2026-12-02 at 13:11), after an independent review ("revise": B1 to B5, I1 to I7, M1 to M7, all applied) and its delta review ("approve with changes": C1 to C8 applied) of this specification and [ADR 0012](../decisions/0012-open-model-boundary.md). P1 was answered yes by the maintainer (this milestone before 1.0, which becomes M9). P2, P3 and P4 answered yes at 13:19: the provider package is renamed `@lugos/provider-http` (T3a), the Messages API's owner may be named as the format's owner, and T7's live sessions are approved.
 
 The design decisions are in [ADR 0012](../decisions/0012-open-model-boundary.md), with their primary sources.
 
@@ -1026,11 +1026,12 @@ P2 to P4 of ADR 0012, section 11. P1 was answered yes on 2026-12-02.
 |---|---|---|---|
 | T1 | ADR 0012 and this specification: independent review, delta review and approval; the size targets of NFR-3 (`size.ts` and its test); glossary; decisions.md; Beads tasks | Coordinator | P1 (answered) |
 | T2 | Core provider data; `testing`'s provider-data support and scenario (FR-PD1, FR-PD2, FR-PD4's core half, FR-PD5) | Worker A (`packages/core/**`, `packages/testing/**`) | T1 |
-| T3 | Provider: the URL fix, `body`, Open Responses reasoning items as provider data (FR-EP1, FR-ID1, FR-ID2, FR-OR12, FR-PD3's Open Responses half) | Worker B (`packages/provider-openai-compatible/**`) | T2 |
+| T3a | P2: rename `@lugos/provider-openai-compatible` to `@lugos/provider-http`, `openAICompatible` to `httpProvider` (package, imports, examples, READMEs, glossary, `dependency-graph.json`, `size.ts` and its test, API snapshot, typecheck and build lists, coverage, changeset); no behaviour change, every gate green | Coordinator | T2 |
+| T3 | Provider: the URL fix, `body`, Open Responses reasoning items as provider data (FR-EP1, FR-ID1, FR-ID2, FR-OR12, FR-PD3's Open Responses half) | Worker B (`packages/provider-http/**`) | T3a |
 | T4 | Provider: the Messages model, in one commit meeting E-1 (FR-MSG1 to FR-MSG7, FR-PD3's Messages half, FR-ID2's Messages case); its report gives the format facts the matrix needs | Worker B | T3 |
 | T5 | `otel`: `agentId` and `runAttributes` (FR-OT7, FR-PD4's span half) | Worker C (`packages/otel/**`) | T2 |
 | T6 | Endpoint matrix, hand-written port and concurrency tests (FR-EP2, FR-EP3, FR-ID3) | Worker C (`packages/testing/test/**`, `packages/provider-openai-compatible/test/endpoints/**`) | T3 |
-| T7 | Only after a yes to P4: live sessions, their cassettes and replay tests | Coordinator | T4 |
+| T7 | P4 approved: live sessions, their cassettes and replay tests | Coordinator | T4 |
 | T8 | Documentation (D-1, the matrix, to D-3), the milestone in exit, the independent judge, the report | Coordinator | T4 to T6 |
 
 
