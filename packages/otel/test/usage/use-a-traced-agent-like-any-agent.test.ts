@@ -6,7 +6,14 @@
 // event unchanged. This page proves it and shows what happens to the spans when a consumer stops.
 import { HttpAgent } from '@ag-ui/client'
 import { aguiHandler } from '@lugos/ag-ui'
-import { type Agent, defineAgent, LugosError, type Tool } from '@lugos/core'
+import {
+  type Agent,
+  type AgentEvent,
+  defineAgent,
+  LugosError,
+  resultFromEvents,
+  type Tool,
+} from '@lugos/core'
 import { tracedAgent } from '@lugos/otel'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import {
@@ -90,7 +97,7 @@ function memoryProvider() {
 }
 
 describe('use a traced agent like any agent', () => {
-  it("FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream", async () => {
+  it('FR-OT5: given a run traced and untraced, a traced run broken out of early, one only awaited and one served over AG-UI, when they run, then traced events and results equal untraced ones, the broken run ends aborted with its spans ended, and the awaited and served runs export all their spans', async () => {
     const tracing = memoryProvider()
 
     // Traced and untraced: the same events and the same result.
@@ -163,6 +170,42 @@ describe('use a traced agent like any agent', () => {
       'invoke_agent support',
     ])
     expect(tracing.counts.started).toBe(tracing.counts.ended)
+  })
+
+  it('given a hand-written agent whose step streams a structured object as object.delta events, when it is traced, then its events and result pass unchanged and the chat span records gen_ai.response.time_to_first_chunk at the first object.delta', async () => {
+    const tracing = memoryProvider()
+    // Any `Agent` can be traced, such as one that wraps a service streaming a JSON object.
+    const events: AgentEvent[] = [
+      { type: 'run.started', runId: 'run-1', agent: 'forecast', model: 'local:small' },
+      { type: 'step.started', step: 1 },
+      { type: 'object.delta', messageId: 'm1', partial: { city: 'Lyon' } },
+      { type: 'object.delta', messageId: 'm1', partial: { city: 'Lyon', celsius: 4 } },
+      { type: 'usage', usage: { inputTokens: 12, outputTokens: 6 } },
+      { type: 'run.finished', stopReason: 'end', output: { city: 'Lyon', celsius: 4 } },
+    ]
+    const forecast: Agent = {
+      name: 'forecast',
+      run: () => {
+        async function* stream() {
+          yield* events
+        }
+        return {
+          [Symbol.asyncIterator]: () => stream(),
+          result: Promise.resolve(resultFromEvents(events)),
+        }
+      },
+    }
+    // The clock reads 5000 ms at the step's start, then 10 ms more at each event.
+    const traced = tracedAgent(forecast, { tracer: tracing.tracer, clock: fixedClock(4_990, 10) })
+
+    const run = traced.run('Weather in Lyon?')
+    const seen: AgentEvent[] = []
+    for await (const event of run) seen.push(event)
+
+    expect(seen).toEqual(events)
+    expect((await run.result).output).toEqual({ city: 'Lyon', celsius: 4 })
+    const chat = (await tracing.spans()).find((span) => span.name === 'chat small')
+    expect(chat?.attributes['gen_ai.response.time_to_first_chunk']).toBe(0.01)
   })
 
   it("given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator", async () => {

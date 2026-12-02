@@ -50,7 +50,7 @@ async function tracedRun(identity: Omit<TraceOptions<Session>, 'tracer'>) {
 }
 
 describe('attach caller identity', () => {
-  it("FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists", async () => {
+  it("FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; a run started without options gets them too; without the options no such attribute exists", async () => {
     const calls: unknown[] = []
     const { spans, seen } = await tracedRun({
       agentId: 'agent-7',
@@ -89,6 +89,33 @@ describe('attach caller identity', () => {
       expect(span.attributes['gen_ai.agent.id']).toBeUndefined()
       expect(span.attributes['user.hash']).toBeUndefined()
     }
+
+    // A run started without options, such as a nightly job, still gets the caller's attributes:
+    // runAttributes is called with empty options.
+    const exporter = new InMemorySpanExporter()
+    const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+    const nightly = defineAgent<Session>({
+      name: 'nightly',
+      model: fakeModel([
+        [
+          { type: 'text-delta', delta: 'Nothing to report.' },
+          { type: 'finish', finishReason: { unified: 'stop' } },
+        ],
+      ]),
+      budget: { maxSteps: 1 },
+    })
+    const given: unknown[] = []
+    await tracedAgent(nightly, {
+      tracer: provider.getTracer('support-app'),
+      runAttributes: (options) => {
+        given.push(options)
+        return { 'user.hash': options.context?.userHash ?? 'anonymous' }
+      },
+    }).run('Summarise the day.').result
+    await provider.forceFlush()
+    expect(given).toEqual([{}])
+    const job = exporter.getFinishedSpans().find((span) => span.name === 'invoke_agent nightly')
+    expect(job?.attributes['user.hash']).toBe('anonymous')
 
     // Attribute values are strings, numbers or booleans; the type check is the assertion.
     // @ts-expect-error: an attribute value cannot be an object

@@ -183,7 +183,7 @@ describe('read run outcomes from spans', () => {
     expect(tracing.counts.started).toBe(tracing.counts.ended)
   })
 
-  it("given a tool call that needs approval, and a durable run that crashed after its model call, when the first run pauses and a second run resumes it approved, and a traced run recovers the other from its model checkpoint, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true; the recovered model call's usage counts in the agent span's totals, with no chat span of its own", async () => {
+  it('given a tool call that needs approval and a durable run that crashed after its model call, when one run pauses then resumes approved and the other is recovered, then the paused tool span is interrupted, the resumed one keeps the run id and is resumed, and the recovered usage counts in the agent span', async () => {
     const tracing = memoryTracing()
     const publish: Tool = { ...lookup, name: 'publish', effect: 'write', needsApproval: true }
     const publisher = (reply: 'call' | 'answer') =>

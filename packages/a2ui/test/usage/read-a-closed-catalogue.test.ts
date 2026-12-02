@@ -74,7 +74,7 @@ describe('read a closed catalogue', () => {
     ])
   })
 
-  it('FR-UI4: given catalogues without catalogId, with a component lacking its component constant, named Surface, with a $ref to another document or to an unsupported common type, with patternProperties, with non-empty functions, or with allowedChildren or allowedParents naming an unknown component, when readCatalog reads each under a scoped denyNetwork, then each throws LugosConfigError naming the place and no network attempt is recorded', () => {
+  it('FR-UI4: given catalogues each breaking one rule (no catalogId, a component without its constant or named Surface, a foreign $ref, patternProperties, functions, an unknown parent or child), when readCatalog reads each under denyNetwork, then each throws LugosConfigError naming the place, offline', () => {
     const text = { component: { const: 'Text' }, text: { type: 'string' } }
     const cases: { place: string; document: JsonValue }[] = [
       { place: '/catalogId', document: { components: { Text: { properties: text } } } },

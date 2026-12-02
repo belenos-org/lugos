@@ -90,7 +90,7 @@ describe('let the model repair an invalid interface', () => {
     expect((await validator.validate(oneMessage)).issues).toHaveLength(1)
   })
 
-  it('FR-UI3: given undefined, numbers, strings, arrays, deeply nested and self-referencing objects, a tool with output a2uiPayload whose scripted model sends invalid blocks then valid ones, and the same tool with an always invalid model and maxSteps 3, when they validate and the runs execute, then neither throws, the first tool result is output_invalid naming a path, the second is the payload, and the last run ends with max_steps', async () => {
+  it('FR-UI3: given odd values, a tool with output a2uiPayload whose model sends invalid blocks then valid ones, and one always invalid with maxSteps 3, when they validate and run, then nothing throws, the first result is output_invalid naming a path, the next the payload, and the last run hits max_steps', async () => {
     // checkMessages and the validator return errors, never throw, whatever the value.
     let deep: unknown = 'leaf'
     for (let level = 0; level < 100_000; level += 1) deep = level % 2 ? [deep] : { deep }

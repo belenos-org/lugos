@@ -390,5 +390,12 @@
     "find": "const EVENT = closed({ name: STRING, userMessage: DYNAMIC_STRING, context: CONTEXT }, 'name')",
     "replace": "const EVENT = closed({ name: STRING, userMessage: STRING, context: CONTEXT }, 'name')",
     "guarantee": "an Action event's userMessage is a DynamicString: a binding is valid; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-null-type-refuses-null",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (type === 'null') return value === null",
+    "replace": "if (type === 'null') return false",
+    "guarantee": "A property schema with type null accepts null (README, Supported scope: catalogue schemas use type, among JSON Schema's types; here a nullable date, oneOf string or null); added after the M10 judgment (F3)."
   }
 ]

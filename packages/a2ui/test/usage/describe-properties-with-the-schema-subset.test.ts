@@ -21,6 +21,8 @@ const catalog = readCatalog({
         component: { const: 'Slot' },
         preset: { const: { theme: 'dark', density: [1, 2] } },
         guests: { type: 'integer' },
+        // A property that may be left empty: a date, or null.
+        deadline: { oneOf: [{ type: 'string' }, { type: 'null' }] },
         size: { enum: ['small', 'large'] },
         table: { enum: [{ seats: 2, window: true }] },
         // 'today' matches both forms: oneOf wants exactly one.
@@ -48,7 +50,7 @@ const paths = (fields: { [key: string]: JsonValue }) =>
   checkMessages(catalog, slot(fields)).map((error) => error.path)
 
 describe('describe properties with the schema subset', () => {
-  it('given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging', () => {
+  it('given a catalogue with type, const, enum, oneOf and self-referencing $defs, when checkMessages checks values against them, then integer refuses a fraction, null accepts only null, const and enum compare by value whatever the key order, oneOf needs exactly one matching form, and a $ref that never ends gives an error instead of hanging', () => {
     expect(paths({ preset: { density: [1, 2], theme: 'dark' }, size: 'small' })).toEqual([])
     expect(paths({ preset: { theme: 'dark', density: [2, 1] } })).toEqual([
       '/0/createSurface/components/0/preset',
@@ -60,6 +62,9 @@ describe('describe properties with the schema subset', () => {
     ])
     expect(paths({ guests: 2 })).toEqual([])
     expect(paths({ guests: 1.5 })).toEqual(['/0/createSurface/components/0/guests'])
+    expect(paths({ deadline: '2026-12-24' })).toEqual([])
+    expect(paths({ deadline: null })).toEqual([])
+    expect(paths({ deadline: 0 })).toEqual(['/0/createSurface/components/0/deadline'])
 
     expect(paths({ when: 'next week' })).toEqual([])
     const [twice] = checkMessages(catalog, slot({ when: 'today' }))

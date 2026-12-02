@@ -565,5 +565,12 @@
     "find": "return [Math.floor(ms / 1000), (ms % 1000) * 1e6]",
     "replace": "return [Math.round(ms / 1000), (ms % 1000) * 1e6]",
     "guarantee": "Span times are the clock's readings as HrTime [seconds, nanoseconds] (README: clock times the spans); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "min-run-attributes-without-options",
+    "file": "packages/otel/src/runtime/traced.ts",
+    "find": "const attributes = runAttributes?.(runOptions ?? {})",
+    "replace": "const attributes = runOptions === undefined ? undefined : runAttributes?.(runOptions)",
+    "guarantee": "runAttributes is \"called once per run with the run's options\" (README, Options, runAttributes), also for a run started without options, which it sees as {}; added after the M10 judgment (F3)."
   }
 ]
