@@ -1,10 +1,10 @@
 # @lugos/otel
 
-> **Status: pre-alpha, not published.** Milestone M6 is in progress: this package exports nothing yet.
+> **Status: pre-alpha, not published.** Milestone M6 is in progress.
 
 ## Purpose
 
-Records OpenTelemetry spans of lugos runs, following the GenAI semantic conventions `v0.1.0`: a traced agent wraps any agent and derives its spans from the run's events, with the tracer the application supplies. Nothing is traced without it, and message content is off by default ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).
+Records OpenTelemetry spans of lugos runs, following the GenAI semantic conventions `v0.1.0`. A traced agent wraps any agent and derives its spans from the run's events, with the tracer the application supplies. Nothing is traced without it, and message content is off by default ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).
 
 ## Install
 
@@ -14,14 +14,89 @@ Not published yet. Once it is published:
 bun add @lugos/otel @opentelemetry/api
 ```
 
-## API surface
+`@opentelemetry/api` is a peer dependency (`^1.9.0`), so the application keeps a single copy of it. The application also installs the OpenTelemetry SDK and exporter it wants; `@lugos/otel` brings neither.
 
-None yet. The API arrives with milestone M6.
+## Example
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+
+// The application's own provider; here, spans kept in memory.
+const exporter = new InMemorySpanExporter()
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+
+const agent = defineAgent({
+  name: 'assistant',
+  model: fakeModel(
+    [
+      [
+        { type: 'text-delta', delta: 'Hello, reader.' },
+        { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 9, outputTokens: 3 } },
+      ],
+    ],
+    { id: 'example:small-model' },
+  ),
+  budget: { maxSteps: 2 },
+})
+
+// The traced agent is an agent: anything that takes one (a handler, a plugin) is traced as is.
+const traced = tracedAgent(agent, { tracer: provider.getTracer('my-app') })
+const result = await traced.run('Hi').result
+
+await provider.forceFlush()
+const names = exporter.getFinishedSpans().map((span) => span.name)
+if (result.stopReason !== 'end' || names.join() !== 'chat small-model,invoke_agent assistant') {
+  throw new Error(`unexpected spans: ${names.join()}`)
+}
+```
+
+## API
+
+### `tracedAgent(agent, options): Agent`
+
+Returns an agent with the same name whose runs re-yield every event of the inner agent unchanged and record spans. Its handle behaves like any run handle:
+
+- a consumer that breaks out of the events aborts the run (the inner agent gets a signal of its own, joined to `options.signal`), and the traced agent still reads the rest of the events, so that every span ends;
+- a caller that only awaits `result` is traced too; `result` is the inner agent's.
+
+`options` (`TraceOptions`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `tracer` | required | The application's tracer, from its own provider |
+| `clock` | the system time | A lugos `Clock` that times the spans |
+| `parent` | none: the agent span is a root | An OpenTelemetry context holding the agent span's parent |
+| `content` | `'none'` | `'span'` records message content on the spans (see below) |
+
+The spans of one run:
+
+| Span | Kind | When | Attributes |
+|---|---|---|---|
+| `invoke_agent {agent}` | INTERNAL | `run.started` to `run.finished` or `run.error` | `gen_ai.operation.name`, `gen_ai.agent.name`, `gen_ai.request.model`, `gen_ai.conversation.id` when the run has a conversation, `lugos.run.id`, the run's `gen_ai.usage.input_tokens` and `output_tokens`, `lugos.stop_reason` |
+| `chat {model}` | CLIENT, child of the agent span | `step.started` to the step's `usage` | `gen_ai.provider.name` and `gen_ai.request.model` (the model id split on its first `:`; an id without `:` gives both the whole id), `gen_ai.request.stream`, `gen_ai.agent.name`, `gen_ai.conversation.id`, `lugos.step`, `gen_ai.response.time_to_first_chunk`, the step's usage unless it is estimated |
+| `execute_tool {tool}` | INTERNAL, child of the agent span | `tool.call` to its `tool.result` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.type: 'function'`, `gen_ai.agent.name`, `gen_ai.conversation.id`; `lugos.interrupted` when the run is interrupted while it waits; `lugos.resumed` for the call a resumed run completes |
+
+Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
+
+### `GEN_AI_SEMCONV`
+
+`'v0.1.0'`: the tag of `open-telemetry/semantic-conventions-genai` the spans follow.
+
+## Limits
+
+- **Pinned conventions in *Development*.** Every GenAI attribute of `v0.1.0` has the *Development* status; a later tag may rename attributes. `GEN_AI_SEMCONV` says which version lugos follows. lugos does not set `gen_ai.output.type`, `gen_ai.request.seed`, `gen_ai.request.choice.count`, `gen_ai.data_source.id` or `gen_ai.agent.description`, which it does not know.
+- **Partial content option.** The conventions name four content modes; lugos offers `'none'` (`NO_CONTENT`, the default) and `'span'` (`SPAN_ONLY`): `gen_ai.input.messages` (the run's input) and `gen_ai.output.messages` (its output) on the agent span, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` on the tool spans. The event modes need the logs API and are not offered. `gen_ai.system_instructions` is never set, and no environment variable is read.
+- **Structured content needs api 1.10.** Content attributes are structured values: they need `@opentelemetry/api` 1.10 and an SDK of the 3.x line. Older SDKs may drop them; the other attributes work with api 1.9 and SDK 2.x.
+- **Pull-time timing.** Events carry no timestamps, so spans are timed when the consumer pulls each event: a slow consumer stretches them.
+- **Nothing is traced without `tracedAgent`.** lugos never reads the global tracer provider or the active context, even when the application registers one.
 
 ## Non-goals
 
 - No exporter, no global tracer provider, no environment read: the application supplies its tracer.
-- No metrics and no log events.
+- No metrics and no log events; no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
 - No telemetry of lugos's own: spans go only to the caller's tracer.
 
 ## Licence

@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 
 describe('@lugos/otel entry point', () => {
-  it('exports nothing until M6 implements it', async () => {
+  it('exports GEN_AI_SEMCONV and tracedAgent', async () => {
     const entry = await import('@lugos/otel')
-    expect(Object.keys(entry)).toEqual([])
+    expect(Object.keys(entry).sort()).toEqual(['GEN_AI_SEMCONV', 'tracedAgent'])
   })
 })

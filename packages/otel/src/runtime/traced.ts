@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// The traced agent (ADR 0010, section 5): it runs the inner agent, re-yields every event
+// unchanged and applies the fold's span operations to the caller's tracer, with explicit
+// contexts only. It owns its iteration, so that a consumer that breaks out or only reads
+// `result` is traced to the run's end.
+import type { Agent, AgentEvent, Clock, RunHandle, RunOptions, RunResult } from '@lugos/core'
+import { LugosError } from '@lugos/core'
+import type { HrTime, Context as OtelContext, Span, Tracer } from '@opentelemetry/api'
+import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
+import { type SpanOp, spans, traceState } from '../domain/spans.ts'
+import { systemClock } from './clock.ts'
+
+/**
+ * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
+ * time); `parent` holds the agent span's parent (default: none, a root span); `content: 'span'`
+ * records the run's input and output and the tool calls' arguments and results (default
+ * `'none'`).
+ */
+export type TraceOptions = {
+  readonly tracer: Tracer
+  readonly clock?: Clock
+  readonly parent?: OtelContext
+  readonly content?: 'none' | 'span'
+}
+
+/** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */
+export function tracedAgent<Context, Output>(
+  agent: Agent<Context, Output>,
+  options: TraceOptions,
+): Agent<Context, Output> {
+  const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
+  return Object.freeze({
+    name: agent.name,
+    run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
+      const own = new AbortController()
+      const given = runOptions?.signal
+      const signal = given ? AbortSignal.any([given, own.signal]) : own.signal
+      const inner = agent.run(input, { ...runOptions, signal })
+      const conversation = runOptions?.conversation?.id ?? runOptions?.resume?.conversation?.id
+      let state = traceState({ content, input, conversation })
+      const open = new Map<string, Span>()
+      let agentContext = parent
+      const apply = (op: SpanOp) => {
+        if (op.op === 'start') {
+          const kind = op.kind === 'client' ? SpanKind.CLIENT : SpanKind.INTERNAL
+          const context = op.key === 'agent' ? parent : agentContext
+          const span = tracer.startSpan(
+            op.name,
+            { kind, startTime: hr(op.at), attributes: op.attributes },
+            context,
+          )
+          if (op.key === 'agent') agentContext = trace.setSpan(parent, span)
+          open.set(op.key, span)
+          return
+        }
+        const span = open.get(op.key)
+        span?.setAttributes(op.attributes)
+        if (op.op === 'set') return
+        if (op.failed) span?.setStatus({ code: SpanStatusCode.ERROR })
+        span?.end(hr(op.at))
+        open.delete(op.key)
+      }
+
+      let consumer: 'none' | 'iterator' | 'result' = 'none'
+      const source = inner[Symbol.asyncIterator]()
+      let result: Promise<RunResult<Output>> | undefined
+      let ended = false
+      let release = () => {}
+      const released = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const pull = async (): Promise<IteratorResult<AgentEvent, undefined>> => {
+        const next = await source.next()
+        if (next.done === true) {
+          release()
+          return { done: true, value: undefined }
+        }
+        const step = spans(state, next.value, clock.now())
+        state = step.state
+        for (const op of step.ops) apply(op)
+        ended ||= next.value.type === 'run.finished' || next.value.type === 'run.error'
+        return next
+      }
+      const drain = async () => {
+        while ((await pull()).done !== true) {}
+        return inner.result
+      }
+      return {
+        [Symbol.asyncIterator]() {
+          if (consumer !== 'none') {
+            throw new LugosError(
+              'run_consumed',
+              `the run's events were already consumed by ${consumer}`,
+            )
+          }
+          consumer = 'iterator'
+          return {
+            next: pull,
+            // Breaking out aborts a run that has not ended, unless `result` was read, and folds
+            // the rest of its events, so that every span ends.
+            return: async () => {
+              if (!ended && result === undefined) own.abort()
+              await drain()
+              return { done: true, value: undefined }
+            },
+          }
+        },
+        get result() {
+          if (result === undefined) {
+            if (consumer === 'none') consumer = 'result'
+            result = consumer === 'iterator' ? released.then(drain) : drain()
+          }
+          return result
+        },
+      }
+    },
+  })
+}
+
+/** Milliseconds as `[seconds, nanoseconds]`: the SDK would read a small number as relative. */
+function hr(ms: number): HrTime {
+  return [Math.floor(ms / 1000), (ms % 1000) * 1e6]
+}

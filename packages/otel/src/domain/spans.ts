@@ -1,0 +1,256 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// Spans as a pure fold over a run's events (ADR 0010, section 5): each event and the time it was
+// observed give the next state and the span operations to apply. The runtime applies them to the
+// caller's tracer; this file knows nothing of OpenTelemetry's API.
+import type { AgentEvent, JsonValue } from '@lugos/core'
+
+/** The version of the GenAI semantic conventions the spans follow. */
+export const GEN_AI_SEMCONV = 'v0.1.0'
+
+// Attribute names of semantic-conventions-genai v0.1.0, copied rather than imported.
+const OPERATION = 'gen_ai.operation.name'
+const PROVIDER = 'gen_ai.provider.name'
+const MODEL = 'gen_ai.request.model'
+const STREAM = 'gen_ai.request.stream'
+const AGENT = 'gen_ai.agent.name'
+const CONVERSATION = 'gen_ai.conversation.id'
+const FIRST_CHUNK = 'gen_ai.response.time_to_first_chunk'
+const INPUT_TOKENS = 'gen_ai.usage.input_tokens'
+const OUTPUT_TOKENS = 'gen_ai.usage.output_tokens'
+const TOOL_NAME = 'gen_ai.tool.name'
+const TOOL_CALL_ID = 'gen_ai.tool.call.id'
+const TOOL_TYPE = 'gen_ai.tool.type'
+const ERROR_TYPE = 'error.type'
+const INPUT_MESSAGES = 'gen_ai.input.messages'
+const OUTPUT_MESSAGES = 'gen_ai.output.messages'
+const TOOL_ARGUMENTS = 'gen_ai.tool.call.arguments'
+const TOOL_RESULT = 'gen_ai.tool.call.result'
+// lugos's own attributes, outside the gen_ai namespace.
+const RUN_ID = 'lugos.run.id'
+const STEP = 'lugos.step'
+const STOP_REASON = 'lugos.stop_reason'
+const RESULT_KIND = 'lugos.tool.result'
+const INTERRUPTED = 'lugos.interrupted'
+const RESUMED = 'lugos.resumed'
+
+export type Attributes = { readonly [key: string]: unknown }
+
+/**
+ * A span operation, keyed `agent`, `chat:<step>` or `tool:<callId>`, at a time in ms. A start
+ * names the span and gives its kind; an end tells whether its status is ERROR.
+ */
+export type SpanOp = {
+  readonly key: string
+  readonly attributes: Attributes
+  readonly at: number
+} & (
+  | { readonly op: 'start'; readonly name: string; readonly kind: 'internal' | 'client' }
+  | { readonly op: 'set' }
+  | { readonly op: 'end'; readonly failed: boolean }
+)
+
+export type TraceState = {
+  readonly content: 'none' | 'span'
+  readonly input?: string | undefined
+  readonly conversation?: string | undefined
+  /** `gen_ai.agent.name` and `gen_ai.conversation.id`, set on every span of the run. */
+  readonly shared: Attributes
+  readonly model?: { readonly provider: string; readonly name: string }
+  /** The keys of the open spans, in the order they started. */
+  readonly open: readonly string[]
+  readonly chat?: { readonly key: string; readonly at: number; readonly chunked: boolean }
+  readonly tokens: { readonly input: number; readonly output: number }
+}
+
+type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
+
+/** The state before a run's first event; `input` and `conversation` are the run's. */
+export function traceState(
+  options: Pick<TraceState, 'content' | 'input' | 'conversation'>,
+): TraceState {
+  return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
+}
+
+/** Folds one event, observed at `now` in ms. */
+export function spans(state: TraceState, event: AgentEvent, now: number): Step {
+  const span = state.content === 'span'
+  const start = (from: TraceState, key: string, name: string, attributes: Attributes): Step => ({
+    state: { ...from, open: [...from.open, key] },
+    ops: [
+      {
+        op: 'start',
+        key,
+        name,
+        kind: key.startsWith('chat:') ? 'client' : 'internal',
+        attributes,
+        at: now,
+      },
+    ],
+  })
+  switch (event.type) {
+    case 'run.started': {
+      const model = event.model === undefined ? undefined : split(event.model)
+      const shared = {
+        [AGENT]: event.agent,
+        ...(state.conversation !== undefined && { [CONVERSATION]: state.conversation }),
+      }
+      const input = span &&
+        state.input !== undefined && { [INPUT_MESSAGES]: [text('user', state.input)] }
+      const attributes = {
+        [OPERATION]: 'invoke_agent',
+        ...shared,
+        ...(model && { [MODEL]: model.name }),
+        [RUN_ID]: event.runId,
+        ...input,
+      }
+      return start(
+        { ...state, shared, ...(model && { model }) },
+        'agent',
+        `invoke_agent ${event.agent}`,
+        attributes,
+      )
+    }
+    case 'step.started': {
+      const key = `chat:${event.step}`
+      const { model } = state
+      const attributes = {
+        [OPERATION]: 'chat',
+        ...(model && { [PROVIDER]: model.provider, [MODEL]: model.name }),
+        [STREAM]: true,
+        ...state.shared,
+        [STEP]: event.step,
+      }
+      const chat = { key, at: now, chunked: false }
+      return start({ ...state, chat }, key, model ? `chat ${model.name}` : 'chat', attributes)
+    }
+    case 'text.delta':
+    case 'object.delta': {
+      const { chat } = state
+      if (chat === undefined || chat.chunked) return { state, ops: [] }
+      const attributes = { [FIRST_CHUNK]: (now - chat.at) / 1000 }
+      const ops = [{ op: 'set', key: chat.key, attributes, at: now } as const]
+      return { state: { ...state, chat: { ...chat, chunked: true } }, ops }
+    }
+    case 'usage': {
+      const { inputTokens, outputTokens, estimated } = event.usage
+      const { chat, ...rest } = state
+      const tokens = {
+        input: state.tokens.input + inputTokens,
+        output: state.tokens.output + outputTokens,
+      }
+      if (chat === undefined) return { state: { ...state, tokens }, ops: [] }
+      const reported = estimated !== true && {
+        [INPUT_TOKENS]: inputTokens,
+        [OUTPUT_TOKENS]: outputTokens,
+      }
+      return end({ ...rest, tokens }, chat.key, { ...reported }, false, now)
+    }
+    case 'tool.call': {
+      const { callId, name, input } = event.call
+      const attributes = {
+        ...tool(state, name, callId),
+        ...(span && { [TOOL_ARGUMENTS]: parsed(input) }),
+      }
+      return start(state, `tool:${callId}`, `execute_tool ${name}`, attributes)
+    }
+    case 'tool.result': {
+      // A resumed segment emits the result of a call whose `tool.call` an earlier segment had.
+      const { callId, name, kind, output } = event.result
+      const key = `tool:${callId}`
+      const resumed = state.open.includes(key)
+        ? { state, ops: [] }
+        : start(state, key, `execute_tool ${name}`, {
+            ...tool(state, name, callId),
+            [RESUMED]: true,
+          })
+      const attributes =
+        kind === 'error'
+          ? { [ERROR_TYPE]: codeOf(output) }
+          : kind === 'denied'
+            ? { [RESULT_KIND]: 'denied' }
+            : { ...(span && { [TOOL_RESULT]: output }) }
+      const ended = end(resumed.state, key, attributes, kind === 'error', now)
+      return { state: ended.state, ops: [...resumed.ops, ...ended.ops] }
+    }
+    case 'interrupt': {
+      const tools = state.open.filter((key) => key.startsWith('tool:'))
+      const attributes = { [INTERRUPTED]: true }
+      return { state, ops: tools.map((key) => ({ op: 'set', key, attributes, at: now })) }
+    }
+    case 'run.finished': {
+      const { stopReason, output } = event
+      const messages = span &&
+        output !== undefined && { [OUTPUT_MESSAGES]: [text('assistant', output)] }
+      return endAll(state, { [STOP_REASON]: stopReason, ...messages }, undefined, now)
+    }
+    case 'run.error':
+      return endAll(state, {}, event.error.code ?? event.error.name, now)
+    default:
+      return { state, ops: [] }
+  }
+}
+
+function end(
+  state: TraceState,
+  key: string,
+  attributes: Attributes,
+  failed: boolean,
+  at: number,
+): Step {
+  const open = state.open.filter((each) => each !== key)
+  return { state: { ...state, open }, ops: [{ op: 'end', key, attributes, failed, at }] }
+}
+
+/** Ends every open span, the agent span last with the run's totals and `attributes`. */
+function endAll(
+  state: TraceState,
+  attributes: Attributes,
+  error: string | undefined,
+  at: number,
+): Step {
+  const failure = error === undefined ? {} : { [ERROR_TYPE]: error }
+  const totals = { [INPUT_TOKENS]: state.tokens.input, [OUTPUT_TOKENS]: state.tokens.output }
+  const ops = state.open.toReversed().map((key): SpanOp => {
+    const own = key === 'agent' ? { ...totals, ...attributes } : {}
+    return { op: 'end', key, attributes: { ...own, ...failure }, failed: error !== undefined, at }
+  })
+  const { chat: _ended, ...rest } = state
+  return { state: { ...rest, open: [] }, ops }
+}
+
+/** `provider:model` splits on its first `:`; an id without one is both. */
+function split(id: string) {
+  const at = id.indexOf(':')
+  return at < 0 ? { provider: id, name: id } : { provider: id.slice(0, at), name: id.slice(at + 1) }
+}
+
+function tool(state: TraceState, name: string, callId: string): Attributes {
+  const call = { [TOOL_NAME]: name, [TOOL_CALL_ID]: callId, [TOOL_TYPE]: 'function' }
+  return { [OPERATION]: 'execute_tool', ...call, ...state.shared }
+}
+
+/** A message of the conventions' JSON schema with one text part; JSON output as its text. */
+function text(role: 'user' | 'assistant', content: unknown) {
+  return {
+    role,
+    parts: [
+      { type: 'text', content: typeof content === 'string' ? content : JSON.stringify(content) },
+    ],
+  }
+}
+
+/** A tool's arguments as the value their JSON text holds, or the text when it does not parse. */
+function parsed(input: string): unknown {
+  try {
+    return JSON.parse(input)
+  } catch {
+    return input
+  }
+}
+
+/** The code of a tool error `{ code, message }`: only codes are recorded, never messages. */
+function codeOf(output: JsonValue): string {
+  const code = typeof output === 'object' && output !== null && 'code' in output && output.code
+  return typeof code === 'string' ? code : '_OTHER'
+}
