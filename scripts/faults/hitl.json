@@ -1,0 +1,275 @@
+[
+  {
+    "id": "record-accepts-zero-ttl",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "ttlMs <= 0",
+    "replace": "ttlMs < 0",
+    "guarantee": "record throws LugosConfigError when ttlMs is not a positive number (0 included)."
+  },
+  {
+    "id": "record-elicitation-without-asker-accepted",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "if (asker === undefined) throw new LugosConfigError('an elicitation is recorded with asker')\n      owners = [asker]",
+    "replace": "owners = asker === undefined ? [...assignees] : [asker]",
+    "guarantee": "Recording an elicitation request without asker throws LugosConfigError."
+  },
+  {
+    "id": "record-drops-tool-effect",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "...(effect && { effect }),",
+    "replace": "...(effect && {}),",
+    "guarantee": "A recorded request carries the tool's effect (write, external, read)."
+  },
+  {
+    "id": "record-overwrites-pending-request",
+    "file": "packages/hitl/src/runtime/memory-store.ts",
+    "find": "if (stored !== undefined) return",
+    "replace": "if (stored !== undefined && stored.status !== 'pending') return",
+    "guarantee": "A record whose requestId already exists is never overwritten: put gives conflict."
+  },
+  {
+    "id": "record-saves-state-every-time",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "if (!sameJson(stored?.state, first.state)) await store.saveRun(runId, first.state)",
+    "replace": "await store.saveRun(runId, first.state)",
+    "guarantee": "record stores the run state once, unless the store already holds that exact state; a late record does not reopen a claimed run."
+  },
+  {
+    "id": "durable-record-without-run-record-accepted",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "      if (runs && first && (await runs.store.load(first.state.runId)) === undefined) {\n        throw new LugosConfigError(`run ${first.state.runId} has no run record: run it durable`)\n      }\n",
+    "replace": "",
+    "guarantee": "On a desk with runs, record throws LugosConfigError before writing anything when the run store holds no record of the run."
+  },
+  {
+    "id": "expiry-at-expires-at-still-pending",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "now >= record.expiresAt",
+    "replace": "now > record.expiresAt",
+    "guarantee": "A pending request reads as expired once expiresAt is reached (now === expiresAt included)."
+  },
+  {
+    "id": "queue-includes-expired",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "return pending.filter((record) => readAt(record, now).status === 'pending')",
+    "replace": "return pending",
+    "guarantee": "queue leaves out the expired requests."
+  },
+  {
+    "id": "answer-after-expiry-written",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "const decided = decideAnswer(readAt(stored, now), input, now)",
+    "replace": "const decided = decideAnswer(stored, input, now)",
+    "guarantee": "An answer to a request past its expiresAt returns { kind: expired } and writes nothing."
+  },
+  {
+    "id": "answer-repeat-by-other-actor-ok",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "record.answeredBy === update.answeredBy &&\n",
+    "replace": "",
+    "guarantee": "A repeated answer is ok only with the same actor; a different actor gives conflict."
+  },
+  {
+    "id": "answer-edited-stored-as-approved",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "{ status: 'edited', ...answered, editedInput: input.input }",
+    "replace": "{ status: 'approved', ...answered, editedInput: input.input }",
+    "guarantee": "An approval with a new input is stored with status edited and its editedInput."
+  },
+  {
+    "id": "answer-elicitation-from-anyone",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "if (record.elicitation && !record.assignees.includes(input.actor))",
+    "replace": "if (record.elicitation && record.assignees.length === 0)",
+    "guarantee": "An elicitation answered by an actor who is not its asker returns { kind: forbidden }."
+  },
+  {
+    "id": "answer-elicitation-invalid-content-accepted",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "checkElicitation(elicitation.requestedSchema, input.content).length === 0",
+    "replace": "checkElicitation(elicitation.requestedSchema, input.content).length >= 0",
+    "guarantee": "An elicitation approved with content its form rejects returns { kind: invalid }."
+  },
+  {
+    "id": "resume-other-agent-allowed",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "return agent === undefined || state.agent === agent",
+    "replace": "return agent === undefined || state.agent !== undefined",
+    "guarantee": "resumeOptions with agent reads a run that another agent recorded as missing."
+  },
+  {
+    "id": "resume-missing-record-approved",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "default:\n      return {\n        answer: 'denied',",
+    "replace": "default:\n      return {\n        answer: record === undefined ? 'approved' : 'denied',",
+    "guarantee": "A request without a record resumes as denied, never approved."
+  },
+  {
+    "id": "resume-drops-edited-input",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "...(record.editedInput !== undefined && { input: record.editedInput }),",
+    "replace": "...(record.editedInput !== undefined && {}),",
+    "guarantee": "An edited request resumes approved with the edited input, so the tool runs with it."
+  },
+  {
+    "id": "resume-drops-denial-reason",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "...(record?.reason !== undefined && { reason: record.reason }),",
+    "replace": "...(record?.reason !== undefined && {}),",
+    "guarantee": "A denied request resumes with the reviewer's reason, which the model receives."
+  },
+  {
+    "id": "resume-does-not-claim",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "const claim = await store.claimRun(runId, run.version)\n      if (claim.kind !== 'ok') return { ready: false, reason: 'claimed' }\n      const { state, version } = claim.run",
+    "replace": "const { state, version } = run",
+    "guarantee": "resumeOptions claims the run: a second resumeOptions gets { ready: false, reason: claimed }."
+  },
+  {
+    "id": "release-ignores-version",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "if (run?.claimed === true && run.version === version) await store.saveRun(runId, run.state)",
+    "replace": "if (run?.claimed === true) await store.saveRun(runId, run.state)",
+    "guarantee": "release unclaims the run only when it is still claimed at the given version; otherwise it does nothing."
+  },
+  {
+    "id": "restart-loses-answered-records",
+    "file": "packages/hitl/src/runtime/memory-store.ts",
+    "find": "records: [...records.values()],",
+    "replace": "records: [...records.values()].filter((record) => record.status === 'pending'),",
+    "guarantee": "memoryApprovalStore.fromJSON(toJSON()) restores every record, answered ones included."
+  },
+  {
+    "id": "durable-config-fractional-lease-accepted",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "Number.isInteger(runs.leaseMs)",
+    "replace": "Number.isFinite(runs.leaseMs)",
+    "guarantee": "createApprovals with runs whose leaseMs is not a positive integer (1.5) throws LugosConfigError."
+  },
+  {
+    "id": "durable-ended-read-as-claimed",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "return { ready: false, reason: 'ended', end: record.end }",
+    "replace": "return { ready: false, reason: 'claimed' }",
+    "guarantee": "On a durable desk an ended run gives { ready: false, reason: ended, end }."
+  },
+  {
+    "id": "durable-unrecorded-resumes-denied",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "if (records.includes(undefined)) {",
+    "replace": "if (records.length === 0) {",
+    "guarantee": "On a durable desk a request without an approval record gives { reason: unrecorded, requests }, never a resume as denied."
+  },
+  {
+    "id": "durable-resume-forgets-journal",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "durable: savePort(runs, clock, { owner, version }, journal, runId),",
+    "replace": "durable: savePort(runs, clock, { owner, version }, [], runId),",
+    "guarantee": "A recovered run resumes with its journal, so a write tool whose outcome is unknown never runs again without approval."
+  },
+  {
+    "id": "durable-release-restarted-run-not-interrupted",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "record.state.saved === undefined ?",
+    "replace": "record.state.saved !== undefined ?",
+    "guarantee": "release of a durable run that had not started again makes it read interrupted again."
+  },
+  {
+    "id": "save-port-reused-for-second-run",
+    "file": "packages/hitl/src/runtime/save-port.ts",
+    "find": "if (id !== undefined) return LOST",
+    "replace": "if (id !== undefined && id === save.state.runId) return LOST",
+    "guarantee": "A save port reused for a second run answers lost, and that run ends with lease_lost."
+  },
+  {
+    "id": "save-port-interrupt-keeps-lease",
+    "file": "packages/hitl/src/runtime/save-port.ts",
+    "find": "return { state: save.state, status: 'interrupted', expiresAt: null }",
+    "replace": "return { state: save.state, status: 'interrupted', expiresAt }",
+    "guarantee": "The interrupt save releases the lease, so the answered run resumes at once."
+  },
+  {
+    "id": "run-status-live-at-lease-expiry",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": "const live = record.lease !== undefined && now < record.lease.expiresAt",
+    "replace": "const live = record.lease !== undefined && now <= record.lease.expiresAt",
+    "guarantee": "runStatus reads stranded once expiresAt <= now."
+  },
+  {
+    "id": "run-status-drops-output",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": ": { kind: 'finished', stopReason: end.stopReason, output: end.output }",
+    "replace": ": { kind: 'finished', stopReason: end.stopReason }",
+    "guarantee": "A finished status carries its RunEnd's output."
+  },
+  {
+    "id": "task-state-denied-not-rejected",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": "denied: ['completed', 'TASK_STATE_REJECTED'],",
+    "replace": "denied: ['completed', 'TASK_STATE_FAILED'],",
+    "guarantee": "A run finished denied maps to A2A TASK_STATE_REJECTED."
+  },
+  {
+    "id": "mcp-status-aborted-completed",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": "aborted: ['cancelled', 'TASK_STATE_CANCELED'],",
+    "replace": "aborted: ['completed', 'TASK_STATE_CANCELED'],",
+    "guarantee": "An aborted run maps to MCP cancelled."
+  },
+  {
+    "id": "task-state-interrupted-working",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": "interrupted: ['input_required', 'TASK_STATE_INPUT_REQUIRED'],",
+    "replace": "interrupted: ['working', 'TASK_STATE_WORKING'],",
+    "guarantee": "An interrupted run maps to MCP input_required and A2A TASK_STATE_INPUT_REQUIRED."
+  },
+  {
+    "id": "ask-default-name-changed",
+    "file": "packages/hitl/src/runtime/ask-tool.ts",
+    "find": "const { name = 'ask', description = DESCRIPTION } = options",
+    "replace": "const { name = 'ask_user', description = DESCRIPTION } = options",
+    "guarantee": "askTool() is named ask by default."
+  },
+  {
+    "id": "ask-invalid-input-interrupts",
+    "file": "packages/hitl/src/runtime/ask-tool.ts",
+    "find": "return 'value' in parsed ? parsed : { issues: parsed.issues.map((message) => ({ message })) }",
+    "replace": "return 'value' in parsed ? parsed : { value: input as Elicitation }",
+    "guarantee": "An ask call whose input is not an MCP form gets an input_invalid result and nothing interrupts."
+  },
+  {
+    "id": "ask-resume-skips-content-check",
+    "file": "packages/hitl/src/runtime/ask-tool.ts",
+    "find": "answer === undefined ? ['no answer'] : checkElicitation(requestedSchema, answer)",
+    "replace": "answer === undefined ? ['no answer'] : []",
+    "guarantee": "The resumed ask call checks the content against its form again."
+  },
+  {
+    "id": "parse-extra-input-key-accepted",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "const issues = extraKeys('the input', input, ['mode', 'message', 'requestedSchema'])",
+    "replace": "const issues: string[] = []",
+    "guarantee": "parseElicitation refuses an input with a key other than mode, message and requestedSchema."
+  },
+  {
+    "id": "check-unasked-key-accepted",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "const issue = property ? valueIssue(key, property, value) : `${key} is not asked`",
+    "replace": "const issue = property ? valueIssue(key, property, value) : undefined",
+    "guarantee": "checkElicitation refuses content with a key the form does not ask."
+  },
+  {
+    "id": "check-string-length-in-code-units",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "within([...value].length, schema.minLength, schema.maxLength)",
+    "replace": "within(value.length, schema.minLength, schema.maxLength)",
+    "guarantee": "String lengths count code points, not UTF-16 code units."
+  },
+  {
+    "id": "check-integer-accepts-fraction",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "(kind === 'number' || Number.isInteger(value))",
+    "replace": "(kind === 'number' || Number.isFinite(value))",
+    "guarantee": "An integer property refuses a number that is not whole."
+  }
+]

@@ -4,6 +4,8 @@
 
 **Guide:** [Using tools from an MCP server](https://github.com/belenos-org/lugos/blob/main/docs/guides/mcp.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/mcp/test/usage), one complete, runnable program per task (connect, decide effects, answer a server's question, recover after a crash…).
+
 ## Purpose
 
 Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the official MCP TypeScript client SDK (`@modelcontextprotocol/client`, pinned): the server's tools become plain lugos `Tool`s, and their annotations relax a safeguard only when the caller trusts the server ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).

@@ -1,0 +1,380 @@
+[
+  {
+    "id": "chunk-accepts-overlap-equal-to-size",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "if (overlap >= size) {",
+    "replace": "if (overlap > size) {",
+    "guarantee": "chunkMarkdown throws LugosConfigError unless overlap is below size (overlap >= size is rejected)"
+  },
+  {
+    "id": "chunk-accepts-fractional-size",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "!Number.isInteger(size) || size < 1",
+    "replace": "size < 1",
+    "guarantee": "chunkMarkdown and indexDocuments throw LugosConfigError unless size is a positive integer"
+  },
+  {
+    "id": "chunk-exceeds-size-by-one",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "span(first, last + 1) <= options.size) last++",
+    "replace": "span(first, last + 1) <= options.size + 1) last++",
+    "guarantee": "every chunk is at most size code points, except an oversize fence or word"
+  },
+  {
+    "id": "chunk-ignores-overlap",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "      next - 1 > first &&\n",
+    "replace": "      next - 1 > first + Number.MAX_SAFE_INTEGER &&\n",
+    "guarantee": "consecutive chunks of a section overlap by up to overlap code points, on a word boundary (the overlap option takes effect)"
+  },
+  {
+    "id": "chunk-overlap-exceeds-option",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "span(next - 1, last) <= options.overlap &&",
+    "replace": "span(next - 1, last) <= options.overlap * 2 &&",
+    "guarantee": "consecutive chunks of a section overlap by at most overlap code points"
+  },
+  {
+    "id": "chunk-splits-backtick-fence",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "const FENCE = /^( {0,3})(`{3,}|~{3,})/",
+    "replace": "const FENCE = /^( {0,3})(`{4,}|~{3,})/",
+    "guarantee": "fenced code (``` fences) is never split, and a heading line inside it does not start a section"
+  },
+  {
+    "id": "chunk-sibling-heading-nests",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "while ((headings.at(-1)?.level ?? 0) >= level) headings.pop()",
+    "replace": "while ((headings.at(-1)?.level ?? 0) > level) headings.pop()",
+    "guarantee": "each chunk carries the titles of the headings it sits under, outermost first (a sibling heading replaces the previous one)"
+  },
+  {
+    "id": "chunk-drops-last-word",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "content: text.slice(pieces[first]?.start, pieces[last]?.end)",
+    "replace": "content: text.slice(pieces[first]?.start, pieces[last]?.start)",
+    "guarantee": "a chunk's content is the full text of its pieces: no word is lost"
+  },
+  {
+    "id": "chunk-ignores-paragraph-boundary",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "best < 2; candidate--",
+    "replace": "best < 0; candidate--",
+    "guarantee": "a section is cut on paragraph, then line, then word boundaries"
+  },
+  {
+    "id": "chunk-drops-text-before-first-heading",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "      done.push(section)\n      section = {",
+    "replace": "      if (section.headingPath.length > 0) done.push(section)\n      section = {",
+    "guarantee": "text before the first heading is chunked too, with an empty heading path"
+  },
+  {
+    "id": "fingerprint-ignores-metadata",
+    "file": "packages/rag/src/domain/document.ts",
+    "find": "    canonical(document.metadata ?? {}),\n",
+    "replace": "",
+    "guarantee": "a metadata change (a draft published) changes the fingerprint, so the document is indexed again"
+  },
+  {
+    "id": "fingerprint-ignores-embedding-model",
+    "file": "packages/rag/src/domain/document.ts",
+    "find": "    embeddingModel,\n",
+    "replace": "",
+    "guarantee": "a change of embedding model id changes the fingerprint, so the document is re-embedded"
+  },
+  {
+    "id": "fingerprint-ignores-chunk-size",
+    "file": "packages/rag/src/domain/document.ts",
+    "find": "    chunking.size,\n",
+    "replace": "",
+    "guarantee": "a change of chunk options changes the fingerprint, so the document is re-chunked"
+  },
+  {
+    "id": "fingerprint-keeps-crlf",
+    "file": "packages/rag/src/domain/document.ts",
+    "find": "text.normalize('NFC').replace(/\\r\\n?/g, '\\n')",
+    "replace": "text.normalize('NFC')",
+    "guarantee": "the fingerprint covers the text normalized to LF line endings: a CRLF copy of an indexed text is unchanged"
+  },
+  {
+    "id": "index-reembeds-unchanged-document",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "(await vectors.fingerprint(documentId)) === fingerprint",
+    "replace": "(await vectors.fingerprint(documentId)) === fingerprint && false",
+    "guarantee": "an unchanged document makes no embedding call and no write and is reported unchanged"
+  },
+  {
+    "id": "index-reports-unchanged-as-indexed",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "      unchanged.push(documentId)\n",
+    "replace": "      indexed.push(documentId)\n",
+    "guarantee": "IndexReport lists unchanged documents in unchanged, not in indexed"
+  },
+  {
+    "id": "index-chunk-ids-start-at-one",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "id: `${documentId}#${index}`",
+    "replace": "id: `${documentId}#${index + 1}`",
+    "guarantee": "chunk ids are `${documentId}#${index}`, from 0"
+  },
+  {
+    "id": "index-drops-document-metadata",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "metadata: { ...document.metadata, headingPath: [...chunk.headingPath] }",
+    "replace": "metadata: { headingPath: [...chunk.headingPath] }",
+    "guarantee": "each chunk gets the document's metadata (so the mandatory filter can match it)"
+  },
+  {
+    "id": "index-drops-heading-path",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "headingPath: [...chunk.headingPath] }",
+    "replace": "headingPath: [] }",
+    "guarantee": "each chunk's metadata carries its headingPath"
+  },
+  {
+    "id": "index-accepts-extra-embeddings",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "if (embeddings.length !== chunks.length) {",
+    "replace": "if (embeddings.length < chunks.length) {",
+    "guarantee": "indexDocuments rejects with LugosError embedding_invalid when the embedder returns a wrong number of embeddings, and writes nothing of that document"
+  },
+  {
+    "id": "index-wrong-error-code",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "      'embedding_invalid',\n",
+    "replace": "      'embedding_failed',\n",
+    "guarantee": "the error for a wrong embedding count has the code embedding_invalid"
+  },
+  {
+    "id": "index-ignores-signal",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "await embedder.embed({ values, signal })",
+    "replace": "await embedder.embed({ values, signal: new AbortController().signal })",
+    "guarantee": "the signal passed to indexDocuments reaches the embedder"
+  },
+  {
+    "id": "mandatory-accepts-empty-filter",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "if (filter.length === 0 || filter.some",
+    "replace": "if (filter.some",
+    "guarantee": "an empty mandatory filter throws LugosConfigError"
+  },
+  {
+    "id": "mandatory-accepts-empty-clause",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": " || filter.some((clause) => Object.keys(clause).length === 0)",
+    "replace": "",
+    "guarantee": "a mandatory filter with an empty clause throws LugosConfigError"
+  },
+  {
+    "id": "mandatory-filter-not-copied",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "return filter.map((clause) => Object.freeze({ ...clause }))",
+    "replace": "return filter",
+    "guarantee": "the retriever keeps a frozen copy of a fixed mandatory filter: a later change to the caller's object does not reach it"
+  },
+  {
+    "id": "filters-merged-not-concatenated",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "export const combine = (mandatory: Filter, extra: Filter): Filter => [...mandatory, ...extra]",
+    "replace": "export const combine = (mandatory: Filter, extra: Filter): Filter => [Object.assign({}, ...mandatory, ...extra)]",
+    "guarantee": "filters are concatenated, never merged: a key the caller or the model sets cannot replace a mandatory one"
+  },
+  {
+    "id": "hits-not-rechecked",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "    .filter((hit) => matchesFilter(hit.metadata, filter))\n",
+    "replace": "",
+    "guarantee": "every hit is checked against the filter again, so an adapter that ignores filters cannot leak a passage"
+  },
+  {
+    "id": "min-similarity-excludes-equal",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "hit.similarity >= minSimilarity",
+    "replace": "hit.similarity > minSimilarity",
+    "guarantee": "passages are the hits at or above minSimilarity"
+  },
+  {
+    "id": "passages-ascending-similarity",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "b.similarity - a.similarity ||",
+    "replace": "a.similarity - b.similarity ||",
+    "guarantee": "passages come by similarity descending"
+  },
+  {
+    "id": "passages-ties-not-ordered-by-id",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": " || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)",
+    "replace": "",
+    "guarantee": "equal similarities are ordered by id"
+  },
+  {
+    "id": "top-k-off-by-one",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": ".slice(0, topK)",
+    "replace": ".slice(0, topK + 1)",
+    "guarantee": "a retrieval returns at most topK passages"
+  },
+  {
+    "id": "abstain-follows-hits",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "abstain: passages.length === 0",
+    "replace": "abstain: hits.length === 0",
+    "guarantee": "the retrieval abstains exactly when no passage remains, e.g. all hits are below minSimilarity"
+  },
+  {
+    "id": "source-exposes-all-metadata",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "sourceKeys.flatMap((key) => {",
+    "replace": "Object.keys(metadata).flatMap((key) => {",
+    "guarantee": "a passage's source holds only the metadata keys listed in sourceKeys (none by default)"
+  },
+  {
+    "id": "passage-document-id-is-chunk-id",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "      id,\n      documentId,\n",
+    "replace": "      id,\n      documentId: id,\n",
+    "guarantee": "each passage carries its document's documentId"
+  },
+  {
+    "id": "retriever-accepts-zero-top-k",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "if (!Number.isInteger(topK) || topK < 1) {",
+    "replace": "if (!Number.isInteger(topK) || topK < 0) {",
+    "guarantee": "retriever throws LugosConfigError for a topK that is not a positive integer"
+  },
+  {
+    "id": "retriever-accepts-infinite-min-similarity",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "!Number.isFinite(minSimilarity)",
+    "replace": "Number.isNaN(minSimilarity)",
+    "guarantee": "retriever throws LugosConfigError for a minSimilarity that is not a finite number"
+  },
+  {
+    "id": "mandatory-function-without-context-not-config-error",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "throw new LugosConfigError('the mandatory filter function needs the run context')",
+    "replace": "throw new LugosError('context_missing', 'the mandatory filter function needs the run context')",
+    "guarantee": "retrieve rejects with LugosConfigError when a mandatory filter function has no context"
+  },
+  {
+    "id": "mandatory-function-result-unchecked",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "return checkMandatory(mandatoryFilter(context))",
+    "replace": "return mandatoryFilter(context)",
+    "guarantee": "retrieve rejects with LugosConfigError when a mandatory filter function returns an empty filter (fails closed)"
+  },
+  {
+    "id": "retriever-ignores-caller-filter",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "combine(mandatory(context), filter)",
+    "replace": "combine(mandatory(context), [])",
+    "guarantee": "a caller filter adds clauses that narrow the retrieval"
+  },
+  {
+    "id": "retriever-ignores-signal",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "signal: signal ?? new AbortController().signal",
+    "replace": "signal: new AbortController().signal",
+    "guarantee": "the signal passed to retrieve reaches the embedder"
+  },
+  {
+    "id": "tool-default-name-not-search",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "name: options.name ?? 'search',",
+    "replace": "name: options.name ?? 'retrieve',",
+    "guarantee": "retrievalTool is named search by default"
+  },
+  {
+    "id": "tool-ignores-name-option",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "name: options.name ?? 'search',",
+    "replace": "name: 'search',",
+    "guarantee": "retrievalTool takes the name given in options"
+  },
+  {
+    "id": "tool-effect-not-read",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "effect: 'read',",
+    "replace": "effect: 'external',",
+    "guarantee": "retrievalTool is a read tool"
+  },
+  {
+    "id": "tool-ignores-model-filter",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "const extra = filter === undefined ? [] : [filter]",
+    "replace": "const extra: Filter = []",
+    "guarantee": "the model's filter adds a clause that narrows the retrieval"
+  },
+  {
+    "id": "tool-drops-run-context",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "{ filter: extra, context, signal }",
+    "replace": "{ filter: extra, signal }",
+    "guarantee": "the run's context reaches a mandatory filter function through the tool"
+  },
+  {
+    "id": "tool-failure-wrong-code",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "toolError('tool_failed', error.message)",
+    "replace": "toolError('input_invalid', error.message)",
+    "guarantee": "a mandatory filter function that fails gives a tool_failed tool error"
+  },
+  {
+    "id": "tool-accepts-nested-filter",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "['string', 'number', 'boolean'].includes(typeof entry)",
+    "replace": "['string', 'number', 'boolean', 'object'].includes(typeof entry)",
+    "guarantee": "the model's filter must be one clause of scalar values; anything else is refused as invalid input"
+  },
+  {
+    "id": "grounding-default-tool-not-search",
+    "file": "packages/rag/src/runtime/grounding.ts",
+    "find": "const { cited, tool = 'search', feedback } = options",
+    "replace": "const { cited, tool = 'retrieve', feedback } = options",
+    "guarantee": "groundedCitations reads results of the tool named search by default"
+  },
+  {
+    "id": "grounding-lets-one-ungrounded-id-pass",
+    "file": "packages/rag/src/runtime/grounding.ts",
+    "find": "if (ids.length === 0) return { kind: 'proceed' }",
+    "replace": "if (ids.length <= 1) return { kind: 'proceed' }",
+    "guarantee": "a reply citing any passage id not retrieved earlier in the run is guided"
+  },
+  {
+    "id": "grounding-ignores-custom-feedback",
+    "file": "packages/rag/src/runtime/grounding.ts",
+    "find": "feedback?.(ids) ?? groundingFeedback(ids, tool)",
+    "replace": "groundingFeedback(ids, tool)",
+    "guarantee": "the caller's feedback(ids) replaces the default guidance"
+  },
+  {
+    "id": "grounding-feedback-repeats-ids",
+    "file": "packages/rag/src/domain/grounding.ts",
+    "find": "[...new Set(cited)].filter",
+    "replace": "[...cited].filter",
+    "guarantee": "the guidance names the distinct ungrounded ids, in citation order"
+  },
+  {
+    "id": "grounding-default-feedback-omits-ids",
+    "file": "packages/rag/src/domain/grounding.ts",
+    "find": "${ids.map((id) => JSON.stringify(id)).join(', ')}",
+    "replace": "${ids.length} id(s)",
+    "guarantee": "the default guidance names the ungrounded ids, quoted as JSON strings"
+  },
+  {
+    "id": "grounding-edited-result-not-unwrapped",
+    "file": "packages/rag/src/domain/grounding.ts",
+    "find": "    ? output.output\n",
+    "replace": "    ? output\n",
+    "guarantee": "an edited retrieval result { editedInput, output } grounds the passages of its output"
+  },
+  {
+    "id": "grounding-accepts-any-tool-result",
+    "file": "packages/rag/src/domain/grounding.ts",
+    "find": "      if (part.name !== tool) continue\n",
+    "replace": "",
+    "guarantee": "only results of the retrieval tool ground citations"
+  }
+]

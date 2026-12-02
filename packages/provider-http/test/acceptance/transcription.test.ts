@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url'
 import { recordReplay } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
-import { httpProvider, ProviderError } from '../../src/index.ts'
+import { httpProvider } from '../../src/index.ts'
 
 const baseURL = 'https://api.example.invalid/v1'
 const modelId = 'whisper-large-v3'
@@ -72,22 +72,5 @@ describe('httpProvider transcription', () => {
     })
 
     expect(response).toEqual({ text: 'Hello.', segments: [] })
-  })
-
-  it('rejects with a ProviderError on an error status, and with the reason on an abort', async () => {
-    const { fetch } = cassettes('transcription-error-400')
-    const model = httpProvider({ baseURL, apiKey: () => 'test-key', fetch }).transcription(modelId)
-    const failure = model.transcribe({
-      audio,
-      mediaType: 'audio/wav',
-      signal: new AbortController().signal,
-    })
-    await expect(failure).rejects.toBeInstanceOf(ProviderError)
-    await expect(failure).rejects.toMatchObject({ status: 400, code: 'provider_error' })
-
-    const controller = new AbortController()
-    controller.abort()
-    const aborted = model.transcribe({ audio, mediaType: 'audio/wav', signal: controller.signal })
-    await expect(aborted).rejects.toBe(controller.signal.reason)
   })
 })

@@ -1,0 +1,244 @@
+{
+  "package": "tools",
+  "reports": [
+    {
+      "id": "schema-pair-validator-dropped",
+      "guarantee": "An input given as { schema, validate } uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run.",
+      "outcome": "caught",
+      "failures": ["defineTool > takes an explicit { schema, validate } as given"]
+    },
+    {
+      "id": "schema-without-json-schema-throws-plain-error",
+      "guarantee": "defineTool throws LugosConfigError for a Standard Schema that does not implement Standard JSON Schema (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL5: given a schema without JSON Schema support and without { schema, validate }, or a maxResultBytes below the minimum, when defineTool is called, then it throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "schema-converter-failure-throws-plain-error",
+      "guarantee": "defineTool throws LugosConfigError when the schema cannot be converted to a JSON Schema (its converter throws).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > refuses a non-positive timeoutMs, a fractional maxResultBytes and a schema with no JSON form"
+      ]
+    },
+    {
+      "id": "input-schema-uses-output-form",
+      "guarantee": "inputSchema is the input form of the schema: a field with a default is optional for the model (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL1: given a tool defined from a Standard Schema with JSON Schema support, when it is defined and called with invalid input, then its inputSchema is the draft-2020-12 input form and the invalid call returns input_invalid without running the tool",
+        "defineTool > refuses a non-positive timeoutMs, a fractional maxResultBytes and a schema with no JSON form"
+      ]
+    },
+    {
+      "id": "input-schema-wrong-draft",
+      "guarantee": "inputSchema is a draft 2020-12 JSON Schema ($schema names draft 2020-12) (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL1: given a tool defined from a Standard Schema with JSON Schema support, when it is defined and called with invalid input, then its inputSchema is the draft-2020-12 input form and the invalid call returns input_invalid without running the tool"
+      ]
+    },
+    {
+      "id": "input-schema-not-validated",
+      "guarantee": "The tool validates model input with the input schema: invalid input becomes input_invalid and execute does not run; execute receives the parsed value with defaults applied (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL1: given a tool defined from a Standard Schema with JSON Schema support, when it is defined and called with invalid input, then its inputSchema is the draft-2020-12 input form and the invalid call returns input_invalid without running the tool",
+        "defineTool > FR-TL6: given a tool defined from a typed schema, when its execute is written, then its input parameter has the inferred type and a wrong use fails type-checking",
+        "defineTool > passes effect, needsApproval and the input validator through to the core tool"
+      ]
+    },
+    {
+      "id": "timeout-zero-accepted",
+      "guarantee": "defineTool throws LugosConfigError for a timeoutMs that is not a positive number, 0 included.",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > refuses a non-positive timeoutMs, a fractional maxResultBytes and a schema with no JSON form"
+      ]
+    },
+    {
+      "id": "max-result-bytes-fraction-accepted",
+      "guarantee": "defineTool throws LugosConfigError for a maxResultBytes that is not an integer.",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > refuses a non-positive timeoutMs, a fractional maxResultBytes and a schema with no JSON form"
+      ]
+    },
+    {
+      "id": "max-result-bytes-minimum-off-by-one",
+      "guarantee": "maxResultBytes of exactly 64 (the minimum) is accepted; below it LugosConfigError is thrown (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL5: given a schema without JSON Schema support and without { schema, validate }, or a maxResultBytes below the minimum, when defineTool is called, then it throws LugosConfigError",
+        "defineTool > returns a coded error from execute unchanged, past the output schema and the cap",
+        "defineTool > returns the validated output, and a result within the cap or without JSON text as is"
+      ]
+    },
+    {
+      "id": "minimum-result-bytes-too-small",
+      "guarantee": "The minimum maxResultBytes is 64, so every truncated replacement fits the cap; a value below 64 throws LugosConfigError (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL5: given a schema without JSON Schema support and without { schema, validate }, or a maxResultBytes below the minimum, when defineTool is called, then it throws LugosConfigError",
+        "truncate > fixes the minimum cap at the empty replacement with the largest safe originalBytes",
+        "truncate > keeps the longest well-formed prefix whose serialized replacement fits the cap"
+      ]
+    },
+    {
+      "id": "injected-timeout-signal-ignored",
+      "guarantee": "An injected timeoutSignal decides when the tool call times out, so timeouts are deterministic in tests (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL3: given a tool with timeoutMs and an injected timeout signal whose work outlasts it, when the timeout fires, then the tool signal is aborted, tool_timeout goes back and the run continues; a run abort still ends with aborted",
+        "defineTool > returns tool_timeout when the tool rejects on its timed-out signal, or the signal was already aborted"
+      ]
+    },
+    {
+      "id": "already-fired-timeout-hangs",
+      "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "timeout-waits-for-execute",
+      "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL3: given a tool with timeoutMs and an injected timeout signal whose work outlasts it, when the timeout fires, then the tool signal is aborted, tool_timeout goes back and the run continues; a run abort still ends with aborted"
+      ]
+    },
+    {
+      "id": "timeout-does-not-abort-tool-signal",
+      "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL3: given a tool with timeoutMs and an injected timeout signal whose work outlasts it, when the timeout fires, then the tool signal is aborted, tool_timeout goes back and the run continues; a run abort still ends with aborted"
+      ]
+    },
+    {
+      "id": "run-abort-not-forwarded-to-timed-tool",
+      "guarantee": "For a tool with timeoutMs, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL3: given a tool with timeoutMs and an injected timeout signal whose work outlasts it, when the timeout fires, then the tool signal is aborted, tool_timeout goes back and the run continues; a run abort still ends with aborted",
+        "defineTool > rethrows a failure that is not a timeout, with or without timeoutMs"
+      ]
+    },
+    {
+      "id": "timeout-wrong-error-code",
+      "guarantee": "A timed-out tool call returns an error result with code tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL3: given a tool with timeoutMs and an injected timeout signal whose work outlasts it, when the timeout fires, then the tool signal is aborted, tool_timeout goes back and the run continues; a run abort still ends with aborted",
+        "defineTool > returns tool_timeout when the tool rejects on its timed-out signal, or the signal was already aborted"
+      ]
+    },
+    {
+      "id": "timed-tool-context-dropped",
+      "guarantee": "With timeoutMs set, execute still receives the full ToolContext: context and idempotencyKey included.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "tool-error-checked-by-output-schema",
+      "guarantee": "A toolError(code, message) returned by execute passes through unchanged, past the output schema (FR-RV1).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-RV1: given isToolError imported from @lugos/core, a defineTool tool with an output schema that returns toolError('tool_failed', …) and one that returns a plain { code: 'tool_failed', message } object its schema refuses, when isToolError is called and the tools run, then isToolError is true for toolError values and false for the plain object, null and a string, the first tool's error result reaches the model unchanged and the second gets output_invalid",
+        "defineTool > returns a coded error from execute unchanged, past the output schema and the cap"
+      ]
+    },
+    {
+      "id": "output-invalid-wrong-code",
+      "guarantee": "A value the output schema refuses becomes an error result with code output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL2: given a tool with an output schema that returns an invalid value, when it runs, then an error result output_invalid goes back to the model and the run continues",
+        "defineTool > FR-RV1: given isToolError imported from @lugos/core, a defineTool tool with an output schema that returns toolError('tool_failed', …) and one that returns a plain { code: 'tool_failed', message } object its schema refuses, when isToolError is called and the tools run, then isToolError is true for toolError values and false for the plain object, null and a string, the first tool's error result reaches the model unchanged and the second gets output_invalid"
+      ]
+    },
+    {
+      "id": "output-validated-value-dropped",
+      "guarantee": "A value the output schema accepts is replaced by the validated value (transforms and defaults applied).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > returns the validated output, and a result within the cap or without JSON text as is"
+      ]
+    },
+    {
+      "id": "output-invalid-leaks-value",
+      "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "truncation-counts-utf16-units",
+      "guarantee": "The cap compares the UTF-8 byte size of the result JSON text: multi-byte text over the cap in bytes is truncated (FR-TL4).",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "truncation-at-exact-cap",
+      "guarantee": "A result whose JSON text is exactly maxResultBytes is returned unchanged; only a larger one is truncated.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "undefined-result-with-cap-crashes",
+      "guarantee": "A tool with maxResultBytes whose execute returns undefined (no JSON text) returns its value without error.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "original-bytes-counts-utf16-units",
+      "guarantee": "TruncatedResult.originalBytes is the UTF-8 byte length of the result JSON text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL4: given a result larger than maxResultBytes, including multi-byte and escape-heavy text, when it is returned, then it is { truncated, originalBytes, preview }, valid JSON, at most maxResultBytes once serialized, with no split character",
+        "truncate > keeps the longest well-formed prefix whose serialized replacement fits the cap"
+      ]
+    },
+    {
+      "id": "preview-splits-surrogate-pair",
+      "guarantee": "The truncated preview never splits a character (no lone surrogate from an astral character) (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL4: given a result larger than maxResultBytes, including multi-byte and escape-heavy text, when it is returned, then it is { truncated, originalBytes, preview }, valid JSON, at most maxResultBytes once serialized, with no split character",
+        "truncate > keeps the longest well-formed prefix whose serialized replacement fits the cap"
+      ]
+    },
+    {
+      "id": "truncation-ignores-escape-cost",
+      "guarantee": "The serialized TruncatedResult stays within maxResultBytes, even for quote- and backslash-heavy text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-TL4: given a result larger than maxResultBytes, including multi-byte and escape-heavy text, when it is returned, then it is { truncated, originalBytes, preview }, valid JSON, at most maxResultBytes once serialized, with no split character",
+        "truncate > keeps the longest well-formed prefix whose serialized replacement fits the cap"
+      ]
+    },
+    {
+      "id": "preview-not-longest",
+      "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap.",
+      "outcome": "caught",
+      "failures": [
+        "truncate > keeps the longest well-formed prefix whose serialized replacement fits the cap"
+      ]
+    },
+    {
+      "id": "idempotent-true-dropped",
+      "guarantee": "idempotent: true passes through to the Tool; without it the Tool has no idempotent field (FR-IK2).",
+      "outcome": "caught",
+      "failures": [
+        "defineTool > FR-IK2: given defineTool with effect: 'external' and idempotent: true; the same without idempotent, when the tools are built, then the first tool's idempotent is true; the second's is undefined"
+      ]
+    },
+    {
+      "id": "needs-approval-true-dropped",
+      "guarantee": "needsApproval passes through unchanged, both true and a predicate: a tool with needsApproval: true interrupts the run for approval.",
+      "outcome": "survived",
+      "failures": []
+    }
+  ]
+}

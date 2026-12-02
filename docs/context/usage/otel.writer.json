@@ -1,0 +1,669 @@
+{
+  "package": "otel",
+  "reports": [
+    {
+      "id": "semconv-version-wrong",
+      "guarantee": "GEN_AI_SEMCONV is 'v0.1.0', the tag of the GenAI semantic conventions the spans follow",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "agent-span-name-drops-agent",
+      "guarantee": "The run's span is named `invoke_agent {agent}`",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate",
+        "trace agent runs > given an agent wrapped with tracedAgent, when the application runs the inner agent instead, then no span is recorded, even with a tracer provider registered globally",
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "agent-operation-name-wrong",
+      "guarantee": "The agent span has gen_ai.operation.name 'invoke_agent'",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "chat-span-kind-internal",
+      "guarantee": "A chat span (one per model call) has kind CLIENT",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "agent-name-missing-everywhere",
+      "guarantee": "gen_ai.agent.name is on every span of the run",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "chat-span-misses-shared-attributes",
+      "guarantee": "A chat span carries gen_ai.agent.name, gen_ai.agent.id and gen_ai.conversation.id",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id"
+      ]
+    },
+    {
+      "id": "agent-id-dropped",
+      "guarantee": "agentId is recorded as gen_ai.agent.id on every span",
+      "outcome": "caught",
+      "failures": [
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists"
+      ]
+    },
+    {
+      "id": "conversation-id-dropped",
+      "guarantee": "gen_ai.conversation.id is on every span when the run has a conversation",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id"
+      ]
+    },
+    {
+      "id": "run-attributes-overwrite-lugos",
+      "guarantee": "lugos's own attributes overwrite any attribute runAttributes repeats (gen_ai.agent.name stays lugos's)",
+      "outcome": "caught",
+      "failures": [
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists"
+      ]
+    },
+    {
+      "id": "run-attributes-dropped",
+      "guarantee": "runAttributes' attributes go on the run's agent span",
+      "outcome": "caught",
+      "failures": [
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists"
+      ]
+    },
+    {
+      "id": "agent-span-model-missing",
+      "guarantee": "The agent span has gen_ai.request.model",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "run-id-missing",
+      "guarantee": "The agent span has lugos.run.id; a resumed run has the same one",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "input-recorded-by-default",
+      "guarantee": "With the default content 'none', the run's input is never recorded (no gen_ai.input.messages)",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "input-messages-missing-in-span-mode",
+      "guarantee": "With content 'span', the agent span holds gen_ai.input.messages, the run's input",
+      "outcome": "caught",
+      "failures": [
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "chat-provider-is-model-name",
+      "guarantee": "gen_ai.provider.name is the part of the model id before its first ':'",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "model-id-split-on-last-colon",
+      "guarantee": "The model id is split on its first ':' (a model name may itself hold ':')",
+      "outcome": "caught",
+      "failures": [
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "model-id-without-colon-empty-provider",
+      "guarantee": "A model id without ':' gives both gen_ai.provider.name and gen_ai.request.model the whole id",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate"
+      ]
+    },
+    {
+      "id": "chat-span-named-after-provider",
+      "guarantee": "A chat span is named `chat {model}`, the model name without its provider",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "trace agent runs > given an agent wrapped with tracedAgent, when the application runs the inner agent instead, then no span is recorded, even with a tracer provider registered globally",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "stream-flag-false",
+      "guarantee": "A chat span has gen_ai.request.stream true",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "step-number-off-by-one",
+      "guarantee": "A chat span has lugos.step, the step's number",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "first-chunk-in-milliseconds",
+      "guarantee": "gen_ai.response.time_to_first_chunk is in seconds",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "first-chunk-overwritten-by-later-chunks",
+      "guarantee": "gen_ai.response.time_to_first_chunk measures the first chunk, not the last",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "object-delta-no-first-chunk",
+      "guarantee": "A structured-output step (object.delta) also records gen_ai.response.time_to_first_chunk",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "run-input-tokens-last-step-only",
+      "guarantee": "The agent span's gen_ai.usage.input_tokens is the run's total over its steps",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own"
+      ]
+    },
+    {
+      "id": "run-output-tokens-add-input",
+      "guarantee": "The agent span's gen_ai.usage.output_tokens is the run's total output tokens",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "recovered-usage-not-counted",
+      "guarantee": "A recovered run's usage before any step adds to the run's totals, with no chat span",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own"
+      ]
+    },
+    {
+      "id": "estimated-usage-reported",
+      "guarantee": "A chat span records the step's usage unless it is estimated",
+      "outcome": "caught",
+      "failures": [
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate"
+      ]
+    },
+    {
+      "id": "chat-usage-cumulative",
+      "guarantee": "A chat span's gen_ai.usage.input_tokens is that model call's usage, not the running total",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own"
+      ]
+    },
+    {
+      "id": "tool-arguments-recorded-by-default",
+      "guarantee": "With the default content 'none', a tool call's arguments are never recorded",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "tool-arguments-left-as-text",
+      "guarantee": "With content 'span', gen_ai.tool.call.arguments holds the structured arguments, not their JSON text",
+      "outcome": "caught",
+      "failures": [
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "tool-call-id-is-name",
+      "guarantee": "A tool span has gen_ai.tool.call.id, the tool call's id",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "tool-type-wrong",
+      "guarantee": "A tool span has gen_ai.tool.type 'function'",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "tool-span-named-after-call-id",
+      "guarantee": "A tool span is named `execute_tool {tool}`",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "tool-span-misses-shared-attributes",
+      "guarantee": "A tool span carries gen_ai.agent.name, gen_ai.agent.id and gen_ai.conversation.id",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id"
+      ]
+    },
+    {
+      "id": "tool-error-status-unset",
+      "guarantee": "A tool error sets the tool span's status to ERROR",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET"
+      ]
+    },
+    {
+      "id": "denied-tool-status-error",
+      "guarantee": "A denied tool call is not an error: its span's status stays UNSET",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET"
+      ]
+    },
+    {
+      "id": "tool-error-type-holds-message",
+      "guarantee": "A tool error sets error.type to its code only, never to its message (which may hold content)",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "denied-tool-not-marked",
+      "guarantee": "A denied tool call sets lugos.tool.result 'denied'",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET"
+      ]
+    },
+    {
+      "id": "tool-result-recorded-by-default",
+      "guarantee": "With the default content 'none', a tool call's result is never recorded",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "resumed-flag-missing",
+      "guarantee": "The tool call a resumed run completes has lugos.resumed true",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "resumed-call-no-span",
+      "guarantee": "The tool call a resumed run completes gets an execute_tool span with its gen_ai.tool.call.id",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "interrupt-marks-chat-not-tool",
+      "guarantee": "An interrupted run marks the waiting tool span lugos.interrupted",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "stop-reason-missing",
+      "guarantee": "The agent span records the run's stop reason as lugos.stop_reason",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "stop-reason-other-than-end-is-error",
+      "guarantee": "Stop reasons are values: a run ending max_steps, budget, denied, aborted or interrupted has status UNSET",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error"
+      ]
+    },
+    {
+      "id": "output-messages-missing-in-span-mode",
+      "guarantee": "With content 'span', the agent span holds gen_ai.output.messages, the run's output",
+      "outcome": "caught",
+      "failures": [
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "json-output-not-serialised",
+      "guarantee": "With content 'span', a structured output is recorded as its JSON text",
+      "outcome": "caught",
+      "failures": [
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "run-error-type-is-name",
+      "guarantee": "run.error sets error.type to the error's code, else its name",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name"
+      ]
+    },
+    {
+      "id": "run-error-status-unset",
+      "guarantee": "run.error ends the open spans with status ERROR",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name"
+      ]
+    },
+    {
+      "id": "run-end-leaves-children-open",
+      "guarantee": "The run's end (run.finished or run.error) ends every open span: no span is left open",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT6 the fold > FR-OT6: given the fold spans of the domain and event sequences listed in the test, each terminal outcome (end, max_steps, budget, denied, aborted, interrupted, run.error), a parallel tool batch, a resume, a recovery whose usage comes before any step and a replayed run.started without model, when it folds them, then every started span is ended exactly once, ops hold no content unless content is 'span', and the fold is pure",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "run-end-parent-before-children",
+      "guarantee": "Spans end children first, the agent span last",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "run-totals-on-every-span",
+      "guarantee": "Only the agent span gets the run's totals and lugos.stop_reason; an open chat span keeps its own",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true"
+      ]
+    },
+    {
+      "id": "traced-agent-renamed",
+      "guarantee": "tracedAgent returns an agent with the same name as the inner agent",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT3 nothing is traced without tracedAgent > FR-OT3: given a provider registered globally with a span processor counting onStart and an exporter counting exports, unregistered in a finally, and a fresh module scope, when an agent runs without tracedAgent and @lugos/otel is imported and tracedAgent built but not run, then the processor counts 0 started spans and the exporter 0 exports, and the import and the call add no globalThis key, start no timer and call no fetch",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "content-default-span",
+      "guarantee": "content defaults to 'none': without the option no message content is recorded",
+      "outcome": "caught",
+      "failures": [
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "parent-ignored",
+      "guarantee": "With parent set to a context holding a span P, the agent span's parent is P",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate"
+      ]
+    },
+    {
+      "id": "children-not-under-agent-span",
+      "guarantee": "chat and tool spans are children of the agent span",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "start-time-rereads-clock",
+      "guarantee": "A span starts at the clock's reading when its event was pulled",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "end-time-ignores-clock",
+      "guarantee": "A span ends at the clock's reading when its ending event was pulled, not at the system time",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "hrtime-nanoseconds-wrong",
+      "guarantee": "Start and end times equal the clock's readings as HrTime [seconds, nanoseconds]",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock"
+      ]
+    },
+    {
+      "id": "error-status-on-successful-spans",
+      "guarantee": "Only failed spans (tool error, run.error) have status ERROR; the others stay UNSET",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET",
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name"
+      ]
+    },
+    {
+      "id": "end-attributes-dropped",
+      "guarantee": "Attributes known at a span's end (usage, stop reason, error.type) are recorded on it",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate",
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET",
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message"
+      ]
+    },
+    {
+      "id": "caller-signal-replaces-own",
+      "guarantee": "The inner agent gets a signal of its own joined to options.signal: breaking out aborts even when the caller passed a signal",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    },
+    {
+      "id": "caller-signal-ignored",
+      "guarantee": "Aborting options.signal aborts the traced run (the signals are joined)",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    },
+    {
+      "id": "break-does-not-abort",
+      "guarantee": "A consumer that breaks out of the events aborts the run, which ends 'aborted'",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    },
+    {
+      "id": "break-does-not-drain",
+      "guarantee": "After a break the traced agent reads the rest of the events, so that every span ends",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    },
+    {
+      "id": "conversation-from-options-ignored",
+      "guarantee": "gen_ai.conversation.id is the id of the run's conversation option",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id"
+      ]
+    },
+    {
+      "id": "conversation-from-resume-ignored",
+      "guarantee": "A resumed run keeps gen_ai.conversation.id from its resume state's conversation",
+      "outcome": "caught",
+      "failures": [
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id"
+      ]
+    },
+    {
+      "id": "run-attributes-without-run-options",
+      "guarantee": "runAttributes is called with the run's options (its context gives the user hash)",
+      "outcome": "caught",
+      "failures": [
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists"
+      ]
+    },
+    {
+      "id": "result-only-not-traced",
+      "guarantee": "A caller that only awaits result is traced too",
+      "outcome": "caught",
+      "failures": [
+        "attach caller identity > FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; without the options no such attribute exists",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "trace agent runs > given an agent wrapped with tracedAgent and my tracer, when a run calls a tool then answers, then one invoke_agent span parents a CLIENT chat span per model call and an execute_tool span per tool call, timed by my clock",
+        "trace agent runs > given my request span as parent and a model that reports no usage, when the traced run ends, then the agent span is a child of my span and the chat span holds no token count, since the count is an estimate",
+        "trace agent runs > given an agent wrapped with tracedAgent, when the application runs the inner agent instead, then no span is recorded, even with a tracer provider registered globally",
+        "read run outcomes from spans > FR-OT2: given a reply with a tool call that returns a tool_failed error and a tool call a middleware denies, when the traced run ends, then the failed tool span has error.type tool_failed and status ERROR, the denied one lugos.tool.result denied, no error.type and status UNSET, and the other spans stay UNSET",
+        "read run outcomes from spans > given a run that reaches its step budget, when it ends max_steps, then the agent span has lugos.stop_reason max_steps and status UNSET: a stop reason is a value, not an error",
+        "read run outcomes from spans > given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+        "read run outcomes from spans > given a tool call that needs approval, when the run pauses and a second run resumes it approved, then the paused tool span has lugos.interrupted and the agent span, ended last, lugos.stop_reason interrupted; the resumed run has the same lugos.run.id and its tool call an execute_tool span with the same gen_ai.tool.call.id and lugos.resumed true",
+        "read run outcomes from spans > given a durable run that crashed after its model call, when a traced run recovers it from the model checkpoint, then the recovered model call's usage counts in the agent span's totals, with no chat span of its own",
+        "read run outcomes from spans > given a run of a conversation paused for approval, when a second run resumes it from its state alone, then the spans of both runs have the conversation's gen_ai.conversation.id",
+        "record message content > FR-OT4: given an agent with a structured output traced with the default options, then with content 'span', when each run ends, then by default no span holds a content attribute nor any of the run's text; with 'span' the agent span records the input and the output as its JSON text and the tool span the parsed arguments and the result, and never the instructions nor an error message",
+        "record message content > FR-PD4: given a model reply holding provider data, such as a signed thinking block, kept in the run's history and traced with content 'span', when the run ends, then no span attribute or span event holds the provider data"
+      ]
+    },
+    {
+      "id": "events-consumed-twice-allowed",
+      "guarantee": "The handle behaves like any run handle: iterating its events a second time throws run_consumed",
+      "outcome": "caught",
+      "failures": [
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    },
+    {
+      "id": "usage-events-not-re-yielded",
+      "guarantee": "The traced run re-yields every event of the inner agent unchanged",
+      "outcome": "caught",
+      "failures": [
+        "FR-OT1 spans follow the pinned conventions > FR-OT1: given the vendored fixture of semantic-conventions-genai v0.1.0 and tracedAgent(agent, { tracer, clock }) with a model prov:mod, a conversation, a script whose step 1 calls a tool and whose step 2 ends with text, when it runs, then the exported spans are invoke_agent, two chat mod and one execute_tool with the fixture's kinds, the chat and tool spans children of the agent span, each holding the fixture's required and set attributes with the run's values and none it omits, the agent span lugos.run.id, times equal to the clock's readings as HrTime, GEN_AI_SEMCONV 'v0.1.0', a model id without ':' giving both attributes the whole id, and the agent span parented by the parent option's span or a root without it",
+        "use a traced agent like any agent > FR-OT5: given the same run traced and untraced, a traced run broken out of after its first text.delta, a traced run consumed only by awaiting result and the AG-UI handler serving a traced agent, when they run, then the traced events and results equal the untraced ones, the broken run ends aborted with its agent span's lugos.stop_reason 'aborted' and the step's chat span ended, the result-only run exports the same spans as the iterated one, and the served run's spans are all exported once the client has read the whole stream",
+        "use a traced agent like any agent > given a traced run started with the caller's abort signal, when the caller aborts it, or breaks out of its events, then the run ends aborted and its spans end; reading its events twice throws run_consumed, and reading result while iterating leaves every event to the iterator"
+      ]
+    }
+  ]
+}

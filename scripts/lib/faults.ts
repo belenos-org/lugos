@@ -90,10 +90,34 @@ export function runFaults(options: RunOptions): FaultReport[] {
   return reports
 }
 
+/** Every test a `bun test` run reports, once, under the file it belongs to (FR-USE5). */
+export function parseTests(output: string): { file: string; name: string }[] {
+  const tests: { file: string; name: string }[] = []
+  const seen = new Set<string>()
+  let file = ''
+  for (const raw of output.split('\n')) {
+    const line = raw.trim()
+    // The closing summary repeats failures without their file: the list ends there.
+    if (/^\d+ tests? failed:$/.test(line)) break
+    const header = /^(\S+\.test\.[cm]?[jt]sx?):$/.exec(line)
+    if (header !== null) {
+      file = header[1] as string
+      continue
+    }
+    const name = /^\((?:pass|fail)\) (.*?)(?: \[[\d.]+m?s\])?$/.exec(line)?.[1]
+    if (name === undefined || seen.has(`${file}\u0000${name}`)) continue
+    seen.add(`${file}\u0000${name}`)
+    tests.push({ file, name })
+  }
+  return tests
+}
+
 /** The names of the failed tests in `bun test` output, in order. */
 export function parseFailures(output: string): string[] {
-  return output
+  const names = output
     .split('\n')
     .map((line) => /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/.exec(line.trim())?.[1])
     .filter((name): name is string => name !== undefined)
+  // bun test prints every failure again in its closing summary.
+  return [...new Set(names)]
 }

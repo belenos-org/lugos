@@ -18,7 +18,14 @@ export type EntryCoverage = {
   missing: string[]
 }
 export type UsageViolation = { file: string; line: number; import: string }
-export type UsageResult = { ok: boolean; coverage: EntryCoverage[]; violations: UsageViolation[] }
+/** The exports one usage file uses, as `<specifier> <name>`, sorted. */
+export type FileUses = { file: string; uses: string[] }
+export type UsageResult = {
+  ok: boolean
+  coverage: EntryCoverage[]
+  violations: UsageViolation[]
+  files: FileUses[]
+}
 
 type Binding = { imported: string; local: string }
 type ImportStatement = {
@@ -202,6 +209,7 @@ export function checkUsage(root: string): UsageResult {
   const byName = new Map(packages.map((pkg) => [pkg.name, pkg]))
   const used = new Map<string, Set<string>>()
   const violations: UsageViolation[] = []
+  const files: FileUses[] = []
 
   const directories = existsSync(join(root, 'packages'))
     ? readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -227,11 +235,15 @@ export function checkUsage(root: string): UsageResult {
         }
         if (!allowed) violations.push({ file, line: statement.line, import: specifier })
       }
+      const uses: string[] = []
       for (const [specifier, names] of usesIn(tokens, imports)) {
         const all = used.get(specifier) ?? new Set<string>()
         for (const name of names) all.add(name)
         used.set(specifier, all)
+        if (specifier.startsWith('@lugos/'))
+          for (const name of names) uses.push(`${specifier} ${name}`)
       }
+      files.push({ file, uses: uses.sort() })
     }
   }
 
@@ -257,5 +269,5 @@ export function checkUsage(root: string): UsageResult {
     }
   }
   const ok = violations.length === 0 && coverage.every((row) => row.missing.length === 0)
-  return { ok, coverage, violations }
+  return { ok, coverage, violations, files }
 }

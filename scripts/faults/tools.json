@@ -1,0 +1,212 @@
+[
+  {
+    "id": "schema-pair-validator-dropped",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "return { schema: input.schema, validate: input.validate }",
+    "replace": "return { schema: input.schema, validate: undefined as unknown as ToolValidator<Input> }",
+    "guarantee": "An input given as { schema, validate } uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run."
+  },
+  {
+    "id": "schema-without-json-schema-throws-plain-error",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "throw new LugosConfigError(\n      `the input schema of ${tool} gives no JSON Schema",
+    "replace": "throw new TypeError(\n      `the input schema of ${tool} gives no JSON Schema",
+    "guarantee": "defineTool throws LugosConfigError for a Standard Schema that does not implement Standard JSON Schema (FR-TL5)."
+  },
+  {
+    "id": "schema-converter-failure-throws-plain-error",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "throw new LugosConfigError(`the input schema of ${tool} has no JSON Schema form: ${reason}`)",
+    "replace": "throw new Error(`the input schema of ${tool} has no JSON Schema form: ${reason}`)",
+    "guarantee": "defineTool throws LugosConfigError when the schema cannot be converted to a JSON Schema (its converter throws)."
+  },
+  {
+    "id": "input-schema-uses-output-form",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "jsonSchema.input({ target: 'draft-2020-12' })",
+    "replace": "jsonSchema.output({ target: 'draft-2020-12' })",
+    "guarantee": "inputSchema is the input form of the schema: a field with a default is optional for the model (FR-TL1)."
+  },
+  {
+    "id": "input-schema-wrong-draft",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "target: 'draft-2020-12'",
+    "replace": "target: 'draft-07'",
+    "guarantee": "inputSchema is a draft 2020-12 JSON Schema ($schema names draft 2020-12) (FR-TL1)."
+  },
+  {
+    "id": "input-schema-not-validated",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "return { schema: converted, validate: input }",
+    "replace": "return { schema: converted, validate: undefined as unknown as ToolValidator<Input> }",
+    "guarantee": "The tool validates model input with the input schema: invalid input becomes input_invalid and execute does not run; execute receives the parsed value with defaults applied (FR-TL1)."
+  },
+  {
+    "id": "timeout-zero-accepted",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "timeoutMs > 0 &&",
+    "replace": "timeoutMs >= 0 &&",
+    "guarantee": "defineTool throws LugosConfigError for a timeoutMs that is not a positive number, 0 included."
+  },
+  {
+    "id": "max-result-bytes-fraction-accepted",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "Number.isInteger(maxResultBytes) && maxResultBytes >= minimumResultBytes",
+    "replace": "maxResultBytes >= minimumResultBytes",
+    "guarantee": "defineTool throws LugosConfigError for a maxResultBytes that is not an integer."
+  },
+  {
+    "id": "max-result-bytes-minimum-off-by-one",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "maxResultBytes >= minimumResultBytes)",
+    "replace": "maxResultBytes > minimumResultBytes)",
+    "guarantee": "maxResultBytes of exactly 64 (the minimum) is accepted; below it LugosConfigError is thrown (FR-TL5)."
+  },
+  {
+    "id": "minimum-result-bytes-too-small",
+    "file": "packages/tools/src/domain/truncation.ts",
+    "find": "replacement(Number.MAX_SAFE_INTEGER, '')",
+    "replace": "replacement(0, '')",
+    "guarantee": "The minimum maxResultBytes is 64, so every truncated replacement fits the cap; a value below 64 throws LugosConfigError (FR-TL5)."
+  },
+  {
+    "id": "injected-timeout-signal-ignored",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "definition.timeoutSignal ?? systemTimeout",
+    "replace": "systemTimeout",
+    "guarantee": "An injected timeoutSignal decides when the tool call times out, so timeouts are deterministic in tests (FR-TL3)."
+  },
+  {
+    "id": "already-fired-timeout-hangs",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "      if (timer.aborted) resolve('expired')\n",
+    "replace": "",
+    "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once."
+  },
+  {
+    "id": "timeout-waits-for-execute",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "const listener = () => resolve('expired')",
+    "replace": "const listener = () => {}",
+    "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3)."
+  },
+  {
+    "id": "timeout-does-not-abort-tool-signal",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "const signal = AbortSignal.any([ctx.signal, timer])",
+    "replace": "const signal = ctx.signal",
+    "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3)."
+  },
+  {
+    "id": "run-abort-not-forwarded-to-timed-tool",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "const signal = AbortSignal.any([ctx.signal, timer])",
+    "replace": "const signal = timer",
+    "guarantee": "For a tool with timeoutMs, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3)."
+  },
+  {
+    "id": "timeout-wrong-error-code",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "toolError('tool_timeout'",
+    "replace": "toolError('tool_failed'",
+    "guarantee": "A timed-out tool call returns an error result with code tool_timeout (FR-TL3)."
+  },
+  {
+    "id": "timed-tool-context-dropped",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "definition.execute(input, { ...ctx, signal })",
+    "replace": "definition.execute(input, { signal, step: ctx.step, callId: ctx.callId } as ToolContext<Context>)",
+    "guarantee": "With timeoutMs set, execute still receives the full ToolContext: context and idempotencyKey included."
+  },
+  {
+    "id": "tool-error-checked-by-output-schema",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "if (isToolError(value)) return value",
+    "replace": "if (isToolError(value) && !output) return value",
+    "guarantee": "A toolError(code, message) returned by execute passes through unchanged, past the output schema (FR-RV1)."
+  },
+  {
+    "id": "output-invalid-wrong-code",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "toolError('output_invalid'",
+    "replace": "toolError('tool_failed'",
+    "guarantee": "A value the output schema refuses becomes an error result with code output_invalid (FR-TL2)."
+  },
+  {
+    "id": "output-validated-value-dropped",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "        value = checked.value\n",
+    "replace": "",
+    "guarantee": "A value the output schema accepts is replaced by the validated value (transforms and defaults applied)."
+  },
+  {
+    "id": "output-invalid-leaks-value",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "returned an invalid value: ${reasons}",
+    "replace": "returned an invalid value ${JSON.stringify(value)}: ${reasons}",
+    "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it."
+  },
+  {
+    "id": "truncation-counts-utf16-units",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "utf8Length(json) > maxResultBytes",
+    "replace": "json.length > maxResultBytes",
+    "guarantee": "The cap compares the UTF-8 byte size of the result JSON text: multi-byte text over the cap in bytes is truncated (FR-TL4)."
+  },
+  {
+    "id": "truncation-at-exact-cap",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "utf8Length(json) > maxResultBytes",
+    "replace": "utf8Length(json) >= maxResultBytes",
+    "guarantee": "A result whose JSON text is exactly maxResultBytes is returned unchanged; only a larger one is truncated."
+  },
+  {
+    "id": "undefined-result-with-cap-crashes",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "json !== undefined && utf8Length(json) > maxResultBytes",
+    "replace": "utf8Length(json as string) > maxResultBytes",
+    "guarantee": "A tool with maxResultBytes whose execute returns undefined (no JSON text) returns its value without error."
+  },
+  {
+    "id": "original-bytes-counts-utf16-units",
+    "file": "packages/tools/src/domain/truncation.ts",
+    "find": "const originalBytes = utf8Length(json)",
+    "replace": "const originalBytes = json.length",
+    "guarantee": "TruncatedResult.originalBytes is the UTF-8 byte length of the result JSON text (FR-TL4)."
+  },
+  {
+    "id": "preview-splits-surrogate-pair",
+    "file": "packages/tools/src/domain/truncation.ts",
+    "find": "unit >= 0xd800 && unit <= 0xdbff",
+    "replace": "unit >= 0xdc00 && unit <= 0xdfff",
+    "guarantee": "The truncated preview never splits a character (no lone surrogate from an astral character) (FR-TL4)."
+  },
+  {
+    "id": "truncation-ignores-escape-cost",
+    "file": "packages/tools/src/domain/truncation.ts",
+    "find": "serializedLength(replacement(originalBytes, json.slice(0, end))) <= maxBytes",
+    "replace": "utf8Length(json.slice(0, end)) <= room",
+    "guarantee": "The serialized TruncatedResult stays within maxResultBytes, even for quote- and backslash-heavy text (FR-TL4)."
+  },
+  {
+    "id": "preview-not-longest",
+    "file": "packages/tools/src/domain/truncation.ts",
+    "find": "new Uint8Array(room)).read",
+    "replace": "new Uint8Array(room)).read - 1",
+    "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap."
+  },
+  {
+    "id": "idempotent-true-dropped",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "...(idempotent === undefined ? {} : { idempotent })",
+    "replace": "...(idempotent === true ? {} : { idempotent })",
+    "guarantee": "idempotent: true passes through to the Tool; without it the Tool has no idempotent field (FR-IK2)."
+  },
+  {
+    "id": "needs-approval-true-dropped",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "...(needsApproval === undefined ? {} : { needsApproval })",
+    "replace": "...(typeof needsApproval === 'function' ? { needsApproval } : {})",
+    "guarantee": "needsApproval passes through unchanged, both true and a predicate: a tool with needsApproval: true interrupts the run for approval."
+  }
+]

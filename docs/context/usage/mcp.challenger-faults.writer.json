@@ -1,0 +1,117 @@
+{
+  "package": "mcp",
+  "reports": [
+    {
+      "id": "c-include-sees-prefixed-name",
+      "guarantee": "include receives McpToolInfo whose name is the server's name, without the prefix",
+      "outcome": "caught",
+      "failures": [
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
+        "keep tool names valid and apart > FR-MCP3: given a server with a tool named a.b, a prefix making a name longer than 64 characters and a server listing one name twice, when connectMcp lists them, then each rejects with LugosConfigError naming the tool; with a.b dropped by include the other tools connect, a prefix reaching exactly 64 characters is accepted, and a listed publish next to a local publish makes defineAgent throw LugosConfigError",
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
+        "keep tool names valid and apart > FR-MCP3: given a server with a tool named a.b, a prefix making a name longer than 64 characters and a server listing one name twice, when connectMcp lists them, then each rejects with LugosConfigError naming the tool; with a.b dropped by include the other tools connect, a prefix reaching exactly 64 characters is accepted, and a listed publish next to a local publish makes defineAgent throw LugosConfigError"
+      ]
+    },
+    {
+      "id": "c-trust-sees-prefixed-name",
+      "guarantee": "A trust predicate receives McpToolInfo whose name is the server's name, without the prefix",
+      "outcome": "caught",
+      "failures": [
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix"
+      ]
+    },
+    {
+      "id": "c-needs-approval-sees-prefixed-name",
+      "guarantee": "needsApproval receives McpToolInfo whose name is the server's name, without the prefix (the guide's program gates by tool.name with a prefix)",
+      "outcome": "caught",
+      "failures": [
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix"
+      ]
+    },
+    {
+      "id": "c-description-falls-back-to-name",
+      "guarantee": "Each tool has the server's description: none invented when the server declares none",
+      "outcome": "caught",
+      "failures": [
+        "connect to an MCP server > FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it",
+        "connect to an MCP server > FR-MCP1: given a server listing three tools over two pages, one with an outputSchema, when connectMcp connects with headers and a prefix and a run calls that tool, then the agent gets three prefixed tools with the server’s descriptions (empty when it declares none) and inputSchemas verbatim and no validate, the structuredContent reaches the model unchanged although it does not match the outputSchema, and every request carries the headers read for it"
+      ]
+    },
+    {
+      "id": "c-close-does-nothing",
+      "guarantee": "close() ends the connection with the server: a tool called after close sends nothing",
+      "outcome": "caught",
+      "failures": [
+        "connect to an MCP server > given a closed connection, when a run calls one of its tools, then the model receives a tool_failed error and nothing is sent to the server",
+        "connect to an MCP server > given a closed connection, when a run calls one of its tools, then the model receives a tool_failed error and nothing is sent to the server"
+      ]
+    },
+    {
+      "id": "c-retry-drops-arguments",
+      "guarantee": "The retry goes out with the same arguments as the first tools/call",
+      "outcome": "caught",
+      "failures": [
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice"
+      ]
+    },
+    {
+      "id": "c-max-rounds-option-ignored",
+      "guarantee": "maxRounds bounds the input_required results one tool call accepts",
+      "outcome": "caught",
+      "failures": [
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
+      ]
+    },
+    {
+      "id": "c-effects-key-checked-after-include",
+      "guarantee": "An effects key is refused only when it names no listed tool: pinning a tool that include drops is accepted",
+      "outcome": "caught",
+      "failures": [
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix",
+        "decide what a server’s tools may do > FR-MCP2: given a server declaring each combination of annotations and none, when connectMcp lists it with trust false, true or a predicate, effects and needsApproval, then an untrusted tool is external and not idempotent, a trusted one follows its hints, the predicate decides per tool, effects wins whatever the trust, an unknown effects key is refused while a key naming a tool include drops is accepted, and include, trust and needsApproval see each tool’s McpToolInfo with the server’s name, without the prefix"
+      ]
+    },
+    {
+      "id": "c-cancellation-not-tagged",
+      "guarantee": "An aborted tool call's notifications/cancelled names the request id the server received",
+      "outcome": "caught",
+      "failures": [
+        "distinctIds > tags request ids and cancellations, restores response ids, and leaves the rest alone",
+        "distinctIds > tags request ids and cancellations, restores response ids, and leaves the rest alone"
+      ]
+    },
+    {
+      "id": "c-question-schema-replaced",
+      "guarantee": "The interrupt's elicitation carries the server's requestedSchema",
+      "outcome": "caught",
+      "failures": [
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
+        "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not",
+        "answer a server’s question > FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice",
+        "recover a server’s question in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not"
+      ]
+    },
+    {
+      "id": "c-answer-checked-against-last-question",
+      "guarantee": "Each answer is checked against the form of the question it answers",
+      "outcome": "caught",
+      "failures": [
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
+      ]
+    },
+    {
+      "id": "c-answers-share-last-content",
+      "guarantee": "Several questions in one result: each answer goes back under its own question's key",
+      "outcome": "caught",
+      "failures": [
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt",
+        "follow a server’s rounds of questions > FR-MCP7: given servers answering input_required with two questions at once, a requestState without questions, more rounds than maxRounds, a URL-mode question, a sampling request and a nested form, when runs call them and every interrupt is answered, then two questions interrupt in key order, each answer is checked against its own form and the retry carries each under its own key, the bare requestState is retried at once and counts as a round, and the extra round, the URL mode, the sampling request and the nested form each end the tool call with tool_failed and no interrupt"
+      ]
+    }
+  ]
+}
