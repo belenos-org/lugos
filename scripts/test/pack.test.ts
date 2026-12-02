@@ -226,6 +226,47 @@ function fixtureWorkspace(name: string): string {
 }
 
 describe('pack.ts faults', () => {
+  it('FR-PK3: given a source file listed in files, a licence that differs from the root, "private" set, or no keywords, when pack runs, then it fails naming the package and the fault', () => {
+    const plant = (
+      name: string,
+      change: (root: string, manifest: Record<string, unknown>) => void,
+    ) => {
+      const root = fixtureWorkspace(name)
+      const manifestPath = join(root, 'packages/a/package.json')
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      change(root, manifest)
+      writeFileSync(manifestPath, JSON.stringify(manifest))
+      // The test packer copies the files as they are, as a packer that kept them would.
+      return packAll({ root, out: join(root, '.pack'), packer: verbatimPacker }).faults.filter(
+        (fault) => fault.package === '@lugos/a',
+      )
+    }
+    expect(
+      plant('source-file', (root, manifest) => {
+        mkdirSync(join(root, 'packages/a/src'))
+        writeFileSync(join(root, 'packages/a/src/index.ts'), '\n')
+        manifest.files = [...(manifest.files as string[]), 'src']
+      }),
+    ).toEqual([{ package: '@lugos/a', fault: 'src/index.ts is a source file' }])
+    expect(
+      plant('changed-licence', (root) => {
+        writeFileSync(join(root, 'packages/a/LICENSE'), 'Another licence.\n')
+      }),
+    ).toEqual([{ package: '@lugos/a', fault: "LICENSE differs from the repository root's" }])
+    expect(
+      plant('private', (_root, manifest) => {
+        manifest.private = true
+      }),
+    ).toEqual([{ package: '@lugos/a', fault: 'package.json: "private" is set' }])
+    expect(
+      plant('no-keywords', (_root, manifest) => {
+        delete manifest.keywords
+      }),
+    ).toEqual([
+      { package: '@lugos/a', fault: 'package.json: keywords must be a list holding "lugos"' },
+    ])
+  })
+
   it('passes a complete fixture workspace', () => {
     const root = fixtureWorkspace('complete')
     const result = packAll({ root, out: join(root, '.pack'), packer: bunPack })

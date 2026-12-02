@@ -21,7 +21,7 @@ import type { ModelPort, ModelStreamPart, Tool } from '@lugos/core'
 
 const scratch = resolve(process.argv[2] ?? 'node_modules/.cache/lugos-pack')
 const modules = join(scratch, 'node_modules')
-const sources = join(process.cwd(), 'packages') + sep
+const sources = join(process.cwd(), 'packages')
 const runtime =
   process.versions.bun === undefined ? `node ${process.version}` : `bun ${process.versions.bun}`
 const failures: string[] = []

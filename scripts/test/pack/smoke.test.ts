@@ -5,7 +5,7 @@
 // smoke program on Bun; the `pack` stage of ci-local.sh runs the same program on Bun and on
 // Node 22, 24 and 26 against node_modules/.cache/lugos-pack/.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { installScratch, packAll } from '../../lib/pack.ts'
@@ -14,7 +14,11 @@ import { writeSboms } from '../../lib/sbom.ts'
 mkdirSync('node_modules/.cache', { recursive: true })
 const work = resolve(mkdtempSync('node_modules/.cache/lugos-pack-test-'))
 const target = join(work, 'install')
-afterAll(() => rmSync(work, { recursive: true, force: true }))
+afterAll(() => {
+  rmSync(work, { recursive: true, force: true })
+  // The planted link below makes the smoke write its probe into the workspace sources.
+  rmSync('packages/core/.lugos-smoke-probe.mjs', { force: true })
+})
 
 const smoke = () =>
   spawnSync(process.execPath, ['scripts/test/pack/smoke.ts', target], { encoding: 'utf8' })
@@ -28,12 +32,21 @@ describe('the scratch install', () => {
     installScratch({ root: '.', out, archives, target })
   })
 
-  it('FR-PK4: given the scratch install, when the smoke program imports every third-party dependency from each archive, every entry point, and runs an agent with a tool, then all resolve inside the scratch install and the run ends end with the tool result; with one link removed it fails naming the package and the dependency', () => {
+  it('FR-PK4: given the scratch install, when the smoke program imports every third-party dependency from each archive, every entry point, and runs an agent with a tool, then all resolve inside the scratch install and the run ends end with the tool result; with one link removed, or one link into the workspace sources, it fails naming the package and the dependency', () => {
     const passing = smoke()
     expect(passing.stderr).toBe('')
     expect(passing.status).toBe(0)
     expect(passing.stdout).toContain('13 packages')
     expect(passing.stdout).toContain('run: end, output "sum=5"')
+
+    // A link into the workspace's sources resolves, but not to what was packed.
+    rmSync(join(target, 'node_modules/@lugos/core'), { recursive: true, force: true })
+    symlinkSync(resolve('packages/core'), join(target, 'node_modules/@lugos/core'))
+    const fromSources = smoke()
+    expect(fromSources.status).toBe(1)
+    expect(fromSources.stderr).toMatch(
+      /smoke: [^\n]*@lugos\/core resolves to [^\n]*, outside the scratch install/,
+    )
 
     rmSync(join(target, 'node_modules/@modelcontextprotocol/client'))
     const failing = smoke()

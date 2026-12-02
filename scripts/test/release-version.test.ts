@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-API3 (ADR 0013, section 2): the pending changesets take every package to 1.0.0 together.
-// `changeset version` runs in a scratch copy of the manifests and changesets, offline, with the
-// changelog off: its changelog generator needs git, which the images lack (the runbook checks the
-// changelogs on the host).
+// FR-API3 (ADR 0013, section 2): the pending changesets take every package to one next version
+// together (1.0.0 for the first release). `changeset version` runs in a scratch copy of the
+// manifests and changesets, offline, with the changelog off: its changelog generator needs git,
+// which the images lack (the runbook checks the changelogs on the host).
 import { spawnSync } from 'node:child_process'
 import {
   cpSync,
@@ -19,50 +19,98 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 const ROOT = join(import.meta.dirname, '..', '..')
+const NAMES = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+const BUMPS = ['patch', 'minor', 'major'] as const
+type Bump = (typeof BUMPS)[number]
+
+/** The semver bump, written here so the expectation does not come from changesets itself. */
+function bumped(version: string, bump: Bump): string {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map(Number)
+  if (bump === 'major') return `${major + 1}.0.0`
+  if (bump === 'minor') return `${major}.${minor + 1}.0`
+  return `${major}.${minor}.${patch + 1}`
+}
+
+/** The highest bump the changesets in `directory` ask for, if any. */
+function highestBump(directory: string): Bump | undefined {
+  let highest = -1
+  for (const file of readdirSync(directory).filter((name) => name.endsWith('.md'))) {
+    if (file === 'README.md') continue
+    const front = /^---\n([\s\S]*?)\n---/.exec(readFileSync(join(directory, file), 'utf8'))?.[1]
+    for (const match of front?.matchAll(/:\s*(patch|minor|major)\s*$/gm) ?? []) {
+      highest = Math.max(highest, BUMPS.indexOf(match[1] as Bump))
+    }
+  }
+  return highest === -1 ? undefined : BUMPS[highest]
+}
 
 describe('the pending changesets', () => {
   let scratch = ''
   afterEach(() => rmSync(scratch, { recursive: true, force: true }))
 
-  it('FR-API3: given a scratch copy of the repository with changelog false and the manifests at 0.0.0, when changeset version runs offline, then every manifest reads 1.0.0 and every internal dependency stays workspace:*', () => {
+  /** Copies the manifests and changesets, optionally replacing both, and runs `changeset version`. */
+  const versionInScratch = (replace?: { version: string; changeset: string }) => {
     scratch = mkdtempSync(join(tmpdir(), 'lugos-version-'))
     cpSync(join(ROOT, 'package.json'), join(scratch, 'package.json'))
     // The lockfile tells changesets which package manager's workspaces to read.
     cpSync(join(ROOT, 'bun.lock'), join(scratch, 'bun.lock'))
-    cpSync(join(ROOT, '.changeset'), join(scratch, '.changeset'), { recursive: true })
-    const config = JSON.parse(readFileSync(join(scratch, '.changeset/config.json'), 'utf8'))
+    mkdirSync(join(scratch, '.changeset'))
+    const config = JSON.parse(readFileSync(join(ROOT, '.changeset/config.json'), 'utf8'))
     writeFileSync(
       join(scratch, '.changeset/config.json'),
       JSON.stringify({ ...config, changelog: false, commit: false }),
     )
-    const names = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-    for (const name of names) {
-      mkdirSync(join(scratch, 'packages', name), { recursive: true })
-      cpSync(
-        join(ROOT, 'packages', name, 'package.json'),
-        join(scratch, 'packages', name, 'package.json'),
+    if (replace === undefined) {
+      cpSync(join(ROOT, '.changeset'), join(scratch, '.changeset'), {
+        recursive: true,
+        filter: (source) => !source.endsWith('config.json'),
+      })
+    } else writeFileSync(join(scratch, '.changeset/next.md'), replace.changeset)
+    for (const name of NAMES) {
+      const manifest = JSON.parse(
+        readFileSync(join(ROOT, 'packages', name, 'package.json'), 'utf8'),
       )
+      if (replace !== undefined) manifest.version = replace.version
+      mkdirSync(join(scratch, 'packages', name), { recursive: true })
+      writeFileSync(join(scratch, 'packages', name, 'package.json'), JSON.stringify(manifest))
     }
-
     const result = spawnSync(join(ROOT, 'node_modules/.bin/changeset'), ['version'], {
       cwd: scratch,
       encoding: 'utf8',
       env: { ...process.env, CI: '1' },
     })
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0)
+    return NAMES.map((name) => ({
+      name,
+      manifest: JSON.parse(readFileSync(join(scratch, 'packages', name, 'package.json'), 'utf8')),
+    }))
+  }
 
-    expect(names).toHaveLength(13)
-    for (const name of names) {
-      const manifest = JSON.parse(
-        readFileSync(join(scratch, 'packages', name, 'package.json'), 'utf8'),
-      )
-      expect(manifest.version, name).toBe('1.0.0')
+  const expectOneVersion = (versioned: ReturnType<typeof versionInScratch>, version: string) => {
+    expect(versioned).toHaveLength(13)
+    for (const { name, manifest } of versioned) {
+      expect(manifest.version, name).toBe(version)
       for (const [dependency, range] of Object.entries<string>(manifest.dependencies ?? {})) {
         if (dependency.startsWith('@lugos/'))
           expect(range, `${name} -> ${dependency}`).toBe('workspace:*')
       }
     }
+  }
+
+  it('FR-API3: given a scratch copy of the repository with changelog false and the pending changesets, when changeset version runs offline, then every manifest reads the one next version (1.0.0 from 0.0.0) and every internal dependency stays workspace:*', () => {
+    const current = JSON.parse(
+      readFileSync(join(ROOT, 'packages/core/package.json'), 'utf8'),
+    ).version
+    const bump = highestBump(join(ROOT, '.changeset'))
+    const expected = bump === undefined ? current : bumped(current, bump)
+    if (current === '0.0.0') expect(expected).toBe('1.0.0')
+    expectOneVersion(versionInScratch(), expected)
+  })
+
+  it('FR-API3: after 1.0.0, a minor changeset for one package moves the whole fixed group to 1.1.0', () => {
+    const changeset = "---\n'@lugos/rag': minor\n---\n\nA new option.\n"
+    expectOneVersion(versionInScratch({ version: '1.0.0', changeset }), '1.1.0')
   })
 })
