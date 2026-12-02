@@ -101,7 +101,7 @@ function bookshop() {
 }
 
 describe('ask the user through a form', () => {
-  it("given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, then the interrupt is an elicitation for alice alone, someone else gets 403 and content that breaks the form gets 400, both before canAnswer is asked, and the accepted answer reaches the model", async () => {
+  it("given an agent with askTool, when alice's run asks a question and alice accepts with content the form accepts, then the interrupt is an elicitation for alice alone, someone else gets 403, content that breaks the form and answers that are not an ElicitResult get 400, all before canAnswer is asked, and the accepted answer reaches the model", async () => {
     const shop = bookshop()
 
     const run = await shop.post('alice', {})
@@ -133,7 +133,18 @@ describe('ask the user through a form', () => {
       400,
     )
 
-    expect(shop.consulted).toEqual([]) // both refused before the policy is asked
+    // The answer is MCP's ElicitResult and nothing else: a decline with content, the bare
+    // content, or a tool approval's payload get 400.
+    const malformed = [
+      { action: 'decline', content: { title: 'Dune', copies: 2 } },
+      { title: 'Dune', copies: 2 },
+      { answer: 'approved' },
+    ]
+    for (const payload of malformed) {
+      expect((await shop.answer('alice', id, { status: 'resolved', payload })).status).toBe(400)
+    }
+
+    expect(shop.consulted).toEqual([]) // all refused before the policy is asked
 
     const answered = await shop.answer('alice', id, accept({ title: 'Dune', copies: 2 }))
 

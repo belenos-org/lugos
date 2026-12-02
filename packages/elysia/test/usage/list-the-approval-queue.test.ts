@@ -38,11 +38,11 @@ describe('list the approval queue', () => {
     let now = START
     const clock = { now: () => now }
     // Four runs in turn: each model call asks for one tool call, which interrupts the run.
-    const calls = ['publish', 'archive', 'breaking', 'publish']
+    const toolCalls = ['publish', 'archive', 'breaking', 'publish']
     const writer = defineAgent({
       name: 'writer',
       model: fakeModel(
-        calls.map((name, index) => [
+        toolCalls.map((name, index) => [
           { type: 'tool-call', callId: `call-${index}`, name, input: '{}' },
           { type: 'finish', finishReason: { unified: 'tool-calls' } },
         ]),
@@ -61,13 +61,15 @@ describe('list the approval queue', () => {
           // Every interrupt of a run gets the routing of its tool.
           assign: (interrupts) => ROUTING[interrupts[0]?.request.call?.name ?? ''] ?? EDITOR,
         },
+        // Both routes live under the prefix: the runs and the queue.
+        prefix: '/ai',
       }),
     )
-    for (const [index] of calls.entries()) {
+    for (const [index] of toolCalls.entries()) {
       now = START + index * 1000
       await app
         .handle(
-          new Request('http://localhost/agents/writer/runs', {
+          new Request('http://localhost/ai/agents/writer/runs', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-user': 'alice' },
             body: JSON.stringify({
@@ -84,7 +86,7 @@ describe('list the approval queue', () => {
     now = START + 5000
 
     const response = await app.handle(
-      new Request('http://localhost/approvals', { headers: { 'x-user': 'editor' } }),
+      new Request('http://localhost/ai/approvals', { headers: { 'x-user': 'editor' } }),
     )
 
     expect(response.status).toBe(200)
@@ -103,7 +105,7 @@ describe('list the approval queue', () => {
       }),
       expect.objectContaining({ toolName: 'publish', createdAt: START + 3000, status: 'pending' }),
     ])
-    const anonymous = await app.handle(new Request('http://localhost/approvals'))
+    const anonymous = await app.handle(new Request('http://localhost/ai/approvals'))
     expect(anonymous.status).toBe(401)
   })
 

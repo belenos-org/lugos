@@ -27,6 +27,7 @@ function newsroom() {
   let now = Date.UTC(2200, 0, 1, 0, 0, 0, 7)
   const clock = { now: () => now }
   const published: { slug: unknown; by: string }[] = []
+  const consulted: string[] = [] // the actors `canAnswer` was asked about
 
   const publish: Tool<unknown, User> = {
     name: 'publish',
@@ -69,7 +70,11 @@ function newsroom() {
       approvals: {
         desk: createApprovals({ store: memoryApprovalStore(), clock }),
         actor: (request) => userOf(request) ?? new Response(null, { status: 401 }),
-        canAnswer: (actor) => actor === 'editor',
+        // Two reviewers: the editor and the chief editor.
+        canAnswer: (actor) => {
+          consulted.push(actor)
+          return actor === 'editor' || actor === 'chief'
+        },
         assign: () => ({ assignees: ['editor'], ttlMs: DAY }),
       },
     }),
@@ -135,7 +140,7 @@ function newsroom() {
     return { ...resumed, toolResults, model }
   }
 
-  return { published, interrupted, resume, later: (ms: number) => (now += ms) }
+  return { published, consulted, post, interrupted, resume, later: (ms: number) => (now += ms) }
 }
 
 describe('approve, edit or deny a tool call', () => {
@@ -216,7 +221,7 @@ describe('approve, edit or deny a tool call', () => {
     ])
   })
 
-  it('given a run that asks to publish two articles, when the editor approves the first with an edited input, then sends that answer again with an approval of the second, then the first resume lists only the second request and runs nothing; the second runs both tool calls once and ends with success', async () => {
+  it('given a run that asks to publish two articles, when the editor approves the first with an edited input, then the chief editor and then the editor send that answer again with an approval of the second, then the first resume lists only the second request and runs nothing, the chief editor gets 409, and the editor’s resume runs both tool calls once and ends with success', async () => {
     const app = newsroom()
     const { ids } = await app.interrupted('harbour-festval', 'market-day')
     const [first, second] = ids
@@ -239,8 +244,14 @@ describe('approve, edit or deny a tool call', () => {
     expect(partial.model.requests).toEqual([])
     expect(app.published).toEqual([])
 
-    // A client restored from the queue sends every answer: an answer repeated unchanged is fine.
+    // A client restored from the queue sends every answer: an answer repeated unchanged is fine,
+    // but only from the reviewer who gave it. The chief editor contradicts the editor's answer.
     const approved = { interruptId: second, status: 'resolved', payload: { answer: 'approved' } }
+    const chief = await app.post('chief', { runId: 'browser-run-3', resume: [edited, approved] })
+    expect(chief.status).toBe(409)
+    expect(app.consulted).not.toContain('chief') // refused before the policy is asked
+    expect(app.published).toEqual([])
+
     const final = await app.resume(edited, approved)
 
     expect(final.status).toBe(200)

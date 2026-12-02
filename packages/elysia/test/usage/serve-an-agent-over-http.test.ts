@@ -4,7 +4,8 @@
 // `POST <prefix>/agents/:name/runs`. The guide builds the same app with approvals:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md#a-complete-program
 // This file shows the options without approvals, `activities` for custom frames, the refusals
-// before a run starts, and the configuration errors the plugin throws at start-up.
+// before a run starts, the configuration errors the plugin throws at start-up, and several
+// agents in one app, each resumed only on its own route.
 import { defineAgent, LugosConfigError, type Tool } from '@lugos/core'
 import { type LugosOptions, lugos } from '@lugos/elysia'
 import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
@@ -114,7 +115,30 @@ describe('serve an agent over HTTP', () => {
     expect((await post('reader', JSON.stringify({ messages: 'not AG-UI' }))).status).toBe(400)
   })
 
-  it('given a plugin without approvals, when a run asks for a tool that needs approval, a resume is posted and the queue is read, then the run ends with RUN_ERROR interrupt_not_recorded, the resume gets 400 and the queue route is not mounted (404)', async () => {
+  it('FR-EL7: given approvals missing actor, canAnswer or assign, two agents with the same name, and a plugin without approvals, when the plugin is built, then a browser runs an unknown agent name, asks for GET /approvals, sends a resume and runs an agent that interrupts, then each missing hook and the shared name throw LugosConfigError naming them, the unknown agent gets 404 with no event stream, and without approvals the queue is 404, the resume 400 and the run ends with RUN_ERROR interrupt_not_recorded', async () => {
+    const desk = createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } })
+    const hooks = {
+      actor: () => 'editor',
+      canAnswer: () => true,
+      assign: () => ({ assignees: ['editor'], ttlMs: 86_400_000 }),
+    }
+    // Approvals fail closed: each hook is required.
+    for (const missing of ['actor', 'canAnswer', 'assign'] as const) {
+      const { [missing]: _, ...rest } = hooks
+      // @ts-expect-error a hook is missing: the type refuses it too
+      const build = () => lugos({ agents: {}, start: () => ({}), approvals: { desk, ...rest } })
+      expect(build).toThrow(LugosConfigError)
+      expect(build).toThrow(`approvals.${missing}`)
+    }
+
+    // A stored run records its agent's name, so two agents sharing one would accept each
+    // other's resumes.
+    const twin = () => defineAgent({ name: 'twin', model: fakeModel([]), budget: { maxSteps: 2 } })
+    const shared = () => lugos({ agents: { first: twin(), second: twin() }, start: () => ({}) })
+    expect(shared).toThrow(LugosConfigError)
+    expect(shared).toThrow("'twin'")
+
+    // A plugin without approvals.
     const publish: Tool = {
       name: 'publish',
       description: 'Publish an article.',
@@ -161,29 +185,92 @@ describe('serve an agent over HTTP', () => {
     const resume = [{ interruptId: 'any', status: 'resolved', payload: { answer: 'approved' } }]
     expect((await post({ resume })).status).toBe(400)
     expect((await app.handle(new Request('http://localhost/approvals'))).status).toBe(404)
+
+    // An agent name the plugin does not serve: a status, never an event stream.
+    const unknown = await app.handle(
+      new Request('http://localhost/agents/ghost/runs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ threadId: 't', runId: 'r', messages: [], tools: [], context: [] }),
+      }),
+    )
+    expect(unknown.status).toBe(404)
+    expect(unknown.headers.get('content-type')).not.toBe('text/event-stream')
   })
 
-  it('given approvals missing a hook, or two agents sharing a defineAgent name under two route names, when the plugin is built, then it throws LugosConfigError naming the hook or the name', () => {
+  it('given two agents with approvals, a writer and a translator, when a resume of the writer’s run is posted to the translator’s route, then it gets 404, the request stays pending and no tool runs; the same resume on the writer’s route runs the writer’s tool', async () => {
+    const ran: string[] = []
+    const publishing = (agent: string): Tool => ({
+      name: 'publish',
+      description: 'Publish an article.',
+      inputSchema: { type: 'object' },
+      effect: 'write',
+      needsApproval: true,
+      execute: () => {
+        ran.push(agent)
+        return 'published'
+      },
+    })
+    // Both agents have a tool named publish: a run must never resume with the other's tools.
+    const agentOf = (name: string) =>
+      defineAgent({
+        name,
+        model: fakeModel([
+          [
+            { type: 'tool-call', callId: 'call-1', name: 'publish', input: '{}' },
+            { type: 'finish', finishReason: { unified: 'tool-calls' } },
+          ],
+          [
+            { type: 'text-delta', delta: 'Done.' },
+            { type: 'finish', finishReason: { unified: 'stop' } },
+          ],
+        ]),
+        tools: [publishing(name)],
+        budget: { maxSteps: 4 },
+      })
     const desk = createApprovals({ store: memoryApprovalStore(), clock: { now: () => Date.now() } })
-    const hooks = {
-      actor: () => 'editor',
-      canAnswer: () => true,
-      assign: () => ({ assignees: ['editor'], ttlMs: 86_400_000 }),
-    }
-    // Approvals fail closed: each hook is required.
-    for (const missing of ['actor', 'canAnswer', 'assign'] as const) {
-      const { [missing]: _, ...rest } = hooks
-      // @ts-expect-error a hook is missing: the type refuses it too
-      const build = () => lugos({ agents: {}, start: () => ({}), approvals: { desk, ...rest } })
-      expect(build).toThrow(LugosConfigError)
-      expect(build).toThrow(`approvals.${missing}`)
-    }
+    const app = new Elysia().use(
+      lugos({
+        agents: { writer: agentOf('writer'), translator: agentOf('translator') },
+        start: ({ resuming }) => (resuming ? {} : { input: 'Publish the article.' }),
+        approvals: {
+          desk,
+          actor: (request) => request.headers.get('x-user') ?? new Response(null, { status: 401 }),
+          canAnswer: (actor) => actor === 'editor',
+          assign: () => ({ assignees: ['editor'], ttlMs: 86_400_000 }),
+        },
+      }),
+    )
+    const post = (agent: string, user: string, body: object) =>
+      app.handle(
+        new Request(`http://localhost/agents/${agent}/runs`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-user': user },
+          body: JSON.stringify({
+            threadId: 't',
+            runId: 'r',
+            messages: [],
+            tools: [],
+            context: [],
+            ...body,
+          }),
+        }),
+      )
+    await (await post('writer', 'alice', {})).text()
+    const [pending] = await desk.queue({ assignee: 'editor' })
+    const resume = [
+      { interruptId: pending?.requestId, status: 'resolved', payload: { answer: 'approved' } },
+    ]
 
-    // A stored run records its agent's name, so two agents sharing one would accept each
-    // other's resumes.
-    const twin = () => defineAgent({ name: 'twin', model: fakeModel([]), budget: { maxSteps: 2 } })
-    const shared = () => lugos({ agents: { first: twin(), second: twin() }, start: () => ({}) })
-    expect(shared).toThrow(LugosConfigError)
-    expect(shared).toThrow("'twin'")
+    const wrong = await post('translator', 'editor', { resume })
+
+    expect(wrong.status).toBe(404)
+    expect((await desk.get(pending?.requestId ?? ''))?.status).toBe('pending')
+    expect(ran).toEqual([])
+
+    const right = await post('writer', 'editor', { resume })
+
+    expect(await right.text()).toContain('"outcome":{"type":"success"}')
+    expect(ran).toEqual(['writer'])
   })
 })
