@@ -1,10 +1,10 @@
 # @lugos/provider-http
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model, so the provider serves two wire formats.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats.
 
 ## Purpose
 
-An adapter for OpenAI-compatible endpoints, in two wire formats. It turns a chat-completions endpoint, or an Open Responses endpoint (`provider.responses`), into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
+An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-completions endpoint, an Open Responses endpoint (`provider.responses`) or a Messages API endpoint (`provider.messages`, the format Anthropic defines) into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
 
 ## Install
 
@@ -116,12 +116,15 @@ console.log((await run.result).output)
 
 ## Body fields and caller identity
 
-`body` adds the caller's fields to the body of every model call (chat and Open Responses), on the provider and per model, as an object or a `Resolvable` of one, resolved at every attempt like `headers`. A later source wins, shallowly: the provider's, then the model's. Its uses: `safety_identifier`, `prompt_cache_key` and `metadata`, `include: ['reasoning.encrypted_content']` (see the Open Responses section), and any field a server adds. Embeddings and transcription do not take it.
+`body` adds the caller's fields to the body of every model call (chat, Open Responses and Messages), on the provider and per model, as an object or a `Resolvable` of one, resolved at every attempt like `headers`. A later source wins, shallowly: the provider's, then the model's. Its uses: `safety_identifier`, `prompt_cache_key` and `metadata`, `include: ['reasoning.encrypted_content']` (see the Open Responses section), and any field a server adds. Embeddings and transcription do not take it.
 
 The fields a model sets are **reserved**: a static `body` holding one throws `LugosConfigError` when the model is built, and a callback returning one ends the model call with an `error` part holding a `LugosConfigError` that names the field, with nothing sent for that attempt. A callback that throws gives `credentials_unavailable`, not retried.
 
 - chat: `model`, `messages`, `stream`, `stream_options`, `n`, `tools`, `tool_choice`, `response_format`, `max_tokens`, `max_completion_tokens`, `temperature`, `seed`;
-- Open Responses: `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store`, `previous_response_id`, `conversation`, `background`.
+- Open Responses: `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store`, `previous_response_id`, `conversation`, `background`;
+- Messages: `model`, `system`, `messages`, `tools`, `tool_choice`, `output_config`, `max_tokens`, `stream`, `temperature`, `top_p`, `top_k`.
+
+For the Messages API, a user id goes in `metadata.user_id`: `body: { metadata: { user_id: hashed } }`.
 
 **Identity is the caller's.** lugos fills no identity field and no identity header on its own. To tell the provider which end user or agent a model call is for, pass it in `headers` or `body` on a per-run model, so it lives only in your closure. A user id sent to a provider is **personal data**: send an opaque or hashed id, never a name, email address or phone number, as the formats themselves advise.
 
@@ -151,8 +154,9 @@ export const runFor = (userId: string, input: string) =>
 |---|---|---|
 | `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL` or with one holding a fragment, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
 | `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
-| `HttpProvider` | type | `chat(modelId, options?)` and `responses(modelId, options?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `options` (`ModelOptions`) and `credentials` are applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId`, credentials of the wrong type, or a static `body` (the provider's or the model's) that is not an object or sets a reserved field. |
+| `HttpProvider` | type | `chat(modelId, options?)`, `responses(modelId, options?)` and `messages(modelId, { maxTokens, ...options })` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `options` (`ModelOptions`) and `credentials` are applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId`, credentials of the wrong type, or a static `body` (the provider's or the model's) that is not an object or sets a reserved field. |
 | `ModelOptions` | type | `CredentialOptions` and `body?: BodyOption`. |
+| `MessagesOptions` | type | `ModelOptions` and `maxTokens`, a required positive integer: `messages` throws `LugosConfigError` without it. |
 | `BodyOption` | type | `Readonly<JsonObject> \| Resolvable<Readonly<JsonObject>>`: fields added to a model call's body. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
@@ -179,6 +183,16 @@ Behaviour of `responses(modelId).stream(request)` (Open Responses 2026-04-24, [A
 - Refusals, annotations, log probabilities and cached and reasoning token counts are dropped.
 - **Checked live against Scaleway Generative APIs** (2026-12-02, replayed offline by `test/acceptance/responses-live-replay.test.ts`): with `gpt-oss-120b`, its `/v1/responses` accepts the `system` input item, a tool loop with `function_call` and `function_call_output` items, a named `tool_choice` and `max_output_tokens: 8` (ending with `length`). It serves that route only for some models: a chat model such as `mistral-small-3.2-24b-instruct-2506` answers `422 route_not_supported` there, so use `chat` for it. A model's route on a given server decides which method works.
 
+Behaviour of `messages(modelId, { maxTokens }).stream(request)` (Messages API, version `2026-10-21`, [ADR 0012](../../docs/decisions/0012-open-model-boundary.md), section 3):
+
+- It posts to `<baseURL>/messages` with the same credentials, retries, errors and `fetch` as `chat`, and `anthropic-version: 2026-10-21`, set after your headers: the version is the wire format, so a caller's `anthropic-version` header is replaced. `apiKey` goes as `Authorization: Bearer`; a server that wants `x-api-key` gets it through `headers`. Send one credential, not both.
+- System messages join `system` in order; tool results go as `tool_result` blocks in a `user` message, a string output as is and other JSON as its text, with `is_error: true` for a tool error; tool calls go as `tool_use` blocks with their input parsed (an input that is not a JSON object is sent as `{}`). `toolChoice` `required` becomes `any`, a named tool `{ type: 'tool', name }`; a JSON response format becomes `output_config.format`.
+- `max_tokens` is `maxTokens`, or the request's `maxOutputTokens` when smaller. `temperature` is not sent, because this version refuses it on every model, and `seed` has no field.
+- Text deltas come out as they arrive; a tool call at the end of its block, its `partial_json` deltas joined and passed through (no delta gives `{}`). A `thinking` or `redacted_thinking` block comes out at its end as a `provider-data` part with `source` `messages/<name>`, and is sent back unchanged at the next model call, at its place among the text and the tool calls. `ping`, `citations_delta` and unknown events are ignored; an `error` event ends the stream with an `error` part.
+- The finish reason: `end_turn` and `stop_sequence` give `stop`, `tool_use` gives `tool-calls`, `max_tokens` and `model_context_window_exceeded` give `length`, `refusal` gives `content-filter`, any other reason `other`, each with `raw`. `pause_turn` gives `interrupted`: the reply is unfinished, so the run ends with `model_incomplete` rather than taking it as the answer. A stream without `message_stop` finishes `interrupted`.
+- Usage: `inputTokens` is `input_tokens` plus `cache_creation_input_tokens` and `cache_read_input_tokens` (a null count read as 0), every token read counting toward the budget; `outputTokens` is the last `message_delta`'s count.
+- **Current models' defaults.** Thinking is on by default and counts toward `max_tokens`, so a budget-lowered limit can end a reply with `length`. Some models refuse forced tool use (`any` or a named tool, so lugos's `required` and a named tool) with a 400, which ends the run with `run.error`.
+
 Behaviour of `embedding(modelId).embed(request)`:
 
 - It posts `{ model, input, dimensions?, encoding_format: 'float' }` to `<baseURL>/embeddings`, with `input` in the order of `request.values` and `dimensions` only when set.
@@ -198,6 +212,7 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 - No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
 - No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`, `/responses/compact`).
 - For Open Responses: no multimodal input, no hosted tools (they would make the server act on the network for lugos), no `parallel_tool_calls` or `reasoning` options, and no WebSocket mode.
+- For the Messages API: no thinking or effort option (set them through `body`), no cache marks, citations, server tools, images or documents, no batches or token counting, and no continuation of a paused turn.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.
 

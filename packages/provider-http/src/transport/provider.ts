@@ -3,12 +3,14 @@
 // The provider factory: validates the configuration and performs no I/O until a model is called.
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
+import { MESSAGES_RESERVED } from '../mapping/messages-request.ts'
 import { CHAT_RESERVED, type MaxTokensField } from '../mapping/request.ts'
 import { RESPONSES_RESERVED } from '../mapping/responses-request.ts'
 import { chatModel } from './chat.ts'
 import { type CredentialOptions, checkBody, type ModelOptions } from './credentials.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
 import { embeddingModel, transcriptionModel } from './media.ts'
+import { messagesModel } from './messages.ts'
 import { responsesModel } from './responses.ts'
 
 /**
@@ -37,6 +39,9 @@ export type HttpProviderConfig = ModelOptions & {
   readonly maxTokensField?: MaxTokensField
 }
 
+/** A Messages model's options: credentials, `body`, and its required `maxTokens`. */
+export type MessagesOptions = ModelOptions & { readonly maxTokens: number }
+
 /**
  * Each model takes optional credentials, and each model call's model optional `body` fields,
  * applied after the provider's for that model only.
@@ -49,6 +54,12 @@ export type HttpProvider = {
    * its provider data has `source` `open-responses/<name>`.
    */
   responses(modelId: string, options?: ModelOptions): ModelPort
+  /**
+   * A streaming Messages API model, version `2026-10-21` (`POST /messages`), with id
+   * `<name>:<modelId>`; its provider data has `source` `messages/<name>`. `maxTokens`, a
+   * positive integer, is required: the API needs `max_tokens` and lugos has no default.
+   */
+  messages(modelId: string, options: MessagesOptions): ModelPort
   /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
   embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort
   /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
@@ -132,6 +143,15 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
       const id = `${name}:${idOf(modelId)}`
       const scope = modelScoped(options, RESPONSES_RESERVED)
       return responsesModel(scope, id, modelId, `open-responses/${name}`)
+    },
+    messages(modelId, options) {
+      const { maxTokens } = options ?? {}
+      if (typeof maxTokens !== 'number' || !Number.isInteger(maxTokens) || maxTokens < 1) {
+        throw new LugosConfigError('httpProvider: messages needs maxTokens, a positive integer')
+      }
+      const id = `${name}:${idOf(modelId)}`
+      const scope = modelScoped(options, MESSAGES_RESERVED)
+      return messagesModel(scope, id, modelId, `messages/${name}`, maxTokens)
     },
     embedding(modelId, credentials) {
       return embeddingModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)

@@ -24,6 +24,8 @@ export type Transport = {
   readonly credentials: readonly CredentialOptions[]
   /** The caller's body fields of model calls: the provider's, then a model's. */
   readonly bodies: readonly BodyOption[]
+  /** Headers of the adapter's own, set after the caller's: a wire format's version. */
+  readonly own?: Readonly<Record<string, string>>
   readonly fetch: Fetch | undefined
   readonly maxRetries: number
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>
@@ -106,6 +108,7 @@ export async function post(
     if (sent instanceof Error) return { failure: sent, requestSent: retries > 0 }
     const headers = await headersFor(transport.credentials, sent, accept, signal)
     if (headers instanceof ProviderError) return { failure: headers, requestSent: retries > 0 }
+    for (const [name, value] of Object.entries(transport.own ?? {})) headers.set(name, value)
     const outcome = await attempt(transport, path, sent, headers, signal)
     if (!('failure' in outcome)) return outcome
     const { failure, retryAfter } = outcome

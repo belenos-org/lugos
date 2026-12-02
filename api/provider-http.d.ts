@@ -5,7 +5,7 @@ export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.t
 export { ProviderError } from './mapping/errors.ts';
 export type { BodyOption, CredentialOptions, ModelOptions, Resolvable, } from './transport/credentials.ts';
 export type { Fetch } from './transport/http.ts';
-export type { HttpProvider, HttpProviderConfig } from './transport/provider.ts';
+export type { HttpProvider, HttpProviderConfig, MessagesOptions } from './transport/provider.ts';
 export { httpProvider } from './transport/provider.ts';
 // mapping/embedding.d.ts
 import type { EmbeddingRequest, EmbeddingResponse } from '@lugos/core';
@@ -57,6 +57,72 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 export declare function errorFromEnvelope(status: number, value: unknown): ProviderError | undefined;
 /** The ProviderError for a non-2xx response with this body text. */
 export declare function errorFromResponse(status: number, body: string): ProviderError;
+// mapping/messages-request.d.ts
+import type { ModelRequest } from '@lugos/core';
+import type { JsonObject } from './request.ts';
+/** The API version this mapping speaks, sent as `anthropic-version`. */
+export declare const MESSAGES_VERSION = "2026-10-21";
+/** The fields a Messages model call sets or depends on: the caller's `body` may not set them. */
+export declare const MESSAGES_RESERVED: ReadonlySet<string>;
+/**
+ * The streamed body for `modelId`, sending back the provider data of `source` only. `max_tokens`
+ * is `maxTokens`, or the request's `maxOutputTokens` when smaller.
+ */
+export declare function messagesBody(modelId: string, request: ModelRequest, source: string, maxTokens: number): JsonObject;
+// mapping/messages-stream.d.ts
+import type { JsonValue, ModelStreamPart } from '@lugos/core';
+type Block = {
+    readonly kind: 'tool';
+    readonly id: string;
+    readonly name: string;
+    readonly json: string;
+} | {
+    readonly kind: 'thinking';
+    readonly item: Readonly<Record<string, JsonValue>>;
+};
+export type MessagesState = {
+    /** The `source` of the provider data this stream yields: `messages/<name>`. */
+    readonly source: string;
+    /** The open tool and thinking blocks, by index. */
+    readonly blocks: Readonly<Record<number, Block>>;
+    /** Whether text came out, and how many tool calls: where a thinking block stands. */
+    readonly text: boolean;
+    readonly calls: number;
+    readonly usage?: {
+        readonly inputTokens: number;
+        readonly outputTokens?: number;
+    };
+    readonly stopReason?: string;
+    /** Whether `message_stop` arrived: what follows it is not read. */
+    readonly done: boolean;
+};
+export type MessagesStep = {
+    readonly state: MessagesState;
+    readonly parts: readonly ModelStreamPart[];
+};
+/** The state before a stream's first event, for provider data from `source`. */
+export declare const messagesState: (source: string) => MessagesState;
+/** Folds one SSE `data` field. `status` is the HTTP status of the response being read. */
+export declare function readMessagesEvent(state: MessagesState, data: string, status: number): MessagesStep;
+/** Whether `message_stop` arrived. */
+export declare const messagesFinished: (state: MessagesState) => boolean;
+/**
+ * The part that closes the stream: `finish`, with the stop reason mapped and kept as `raw`, and
+ * the usage reported. Without `message_stop` the finish reason is `interrupted`.
+ */
+export declare function endOfMessages(state: MessagesState): readonly ModelStreamPart[];
+export {};
+// mapping/placement.d.ts
+import type { AssistantMessage } from '@lugos/core';
+/**
+ * `base` (the text item, if any, then the tool calls) with the items of `source`'s provider data
+ * put back where they stood. `rebuild` returns the item to send, or undefined to skip one whose
+ * shape is not this format's. Stable: items placed at the same point keep their order.
+ */
+export declare function withProviderData<T>(message: AssistantMessage, source: string, base: {
+    readonly text: readonly T[];
+    readonly calls: readonly T[];
+}, rebuild: (item: Readonly<Record<string, unknown>>) => T | undefined): T[];
 // mapping/request.d.ts
 import type { JsonValue, ModelRequest } from '@lugos/core';
 export type JsonObject = {
@@ -242,6 +308,8 @@ export type Transport = {
     readonly credentials: readonly CredentialOptions[];
     /** The caller's body fields of model calls: the provider's, then a model's. */
     readonly bodies: readonly BodyOption[];
+    /** Headers of the adapter's own, set after the caller's: a wire format's version. */
+    readonly own?: Readonly<Record<string, string>>;
     readonly fetch: Fetch | undefined;
     readonly maxRetries: number;
     readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -278,6 +346,15 @@ import { type Transport } from './http.ts';
 export declare function embeddingModel(transport: Transport, id: string, modelId: string): EmbeddingPort;
 /** A TranscriptionPort for `modelId`, identified as `id`. `transcribe` rejects with ProviderError. */
 export declare function transcriptionModel(transport: Transport, id: string, modelId: string): TranscriptionPort;
+// transport/messages.d.ts
+import type { ModelPort } from '@lugos/core';
+import type { Transport } from './http.ts';
+/**
+ * A ModelPort for `modelId`, identified as `id`, whose provider data has `source`
+ * (`messages/<name>`) and whose replies are at most `maxTokens` long. Nothing is sent before
+ * iteration starts.
+ */
+export declare function messagesModel(transport: Transport, id: string, modelId: string, source: string, maxTokens: number): ModelPort;
 // transport/provider.d.ts
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core';
 import { type MaxTokensField } from '../mapping/request.ts';
@@ -308,6 +385,10 @@ export type HttpProviderConfig = ModelOptions & {
     /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
     readonly maxTokensField?: MaxTokensField;
 };
+/** A Messages model's options: credentials, `body`, and its required `maxTokens`. */
+export type MessagesOptions = ModelOptions & {
+    readonly maxTokens: number;
+};
 /**
  * Each model takes optional credentials, and each model call's model optional `body` fields,
  * applied after the provider's for that model only.
@@ -320,6 +401,12 @@ export type HttpProvider = {
      * its provider data has `source` `open-responses/<name>`.
      */
     responses(modelId: string, options?: ModelOptions): ModelPort;
+    /**
+     * A streaming Messages API model, version `2026-10-21` (`POST /messages`), with id
+     * `<name>:<modelId>`; its provider data has `source` `messages/<name>`. `maxTokens`, a
+     * positive integer, is required: the API needs `max_tokens` and lugos has no default.
+     */
+    messages(modelId: string, options: MessagesOptions): ModelPort;
     /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
     embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort;
     /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
