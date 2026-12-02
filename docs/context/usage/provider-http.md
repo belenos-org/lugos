@@ -99,7 +99,7 @@ Fault ids are those of the catalogue. "Now caught by" names the final usage test
 
 ## Open points
 
-- **Two hand-written cassettes are no longer read by any test:** `test/cassettes/embeddings-error-401` and `transcription-error-400`. Their only readers were the two merged "rejects with a ProviderError" cases above. Cassettes are not edited by this task (package rules), so they stay; deleting them is proposed to the coordinator.
+- **Two hand-written cassettes are no longer read by any test:** `test/cassettes/embeddings-error-401` and `transcription-error-400`. Their only readers were the two merged "rejects with a ProviderError" cases above. Cassettes are not edited by this task (package rules), so they stay; deleting them is proposed to the coordinator. *Deleted on 3 Dec (`lugos-5f9`), with `transcription-text`: hand-written fixtures that nothing reads.*
 - **Standards evidence.** [docs/standards.md](../../standards.md), row "Server-sent events", cited `unit/responses-stream.test.ts`, now deleted; it now cites `acceptance/responses.test.ts` and `usage/read-a-streamed-chat-reply.test.ts`, which read the same streams through the public model.
 - **A multipart detail of Bun.** Bun's `Request.formData()` reads a part sent as `audio/wav` back as `audio/x-wav`; the usage test therefore checks the media type on the bytes sent (`Content-Type: audio/wav` in the part), which is what the endpoint reads. Not a lugos defect.
 - **No defect found in `src/`.**
