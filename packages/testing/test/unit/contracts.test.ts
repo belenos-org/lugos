@@ -41,6 +41,11 @@ describe('modelPortScenarios', () => {
     expect(tool?.request.tools.map((t) => t.name)).toEqual(['get_weather'])
     for (const scenario of modelPortScenarios) expect('signal' in scenario.request).toBe(false)
   })
+
+  it('starts the tool-call reply with a provider-data part, as a model that thinks before a tool call', () => {
+    const tool = modelPortScenarios.find((scenario) => scenario.name === 'tool-call reply')
+    expect(tool?.reply.map((part) => part.type)).toEqual(['provider-data', 'tool-call', 'finish'])
+  })
 })
 
 describe('modelPortContract', () => {
@@ -87,6 +92,18 @@ describe('modelPortContract', () => {
         ABORT,
       ),
     ).toEqual([])
+  })
+
+  it('passes the abort case for a port that yields a provider-data part before the reason', async () => {
+    const port: ModelPort = {
+      id: 'p:m',
+      async *stream(request) {
+        yield { type: 'provider-data', source: 'p/p', data: { sig: 'x' } }
+        request.signal.throwIfAborted()
+        yield finish
+      },
+    }
+    expect(await failures(() => port, ABORT)).toEqual([])
   })
 
   const ports: [string, ModelPort][] = [

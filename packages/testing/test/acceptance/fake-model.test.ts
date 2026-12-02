@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-K1: scripted turns, fixed times and sequential ids are deterministic; an extra model call throws.
-import type { ModelRequest, ModelStreamPart } from '@lugos/core'
+import type { ModelRequest, ModelStreamPart, ProviderDataPart } from '@lugos/core'
+import { defineAgent } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { fakeModel, fixedClock, sequentialIds } from '../../src/index.ts'
 
@@ -42,5 +43,46 @@ describe('fakeModel, fixedClock and sequentialIds', () => {
     expect([clock.now(), clock.now(), clock.now()]).toEqual([1_000, 1_250, 1_500])
     expect([ids.next(), ids.next(), ids.next()]).toEqual(['run-1', 'run-2', 'run-3'])
     expect([fixedClock(7).now(), fixedClock(7).now()]).toEqual([7, 7])
+  })
+
+  it('given a script whose first turn holds a provider-data part, when an agent runs it, then the part streams as given and the next recorded request holds it first in the assistant message', async () => {
+    const thinking: ProviderDataPart = { type: 'provider-data', source: 'f/p', data: { sig: 'x' } }
+    const model = fakeModel([
+      [
+        thinking,
+        { type: 'text-delta', delta: 'Looking.' },
+        { type: 'tool-call', callId: 'c1', name: 'look', input: '{}' },
+        { type: 'finish', finishReason: { unified: 'tool-calls' } },
+      ],
+      [
+        { type: 'text-delta', delta: 'Done.' },
+        { type: 'finish', finishReason: { unified: 'stop' } },
+      ],
+    ])
+    const agent = defineAgent({
+      name: 'reader',
+      model,
+      tools: [
+        {
+          name: 'look',
+          description: 'Looks.',
+          inputSchema: { type: 'object' },
+          effect: 'read',
+          execute: () => 'seen',
+        },
+      ],
+      budget: { maxSteps: 2 },
+      clock: fixedClock(0),
+      ids: sequentialIds(),
+    })
+    expect(await agent.run('Look.').result).toMatchObject({ stopReason: 'end', output: 'Done.' })
+    expect(model.requests[1]?.messages[1]).toEqual({
+      role: 'assistant',
+      content: [
+        thinking,
+        { type: 'text', text: 'Looking.' },
+        { type: 'tool-call', callId: 'c1', name: 'look', input: '{}' },
+      ],
+    })
   })
 })

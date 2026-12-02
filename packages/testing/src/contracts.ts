@@ -62,7 +62,9 @@ export const modelPortScenarios: readonly ModelPortScenario[] = [
       maxOutputTokens: 64,
       temperature: 0,
     },
+    // A model that thinks before a tool call returns provider data first (ADR 0012).
     reply: [
+      { type: 'provider-data', source: 'fake/fake', data: { thinking: 'Paris', signature: 's' } },
       { type: 'tool-call', callId: 'call-1', name: 'get_weather', input: '{"city": "Paris"}' },
       { type: 'finish', finishReason: { unified: 'tool-calls' } },
     ],
