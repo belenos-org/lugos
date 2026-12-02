@@ -24,6 +24,6 @@ The `implement` and `test` skills hold the full mechanics. These rules are speci
 
 ## Public API and READMEs
 
-- **API snapshot.** A diff in `api/<package>.d.ts` is a public-API change. Update that package's README and add a changeset in the same change, and say so in your summary. Breaking changes are allowed during `0.x`, through a changeset.
+- **API snapshot.** A diff in `api/<package>.d.ts` is a public-API change. Update that package's README and add a changeset in the same change, and say so in your summary. Classify the change with [docs/versioning.md](../docs/versioning.md): from 1.0.0 on, a breaking change needs a `major` changeset, and a new union member is `minor`.
 - **Package READMEs** state the purpose, the install line, a minimal example, the API surface and the non-goals. Blocks tagged `ts runnable` are executed in CI, so keep them runnable.
 - **Licence files.** Each package holds byte-identical copies of the root `LICENSE` and `LICENSE.fr`, listed in its `files`; every source file starts with the `SPDX-FileCopyrightText` line, then the `SPDX-License-Identifier: CECILL-C` line (`bun scripts/add-copyright.ts` adds them).

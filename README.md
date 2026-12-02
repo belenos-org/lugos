@@ -58,6 +58,8 @@ core  <- ag-ui, a2ui, mcp, a2a
 core + ag-ui + hitl <- elysia
 ```
 
+All packages share one version and are released together; [Versioning and the public API](docs/versioning.md) says what the public API is and what each kind of change costs.
+
 ---
 
 ## Quick look
