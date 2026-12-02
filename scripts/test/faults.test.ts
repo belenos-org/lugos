@@ -112,4 +112,13 @@ describe('the fault runner', () => {
       'usage > Given two numbers, when added, then the sum',
     ])
   })
+
+  it('names each failing test once, although bun test repeats failures in its summary', () => {
+    const output = [
+      '(fail) math > adds two numbers [0.21ms]',
+      '1 tests failed:',
+      '(fail) math > adds two numbers [0.21ms]',
+    ].join('\n')
+    expect(parseFailures(output)).toEqual(['math > adds two numbers'])
+  })
 })

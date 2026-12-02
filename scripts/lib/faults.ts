@@ -92,8 +92,10 @@ export function runFaults(options: RunOptions): FaultReport[] {
 
 /** The names of the failed tests in `bun test` output, in order. */
 export function parseFailures(output: string): string[] {
-  return output
+  const names = output
     .split('\n')
     .map((line) => /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/.exec(line.trim())?.[1])
     .filter((name): name is string => name !== undefined)
+  // bun test prints every failure again in its closing summary.
+  return [...new Set(names)]
 }
