@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The Elysia plugin (ADR 0006, section 5): FR-EL1 to FR-EL7, through the package's entry point,
-// in process with `app.handle`. Each criterion names its seam: the official client, or raw
-// requests for what that client refuses to send.
+// The Elysia plugin (ADR 0006, section 5): FR-EL1 to FR-EL5 and FR-EL7, through the package's
+// entry point, in process with `app.handle`. Each criterion names its seam: the official client,
+// or raw requests for what that client refuses to send. FR-EL6, the queue, is carried by the
+// usage test test/usage/list-the-approval-queue.test.ts.
 import { buildResumeArray } from '@ag-ui/client'
 import { defineAgent, LugosConfigError } from '@lugos/core'
 import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
@@ -21,15 +22,12 @@ import {
   typesOf,
 } from '../support/client.ts'
 import {
-  approvalTool,
-  type Ctx,
   DAY,
   FUTURE,
   framesOf,
   hangingModel,
   harness,
   latch,
-  type Ran,
   resolved,
   textTurn,
   toolResultsSeen,
@@ -391,69 +389,6 @@ describe('FR-EL5', () => {
       expect(forged.frames.at(-1)).toMatchObject({ outcome: { type: 'success' } })
     }
     expect(JSON.stringify(h.store)).toBe(before)
-  })
-})
-
-describe('FR-EL6', () => {
-  it('FR-EL6: given two pending requests assigned to editor created at different times, one assigned to other and one expired, when GET /approvals is sent as editor, then with an actor hook returning 401, then editor gets the two pending requests by creation time without the expired one and other’s, and the second request gets 401', async () => {
-    const h = harness()
-    const started: string[] = []
-    const ran: Ran[] = []
-    const log = { started, ran }
-    const agent = defineAgent<Ctx>({
-      name: 'writer',
-      model: fakeModel([1, 2, 3, 4].map(() => toolTurn(['publish']))),
-      tools: [approvalTool('publish', log)],
-      budget: { maxSteps: 2 },
-      clock: fixedClock(0),
-      ids: sequentialIds('queued-'),
-    })
-    const plan = [
-      { assignees: ['editor'], ttlMs: DAY },
-      { assignees: ['other'], ttlMs: DAY },
-      { assignees: ['editor'], ttlMs: 10 },
-      { assignees: ['editor'], ttlMs: DAY },
-    ]
-    const ids: string[] = []
-    for (const [index, options] of plan.entries()) {
-      h.clock.set(FUTURE + index * 1000)
-      const events = []
-      for await (const event of agent.run('Publish.', { context: { marker: 'queue' } })) {
-        events.push(event)
-      }
-      const [write] = await h.desk.record(events, options)
-      ids.push(write?.record.requestId ?? '')
-    }
-    h.clock.set(FUTURE + 5000)
-
-    const response = await queueOf(h.app, 'editor')
-    expect(response.status).toBe(200)
-    const queued: unknown = await response.json()
-    expect(queued).toEqual([
-      expect.objectContaining({ requestId: ids[0], createdAt: FUTURE, status: 'pending' }),
-      expect.objectContaining({ requestId: ids[3], createdAt: FUTURE + 3000, status: 'pending' }),
-    ])
-    expect((await queueOf(h.app)).status).toBe(401)
-
-    // A throwing actor hook or queue read gives the generic 500, never the thrown message.
-    const sentinel = 'secret-sentinel-7f3a'
-    const fail = () => {
-      throw new Error(sentinel)
-    }
-    const hooks = {
-      canAnswer: () => true,
-      assign: () => ({ assignees: ['editor'], ttlMs: DAY }),
-    }
-    const failing = [
-      { desk: h.desk, actor: fail, ...hooks },
-      { desk: { ...h.desk, queue: async () => fail() }, actor: () => 'editor', ...hooks },
-    ]
-    for (const approvals of failing) {
-      const app = new Elysia().use(lugos({ agents: {}, start: () => ({}), approvals }))
-      const refused = await queueOf(app, 'editor')
-      expect(refused.status).toBe(500)
-      expect(await refused.text()).not.toContain(sentinel)
-    }
   })
 })
 
