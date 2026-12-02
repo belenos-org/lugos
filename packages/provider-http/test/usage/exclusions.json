@@ -1,0 +1,5 @@
+{
+  ".": {
+    "ProviderErrorOptions": "The constructor options of ProviderError, which only the adapter builds: an application receives a ProviderError and never constructs one."
+  }
+}

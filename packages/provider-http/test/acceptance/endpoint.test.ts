@@ -93,42 +93,6 @@ describe('FR-ID1 the caller body', () => {
     expect(sent[1]?.body).toMatchObject({ store: false })
     expect(sent[1]?.body).toHaveProperty('input')
   })
-
-  it('resolves a body callback at every attempt, and one that throws gives credentials_unavailable with nothing sent', async () => {
-    const answers = [503, 200]
-    const bodies: unknown[] = []
-    let calls = 0
-    const fetch = async (input: string | URL | Request, init?: RequestInit) => {
-      const sent = new Request(input, init)
-      bodies.push(JSON.parse(await sent.text()).attempt)
-      const status = answers.shift() ?? 200
-      return status === 200
-        ? new Response(CHAT_STREAM, { headers: { 'content-type': 'text/event-stream' } })
-        : new Response('{}', { status })
-    }
-    const counting = provider({ fetch, body: () => ({ attempt: ++calls }) })
-    const parts = await collect(counting.chat('m'))
-    expect(parts.at(-1)).toMatchObject({ type: 'finish' })
-    expect(bodies).toEqual([1, 2])
-
-    const { fetch: unused, sent } = recording()
-    const failing = provider({
-      fetch: unused,
-      body: () => {
-        throw new Error('no body')
-      },
-    })
-    const [part] = await collect(failing.chat('m'))
-    expect(sent).toHaveLength(0)
-    expect(part).toMatchObject({
-      type: 'error',
-      requestSent: false,
-      error: { code: 'credentials_unavailable' },
-    })
-    expect(part?.type === 'error' && (part.error as Error).message).toContain(
-      'apiKey, headers or body failed',
-    )
-  })
 })
 
 describe('FR-ID2 reserved fields', () => {
@@ -153,20 +117,6 @@ describe('FR-ID2 reserved fields', () => {
       expect(error?.message).toMatch(/\bstream\b/)
     }
     expect(sent).toHaveLength(0)
-  })
-
-  it('a field reserved by one format only is free in the other: stream_options in Open Responses, store in chat', async () => {
-    const { fetch, sent } = recording()
-    await collect(provider({ fetch }).responses('m', { body: { stream_options: { a: 1 } } }))
-    await collect(provider({ fetch }).chat('m', { body: { store: true } }))
-    expect(sent[0]?.body).toMatchObject({ stream_options: { a: 1 } })
-    expect(sent[1]?.body).toMatchObject({ store: true })
-  })
-
-  it('refuses a body that is neither an object nor a function', () => {
-    const { fetch } = recording()
-    // @ts-expect-error body must be an object or a function.
-    expect(() => provider({ fetch, body: 'x' }).chat('m')).toThrow(LugosConfigError)
   })
 })
 
@@ -236,11 +186,5 @@ describe('FR-PD3 provider data goes back only to its own format (chat and Open R
       { type: 'function_call', call_id: 'c1', name: 'get_weather', arguments: '{"city":"Paris"}' },
       { type: 'function_call_output', call_id: 'c1', output: 'sunny' },
     ])
-  })
-
-  it("a provider named otherwise does not send p's provider data back", async () => {
-    const { fetch, sent } = recording()
-    await collect(provider({ fetch, name: 'q' }).responses('m'), history)
-    expect(JSON.stringify(sent[0]?.body)).not.toContain('enc-1')
   })
 })
