@@ -9,7 +9,7 @@ import type { JsonValue } from '../domain/json.ts'
 import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
-import { isToolError } from '../domain/tool-call.ts'
+import { isToolElicitation, isToolError } from '../domain/tool-call.ts'
 import type {
   Command,
   Consult,
@@ -277,9 +277,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         input = checked.value
       }
       const { context, signal } = setup
-      const { callId, key: idempotencyKey } = call
-      const answer = call.answer !== undefined && { answer: call.answer }
-      const ctx = { context, signal, step, callId, idempotencyKey, ...answer }
+      const { callId, key: idempotencyKey, answer, carry } = call
+      const asked = {
+        ...(answer !== undefined && { answer }),
+        ...(carry !== undefined && { carry }),
+      }
+      const ctx = { context, signal, step, callId, idempotencyKey, ...asked }
       const asks =
         call.approved !== true &&
         begun === undefined &&
@@ -297,6 +300,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         return { type: 'tool-checked', call }
       }
       const value: unknown = await tool.execute(input, ctx)
+      // A returned ask interrupts like a static elicitation; `afterTool` never sees it.
+      if (isToolElicitation(value)) {
+        const { elicitation, carry } = value
+        const asking = { requestId: setup.ids.next(), effect: tool.effect, elicitation }
+        return settled({ type: 'approval', ...asking, ...(carry !== undefined && { carry }) })
+      }
       if (isToolError(value))
         return settled({ type: 'coded', code: value.code, message: value.message })
       return settled({ type: 'returned', value: toJson(value) })

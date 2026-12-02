@@ -37,6 +37,8 @@ export type ApprovalRequest = {
     readonly call?: ToolCall;
     readonly effect?: Effect;
     readonly elicitation?: Elicitation;
+    /** A returned ask's opaque state, passed back as `ctx.carry`; server state, never for a client. */
+    readonly carry?: JsonValue;
     /** Set when the call may have run: approving it runs it again with the same idempotency key. */
     readonly outcomeUnknown?: {
         readonly key: string;
@@ -110,6 +112,8 @@ export type AgentEvent = {
     readonly type: 'run.started';
     readonly runId: string;
     readonly agent: string;
+    /** The id of the run's model; the core always sets it. */
+    readonly model?: string;
 } | {
     readonly type: 'step.started';
     readonly step: number;
@@ -419,6 +423,7 @@ export declare function serializeRunState(state: RunState, point?: CheckpointPoi
 export declare function restoreRunState(agent: string, saved: SerializedRunState, setup: Setup): RunState;
 export {};
 // domain/tool-call.d.ts
+import type { Elicitation } from './decision.ts';
 import type { JsonValue } from './json.ts';
 /** What a tool does to the world. */
 export type Effect = 'read' | 'write' | 'external';
@@ -451,6 +456,18 @@ export type ToolError = {
 export declare function toolError(code: ToolErrorCode, message: string): ToolError;
 /** True for a value `toolError` made; a plain `{ code, message }` object is not one. */
 export declare function isToolError(value: unknown): value is ToolError;
+declare const asks: unique symbol;
+/** A question a tool returns from `execute`; its private brand tells it apart from a value. */
+export type ToolElicitation = {
+    readonly elicitation: Elicitation;
+    /** Opaque state the tool gets back as `ctx.carry` when the resumed call runs again. */
+    readonly carry?: JsonValue;
+    readonly [asks]: true;
+};
+/** What a tool returns to ask the user; an approved resume runs the call again with the answer. */
+export declare function toolElicitation(elicitation: Elicitation, carry?: JsonValue): ToolElicitation;
+/** True for a value `toolElicitation` made; a plain object with the same keys is not one. */
+export declare function isToolElicitation(value: unknown): value is ToolElicitation;
 export {};
 // domain/transition.d.ts
 import type { Approvals, Decision, Elicitation } from './decision.ts';
@@ -476,6 +493,8 @@ export type LoopInput = {
     readonly at: number;
     readonly aborted?: boolean;
     readonly approvals?: Approvals;
+    /** The id of the run's model, for `run.started`. */
+    readonly model: string;
     /** Continues from a checkpoint; `messageId` is for the kept reply's held text. */
     readonly recovering?: {
         readonly point: CheckpointPoint;
@@ -549,6 +568,7 @@ export type ToolOutcome = {
     readonly requestId: string;
     readonly effect: Effect;
     readonly elicitation?: Elicitation;
+    readonly carry?: JsonValue;
 } | {
     readonly type: 'unknown';
     readonly requestId: string;
@@ -587,11 +607,12 @@ export type Save = {
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
  * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
- * the content of an approved elicitation, passed to the tool as `ctx.answer`.
+ * the content of an approved elicitation, passed to the tool as `ctx.answer`, with its `carry`.
  */
 export type RunnableToolCall = {
     readonly approved?: boolean;
     readonly answer?: JsonValue;
+    readonly carry?: JsonValue;
     readonly index: number;
     /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
     readonly key: string;
@@ -697,8 +718,8 @@ export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts';
-export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts';
-export { isToolError, toolError } from './domain/tool-call.ts';
+export type { Effect, ToolCall, ToolElicitation, ToolError, ToolErrorCode, ToolResult, } from './domain/tool-call.ts';
+export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts';
 export type { JournalEntry, RunEnd, Save } from './domain/transition.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
@@ -954,6 +975,8 @@ export type ToolContext<Context = unknown> = {
     readonly idempotencyKey: string;
     /** The user's answer: set only when a resumed, approved elicitation call runs. */
     readonly answer?: JsonValue;
+    /** The `carry` of the `toolElicitation` the call returned, when it runs again on resume. */
+    readonly carry?: JsonValue;
 };
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
 type ApprovalPredicate<Input, Context> = {

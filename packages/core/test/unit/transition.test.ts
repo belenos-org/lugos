@@ -36,6 +36,7 @@ const started = (maxSteps = 1, hooks: readonly HookName[] = []) =>
     type: 'start',
     runId: 'r',
     at: 7,
+    model: 'm',
   })
 const kinds = (commands: readonly Command[]) =>
   commands.map((command) => (command.type === 'emit' ? command.event.type : command.type))
@@ -60,7 +61,7 @@ describe('transition', () => {
     const { state, commands } = started()
     expect(state).toMatchObject({ status: 'model', runId: 'r', startedAt: 7, step: 1 })
     expect(commands).toEqual([
-      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
+      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a', model: 'm' } },
       { type: 'emit', event: { type: 'step.started', step: 1 } },
       {
         type: 'call-model',
@@ -190,7 +191,7 @@ describe('transition', () => {
       format: { type: 'json', schema: { type: 'object' } },
     })
     const checked = feed(json, [
-      { type: 'start', runId: 'r', at: 7 },
+      { type: 'start', runId: 'r', at: 7, model: 'm' },
       { type: 'model-part', messageId: 'm', part: { type: 'text-delta', delta: '{}' } },
       { type: 'model-part', messageId: 'm', part: { type: 'finish', finishReason: stop } },
       { type: 'model-ended' },
@@ -311,9 +312,15 @@ describe('transition', () => {
 
   it('ends with aborted at start without a model call, and after an aborted model call charges it', () => {
     const fresh = initialRunState('a', [user], { budget: { maxSteps: 1 }, tools: [look] })
-    const atStart = transition(fresh, { type: 'start', runId: 'r', at: 7, aborted: true })
+    const atStart = transition(fresh, {
+      type: 'start',
+      runId: 'r',
+      at: 7,
+      model: 'm',
+      aborted: true,
+    })
     expect(atStart.commands).toEqual([
-      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
+      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a', model: 'm' } },
       { type: 'emit', event: { type: 'run.finished', stopReason: 'aborted' } },
     ])
     expect(atStart.state).toMatchObject({ status: 'finished', step: 0 })
@@ -641,9 +648,15 @@ describe('transition with interrupts', () => {
       tools: [look],
     })
     const resume = (answer: 'approved' | 'denied') =>
-      transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: { answer } } })
+      transition(restored, {
+        type: 'start',
+        runId: 'r',
+        at: 9,
+        model: 'm',
+        approvals: { q1: { answer } },
+      })
     expect(resume('approved').commands).toEqual([
-      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a' } },
+      { type: 'emit', event: { type: 'run.started', runId: 'r', agent: 'a', model: 'm' } },
       {
         type: 'run-tools',
         step: 1,
@@ -685,6 +698,7 @@ describe('transition with interrupts', () => {
         type: 'start',
         runId: 'r',
         at: 9,
+        model: 'm',
         approvals: { q1: { answer: 'approved', input } },
       })
     for (const input of [{ to: 2 }, null]) {
@@ -739,8 +753,13 @@ describe('transition with interrupts', () => {
     })
     const resume = (answer: 'approved' | 'denied') =>
       kinds(
-        transition(restored, { type: 'start', runId: 'r', at: 9, approvals: { q1: { answer } } })
-          .commands,
+        transition(restored, {
+          type: 'start',
+          runId: 'r',
+          at: 9,
+          model: 'm',
+          approvals: { q1: { answer } },
+        }).commands,
       )
     expect(resume('approved')).toEqual(['run.started', 'step.started', 'call-model'])
     expect(resume('denied')).toEqual(['run.started', 'run.finished'])

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it, vi } from 'vitest'
-import type { Budget, ModelPort } from '../../src/index.ts'
+import type { Budget, ModelPort, Tool } from '../../src/index.ts'
 
 const model: ModelPort = {
   id: 'test:model',
@@ -60,5 +60,33 @@ describe('agent configuration', () => {
     }
     const edge = { maxSteps: 1, maxInputTokens: 0, maxOutputTokens: 0 }
     expect(defineAgent({ name: 'a', model, budget: edge }).name).toBe('a')
+  })
+
+  it('FR-MD2: given defineAgent with two tools named publish, and with distinct names, when the agents are defined, then the first throws LugosConfigError naming publish and the second is defined', async () => {
+    const { defineAgent, LugosConfigError } = await import('../../src/index.ts')
+    const tool = (name: string): Tool => ({
+      name,
+      description: `The ${name} tool.`,
+      inputSchema: { type: 'object' },
+      effect: 'external',
+      execute: () => name,
+    })
+    const budget = { maxSteps: 1 }
+    const twice = () =>
+      defineAgent({
+        name: 'a',
+        model,
+        budget,
+        tools: [tool('publish'), tool('look'), tool('publish')],
+      })
+    expect(twice).toThrow(LugosConfigError)
+    expect(twice).toThrow(/publish/)
+    const distinct = defineAgent({
+      name: 'a',
+      model,
+      budget,
+      tools: [tool('publish'), tool('look')],
+    })
+    expect(distinct.name).toBe('a')
   })
 })

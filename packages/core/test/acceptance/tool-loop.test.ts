@@ -83,7 +83,7 @@ describe('the tool loop', () => {
       output: { city: 'PARIS', sky: 'clear', unit: 'C' },
     }
     expect(events).toEqual([
-      { type: 'run.started', runId: 'id-1', agent: 'a' },
+      { type: 'run.started', runId: 'id-1', agent: 'a', model: 'test:scripted' },
       { type: 'step.started', step: 1 },
       { type: 'usage', usage: { inputTokens: 10, outputTokens: 5 } },
       { type: 'tool.call', call },

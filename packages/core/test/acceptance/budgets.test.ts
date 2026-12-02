@@ -91,7 +91,7 @@ describe('budgets', () => {
     const below = await run(bound - 1)
     expect(below.model.requests).toHaveLength(0)
     expect(below.events).toEqual([
-      { type: 'run.started', runId: 'id-1', agent: 'a' },
+      { type: 'run.started', runId: 'id-1', agent: 'a', model: 'test:scripted' },
       { type: 'run.finished', stopReason: 'budget' },
     ])
   })

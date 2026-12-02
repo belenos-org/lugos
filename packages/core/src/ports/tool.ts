@@ -15,6 +15,8 @@ export type ToolContext<Context = unknown> = {
   readonly idempotencyKey: string
   /** The user's answer: set only when a resumed, approved elicitation call runs. */
   readonly answer?: JsonValue
+  /** The `carry` of the `toolElicitation` the call returned, when it runs again on resume. */
+  readonly carry?: JsonValue
 }
 
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */

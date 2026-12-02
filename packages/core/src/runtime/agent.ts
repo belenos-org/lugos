@@ -178,6 +178,9 @@ function build<Context, Output>(
       throw new LugosConfigError(`${limit} must be a non-negative integer, not ${tokens}`)
     }
   }
+  // A later tool would silently replace an earlier one of the same name.
+  const twice = tools.find((tool, at) => tools.findIndex((each) => each.name === tool.name) < at)
+  if (twice) throw new LugosConfigError(`two tools are named ${twice.name}`)
   const { endOn, toolChoice = endOn === undefined ? 'auto' : 'required' } = config
   // A run that must call a tool can only end through an end tool, which 'none' cannot call.
   if (toolChoice === (endOn === undefined ? 'required' : 'none')) {
@@ -274,6 +277,7 @@ function build<Context, Output>(
             type: 'start',
             runId: resume?.runId ?? ids.next(),
             at: clock.now(),
+            model: runModel.id,
             ...(resume && { approvals }),
             ...(resume?.saved && {
               recovering: { point: resume.saved.point, messageId: ids.next() },

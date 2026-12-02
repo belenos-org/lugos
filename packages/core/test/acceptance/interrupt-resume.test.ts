@@ -122,7 +122,12 @@ describe('interrupt and resume', () => {
 
   it('FR-I2: given the state is serialized to JSON, then resume runs with approved on a new agent instance, when the run resumes, then run.started has the original runId. From the approved tool call tool.result onward, the events equal those of a run approved without interruption (ids compared after normalisation)', async () => {
     const resumed = await resume('approved')
-    expect(resumed.events[0]).toEqual({ type: 'run.started', runId: 'run-1', agent: 'mailer' })
+    expect(resumed.events[0]).toEqual({
+      type: 'run.started',
+      runId: 'run-1',
+      agent: 'mailer',
+      model: 'test:scripted',
+    })
     expect(resumed.second.executed).toEqual(['send'])
 
     const baseline = setup(script, true)

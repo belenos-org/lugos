@@ -176,7 +176,7 @@ describe('durable runs: save points', () => {
     controller.abort()
     const events = await aborted.port.collect(aborted.run(true, controller.signal))
     expect(events).toEqual([
-      { type: 'run.started', runId: 'id-1', agent: 'librarian' },
+      { type: 'run.started', runId: 'id-1', agent: 'librarian', model: 'test:scripted' },
       { type: 'run.finished', stopReason: 'aborted' },
     ])
     expect(aborted.port.saves).toEqual([])

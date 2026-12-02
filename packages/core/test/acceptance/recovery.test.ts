@@ -405,7 +405,12 @@ describe('durable runs: recovery from a checkpoint', () => {
       const events = await resumedPort.collect(handle)
       if (maxOutputTokens === undefined) {
         expect(events.slice(0, 3)).toEqual([
-          { type: 'run.started', runId: saved.state.runId, agent: 'writer' },
+          {
+            type: 'run.started',
+            runId: saved.state.runId,
+            agent: 'writer',
+            model: 'test:scripted',
+          },
           { type: 'usage', usage: { ...W, estimated: true } },
           { type: 'step.started', step: 1 },
         ])

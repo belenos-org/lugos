@@ -38,6 +38,8 @@ export type LoopInput =
       readonly at: number
       readonly aborted?: boolean
       readonly approvals?: Approvals
+      /** The id of the run's model, for `run.started`. */
+      readonly model: string
       /** Continues from a checkpoint; `messageId` is for the kept reply's held text. */
       readonly recovering?: { readonly point: CheckpointPoint; readonly messageId: string }
     }
@@ -84,6 +86,7 @@ export type ToolOutcome =
       readonly requestId: string
       readonly effect: Effect
       readonly elicitation?: Elicitation
+      readonly carry?: JsonValue
     }
   | {
       readonly type: 'unknown'
@@ -115,11 +118,12 @@ export type Save =
 /**
  * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
  * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
- * the content of an approved elicitation, passed to the tool as `ctx.answer`.
+ * the content of an approved elicitation, passed to the tool as `ctx.answer`, with its `carry`.
  */
 export type RunnableToolCall = {
   readonly approved?: boolean
   readonly answer?: JsonValue
+  readonly carry?: JsonValue
   readonly index: number
   /** The idempotency key, `runId:step:index`, given to the tool as `ctx.idempotencyKey`. */
   readonly key: string
@@ -237,9 +241,9 @@ export function transition(state: RunState, input: LoopInput): Transition {
 
 /** Starts a run; a new one is created at its first save point, before `run.started`. */
 function start(state: RunState, input: Extract<LoopInput, { type: 'start' }>): Transition {
-  const { runId, at, approvals } = input
+  const { runId, at, approvals, model } = input
   const started = { ...state, runId, startedAt: at }
-  const began: AgentEvent = { type: 'run.started', runId, agent: state.agent }
+  const began: AgentEvent = { type: 'run.started', runId, agent: state.agent, model }
   // A run aborted before it starts saves nothing.
   if (input.aborted === true) {
     return ended(started, began, { type: 'run.finished', stopReason: 'aborted' })
@@ -323,7 +327,7 @@ function unsaved(
 function resume(state: RunState, approvals: Approvals): Transition {
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
-  const answers: { [callId: string]: JsonValue } = {}
+  const answers: { [callId: string]: Pick<RunnableToolCall, 'answer' | 'carry'> } = {}
   const attempts: { [callId: string]: string } = {}
   if (first !== undefined && first.call === undefined) {
     return approvals[first.requestId]?.answer === 'approved'
@@ -344,10 +348,13 @@ function resume(state: RunState, approvals: Approvals): Transition {
       next = withResult(next, index, result)
       continue
     }
-    if (request.outcomeUnknown) attempts[call.callId] = request.requestId
+    // An approved ask allows one attempt, as an approved retry does (ADR 0010, section 4).
+    if (request.outcomeUnknown || request.elicitation) attempts[call.callId] = request.requestId
     const edits =
       answer.input === undefined ? next.edits : { ...next.edits, [call.callId]: answer.input }
-    if (answer.content !== undefined) answers[call.callId] = answer.content
+    const { carry } = request
+    const content = answer.content !== undefined && { answer: answer.content }
+    answers[call.callId] = { ...content, ...(carry !== undefined && { carry }) }
     next = { ...next, cleared: [...next.cleared, index], edits }
   }
   return gate(next, answers, attempts)
@@ -644,11 +651,12 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
 /**
  * Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell, but
  * settles those whose outcome the journal holds. On a resume, `answers` holds the elicitation
- * answers and `attempts` the approved unknown outcomes, and every cleared call is approved.
+ * answers and carries and `attempts` the approved asks and unknown outcomes, and every cleared
+ * call is approved.
  */
 function gate(
   state: RunState,
-  answers?: { readonly [callId: string]: JsonValue },
+  answers?: { readonly [callId: string]: Pick<RunnableToolCall, 'answer' | 'carry'> },
   attempts?: { readonly [callId: string]: string },
 ): Transition {
   const undecided = state.results.some((_, at) => open(state, at) && !state.cleared.includes(at))
@@ -663,11 +671,10 @@ function gate(
       continue
     }
     const { callId } = call
-    const answer = answers?.[callId]
     const attempt = attempts?.[callId]
     // A begun call may have run: only an approval not yet attempted runs it again.
     const unknown = entry !== undefined && (attempt === undefined || entry.attempt === attempt)
-    const asked = { ...(answers && { approved: true }), ...(answer !== undefined && { answer }) }
+    const asked = { ...(answers && { approved: true }), ...answers?.[callId] }
     const retry = unknown ? { unknown } : attempt && { attempt }
     calls.push({ ...runnable(state, index, call), ...asked, ...retry })
   }
@@ -706,9 +713,10 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   if (outcome.type === 'approval') {
-    const { requestId, effect, elicitation } = outcome
+    const { requestId, effect, elicitation, carry } = outcome
     const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
-    const request = { requestId, reason, call, effect, ...(elicitation && { elicitation }) }
+    const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
+    const request = { requestId, reason, call, effect, ...asked }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'unknown') {

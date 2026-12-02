@@ -36,7 +36,7 @@ Every reuse is checked in CI. Licences must be in the allow-list. `@ai-sdk/gatew
 
 ```ts
 type AgentEvent =
-  | { type: 'run.started'; runId: string; agent: string }
+  | { type: 'run.started'; runId: string; agent: string; model?: string }
   | { type: 'step.started'; step: number }
   | { type: 'text.delta'; messageId: string; delta: string }
   | { type: 'object.delta'; messageId: string; partial: unknown }

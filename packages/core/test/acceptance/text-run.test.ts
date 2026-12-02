@@ -22,7 +22,7 @@ describe('a text run', () => {
     for await (const event of run) events.push(event)
 
     expect(events).toEqual([
-      { type: 'run.started', runId: 'id-1', agent: 'greeter' },
+      { type: 'run.started', runId: 'id-1', agent: 'greeter', model: 'test:scripted' },
       { type: 'step.started', step: 1 },
       { type: 'text.delta', messageId: 'id-2', delta: 'Hello' },
       { type: 'text.delta', messageId: 'id-2', delta: ', ' },

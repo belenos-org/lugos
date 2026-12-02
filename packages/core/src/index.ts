@@ -39,8 +39,15 @@ export { requestByteLength } from './domain/model-call.ts'
 export type { RunResult } from './domain/run-result.ts'
 export { resultFromEvents } from './domain/run-result.ts'
 export type { ConversationExchange, SerializedRunState } from './domain/run-state.ts'
-export type { Effect, ToolCall, ToolError, ToolErrorCode, ToolResult } from './domain/tool-call.ts'
-export { isToolError, toolError } from './domain/tool-call.ts'
+export type {
+  Effect,
+  ToolCall,
+  ToolElicitation,
+  ToolError,
+  ToolErrorCode,
+  ToolResult,
+} from './domain/tool-call.ts'
+export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts'
 export type { JournalEntry, RunEnd, Save } from './domain/transition.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
 export type {

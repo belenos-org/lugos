@@ -19,6 +19,8 @@ export type ApprovalRequest = {
   readonly call?: ToolCall
   readonly effect?: Effect
   readonly elicitation?: Elicitation
+  /** A returned ask's opaque state, passed back as `ctx.carry`; server state, never for a client. */
+  readonly carry?: JsonValue
   /** Set when the call may have run: approving it runs it again with the same idempotency key. */
   readonly outcomeUnknown?: { readonly key: string }
 }

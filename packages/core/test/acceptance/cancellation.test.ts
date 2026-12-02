@@ -155,7 +155,7 @@ describe('cancellation and errors', () => {
     )
     expect(unused.requests).toHaveLength(0)
     expect(events).toEqual([
-      { type: 'run.started', runId: 'id-1', agent: 'a' },
+      { type: 'run.started', runId: 'id-1', agent: 'a', model: 'test:scripted' },
       { type: 'run.finished', stopReason: 'aborted' },
     ])
   })

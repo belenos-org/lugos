@@ -11,7 +11,13 @@ export type StopReason = 'end' | 'max_steps' | 'budget' | 'aborted' | 'interrupt
 
 /** The single source of truth of a run. Every variant is JSON-safe. */
 export type AgentEvent =
-  | { readonly type: 'run.started'; readonly runId: string; readonly agent: string }
+  | {
+      readonly type: 'run.started'
+      readonly runId: string
+      readonly agent: string
+      /** The id of the run's model; the core always sets it. */
+      readonly model?: string
+    }
   | { readonly type: 'step.started'; readonly step: number }
   | { readonly type: 'text.delta'; readonly messageId: string; readonly delta: string }
   | { readonly type: 'object.delta'; readonly messageId: string; readonly partial: unknown }
