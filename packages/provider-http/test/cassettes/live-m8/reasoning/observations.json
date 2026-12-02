@@ -1,0 +1,69 @@
+{
+  "with-include": {
+    "error": {
+      "name": "ProviderError",
+      "message": "payload validation: 'include' is not supported",
+      "code": "provider_error"
+    },
+    "providerData": 0,
+    "reasoningItems": [[]],
+    "errorBody": "{\"error\":{\"code\":400,\"message\":\"payload validation: 'include' is not supported\",\"type\":\"bad_request\",\"param\":\"include\"}}",
+    "usage": {
+      "inputTokens": 462,
+      "outputTokens": 600,
+      "estimated": true
+    },
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 400,
+        "sent": {
+          "include": ["reasoning.encrypted_content"],
+          "store": false,
+          "tool_choice": "auto",
+          "kinds": ["message:system", "message:user"]
+        }
+      }
+    ]
+  },
+  "without-include": {
+    "stopReason": "end",
+    "providerData": 0,
+    "reasoningItems": [
+      [
+        {
+          "encrypted": false,
+          "content": 1,
+          "summary": 0
+        }
+      ],
+      []
+    ],
+    "secondAccepted": true,
+    "output": "Paris is sunny and 21 °C.",
+    "usage": {
+      "inputTokens": 357,
+      "outputTokens": 63
+    },
+    "exchanges": [
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "tool_choice": "auto",
+          "kinds": ["message:system", "message:user"]
+        }
+      },
+      {
+        "path": "/v1/responses",
+        "status": 200,
+        "sent": {
+          "store": false,
+          "tool_choice": "auto",
+          "kinds": ["message:system", "message:user", "function_call", "function_call_output"]
+        }
+      }
+    ]
+  }
+}

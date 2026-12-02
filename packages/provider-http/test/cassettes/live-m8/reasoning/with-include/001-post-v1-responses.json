@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.scaleway.ai/v1/responses",
+    "headers": {
+      "accept": "text/event-stream",
+      "authorization": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": "{\"include\":[\"reasoning.encrypted_content\"],\"input\":[{\"content\":\"You are a terse assistant. Answer in one short sentence. Use the get_weather tool, then answer from its result.\",\"role\":\"system\",\"type\":\"message\"},{\"content\":[{\"text\":\"What is the weather in Paris?\",\"type\":\"input_text\"}],\"role\":\"user\",\"type\":\"message\"}],\"max_output_tokens\":600,\"model\":\"gpt-oss-120b\",\"store\":false,\"stream\":true,\"temperature\":0,\"tool_choice\":\"auto\",\"tools\":[{\"description\":\"Gives the weather of a city.\",\"name\":\"get_weather\",\"parameters\":{\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"],\"type\":\"object\"},\"strict\":false,\"type\":\"function\"}]}"
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 14:45:09 GMT",
+      "server": "envoy",
+      "x-ratelimit-limit-requests": "600",
+      "x-ratelimit-limit-tokens": "1000000",
+      "x-ratelimit-remaining-requests": "599",
+      "x-ratelimit-remaining-tokens": "999999",
+      "x-ratelimit-reset-requests": "100ms",
+      "x-ratelimit-reset-tokens": "0ms",
+      "x-request-id": "[REDACTED]"
+    },
+    "body": "{\"error\":{\"code\":400,\"message\":\"payload validation: 'include' is not supported\",\"type\":\"bad_request\",\"param\":\"include\"}}"
+  }
+}
