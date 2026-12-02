@@ -29,7 +29,10 @@ export type TraceState = {
     readonly content: 'none' | 'span';
     readonly input?: string | undefined;
     readonly conversation?: string | undefined;
-    /** `gen_ai.agent.name` and `gen_ai.conversation.id`, set on every span of the run. */
+    /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
+    readonly agentId?: string | undefined;
+    readonly runAttributes?: Attributes | undefined;
+    /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
     readonly shared: Attributes;
     readonly model?: {
         readonly provider: string;
@@ -52,7 +55,7 @@ type Step = {
     readonly ops: readonly SpanOp[];
 };
 /** The state before a run's first event; `input` and `conversation` are the run's. */
-export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation'>): TraceState;
+export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes'>): TraceState;
 /** Folds one event, observed at `now` in ms. */
 export declare function spans(state: TraceState, event: AgentEvent, now: number): Step;
 export {};
@@ -65,19 +68,23 @@ import type { Clock } from '@lugos/core';
 /** The default `Clock`: the system time. The only file of the package that reads it. */
 export declare const systemClock: Clock;
 // runtime/traced.d.ts
-import type { Agent, Clock } from '@lugos/core';
+import type { Agent, Clock, RunOptions } from '@lugos/core';
 import type { Context as OtelContext, Tracer } from '@opentelemetry/api';
 /**
  * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
  * time); `parent` holds the agent span's parent (default: none, a root span); `content: 'span'`
  * records the run's input and output and the tool calls' arguments and results (default
- * `'none'`).
+ * `'none'`). `agentId`, the caller's stable id, is recorded as `gen_ai.agent.id` on every span;
+ * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
+ * attributes overwrite. Neither has a default: lugos never sets an identity.
  */
-export type TraceOptions = {
+export type TraceOptions<Context = unknown> = {
     readonly tracer: Tracer;
     readonly clock?: Clock;
     readonly parent?: OtelContext;
     readonly content?: 'none' | 'span';
+    readonly agentId?: string;
+    readonly runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>;
 };
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */
-export declare function tracedAgent<Context, Output>(agent: Agent<Context, Output>, options: TraceOptions): Agent<Context, Output>;
+export declare function tracedAgent<Context, Output>(agent: Agent<Context, Output>, options: TraceOptions<Context>): Agent<Context, Output>;

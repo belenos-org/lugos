@@ -14,6 +14,7 @@ const PROVIDER = 'gen_ai.provider.name'
 const MODEL = 'gen_ai.request.model'
 const STREAM = 'gen_ai.request.stream'
 const AGENT = 'gen_ai.agent.name'
+const AGENT_ID = 'gen_ai.agent.id'
 const CONVERSATION = 'gen_ai.conversation.id'
 const FIRST_CHUNK = 'gen_ai.response.time_to_first_chunk'
 const INPUT_TOKENS = 'gen_ai.usage.input_tokens'
@@ -54,7 +55,10 @@ export type TraceState = {
   readonly content: 'none' | 'span'
   readonly input?: string | undefined
   readonly conversation?: string | undefined
-  /** `gen_ai.agent.name` and `gen_ai.conversation.id`, set on every span of the run. */
+  /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
+  readonly agentId?: string | undefined
+  readonly runAttributes?: Attributes | undefined
+  /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
   readonly shared: Attributes
   readonly model?: { readonly provider: string; readonly name: string }
   /** The keys of the open spans, in the order they started. */
@@ -67,7 +71,7 @@ type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
 
 /** The state before a run's first event; `input` and `conversation` are the run's. */
 export function traceState(
-  options: Pick<TraceState, 'content' | 'input' | 'conversation'>,
+  options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes'>,
 ): TraceState {
   return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
 }
@@ -93,11 +97,14 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       const model = event.model === undefined ? undefined : split(event.model)
       const shared = {
         [AGENT]: event.agent,
+        ...(state.agentId !== undefined && { [AGENT_ID]: state.agentId }),
         ...(state.conversation !== undefined && { [CONVERSATION]: state.conversation }),
       }
       const input = span &&
         state.input !== undefined && { [INPUT_MESSAGES]: [text('user', state.input)] }
+      // The caller's attributes first, so that lugos's own overwrite them.
       const attributes = {
+        ...state.runAttributes,
         [OPERATION]: 'invoke_agent',
         ...shared,
         ...(model && { [MODEL]: model.name }),

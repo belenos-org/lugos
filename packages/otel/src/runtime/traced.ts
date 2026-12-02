@@ -15,21 +15,28 @@ import { systemClock } from './clock.ts'
  * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
  * time); `parent` holds the agent span's parent (default: none, a root span); `content: 'span'`
  * records the run's input and output and the tool calls' arguments and results (default
- * `'none'`).
+ * `'none'`). `agentId`, the caller's stable id, is recorded as `gen_ai.agent.id` on every span;
+ * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
+ * attributes overwrite. Neither has a default: lugos never sets an identity.
  */
-export type TraceOptions = {
+export type TraceOptions<Context = unknown> = {
   readonly tracer: Tracer
   readonly clock?: Clock
   readonly parent?: OtelContext
   readonly content?: 'none' | 'span'
+  readonly agentId?: string
+  readonly runAttributes?: (
+    options: RunOptions<Context>,
+  ) => Readonly<Record<string, string | number | boolean>>
 }
 
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */
 export function tracedAgent<Context, Output>(
   agent: Agent<Context, Output>,
-  options: TraceOptions,
+  options: TraceOptions<Context>,
 ): Agent<Context, Output> {
   const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
+  const { agentId, runAttributes } = options
   return Object.freeze({
     name: agent.name,
     run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
@@ -38,7 +45,8 @@ export function tracedAgent<Context, Output>(
       const signal = given ? AbortSignal.any([given, own.signal]) : own.signal
       const inner = agent.run(input, { ...runOptions, signal })
       const conversation = runOptions?.conversation?.id ?? runOptions?.resume?.conversation?.id
-      let state = traceState({ content, input, conversation })
+      const attributes = runAttributes?.(runOptions ?? {})
+      let state = traceState({ content, input, conversation, agentId, runAttributes: attributes })
       const open = new Map<string, Span>()
       let agentContext = parent
       const apply = (op: SpanOp) => {

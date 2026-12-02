@@ -70,14 +70,34 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `clock` | the system time | A lugos `Clock` that times the spans |
 | `parent` | none: the agent span is a root | An OpenTelemetry context holding the agent span's parent |
 | `content` | `'none'` | `'span'` records message content on the spans (see below) |
+| `agentId` | none | The caller's stable agent id, recorded as `gen_ai.agent.id` on every span of the agent's runs; lugos never generates one |
+| `runAttributes` | none | `(options: RunOptions) => Record<string, string \| number \| boolean>`: called once per run with the run's options; its attributes go on that run's agent span, and lugos's own attributes overwrite any it repeats |
+
+**Caller identity.** `agentId` and `runAttributes` are how an application attaches its own agent id and user id to traces; without them no identity attribute exists. A user id is **personal data**: prefer an opaque or hashed value (`user.hash`, the conventions' advice when the id is confidential) to `user.id`, and never a name, email address or phone number. Both conventions are at *Development* stability.
+
+```ts
+import { type Agent } from '@lugos/core'
+import { tracedAgent } from '@lugos/otel'
+import type { Tracer } from '@opentelemetry/api'
+
+type Session = { readonly userHash: string }
+
+export function tracedDesk(agent: Agent<Session>, tracer: Tracer) {
+  return tracedAgent(agent, {
+    tracer,
+    agentId: 'support-desk',
+    runAttributes: ({ context }) => ({ 'user.hash': context?.userHash ?? 'anonymous' }),
+  })
+}
+```
 
 The spans of one run:
 
 | Span | Kind | When | Attributes |
 |---|---|---|---|
-| `invoke_agent {agent}` | INTERNAL | `run.started` to `run.finished` or `run.error` | `gen_ai.operation.name`, `gen_ai.agent.name`, `gen_ai.request.model`, `gen_ai.conversation.id` when the run has a conversation, `lugos.run.id`, the run's `gen_ai.usage.input_tokens` and `output_tokens`, `lugos.stop_reason` |
-| `chat {model}` | CLIENT, child of the agent span | `step.started` to the step's `usage` | `gen_ai.provider.name` and `gen_ai.request.model` (the model id split on its first `:`; an id without `:` gives both the whole id), `gen_ai.request.stream`, `gen_ai.agent.name`, `gen_ai.conversation.id`, `lugos.step`, `gen_ai.response.time_to_first_chunk`, the step's usage unless it is estimated |
-| `execute_tool {tool}` | INTERNAL, child of the agent span | `tool.call` to its `tool.result` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.type: 'function'`, `gen_ai.agent.name`, `gen_ai.conversation.id`; `lugos.interrupted` when the run is interrupted while it waits; `lugos.resumed` for the call a resumed run completes |
+| `invoke_agent {agent}` | INTERNAL | `run.started` to `run.finished` or `run.error` | the caller's `runAttributes`, `gen_ai.operation.name`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.request.model`, `gen_ai.conversation.id` when the run has a conversation, `lugos.run.id`, the run's `gen_ai.usage.input_tokens` and `output_tokens`, `lugos.stop_reason` |
+| `chat {model}` | CLIENT, child of the agent span | `step.started` to the step's `usage` | `gen_ai.provider.name` and `gen_ai.request.model` (the model id split on its first `:`; an id without `:` gives both the whole id), `gen_ai.request.stream`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.conversation.id`, `lugos.step`, `gen_ai.response.time_to_first_chunk`, the step's usage unless it is estimated |
+| `execute_tool {tool}` | INTERNAL, child of the agent span | `tool.call` to its `tool.result` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.type: 'function'`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.conversation.id`; `lugos.interrupted` when the run is interrupted while it waits; `lugos.resumed` for the call a resumed run completes |
 
 Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
 
@@ -90,6 +110,7 @@ Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `abort
 - **Pinned conventions in *Development*.** Every GenAI attribute of `v0.1.0` has the *Development* status; a later tag may rename attributes. `GEN_AI_SEMCONV` says which version lugos follows. lugos does not set `gen_ai.output.type`, `gen_ai.request.seed`, `gen_ai.request.choice.count`, `gen_ai.data_source.id` or `gen_ai.agent.description`, which it does not know.
 - **Partial content option.** The conventions name four content modes; lugos offers `'none'` (`NO_CONTENT`, the default) and `'span'` (`SPAN_ONLY`): `gen_ai.input.messages` (the run's input) and `gen_ai.output.messages` (its output) on the agent span, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` on the tool spans. The event modes need the logs API and are not offered. `gen_ai.system_instructions` is never set, and no environment variable is read.
 - **Structured content needs api 1.10.** Content attributes are structured values: they need `@opentelemetry/api` 1.10 and an SDK of the 3.x line. Older SDKs may drop them; the other attributes work with api 1.9 and SDK 2.x.
+- **No provider data.** Provider data (a model's thinking blocks or encrypted reasoning, carried in the run's history) is in no event, so no span holds it, with `content: 'span'` too.
 - **Pull-time timing.** Events carry no timestamps, so spans are timed when the consumer pulls each event: a slow consumer stretches them.
 - **Nothing is traced without `tracedAgent`.** lugos never reads the global tracer provider or the active context, even when the application registers one.
 
