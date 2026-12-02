@@ -140,6 +140,30 @@ describe('run a golden set and read its report', () => {
     })
   })
 
+  it('given an asynchronous run function, when runGoldenSet runs three cases, then each case finishes before the next one starts, so a shared store or a rate-limited model sees one run at a time', async () => {
+    const log: string[] = []
+    await runGoldenSet({
+      cases,
+      run: async function* (testCase) {
+        log.push(`start ${testCase.id}`)
+        // Stands in for a model call or a store read that takes time.
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        yield* runCase(testCase)
+        log.push(`end ${testCase.id}`)
+      },
+      scorers: [oneStep],
+    })
+
+    expect(log).toEqual([
+      'start refund-delay',
+      'end refund-delay',
+      'start opening-hours',
+      'end opening-hours',
+      'start office-cat',
+      'end office-cat',
+    ])
+  })
+
   it('given two cases with the same id, or two scorers with the same name, when runGoldenSet starts, then it rejects with LugosConfigError before running any case', async () => {
     let runs = 0
     const counted = (testCase: Question) => {

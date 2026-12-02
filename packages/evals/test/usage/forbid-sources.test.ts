@@ -6,7 +6,7 @@
 // `forbidden`, edited and truncated retrieval results, on recorded runs.
 import { type AgentEvent, type JsonValue, resultFromEvents } from '@lugos/core'
 import { type Forbidden, noForbiddenSource, type Passage } from '@lugos/evals'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 const passage = (id: string, status: 'published' | 'draft' = 'published'): Passage => ({
   id,
@@ -16,11 +16,18 @@ const passage = (id: string, status: 'published' | 'draft' = 'published'): Passa
   source: { status },
 })
 
-const search = (output: JsonValue): AgentEvent => ({
+const toolResult = (name: string, output: JsonValue): AgentEvent => ({
   type: 'tool.result',
-  result: { callId: 'call-search', name: 'search', kind: 'value', output },
+  result: { callId: `call-${name}`, name, kind: 'value', output },
 })
+const search = (output: JsonValue) => toolResult('search', output)
 const found = (...passages: Passage[]) => search({ abstain: passages.length === 0, passages })
+
+// The application decides how an answer cites: here, `[passage id]` in its text.
+const citedInText = (result: { readonly output?: unknown }) =>
+  typeof result.output === 'string'
+    ? [...result.output.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1] ?? '')
+    : []
 
 const recordedRun = (events: readonly AgentEvent[], answer = 'An answer.') => {
   const all: AgentEvent[] = [
@@ -62,11 +69,6 @@ describe('forbid sources', () => {
 
   it('given a list of forbidden passage ids and a cited accessor, when a run retrieves or cites one of them, then it scores 0, and a run that retrieved nothing scores 1', async () => {
     const forbidden: Forbidden = ['pricing#0']
-    expectTypeOf(forbidden).toExtend<readonly string[] | ((passage: Passage) => boolean)>()
-    const citedInText = (result: { readonly output?: unknown }) =>
-      typeof result.output === 'string'
-        ? [...result.output.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1] ?? '')
-        : []
     const scorer = noForbiddenSource({ forbidden, cited: citedInText })
 
     expect(await scorer.score(recordedRun([found(passage('pricing#0'))]))).toEqual({ score: 0 })
@@ -78,5 +80,36 @@ describe('forbid sources', () => {
       await scorer.score(recordedRun([found(passage('refunds#0'))], 'See [refunds#0].')),
     ).toEqual({ score: 1 })
     expect(await scorer.score(recordedRun([]))).toEqual({ score: 1 })
+  })
+
+  it('given a predicate and a cited accessor, when the answer cites a forbidden passage it never retrieved, then the run scores 1: a predicate judges retrieved passages only, and cited ids are checked against a list only', async () => {
+    const drafts: Forbidden = (retrieved) => retrieved.source.status === 'draft'
+    const scorer = noForbiddenSource({ forbidden: drafts, cited: citedInText })
+
+    // pricing#0 is a draft, but the predicate needs a Passage, which a cited id alone is not.
+    expect(
+      await scorer.score(recordedRun([found(passage('refunds#0'))], 'See [pricing#0].')),
+    ).toEqual({ score: 1 })
+    // To forbid citations too, list the ids: the list form checks retrieved and cited ids.
+    const byId = noForbiddenSource({ forbidden: ['pricing#0'], cited: citedInText })
+    expect(
+      await byId.score(recordedRun([found(passage('refunds#0'))], 'See [pricing#0].')),
+    ).toEqual({ score: 0 })
+  })
+
+  it('given the retrieval tool named, when another tool returns a draft or a truncated result, then only the named tool counts and the run is scored', async () => {
+    const drafts: Forbidden = (retrieved) => retrieved.source.status === 'draft'
+    const scorer = noForbiddenSource({ forbidden: drafts, tool: 'search' })
+    const run = recordedRun([
+      found(passage('refunds#0')),
+      toolResult('crm', { abstain: false, passages: [passage('pricing#0', 'draft')] }),
+      toolResult('crm', { truncated: true, originalBytes: 90_000, preview: '' }),
+    ])
+
+    expect(await scorer.score(run)).toEqual({ score: 1 })
+    // Without `tool`, every result in the citation shape counts, and a truncated one makes the run not scored.
+    expect(await noForbiddenSource({ forbidden: drafts }).score(run)).toEqual({
+      notScored: 'the result of tool crm was truncated',
+    })
   })
 })

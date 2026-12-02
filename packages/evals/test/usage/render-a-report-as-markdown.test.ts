@@ -88,12 +88,12 @@ describe('render a report as Markdown', () => {
     )
   })
 
-  it('given a scorer with no scored case and a case id holding a pipe and a line break, when formatReport renders the report, then the scorer reads "no scored case" and the id is escaped so the table keeps its shape', () => {
+  it('given a scorer with no scored case and a case id holding a backslash, a pipe and a line break, when formatReport renders the report, then the scorer reads "no scored case" and the id is escaped (a backslash doubled, a pipe escaped, a line break folded) so the table keeps its shape', () => {
     const report: GoldenSetReport = {
       cases: 1,
       scorers: { 'judge|v2': { mean: null, scored: 0, notScored: 1 } },
       results: [
-        { caseId: 'q|1\nsecond line', scores: { 'judge|v2': { notScored: 'no judge model' } } },
+        { caseId: 'q\\|1\nsecond line', scores: { 'judge|v2': { notScored: 'no judge model' } } },
       ],
     }
 
@@ -113,7 +113,7 @@ describe('render a report as Markdown', () => {
         '',
         '| Case | judge\\|v2 |',
         '| --- | ---: |',
-        '| q\\|1 second line | not scored |',
+        '| q\\\\\\|1 second line | not scored |',
         '',
       ].join('\n'),
     )

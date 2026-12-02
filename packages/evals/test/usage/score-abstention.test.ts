@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 // Task: check that the agent says "I do not know" exactly when it should.
 // The guide scores abstention among other scorers (docs/guides/evals.md, "A complete program");
-// this file shows every outcome of abstainedCorrectly, the unlabelled case included.
-import { defineAgent } from '@lugos/core'
+// this file shows every outcome of abstainedCorrectly, the unlabelled case included, and an
+// abstention read from the run's events rather than from a fixed refusal text.
+import { type AgentEvent, defineAgent } from '@lugos/core'
 import { abstainedCorrectly, type EvalCase, runGoldenSet, type ScoredRun } from '@lugos/evals'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
@@ -59,5 +60,51 @@ describe('score abstention', () => {
       ],
     )
     expect(report.scorers.abstainedCorrectly).toEqual({ mean: 0.5, scored: 4, notScored: 1 })
+  })
+
+  it('given a retrieval agent whose search tool reports abstain: true when it finds nothing, when abstained reads the run events, then the score follows what the tool found, whatever the wording of the answer', async () => {
+    // More robust than matching a refusal text: the citation shape `{ abstain, passages }` says
+    // whether retrieval found anything, and the scorer receives every event of the run.
+    const searchFoundNothing = ({ events }: ScoredRun): boolean =>
+      events.some(
+        (event) =>
+          event.type === 'tool.result' &&
+          event.result.name === 'search' &&
+          typeof event.result.output === 'object' &&
+          event.result.output !== null &&
+          'abstain' in event.result.output &&
+          event.result.output.abstain === true,
+      )
+    const recorded = (abstain: boolean, answer: string): AgentEvent[] => [
+      { type: 'run.started', runId: 'run-1', agent: 'help-desk' },
+      {
+        type: 'tool.result',
+        result: {
+          callId: 'call-1',
+          name: 'search',
+          kind: 'value',
+          output: { abstain, passages: [] },
+        },
+      },
+      { type: 'run.finished', stopReason: 'end', output: answer },
+    ]
+    const runs: Record<string, AgentEvent[]> = {
+      'office-cat': recorded(true, 'Sorry, nothing on that.'),
+      'refund-delay': recorded(true, 'Within 14 days.'),
+    }
+
+    const report = await runGoldenSet({
+      cases: [
+        { id: 'office-cat', shouldAbstain: true },
+        { id: 'refund-delay', shouldAbstain: false },
+      ],
+      run: (testCase) => runs[testCase.id] ?? [],
+      scorers: [abstainedCorrectly({ abstained: searchFoundNothing })],
+    })
+
+    expect(report.results).toEqual([
+      { caseId: 'office-cat', scores: { abstainedCorrectly: { score: 1 } } },
+      { caseId: 'refund-delay', scores: { abstainedCorrectly: { score: 0 } } },
+    ])
   })
 })

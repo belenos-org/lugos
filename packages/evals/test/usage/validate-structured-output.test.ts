@@ -36,10 +36,11 @@ describe('validate structured output', () => {
     ])
   })
 
-  it('given a hand-written synchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed', async () => {
+  it('given a hand-written asynchronous validator with the Standard Schema shape, when schemaValid scores runs with it, then it is used as is; a second schemaValid in the same set is refused unless renamed', async () => {
+    // `validate` may return a promise, as the Standard Schema allows: the scorer awaits it.
     const nonEmptyText: ValidatingSchema = {
       '~standard': {
-        validate: (value) =>
+        validate: async (value) =>
           typeof value === 'string' && value !== ''
             ? {}
             : { issues: [{ message: 'a non-empty text' }] },

@@ -59,6 +59,16 @@ describe('write a scorer of your own', () => {
     expect(await mentionsDelay.score({ case: { id: 't1' }, events: [], result: stopped })).toEqual({
       notScored: 'the run gave no text answer',
     })
+    // A failed run (`run.error`) is still scored: its result carries the error and no output.
+    const failedEvents: AgentEvent[] = [
+      { type: 'run.started', runId: 'run-2', agent: 'help-desk' },
+      { type: 'run.error', error: { name: 'Error', message: 'model unreachable' } },
+    ]
+    const failed = { events: failedEvents, result: resultFromEvents(failedEvents) }
+    expect(failed.result.error).toEqual({ name: 'Error', message: 'model unreachable' })
+    expect(await mentionsDelay.score({ case: { id: 't1' }, ...failed })).toEqual({
+      notScored: 'the run gave no text answer',
+    })
   })
 
   it('given a scorer that returns a score outside [0, 1], when it scores a run, then it rejects with LugosConfigError, and so does the golden set that uses it', async () => {
@@ -72,11 +82,13 @@ describe('write a scorer of your own', () => {
     ).rejects.toThrow('scorer percent returned 80, outside [0, 1]')
   })
 
-  it('given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile', () => {
+  it('given a scorer without a name, or one that returns a bare number, when it is defined, then the empty name throws LugosConfigError and the bare number does not compile', async () => {
     expect(() => defineScorer({ name: '', score: () => ({ score: 1 }) })).toThrow(LugosConfigError)
 
     // @ts-expect-error: a scorer returns `{ score }` or `{ notScored: reason }`, never a number.
     const bare = defineScorer({ name: 'bare', score: () => 1 })
-    expect(bare.name).toBe('bare')
+    // Compiled anyway, it fails when it scores, with a TypeError rather than a LugosConfigError:
+    // the type is the guard.
+    await expect(bare.score({ case: { id: 'q1' }, ...run })).rejects.toBeInstanceOf(TypeError)
   })
 })

@@ -29,18 +29,19 @@ const finished: AgentEvent[] = [{ type: 'run.finished', stopReason: 'end', outpu
 const report = await runGoldenSet({
   cases: [{ id: 'q1' }, { id: 'q2' }, { id: 'q3' }],
   run: () => finished,
-  scorers: [judge('relevance'), judge('faithfulness'), judge('judged')],
+  scorers: [judge('relevance'), judge('faithfulness'), judge('Judged')],
 })
 
 describe('gate CI on thresholds', () => {
   it('FR-EV3: given a report and thresholds: one met, one missed, one for a scorer whose cases are all not scored; a threshold naming an unknown scorer, when checkThresholds checks them, then the first passes; the second fails with its mean and minimum; the third fails with "no scored case"; not-scored cases never count as 0; the unknown scorer throws LugosConfigError', () => {
-    const checks = checkThresholds(report, { relevance: 0.75, faithfulness: 0.7, judged: 0.5 })
+    const checks = checkThresholds(report, { relevance: 0.75, faithfulness: 0.7, Judged: 0.5 })
 
-    // Sorted by scorer name. relevance's mean is 0.75 over its two scored cases (q3 is not
+    // Sorted by scorer name in code-unit order, not by locale: capitals first, so Judged comes
+    // before faithfulness. relevance's mean is 0.75 over its two scored cases (q3 is not
     // counted as 0, which would give 0.5), and a mean equal to the minimum passes.
     expect(checks).toEqual<ThresholdCheck[]>([
+      { scorer: 'Judged', mean: null, minimum: 0.5, passed: false, reason: 'no scored case' },
       { scorer: 'faithfulness', mean: 0.5, minimum: 0.7, passed: false },
-      { scorer: 'judged', mean: null, minimum: 0.5, passed: false, reason: 'no scored case' },
       { scorer: 'relevance', mean: 0.75, minimum: 0.75, passed: true },
     ])
 
@@ -53,7 +54,7 @@ describe('gate CI on thresholds', () => {
           : `${check.scorer}: ${check.mean} < ${check.minimum}`,
       )
       .join('; ')
-    expect(message).toBe('faithfulness: 0.5 < 0.7; judged: no scored case')
+    expect(message).toBe('Judged: no scored case; faithfulness: 0.5 < 0.7')
 
     // A check without a mean always carries its reason, and never passes.
     const unscored = checks.find((check) => check.mean === null)

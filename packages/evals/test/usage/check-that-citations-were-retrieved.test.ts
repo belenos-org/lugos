@@ -55,10 +55,14 @@ describe('check that citations were retrieved', () => {
       retrieved,
       'Yes [refunds#0] [refunds#0], since [hours#0], see [cat#4] and [hr#1].',
     )
+    // The most common run: it retrieved three passages and cites one of them. Retrieving more
+    // than the answer cites does not lower the score.
+    const focused = recordedRun(retrieved, 'Within 14 days [refunds#1].')
     const silent = recordedRun(retrieved, 'Yes.')
 
     expect(scorer.name).toBe('citationsInContext')
     expect(await scorer.score(citing)).toEqual({ score: 0.5 })
+    expect(await scorer.score(focused)).toEqual({ score: 1 })
     expect(await scorer.score(silent)).toEqual({ notScored: 'the answer cites no passage' })
   })
 
@@ -68,7 +72,8 @@ describe('check that citations were retrieved', () => {
       [
         search(passage('refunds#0')),
         toolResult('crm', { abstain: false, passages: [passage('hours#0')] }),
-        toolResult('search', { code: 'tool_failed', message: 'index down' }, 'error'),
+        // An error result counts for nothing, even when its output has the citation shape.
+        toolResult('search', { abstain: false, passages: [passage('hours#0')] }, 'error'),
         toolResult('search', 'plain text'),
       ],
       'See [refunds#0] and [hours#0].',
@@ -77,17 +82,19 @@ describe('check that citations were retrieved', () => {
     expect(await scorer.score(run)).toEqual({ score: 0.5 })
   })
 
-  it('given no tool named, when two tools return results in the citation shape, then both count as retrieved', async () => {
+  it('given no tool named, when two tools return results in the citation shape and a third returns passages without abstain, then the first two count as retrieved and the third does not', async () => {
     const scorer = citationsInContext({ cited: citedInText })
     const run = recordedRun(
       [
         search(passage('refunds#0')),
         toolResult('crm', { abstain: false, passages: [passage('hours#0')] }),
+        // Not the citation shape `{ abstain, passages }`: not read as retrieval.
+        toolResult('notes', { passages: [passage('cat#4')] }),
       ],
-      'See [refunds#0] and [hours#0].',
+      'See [refunds#0], [hours#0] and [cat#4].',
     )
 
-    expect(await scorer.score(run)).toEqual({ score: 1 })
+    expect(await scorer.score(run)).toEqual({ score: 2 / 3 })
   })
 
   it('given a retrieval result that was truncated or holds a malformed passage, when citationsInContext scores the run, then the run is not scored, since a hidden passage must never pass', async () => {
