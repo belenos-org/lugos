@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: 1.0.0 prepared, not yet published.** Milestones M0 to M8 are accepted; M9 (`1.0`) is in exit, awaiting the maintainer's acceptance. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. From 1.0.0 on, the public API changes only as [Versioning and the public API](docs/versioning.md) says.
+> **Status: 1.0.0 prepared, not yet published.** Milestones M0 to M9 are accepted; no release is published yet. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. From 1.0.0 on, the public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
@@ -468,7 +468,7 @@ Each example runs offline in CI, with scripted models.
 | M6 (accepted) | `mcp` (client of MCP 2026-07-28) and `otel` (GenAI semantic conventions `v0.1.0`), returned asks in the core |
 | M7 (accepted) | An Open Responses provider adapter and an A2A client |
 | M8 (accepted) | An open model boundary: provider data, a Messages API model, any endpoint and caller identity |
-| M9 (in progress) | API freeze, versioning policy, guides, a standards conformance table, archives with SBOMs tested on every runtime, `1.0` |
+| M9 (accepted) | API freeze, versioning policy, guides, a standards conformance table, archives with SBOMs tested on every runtime, `1.0` |
 
 ## Contributing
 
