@@ -2,6 +2,354 @@
   "package": "testing",
   "tests": [
     {
+      "file": "packages/testing/test/usage/script-a-model.test.ts",
+      "name": "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws"
+    },
+    {
+      "file": "packages/testing/test/usage/script-a-model.test.ts",
+      "name": "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message"
+    },
+    {
+      "file": "packages/testing/test/usage/script-a-model.test.ts",
+      "name": "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more"
+    },
+    {
+      "file": "packages/testing/test/usage/script-a-model.test.ts",
+      "name": "script a model with fakeModel > given fakeModel without an id, when it is created, then it is a ModelPort with the id fake:model, whose recorded requests the test cannot change"
+    },
+    {
+      "file": "packages/testing/test/usage/script-a-model.test.ts",
+      "name": "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete"
+    },
+    {
+      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
+      "name": "draw repeatable random values > given two generators with the same seed, when they draw, then they give the same sequence; another seed gives another one"
+    },
+    {
+      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
+      "name": "draw repeatable random values > given a generator, when it draws many values, then next() stays in [0, 1), int(min, max) reaches both bounds, and pick reaches every element"
+    },
+    {
+      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
+      "name": "draw repeatable random values > given an empty array, when pick is called, then it throws"
+    },
+    {
+      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+      "name": "search documents without an embedding model > given a hashEmbedder and a memoryVectorPort, when published and draft chunks are stored and a filtered query runs, then only the published chunk that shares the query words comes back, without its vector"
+    },
+    {
+      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+      "name": "search documents without an embedding model > given hashEmbedder, when it embeds texts, then each vector has the given size and length 1, is the same on every run, and texts sharing words are close whatever their case and punctuation"
+    },
+    {
+      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+      "name": "search documents without an embedding model > given hashEmbedder, when a request asks for other dimensions or holds no word, then it honours the dimensions and gives a zero vector, which every stored chunk scores 0 against"
+    },
+    {
+      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+      "name": "search documents without an embedding model > Regression: 2cffbef (Math.hypot gave other last digits on Bun and Node): given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits"
+    },
+    {
+      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+      "name": "search documents without an embedding model > given the errors a user meets, when dimensions are not a positive integer, a query vector has another size, or the signal is aborted, then each fails with a clear error"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given two recorded identical requests, when they are replayed, then each gets its own response in order, and a third is refused"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a malformed multipart body, when it is recorded and replayed, then it matches as text"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a folder that does not exist, a file that is not a cassette, or an aborted signal, when a request is replayed, then it rejects"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette"
+    },
+    {
+      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
+      "name": "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again"
+    },
+    {
+      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
+      "name": "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file"
+    },
+    {
+      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
+      "name": "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files"
+    },
+    {
+      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
+      "name": "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes"
+    },
+    {
+      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
+      "name": "record HTTP exchanges without secrets > given texts with and without keys, when findKeyLike scans them, then it finds bearer tokens, sk- keys, UUID-shaped keys and long hex or base64 strings, and ignores ordinary text and short ids"
+    },
+    {
+      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
+      "name": "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > text reply: when the stream completes, its last part is its only finish or error part"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > tool-call reply: when the stream completes, its last part is its only finish or error part"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > tool-call reply: yields a tool-call part whose input is a string, passed through unmodified"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > abort: with a signal aborted by abort() before the model call, iteration rejects with that reason, unwrapped, before any text-delta or tool-call part"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > id: is a non-empty provider:model string"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "check a model port with the contract > FR-EP3: given a ModelPort written in the test in about 20 lines, importing nothing from a provider package, when modelPortContract runs on it and then an agent runs one tool call with it, then every case passes and the run ends end"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "check a model port with the contract > given an adapter that parses the tool-call input instead of passing the text through, when the contract runs, then only the tool-call case fails, with the rule it broke"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
+      "name": "check a model port with the contract > given the scenarios, when a provider records its cassettes, then each gives a request without a signal and a reply that passes every case; the tool-call reply thinks first"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: a query returns only hits whose metadata satisfies every clause"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: conflicting clauses on one key return nothing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: a missing key never matches, not even null, and values compare strictly"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > replaceDocument: the old chunks disappear and the new ones appear together"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > fingerprint: is the last one stored, and undefined for an unknown or deleted document"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > deleteDocument: removes every chunk of the document, and only those"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > query: returns at most topK hits, filtered first, by similarity descending, equal similarities by id"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "check a vector port with the contract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "check a vector port with the contract > given a port that upserts the new chunks before it prunes the old ones, when a query runs during replaceDocument, then it sees a mix of both versions and the replaceDocument case fails"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
+      "name": "check a vector port with the contract > given a port that ignores topK, when the contract runs, then the query case fails"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: returns the exchanges whole, in append order"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: returns the last `last` exchanges, in append order"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: ids are isolated: each id returns only the exchanges appended to it"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: an unknown id returns [], in an empty store and beside other conversations"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > append: an exchange with the same runId as a stored one stores nothing, and the first is kept"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
+      "name": "check a conversation store with the contract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: stores a new record, and returns conflict with the stored record for an existing requestId, without overwriting it"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: keeps the effect and the requestReason, through answer and every read, apart from the answer reason"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: keeps the elicitation, and the content and action of the answer, through put, answer and every read"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: keeps outcomeUnknown, through answer and every read"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: with the current version, applies the update and increments the version"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: compare-and-set: a stale version returns conflict with the stored record and changes nothing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: an unknown requestId returns missing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > saveRun: loadRun returns the latest state, unclaimed, with a new version on each save"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > claimRun: a second claimRun on the same version returns conflict, and an unknown run returns missing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > claimRun: compare-and-set: a stale version returns conflict, and the current version claims the run"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > pendingFor: lists pending records by createdAt, for one assignee or all, expired or not"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "given an application approval store, when each contract case is registered as a test, then each passes > forRun: lists every record of the run, and only those"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "check an approval store with the contract > given approvalStoreContract, when it runs against the store and a broken store that ignores version, then the store passes every case, including the conflict on put of an existing id and a second claimRun on the same version, and the broken store fails exactly the compare-and-set cases"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "check an approval store with the contract > given a store that lets a claimed run be claimed again on the same version, when the contract runs, then the second-claim case fails, so two resumes cannot both continue one run"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "check an approval store with the contract > given stores that drop effect or requestReason, when the contract runs, then each fails the case that keeps both fields"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "check an approval store with the contract > given stores that drop elicitation, content or action, when the contract runs, then each fails the case that keeps the three fields"
+    },
+    {
+      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
+      "name": "check an approval store with the contract > given a store that drops outcomeUnknown, when the contract runs, then it fails only the case that keeps it"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > create: stores a new record, which load returns whole, unchanged by a JSON round trip; an existing runId gives conflict and is not overwritten"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > acquire: with the current version and a free or expired lease, increments the version, sets the lease and the status running; an unknown run gives missing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > acquire: compare-and-set: a live lease or a stale version gives conflict with the stored record and changes nothing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: under the lease, applies the update and renews or releases the lease without changing the version"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: fencing: after a takeover, a write with the old owner or version gives lost and changes nothing"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > ended: an ended record never changes: write gives lost, even under its lease, and acquire gives conflict"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: a journal entry replaces the one with the same key, or is added, whole with its attempt and outcome"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: concurrent writes of distinct journal entries under one lease both persist"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "check a run store with the contract > given a store that treats a lease as live until strictly after expiresAt, when the contract runs, then the acquire case fails: a lease whose expiresAt equals now is expired"
+    },
+    {
+      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
+      "name": "check a run store with the contract > given a store that lets a write through whatever its lease, when another owner took the run over, then the stale write is applied and the fencing case fails"
+    },
+    {
+      "file": "packages/testing/test/usage/pin-the-clock-and-ids.test.ts",
+      "name": "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…; without a prefix the ids are id-1, id-2…, and each generator counts on its own"
+    },
+    {
+      "file": "packages/testing/test/usage/pin-the-clock-and-ids.test.ts",
+      "name": "pin the clock and the ids > given fixedClock(start, step), when now() is read, then it returns start first and advances by step on each reading; without a step it never advances"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "forbid network access in tests > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "forbid network access in tests > given a fetch of a Request or of a URL object, when it is refused, then the attempt records its URL as text"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "forbid network access in tests > given two stacked denials, when a fetch is refused and both are restored in reverse order, even twice, then only the innermost records it and the globals are those from before"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "forbid network access in tests > given a runtime without EventSource, when a denial is installed and restored, then EventSource is absent again"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the after-each check passes when the code under test stays offline"
+    },
+    {
+      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
+      "name": "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the attempt is recorded even though the code under test caught the error"
+    },
+    {
       "file": "packages/testing/test/contracts/model-port-cases.test.ts",
       "name": "modelPortContract > names each case once"
     },
@@ -192,366 +540,6 @@
     {
       "file": "packages/testing/test/contracts/store-cases.test.ts",
       "name": "runStoreContract > fails the create case for a store whose loaded journal holds class instances, which JSON data cannot hold"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: returns the exchanges whole, in append order"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: returns the last `last` exchanges, in append order"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: ids are isolated: each id returns only the exchanges appended to it"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: an unknown id returns [], in an empty store and beside other conversations"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "given memoryConversationStore, when each contract case is registered as a test, then each passes > append: an exchange with the same runId as a stored one stores nothing, and the first is kept"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts",
-      "name": "check a conversation store with the contract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > text reply: when the stream completes, its last part is its only finish or error part"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > tool-call reply: when the stream completes, its last part is its only finish or error part"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > tool-call reply: yields a tool-call part whose input is a string, passed through unmodified"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > abort: with a signal aborted by abort() before the model call, iteration rejects with that reason, unwrapped, before any text-delta or tool-call part"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "given a hand-written ModelPort, when each contract case is registered as a test, then each passes > id: is a non-empty provider:model string"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "check a model port with the contract > FR-EP3: given a ModelPort written in the test in about 20 lines, importing nothing from a provider package, when modelPortContract runs on it and then an agent runs one tool call with it, then every case passes and the run ends end"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "check a model port with the contract > given an adapter that parses the tool-call input instead of passing the text through, when the contract runs, then only the tool-call case fails, with the rule it broke"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts",
-      "name": "check a model port with the contract > given the scenarios, when a provider records its cassettes, then each gives a request without a signal and a reply that passes every case; the tool-call reply thinks first"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > create: stores a new record, which load returns whole, unchanged by a JSON round trip; an existing runId gives conflict and is not overwritten"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > acquire: with the current version and a free or expired lease, increments the version, sets the lease and the status running; an unknown run gives missing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > acquire: compare-and-set: a live lease or a stale version gives conflict with the stored record and changes nothing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: under the lease, applies the update and renews or releases the lease without changing the version"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: fencing: after a takeover, a write with the old owner or version gives lost and changes nothing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > ended: an ended record never changes: write gives lost, even under its lease, and acquire gives conflict"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: a journal entry replaces the one with the same key, or is added, whole with its attempt and outcome"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "given an application run store, when each contract case is registered as a test, then each passes > write: concurrent writes of distinct journal entries under one lease both persist"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "check a run store with the contract > given a store that treats a lease as live until strictly after expiresAt, when the contract runs, then the acquire case fails: a lease whose expiresAt equals now is expired"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts",
-      "name": "check a run store with the contract > given a store that lets a write through whatever its lease, when another owner took the run over, then the stale write is applied and the fencing case fails"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: a query returns only hits whose metadata satisfies every clause"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: conflicting clauses on one key return nothing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > filter: a missing key never matches, not even null, and values compare strictly"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > replaceDocument: the old chunks disappear and the new ones appear together"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > fingerprint: is the last one stored, and undefined for an unknown or deleted document"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > deleteDocument: removes every chunk of the document, and only those"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "given memoryVectorPort, when each contract case is registered as a test, then each passes > query: returns at most topK hits, filtered first, by similarity descending, equal similarities by id"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "check a vector port with the contract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "check a vector port with the contract > given a port that upserts the new chunks before it prunes the old ones, when a query runs during replaceDocument, then it sees a mix of both versions and the replaceDocument case fails"
-    },
-    {
-      "file": "packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts",
-      "name": "check a vector port with the contract > given a port that ignores topK, when the contract runs, then the query case fails"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: stores a new record, and returns conflict with the stored record for an existing requestId, without overwriting it"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: keeps the effect and the requestReason, through answer and every read, apart from the answer reason"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: keeps the elicitation, and the content and action of the answer, through put, answer and every read"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > put: keeps outcomeUnknown, through answer and every read"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: with the current version, applies the update and increments the version"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: compare-and-set: a stale version returns conflict with the stored record and changes nothing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > answer: an unknown requestId returns missing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > saveRun: loadRun returns the latest state, unclaimed, with a new version on each save"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > claimRun: a second claimRun on the same version returns conflict, and an unknown run returns missing"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > claimRun: compare-and-set: a stale version returns conflict, and the current version claims the run"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > pendingFor: lists pending records by createdAt, for one assignee or all, expired or not"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "given an application approval store, when each contract case is registered as a test, then each passes > forRun: lists every record of the run, and only those"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "check an approval store with the contract > given approvalStoreContract, when it runs against the store and a broken store that ignores version, then the store passes every case, including the conflict on put of an existing id and a second claimRun on the same version, and the broken store fails exactly the compare-and-set cases"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "check an approval store with the contract > given a store that lets a claimed run be claimed again on the same version, when the contract runs, then the second-claim case fails, so two resumes cannot both continue one run"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "check an approval store with the contract > given stores that drop effect or requestReason, when the contract runs, then each fails the case that keeps both fields"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "check an approval store with the contract > given stores that drop elicitation, content or action, when the contract runs, then each fails the case that keeps the three fields"
-    },
-    {
-      "file": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
-      "name": "check an approval store with the contract > given a store that drops outcomeUnknown, when the contract runs, then it fails only the case that keeps it"
-    },
-    {
-      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
-      "name": "draw repeatable random values > given two generators with the same seed, when they draw, then they give the same sequence; another seed gives another one"
-    },
-    {
-      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
-      "name": "draw repeatable random values > given a generator, when it draws many values, then next() stays in [0, 1), int(min, max) reaches both bounds, and pick reaches every element"
-    },
-    {
-      "file": "packages/testing/test/usage/draw-repeatable-random-values.test.ts",
-      "name": "draw repeatable random values > given an empty array, when pick is called, then it throws"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "forbid network access in tests > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "forbid network access in tests > given a fetch of a Request or of a URL object, when it is refused, then the attempt records its URL as text"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "forbid network access in tests > given two stacked denials, when a fetch is refused and both are restored in reverse order, even twice, then only the innermost records it and the globals are those from before"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "forbid network access in tests > given a runtime without EventSource, when a denial is installed and restored, then EventSource is absent again"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the after-each check passes when the code under test stays offline"
-    },
-    {
-      "file": "packages/testing/test/usage/forbid-network-access-in-tests.test.ts",
-      "name": "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the attempt is recorded even though the code under test caught the error"
-    },
-    {
-      "file": "packages/testing/test/usage/keep-a-conversation-in-memory.test.ts",
-      "name": "keep a conversation in memory > given an agent and a memoryConversationStore, when two runs share a conversation id, then the second model call starts with the first exchange, and the store holds both"
-    },
-    {
-      "file": "packages/testing/test/usage/keep-a-conversation-in-memory.test.ts",
-      "name": "keep a conversation in memory > given a memoryConversationStore, when exchanges are appended and loaded, then load returns the last `last` in append order, ids are isolated, an unknown id gives [], and a repeated runId stores nothing"
-    },
-    {
-      "file": "packages/testing/test/usage/pin-the-clock-and-ids.test.ts",
-      "name": "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…"
-    },
-    {
-      "file": "packages/testing/test/usage/pin-the-clock-and-ids.test.ts",
-      "name": "pin the clock and the ids > given fixedClock(start, step), when now() is read, then it returns start first and advances by step on each reading; without a step it never advances"
-    },
-    {
-      "file": "packages/testing/test/usage/pin-the-clock-and-ids.test.ts",
-      "name": "pin the clock and the ids > given sequentialIds without a prefix, when ids are drawn, then they are id-1, id-2…, and each generator counts on its own"
-    },
-    {
-      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
-      "name": "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file"
-    },
-    {
-      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
-      "name": "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files"
-    },
-    {
-      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
-      "name": "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes"
-    },
-    {
-      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
-      "name": "record HTTP exchanges without secrets > given texts with and without keys, when findKeyLike scans them, then it finds bearer tokens, sk- keys, UUID-shaped keys and long hex or base64 strings, and ignores ordinary text and short ids"
-    },
-    {
-      "file": "packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts",
-      "name": "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given two recorded identical requests, when they are replayed, then each gets its own response in order, and a third is refused"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a malformed multipart body, when it is recorded and replayed, then it matches as text"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a folder that does not exist, a file that is not a cassette, or an aborted signal, when a request is replayed, then it rejects"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette"
-    },
-    {
-      "file": "packages/testing/test/usage/replay-recorded-http-exchanges.test.ts",
-      "name": "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again"
-    },
-    {
-      "file": "packages/testing/test/usage/script-a-model.test.ts",
-      "name": "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws"
-    },
-    {
-      "file": "packages/testing/test/usage/script-a-model.test.ts",
-      "name": "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message"
-    },
-    {
-      "file": "packages/testing/test/usage/script-a-model.test.ts",
-      "name": "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more"
-    },
-    {
-      "file": "packages/testing/test/usage/script-a-model.test.ts",
-      "name": "script a model with fakeModel > given fakeModel without an id, when it is created, then it is a ModelPort with the id fake:model, whose recorded requests the test cannot change"
-    },
-    {
-      "file": "packages/testing/test/usage/script-a-model.test.ts",
-      "name": "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete"
-    },
-    {
-      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
-      "name": "search documents without an embedding model > given a hashEmbedder and a memoryVectorPort, when published and draft chunks are stored and a filtered query runs, then only the published chunk that shares the query words comes back, without its vector"
-    },
-    {
-      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
-      "name": "search documents without an embedding model > given hashEmbedder, when it embeds texts, then each vector has the given size and length 1, is the same on every run, and texts sharing words are close whatever their case and punctuation"
-    },
-    {
-      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
-      "name": "search documents without an embedding model > given hashEmbedder, when a request asks for other dimensions or holds no word, then it honours the dimensions and gives a zero vector, which every stored chunk scores 0 against"
-    },
-    {
-      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
-      "name": "search documents without an embedding model > given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits"
-    },
-    {
-      "file": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
-      "name": "search documents without an embedding model > given the errors a user meets, when dimensions are not a positive integer, a query vector has another size, or the signal is aborted, then each fails with a clear error"
     }
   ],
   "reports": [
@@ -568,19 +556,18 @@
       "guarantee": "fakeModel: model call n answers with turn n of the script, in order.",
       "outcome": "caught",
       "failures": [
+        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message",
+        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
+        "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete",
+        "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
+        "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…; without a prefix the ids are id-1, id-2…, and each generator counts on its own",
         "modelPortContract > accepts an error part as the terminal part",
         "modelPortContract > fails the ordering case on no terminal part",
         "modelPortContract > fails the ordering case on two finish parts",
         "modelPortContract > fails the ordering case on a finish then an error part",
         "modelPortContract > fails the tool-call case when the tool-call scenario yields no tool-call part",
-        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
-        "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
-        "keep a conversation in memory > given an agent and a memoryConversationStore, when two runs share a conversation id, then the second model call starts with the first exchange, and the store holds both",
-        "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…",
-        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
-        "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message",
-        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
-        "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete"
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part"
       ]
     },
     {
@@ -588,9 +575,9 @@
       "guarantee": "fakeModel: once the request's signal is aborted, iteration rejects and yields nothing more.",
       "outcome": "caught",
       "failures": [
-        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
         "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
-        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more"
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part"
       ]
     },
     {
@@ -598,9 +585,9 @@
       "guarantee": "fakeModel: an aborted iteration rejects with signal.reason, unwrapped.",
       "outcome": "caught",
       "failures": [
-        "modelPortContract > passes the abort case for a port that rejects with the reason before any part",
+        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
         "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
-        "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more"
+        "modelPortContract > passes the abort case for a port that rejects with the reason before any part"
       ]
     },
     {
@@ -608,8 +595,8 @@
       "guarantee": "fixedClock: the first now() returns start, then each reading advances by step.",
       "outcome": "caught",
       "failures": [
-        "pin the clock and the ids > given fixedClock(start, step), when now() is read, then it returns start first and advances by step on each reading; without a step it never advances",
-        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws"
+        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "pin the clock and the ids > given fixedClock(start, step), when now() is read, then it returns start first and advances by step on each reading; without a step it never advances"
       ]
     },
     {
@@ -625,9 +612,8 @@
       "guarantee": "sequentialIds: ids are <prefix>1, <prefix>2, and so on.",
       "outcome": "caught",
       "failures": [
-        "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…",
-        "pin the clock and the ids > given sequentialIds without a prefix, when ids are drawn, then they are id-1, id-2…, and each generator counts on its own",
-        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws"
+        "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
+        "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…; without a prefix the ids are id-1, id-2…, and each generator counts on its own"
       ]
     },
     {
@@ -635,7 +621,7 @@
       "guarantee": "sequentialIds: the prefix defaults to id-.",
       "outcome": "caught",
       "failures": [
-        "pin the clock and the ids > given sequentialIds without a prefix, when ids are drawn, then they are id-1, id-2…, and each generator counts on its own"
+        "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…; without a prefix the ids are id-1, id-2…, and each generator counts on its own"
       ]
     },
     {
@@ -714,16 +700,16 @@
       "guarantee": "recordReplay record: calls options.fetch when given, the global fetch only by default.",
       "outcome": "caught",
       "failures": [
-        "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
-        "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
-        "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes",
-        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
         "replay recorded HTTP exchanges > given two recorded identical requests, when they are replayed, then each gets its own response in order, and a third is refused",
         "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts",
         "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match",
         "replay recorded HTTP exchanges > given a malformed multipart body, when it is recorded and replayed, then it matches as text",
         "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
-        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again"
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again",
+        "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
+        "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
+        "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
       ]
     },
     {
@@ -834,7 +820,7 @@
       "outcome": "caught",
       "failures": [
         "search documents without an embedding model > given hashEmbedder, when it embeds texts, then each vector has the given size and length 1, is the same on every run, and texts sharing words are close whatever their case and punctuation",
-        "search documents without an embedding model > given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits"
+        "search documents without an embedding model > Regression: 2cffbef (Math.hypot gave other last digits on Bun and Node): given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits"
       ]
     },
     {
@@ -878,10 +864,10 @@
       "guarantee": "memoryVectorPort: hits come by similarity descending.",
       "outcome": "caught",
       "failures": [
+        "search documents without an embedding model > given a hashEmbedder and a memoryVectorPort, when published and draft chunks are stored and a filtered query runs, then only the published chunk that shares the query words comes back, without its vector",
         "given memoryVectorPort, when each contract case is registered as a test, then each passes > query: returns at most topK hits, filtered first, by similarity descending, equal similarities by id",
         "check a vector port with the contract > FR-R6: given vectorPortContract, when it runs against memoryVectorPort and a planted port that merges filters, then the first passes and the planted port fails the filter case",
-        "check a vector port with the contract > given a port that upserts the new chunks before it prunes the old ones, when a query runs during replaceDocument, then it sees a mix of both versions and the replaceDocument case fails",
-        "search documents without an embedding model > given a hashEmbedder and a memoryVectorPort, when published and draft chunks are stored and a filtered query runs, then only the published chunk that shares the query words comes back, without its vector"
+        "check a vector port with the contract > given a port that upserts the new chunks before it prunes the old ones, when a query runs during replaceDocument, then it sees a mix of both versions and the replaceDocument case fails"
       ]
     },
     {
@@ -913,7 +899,7 @@
       "failures": [
         "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: returns the last `last` exchanges, in append order",
         "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
-        "keep a conversation in memory > given a memoryConversationStore, when exchanges are appended and loaded, then load returns the last `last` in append order, ids are isolated, an unknown id gives [], and a repeated runId stores nothing"
+        "check a conversation store with the contract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
       ]
     },
     {
@@ -924,7 +910,7 @@
         "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: ids are isolated: each id returns only the exchanges appended to it",
         "given memoryConversationStore, when each contract case is registered as a test, then each passes > load: an unknown id returns [], in an empty store and beside other conversations",
         "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
-        "keep a conversation in memory > given a memoryConversationStore, when exchanges are appended and loaded, then load returns the last `last` in append order, ids are isolated, an unknown id gives [], and a repeated runId stores nothing"
+        "check a conversation store with the contract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
       ]
     },
     {
@@ -934,7 +920,7 @@
       "failures": [
         "given memoryConversationStore, when each contract case is registered as a test, then each passes > append: an exchange with the same runId as a stored one stores nothing, and the first is kept",
         "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
-        "keep a conversation in memory > given a memoryConversationStore, when exchanges are appended and loaded, then load returns the last `last` in append order, ids are isolated, an unknown id gives [], and a repeated runId stores nothing"
+        "check a conversation store with the contract > FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case"
       ]
     },
     {
@@ -1014,8 +1000,8 @@
       "guarantee": "conversationStoreContract: fails a store whose load ignores `last`.",
       "outcome": "caught",
       "failures": [
-        "conversationStoreContract > fails \"load: returns the last `last` exchanges, in append order\" for a store that breaks it",
-        "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case"
+        "check a conversation store with the contract > FR-CV5: given conversationStoreContract, when it runs against memoryConversationStore, and against planted stores that ignore `last`, return exchanges out of order, or mix two ids, then the memory store passes: append order kept, the last `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails at least one case",
+        "conversationStoreContract > fails \"load: returns the last `last` exchanges, in append order\" for a store that breaks it"
       ]
     },
     {

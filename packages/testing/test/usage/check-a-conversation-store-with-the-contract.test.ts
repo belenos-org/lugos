@@ -3,7 +3,8 @@
 // Task: check the conversation store your application writes (a database table, a file) with
 // conversationStoreContract (docs/guides/testing.md, "The steps", step 5, and "Failure cases").
 // `makeStore()` returns a fresh, empty store. memoryConversationStore passes; each broken store
-// below fails at least one case, named after the rule it broke.
+// below fails at least one case, named after the rule it broke. An agent that continues a
+// conversation through a store is shown in @lugos/core's continue-a-conversation usage test.
 import type { ConversationExchange, ConversationStore } from '@lugos/core'
 import { memoryConversationStore } from '@lugos/testing'
 import { type ContractCase, conversationStoreContract } from '@lugos/testing/contracts'
@@ -70,12 +71,24 @@ describe('check a conversation store with the contract', () => {
   })
 
   it("FR-IK7: given conversationStoreContract, when it runs against `memoryConversationStore`, and against a planted store that stores a second exchange with the same `runId`, then the memory store passes, keeping one exchange per `runId` and the first one's content; the planted store fails the duplicate case", async () => {
+    // memoryConversationStore, as a test uses it: `agent.run(input, { conversation: { store, id } })`.
     const store = memoryConversationStore()
     await store.append('conv-1', { runId: 'run-1', input: 'first', output: 'kept' })
+    await store.append('conv-1', { runId: 'run-2', input: 'Score?', output: { score: 3 } })
+    await store.append('conv-2', { runId: 'run-3', input: 'Yo', output: 'Hey.' })
+    // A commit retried after a crash appends run-1 again, behind run-2: the first is kept.
     await store.append('conv-1', { runId: 'run-1', input: 'retry', output: 'dropped' })
     expect(await store.load('conv-1', { last: 10 })).toEqual([
       { runId: 'run-1', input: 'first', output: 'kept' },
+      { runId: 'run-2', input: 'Score?', output: { score: 3 } },
     ])
+    expect(await store.load('conv-1', { last: 1 })).toEqual([
+      { runId: 'run-2', input: 'Score?', output: { score: 3 } },
+    ])
+    expect(await store.load('conv-2', { last: 10 })).toEqual([
+      { runId: 'run-3', input: 'Yo', output: 'Hey.' },
+    ])
+    expect(await store.load('conv-3', { last: 10 })).toEqual([])
 
     // The error a store author meets most: a commit retried after a crash stores twice.
     const failed = await failing(conversationStoreContract(appendingDuplicates))

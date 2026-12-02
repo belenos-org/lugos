@@ -8,7 +8,7 @@ import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('pin the clock and the ids', () => {
-  it('given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…', async () => {
+  it('given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…; without a prefix the ids are id-1, id-2…, and each generator counts on its own', async () => {
     const runOnce = async () => {
       const agent = defineAgent({
         name: 'greeter',
@@ -33,6 +33,14 @@ describe('pin the clock and the ids', () => {
     expect(first.find((event) => event.type === 'text.delta')).toMatchObject({
       messageId: 'run-2',
     })
+
+    // Without a prefix, ids are id-1, id-2…; each generator counts on its own.
+    const ids = sequentialIds()
+    expect([ids.next(), ids.next()]).toEqual(['id-1', 'id-2'])
+    const messages = sequentialIds('msg_')
+    const runs = sequentialIds('run_')
+    expect([messages.next(), runs.next(), messages.next()]).toEqual(['msg_1', 'run_1', 'msg_2'])
+    expectTypeOf(ids).toEqualTypeOf<IdGen>()
   })
 
   it('given fixedClock(start, step), when now() is read, then it returns start first and advances by step on each reading; without a step it never advances', () => {
@@ -48,15 +56,5 @@ describe('pin the clock and the ids', () => {
     const b = fixedClock(100, 1)
     expect([a.now(), b.now(), a.now(), b.now()]).toEqual([3, 100, 3, 101])
     expectTypeOf(clock).toEqualTypeOf<Clock>()
-  })
-
-  it('given sequentialIds without a prefix, when ids are drawn, then they are id-1, id-2…, and each generator counts on its own', () => {
-    const ids = sequentialIds()
-    expect([ids.next(), ids.next()]).toEqual(['id-1', 'id-2'])
-
-    const messages = sequentialIds('msg_')
-    const runs = sequentialIds('run_')
-    expect([messages.next(), runs.next(), messages.next()]).toEqual(['msg_1', 'run_1', 'msg_2'])
-    expectTypeOf(ids).toEqualTypeOf<IdGen>()
   })
 })
