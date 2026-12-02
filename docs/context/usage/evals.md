@@ -1,0 +1,69 @@
+# Usage registry: `@lugos/evals` (M10, D-1)
+
+The usage tests of `@lugos/evals` live in [packages/evals/test/usage/](../../../packages/evals/test/usage/). Each file is a complete offline program for one user task; it imports lugos only through `@lugos/*` entry points, and the files that run an agent use `@lugos/testing`'s `fakeModel`. Fault reports: [evals.baseline.json](evals.baseline.json) (the suite before M10) and [evals.writer.json](evals.writer.json) (the suite below), both from the catalogue [scripts/faults/evals.json](../../../scripts/faults/evals.json).
+
+## User tasks
+
+| User task | Exports used | Guide section | Usage test |
+|---|---|---|---|
+| Run every case of a golden set through the agent and read the JSON report | `runGoldenSet`, `defineScorer`, `GoldenSet`, `GoldenSetReport`, `ScorerSummary`, `CaseScores`, `EvalCase` | [A complete program](../../guides/evals.md#a-complete-program) | [run-a-golden-set-and-read-its-report.test.ts](../../../packages/evals/test/usage/run-a-golden-set-and-read-its-report.test.ts) |
+| Read the cases of a golden set from a JSONL file | `readCases`, `JsonCase`, `EvalCase` | [A complete program](../../guides/evals.md#a-complete-program) | [read-a-golden-set-from-jsonl.test.ts](../../../packages/evals/test/usage/read-a-golden-set-from-jsonl.test.ts) |
+| Add a rule of the application's own as a scorer | `defineScorer`, `Scorer`, `ScorerInput`, `ScoreResult`, `ScoredRun`, `EvalCase`, `runGoldenSet` | [The steps](../../guides/evals.md#the-steps) (step 4) | [write-a-scorer-of-your-own.test.ts](../../../packages/evals/test/usage/write-a-scorer-of-your-own.test.ts) |
+| Check that the agent abstains exactly when it should | `abstainedCorrectly`, `ScoredRun`, `EvalCase`, `runGoldenSet` | [A complete program](../../guides/evals.md#a-complete-program) | [score-abstention.test.ts](../../../packages/evals/test/usage/score-abstention.test.ts) |
+| Check that the passages an answer cites were retrieved in that run | `citationsInContext`, `CitedAccessor`, `Passage` | [A complete program](../../guides/evals.md#a-complete-program) | [check-that-citations-were-retrieved.test.ts](../../../packages/evals/test/usage/check-that-citations-were-retrieved.test.ts) |
+| Prove that a run never retrieves or cites a forbidden passage | `noForbiddenSource`, `Forbidden`, `Passage` | [A complete program](../../guides/evals.md#a-complete-program) | [forbid-sources.test.ts](../../../packages/evals/test/usage/forbid-sources.test.ts) |
+| Check that every answer has the structure the application expects | `schemaValid`, `ValidatingSchema`, `defineScorer`, `runGoldenSet` | none (no guide runs `schemaValid`) | [validate-structured-output.test.ts](../../../packages/evals/test/usage/validate-structured-output.test.ts) |
+| Render a report as Markdown for a pull request or a job summary | `formatReport`, `GoldenSetReport` | [A complete program](../../guides/evals.md#a-complete-program) | [render-a-report-as-markdown.test.ts](../../../packages/evals/test/usage/render-a-report-as-markdown.test.ts) |
+| Fail a CI job when a scorer's mean falls below its minimum | `checkThresholds`, `ThresholdCheck`, `ScoreResult`, `defineScorer`, `runGoldenSet` | [A complete program](../../guides/evals.md#a-complete-program), [Failure cases](../../guides/evals.md#failure-cases) | [gate-ci-on-thresholds.test.ts](../../../packages/evals/test/usage/gate-ci-on-thresholds.test.ts) |
+
+**Export coverage** (`check-usage`): `@lugos/evals .: 24/24 used, 0 excluded, 0 missing`. [exclusions.json](../../../packages/evals/test/usage/exclusions.json) is therefore empty.
+
+`validate-structured-output.test.ts` imports `zod`, a development dependency of the workspace that `@lugos/tools` and `@lugos/a2ui` tests already use; `@lugos/evals` itself depends on no validator, and the same file also shows a hand-written Standard Schema.
+
+## Pre-existing tests and their decisions
+
+Before M10: 25 tests in 6 files (plus the helper `test/support/runs.ts`). After: 38 tests in 12 files, of which 22 usage tests in 9 files and 16 internal tests in 3 files (`test/internal/`, which keep the helper `test/support/runs.ts`).
+
+The internal files stay because the usage tests import `dist/`, which the Node coverage thresholds of `vitest.config.ts` (90 % of lines, 85 % of branches over `packages/evals/src/**`) do not measure: run alone, the usage tests give 0 % there. The internal tests keep the coverage of the suite before M10 (100 % of lines, 98 % of branches on Node 22, measured over the same files before and after), so G-2 holds.
+
+| Pre-existing test | Decision | Reason | Faults it caught (baseline) | Caught now by |
+|---|---|---|---|---|
+| `acceptance/reports.test.ts` FR-EV1 | rewritten | imported `src/`; now a usage test on a realistic dataset, with the `JsonCase` types | read-cases-line-number-off-by-one, read-cases-missing-id-error-without-line, read-cases-accepts-repeated-id, read-cases-reverses-file-order, read-cases-drops-extra-fields | read-a-golden-set-from-jsonl (FR-EV1), internal `readCases` tests |
+| `acceptance/reports.test.ts` FR-EV2 | rewritten | usage format, same expected bytes | format-report-mean-two-decimals, format-report-not-scored-shown-as-zero, format-report-scored-count-includes-not-scored, by-name-sorts-descending | render-a-report-as-markdown (FR-EV2), internal `formatReport` |
+| `acceptance/reports.test.ts` FR-EV3 | rewritten | usage format; the report now comes from `runGoldenSet`, and the test shows how a CI script fails the job | by-name-sorts-descending, report-mean-counts-not-scored-as-zero, report-mean-zero-when-no-scored-case, thresholds-strict-comparison, thresholds-unknown-scorer-not-thrown | gate-ci-on-thresholds (FR-EV3), internal `checkThresholds` and `runGoldenSet` |
+| `acceptance/scorers.test.ts` FR-SC1 | rewritten | usage format, through an agent run on `fakeModel` inside a golden set | abstention-false-label-not-scored, abstention-ignores-label | score-abstention (FR-SC1) |
+| `acceptance/scorers.test.ts` FR-SC2 | rewritten | usage format, with an application cited accessor reading `[id]` in the answer | citations-no-citation-scores-one | check-that-citations-were-retrieved (FR-SC2), internal `reading passages` |
+| `acceptance/scorers.test.ts` FR-SC3 | rewritten | usage format, drafts forbidden by a predicate | forbidden-truncated-passes, forbidden-predicate-skips-first-passage, passages-edited-result-not-unwrapped | forbid-sources (FR-SC3), internal `reading passages` |
+| `acceptance/scorers.test.ts` FR-SC4 | rewritten | usage format, inside a golden set with a Standard Schema | schema-valid-validates-whole-result | validate-structured-output (FR-SC4 and the second test), internal `schemaValid` |
+| `unit/entry-point.test.ts` "exports the scorers, defineScorer, runGoldenSet and the report helpers" | deleted | caught no fault and carried no criterion; the public surface is guarded by the `api/` snapshot and by `check-usage` (24/24 exports used) | none | n/a |
+| `unit/golden-set.test.ts` "runs every case in order and reports totals, means over scored cases and unscored counts" | merged | the user-facing behaviour is the first usage test of run-a-golden-set; a shorter internal test keeps the Node coverage of `src/domain/report.ts` | report-mean-counts-not-scored-as-zero, report-mean-zero-when-no-scored-case, report-not-scored-count-is-case-count, golden-set-case-id-wrong | run-a-golden-set-and-read-its-report, score-abstention (FR-SC1), validate-structured-output, internal "reports means over scored cases only and counts unscored cases apart" |
+| `unit/golden-set.test.ts` "passes each scorer the run events and the result folded from them" | kept (internal) | Node coverage; the usage counterpart scores recorded events from a generator | golden-set-result-misses-last-event | same test, run-a-golden-set-and-read-its-report ("given recorded events…"), score-abstention, validate-structured-output |
+| `unit/golden-set.test.ts` "reports an empty golden set with no mean" | merged | an empty set and a never-scoring scorer are one usage test | report-mean-zero-when-no-scored-case | run-a-golden-set-and-read-its-report ("…the mean is null rather than 0"), gate-ci-on-thresholds (FR-EV3) |
+| `unit/golden-set.test.ts` "rejects duplicate scorer names and duplicate case ids" | kept (internal) | Node coverage of `checkUnique` | golden-set-accepts-duplicate-scorer, golden-set-accepts-duplicate-case | same test, run-a-golden-set-and-read-its-report ("…rejects with LugosConfigError before running any case") |
+| `unit/golden-set.test.ts` `defineScorer` "rejects an empty name" | kept (internal) | Node coverage of `checkName` | define-scorer-accepts-empty-name | same test, write-a-scorer-of-your-own ("given a scorer without a name…") |
+| `unit/golden-set.test.ts` `defineScorer` "rejects a score outside [0, 1] when scoring" | kept (internal) | Node coverage of `checkScore` | define-scorer-accepts-negative-score | same test, write-a-scorer-of-your-own ("given a scorer that returns a score outside [0, 1]…") |
+| `unit/reports.test.ts` `readCases` "reads CRLF line ends, whitespace-only lines and extra fields" | kept (internal) | Node coverage of the success path; it now also reads a `shouldAbstain` | read-cases-reverses-file-order, read-cases-drops-extra-fields | same test, read-a-golden-set-from-jsonl (FR-EV1 and the CRLF test) |
+| `unit/reports.test.ts` `readCases` "names the line of a null, a missing id, a non-boolean shouldAbstain and a repeated id" | kept (internal) | Node coverage of each error branch | read-cases-line-number-off-by-one, read-cases-missing-id-error-without-line, read-cases-accepts-non-boolean-should-abstain, read-cases-accepts-repeated-id, read-cases-null-line-throws-type-error | same test, read-a-golden-set-from-jsonl (FR-EV1, whose list of mistakes now includes `null` and a non-boolean `shouldAbstain`) |
+| `unit/reports.test.ts` `formatReport` "escapes table cells, folds line breaks and shows a scorer with no scored case" | kept (internal), renamed "sorts scorers, escapes table cells…" | Node coverage; it now holds a scored scorer too, for the branches of a scored mean and score | format-report-not-scored-shown-as-zero, format-report-no-scored-case-shown-as-zero, format-report-scored-count-includes-not-scored | same test, render-a-report-as-markdown (both tests) |
+| `unit/reports.test.ts` `checkThresholds` "rejects an inherited property name and checks no threshold as none" | kept (internal) | Node coverage | thresholds-unknown-scorer-not-thrown | same test, gate-ci-on-thresholds (both tests) |
+| `unit/scorers.test.ts` "counts a cited id once and ignores error results and other tools" | kept (internal) | Node coverage of `src/domain/passages.ts` | citations-duplicates-in-denominator, passages-tool-filter-ignored | same test, check-that-citations-were-retrieved (FR-SC2 and "given the retrieval tool named…") |
+| `unit/scorers.test.ts` "reads every tool whose result has the citation shape when no tool is named" | merged | same behaviour as the usage test "given no tool named…" | none | check-that-citations-were-retrieved ("given no tool named…") |
+| `unit/scorers.test.ts` "does not score a truncated retrieval result, edited or not, nor a malformed one" | kept (internal), extended | Node coverage; it now also covers `noForbiddenSource` on the same results and an answer without citations | citations-truncated-scores-zero, passages-edited-result-not-unwrapped, passages-malformed-skipped | same test, check-that-citations-were-retrieved ("given a retrieval result that was truncated…"), forbid-sources (FR-SC3) |
+| `unit/scorers.test.ts` "ignores a truncated result of another tool when the retrieval tool is named" | merged | the same case (`otherTruncated`) is in the usage test on truncated results | passages-tool-filter-ignored | check-that-citations-were-retrieved ("given a retrieval result that was truncated…" and "given the retrieval tool named…"), internal "counts a cited id once…" |
+| `unit/scorers.test.ts` `noForbiddenSource` "matches forbidden passage ids among retrieved and cited passages" | kept (internal) | Node coverage of the list form | forbidden-list-matches-document-id, forbidden-cited-ids-ignored, forbidden-predicate-skips-first-passage | same test, forbid-sources (both tests) |
+| `unit/scorers.test.ts` `noForbiddenSource` "scores 1 for a run that retrieved nothing" | kept (internal) | Node coverage of the predicate form over no passage | none | n/a (also shown by forbid-sources, second test) |
+| `unit/scorers.test.ts` `schemaValid` "accepts a synchronous Standard Schema" | kept (internal), renamed "scores a synchronous and an asynchronous Standard Schema" | Node coverage of both outcomes | schema-valid-validates-whole-result | same test, validate-structured-output (both tests) |
+
+Internal tests added for the Node coverage that the rewritten acceptance tests used to give: `abstainedCorrectly` "scores a labelled case and does not score an unlabelled one", `checkThresholds` "passes a mean equal to its minimum, fails a lower one and fails a scorer with no scored case", and `runGoldenSet` "reports means over scored cases only and counts unscored cases apart" (the merge above).
+
+Criterion IDs: FR-EV1, FR-EV2, FR-EV3 moved from `test/acceptance/reports.test.ts`, and FR-SC1 to FR-SC4 from `test/acceptance/scorers.test.ts`, to the usage tests named above; `check-criteria` stays green (M2 34/34, M4 33/33). No other document named the old test paths.
+
+## Fault report
+
+Baseline: 36 caught, 0 survived. Final ([evals.writer.json](evals.writer.json)): 36 caught, 0 survived. Every fault caught in the baseline is caught in the final suite (FR-USE4), and each of the 36 is caught by at least one usage test on its own, without the internal tests.
+
+There is no survivor to dispose of, and no catalogue entry looked wrong.
+
+## Defects found in `src/`
+
+None.
