@@ -3,8 +3,8 @@
 // FR-USE5 (plan.md, M10): each test with the faults it alone catches (from the final fault
 // reports) and the exports its file alone covers (from check-usage). A test with neither is merged,
 // deleted or kept with a recorded reason; the reasons found in the test itself are given here:
-// a criterion ID it carries, or a contract or conformance case. The other reasons (a regression
-// it guards) are recorded in the package's registry, docs/context/usage/<package>.md.
+// a criterion ID it carries, a regression its title names (an issue id or "regression"), or a
+// contract or conformance case. Other reasons are recorded in docs/context/usage/<package>.md.
 import type { FileUses } from './usage.ts'
 
 export type TestReport = {
@@ -54,6 +54,9 @@ export function minimality(
       }
       const criteria = test.name.match(CRITERION)
       if (criteria !== null) row.reason = `carries ${[...new Set(criteria)].join(', ')}`
+      else if (/\blugos-[a-z0-9]+(?:\.[0-9]+)?\b/.test(test.name))
+        row.reason = `guards a regression (${test.name.match(/\blugos-[a-z0-9]+(?:\.[0-9]+)?\b/g)?.join(', ')})`
+      else if (/\bregression\b/i.test(test.name)) row.reason = 'guards a regression'
       else if (/\/test\/(?:contracts|conformance)\//.test(test.file))
         row.reason = 'a contract or conformance case'
       rows.push(row)

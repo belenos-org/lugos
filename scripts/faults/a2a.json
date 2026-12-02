@@ -278,5 +278,89 @@
     "find": "...(needsApproval !== undefined && { needsApproval }),",
     "replace": "",
     "guarantee": "needsApproval is passed to the tool: true interrupts before any SendMessage"
+  },
+  {
+    "id": "c-schema-extra-properties-allowed",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "  required: ['message'],\n  additionalProperties: false,",
+    "replace": "  required: ['message'],\n  additionalProperties: true,",
+    "guarantee": "The tool's input schema is { message: string }, no other property (README, Behaviour: Input); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-nameless-skill-kept",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "const skillName = isRecord(skill) ? text(skill.name) : undefined",
+    "replace": "const skillName = isRecord(skill) && typeof skill.name === 'string' ? skill.name : undefined",
+    "guarantee": "A skill without a non-empty name is skipped (README, a2a_unavailable bullet); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-description-not-trimmed",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": ".join('\\n').trim()",
+    "replace": ".join('\\n')",
+    "guarantee": "The tool's description is the card's description followed by Skills: and one line per skill; a card without description gives no leading blank line; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-origins-entry-path-accepted",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "const isOrigin = (entry: string) => URL.canParse(entry) && new URL(entry).origin === entry",
+    "replace": "const isOrigin = (entry: string) => URL.canParse(entry)",
+    "guarantee": "origins holds origins (scheme://host:port, no path); another value rejects with LugosConfigError (README, A2aOptions); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-fetch-option-unchecked",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "  if (typeof fetch !== 'function') throw new LugosConfigError('connectA2a needs the caller’s fetch')\n",
+    "replace": "",
+    "guarantee": "fetch is required: without it connectA2a rejects with LugosConfigError before any request (invalid options); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-url-object-refused",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "  if (!URL.canParse(url)) throw new LugosConfigError(",
+    "replace": "  if (typeof url !== 'string' || !URL.canParse(url)) throw new LugosConfigError(",
+    "guarantee": "url is the agent's base URL, a string or a URL (README, A2aOptions); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-last-interface-selected",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "card.supportedInterfaces.find(isJsonRpc10)",
+    "replace": "card.supportedInterfaces.findLast(isJsonRpc10)",
+    "guarantee": "lugos selects the card's first supportedInterfaces entry that is JSONRPC at 1.0 (README, Interface selection); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-base64-padding-counted",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "base64.replace(/[=\\s]/g, '')",
+    "replace": "base64.replace(/\\s/g, '')",
+    "guarantee": "A raw part reaches the model as its decoded byte count (README, The value); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-skill-line-colon-without-description",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "`- ${skill.name}${skill.description === undefined ? '' : `: ${skill.description}`}`",
+    "replace": "`- ${skill.name}: ${skill.description ?? ''}`",
+    "guarantee": "Each skill line is - <name>: <description>, the name alone when the skill has no description; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-card-version-dropped",
+    "file": "packages/a2a/src/domain/card.ts",
+    "find": "    ...(version !== undefined && { version }),\n",
+    "replace": "",
+    "guarantee": "A2aCardInfo holds the card's version (README, API surface); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-status-text-dropped-from-failure",
+    "file": "packages/a2a/src/domain/reply.ts",
+    "find": "${text === '' ? '' : `: ${text}`}",
+    "replace": "",
+    "guarantee": "A failed task's tool_failed message holds the agent's status text (Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-failure-error-message-dropped",
+    "file": "packages/a2a/src/runtime/connect.ts",
+    "find": "error instanceof Error ? `${error.name}: ${error.message}` : String(error)",
+    "replace": "error instanceof Error ? error.name : String(error)",
+    "guarantee": "An A2A, JSON-RPC or HTTP error gives tool_failed naming the error (Failure cases); added in M10 T5 from the T4 challenge"
   }
 ]

@@ -488,5 +488,82 @@
     "find": "        return next\n",
     "replace": "        return next.value.type === 'usage' ? pull() : next\n",
     "guarantee": "The traced run re-yields every event of the inner agent unchanged"
+  },
+  {
+    "id": "ch-run-error-children-status-unset",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "return { op: 'end', key, attributes: { ...own, ...failure }, failed: error !== undefined, at }",
+    "replace": "return { op: 'end', key, attributes: { ...own, ...failure }, failed: error !== undefined && key === 'agent', at }",
+    "guarantee": "run.error ends every open span (not only the agent span) with status ERROR (guide, Failure cases; README); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-run-error-type-agent-only",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "return { op: 'end', key, attributes: { ...own, ...failure }, failed: error !== undefined, at }",
+    "replace": "return { op: 'end', key, attributes: key === 'agent' ? { ...own, ...failure } : own, failed: error !== undefined, at }",
+    "guarantee": "run.error sets error.type on every open span, not only the agent span (guide, Failure cases; README); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-inner-context-not-forwarded",
+    "file": "packages/otel/src/runtime/traced.ts",
+    "find": "const inner = agent.run(input, { ...runOptions, signal })",
+    "replace": "const { context: _context, ...forwarded } = runOptions ?? {}\n      const inner = agent.run(input, { ...forwarded, signal })",
+    "guarantee": "The traced agent is an agent: a run's options, including its context, reach the inner agent and its tools (guide, step 3; README: 'behaves like any run handle'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-chat-end-time-at-start",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "return end({ ...rest, tokens }, chat.key, { ...reported }, false, now)",
+    "replace": "return end({ ...rest, tokens }, chat.key, { ...reported }, false, chat.at)",
+    "guarantee": "A chat span runs from step.started to the step's usage, timed by the caller's clock (README span table; guide step 3); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-result-during-iteration-races",
+    "file": "packages/otel/src/runtime/traced.ts",
+    "find": "result = consumer === 'iterator' ? released.then(drain) : drain()",
+    "replace": "result = drain()",
+    "guarantee": "Reading result while iterating does not take events away from the iterating consumer (README: the handle behaves like any run handle); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-error-output-recorded-in-span-mode",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "? { [ERROR_TYPE]: codeOf(output) }",
+    "replace": "? { [ERROR_TYPE]: codeOf(output), ...(span && { [TOOL_RESULT]: output }) }",
+    "guarantee": "Status descriptions and attributes are never built from error messages, even with content: 'span' (guide, Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-run-totals-exclude-estimates",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "input: state.tokens.input + inputTokens,",
+    "replace": "input: state.tokens.input + (estimated === true ? 0 : inputTokens),",
+    "guarantee": "The agent span's gen_ai.usage.input_tokens is the run's total, estimates included (README span table); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-agent-model-full-id",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "...(model && { [MODEL]: model.name }),",
+    "replace": "...(event.model !== undefined && { [MODEL]: event.model }),",
+    "guarantee": "The agent span's gen_ai.request.model is the model part of the id, split on its first ':' (README span table); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-chat-output-tokens-are-input",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "[OUTPUT_TOKENS]: outputTokens,",
+    "replace": "[OUTPUT_TOKENS]: inputTokens,",
+    "guarantee": "A chat span holds that model call's output tokens (README span table); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-denied-tool-has-error-type",
+    "file": "packages/otel/src/domain/spans.ts",
+    "find": "? { [RESULT_KIND]: 'denied' }",
+    "replace": "? { [RESULT_KIND]: 'denied', [ERROR_TYPE]: 'denied' }",
+    "guarantee": "A denied tool call is not an error: no error.type (guide, Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-hrtime-seconds-rounded",
+    "file": "packages/otel/src/runtime/traced.ts",
+    "find": "return [Math.floor(ms / 1000), (ms % 1000) * 1e6]",
+    "replace": "return [Math.round(ms / 1000), (ms % 1000) * 1e6]",
+    "guarantee": "Span times are the clock's readings as HrTime [seconds, nanoseconds] (README: clock times the spans); added in M10 T5 from the T4 challenge"
   }
 ]

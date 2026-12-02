@@ -74,4 +74,27 @@ describe('minimality', () => {
     )
     expect(text).toContain('1 of 5 tests have no fault, no export and no automatic reason')
   })
+
+  it('reads a regression named in a test title as its reason', () => {
+    const rows = minimality(
+      [
+        {
+          package: 'demo',
+          tests: [
+            {
+              file: 'packages/demo/test/usage/a.test.ts',
+              name: 'a > Regression: M7 judge, F2: stops',
+            },
+            { file: 'packages/demo/test/usage/a.test.ts', name: 'a > keeps the count (lugos-50a)' },
+          ],
+          reports: [],
+        },
+      ],
+      [],
+    )
+    expect(rows.map((row) => row.reason)).toEqual([
+      'guards a regression',
+      'guards a regression (lugos-50a)',
+    ])
+  })
 })

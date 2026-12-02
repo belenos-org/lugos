@@ -250,5 +250,75 @@
     "find": "if (name === '') throw",
     "replace": "if (name === undefined) throw",
     "guarantee": "defineScorer throws LugosConfigError on an empty name"
+  },
+  {
+    "id": "ch-by-name-locale-order",
+    "file": "packages/evals/src/domain/report.ts",
+    "find": "(a < b ? -1 : 1)",
+    "replace": "a.localeCompare(b)",
+    "guarantee": "formatReport and checkThresholds sort scorers by name in code-unit order (README), not by locale; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-markdown-backslash-not-escaped",
+    "file": "packages/evals/src/domain/markdown.ts",
+    "find": "    .replace(/\\\\/g, '\\\\\\\\')\n",
+    "replace": "",
+    "guarantee": "formatReport escapes table cells so a case id or scorer name cannot break the table (a trailing backslash would escape the next pipe); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-passages-error-results-counted",
+    "file": "packages/evals/src/domain/passages.ts",
+    "find": "if (event.type !== 'tool.result' || event.result.kind !== 'value') continue",
+    "replace": "if (event.type !== 'tool.result') continue",
+    "guarantee": "only value results of the retrieval tool count as retrieved; an error result is never retrieval; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-passages-abstain-not-required",
+    "file": "packages/evals/src/domain/passages.ts",
+    "find": "typeof output.abstain !== 'boolean' || ",
+    "replace": "",
+    "guarantee": "without a named tool, only results with the citation shape { abstain, passages } count as retrieval; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-forbidden-tool-option-ignored",
+    "file": "packages/evals/src/runtime/scorers.ts",
+    "find": "scoreForbidden(input, options.forbidden, options.cited, options.tool)",
+    "replace": "scoreForbidden(input, options.forbidden, options.cited)",
+    "guarantee": "noForbiddenSource with tool reads only that tool results; a truncated result of another tool does not unscore the run; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-golden-set-cases-concurrent",
+    "file": "packages/evals/src/runtime/golden-set.ts",
+    "find": "  const results: CaseScores[] = []\n  for (const testCase of set.cases) {\n    const events: AgentEvent[] = []\n    for await (const event of set.run(testCase)) events.push(event)\n    const input = { case: testCase, events, result: resultFromEvents(events) }\n    const scores: [string, ScoreResult][] = []\n    for (const scorer of set.scorers) scores.push([scorer.name, await scorer.score(input)])\n    results.push({ caseId: testCase.id, scores: Object.fromEntries(scores) })\n  }",
+    "replace": "  const results: CaseScores[] = await Promise.all(\n    set.cases.map(async (testCase) => {\n      const events: AgentEvent[] = []\n      for await (const event of set.run(testCase)) events.push(event)\n      const input = { case: testCase, events, result: resultFromEvents(events) }\n      const scores: [string, ScoreResult][] = []\n      for (const scorer of set.scorers) scores.push([scorer.name, await scorer.score(input)])\n      return { caseId: testCase.id, scores: Object.fromEntries(scores) }\n    }),\n  )",
+    "guarantee": "runGoldenSet runs the cases one after another (README, guide step 2); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-schema-valid-async-ignored",
+    "file": "packages/evals/src/runtime/scorers.ts",
+    "find": "const { issues } = await schema['~standard'].validate(input.result.output)",
+    "replace": "const validated = schema['~standard'].validate(input.result.output)\n      const { issues } = validated instanceof Promise ? { issues: undefined } : validated",
+    "guarantee": "schemaValid accepts any Standard Schema, including one whose validate is asynchronous; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-citations-tool-option-ignored",
+    "file": "packages/evals/src/runtime/scorers.ts",
+    "find": "scoreCitations(input, options.cited, options.tool)",
+    "replace": "scoreCitations(input, options.cited)",
+    "guarantee": "citationsInContext with tool reads only that tool results (control); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-abstention-accessor-gets-no-events",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": "abstained({ events: input.events, result: input.result })",
+    "replace": "abstained({ events: [], result: input.result })",
+    "guarantee": "abstainedCorrectly passes the run (its events and result) to the caller abstained accessor; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-citations-denominator-counts-retrieved",
+    "file": "packages/evals/src/domain/scorers.ts",
+    "find": ".length / ids.size",
+    "replace": ".length / Math.max(ids.size, known.size)",
+    "guarantee": "citationsInContext is the share of distinct cited ids that were retrieved: retrieving more passages than cited does not lower it; added in M10 T5 from the T4 challenge"
   }
 ]

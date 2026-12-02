@@ -264,5 +264,96 @@
     "find": "    } catch {\n      return refuse(500)\n    }",
     "replace": "    } catch (error) {\n      return refusal(500, String(error))\n    }",
     "guarantee": "A throw on GET /approvals gives a generic 500 whose body does not reveal the error."
+  },
+  {
+    "id": "ch-approved-extra-keys-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "if (answer === 'approved' && onlyKeys(payload, ['answer', 'input'])) {",
+    "replace": "if (answer === 'approved') {",
+    "guarantee": "A tool approval payload is { answer: 'approved', input? } with no other key; anything else gets 400 before anything is written (README, Resume entries); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-denied-reason-not-string-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "return typeof reason === 'string' ? { answer, reason } : undefined",
+    "replace": "return { answer, reason: String(reason) }",
+    "guarantee": "A denial's reason is a string; any other reason makes the payload invalid and gets 400 (README, Resume entries); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-elicitation-decline-extra-keys-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "return declined && onlyKeys(payload, ['action']) ? { answer: 'denied', action } : undefined",
+    "replace": "return declined ? { answer: 'denied', action } : undefined",
+    "guarantee": "An elicitation decline or cancel is MCP's ElicitResult with no other key; extra keys get 400 (README, Resume entries); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-resend-by-other-actor-accepted",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "    record.answeredBy !== actor ||\n",
+    "replace": "    (actor === '' && record.answeredBy !== actor) ||\n",
+    "guarantee": "A resend by another actor contradicts the recorded answers and gets 409 (README, Durable runs; 409 row); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-can-answer-asked-for-assignee",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "await canAnswer(actor, record, answer)",
+    "replace": "await canAnswer(record.assignees[0] ?? actor, record, answer)",
+    "guarantee": "canAnswer is asked for the actor who resumes, so an actor the policy refuses gets 403 (README, Options and 403 row); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-can-answer-only-first-entry",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "for (const { record, answer } of plan.answers) {\n      if ((await canAnswer",
+    "replace": "for (const { record, answer } of plan.answers.slice(0, 1)) {\n      if ((await canAnswer",
+    "guarantee": "canAnswer must return true for every entry and its answer, else 403 (README, 403 row); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-unresolved-asker-records-nothing-silently",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "if (actor instanceof Response) throw new Error('the asker is not resolved')",
+    "replace": "if (actor instanceof Response) return {}",
+    "guarantee": "When actor returns a Response for the request that raised interrupts, nothing is recorded and the run ends with RUN_ERROR interrupt_not_recorded (README, Options); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-assign-sees-no-actor",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "assign(events, { request, actor })",
+    "replace": "assign(events, { request, actor: 'anonymous' })",
+    "guarantee": "assign is given the request that raised the interrupts and its actor (README, Options); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-pending-interrupt-loses-message",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "reason: requestReason ?? '',",
+    "replace": "reason: requestReason === undefined ? '' : '',",
+    "guarantee": "A still-pending request listed in a partial resume's interrupt outcome keeps its message (the request reason); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-pending-interrupt-loses-effect",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "...(effect !== undefined && { effect }),",
+    "replace": "...(effect !== undefined && {}),",
+    "guarantee": "A still-pending request listed again keeps its effect in metadata.lugos (README, Durable runs: a resend lists it again with its kind and key); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-pending-interrupt-loses-outcome-unknown",
+    "file": "packages/elysia/src/domain/resume.ts",
+    "find": "...(outcomeUnknown !== undefined && { outcomeUnknown }),",
+    "replace": "...(outcomeUnknown !== undefined && {}),",
+    "guarantee": "A still-pending unknown-outcome request listed again keeps reason outcome_unknown and its idempotency key; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-missing-run-state-gives-409",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "return refuse(ready.reason === 'missing' ? 404 : 409)",
+    "replace": "return refuse(409)",
+    "guarantee": "A resume of a run whose state the store does not hold gets 404, not 409 (README, 404 row); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-queue-ignores-prefix",
+    "file": "packages/elysia/src/runtime/plugin.ts",
+    "find": "return app.get('/approvals', async ({ request }) => {",
+    "replace": "return app.get(`${prefix}/approvals`, async ({ request }) => {",
+    "guarantee": "The queue is served at GET <prefix>/approvals, under the same prefix as the run route (README, Routes; Options, prefix: a path prefix for both routes); added in M10 T5 from the T4 challenge"
   }
 ]

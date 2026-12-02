@@ -271,5 +271,96 @@
     "find": "(kind === 'number' || Number.isInteger(value))",
     "replace": "(kind === 'number' || Number.isFinite(value))",
     "guarantee": "An integer property refuses a number that is not whole."
+  },
+  {
+    "id": "ch-same-json-ignores-extra-keys",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "    keys.length === Object.keys(b).length &&\n",
+    "replace": "",
+    "guarantee": "A repeated answer is the same answer only when its edited input and content equal the stored ones; an answer with extra content keys is a conflict (README, desk.answer); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-queue-unsorted",
+    "file": "packages/hitl/src/runtime/memory-store.ts",
+    "find": "        .sort((a, b) => a.createdAt - b.createdAt)\n",
+    "replace": "",
+    "guarantee": "queue lists the assignee's pending requests by creation time (README, desk.queue); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-queue-ignores-assignee",
+    "file": "packages/hitl/src/runtime/memory-store.ts",
+    "find": "assignee === undefined || record.assignees.includes(assignee)",
+    "replace": "true",
+    "guarantee": "queue lists only the requests of the given assignee; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-resume-drops-elicitation-action",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "        ...((record?.action === 'decline' || record?.action === 'cancel') && {\n          action: record.action,\n        }),\n",
+    "replace": "",
+    "guarantee": "A declined or cancelled question resumes as denied with MCP's action (README, desk.answer); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-resume-drops-content",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "...(record.content !== undefined && { content: record.content }),",
+    "replace": "...(record.content !== undefined && {}),",
+    "guarantee": "The resumed ask tool call gives the model { action: 'accept', content } (README, askTool); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-check-minimum-ignored",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "within(value, schema.minimum, schema.maximum)",
+    "replace": "within(value, undefined, schema.maximum)",
+    "guarantee": "checkElicitation keeps numbers within minimum and maximum; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-check-date-format-refused",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "const FORMATS: readonly JsonValue[] = ['email', 'uri', 'date', 'date-time']",
+    "replace": "const FORMATS: readonly JsonValue[] = ['email', 'uri', 'date-time']",
+    "guarantee": "A string property may have format email, uri, date or date-time (README, askTool); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-check-multi-anyof-refused",
+    "file": "packages/hitl/src/domain/elicitation.ts",
+    "find": "if ('anyOf' in items) return Object.keys(items).length === 1 ? titled(items.anyOf) : undefined",
+    "replace": "if ('anyOf' in items) return undefined",
+    "guarantee": "A multi-select property may list its choices with items.anyOf (README, askTool); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-elicitation-assignees-merged",
+    "file": "packages/hitl/src/domain/requests.ts",
+    "find": "      owners = [asker]\n",
+    "replace": "      owners = [...assignees, asker]\n",
+    "guarantee": "An elicitation request is stored with assignees: [asker], whatever assignees says (README, desk.record); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-run-status-error-dropped",
+    "file": "packages/hitl/src/domain/task-status.ts",
+    "find": "if ('error' in end) return { kind: 'failed', error: end.error }",
+    "replace": "if ('error' in end) return { kind: 'failed', error: ENDLESS }",
+    "guarantee": "runStatus gives { kind: 'failed', error } with the run.error of the run (README, runStatus); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-durable-run-agent-from-approval-store",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "const run = runs ? await runs.store.load(runId) : await store.loadRun(runId)",
+    "replace": "const run = await store.loadRun(runId)",
+    "guarantee": "On a desk with runs, runAgent reads the agent name from the run record (README, desk.runAgent); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-durable-resume-other-agent",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "      if (record === undefined || !resumableBy(record.state, options.agent)) {",
+    "replace": "      if (record === undefined) {",
+    "guarantee": "On a desk with runs, resumeOptions with agent reads another agent's run as missing (README, desk.resumeOptions); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-durable-release-any-version",
+    "file": "packages/hitl/src/runtime/approvals.ts",
+    "find": "if (record?.lease === undefined || record.version !== version) return",
+    "replace": "if (record?.lease === undefined) return",
+    "guarantee": "On a desk with runs, release gives up the lease only when the record still holds it at version (README, desk.release); added in M10 T5 from the T4 challenge"
   }
 ]

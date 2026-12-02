@@ -677,5 +677,124 @@
     "find": "crypto.randomUUID()",
     "replace": "String(Date.now())",
     "guarantee": "randomIds yields random UUIDs (distinct ids)."
+  },
+  {
+    "id": "terminal-break-aborts",
+    "file": "packages/core/src/runtime/run-handle.ts",
+    "find": "if (!ended) stop()",
+    "replace": "stop()",
+    "guarantee": "Breaking out of the events at the terminal event aborts nothing: the model's signal stays unaborted (lugos-gdo); added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "model-stream-not-closed",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "if (open) parts?.return?.().catch(() => {})",
+    "replace": "if (open && false) parts?.return?.().catch(() => {})",
+    "guarantee": "Aborting a run, or breaking out before result, closes the model stream; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "nan-max-steps-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (!Number.isInteger(maxSteps) || maxSteps < 1) {",
+    "replace": "if (maxSteps < 1 || maxSteps % 1 > 0) {",
+    "guarantee": "defineAgent throws LugosConfigError for maxSteps NaN or Infinity (lugos-50a); added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "predicate-sees-raw-input",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "? await tool.needsApproval(input, ctx)",
+    "replace": "? await tool.needsApproval(call.input, ctx)",
+    "guarantee": "A needsApproval predicate is asked with the validated input; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "default-parallel-eight",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "const { maxParallelTools = 4 } = config",
+    "replace": "const { maxParallelTools = 8 } = config",
+    "guarantee": "Without maxParallelTools, at most 4 tool calls of a reply run at a time; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "undefined-result-not-null",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "JSON.parse(JSON.stringify(value ?? null))",
+    "replace": "JSON.parse(JSON.stringify(value) ?? '\"\"')",
+    "guarantee": "A tool that returns undefined sends null back to the model as a value result; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "hook-not-abortable",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "const settled = await Promise.race([abort.fired.then(() => aborted), done])",
+    "replace": "const settled = await done",
+    "guarantee": "On abort the run ends at once without waiting for a middleware hook or the output validator; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "external-not-journaled",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "tool.effect !== 'read' && begun === undefined",
+    "replace": "tool.effect === 'write' && begun === undefined",
+    "guarantee": "A durable run saves begin and settle around each external tool call too; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "endon-with-output-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (endOn !== undefined && output !== undefined) {",
+    "replace": "if (endOn !== undefined && output !== undefined && false) {",
+    "guarantee": "defineAgent throws LugosConfigError for endOn with output; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "hook-messages-empty",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "      messages: state.messages,\n",
+    "replace": "      messages: [],\n",
+    "guarantee": "Hooks see the run's messages so far in ctx.messages; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "inputs-after-end-not-ignored",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "if (state.status === 'finished') return { state, commands: [] }",
+    "replace": "if (state.status === 'finished' && input.type === 'start') return { state, commands: [] }",
+    "guarantee": "Once a run has ended, no later input changes it: exactly one terminal event, and it is the last; added in M10 T5 from the core challenge"
+  },
+  {
+    "id": "ch-caller-signal-ignored",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "const signal = options?.signal ? AbortSignal.any([options.signal, stop.signal]) : stop.signal",
+    "replace": "const signal = stop.signal",
+    "guarantee": "Aborting the caller's RunOptions.signal ends the run with aborted; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-context-dropped",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "context: options?.context,",
+    "replace": "context: undefined,",
+    "guarantee": "Tools receive the caller's RunOptions.context as ctx.context; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-system-after-user",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "messages.unshift({ role: 'system', content: instructions })",
+    "replace": "messages.push({ role: 'system', content: instructions })",
+    "guarantee": "The instructions are the first message, the system message, before the user's input; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-endon-live-text-accepted",
+    "file": "packages/core/src/runtime/agent.ts",
+    "find": "if (endOn !== undefined && config.streamText === 'live') {",
+    "replace": "if (endOn !== undefined && config.streamText === 'live' && false) {",
+    "guarantee": "defineAgent throws LugosConfigError for streamText: 'live' with endOn; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-filter-loose-equality",
+    "file": "packages/core/src/domain/filter.ts",
+    "find": "metadata[key] === clause[key]",
+    "replace": "metadata[key] == clause[key]",
+    "guarantee": "A filter clause holds only on a strictly equal value; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-step-zero",
+    "file": "packages/core/src/runtime/loop.ts",
+    "find": "const ctx = { context, signal, step, callId, idempotencyKey, ...asked }",
+    "replace": "const ctx = { context, signal, step: step - 1, callId, idempotencyKey, ...asked }",
+    "guarantee": "A tool's ctx.step is the run's current step number; added in M10 T5 from the T4 challenge"
   }
 ]

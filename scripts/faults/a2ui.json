@@ -299,5 +299,96 @@
     "find": "messageId: `a2ui-surface-${callId}`,",
     "replace": "messageId: callId,",
     "guarantee": "a2uiActivity's messageId is a2ui-surface-<callId>"
+  },
+  {
+    "id": "ch-integer-accepts-fraction",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (type === 'integer') return Number.isInteger(value)",
+    "replace": "if (type === 'integer') return typeof value === 'number'",
+    "guarantee": "a property of type integer refuses a fractional number (README Supported scope: type); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-identifier-accepts-leading-digit",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "export const IDENTIFIER = /^[\\p{XID_Start}_][\\p{XID_Continue}]*$/u",
+    "replace": "export const IDENTIFIER = /^[\\p{XID_Continue}][\\p{XID_Continue}]*$/u",
+    "guarantee": "ids match ^[\\p{XID_Start}_][\\p{XID_Continue}]*$: an id starting with a digit (1st) is VALIDATION_FAILED (README Integrity); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-identifier-ascii-only",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "export const IDENTIFIER = /^[\\p{XID_Start}_][\\p{XID_Continue}]*$/u",
+    "replace": "export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/u",
+    "guarantee": "ids are UAX #31 identifiers: a non-ASCII id (café) is valid (README Integrity); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-depth-limit-raised",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "export const MAX_DEPTH = 64",
+    "replace": "export const MAX_DEPTH = 1000",
+    "guarantee": "a value nested more than 64 levels deep is an error (README Bounds; guide Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-surface-id-optional",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "const create = closed({ ...surface, dataModel: { type: 'object' } }, ...Object.keys(surface))",
+    "replace": "const create = closed({ ...surface, dataModel: { type: 'object' } }, 'catalogId', 'components')",
+    "guarantee": "a createSurface holds a surfaceId: one without it is VALIDATION_FAILED (README Supported scope); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-non-finite-number-accepted",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "if (typeof value === 'number') return Number.isFinite(value) ? undefined : path",
+    "replace": "if (typeof value === 'number') return undefined",
+    "guarantee": "a payload holding a value that is not JSON (Infinity, NaN) is an error (checkMessages JSDoc; README never throws whatever the value); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-class-instance-accepted",
+    "file": "packages/a2ui/src/domain/json.ts",
+    "find": "if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return path",
+    "replace": "void prototype",
+    "guarantee": "a payload holding a non-plain object (Date, Map, class instance) is not JSON data and is an error; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-object-type-accepts-array",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "return type === 'object' ? isRecord(value) : typeof value === type",
+    "replace": "return type === 'object' ? typeof value === 'object' && value !== null : typeof value === type",
+    "guarantee": "type object refuses an array, e.g. dataModel: [] or a catalogue property of type object; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-enum-by-identity",
+    "file": "packages/a2ui/src/domain/messages.ts",
+    "find": "if (Array.isArray(allowed) && !allowed.some((item) => same(value, item))) {",
+    "replace": "if (Array.isArray(allowed) && !allowed.includes(value)) {",
+    "guarantee": "enum compares by value: an object or array enum member matches an equal value (README Supported scope: enum); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-accessibility-label-refuses-binding",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "    label: DYNAMIC_STRING,",
+    "replace": "    label: STRING,",
+    "guarantee": "@accessibility.label is a DynamicString: a { \"@path\" } binding is valid; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-root-issue-without-pointer",
+    "file": "packages/a2ui/src/runtime/carriers.ts",
+    "find": "message: `${error.path || '/'}: ${error.message}`,",
+    "replace": "message: `${error.path}: ${error.message}`,",
+    "guarantee": "each a2uiPayload issue's message starts with the JSON Pointer of its place, also for the whole value ('/'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-metadata-open",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "'@metadata': closed({ extensions: { type: 'object' } }),",
+    "replace": "'@metadata': { type: 'object' },",
+    "guarantee": "@metadata holds only extensions: any other key is VALIDATION_FAILED (README Implicit properties); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-user-message-refuses-binding",
+    "file": "packages/a2ui/src/domain/common-types.ts",
+    "find": "const EVENT = closed({ name: STRING, userMessage: DYNAMIC_STRING, context: CONTEXT }, 'name')",
+    "replace": "const EVENT = closed({ name: STRING, userMessage: STRING, context: CONTEXT }, 'name')",
+    "guarantee": "an Action event's userMessage is a DynamicString: a binding is valid; added in M10 T5 from the T4 challenge"
   }
 ]

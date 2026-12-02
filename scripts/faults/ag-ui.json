@@ -306,5 +306,96 @@
     "find": "run = options.agent.run(started.input, { signal, ...conversation, ...extras(started) })",
     "replace": "run = options.agent.run(started.input, { signal, ...conversation, ...Object.fromEntries(Object.entries(extras(started)).filter(([key]) => key !== 'durable')) })",
     "guarantee": "A durable that start returns for a new run is used: its record is created before RUN_STARTED (README, Durable runs); added in M10 T5 from the challenger's C10"
+  },
+  {
+    "id": "c-not-json-body-rejects",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "await request.json().catch(() => undefined)",
+    "replace": "await request.json()",
+    "guarantee": "A body that is not JSON gets 400 (README, Requests and responses; guide, Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-activity-replace-dropped",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "...(replace === undefined ? {} : { replace }),",
+    "replace": "",
+    "guarantee": "An activity's `replace` reaches its ACTIVITY_SNAPSHOT (README, The handler's options, activities); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-body-cancel-does-not-abort",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "resume === null ? () => cancelled.abort() : () => {}",
+    "replace": "() => {}",
+    "guarantee": "A new run stops when the reader cancels the response body (README, Requests and responses); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-empty-resume-list-is-a-resume",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "body.resume !== undefined && body.resume.length > 0 ? options.resume : null",
+    "replace": "body.resume !== undefined ? options.resume : null",
+    "guarantee": "A body with an empty resume list starts a new run (registry, merged unit test); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-codeless-error-leaks-message",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "? { message: 'The run failed.' }",
+    "replace": "? { message: error.message }",
+    "guarantee": "run.error messages are never sent (README, What reaches the browser; mapping table); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-events-after-terminal",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "if (state.ended) return { state, events: [] }",
+    "replace": "if (state.ended && event.type === 'run.started') return { state, events: [] }",
+    "guarantee": "Nothing follows RUN_ERROR or RUN_FINISHED (README, The mapping, run.error); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-stale-reply-across-steps",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "const { reply: _discarded, ...rest } = state",
+    "replace": "const { ...rest } = state",
+    "guarantee": "lugos.discarded names only the reply afterModel guided or denied (README, The mapping, decision); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-resume-conversation-store-dropped",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "const conversation = store ? { conversation: { store } } : {}",
+    "replace": "const conversation = {}",
+    "guarantee": "A resume runs with conversation: { store } and appends to its run's conversation (README, Conversations); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-elicitation-message-is-request-reason",
+    "file": "packages/ag-ui/src/domain/mapping.ts",
+    "find": "message: elicitation?.message ?? request.reason,",
+    "replace": "message: request.reason,",
+    "guarantee": "An elicitation interrupt's message is the elicitation's message (README, The mapping); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-pending-lugos-run-id-dropped",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "pendingEvents(body, resumed.pending, resumed.runId)",
+    "replace": "pendingEvents(body, resumed.pending)",
+    "guarantee": "A pending result's RUN_STARTED carries runId as metadata.lugos.runId (README, The handler's options, resume); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-start-response-rebuilt",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "if (started instanceof Response) return started",
+    "replace": "if (started instanceof Response) return refusal(started.status, '')",
+    "guarantee": "A Response that start returns is sent as is (README, start; FR-AG8); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-resume-response-rebuilt",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "if (resumed instanceof Response) return resumed",
+    "replace": "if (resumed instanceof Response) return refusal(resumed.status, '')",
+    "guarantee": "A Response that resume returns is sent as is (README, resume; guide, Your own statuses); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-unrecorded-lugos-run-id-lost",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "yield { type: 'run.started', runId, agent }",
+    "replace": "yield { type: 'run.started', runId: '', agent }",
+    "guarantee": "An unrecorded resume's RUN_STARTED carries runId as metadata.lugos.runId (README, Durable runs); added in M10 T5 from the T4 challenge"
   }
 ]

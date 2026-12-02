@@ -264,5 +264,89 @@
     "find": "  return { key, ...parsed.value }",
     "replace": "  return { ...parsed.value, key, message: key }",
     "guarantee": "The interrupt's elicitation carries the server's own message and requestedSchema"
+  },
+  {
+    "id": "c-include-sees-prefixed-name",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "tools.filter(({ info }) => include(info))",
+    "replace": "tools.filter(({ info }) => include({ ...info, name: prefix + info.name }))",
+    "guarantee": "include receives McpToolInfo whose name is the server's name, without the prefix; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-trust-sees-prefixed-name",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "typeof trust === 'function' ? trust(info) : trust",
+    "replace": "typeof trust === 'function' ? trust({ ...info, name: prefix + info.name }) : trust",
+    "guarantee": "A trust predicate receives McpToolInfo whose name is the server's name, without the prefix; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-needs-approval-sees-prefixed-name",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "const approval = needsApproval?.(info)",
+    "replace": "const approval = needsApproval?.({ ...info, name: prefix + info.name })",
+    "guarantee": "needsApproval receives McpToolInfo whose name is the server's name, without the prefix (the guide's program gates by tool.name with a prefix); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-description-falls-back-to-name",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "description: info.description ?? '',",
+    "replace": "description: info.description ?? info.name,",
+    "guarantee": "Each tool has the server's description: none invented when the server declares none; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-close-does-nothing",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "return { tools: toolsOf(listed, options, call), close: () => client.close() }",
+    "replace": "return { tools: toolsOf(listed, options, call), close: async () => {} }",
+    "guarantee": "close() ends the connection with the server: a tool called after close sends nothing; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-retry-drops-arguments",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "const params = { name: tool.name, arguments: input, ...retry }",
+    "replace": "const params = { name: tool.name, arguments: retry.inputResponses === undefined ? input : {}, ...retry }",
+    "guarantee": "The retry goes out with the same arguments as the first tools/call; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-max-rounds-option-ignored",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "step = nextOf(result, round, maxRounds)",
+    "replace": "step = nextOf(result, round, 10)",
+    "guarantee": "maxRounds bounds the input_required results one tool call accepts; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-effects-key-checked-after-include",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "if (!tools.some(({ info }) => info.name === name))",
+    "replace": "if (!tools.filter(({ info }) => include(info)).some(({ info }) => info.name === name))",
+    "guarantee": "An effects key is refused only when it names no listed tool: pinning a tool that include drops is accepted; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-cancellation-not-tagged",
+    "file": "packages/mcp/src/runtime/distinct-ids.ts",
+    "find": "requestId: tag + JSON.stringify(params.requestId)",
+    "replace": "requestId: params.requestId",
+    "guarantee": "An aborted tool call's notifications/cancelled names the request id the server received; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-question-schema-replaced",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "done(toolElicitation({ message, requestedSchema }, carry))",
+    "replace": "done(toolElicitation({ message, requestedSchema: { type: 'object' } }, carry))",
+    "guarantee": "The interrupt's elicitation carries the server's requestedSchema; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-answer-checked-against-last-question",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "const issues = checkElicitation(asked.requestedSchema, answer)",
+    "replace": "const issues = checkElicitation((rest[rest.length - 1] ?? next ?? asked).requestedSchema, answer)",
+    "guarantee": "Each answer is checked against the form of the question it answers; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "c-answers-share-last-content",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "      { action: 'accept' as const, content },",
+    "replace": "      { action: 'accept' as const, content: answer },",
+    "guarantee": "Several questions in one result: each answer goes back under its own question's key; added in M10 T5 from the T4 challenge"
   }
 ]

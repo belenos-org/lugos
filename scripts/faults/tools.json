@@ -208,5 +208,103 @@
     "find": "...(needsApproval === undefined ? {} : { needsApproval })",
     "replace": "...(typeof needsApproval === 'function' ? { needsApproval } : {})",
     "guarantee": "needsApproval passes through unchanged, both true and a predicate: a tool with needsApproval: true interrupts the run for approval."
+  },
+  {
+    "id": "ch-description-replaced-by-name",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "    description,\n    inputSchema: schema,",
+    "replace": "    description: name,\n    inputSchema: schema,",
+    "guarantee": "The model sees the tool's description as written in the definition (README: defineTool returns a core Tool from the definition); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-effect-forced-read",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "    validate,\n    effect,\n",
+    "replace": "    validate,\n    effect: 'read' as Effect,\n",
+    "guarantee": "effect passes through unchanged (README API table), so a write tool's approval request carries effect 'write'; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-approval-predicate-becomes-true",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "{ needsApproval })",
+    "replace": "{ needsApproval: Boolean(needsApproval) })",
+    "guarantee": "needsApproval may be a predicate that asks only when the input calls for it (guide step 4); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-async-output-validator-not-awaited",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "const checked = await output['~standard'].validate(value)",
+    "replace": "const checked = output['~standard'].validate(value) as Awaited<ReturnType<NonNullable<typeof output>['~standard']['validate']>>",
+    "guarantee": "output accepts any Standard Schema (README: ToolValidator, any Standard Schema), including one whose validate is asynchronous; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-output-schema-skipped-for-nothing",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "      if (output) {",
+    "replace": "      if (output && value !== undefined) {",
+    "guarantee": "A value the output schema refuses, nothing included, becomes output_invalid (FR-TL2, guide step 2); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-thrown-error-reported-as-timeout",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "if (timer.aborted && !ctx.signal.aborted) return timedOut()",
+    "replace": "if (!ctx.signal.aborted) return timedOut()",
+    "guarantee": "A timed tool that throws before its time limit gives tool_failed, not tool_timeout (guide: tool_failed means execute threw); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-run-abort-reported-as-timeout",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "if (timer.aborted && !ctx.signal.aborted) return timedOut()",
+    "replace": "if (timer.aborted || ctx.signal.aborted) return timedOut()",
+    "guarantee": "A run abort is not a tool timeout: a tool that rejects on the run's abort is not reported as tool_timeout (FR-TL3, README timeoutMs row); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-timeout-signal-given-seconds",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "const timer = timeoutSignal(timeoutMs)",
+    "replace": "const timer = timeoutSignal(timeoutMs / 1000)",
+    "guarantee": "timeoutSignal receives timeoutMs in milliseconds (README: the signal timeoutSignal(timeoutMs) returns); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-timeout-applies-only-with-injected-signal",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "if (timeoutMs === undefined) return definition.execute(input, ctx)",
+    "replace": "if (timeoutMs === undefined || definition.timeoutSignal === undefined) return definition.execute(input, ctx)",
+    "guarantee": "timeoutMs alone bounds a tool call with the default AbortSignal.timeout (README timeoutMs row: default AbortSignal.timeout); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-system-timeout-in-seconds",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "AbortSignal.timeout(ms)",
+    "replace": "AbortSignal.timeout(ms * 1000)",
+    "guarantee": "The default timer fires after timeoutMs milliseconds, not seconds; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-input-schema-not-plain-json",
+    "file": "packages/tools/src/domain/schema.ts",
+    "find": "converted = JSON.parse(\n      JSON.stringify(input['~standard'].jsonSchema.input({ target: 'draft-2020-12' })),\n    )",
+    "replace": "converted = input['~standard'].jsonSchema.input({ target: 'draft-2020-12' })",
+    "guarantee": "inputSchema is plain JSON data (JSON-safe across boundaries; packages/AGENTS.md), and a converter that gives no JSON object is refused with LugosConfigError; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-max-result-bytes-error-unnamed",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "`maxResultBytes of ${name} must be",
+    "replace": "`maxResultBytes must be",
+    "guarantee": "The LugosConfigError for a bad maxResultBytes names the tool, as the timeoutMs one does, so the broken definition is found at startup; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-idempotent-false-becomes-true",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "...(idempotent === undefined ? {} : { idempotent })",
+    "replace": "...(idempotent === undefined ? {} : { idempotent: true })",
+    "guarantee": "idempotent passes through unchanged (README): a tool declared idempotent: false is never re-executed on an unknown outcome of a durable run; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-error-truncated-by-cap",
+    "file": "packages/tools/src/runtime/define-tool.ts",
+    "find": "if (isToolError(value)) return value",
+    "replace": "if (isToolError(value) && (maxResultBytes === undefined || utf8Length(JSON.stringify(value)) <= maxResultBytes)) return value",
+    "guarantee": "A toolError from execute passes unchanged past the output schema and the size cap (README execute row, FR-RV1): a long coded error is not truncated nor checked by the output schema; added in M10 T5 from the T4 challenge"
   }
 ]

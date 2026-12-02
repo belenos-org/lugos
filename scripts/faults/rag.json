@@ -376,5 +376,89 @@
     "find": "      if (part.name !== tool) continue\n",
     "replace": "",
     "guarantee": "only results of the retrieval tool ground citations"
+  },
+  {
+    "id": "ch-retriever-queries-top-one",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "const hits = await vectors.query({ vector, topK, filter: clauses })",
+    "replace": "const hits = await vectors.query({ vector, topK: 1, filter: clauses })",
+    "guarantee": "a retrieval returns up to topK passages: the vector port is asked for topK hits; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-retriever-embeds-fixed-text",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "const request = { values: [query], ",
+    "replace": "const request = { values: ['search'], ",
+    "guarantee": "the query is what is embedded: passages are ranked by similarity to the question, and an out-of-corpus question abstains (guide, Failure cases); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-mandatory-function-remembered",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "    mandatory = (context) => {\n      if (context === undefined) {\n        throw new LugosConfigError('the mandatory filter function needs the run context')\n      }\n      return checkMandatory(mandatoryFilter(context))",
+    "replace": "    let remembered: Filter | undefined\n    mandatory = (context) => {\n      if (context === undefined) {\n        throw new LugosConfigError('the mandatory filter function needs the run context')\n      }\n      remembered ??= checkMandatory(mandatoryFilter(context))\n      return remembered",
+    "guarantee": "a mandatory filter function is applied to each retrieval's own context: a retriever shared by two workspaces never serves one workspace's passages to the other; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-grounding-reads-last-message-only",
+    "file": "packages/rag/src/domain/grounding.ts",
+    "find": "  for (const message of messages) {",
+    "replace": "  for (const message of messages.slice(-1)) {",
+    "guarantee": "any earlier search result of the run grounds a citation, not only the latest one; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-grounding-remembers-other-runs",
+    "file": "packages/rag/src/runtime/grounding.ts",
+    "find": "  return {\n    afterModel(ctx, reply) {\n      const ids = ungrounded(cited(reply), retrievedIds(ctx.messages, tool))",
+    "replace": "  const seen = new Set<string>()\n  return {\n    afterModel(ctx, reply) {\n      for (const id of retrievedIds(ctx.messages, tool)) seen.add(id)\n      const ids = ungrounded(cited(reply), seen)",
+    "guarantee": "only passages retrieved in this run ground a citation: a passage retrieved in an earlier run of the same agent does not; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-source-defaults-to-all-metadata",
+    "file": "packages/rag/src/domain/filter.ts",
+    "find": "sourceKeys.flatMap((key) => {",
+    "replace": "(sourceKeys.length === 0 ? Object.keys(metadata) : sourceKeys).flatMap((key) => {",
+    "guarantee": "without sourceKeys a passage source is empty: no metadata reaches the model by default; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-fence-closes-with-info-string",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "        close.length >= fence.marker.length &&\n        line.trim() === close",
+    "replace": "        close.length >= fence.marker.length",
+    "guarantee": "a fence closes only on a line holding its marker alone; a line such as ```python inside the block is code, so the block is not split and a heading after it stays code; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-heading-strips-hash-suffix",
+    "file": "packages/rag/src/domain/chunker.ts",
+    "find": "(?:[ \\t]+#+)?[ \\t]*$/",
+    "replace": "(?:[ \\t]*#+)?[ \\t]*$/",
+    "guarantee": "a heading title keeps a trailing # that is not a closing sequence, such as \"# C#\"; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-fingerprint-ignores-overlap",
+    "file": "packages/rag/src/domain/document.ts",
+    "find": "    chunking.overlap,\n",
+    "replace": "",
+    "guarantee": "a change of overlap changes the fingerprint, so the document is re-chunked; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-drops-signal",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "{ filter: extra, context, signal }",
+    "replace": "{ filter: extra, context }",
+    "guarantee": "the run's abort signal reaches the embedder through the retrieval tool; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-index-stops-after-unchanged",
+    "file": "packages/rag/src/runtime/indexing.ts",
+    "find": "      unchanged.push(documentId)\n      continue\n",
+    "replace": "      unchanged.push(documentId)\n      break\n",
+    "guarantee": "an unchanged document is skipped and the following documents are still indexed; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-tool-refuses-null-filter-value",
+    "file": "packages/rag/src/runtime/retriever.ts",
+    "find": "(entry) => entry === null || ['string', 'number', 'boolean'].includes(typeof entry)",
+    "replace": "(entry) => ['string', 'number', 'boolean'].includes(typeof entry)",
+    "guarantee": "the model filter is one clause of scalar values, null included (README; input schema allows null); added in M10 T5 from the T4 challenge"
   }
 ]

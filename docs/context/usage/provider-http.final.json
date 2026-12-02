@@ -1,0 +1,1189 @@
+{
+  "package": "provider-http",
+  "tests": [
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text deltas, the last reported usage and the mapped finish reason come out"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P2: given tool-call fragments keyed by index for two calls in parallel, when they are streamed, then two complete tool-call parts come out with JSON input"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P3: given responseFormat json, when a request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-P6: given a stream EOF without [DONE] or a finish reason, when the stream is read, then finish { unified: 'interrupted' } comes out"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/chat.test.ts",
+      "name": "httpProvider chat > FR-RV3: given httpProvider over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/contract.test.ts",
+      "name": "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"text reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/contract.test.ts",
+      "name": "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"tool-call reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/contract.test.ts",
+      "name": "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/contract.test.ts",
+      "name": "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"abort: with a signal aborted by abort() before the model call, iteration rejects with that reason, unwrapped, before any text-delta or tool-call part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/contract.test.ts",
+      "name": "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"id: is a non-empty provider:model string\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/live-replay.test.ts",
+      "name": "live cassettes, replayed offline > given the live chat-tool cassettes, when the agent runs, then it calls get_weather with the recorded input, ends with the recorded answer and sums the usage of both model calls"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/live-replay.test.ts",
+      "name": "live cassettes, replayed offline > FR-P1: given the live chat-json-schema cassette, with usage in a final chunk, when it is streamed, then text deltas, the last reported usage and the mapped finish reason come out"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/live-replay.test.ts",
+      "name": "live cassettes, replayed offline > FR-P3: given responseFormat json and the live chat-json-schema cassette, when the request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage, and the reply is JSON with the required keys"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/live-replay.test.ts",
+      "name": "live cassettes, replayed offline > FR-P7: given the live embeddings cassette, when embed runs, then two vectors of 4,096 dimensions come out in input order"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/live-replay.test.ts",
+      "name": "live cassettes, replayed offline > FR-P8: given the live transcription cassette, when transcribe runs, then a multipart body with file and model is sent, and the text, the language and the returned segments come out"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/auth.test.ts",
+      "name": "provider authentication > FR-AU1: given an apiKey returning k1 then k2, and a 503 then a 200, when one model call runs, then the two attempts carry Bearer k1 and Bearer k2 and an asynchronous apiKey is awaited"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/auth.test.ts",
+      "name": "provider authentication > FR-AU2: given no apiKey and no authorization header, when a model call runs, then the request has no authorization header"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/auth.test.ts",
+      "name": "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/auth.test.ts",
+      "name": "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/auth.test.ts",
+      "name": "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"text reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"tool-call reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"abort: with a signal aborted by abort() before the model call, iteration rejects with that reason, unwrapped, before any text-delta or tool-call part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"id: is a non-empty provider:model string\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses contract > FR-OR1: given httpProvider({ name: 'p', … }).responses('m'), when its id is read, then it is p:m"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR3: given a ModelRequest with a system message, a user message, an assistant message with text and two tool calls, a tool message with a value, an error and a denied result, then a user message, when the model sends it, then the request is a stateless POST to /responses whose input holds the whole history in order, and an assistant message holding only tool calls gives no message item"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR4: given requests with two tools and each toolChoice, no tool, a JSON responseFormat, maxOutputTokens 8 and temperature 0, seed 7, and a provider built with maxTokensField 'max_completion_tokens', when the model sends each, then tools are strict: false function tools, tool_choice is mapped, no tool gives no tools or tool_choice, the format is text.format json_schema, max_output_tokens is 8 unclamped with temperature 0 and no max_tokens or max_completion_tokens, and no body holds seed"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR5: given cassettes streaming three output_text deltas then response.completed with usage, with and without a final [DONE], and a response.completed with usage: null, when they are streamed, then three text-deltas come out in order, then finish { unified: 'stop', raw: 'completed' } with usage exactly { inputTokens, outputTokens }, the same without [DONE], and no usage without usage"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR6: given two function_call items whose arguments arrive in deltas, a second function call item with no output_item.done before response.incomplete with reason max_output_tokens, and a function_call of the terminal output never streamed as an item, when they are streamed, then the tool-call parts come out in output_index order with the item's call_id, name and arguments byte for byte, the unfinished item is assembled from its added event and deltas, the terminal output's call follows the streamed ones, and finish follows the tool-call parts emitted"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR7: given cassettes ending with response.incomplete whose reason is content_filter and other_reason, a body that ends after deltas with no terminal event and a body with [DONE] and no terminal event, when they are streamed, then finish is content-filter and other with raw the reason, and both bodies without a terminal event give finish { unified: 'interrupted' }"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR9: given FR-OR6's first cassette interleaved with lifecycle, content part, text done, annotation, arguments done, reasoning, refusal and slug-prefixed events, when it is streamed, then the parts equal those of FR-OR6's first cassette and no part holds the refusal's or the reasoning's text"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR10: given an agent with the responses model over cassettes, one tool get_weather, a system instruction and a script of two model calls, when it runs, then it ends end with the second text, the second request holds the system item, the user message, the function_call item and its function_call_output in order with store: false, and denyNetwork records 0 attempts"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "httpProvider responses > FR-OR11: given a responses model whose iteration is broken by an abort after the first text-delta, responses(''), the provider built and responses('m', { apiKey }) called with a counting fetch, and a per-model apiKey with a provider header, when they are used, then the abort rejects with exactly signal.reason and no part follows, responses('') throws LugosConfigError, construction calls no fetch, and the request carries the per-model key and the provider's header"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "FR-OR12 reasoning items as provider data > FR-OR12: given a cassette whose output holds a reasoning item with id, summary, content and encrypted_content, then a function_call, and a second whose reasoning item has no encrypted_content, with body { include: ['reasoning.encrypted_content'] }, when two steps run on each, then the first yields one provider-data part from open-responses/p and its second request sends { type: 'reasoning', summary, encrypted_content } without id or content before the function_call item, its first request holding the include; the second yields no provider-data part and sends no reasoning item"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "FR-OR12 reasoning items as provider data > FR-OR13: given a cassette whose reasoning item has raw reasoning_text content, no summary and no encrypted_content, then a function_call, when two steps run on a model with reasoningText: true, then one provider-data part comes out and the second request sends { type: 'reasoning', summary: [], content: [the reasoning_text] }, without id, before the function_call item; with reasoningText unset, no provider-data part comes out and no reasoning item is sent"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses.test.ts",
+      "name": "FR-OR12 reasoning items as provider data > FR-OR13: given reasoningText that is not a boolean, when the model is built, then LugosConfigError is thrown"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-live-replay.test.ts",
+      "name": "the live Open Responses session against Scaleway, replayed (M7 Q1) > route on a chat model: the 422 route_not_supported becomes one error part"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-live-replay.test.ts",
+      "name": "the live Open Responses session against Scaleway, replayed (M7 Q1) > text: a system input item and a question give text and finish stop"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-live-replay.test.ts",
+      "name": "the live Open Responses session against Scaleway, replayed (M7 Q1) > tool loop: function_call_output is accepted and the agent answers from it"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-live-replay.test.ts",
+      "name": "the live Open Responses session against Scaleway, replayed (M7 Q1) > named tool_choice: the named tool is called and the finish is tool-calls"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-live-replay.test.ts",
+      "name": "the live Open Responses session against Scaleway, replayed (M7 Q1) > max_output_tokens 8: accepted below 16, and the reply ends with length"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/responses-schema.test.ts",
+      "name": "Open Responses cassettes and the pinned schema > FR-OR2: given the schema excerpt, vendored as the transitive $ref closure of CreateResponseBody and the 24 streaming event schemas, with its source URL, the commit dce9ddb, the excerpt rule and the Apache-2.0 licence text; every Open Responses cassette; two planted events written in the test, one missing a required field of its schema and one with a field of the wrong JSON type, when the fixture check reads them, then every request body holds only declared top-level fields matching their schemas, every SSE event is standard or slug-prefixed with data.type equal to it and holds the required fields of its schemas with their types, and the two planted events fail, each naming the event and the field path"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/embedding.test.ts",
+      "name": "httpProvider embedding > FR-P7: given an embeddings cassette, when embed runs, then the input order is kept and dimensions is passed"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/endpoint.test.ts",
+      "name": "FR-EP1 a base URL with a query > FR-EP1: given a baseURL with an api-version query, when a chat model call is made, then the request URL is the path joined to the base path with the query kept; a baseURL with a fragment throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/endpoint.test.ts",
+      "name": "FR-ID1 the caller body > FR-ID1: given body { safety_identifier: 'h1', metadata } on the provider and a body callback giving safety_identifier 'h2' on the model, when a chat and an Open Responses model call are made, then each body holds safety_identifier 'h2' and the metadata beside the fields the model sets"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/endpoint.test.ts",
+      "name": "FR-ID2 reserved fields > FR-ID2: given a provider with a static body { model: 'other' }, and a model whose body callback returns { stream: false }, when the first is built and the other makes a model call, then the first throws LugosConfigError naming model; the call ends with one error part carrying a LugosConfigError naming stream, requestSent false, and nothing is sent"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/endpoint.test.ts",
+      "name": "FR-PD3 provider data goes back only to its own format (chat and Open Responses) > FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the chat and Open Responses models of provider p build their body, then the Open Responses body holds only the open-responses/p item, not the well-formed ones of open-responses/q and other/p, and the chat body none; the text and the tool call are in both"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"text reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"tool-call reply: when the stream completes, its last part is its only finish or error part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"abort: with a signal aborted by abort() before the model call, iteration rejects with that reason, unwrapped, before any text-delta or tool-call part\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"id: is a non-empty provider:model string\" runs, then it passes"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "httpProvider messages contract > FR-MSG1: the model's id is p:m, and the tool-call cassette yields its thinking block as provider data"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG2 the request body > FR-MSG2: given two system messages, user text, an assistant tool call, tool results with one failure, a named tool choice, a JSON response format, maxOutputTokens 100, temperature 0.2 and seed 7, when the body is built, then system holds both texts in order, the results are tool_result blocks in a user message with is_error on the failure, tool_choice is { type: 'tool', name }, output_config.format holds the schema, max_tokens is 100, no temperature or seed, and anthropic-version 2026-10-21 and Bearer test-key are sent, the version even when the caller's headers set another"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG3 maxTokens is required > FR-MSG3: given messages('m', {}) and messages('m', { maxTokens: 0.5 }), when the model is built, then each throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG4 thinking blocks across a tool loop > FR-MSG4: given a reply with a thinking block, a text block, a redacted_thinking block, a tool_use whose partial_json comes in three deltas, a thinking block and a tool_use with no delta, when the stream is read and a second step runs, then it yields three provider-data parts, a text-delta per delta and two tool-call parts, the second with input {}, and the second request sends the blocks back in their order, each thinking block unchanged"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG5 stop reasons > FR-MSG5: given cassettes ending with end_turn, stop_sequence, tool_use, max_tokens, model_context_window_exceeded, refusal and pause_turn, and one cut before message_stop, when each is read, then the finish reasons are stop, stop, tool-calls, length, length, content-filter, interrupted with raw pause_turn, and interrupted"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG6 usage > FR-MSG6: given message_start with input 10, cache creation 20 and cache read 30 and two message_delta events with output 5 then 12, and a second cassette whose cache counts are null, when each is read, then usage is { inputTokens: 60, outputTokens: 12 }, then inputTokens 10"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG7 ignored events and errors > FR-MSG7: given ping, a citations_delta, an unknown event type, then an error event, when the stream is read, then the unknown events give no part and the error event gives one error part, last"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-PD3 and FR-ID2, the Messages model > FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the Messages model of provider p builds its body, then it holds only the messages/p block, then the text and the tool call, and no well-formed block from messages/q or other/p"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-PD3 and FR-ID2, the Messages model > FR-ID2: given a Messages model whose body callback returns { top_k: 5 }, when it makes a model call, then it ends with one error part carrying a LugosConfigError naming top_k, requestSent false, and nothing is sent"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG8 output_config through body > FR-MSG8: given body { output_config: { effort: 'high' } }, a model call with a JSON response format and one without, a static body setting output_config.format, and a body callback returning it, when the model is built and called, then the first request's output_config holds the effort and lugos's format, the second only the effort, the static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying a LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/messages.test.ts",
+      "name": "FR-MSG8 a non-object output_config > FR-MSG8: given a static body whose output_config is null, a string or an array, and a body callback returning output_config null, when the model is built and called with a JSON response format, then each static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying one, nothing sent"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/transcription.test.ts",
+      "name": "httpProvider transcription > FR-P8: given a transcription cassette, when transcribe runs, then a multipart body with file, model and language is sent, and the text and the returned segments come out"
+    },
+    {
+      "file": "packages/provider-http/test/acceptance/transcription.test.ts",
+      "name": "httpProvider transcription > sends no language for a Blob without one, and returns empty segments when none come back"
+    },
+    {
+      "file": "packages/provider-http/test/endpoints/caller-identity.test.ts",
+      "name": "FR-ID3 caller identity per run > FR-ID3: given one provider and two concurrent runs with per-run models whose headers and body carry u1 and u2, when both run to the end, then every request of the first run carries only u1, every request of the second only u2, and no event, RunResult or serialized state holds either"
+    },
+    {
+      "file": "packages/provider-http/test/endpoints/credentials.test.ts",
+      "name": "FR-EP2 an endpoint whatever its credentials > FR-EP2: given a recording fetch and providers with headers { 'api-key': 'k' } and no apiKey, with an apiKey callback giving t1 then t2 across a 503 and a retry, with no credential, and with a signing fetch, when each makes one model call, then the first request has api-key and no authorization, the retry carries Bearer t2, the third has no authorization, and the signing fetch sees the body that is sent, provider data and body fields included"
+    },
+    {
+      "file": "packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts",
+      "name": "add body fields to model calls > given body fields on the provider and a body callback on the model, when chat, Open Responses and Messages model calls run, then each body holds both, the model’s fields win shallowly, and the callback is read at every attempt"
+    },
+    {
+      "file": "packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts",
+      "name": "add body fields to model calls > given a body callback that throws, when a model call runs, then it fails with credentials_unavailable and sends nothing"
+    },
+    {
+      "file": "packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts",
+      "name": "add body fields to model calls > given a static body that sets a field the model sets itself, when the model is built, then it throws LugosConfigError naming the field; a callback returning one ends the model call with an error part naming the field, nothing sent"
+    },
+    {
+      "file": "packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts",
+      "name": "add body fields to model calls > given a field reserved by one wire format only, when the other format sends it, then it goes through"
+    },
+    {
+      "file": "packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts",
+      "name": "add body fields to model calls > given a Messages model with body output_config effort, when a model call asks for a JSON response, then the effort is kept and lugos adds the format; a body setting output_config.format is refused"
+    },
+    {
+      "file": "packages/provider-http/test/usage/cancel-a-model-call.test.ts",
+      "name": "cancel a model call > given a reply being streamed, when the signal aborts after the first text delta, then iteration rejects with the reason and yields nothing more"
+    },
+    {
+      "file": "packages/provider-http/test/usage/cancel-a-model-call.test.ts",
+      "name": "cancel a model call > given a signal already aborted, when the model call starts, then it rejects with the reason and sends nothing"
+    },
+    {
+      "file": "packages/provider-http/test/usage/cancel-a-model-call.test.ts",
+      "name": "cancel a model call > given a 503 and the default sleep, when the signal aborts during the wait before the retry, then the model call rejects with the reason and no retry is sent; a wait that ends retries"
+    },
+    {
+      "file": "packages/provider-http/test/usage/cancel-a-model-call.test.ts",
+      "name": "cancel a model call > given an agent whose endpoint keeps failing, when the run signal aborts during a retry wait, then the run ends with stop reason aborted"
+    },
+    {
+      "file": "packages/provider-http/test/usage/configure-the-provider.test.ts",
+      "name": "configure the provider > given a base URL with an api-version query and a trailing slash, when each kind of model makes a request, then each path joins the base path and the query is kept"
+    },
+    {
+      "file": "packages/provider-http/test/usage/configure-the-provider.test.ts",
+      "name": "configure the provider > given a provider name, when models are built, then each model id is <name>:<model>, openai-compatible by default, and nothing is sent until a model is used"
+    },
+    {
+      "file": "packages/provider-http/test/usage/configure-the-provider.test.ts",
+      "name": "configure the provider > given a broken configuration, when the provider or a model is built, then it throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given two system messages, each tool choice and an output limit above maxTokens, when requests are sent, then the system texts join in order, required becomes any, a named tool becomes a tool choice, and max_tokens stays maxTokens"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given a history whose tool call input is not a JSON object, and a reply whose tool_use block has no input delta, when the model call runs, then the history sends the input as {} and the reply yields the tool call with input {}"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given each stop reason, when the reply is read, then finish holds the unified reason and the raw one; pause_turn and a stream cut before message_stop are interrupted"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given a reply paused with pause_turn, when an agent runs, then the run ends with run.error model_incomplete instead of taking the paused reply as the answer"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given ping, citations and unknown events then an error event, when the reply is read, then the unknown events give no part and the error ends the stream with one error part holding a ProviderError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-a-messages-endpoint.test.ts",
+      "name": "connect a Messages endpoint > given no maxTokens, or one that is not a positive integer, when the model is built, then it throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-agent-to-a-chat-endpoint.test.ts",
+      "name": "connect an agent to a chat endpoint > given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-agent-to-a-chat-endpoint.test.ts",
+      "name": "connect an agent to a chat endpoint > given an endpoint that refuses the key with 401, when the agent runs, then the run ends with run.error holding the provider error, after a single request"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given an agent with two tools and a server that reasons between two function calls, when the agent runs, then the reasoning item goes back in its place without its id, the tool results go as function_call_output items, and every request is stateless"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given a JSON response format, a named tool choice, an output token limit, a temperature and a seed, when a request is sent, then they map to text.format, a named function, max_output_tokens and temperature, and the seed is not sent"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given function calls with empty item ids, out of order, a finished item without arguments and a call found only in the terminal output, when the reply is read, then each call keeps its own arguments and they come out in output order, the late one last"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given a reasoning item with raw text and no encrypted_content, when the model runs without and then with reasoningText, then the first drops it entirely and the second keeps the text and sends it back as the item content"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given provider data from another provider or another wire format, when this provider builds its next request, then only its own reasoning items go back"
+    },
+    {
+      "file": "packages/provider-http/test/usage/connect-an-open-responses-endpoint.test.ts",
+      "name": "connect an Open Responses endpoint > given an error event, a failed response and a route the server does not serve, when the reply is read, then each ends the stream with one error part holding a ProviderError, and no finish part"
+    },
+    {
+      "file": "packages/provider-http/test/usage/embed-texts.test.ts",
+      "name": "embed texts > given three texts and a dimension, when embed runs, then the body lists the values in order with dimensions as floats, and the vectors come back in input order whatever the order of the response, with the reported tokens"
+    },
+    {
+      "file": "packages/provider-http/test/usage/embed-texts.test.ts",
+      "name": "embed texts > given no dimension and a response without usage or indexes, when embed runs, then no dimensions are sent, the list order is kept and usage is absent"
+    },
+    {
+      "file": "packages/provider-http/test/usage/embed-texts.test.ts",
+      "name": "embed texts > given a model with its own key and a provider with conflicting headers, when embed runs, then the model key wins and the content type and accept stay JSON"
+    },
+    {
+      "file": "packages/provider-http/test/usage/embed-texts.test.ts",
+      "name": "embed texts > given a response that does not hold exactly one vector of numbers per value, when embed runs, then it rejects with a ProviderError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/embed-texts.test.ts",
+      "name": "embed texts > given an endpoint error, an aborted signal and a key that cannot be read, when embed runs, then it rejects with the ProviderError, with the abort reason, and with credentials_unavailable without sending anything"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given a 429 with Retry-After then a 200, when a model call runs, then it waits what the server asked, through the injected sleep, and streams the reply"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given a server that keeps answering 503, when a model call runs with maxRetries 2, then it makes 3 attempts with an exponential backoff and ends with an error part holding the last ProviderError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given a server that stays down and maxRetries raised to 6, when a model call runs, then the backoff doubles from 0.5 s and stops growing at 8 s"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given each Retry-After form, when the model call is retried, then seconds up to 60 are honoured and a date or a longer wait falls back to the backoff, less up to 25 % of jitter"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given each failing status, when a model call runs with maxRetries 1, then only 408, 409, 429 and 5xx are retried, and the error says whether it was worth retrying"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given the legacy error envelope and a body that is not JSON, when the model call fails, then the provider code is read from the legacy envelope, and the plain body gives the HTTP status as message"
+    },
+    {
+      "file": "packages/provider-http/test/usage/handle-endpoint-failures-and-retries.test.ts",
+      "name": "handle endpoint failures and retries > given no fetch option and a network that refuses every connection, when a model call runs, then the global fetch is read at each request, the network error is retried, and the error has status 0"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given text deltas, an empty delta and usage reported in each chunk, when the reply is read, then the text comes out as it arrives and the finish part carries the last usage reported"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given a server that reports usage in a final chunk with no choices, after the finish reason, as stream_options.include_usage asks, when the reply is read, then that chunk is read and finish carries its usage"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given a body that arrives in network chunks splitting an event mid-line and an accented character in two, when the reply is read, then the text delta comes out intact"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given two tool calls in parallel whose fragments are keyed by index, when the reply is read, then two complete tool-call parts come out, in index order, before finish"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given a server that sends tool-call fragments without index, when the reply is read, then each new id starts a new tool call and a fragment without id continues the last one"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given each finish_reason a server sends, when the reply is read, then finish holds the unified reason and the raw one"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given a stream cut before [DONE] and before any finish reason, when the reply is read, then the unfinished tool call is passed through unmodified and finish is interrupted, which the agent does not take as an answer"
+    },
+    {
+      "file": "packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts",
+      "name": "read a streamed chat reply > given an error envelope or data that is not JSON inside a 200 stream, when the reply is read, then the stream ends with one error part holding a ProviderError, and no finish part"
+    },
+    {
+      "file": "packages/provider-http/test/usage/run-with-a-key-per-user.test.ts",
+      "name": "run with a key per user > given one agent and two concurrent runs with per-run models carrying each user’s key, when both run, then each request carries its user’s key over the application key, and no key appears in any event or result"
+    },
+    {
+      "file": "packages/provider-http/test/usage/run-with-a-key-per-user.test.ts",
+      "name": "run with a key per user > given a per-run model whose headers and body carry the user’s hashed id, when the run makes its model call, then the provider’s body fields are kept, the run’s own win, and the next run carries its own id only"
+    },
+    {
+      "file": "packages/provider-http/test/usage/run-with-a-key-per-user.test.ts",
+      "name": "run with a key per user > given a per-run model with another id than the agent’s, when the run starts, then it throws LugosConfigError"
+    },
+    {
+      "file": "packages/provider-http/test/usage/send-a-conversation-to-a-chat-endpoint.test.ts",
+      "name": "send a conversation to a chat endpoint > given a conversation with a system message, user text, an assistant tool call and tool results, when a chat model call streams it, then each message maps to its chat role, provider data is left out and the reply comes back as parts"
+    },
+    {
+      "file": "packages/provider-http/test/usage/send-a-conversation-to-a-chat-endpoint.test.ts",
+      "name": "send a conversation to a chat endpoint > given a request with no option set, when it is sent, then the body streams, asks for usage and holds nothing else"
+    },
+    {
+      "file": "packages/provider-http/test/usage/send-a-conversation-to-a-chat-endpoint.test.ts",
+      "name": "send a conversation to a chat endpoint > given tools and each tool choice, when a request is sent, then the tools go as functions and the choice as auto, none, required or a named function"
+    },
+    {
+      "file": "packages/provider-http/test/usage/send-a-conversation-to-a-chat-endpoint.test.ts",
+      "name": "send a conversation to a chat endpoint > given a JSON response format, an output token limit, a temperature and a seed, when a request is sent, then they go as response_format json_schema, the configured max tokens field, temperature and seed"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given an asynchronous apiKey that returns a fresh token each time, when a model call is retried after a 503, then each attempt carries its own token as a bearer token and the callback gets the request signal"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given credentials on the provider and on a model, when a model call runs, then headers merge whatever their case in the order provider apiKey, provider headers, model apiKey, model headers, and content-type and accept stay the adapter’s"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given an api-key header scheme and a local server with no key, when a model call runs, then the first sends its header without Authorization and the second sends no credential at all"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given an apiKey that throws, rejects or returns an empty string, when an agent runs, then nothing is sent or retried, the run ends with run.error of code credentials_unavailable and no usage is charged"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given a headers callback that fails or returns values that are not headers, when a model call runs, then the error message holds no header value and keeps the original error as cause"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given a key that disappears between a 503 and its retry, when the model call runs, then it stops at once with credentials_unavailable, marked as sent because the first attempt was"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given an apiKey still pending, when the request signal aborts, then the model call rejects with the reason at once and sends nothing"
+    },
+    {
+      "file": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
+      "name": "supply credentials at each request > given credentials of the wrong type, when the provider or a model is built, then it throws LugosConfigError before any request"
+    },
+    {
+      "file": "packages/provider-http/test/usage/transcribe-audio.test.ts",
+      "name": "transcribe audio > given a WAV recording and a language, when transcribe runs, then a form with file, model, language and verbose_json is sent, and the text, the language and each segment come back"
+    },
+    {
+      "file": "packages/provider-http/test/usage/transcribe-audio.test.ts",
+      "name": "transcribe audio > given a Blob without a language and an endpoint that returns no segments, when transcribe runs, then no language is sent and segments is empty"
+    },
+    {
+      "file": "packages/provider-http/test/usage/transcribe-audio.test.ts",
+      "name": "transcribe audio > given each media type, when transcribe runs, then the file is named audio.<extension>, since endpoints read the format from it"
+    },
+    {
+      "file": "packages/provider-http/test/usage/transcribe-audio.test.ts",
+      "name": "transcribe audio > given a model with an x-api-key header, when transcribe runs, then the header is sent with no Authorization and the content type stays multipart"
+    },
+    {
+      "file": "packages/provider-http/test/usage/transcribe-audio.test.ts",
+      "name": "transcribe audio > given a response without text, with a malformed segment or an HTTP error, and an aborted signal, when transcribe runs, then it rejects with a ProviderError, or with the abort reason"
+    }
+  ],
+  "reports": [
+    {
+      "id": "base-url-query-dropped",
+      "guarantee": "A baseURL query such as ?api-version=... is kept after each path (chat, responses, messages, embeddings, transcriptions).",
+      "outcome": "caught",
+      "failures": [
+        "FR-EP1 a base URL with a query > FR-EP1: given a baseURL with an api-version query, when a chat model call is made, then the request URL is the path joined to the base path with the query kept; a baseURL with a fragment throws LugosConfigError",
+        "configure the provider > given a base URL with an api-version query and a trailing slash, when each kind of model makes a request, then each path joins the base path and the query is kept"
+      ]
+    },
+    {
+      "id": "base-url-fragment-accepted",
+      "guarantee": "httpProvider throws LugosConfigError for a baseURL holding a fragment.",
+      "outcome": "caught",
+      "failures": [
+        "FR-EP1 a base URL with a query > FR-EP1: given a baseURL with an api-version query, when a chat model call is made, then the request URL is the path joined to the base path with the query kept; a baseURL with a fragment throws LugosConfigError",
+        "configure the provider > given a broken configuration, when the provider or a model is built, then it throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "messages-max-tokens-zero-accepted",
+      "guarantee": "messages throws LugosConfigError unless maxTokens is a positive integer (0 is refused).",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG3 maxTokens is required > FR-MSG3: given messages('m', {}) and messages('m', { maxTokens: 0.5 }), when the model is built, then each throws LugosConfigError",
+        "connect a Messages endpoint > given no maxTokens, or one that is not a positive integer, when the model is built, then it throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "model-credentials-lose-to-provider",
+      "guarantee": "A model's own apiKey and headers are applied after the provider's, so a personal key per run wins over the application key.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's",
+        "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError",
+        "httpProvider responses > FR-OR11: given a responses model whose iteration is broken by an abort after the first text-delta, responses(''), the provider built and responses('m', { apiKey }) called with a counting fetch, and a per-model apiKey with a provider header, when they are used, then the abort rejects with exactly signal.reason and no part follows, responses('') throws LugosConfigError, construction calls no fetch, and the request carries the per-model key and the provider's header",
+        "embed texts > given a model with its own key and a provider with conflicting headers, when embed runs, then the model key wins and the content type and accept stay JSON",
+        "run with a key per user > given one agent and two concurrent runs with per-run models carrying each user’s key, when both run, then each request carries its user’s key over the application key, and no key appears in any event or result",
+        "supply credentials at each request > given credentials on the provider and on a model, when a model call runs, then headers merge whatever their case in the order provider apiKey, provider headers, model apiKey, model headers, and content-type and accept stay the adapter’s"
+      ]
+    },
+    {
+      "id": "model-body-loses-to-provider",
+      "guarantee": "body fields merge shallowly with the model's body applied after the provider's: a field both set takes the model's value.",
+      "outcome": "caught",
+      "failures": [
+        "FR-ID1 the caller body > FR-ID1: given body { safety_identifier: 'h1', metadata } on the provider and a body callback giving safety_identifier 'h2' on the model, when a chat and an Open Responses model call are made, then each body holds safety_identifier 'h2' and the metadata beside the fields the model sets",
+        "add body fields to model calls > given body fields on the provider and a body callback on the model, when chat, Open Responses and Messages model calls run, then each body holds both, the model’s fields win shallowly, and the callback is read at every attempt",
+        "run with a key per user > given a per-run model whose headers and body carry the user’s hashed id, when the run makes its model call, then the provider’s body fields are kept, the run’s own win, and the next run carries its own id only"
+      ]
+    },
+    {
+      "id": "fetch-read-at-construction",
+      "guarantee": "Without a fetch option, globalThis.fetch is read at each request, not when the provider is constructed (FR-P5).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction",
+        "handle endpoint failures and retries > given no fetch option and a network that refuses every connection, when a model call runs, then the global fetch is read at each request, the network error is retried, and the error has status 0"
+      ]
+    },
+    {
+      "id": "api-key-empty-accepted",
+      "guarantee": "An apiKey returning an empty string fails the model call with credentials_unavailable, and no request is sent.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once",
+        "supply credentials at each request > given an apiKey that throws, rejects or returns an empty string, when an agent runs, then nothing is sent or retried, the run ends with run.error of code credentials_unavailable and no usage is charged",
+        "supply credentials at each request > given a key that disappears between a 503 and its retry, when the model call runs, then it stops at once with credentials_unavailable, marked as sent because the first attempt was"
+      ]
+    },
+    {
+      "id": "api-key-sent-without-bearer",
+      "guarantee": "apiKey is sent as Authorization: Bearer <key>.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction",
+        "provider authentication > FR-AU1: given an apiKey returning k1 then k2, and a 503 then a 200, when one model call runs, then the two attempts carry Bearer k1 and Bearer k2 and an asynchronous apiKey is awaited",
+        "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's",
+        "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError",
+        "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent",
+        "httpProvider responses > FR-OR11: given a responses model whose iteration is broken by an abort after the first text-delta, responses(''), the provider built and responses('m', { apiKey }) called with a counting fetch, and a per-model apiKey with a provider header, when they are used, then the abort rejects with exactly signal.reason and no part follows, responses('') throws LugosConfigError, construction calls no fetch, and the request carries the per-model key and the provider's header",
+        "FR-MSG2 the request body > FR-MSG2: given two system messages, user text, an assistant tool call, tool results with one failure, a named tool choice, a JSON response format, maxOutputTokens 100, temperature 0.2 and seed 7, when the body is built, then system holds both texts in order, the results are tool_result blocks in a user message with is_error on the failure, tool_choice is { type: 'tool', name }, output_config.format holds the schema, max_tokens is 100, no temperature or seed, and anthropic-version 2026-10-21 and Bearer test-key are sent, the version even when the caller's headers set another",
+        "FR-EP2 an endpoint whatever its credentials > FR-EP2: given a recording fetch and providers with headers { 'api-key': 'k' } and no apiKey, with an apiKey callback giving t1 then t2 across a 503 and a retry, with no credential, and with a signing fetch, when each makes one model call, then the first request has api-key and no authorization, the retry carries Bearer t2, the third has no authorization, and the signing fetch sees the body that is sent, provider data and body fields included",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads",
+        "connect an agent to a chat endpoint > given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls",
+        "embed texts > given a model with its own key and a provider with conflicting headers, when embed runs, then the model key wins and the content type and accept stay JSON",
+        "run with a key per user > given one agent and two concurrent runs with per-run models carrying each user’s key, when both run, then each request carries its user’s key over the application key, and no key appears in any event or result",
+        "supply credentials at each request > given an asynchronous apiKey that returns a fresh token each time, when a model call is retried after a 503, then each attempt carries its own token as a bearer token and the callback gets the request signal",
+        "supply credentials at each request > given credentials on the provider and on a model, when a model call runs, then headers merge whatever their case in the order provider apiKey, provider headers, model apiKey, model headers, and content-type and accept stay the adapter’s"
+      ]
+    },
+    {
+      "id": "headers-later-source-loses",
+      "guarantee": "Headers merge case-insensitively with a later source winning: provider apiKey, provider headers, model apiKey, model headers.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's",
+        "supply credentials at each request > given credentials on the provider and on a model, when a model call runs, then headers merge whatever their case in the order provider apiKey, provider headers, model apiKey, model headers, and content-type and accept stay the adapter’s"
+      ]
+    },
+    {
+      "id": "credentials-failure-wrong-code",
+      "guarantee": "A credential or body callback that throws or rejects gives a ProviderError of code credentials_unavailable.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once",
+        "add body fields to model calls > given a body callback that throws, when a model call runs, then it fails with credentials_unavailable and sends nothing",
+        "embed texts > given an endpoint error, an aborted signal and a key that cannot be read, when embed runs, then it rejects with the ProviderError, with the abort reason, and with credentials_unavailable without sending anything",
+        "supply credentials at each request > given an apiKey that throws, rejects or returns an empty string, when an agent runs, then nothing is sent or retried, the run ends with run.error of code credentials_unavailable and no usage is charged",
+        "supply credentials at each request > given a headers callback that fails or returns values that are not headers, when a model call runs, then the error message holds no header value and keeps the original error as cause",
+        "supply credentials at each request > given a key that disappears between a 503 and its retry, when the model call runs, then it stops at once with credentials_unavailable, marked as sent because the first attempt was"
+      ]
+    },
+    {
+      "id": "body-callback-reserved-field-sent",
+      "guarantee": "A body callback returning a reserved field ends the model call with an error part holding a LugosConfigError naming the field, with nothing sent.",
+      "outcome": "caught",
+      "failures": [
+        "FR-ID2 reserved fields > FR-ID2: given a provider with a static body { model: 'other' }, and a model whose body callback returns { stream: false }, when the first is built and the other makes a model call, then the first throws LugosConfigError naming model; the call ends with one error part carrying a LugosConfigError naming stream, requestSent false, and nothing is sent",
+        "FR-PD3 and FR-ID2, the Messages model > FR-ID2: given a Messages model whose body callback returns { top_k: 5 }, when it makes a model call, then it ends with one error part carrying a LugosConfigError naming top_k, requestSent false, and nothing is sent",
+        "FR-MSG8 output_config through body > FR-MSG8: given body { output_config: { effort: 'high' } }, a model call with a JSON response format and one without, a static body setting output_config.format, and a body callback returning it, when the model is built and called, then the first request's output_config holds the effort and lugos's format, the second only the effort, the static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying a LugosConfigError",
+        "FR-MSG8 a non-object output_config > FR-MSG8: given a static body whose output_config is null, a string or an array, and a body callback returning output_config null, when the model is built and called with a JSON response format, then each static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying one, nothing sent",
+        "add body fields to model calls > given a static body that sets a field the model sets itself, when the model is built, then it throws LugosConfigError naming the field; a callback returning one ends the model call with an error part naming the field, nothing sent"
+      ]
+    },
+    {
+      "id": "output-config-effort-dropped",
+      "guarantee": "Messages: body { output_config: { effort } } is kept, lugos adding format to it for a JSON response format.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG8 output_config through body > FR-MSG8: given body { output_config: { effort: 'high' } }, a model call with a JSON response format and one without, a static body setting output_config.format, and a body callback returning it, when the model is built and called, then the first request's output_config holds the effort and lugos's format, the second only the effort, the static body throws LugosConfigError naming output_config.format, and the callback ends the model call with an error part carrying a LugosConfigError",
+        "add body fields to model calls > given a Messages model with body output_config effort, when a model call asks for a JSON response, then the effort is kept and lugos adds the format; a body setting output_config.format is refused"
+      ]
+    },
+    {
+      "id": "abort-while-credentials-pending-becomes-error",
+      "guarantee": "An abort while an apiKey or headers callback is pending ends the model call: iteration rejects with signal.reason, not with a credentials_unavailable error part.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once",
+        "supply credentials at each request > given an apiKey still pending, when the request signal aborts, then the model call rejects with the reason at once and sends nothing"
+      ]
+    },
+    {
+      "id": "credentials-error-retryable",
+      "guarantee": "ProviderError.retryable is never true for code credentials_unavailable.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once",
+        "add body fields to model calls > given a body callback that throws, when a model call runs, then it fails with credentials_unavailable and sends nothing",
+        "supply credentials at each request > given an apiKey that throws, rejects or returns an empty string, when an agent runs, then nothing is sent or retried, the run ends with run.error of code credentials_unavailable and no usage is charged",
+        "supply credentials at each request > given a key that disappears between a 503 and its retry, when the model call runs, then it stops at once with credentials_unavailable, marked as sent because the first attempt was"
+      ]
+    },
+    {
+      "id": "retry-on-any-4xx",
+      "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried: a 401 or a 400 is not (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes",
+        "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > route on a chat model: the 422 route_not_supported becomes one error part",
+        "connect an agent to a chat endpoint > given an endpoint that refuses the key with 401, when the agent runs, then the run ends with run.error holding the provider error, after a single request",
+        "connect an Open Responses endpoint > given an error event, a failed response and a route the server does not serve, when the reply is read, then each ends the stream with one error part holding a ProviderError, and no finish part",
+        "embed texts > given an endpoint error, an aborted signal and a key that cannot be read, when embed runs, then it rejects with the ProviderError, with the abort reason, and with credentials_unavailable without sending anything",
+        "handle endpoint failures and retries > given each failing status, when a model call runs with maxRetries 1, then only 408, 409, 429 and 5xx are retried, and the error says whether it was worth retrying",
+        "handle endpoint failures and retries > given the legacy error envelope and a body that is not JSON, when the model call fails, then the provider code is read from the legacy envelope, and the plain body gives the HTTP status as message",
+        "transcribe audio > given a response without text, with a malformed segment or an HTTP error, and an aborted signal, when transcribe runs, then it rejects with a ProviderError, or with the abort reason"
+      ]
+    },
+    {
+      "id": "legacy-envelope-ignored",
+      "guarantee": "The legacy error envelope { object: 'error', message, type, code } is parsed like { error: {...} } (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes",
+        "handle endpoint failures and retries > given the legacy error envelope and a body that is not JSON, when the model call fails, then the provider code is read from the legacy envelope, and the plain body gives the HTTP status as message"
+      ]
+    },
+    {
+      "id": "max-retries-off-by-one",
+      "guarantee": "With maxRetries: 2 a failing endpoint gets 3 attempts in all, then the model call fails with a ProviderError (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes",
+        "httpProvider chat > FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction",
+        "handle endpoint failures and retries > given a server that keeps answering 503, when a model call runs with maxRetries 2, then it makes 3 attempts with an exponential backoff and ends with an error part holding the last ProviderError",
+        "handle endpoint failures and retries > given a server that stays down and maxRetries raised to 6, when a model call runs, then the backoff doubles from 0.5 s and stops growing at 8 s",
+        "handle endpoint failures and retries > given each failing status, when a model call runs with maxRetries 1, then only 408, 409, 429 and 5xx are retried, and the error says whether it was worth retrying",
+        "handle endpoint failures and retries > given no fetch option and a network that refuses every connection, when a model call runs, then the global fetch is read at each request, the network error is retried, and the error has status 0"
+      ]
+    },
+    {
+      "id": "credentials-failure-marked-sent",
+      "guarantee": "When credentials cannot be resolved, the error part carries requestSent: false, so no usage is counted.",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU4: given an apiKey that throws, rejects or returns an empty string, with maxRetries 2, and an abort while an async apiKey is pending, when a run starts, then there are 0 fetches and 0 sleeps, the run ends with run.error carrying code credentials_unavailable and no usage charged, and the abort ends the run with aborted at once",
+        "supply credentials at each request > given an apiKey that throws, rejects or returns an empty string, when an agent runs, then nothing is sent or retried, the run ends with run.error of code credentials_unavailable and no usage is charged"
+      ]
+    },
+    {
+      "id": "messages-version-header-overridable",
+      "guarantee": "Messages: anthropic-version 2026-10-21 is set after the caller's headers, replacing a caller's anthropic-version.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG2 the request body > FR-MSG2: given two system messages, user text, an assistant tool call, tool results with one failure, a named tool choice, a JSON response format, maxOutputTokens 100, temperature 0.2 and seed 7, when the body is built, then system holds both texts in order, the results are tool_result blocks in a user message with is_error on the failure, tool_choice is { type: 'tool', name }, output_config.format holds the schema, max_tokens is 100, no temperature or seed, and anthropic-version 2026-10-21 and Bearer test-key are sent, the version even when the caller's headers set another",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads"
+      ]
+    },
+    {
+      "id": "retry-after-ignored",
+      "guarantee": "A Retry-After in seconds (up to 60 s) sets the wait before the retry, through the injected sleep (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes",
+        "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent",
+        "handle endpoint failures and retries > given a 429 with Retry-After then a 200, when a model call runs, then it waits what the server asked, through the injected sleep, and streams the reply",
+        "handle endpoint failures and retries > given each Retry-After form, when the model call is retried, then seconds up to 60 are honoured and a date or a longer wait falls back to the backoff, less up to 25 % of jitter"
+      ]
+    },
+    {
+      "id": "abort-mid-stream-keeps-yielding",
+      "guarantee": "Once request.signal aborts, iteration rejects with signal.reason and no further part comes out.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider responses > FR-OR11: given a responses model whose iteration is broken by an abort after the first text-delta, responses(''), the provider built and responses('m', { apiKey }) called with a counting fetch, and a per-model apiKey with a provider header, when they are used, then the abort rejects with exactly signal.reason and no part follows, responses('') throws LugosConfigError, construction calls no fetch, and the request carries the per-model key and the provider's header",
+        "cancel a model call > given a reply being streamed, when the signal aborts after the first text delta, then iteration rejects with the reason and yields nothing more"
+      ]
+    },
+    {
+      "id": "error-part-not-final",
+      "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent",
+        "FR-MSG7 ignored events and errors > FR-MSG7: given ping, a citations_delta, an unknown event type, then an error event, when the stream is read, then the unknown events give no part and the error event gives one error part, last",
+        "connect a Messages endpoint > given ping, citations and unknown events then an error event, when the reply is read, then the unknown events give no part and the error ends the stream with one error part holding a ProviderError",
+        "connect an Open Responses endpoint > given an error event, a failed response and a route the server does not serve, when the reply is read, then each ends the stream with one error part holding a ProviderError, and no finish part",
+        "read a streamed chat reply > given an error envelope or data that is not JSON inside a 200 stream, when the reply is read, then the stream ends with one error part holding a ProviderError, and no finish part"
+      ]
+    },
+    {
+      "id": "chat-eof-not-interrupted",
+      "guarantee": "A chat stream that ends without [DONE] and without a finish reason finishes { unified: 'interrupted' } (FR-P6).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P6: given a stream EOF without [DONE] or a finish reason, when the stream is read, then finish { unified: 'interrupted' } comes out",
+        "read a streamed chat reply > given a stream cut before [DONE] and before any finish reason, when the reply is read, then the unfinished tool call is passed through unmodified and finish is interrupted, which the agent does not take as an answer"
+      ]
+    },
+    {
+      "id": "chat-usage-first-not-last",
+      "guarantee": "The chat finish part carries the last usage reported in the stream (FR-P1).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "connect an agent to a chat endpoint > given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls",
+        "read a streamed chat reply > given text deltas, an empty delta and usage reported in each chunk, when the reply is read, then the text comes out as it arrives and the finish part carries the last usage reported"
+      ]
+    },
+    {
+      "id": "chat-tool-arguments-not-joined",
+      "guarantee": "Chat tool-call fragments keyed by index are assembled into complete tool calls with their whole JSON input (FR-P2).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P2: given tool-call fragments keyed by index for two calls in parallel, when they are streamed, then two complete tool-call parts come out with JSON input",
+        "live cassettes, replayed offline > given the live chat-tool cassettes, when the agent runs, then it calls get_weather with the recorded input, ends with the recorded answer and sums the usage of both model calls",
+        "connect an agent to a chat endpoint > given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls",
+        "read a streamed chat reply > given two tool calls in parallel whose fragments are keyed by index, when the reply is read, then two complete tool-call parts come out, in index order, before finish",
+        "read a streamed chat reply > given a server that sends tool-call fragments without index, when the reply is read, then each new id starts a new tool call and a fragment without id continues the last one"
+      ]
+    },
+    {
+      "id": "chat-max-tokens-field-ignored",
+      "guarantee": "maxTokensField: 'max_completion_tokens' sends maxOutputTokens as max_completion_tokens instead of max_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-RV3: given httpProvider over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts",
+        "send a conversation to a chat endpoint > given a JSON response format, an output token limit, a temperature and a seed, when a request is sent, then they go as response_format json_schema, the configured max tokens field, temperature and seed"
+      ]
+    },
+    {
+      "id": "chat-json-schema-dropped",
+      "guarantee": "responseFormat json becomes response_format { type: 'json_schema', json_schema: { name: 'output', schema } } (FR-P3).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P3: given responseFormat json, when a request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage",
+        "live cassettes, replayed offline > FR-P1: given the live chat-json-schema cassette, with usage in a final chunk, when it is streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "live cassettes, replayed offline > FR-P3: given responseFormat json and the live chat-json-schema cassette, when the request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage, and the reply is JSON with the required keys",
+        "send a conversation to a chat endpoint > given a JSON response format, an output token limit, a temperature and a seed, when a request is sent, then they go as response_format json_schema, the configured max tokens field, temperature and seed"
+      ]
+    },
+    {
+      "id": "chat-include-usage-dropped",
+      "guarantee": "A chat body asks for usage with stream_options.include_usage: true (FR-P3).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "httpProvider chat > FR-P2: given tool-call fragments keyed by index for two calls in parallel, when they are streamed, then two complete tool-call parts come out with JSON input",
+        "httpProvider chat > FR-P3: given responseFormat json, when a request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage",
+        "httpProvider chat > FR-P4: given a 429 with Retry-After then a 200, a 503 three times with maxRetries 2, a 401 and an abort, when the provider calls, then it retries with the injected sleep, gives up after 2 retries with a ProviderError, and never retries the 401 or the abort, parsing both error envelopes",
+        "httpProvider chat > FR-P5: given the provider configuration, when it is constructed and used, then it throws without baseURL, reads apiKey() at every request, uses a supplied fetch, otherwise reads globalThis.fetch at call time, and performs no I/O at construction",
+        "httpProvider chat > FR-P6: given a stream EOF without [DONE] or a finish reason, when the stream is read, then finish { unified: 'interrupted' } comes out",
+        "httpProvider chat > FR-RV3: given httpProvider over recordReplay and hand-written cassettes, a model call with maxOutputTokens: 64 and maxTokensField: 'max_completion_tokens', the same with the default, and a provider built with maxTokensField: 'max_output', when the model calls run and the provider is built, then the first request body holds max_completion_tokens: 64 and no max_tokens, the default's holds max_tokens: 64 and no max_completion_tokens, the invalid field throws LugosConfigError, and denyNetwork records 0 attempts",
+        "httpProvider chat contract > FR-A4: given the provider over contract cassettes, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes",
+        "live cassettes, replayed offline > given the live chat-tool cassettes, when the agent runs, then it calls get_weather with the recorded input, ends with the recorded answer and sums the usage of both model calls",
+        "live cassettes, replayed offline > FR-P1: given the live chat-json-schema cassette, with usage in a final chunk, when it is streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "live cassettes, replayed offline > FR-P3: given responseFormat json and the live chat-json-schema cassette, when the request is sent, then its body contains response_format { type: 'json_schema', … } and stream_options.include_usage, and the reply is JSON with the required keys",
+        "provider authentication > FR-AU1: given an apiKey returning k1 then k2, and a 503 then a 200, when one model call runs, then the two attempts carry Bearer k1 and Bearer k2 and an asynchronous apiKey is awaited",
+        "provider authentication > FR-AU2: given no apiKey and no authorization header, when a model call runs, then the request has no authorization header",
+        "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's",
+        "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError",
+        "connect an agent to a chat endpoint > given a chat endpoint, an application key and an agent with one tool, when the agent runs, then it calls the tool, answers from its result and sums the usage the endpoint reported for both model calls",
+        "send a conversation to a chat endpoint > given a request with no option set, when it is sent, then the body streams, asks for usage and holds nothing else",
+        "send a conversation to a chat endpoint > given a JSON response format, an output token limit, a temperature and a seed, when a request is sent, then they go as response_format json_schema, the configured max tokens field, temperature and seed"
+      ]
+    },
+    {
+      "id": "responses-store-true",
+      "guarantee": "Open Responses is stateless: every body sends store: false.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider responses contract > FR-OR1: given responses('m') over Open Responses cassettes written for the contract scenarios, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes",
+        "httpProvider responses > FR-OR3: given a ModelRequest with a system message, a user message, an assistant message with text and two tool calls, a tool message with a value, an error and a denied result, then a user message, when the model sends it, then the request is a stateless POST to /responses whose input holds the whole history in order, and an assistant message holding only tool calls gives no message item",
+        "httpProvider responses > FR-OR4: given requests with two tools and each toolChoice, no tool, a JSON responseFormat, maxOutputTokens 8 and temperature 0, seed 7, and a provider built with maxTokensField 'max_completion_tokens', when the model sends each, then tools are strict: false function tools, tool_choice is mapped, no tool gives no tools or tool_choice, the format is text.format json_schema, max_output_tokens is 8 unclamped with temperature 0 and no max_tokens or max_completion_tokens, and no body holds seed",
+        "httpProvider responses > FR-OR5: given cassettes streaming three output_text deltas then response.completed with usage, with and without a final [DONE], and a response.completed with usage: null, when they are streamed, then three text-deltas come out in order, then finish { unified: 'stop', raw: 'completed' } with usage exactly { inputTokens, outputTokens }, the same without [DONE], and no usage without usage",
+        "httpProvider responses > FR-OR6: given two function_call items whose arguments arrive in deltas, a second function call item with no output_item.done before response.incomplete with reason max_output_tokens, and a function_call of the terminal output never streamed as an item, when they are streamed, then the tool-call parts come out in output_index order with the item's call_id, name and arguments byte for byte, the unfinished item is assembled from its added event and deltas, the terminal output's call follows the streamed ones, and finish follows the tool-call parts emitted",
+        "httpProvider responses > FR-OR7: given cassettes ending with response.incomplete whose reason is content_filter and other_reason, a body that ends after deltas with no terminal event and a body with [DONE] and no terminal event, when they are streamed, then finish is content-filter and other with raw the reason, and both bodies without a terminal event give finish { unified: 'interrupted' }",
+        "httpProvider responses > FR-OR8: given an error event then response.failed, an error event whose code is null, response.failed alone, a data field that is not JSON, a 429 with Retry-After then a 200 with keys k1 then k2, and a 400 error envelope, when they are streamed, then each gives exactly one error part with nothing after it, a ProviderError with status 200, the provider code (or the type for a null code) and message, not retryable; the 429 is retried once after the injected sleep with Bearer k1 then Bearer k2 and completes; the 400 is not retried and gives one error part with requestSent",
+        "httpProvider responses > FR-OR9: given FR-OR6's first cassette interleaved with lifecycle, content part, text done, annotation, arguments done, reasoning, refusal and slug-prefixed events, when it is streamed, then the parts equal those of FR-OR6's first cassette and no part holds the refusal's or the reasoning's text",
+        "httpProvider responses > FR-OR10: given an agent with the responses model over cassettes, one tool get_weather, a system instruction and a script of two model calls, when it runs, then it ends end with the second text, the second request holds the system item, the user message, the function_call item and its function_call_output in order with store: false, and denyNetwork records 0 attempts",
+        "httpProvider responses > FR-OR11: given a responses model whose iteration is broken by an abort after the first text-delta, responses(''), the provider built and responses('m', { apiKey }) called with a counting fetch, and a per-model apiKey with a provider header, when they are used, then the abort rejects with exactly signal.reason and no part follows, responses('') throws LugosConfigError, construction calls no fetch, and the request carries the per-model key and the provider's header",
+        "FR-OR12 reasoning items as provider data > FR-OR12: given a cassette whose output holds a reasoning item with id, summary, content and encrypted_content, then a function_call, and a second whose reasoning item has no encrypted_content, with body { include: ['reasoning.encrypted_content'] }, when two steps run on each, then the first yields one provider-data part from open-responses/p and its second request sends { type: 'reasoning', summary, encrypted_content } without id or content before the function_call item, its first request holding the include; the second yields no provider-data part and sends no reasoning item",
+        "FR-OR12 reasoning items as provider data > FR-OR13: given a cassette whose reasoning item has raw reasoning_text content, no summary and no encrypted_content, then a function_call, when two steps run on a model with reasoningText: true, then one provider-data part comes out and the second request sends { type: 'reasoning', summary: [], content: [the reasoning_text] }, without id, before the function_call item; with reasoningText unset, no provider-data part comes out and no reasoning item is sent",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > route on a chat model: the 422 route_not_supported becomes one error part",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > text: a system input item and a question give text and finish stop",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > tool loop: function_call_output is accepted and the agent answers from it",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > named tool_choice: the named tool is called and the finish is tool-calls",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > max_output_tokens 8: accepted below 16, and the reply ends with length",
+        "FR-ID1 the caller body > FR-ID1: given body { safety_identifier: 'h1', metadata } on the provider and a body callback giving safety_identifier 'h2' on the model, when a chat and an Open Responses model call are made, then each body holds safety_identifier 'h2' and the metadata beside the fields the model sets",
+        "connect an Open Responses endpoint > given an agent with two tools and a server that reasons between two function calls, when the agent runs, then the reasoning item goes back in its place without its id, the tool results go as function_call_output items, and every request is stateless"
+      ]
+    },
+    {
+      "id": "responses-completed-with-calls-stays-stop",
+      "guarantee": "Open Responses: after response.completed the finish reason is tool-calls when a tool call came out.",
+      "outcome": "caught",
+      "failures": [
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > named tool_choice: the named tool is called and the finish is tool-calls",
+        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed"
+      ]
+    },
+    {
+      "id": "responses-no-terminal-not-interrupted",
+      "guarantee": "Open Responses: a stream that ends without a terminal event finishes interrupted, after any tool call it streamed.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider responses > FR-OR7: given cassettes ending with response.incomplete whose reason is content_filter and other_reason, a body that ends after deltas with no terminal event and a body with [DONE] and no terminal event, when they are streamed, then finish is content-filter and other with raw the reason, and both bodies without a terminal event give finish { unified: 'interrupted' }",
+        "connect an Open Responses endpoint > given a single tool call and each terminal event, when the reply is read, then completed with a tool call finishes tool-calls, incomplete gives length, content-filter or other, and a stream with no terminal event finishes interrupted after the call it streamed"
+      ]
+    },
+    {
+      "id": "responses-reasoning-without-encrypted-kept",
+      "guarantee": "Open Responses: a reasoning item without encrypted_content (and without reasoningText) is dropped: no provider-data part, nothing sent back.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider responses > FR-OR9: given FR-OR6's first cassette interleaved with lifecycle, content part, text done, annotation, arguments done, reasoning, refusal and slug-prefixed events, when it is streamed, then the parts equal those of FR-OR6's first cassette and no part holds the refusal's or the reasoning's text",
+        "FR-OR12 reasoning items as provider data > FR-OR12: given a cassette whose output holds a reasoning item with id, summary, content and encrypted_content, then a function_call, and a second whose reasoning item has no encrypted_content, with body { include: ['reasoning.encrypted_content'] }, when two steps run on each, then the first yields one provider-data part from open-responses/p and its second request sends { type: 'reasoning', summary, encrypted_content } without id or content before the function_call item, its first request holding the include; the second yields no provider-data part and sends no reasoning item",
+        "FR-OR12 reasoning items as provider data > FR-OR13: given a cassette whose reasoning item has raw reasoning_text content, no summary and no encrypted_content, then a function_call, when two steps run on a model with reasoningText: true, then one provider-data part comes out and the second request sends { type: 'reasoning', summary: [], content: [the reasoning_text] }, without id, before the function_call item; with reasoningText unset, no provider-data part comes out and no reasoning item is sent",
+        "the live Open Responses session against Scaleway, replayed (M7 Q1) > tool loop: function_call_output is accepted and the agent answers from it",
+        "connect an Open Responses endpoint > given a reasoning item with raw text and no encrypted_content, when the model runs without and then with reasoningText, then the first drops it entirely and the second keeps the text and sends it back as the item content"
+      ]
+    },
+    {
+      "id": "responses-reasoning-id-sent-back",
+      "guarantee": "Open Responses: a reasoning item is sent back as { type: 'reasoning', summary, encrypted_content }, without its id.",
+      "outcome": "caught",
+      "failures": [
+        "FR-OR12 reasoning items as provider data > FR-OR12: given a cassette whose output holds a reasoning item with id, summary, content and encrypted_content, then a function_call, and a second whose reasoning item has no encrypted_content, with body { include: ['reasoning.encrypted_content'] }, when two steps run on each, then the first yields one provider-data part from open-responses/p and its second request sends { type: 'reasoning', summary, encrypted_content } without id or content before the function_call item, its first request holding the include; the second yields no provider-data part and sends no reasoning item",
+        "FR-OR12 reasoning items as provider data > FR-OR13: given a cassette whose reasoning item has raw reasoning_text content, no summary and no encrypted_content, then a function_call, when two steps run on a model with reasoningText: true, then one provider-data part comes out and the second request sends { type: 'reasoning', summary: [], content: [the reasoning_text] }, without id, before the function_call item; with reasoningText unset, no provider-data part comes out and no reasoning item is sent",
+        "connect an Open Responses endpoint > given an agent with two tools and a server that reasons between two function calls, when the agent runs, then the reasoning item goes back in its place without its id, the tool results go as function_call_output items, and every request is stateless",
+        "connect an Open Responses endpoint > given a reasoning item with raw text and no encrypted_content, when the model runs without and then with reasoningText, then the first drops it entirely and the second keeps the text and sends it back as the item content"
+      ]
+    },
+    {
+      "id": "provider-data-of-other-source-sent",
+      "guarantee": "Only provider data whose source is this provider's (open-responses/<name>, messages/<name>) is sent back (FR-PD3).",
+      "outcome": "caught",
+      "failures": [
+        "FR-PD3 provider data goes back only to its own format (chat and Open Responses) > FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the chat and Open Responses models of provider p build their body, then the Open Responses body holds only the open-responses/p item, not the well-formed ones of open-responses/q and other/p, and the chat body none; the text and the tool call are in both",
+        "FR-PD3 and FR-ID2, the Messages model > FR-PD3: given an assistant message with provider data from open-responses/p, messages/p and other/p, then text and a tool call, when the Messages model of provider p builds its body, then it holds only the messages/p block, then the text and the tool call, and no well-formed block from messages/q or other/p",
+        "connect an Open Responses endpoint > given provider data from another provider or another wire format, when this provider builds its next request, then only its own reasoning items go back"
+      ]
+    },
+    {
+      "id": "provider-data-placed-before-tool-calls",
+      "guarantee": "A reasoning item or thinking block goes back at its place among the text and the tool calls.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG4 thinking blocks across a tool loop > FR-MSG4: given a reply with a thinking block, a text block, a redacted_thinking block, a tool_use whose partial_json comes in three deltas, a thinking block and a tool_use with no delta, when the stream is read and a second step runs, then it yields three provider-data parts, a text-delta per delta and two tool-call parts, the second with input {}, and the second request sends the blocks back in their order, each thinking block unchanged",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads",
+        "connect an Open Responses endpoint > given an agent with two tools and a server that reasons between two function calls, when the agent runs, then the reasoning item goes back in its place without its id, the tool results go as function_call_output items, and every request is stateless"
+      ]
+    },
+    {
+      "id": "messages-tool-error-flag-dropped",
+      "guarantee": "Messages: a tool error goes as a tool_result block with is_error: true.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG2 the request body > FR-MSG2: given two system messages, user text, an assistant tool call, tool results with one failure, a named tool choice, a JSON response format, maxOutputTokens 100, temperature 0.2 and seed 7, when the body is built, then system holds both texts in order, the results are tool_result blocks in a user message with is_error on the failure, tool_choice is { type: 'tool', name }, output_config.format holds the schema, max_tokens is 100, no temperature or seed, and anthropic-version 2026-10-21 and Bearer test-key are sent, the version even when the caller's headers set another",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads"
+      ]
+    },
+    {
+      "id": "messages-required-not-any",
+      "guarantee": "Messages: toolChoice required becomes tool_choice { type: 'any' }.",
+      "outcome": "caught",
+      "failures": [
+        "connect a Messages endpoint > given two system messages, each tool choice and an output limit above maxTokens, when requests are sent, then the system texts join in order, required becomes any, a named tool becomes a tool choice, and max_tokens stays maxTokens"
+      ]
+    },
+    {
+      "id": "messages-max-tokens-ignores-budget",
+      "guarantee": "Messages: max_tokens is maxTokens, or the request's maxOutputTokens when smaller.",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider messages contract > FR-MSG1: given messages('m', { maxTokens: 512 }) over Messages cassettes written for the contract scenarios, the tool-call one holding a thinking block before its tool_use, when the contract case \"tool-call reply: yields a tool-call part whose input is a string, passed through unmodified\" runs, then it passes",
+        "httpProvider messages contract > FR-MSG1: the model's id is p:m, and the tool-call cassette yields its thinking block as provider data",
+        "FR-MSG2 the request body > FR-MSG2: given two system messages, user text, an assistant tool call, tool results with one failure, a named tool choice, a JSON response format, maxOutputTokens 100, temperature 0.2 and seed 7, when the body is built, then system holds both texts in order, the results are tool_result blocks in a user message with is_error on the failure, tool_choice is { type: 'tool', name }, output_config.format holds the schema, max_tokens is 100, no temperature or seed, and anthropic-version 2026-10-21 and Bearer test-key are sent, the version even when the caller's headers set another",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads",
+        "connect a Messages endpoint > given two system messages, each tool choice and an output limit above maxTokens, when requests are sent, then the system texts join in order, required becomes any, a named tool becomes a tool choice, and max_tokens stays maxTokens"
+      ]
+    },
+    {
+      "id": "messages-cache-tokens-not-counted",
+      "guarantee": "Messages: inputTokens is input_tokens plus cache_creation_input_tokens and cache_read_input_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG6 usage > FR-MSG6: given message_start with input 10, cache creation 20 and cache read 30 and two message_delta events with output 5 then 12, and a second cassette whose cache counts are null, when each is read, then usage is { inputTokens: 60, outputTokens: 12 }, then inputTokens 10",
+        "connect a Messages endpoint > given an agent with two tools, one failing, and a model that thinks before each tool call, when the agent runs, then the thinking blocks go back unchanged in their place, the failure goes back as is_error, and the usage counts cache reads"
+      ]
+    },
+    {
+      "id": "messages-pause-turn-taken-as-stop",
+      "guarantee": "Messages: stop_reason pause_turn finishes interrupted, so the run ends model_incomplete rather than taking the reply as the answer.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG5 stop reasons > FR-MSG5: given cassettes ending with end_turn, stop_sequence, tool_use, max_tokens, model_context_window_exceeded, refusal and pause_turn, and one cut before message_stop, when each is read, then the finish reasons are stop, stop, tool-calls, length, length, content-filter, interrupted with raw pause_turn, and interrupted",
+        "connect a Messages endpoint > given each stop reason, when the reply is read, then finish holds the unified reason and the raw one; pause_turn and a stream cut before message_stop are interrupted",
+        "connect a Messages endpoint > given a reply paused with pause_turn, when an agent runs, then the run ends with run.error model_incomplete instead of taking the paused reply as the answer"
+      ]
+    },
+    {
+      "id": "messages-error-event-ignored",
+      "guarantee": "Messages: an error event ends the stream with an error part holding a ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG7 ignored events and errors > FR-MSG7: given ping, a citations_delta, an unknown event type, then an error event, when the stream is read, then the unknown events give no part and the error event gives one error part, last",
+        "connect a Messages endpoint > given ping, citations and unknown events then an error event, when the reply is read, then the unknown events give no part and the error ends the stream with one error part holding a ProviderError"
+      ]
+    },
+    {
+      "id": "embedding-index-ignored",
+      "guarantee": "Embeddings come back in input order, placed by each item's index (FR-P7).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider embedding > FR-P7: given an embeddings cassette, when embed runs, then the input order is kept and dimensions is passed",
+        "embed texts > given three texts and a dimension, when embed runs, then the body lists the values in order with dimensions as floats, and the vectors come back in input order whatever the order of the response, with the reported tokens",
+        "embed texts > given a response that does not hold exactly one vector of numbers per value, when embed runs, then it rejects with a ProviderError"
+      ]
+    },
+    {
+      "id": "embedding-dimensions-dropped",
+      "guarantee": "embed passes dimensions when set (FR-P7).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider embedding > FR-P7: given an embeddings cassette, when embed runs, then the input order is kept and dimensions is passed",
+        "embed texts > given three texts and a dimension, when embed runs, then the body lists the values in order with dimensions as floats, and the vectors come back in input order whatever the order of the response, with the reported tokens"
+      ]
+    },
+    {
+      "id": "transcription-language-not-sent",
+      "guarantee": "transcribe sends language in the multipart form when set (FR-P8).",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider transcription > FR-P8: given a transcription cassette, when transcribe runs, then a multipart body with file, model and language is sent, and the text and the returned segments come out",
+        "transcribe audio > given a WAV recording and a language, when transcribe runs, then a form with file, model, language and verbose_json is sent, and the text, the language and each segment come back"
+      ]
+    },
+    {
+      "id": "transcription-segments-dropped",
+      "guarantee": "transcribe returns the start, end and text of each segment the endpoint returns (FR-P8).",
+      "outcome": "caught",
+      "failures": [
+        "live cassettes, replayed offline > FR-P8: given the live transcription cassette, when transcribe runs, then a multipart body with file and model is sent, and the text, the language and the returned segments come out",
+        "httpProvider transcription > FR-P8: given a transcription cassette, when transcribe runs, then a multipart body with file, model and language is sent, and the text and the returned segments come out",
+        "transcribe audio > given a WAV recording and a language, when transcribe runs, then a form with file, model, language and verbose_json is sent, and the text, the language and each segment come back",
+        "transcribe audio > given a response without text, with a malformed segment or an HTTP error, and an aborted signal, when transcribe runs, then it rejects with a ProviderError, or with the abort reason"
+      ]
+    },
+    {
+      "id": "retry-backoff-uncapped",
+      "guarantee": "The backoff before a retry is 0.5 s doubled per retry, capped at 8 s (README, Behaviour of chat); added in M10 T5 from the challenger's C1",
+      "outcome": "caught",
+      "failures": [
+        "handle endpoint failures and retries > given a server that stays down and maxRetries raised to 6, when a model call runs, then the backoff doubles from 0.5 s and stops growing at 8 s"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-calls-arrival-order",
+      "guarantee": "Chat tool calls assembled by index come out in index order, whatever order their first fragments arrive in; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "read a streamed chat reply > given two tool calls in parallel whose fragments are keyed by index, when the reply is read, then two complete tool-call parts come out, in index order, before finish"
+      ]
+    },
+    {
+      "id": "ch-chat-stops-at-finish-reason",
+      "guarantee": "With include_usage, the usage chunk that follows the finish_reason chunk is read: usage is the last one reported (README); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider chat > FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "httpProvider chat > FR-P2: given tool-call fragments keyed by index for two calls in parallel, when they are streamed, then two complete tool-call parts come out with JSON input",
+        "live cassettes, replayed offline > given the live chat-tool cassettes, when the agent runs, then it calls get_weather with the recorded input, ends with the recorded answer and sums the usage of both model calls",
+        "live cassettes, replayed offline > FR-P1: given the live chat-json-schema cassette, with usage in a final chunk, when it is streamed, then text deltas, the last reported usage and the mapped finish reason come out",
+        "read a streamed chat reply > given a server that reports usage in a final chunk with no choices, after the finish reason, as stream_options.include_usage asks, when the reply is read, then that chunk is read and finish carries its usage"
+      ]
+    },
+    {
+      "id": "ch-chat-assistant-content-not-null",
+      "guarantee": "An assistant message holding only tool calls is sent with content null; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "live cassettes, replayed offline > given the live chat-tool cassettes, when the agent runs, then it calls get_weather with the recorded input, ends with the recorded answer and sums the usage of both model calls",
+        "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError",
+        "send a conversation to a chat endpoint > given a conversation with a system message, user text, an assistant tool call and tool results, when a chat model call streams it, then each message maps to its chat role, provider data is left out and the reply comes back as parts"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-result-string-quoted",
+      "guarantee": "A string tool result is sent as is, not as a JSON-quoted string; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU5: given one agent and two concurrent runs with per-run models keyed by two sentinels, when both finish and one is interrupted and resumed with a third key, then each request carries its own key, no sentinel appears in any event, RunResult or serialized state, and a per-run model with another id throws LugosConfigError",
+        "send a conversation to a chat endpoint > given a conversation with a system message, user text, an assistant tool call and tool results, when a chat model call streams it, then each message maps to its chat role, provider data is left out and the reply comes back as parts"
+      ]
+    },
+    {
+      "id": "ch-abortable-sleep-ignores-abort",
+      "guarantee": "The default sleep before a retry rejects with signal.reason as soon as the signal aborts; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "cancel a model call > given a 503 and the default sleep, when the signal aborts during the wait before the retry, then the model call rejects with the reason and no retry is sent; a wait that ends retries"
+      ]
+    },
+    {
+      "id": "ch-sse-utf8-split-across-chunks",
+      "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact (text deltas come out as sent); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "read a streamed chat reply > given a body that arrives in network chunks splitting an event mid-line and an accented character in two, when the reply is read, then the text delta comes out intact"
+      ]
+    },
+    {
+      "id": "ch-embedding-index-out-of-range-accepted",
+      "guarantee": "embed rejects with a ProviderError unless there is exactly one vector per value: an index past the values is refused; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "embed texts > given a response that does not hold exactly one vector of numbers per value, when embed runs, then it rejects with a ProviderError"
+      ]
+    },
+    {
+      "id": "ch-transcription-mpeg-not-mp3",
+      "guarantee": "audio/mpeg is sent as audio.mp3, since endpoints read the format from the extension; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "httpProvider transcription > sends no language for a Blob without one, and returns empty segments when none come back",
+        "transcribe audio > given each media type, when transcribe runs, then the file is named audio.<extension>, since endpoints read the format from it"
+      ]
+    },
+    {
+      "id": "ch-transcription-plain-json-format",
+      "guarantee": "transcribe always asks for verbose_json so that segments come back; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "live cassettes, replayed offline > FR-P8: given the live transcription cassette, when transcribe runs, then a multipart body with file and model is sent, and the text, the language and the returned segments come out",
+        "httpProvider transcription > FR-P8: given a transcription cassette, when transcribe runs, then a multipart body with file, model and language is sent, and the text and the returned segments come out",
+        "httpProvider transcription > sends no language for a Blob without one, and returns empty segments when none come back",
+        "transcribe audio > given a WAV recording and a language, when transcribe runs, then a form with file, model, language and verbose_json is sent, and the text, the language and each segment come back"
+      ]
+    },
+    {
+      "id": "ch-messages-non-object-input-sent",
+      "guarantee": "A Messages tool_use input that is not a JSON object is sent as {}; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "connect a Messages endpoint > given a history whose tool call input is not a JSON object, and a reply whose tool_use block has no input delta, when the model call runs, then the history sends the input as {} and the reply yields the tool call with input {}"
+      ]
+    },
+    {
+      "id": "ch-messages-empty-tool-input-not-braces",
+      "guarantee": "A Messages tool call with no partial_json delta comes out with input {}; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "FR-MSG4 thinking blocks across a tool loop > FR-MSG4: given a reply with a thinking block, a text block, a redacted_thinking block, a tool_use whose partial_json comes in three deltas, a thinking block and a tool_use with no delta, when the stream is read and a second step runs, then it yields three provider-data parts, a text-delta per delta and two tool-call parts, the second with input {}, and the second request sends the blocks back in their order, each thinking block unchanged",
+        "connect a Messages endpoint > given a history whose tool call input is not a JSON object, and a reply whose tool_use block has no input delta, when the model call runs, then the history sends the input as {} and the reply yields the tool call with input {}"
+      ]
+    },
+    {
+      "id": "ch-credentials-message-leaks-cause",
+      "guarantee": "A credentials_unavailable error message holds no header value or key; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "supply credentials at each request > given a headers callback that fails or returns values that are not headers, when a model call runs, then the error message holds no header value and keeps the original error as cause"
+      ]
+    },
+    {
+      "id": "ch-content-type-overridable",
+      "guarantee": "content-type stays the adapter's whatever headers the caller sets; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "provider authentication > FR-AU3: given headers: async () => ({ 'api-key': 'h' }) and no apiKey, a per-model apiKey override, and headers Authorization and content-type set by the caller in different cases, when model calls run, then the first carries api-key: h and no authorization, the override's key is used for its model only, the later source wins case-insensitively and content-type stays the adapter's",
+        "embed texts > given a model with its own key and a provider with conflicting headers, when embed runs, then the model key wins and the content type and accept stay JSON",
+        "supply credentials at each request > given credentials on the provider and on a model, when a model call runs, then headers merge whatever their case in the order provider apiKey, provider headers, model apiKey, model headers, and content-type and accept stay the adapter’s"
+      ]
+    }
+  ]
+}

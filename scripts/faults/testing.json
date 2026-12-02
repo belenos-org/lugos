@@ -369,5 +369,89 @@
     "find": "const all = entries.map((entry) => store.write('run-1', lease, { entry, expiresAt: 100 }))",
     "replace": "const all: unknown[] = []\n        for (const entry of entries) all.push(await store.write('run-1', lease, { entry, expiresAt: 100 }))",
     "guarantee": "runStoreContract: fails a store that loses one of two concurrent journal writes."
+  },
+  {
+    "id": "ch-record-keeps-cookie-headers",
+    "file": "packages/testing/src/index.ts",
+    "find": "const SECRET_HEADER = /authorization|api-key|auth-token|cookie/i",
+    "replace": "const SECRET_HEADER = /authorization|api-key|auth-token/i",
+    "guarantee": "recordReplay record: cookie headers (Cookie, Set-Cookie) are written as [REDACTED] (README: 'token and cookie headers'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-keeps-auth-token-headers",
+    "file": "packages/testing/src/index.ts",
+    "find": "const SECRET_HEADER = /authorization|api-key|auth-token|cookie/i",
+    "replace": "const SECRET_HEADER = /authorization|api-key|cookie/i",
+    "guarantee": "recordReplay record: token headers such as x-auth-token are written as [REDACTED] (README); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-the-url",
+    "file": "packages/testing/src/index.ts",
+    "find": "        url,\n        headers: headersOf(request.headers, /^$/, secret),",
+    "replace": "        url: request.url,\n        headers: headersOf(request.headers, /^$/, secret),",
+    "guarantee": "recordReplay record: a key-like value in the URL (?api_key=...) is redacted in the cassette (README: 'every key-like value in URLs'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-a-form-field",
+    "file": "packages/testing/src/index.ts",
+    "find": "? { name, value: redact(decoder.decode(content)) }",
+    "replace": "? { name, value: decoder.decode(content) }",
+    "guarantee": "recordReplay record: a key-like value in a multipart text field is redacted (README: 'every key-like value in ... bodies'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-writes-status-200",
+    "file": "packages/testing/src/index.ts",
+    "find": "status: upstream.status,",
+    "replace": "status: 200,",
+    "guarantee": "recordReplay record: the cassette keeps the response status, so a recorded 429 or 500 replays as such; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-replay-drops-response-headers",
+    "file": "packages/testing/src/index.ts",
+    "find": "headers: strings(value.response.headers),",
+    "replace": "headers: {},",
+    "guarantee": "recordReplay replay: the recorded response headers (content-type...) are served back; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-replay-serves-empty-body-as-text",
+    "file": "packages/testing/src/index.ts",
+    "find": "new Response(body === '' ? null : body, { status, headers })",
+    "replace": "new Response(body, { status, headers })",
+    "guarantee": "recordReplay replay: a recorded empty response, such as a 204, replays (a null-body status cannot carry a body); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-keeps-content-encoding",
+    "file": "packages/testing/src/index.ts",
+    "find": "/^(?:content-encoding|content-length|transfer-encoding)$/i",
+    "replace": "/^(?:content-length|transfer-encoding)$/i",
+    "guarantee": "recordReplay: a recorded gzip response replays as the decoded text it was read as (content-encoding is not written); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-record-unpadded-file-numbers",
+    "file": "packages/testing/src/index.ts",
+    "find": "String(++count).padStart(3, '0')",
+    "replace": "String(++count)",
+    "guarantee": "recordReplay record: files are <nnn>-<method>-<path>.json, so the 10th identical request sorts after the 9th on replay; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-replay-ignores-the-query-string",
+    "file": "packages/testing/src/index.ts",
+    "find": "redact(cassette.request.url) === url &&",
+    "replace": "redact(cassette.request.url).split('?')[0] === url.split('?')[0] &&",
+    "guarantee": "recordReplay replay: a cassette matches on the URL, query string included (README: 'matches the method, URL and normalized body'); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-scenario-offers-another-tool",
+    "file": "packages/testing/src/contracts.ts",
+    "find": "name: 'get_weather',\n          description",
+    "replace": "name: 'weather',\n          description",
+    "guarantee": "modelPortScenarios: the tool-call scenario offers get_weather, the tool its toolChoice forces (deleted modelPortScenarios case); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-denynetwork-restore-keeps-an-added-global",
+    "file": "packages/testing/src/deny-network.ts",
+    "find": "else Reflect.deleteProperty(globalThis, name)",
+    "replace": "else void name",
+    "guarantee": "denyNetwork restore: a global that did not exist before (EventSource on Node 22) is removed again, so restore puts the previous globals back (FR-K2); added in M10 T5 from the T4 challenge"
   }
 ]

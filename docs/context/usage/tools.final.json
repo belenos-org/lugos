@@ -1,0 +1,474 @@
+{
+  "package": "tools",
+  "tests": [
+    {
+      "file": "packages/tools/test/usage/ask-approval-before-a-tool-call.test.ts",
+      "name": "ask approval before a tool call > given a write tool whose needsApproval is true or a predicate, when the model calls it, then the run pauses with an approval request only when the predicate says so"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > given tools with timeoutMs that answer in time or throw, when the model calls them, then it receives the value, computed with the whole tool context, and a tool_failed error result, not tool_timeout"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > FR-TL3: given a tool whose work outlasts timeoutMs and ignores its signal, when the injected timeout fires, then the tool signal is aborted, the model receives tool_timeout at once and the run continues; a run abort still ends the run with aborted"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > given a timeout signal that has already fired, when the tool call starts, then the model receives tool_timeout without waiting for execute"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > given a tool that passes its signal on to a slow service, when the timeout fires, then the service call is cancelled and the model receives tool_timeout"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds"
+    },
+    {
+      "file": "packages/tools/test/usage/bound-a-tool-call-in-time.test.ts",
+      "name": "bound a tool call in time > given a timed tool tested on its own, when the tool call is aborted by the caller and execute rejects, then execute rejects with the abort reason: an abort is not a timeout"
+    },
+    {
+      "file": "packages/tools/test/usage/bring-your-own-json-schema.test.ts",
+      "name": "bring your own JSON Schema > given a tool defined from { schema, validate }, when the model calls it with valid then invalid input, then the model sees the schema unchanged, execute receives the validated input, and the invalid tool call is input_invalid"
+    },
+    {
+      "file": "packages/tools/test/usage/bring-your-own-json-schema.test.ts",
+      "name": "bring your own JSON Schema > FR-TL5: given a Standard Schema validator with no JSON Schema form, when it is passed alone as input, then defineTool throws LugosConfigError and the type checker refuses it too"
+    },
+    {
+      "file": "packages/tools/test/usage/cap-the-size-of-a-tool-result.test.ts",
+      "name": "cap the size of a tool result > given a tool with maxResultBytes, when its result fits, is exactly the cap, or is nothing, then the model receives it unchanged"
+    },
+    {
+      "file": "packages/tools/test/usage/cap-the-size-of-a-tool-result.test.ts",
+      "name": "cap the size of a tool result > given a result whose text is short in characters but over the cap in UTF-8 bytes, when it is returned, then it is truncated, with originalBytes counted in bytes"
+    },
+    {
+      "file": "packages/tools/test/usage/cap-the-size-of-a-tool-result.test.ts",
+      "name": "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character"
+    },
+    {
+      "file": "packages/tools/test/usage/declare-a-tool-idempotent.test.ts",
+      "name": "declare a tool idempotent > FR-IK2: given defineTool with effect: 'external' and idempotent: true, idempotent: false, and the same definition without idempotent, when the tools are built, then idempotent is true, false, and absent"
+    },
+    {
+      "file": "packages/tools/test/usage/define-a-tool-from-a-schema.test.ts",
+      "name": "define a tool from a schema > FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default"
+    },
+    {
+      "file": "packages/tools/test/usage/define-a-tool-from-a-schema.test.ts",
+      "name": "define a tool from a schema > FR-TL1: given a tool defined from a schema, when the model sends input of the wrong shape, then the tool call returns an input_invalid error result to the model and execute never runs"
+    },
+    {
+      "file": "packages/tools/test/usage/define-a-tool-from-a-schema.test.ts",
+      "name": "define a tool from a schema > FR-TL6: given a tool defined from a typed schema, when its execute is written, then its input has the type the schema infers and a wrong use fails type-checking"
+    },
+    {
+      "file": "packages/tools/test/usage/fix-a-refused-tool-definition.test.ts",
+      "name": "fix a refused tool definition > FR-TL5: given a maxResultBytes below the minimum of 64 or not an integer, when defineTool is called, then it throws LugosConfigError naming the tool; 64 is accepted"
+    },
+    {
+      "file": "packages/tools/test/usage/fix-a-refused-tool-definition.test.ts",
+      "name": "fix a refused tool definition > given a timeoutMs that is not a positive number, when defineTool is called, then it throws LugosConfigError naming the tool"
+    },
+    {
+      "file": "packages/tools/test/usage/fix-a-refused-tool-definition.test.ts",
+      "name": "fix a refused tool definition > given a schema with a type JSON Schema cannot express, such as a date, when defineTool is called, then it throws LugosConfigError: send an ISO string instead"
+    },
+    {
+      "file": "packages/tools/test/usage/fix-a-refused-tool-definition.test.ts",
+      "name": "fix a refused tool definition > given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is called, then it throws LugosConfigError"
+    },
+    {
+      "file": "packages/tools/test/usage/report-a-tool-failure-to-the-model.test.ts",
+      "name": "report a tool failure to the model > FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart"
+    },
+    {
+      "file": "packages/tools/test/usage/validate-what-a-tool-returns.test.ts",
+      "name": "validate what a tool returns > given a tool whose output schema trims and defaults its value, when it returns, then the model receives the validated value, not the raw one"
+    },
+    {
+      "file": "packages/tools/test/usage/validate-what-a-tool-returns.test.ts",
+      "name": "validate what a tool returns > FR-TL2: given a tool with an output schema that returns a value the schema refuses, when it runs, then the model receives an output_invalid error result that does not contain the value, and the run continues"
+    },
+    {
+      "file": "packages/tools/test/usage/validate-what-a-tool-returns.test.ts",
+      "name": "validate what a tool returns > given a tool with an output schema whose execute returns nothing, when it runs, then the model receives output_invalid, not an empty value"
+    },
+    {
+      "file": "packages/tools/test/usage/validate-what-a-tool-returns.test.ts",
+      "name": "validate what a tool returns > given an output validator whose validate is asynchronous, when the tool returns, then the model receives the value it validated, or output_invalid when it refuses"
+    }
+  ],
+  "reports": [
+    {
+      "id": "schema-pair-validator-dropped",
+      "guarantee": "An input given as { schema, validate } uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run.",
+      "outcome": "caught",
+      "failures": [
+        "bring your own JSON Schema > given a tool defined from { schema, validate }, when the model calls it with valid then invalid input, then the model sees the schema unchanged, execute receives the validated input, and the invalid tool call is input_invalid"
+      ]
+    },
+    {
+      "id": "schema-without-json-schema-throws-plain-error",
+      "guarantee": "defineTool throws LugosConfigError for a Standard Schema that does not implement Standard JSON Schema (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "bring your own JSON Schema > FR-TL5: given a Standard Schema validator with no JSON Schema form, when it is passed alone as input, then defineTool throws LugosConfigError and the type checker refuses it too"
+      ]
+    },
+    {
+      "id": "schema-converter-failure-throws-plain-error",
+      "guarantee": "defineTool throws LugosConfigError when the schema cannot be converted to a JSON Schema (its converter throws).",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > given a schema with a type JSON Schema cannot express, such as a date, when defineTool is called, then it throws LugosConfigError: send an ISO string instead"
+      ]
+    },
+    {
+      "id": "input-schema-uses-output-form",
+      "guarantee": "inputSchema is the input form of the schema: a field with a default is optional for the model (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "define a tool from a schema > FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default",
+        "fix a refused tool definition > given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is called, then it throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "input-schema-wrong-draft",
+      "guarantee": "inputSchema is a draft 2020-12 JSON Schema ($schema names draft 2020-12) (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "define a tool from a schema > FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default"
+      ]
+    },
+    {
+      "id": "input-schema-not-validated",
+      "guarantee": "The tool validates model input with the input schema: invalid input becomes input_invalid and execute does not run; execute receives the parsed value with defaults applied (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "define a tool from a schema > FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default",
+        "define a tool from a schema > FR-TL1: given a tool defined from a schema, when the model sends input of the wrong shape, then the tool call returns an input_invalid error result to the model and execute never runs"
+      ]
+    },
+    {
+      "id": "timeout-zero-accepted",
+      "guarantee": "defineTool throws LugosConfigError for a timeoutMs that is not a positive number, 0 included.",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > given a timeoutMs that is not a positive number, when defineTool is called, then it throws LugosConfigError naming the tool"
+      ]
+    },
+    {
+      "id": "max-result-bytes-fraction-accepted",
+      "guarantee": "defineTool throws LugosConfigError for a maxResultBytes that is not an integer.",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > FR-TL5: given a maxResultBytes below the minimum of 64 or not an integer, when defineTool is called, then it throws LugosConfigError naming the tool; 64 is accepted"
+      ]
+    },
+    {
+      "id": "max-result-bytes-minimum-off-by-one",
+      "guarantee": "maxResultBytes of exactly 64 (the minimum) is accepted; below it LugosConfigError is thrown (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > given a tool with maxResultBytes, when its result fits, is exactly the cap, or is nothing, then the model receives it unchanged",
+        "cap the size of a tool result > given a result whose text is short in characters but over the cap in UTF-8 bytes, when it is returned, then it is truncated, with originalBytes counted in bytes",
+        "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character",
+        "fix a refused tool definition > FR-TL5: given a maxResultBytes below the minimum of 64 or not an integer, when defineTool is called, then it throws LugosConfigError naming the tool; 64 is accepted",
+        "report a tool failure to the model > FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart"
+      ]
+    },
+    {
+      "id": "minimum-result-bytes-too-small",
+      "guarantee": "The minimum maxResultBytes is 64, so every truncated replacement fits the cap; a value below 64 throws LugosConfigError (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > FR-TL5: given a maxResultBytes below the minimum of 64 or not an integer, when defineTool is called, then it throws LugosConfigError naming the tool; 64 is accepted"
+      ]
+    },
+    {
+      "id": "injected-timeout-signal-ignored",
+      "guarantee": "An injected timeoutSignal decides when the tool call times out, so timeouts are deterministic in tests (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given tools with timeoutMs that answer in time or throw, when the model calls them, then it receives the value, computed with the whole tool context, and a tool_failed error result, not tool_timeout",
+        "bound a tool call in time > given a timeout signal that has already fired, when the tool call starts, then the model receives tool_timeout without waiting for execute"
+      ]
+    },
+    {
+      "id": "already-fired-timeout-hangs",
+      "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once.",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given a timeout signal that has already fired, when the tool call starts, then the model receives tool_timeout without waiting for execute"
+      ]
+    },
+    {
+      "id": "timeout-waits-for-execute",
+      "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > FR-TL3: given a tool whose work outlasts timeoutMs and ignores its signal, when the injected timeout fires, then the tool signal is aborted, the model receives tool_timeout at once and the run continues; a run abort still ends the run with aborted",
+        "bound a tool call in time > given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds"
+      ]
+    },
+    {
+      "id": "timeout-does-not-abort-tool-signal",
+      "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > FR-TL3: given a tool whose work outlasts timeoutMs and ignores its signal, when the injected timeout fires, then the tool signal is aborted, the model receives tool_timeout at once and the run continues; a run abort still ends the run with aborted"
+      ]
+    },
+    {
+      "id": "run-abort-not-forwarded-to-timed-tool",
+      "guarantee": "For a tool with timeoutMs, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > FR-TL3: given a tool whose work outlasts timeoutMs and ignores its signal, when the injected timeout fires, then the tool signal is aborted, the model receives tool_timeout at once and the run continues; a run abort still ends the run with aborted",
+        "(timeout)"
+      ]
+    },
+    {
+      "id": "timeout-wrong-error-code",
+      "guarantee": "A timed-out tool call returns an error result with code tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > FR-TL3: given a tool whose work outlasts timeoutMs and ignores its signal, when the injected timeout fires, then the tool signal is aborted, the model receives tool_timeout at once and the run continues; a run abort still ends the run with aborted",
+        "bound a tool call in time > given a timeout signal that has already fired, when the tool call starts, then the model receives tool_timeout without waiting for execute",
+        "bound a tool call in time > given a tool that passes its signal on to a slow service, when the timeout fires, then the service call is cancelled and the model receives tool_timeout",
+        "bound a tool call in time > given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds"
+      ]
+    },
+    {
+      "id": "timed-tool-context-dropped",
+      "guarantee": "With timeoutMs set, execute still receives the full ToolContext: context and idempotencyKey included.",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given tools with timeoutMs that answer in time or throw, when the model calls them, then it receives the value, computed with the whole tool context, and a tool_failed error result, not tool_timeout"
+      ]
+    },
+    {
+      "id": "tool-error-checked-by-output-schema",
+      "guarantee": "A toolError(code, message) returned by execute passes through unchanged, past the output schema (FR-RV1).",
+      "outcome": "caught",
+      "failures": [
+        "report a tool failure to the model > FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart"
+      ]
+    },
+    {
+      "id": "output-invalid-wrong-code",
+      "guarantee": "A value the output schema refuses becomes an error result with code output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": [
+        "report a tool failure to the model > FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart",
+        "validate what a tool returns > FR-TL2: given a tool with an output schema that returns a value the schema refuses, when it runs, then the model receives an output_invalid error result that does not contain the value, and the run continues",
+        "validate what a tool returns > given a tool with an output schema whose execute returns nothing, when it runs, then the model receives output_invalid, not an empty value",
+        "validate what a tool returns > given an output validator whose validate is asynchronous, when the tool returns, then the model receives the value it validated, or output_invalid when it refuses"
+      ]
+    },
+    {
+      "id": "output-validated-value-dropped",
+      "guarantee": "A value the output schema accepts is replaced by the validated value (transforms and defaults applied).",
+      "outcome": "caught",
+      "failures": [
+        "validate what a tool returns > given a tool whose output schema trims and defaults its value, when it returns, then the model receives the validated value, not the raw one",
+        "validate what a tool returns > given an output validator whose validate is asynchronous, when the tool returns, then the model receives the value it validated, or output_invalid when it refuses"
+      ]
+    },
+    {
+      "id": "output-invalid-leaks-value",
+      "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it.",
+      "outcome": "caught",
+      "failures": [
+        "validate what a tool returns > FR-TL2: given a tool with an output schema that returns a value the schema refuses, when it runs, then the model receives an output_invalid error result that does not contain the value, and the run continues"
+      ]
+    },
+    {
+      "id": "truncation-counts-utf16-units",
+      "guarantee": "The cap compares the UTF-8 byte size of the result JSON text: multi-byte text over the cap in bytes is truncated (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > given a result whose text is short in characters but over the cap in UTF-8 bytes, when it is returned, then it is truncated, with originalBytes counted in bytes"
+      ]
+    },
+    {
+      "id": "truncation-at-exact-cap",
+      "guarantee": "A result whose JSON text is exactly maxResultBytes is returned unchanged; only a larger one is truncated.",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > given a tool with maxResultBytes, when its result fits, is exactly the cap, or is nothing, then the model receives it unchanged"
+      ]
+    },
+    {
+      "id": "undefined-result-with-cap-crashes",
+      "guarantee": "A tool with maxResultBytes whose execute returns undefined (no JSON text) returns its value without error.",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "original-bytes-counts-utf16-units",
+      "guarantee": "TruncatedResult.originalBytes is the UTF-8 byte length of the result JSON text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > given a result whose text is short in characters but over the cap in UTF-8 bytes, when it is returned, then it is truncated, with originalBytes counted in bytes",
+        "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character"
+      ]
+    },
+    {
+      "id": "preview-splits-surrogate-pair",
+      "guarantee": "The truncated preview never splits a character (no lone surrogate from an astral character) (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character"
+      ]
+    },
+    {
+      "id": "truncation-ignores-escape-cost",
+      "guarantee": "The serialized TruncatedResult stays within maxResultBytes, even for quote- and backslash-heavy text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character"
+      ]
+    },
+    {
+      "id": "preview-not-longest",
+      "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap.",
+      "outcome": "caught",
+      "failures": [
+        "cap the size of a tool result > FR-TL4: given a result larger than maxResultBytes, with multi-byte and escape-heavy text, when it is returned, then the model receives { truncated, originalBytes, preview }: valid JSON within the cap once serialized, whose preview is the longest prefix of the JSON text that fits and never splits a character"
+      ]
+    },
+    {
+      "id": "idempotent-true-dropped",
+      "guarantee": "idempotent: true passes through to the Tool; without it the Tool has no idempotent field (FR-IK2).",
+      "outcome": "caught",
+      "failures": [
+        "declare a tool idempotent > FR-IK2: given defineTool with effect: 'external' and idempotent: true, idempotent: false, and the same definition without idempotent, when the tools are built, then idempotent is true, false, and absent"
+      ]
+    },
+    {
+      "id": "needs-approval-true-dropped",
+      "guarantee": "needsApproval passes through unchanged, both true and a predicate: a tool with needsApproval: true interrupts the run for approval.",
+      "outcome": "caught",
+      "failures": [
+        "ask approval before a tool call > given a write tool whose needsApproval is true or a predicate, when the model calls it, then the run pauses with an approval request only when the predicate says so"
+      ]
+    },
+    {
+      "id": "ch-description-replaced-by-name",
+      "guarantee": "The model sees the tool's description as written in the definition (README: defineTool returns a core Tool from the definition); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "define a tool from a schema > FR-TL1: given a tool defined from a zod schema with a defaulted field, when an agent runs it with valid input, then the model sees its name, its description and the draft 2020-12 input form where the default is optional, and execute receives the default"
+      ]
+    },
+    {
+      "id": "ch-effect-forced-read",
+      "guarantee": "effect passes through unchanged (README API table), so a write tool's approval request carries effect 'write'; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "ask approval before a tool call > given a write tool whose needsApproval is true or a predicate, when the model calls it, then the run pauses with an approval request only when the predicate says so"
+      ]
+    },
+    {
+      "id": "ch-approval-predicate-becomes-true",
+      "guarantee": "needsApproval may be a predicate that asks only when the input calls for it (guide step 4); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "ask approval before a tool call > given a write tool whose needsApproval is true or a predicate, when the model calls it, then the run pauses with an approval request only when the predicate says so"
+      ]
+    },
+    {
+      "id": "ch-async-output-validator-not-awaited",
+      "guarantee": "output accepts any Standard Schema (README: ToolValidator, any Standard Schema), including one whose validate is asynchronous; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "validate what a tool returns > given an output validator whose validate is asynchronous, when the tool returns, then the model receives the value it validated, or output_invalid when it refuses"
+      ]
+    },
+    {
+      "id": "ch-output-schema-skipped-for-nothing",
+      "guarantee": "A value the output schema refuses, nothing included, becomes output_invalid (FR-TL2, guide step 2); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "validate what a tool returns > given a tool with an output schema whose execute returns nothing, when it runs, then the model receives output_invalid, not an empty value"
+      ]
+    },
+    {
+      "id": "ch-thrown-error-reported-as-timeout",
+      "guarantee": "A timed tool that throws before its time limit gives tool_failed, not tool_timeout (guide: tool_failed means execute threw); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given tools with timeoutMs that answer in time or throw, when the model calls them, then it receives the value, computed with the whole tool context, and a tool_failed error result, not tool_timeout"
+      ]
+    },
+    {
+      "id": "ch-run-abort-reported-as-timeout",
+      "guarantee": "A run abort is not a tool timeout: a tool that rejects on the run's abort is not reported as tool_timeout (FR-TL3, README timeoutMs row); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given a timed tool tested on its own, when the tool call is aborted by the caller and execute rejects, then execute rejects with the abort reason: an abort is not a timeout"
+      ]
+    },
+    {
+      "id": "ch-timeout-signal-given-seconds",
+      "guarantee": "timeoutSignal receives timeoutMs in milliseconds (README: the signal timeoutSignal(timeoutMs) returns); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given tools with timeoutMs that answer in time or throw, when the model calls them, then it receives the value, computed with the whole tool context, and a tool_failed error result, not tool_timeout"
+      ]
+    },
+    {
+      "id": "ch-timeout-applies-only-with-injected-signal",
+      "guarantee": "timeoutMs alone bounds a tool call with the default AbortSignal.timeout (README timeoutMs row: default AbortSignal.timeout); added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds"
+      ]
+    },
+    {
+      "id": "ch-system-timeout-in-seconds",
+      "guarantee": "The default timer fires after timeoutMs milliseconds, not seconds; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "bound a tool call in time > given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds"
+      ]
+    },
+    {
+      "id": "ch-input-schema-not-plain-json",
+      "guarantee": "inputSchema is plain JSON data (JSON-safe across boundaries; packages/AGENTS.md), and a converter that gives no JSON object is refused with LugosConfigError; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is called, then it throws LugosConfigError"
+      ]
+    },
+    {
+      "id": "ch-max-result-bytes-error-unnamed",
+      "guarantee": "The LugosConfigError for a bad maxResultBytes names the tool, as the timeoutMs one does, so the broken definition is found at startup; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "fix a refused tool definition > FR-TL5: given a maxResultBytes below the minimum of 64 or not an integer, when defineTool is called, then it throws LugosConfigError naming the tool; 64 is accepted"
+      ]
+    },
+    {
+      "id": "ch-idempotent-false-becomes-true",
+      "guarantee": "idempotent passes through unchanged (README): a tool declared idempotent: false is never re-executed on an unknown outcome of a durable run; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "declare a tool idempotent > FR-IK2: given defineTool with effect: 'external' and idempotent: true, idempotent: false, and the same definition without idempotent, when the tools are built, then idempotent is true, false, and absent"
+      ]
+    },
+    {
+      "id": "ch-tool-error-truncated-by-cap",
+      "guarantee": "A toolError from execute passes unchanged past the output schema and the size cap (README execute row, FR-RV1): a long coded error is not truncated nor checked by the output schema; added in M10 T5 from the T4 challenge",
+      "outcome": "caught",
+      "failures": [
+        "report a tool failure to the model > FR-RV1: given a tool with an output schema and a size cap that returns toolError('tool_failed', …), and one that returns a plain { code, message } object, when the model calls both, then the first error reaches the model unchanged, past the schema and the cap, the plain object is a value its schema refuses (output_invalid), and isToolError tells them apart"
+      ]
+    }
+  ]
+}

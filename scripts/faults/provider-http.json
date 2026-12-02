@@ -320,5 +320,96 @@
     "find": "Math.min(BASE_DELAY_MS * 2 ** attempt, MAX_BACKOFF_MS)",
     "replace": "BASE_DELAY_MS * 2 ** attempt",
     "guarantee": "The backoff before a retry is 0.5 s doubled per retry, capped at 8 s (README, Behaviour of chat); added in M10 T5 from the challenger's C1"
+  },
+  {
+    "id": "ch-chat-tool-calls-arrival-order",
+    "file": "packages/provider-http/src/mapping/stream.ts",
+    "find": "const calls = [...state.calls].sort((a, b) => a.index - b.index)",
+    "replace": "const calls = [...state.calls]",
+    "guarantee": "Chat tool calls assembled by index come out in index order, whatever order their first fragments arrive in; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-chat-stops-at-finish-reason",
+    "file": "packages/provider-http/src/transport/chat.ts",
+    "find": "finished: (state) => state.done,",
+    "replace": "finished: (state) => state.done || state.finishReason !== undefined,",
+    "guarantee": "With include_usage, the usage chunk that follows the finish_reason chunk is read: usage is the last one reported (README); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-chat-assistant-content-not-null",
+    "file": "packages/provider-http/src/mapping/request.ts",
+    "find": "text === '' && calls.length > 0 ? null : text",
+    "replace": "text",
+    "guarantee": "An assistant message holding only tool calls is sent with content null; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-chat-tool-result-string-quoted",
+    "file": "packages/provider-http/src/mapping/request.ts",
+    "find": "typeof result.output === 'string' ? result.output : JSON.stringify(result.output)",
+    "replace": "JSON.stringify(result.output)",
+    "guarantee": "A string tool result is sent as is, not as a JSON-quoted string; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-abortable-sleep-ignores-abort",
+    "file": "packages/provider-http/src/transport/http.ts",
+    "find": "signal.addEventListener('abort', onAbort, { once: true })",
+    "replace": "void onAbort",
+    "guarantee": "The default sleep before a retry rejects with signal.reason as soon as the signal aborts; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-sse-utf8-split-across-chunks",
+    "file": "packages/provider-http/src/transport/sse.ts",
+    "find": "decoder.decode(value, { stream: true })",
+    "replace": "decoder.decode(value)",
+    "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact (text deltas come out as sent); added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-embedding-index-out-of-range-accepted",
+    "file": "packages/provider-http/src/mapping/embedding.ts",
+    "find": "index >= count ||",
+    "replace": "false ||",
+    "guarantee": "embed rejects with a ProviderError unless there is exactly one vector per value: an index past the values is refused; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-transcription-mpeg-not-mp3",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "['mpeg', 'mp3'],",
+    "replace": "['mpeg', 'mpeg'],",
+    "guarantee": "audio/mpeg is sent as audio.mp3, since endpoints read the format from the extension; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-transcription-plain-json-format",
+    "file": "packages/provider-http/src/mapping/transcription.ts",
+    "find": "form.append('response_format', 'verbose_json')",
+    "replace": "form.append('response_format', 'json')",
+    "guarantee": "transcribe always asks for verbose_json so that segments come back; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-messages-non-object-input-sent",
+    "file": "packages/provider-http/src/mapping/messages-request.ts",
+    "find": "typeof value === 'object' && value !== null && !Array.isArray(value)",
+    "replace": "value !== null",
+    "guarantee": "A Messages tool_use input that is not a JSON object is sent as {}; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-messages-empty-tool-input-not-braces",
+    "file": "packages/provider-http/src/mapping/messages-stream.ts",
+    "find": "block.json === '' ? '{}' : block.json",
+    "replace": "block.json",
+    "guarantee": "A Messages tool call with no partial_json delta comes out with input {}; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-credentials-message-leaks-cause",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "message: 'The credentials could not be resolved: apiKey, headers or body failed',",
+    "replace": "message: `The credentials could not be resolved: ${cause instanceof Error ? cause.message : String(cause)}`,",
+    "guarantee": "A credentials_unavailable error message holds no header value or key; added in M10 T5 from the T4 challenge"
+  },
+  {
+    "id": "ch-content-type-overridable",
+    "file": "packages/provider-http/src/transport/credentials.ts",
+    "find": "if (typeof body === 'string') headers.set('content-type', 'application/json')",
+    "replace": "if (typeof body === 'string' && !headers.has('content-type')) headers.set('content-type', 'application/json')",
+    "guarantee": "content-type stays the adapter's whatever headers the caller sets; added in M10 T5 from the T4 challenge"
   }
 ]
