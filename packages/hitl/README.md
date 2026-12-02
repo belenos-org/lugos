@@ -4,6 +4,8 @@
 
 **Guide:** [Human approval](https://github.com/belenos-org/lugos/blob/main/docs/guides/hitl.md), a task-oriented walk-through with a complete program.
 
+**Usage tests:** [packages/hitl/test/usage/](https://github.com/belenos-org/lugos/blob/main/packages/hitl/test/usage/), one complete offline program per task (record approval requests, answer them, approve a tool call later, let requests expire, list a reviewer's queue, survive a restart, ask the user a question, check a form and its answer, recover a run after a crash, report a run as a task).
+
 ## Purpose
 
 `@lugos/hitl` persists the approval requests of interrupted runs, so that a human can answer them later, possibly after a process restart, and the run resumes exactly once.
