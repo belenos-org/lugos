@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // Task: answer a question a server asks during a tool call (an input-required round).
 // The README's "Server questions" program runs the round trip across two connections; this file
-// shows what the retry sends the server, and what happens to an answer the form refuses and to
-// a state the server no longer accepts.
+// shows what the retry sends the server, and what happens to an answer the form refuses, to a
+// denied question and to a state the server no longer accepts.
 import { defineAgent, type SerializedRunState, type Tool, type ToolResult } from '@lugos/core'
 import { connectMcp, type Fetch } from '@lugos/mcp'
 import { fakeModel } from '@lugos/testing'
@@ -22,7 +22,7 @@ type Sent = {
 }
 
 describe('answer a server’s question', () => {
-  it('FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice', async () => {
+  it('FR-MCP6: given a server whose tool asks one form question with a requestState S, when the run interrupts, its state goes through JSON and a new connection resumes it approved with content, then the run ends end with the tool’s result, the retry carries inputResponses { <key>: { action: accept, content } }, exactly S and a JSON-RPC id of its own, and the server ran the tool twice; resumed again once the server’s requestState expired, the model receives a tool_failed error carrying the server’s text', async () => {
     const state = ' eyJub25jZSI6MX0=.sig {"not":"parsed"} ' // opaque: sent back byte for byte
     let ran = 0
     const handler = createMcpHandler(() => {
@@ -129,9 +129,41 @@ describe('answer a server’s question', () => {
         elicitation: { form: {} },
       })
     }
+
+    // Much later, the same saved state is resumed once more, and the server no longer accepts
+    // its requestState: it answers the retry with an error, which the model receives as a value.
+    const expired: Fetch = async (input, init) => {
+      const request = new Request(input, init)
+      const text = await request.clone().text()
+      const message: Sent = text === '' ? {} : JSON.parse(text)
+      if (message.method !== 'tools/call') return handler.fetch(request)
+      const error = { code: -32602, message: 'requestState expired, ask again' }
+      return Response.json({ jsonrpc: '2.0', id: message.id, error })
+    }
+    const again: SerializedRunState = JSON.parse(saved)
+    const third = await connectMcp({ url: 'http://deployer.test/mcp', fetch: expired })
+    const late = agent(third.tools, 'text').run(undefined, {
+      resume: again,
+      approvals: { [question?.requestId ?? '']: { answer: 'approved', content: { ok: true } } },
+    })
+    const lateResults: ToolResult[] = []
+    for await (const event of late) if (event.type === 'tool.result') lateResults.push(event.result)
+    await third.close()
+
+    expect((await late.result).stopReason).toBe('end')
+    expect(lateResults.map(({ kind, output }) => [kind, output])).toEqual([
+      [
+        'error',
+        {
+          code: 'tool_failed',
+          message: expect.stringContaining('requestState expired, ask again'),
+        },
+      ],
+    ])
+    expect(ran).toBe(2)
   })
 
-  it('FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent', async () => {
+  it('FR-MCP8: given a resumed approval whose content fails the server’s form (written to the state without the desk), when the run resumes, then the model receives an input_invalid error and no retry is sent; resumed denied with a reason instead, the model receives a denied error carrying that reason and the server is not called again', async () => {
     let ran = 0
     const handler = createMcpHandler(() => {
       const server = new McpServer({ name: 'deployer', version: '1.0.0' })
@@ -172,6 +204,10 @@ describe('answer a server’s question', () => {
           { type: 'text-delta', delta: 'Not deployed.' },
           { type: 'finish', finishReason: { unified: 'stop' } },
         ],
+        [
+          { type: 'text-delta', delta: 'Not deployed today.' },
+          { type: 'finish', finishReason: { unified: 'stop' } },
+        ],
       ]),
       tools: connection.tools,
       budget: { maxSteps: 2 },
@@ -186,146 +222,21 @@ describe('answer a server’s question', () => {
     })
     const results: ToolResult[] = []
     for await (const event of resumed) if (event.type === 'tool.result') results.push(event.result)
-    await connection.close()
-
-    expect((await resumed.result).stopReason).toBe('end')
-    expect(results.map(({ output }) => output)).toEqual([
-      expect.objectContaining({ code: 'input_invalid' }),
-    ])
-    expect(ran).toBe(1)
-  })
-
-  it('given a server whose tool asks a question, when the operator denies it with a reason, then the model receives a denied error carrying that reason and the server is not called again', async () => {
-    let ran = 0
-    const handler = createMcpHandler(() => {
-      const server = new McpServer({ name: 'deployer', version: '1.0.0' })
-      server.registerTool('deploy', { description: 'Deploys the release.' }, () => {
-        ran += 1
-        return {
-          resultType: 'input_required',
-          inputRequests: {
-            confirm: {
-              method: 'elicitation/create',
-              params: {
-                message: 'Deploy to production?',
-                requestedSchema: {
-                  type: 'object',
-                  properties: { ok: { type: 'boolean' } },
-                  required: ['ok'],
-                },
-              },
-            },
-          },
-          requestState: 'kept-by-the-server',
-        }
-      })
-      return server
-    })
-    let toolCalls = 0
-    const fetch: Fetch = async (input, init) => {
-      const request = new Request(input, init)
-      if ((await request.clone().text()).includes('"tools/call"')) toolCalls += 1
-      return handler.fetch(request)
-    }
-    const connection = await connectMcp({ url: 'http://deployer.test/mcp', fetch })
-    const agent = defineAgent({
-      name: 'release',
-      model: fakeModel([
-        [
-          { type: 'tool-call', callId: 'c1', name: 'deploy', input: '{}' },
-          { type: 'finish', finishReason: { unified: 'tool-calls' } },
-        ],
-        [
-          { type: 'text-delta', delta: 'Not deployed today.' },
-          { type: 'finish', finishReason: { unified: 'stop' } },
-        ],
-      ]),
-      tools: connection.tools,
-      budget: { maxSteps: 2 },
-    })
-    const asked = await agent.run('Ship it.').result
-    const requestId = asked.state?.approvals[0]?.requestId ?? ''
-    // A denial (or a decline, or a cancel) is not sent to the server: write the reason for the model.
-    const resumed = agent.run(undefined, {
+    // A denial (or a decline, or a cancel) is not sent to the server either: write the reason
+    // for the model.
+    const denied = agent.run(undefined, {
       ...(asked.state && { resume: asked.state }),
       approvals: { [requestId]: { answer: 'denied', reason: 'no deploys on Friday' } },
     })
-    const results: ToolResult[] = []
-    for await (const event of resumed) if (event.type === 'tool.result') results.push(event.result)
+    for await (const event of denied) if (event.type === 'tool.result') results.push(event.result)
     await connection.close()
 
     expect((await resumed.result).stopReason).toBe('end')
+    expect((await denied.result).stopReason).toBe('end')
     expect(results.map(({ output }) => output)).toEqual([
+      expect.objectContaining({ code: 'input_invalid' }),
       { code: 'denied', message: 'no deploys on Friday' },
     ])
     expect(ran).toBe(1)
-    expect(toolCalls).toBe(1)
-  })
-
-  it('given a server that refuses the retry because its requestState expired, when the run resumes approved, then the model receives a tool_failed error carrying the server’s text and the run goes on', async () => {
-    const handler = createMcpHandler(() => {
-      const server = new McpServer({ name: 'deployer', version: '1.0.0' })
-      server.registerTool('deploy', { description: 'Deploys the release.' }, () => ({
-        resultType: 'input_required',
-        inputRequests: {
-          confirm: {
-            method: 'elicitation/create',
-            params: {
-              message: 'Deploy?',
-              requestedSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
-            },
-          },
-        },
-        requestState: 'short-lived',
-      }))
-      return server
-    })
-    // The retry, answered by hand on the wire: a JSON-RPC error, as an expired state gives.
-    const fetch: Fetch = async (input, init) => {
-      const request = new Request(input, init)
-      const text = await request.clone().text()
-      const message: Sent = text === '' ? {} : JSON.parse(text)
-      if (message.method !== 'tools/call' || message.params?.requestState === undefined) {
-        return handler.fetch(request)
-      }
-      const error = { code: -32602, message: 'requestState expired, ask again' }
-      return Response.json({ jsonrpc: '2.0', id: message.id, error })
-    }
-    const connection = await connectMcp({ url: 'http://deployer.test/mcp', fetch })
-    const agent = defineAgent({
-      name: 'release',
-      model: fakeModel([
-        [
-          { type: 'tool-call', callId: 'c1', name: 'deploy', input: '{}' },
-          { type: 'finish', finishReason: { unified: 'tool-calls' } },
-        ],
-        [
-          { type: 'text-delta', delta: 'The server forgot the question.' },
-          { type: 'finish', finishReason: { unified: 'stop' } },
-        ],
-      ]),
-      tools: connection.tools,
-      budget: { maxSteps: 2 },
-    })
-    const asked = await agent.run('Ship it.').result
-    const requestId = asked.state?.approvals[0]?.requestId ?? ''
-    const resumed = agent.run(undefined, {
-      ...(asked.state && { resume: asked.state }),
-      approvals: { [requestId]: { answer: 'approved', content: { ok: true } } },
-    })
-    const results: ToolResult[] = []
-    for await (const event of resumed) if (event.type === 'tool.result') results.push(event.result)
-    await connection.close()
-
-    expect((await resumed.result).stopReason).toBe('end')
-    expect(results.map(({ kind, output }) => [kind, output])).toEqual([
-      [
-        'error',
-        {
-          code: 'tool_failed',
-          message: expect.stringContaining('requestState expired, ask again'),
-        },
-      ],
-    ])
   })
 })

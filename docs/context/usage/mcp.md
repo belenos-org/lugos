@@ -82,7 +82,25 @@ Faults are the catalogue ids the test caught in the baseline. "Caught now by" na
 |---|---|---|
 | Before (non-usage tests at `a035bb7`) | 16 | 36 (acceptance 10, conformance 5, unit 21) |
 | After T3 | 17 | 36: usage 9 files, 18 tests; conformance 5 files, 5 tests; unit 3 files, 13 tests |
-| After T4 (final) | 17 | 30: usage 9 files, 20 tests; conformance 5 files, 5 tests; unit 3 files, 5 tests (`distinct-ids` 2, `rounds` 2, `tools` 1) |
+| After T4 | 17 | 30: usage 9 files, 20 tests; conformance 5 files, 5 tests; unit 3 files, 5 tests (`distinct-ids` 2, `rounds` 2, `tools` 1) |
+| After T5 (final) | 17 | 27: usage 9 files, 18 tests; conformance 5 files, 5 tests; unit 3 files, 4 tests |
+
+## T5 minimality (FR-USE5)
+
+The minimality report flagged 8 mcp tests with no fault caught alone, no export covered alone and no automatic reason. Decisions (final report `mcp.final.json`: 55 of 55 caught, the 50 earlier faults included; no `**none**` row left for mcp):
+
+| Flagged test | Decision |
+|---|---|
+| `usage/follow-rounds-of-questions` › no maxRounds (10 rounds, the 11th fails) | Fault added: `min-default-max-rounds-not-ten` (README, `maxRounds` default `10`); this test alone catches it |
+| `usage/read-tool-results` › isError results with several text parts and with an image only | Fault added: `min-error-text-first-part-only` (README: an `isError` result gives `tool_failed` with the server's text); this test alone catches it |
+| `usage/answer-a-server-question` › denied with a reason | Merged into FR-MCP8: the same interrupted state is also resumed denied; the model receives `{ code: 'denied', message }`, and the server still ran once. Denial is core behaviour, so no mcp fault can single it out |
+| `usage/answer-a-server-question` › expired requestState | Merged into FR-MCP6: the saved state is resumed a third time through a server that refuses the retry; the model receives `tool_failed` with the server's text (the same assertions) |
+| `unit/distinct-ids` › passes everything else through | Merged into the other `distinctIds` test, which alone catches `c-cancellation-not-tagged` |
+| `unit/rounds` › a carry lugos did not write | Fault added: `min-foreign-request-state-sent` (README: the retry sends exactly the requestState the server sent, never one it did not send); this test alone catches it |
+| `unit/rounds` › an approved answer without content | Fault added: `min-answer-without-content-sent` (README: the answer is checked against the form again; one that fails ends the call `input_invalid` and sends nothing); this test alone catches it, since core refuses such a resume first |
+| `unit/tools` › an inputSchema that is not JSON | Fault added: `min-non-json-schema-replaced` (README: each tool has the server's inputSchema verbatim); this test alone catches it |
+
+Tests: 30 → 27 (usage 20 → 18, unit 5 → 4, conformance 5).
 
 ## Node coverage of `packages/mcp/src`
 

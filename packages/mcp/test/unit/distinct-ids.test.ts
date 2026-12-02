@@ -26,7 +26,7 @@ function recording(optional: boolean) {
 }
 
 describe('distinctIds', () => {
-  it('tags request ids and cancellations, restores response ids, and leaves the rest alone', async () => {
+  it('tags request ids and cancellations, restores response ids, and passes everything else through to the inner transport', async () => {
     const { inner, sent } = recording(true)
     const outer = distinctIds(inner, 'T:')
     const received: JSONRPCMessage[] = []
@@ -74,23 +74,22 @@ describe('distinctIds', () => {
       { jsonrpc: '2.0', id: 3, method: 'ping' },
       { jsonrpc: '2.0', method: 'notifications/message', params: {} },
     ])
-  })
 
-  it('passes everything else through to the inner transport', async () => {
+    // Everything else passes through to the inner transport.
     const full = recording(true)
-    const outer = distinctIds(full.inner, 'T:')
-    expect(outer.hasPerRequestStream).toBe(true)
-    expect(outer.sessionId).toBe('session-9')
-    outer.setProtocolVersion?.('2026-07-28')
-    outer.setSupportedProtocolVersions?.(['2026-07-28'])
+    const passing = distinctIds(full.inner, 'T:')
+    expect(passing.hasPerRequestStream).toBe(true)
+    expect(passing.sessionId).toBe('session-9')
+    passing.setProtocolVersion?.('2026-07-28')
+    passing.setSupportedProtocolVersions?.(['2026-07-28'])
     expect(full.versions).toEqual(['2026-07-28', '2026-07-28'])
     const seen: string[] = []
-    outer.onclose = () => seen.push('close')
-    outer.onerror = (error) => seen.push(error.message)
+    passing.onclose = () => seen.push('close')
+    passing.onerror = (error) => seen.push(error.message)
     full.inner.onclose?.()
     full.inner.onerror?.(new Error('broken'))
-    await outer.start()
-    await outer.close()
+    await passing.start()
+    await passing.close()
     expect(seen).toEqual(['close', 'broken'])
     // A transport without the optional setters: the wrapper's setters do nothing.
     const bare = recording(false)
