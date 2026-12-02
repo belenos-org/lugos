@@ -92,3 +92,7 @@ The minimality report flagged 20 a2a tests with no catalogue fault alone, no exp
 | `stop-a-delegated-task` | 2 (run abort, resumed-round abort) | Merged with the F2 regression test into one test whose title names `Regression: M7 judge, F2`; the regression case is unchanged inside it |
 
 Faults: 57 of 57 caught (`a2a.final.json`); the 52 caught on main are all still caught, and each `min-` fault is caught by its usage test alone. `bun scripts/minimality.ts docs/context/usage/a2a.final.json` lists no `**none**` row for a2a. Tests: 41 → 28 (usage 26 → 13, others 15 → 15).
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): delegate-a-task-to-a-remote-agent's first test now asserts the tool as the model sees it in its request (name, description and input schema). Report: [a2a.final.json](a2a.final.json), 57 of 57 caught, none lost.

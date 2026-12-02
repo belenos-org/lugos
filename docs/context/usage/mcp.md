@@ -128,3 +128,7 @@ Of the challenger's faults, all are caught by usage tests except `c-cancellation
 ## Exclusions
 
 None: `exclusions.json` is `{}`.
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): read-tool-results's input_invalid test now registers its server tool with an input schema (`fromJsonSchema` of the server SDK) whose handler reads the model's input from its arguments, and asserts the schema the model sees. Report: [mcp.final.json](mcp.final.json), 55 of 55 caught, none lost.

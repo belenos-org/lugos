@@ -99,7 +99,7 @@
     },
     {
       "file": "packages/rag/test/usage/retrieve-passages.test.ts",
-      "name": "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+      "name": "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
     },
     {
       "file": "packages/rag/test/usage/retrieve-passages.test.ts",
@@ -191,7 +191,7 @@
         "chunk a Markdown document > given headings of several levels, closing hashes, a title ending in #, fences of backticks and tildes and an unclosed fence, when the document is chunked, then a heading replaces those of its level and deeper, a heading line inside a fence is code, a fence closes only on a line holding a long enough run of its own character alone, and an unclosed fence runs to the end",
         "chunk a Markdown document > given CR or CRLF line endings, an empty document, headings without text, and a word that would not fit after the overlap, when the document is chunked, then line endings read as LF, empty sections give no chunk, and the next chunk starts without overlap rather than exceed size",
         "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it",
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -276,7 +276,7 @@
         "give the model a search tool > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
         "index documents > FR-R5: given an indexed document, when it is indexed again unchanged and then changed, then unchanged makes 0 embedding calls and no write, and changed is re-embedded and replaced atomically with ids <documentId>#<index>",
         "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it",
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -290,7 +290,7 @@
         "cite only retrieved passages > given one agent with the guard that serves two runs, when the second run cites a passage that only the first run retrieved, then the second run is guided: only passages retrieved in this run ground a citation",
         "give the model a search tool > FR-R2: given a mandatory { status: published } and a model filter { status: draft }, when the retrieval tool runs, then no passage is returned and the result abstains",
         "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it",
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -298,7 +298,8 @@
       "guarantee": "each chunk's metadata carries its headingPath",
       "outcome": "caught",
       "failures": [
-        "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it"
+        "index documents > given an indexed draft, when it is published, re-chunked with another size or embedded by another model, then it is indexed again each time, and each stored chunk carries the document metadata and its heading path, so a filter on the metadata finds it",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -386,7 +387,7 @@
       "guarantee": "passages come by similarity descending",
       "outcome": "caught",
       "failures": [
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
         "retrieve passages > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
         "retrieve passages > given sourceKeys naming a key some passages lack and an inherited key, and a store that also returns hits outside the mandatory filter, when the retriever runs, then those hits are dropped and each source holds only the listed keys the passage itself has"
       ]
@@ -413,7 +414,7 @@
       "outcome": "caught",
       "failures": [
         "give the model a search tool > given one agent whose tool, renamed lookup, computes its mandatory filter from the run's context, when tenant a looks up French passages and then tenant b sends a filter of null, number and boolean values, then the store receives each run's tenant clause then the model's clause, and only the tenant's passages come back",
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
         "retrieve passages > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source"
       ]
     },
@@ -422,7 +423,7 @@
       "guarantee": "a passage's source holds only the metadata keys listed in sourceKeys (none by default)",
       "outcome": "caught",
       "failures": [
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
         "retrieve passages > FR-R3: given a minSimilarity and hits above and below it, when the retriever runs, then below it the result is { abstain: true, passages: [] }, otherwise passages in descending similarity, at most topK, each with id, documentId, content, similarity and source",
         "retrieve passages > given sourceKeys naming a key some passages lack and an inherited key, and a store that also returns hits outside the mandatory filter, when the retriever runs, then those hits are dropped and each source holds only the listed keys the passage itself has"
       ]
@@ -618,7 +619,7 @@
       "guarantee": "a retrieval returns up to topK passages: the vector port is asked for topK hits; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -626,7 +627,7 @@
       "guarantee": "the query is what is embedded: passages are ranked by similarity to the question, and an out-of-corpus question abstains (guide, Failure cases); added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {
@@ -660,7 +661,7 @@
       "guarantee": "without sourceKeys a passage source is empty: no metadata reaches the model by default; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
-        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
+        "retrieve passages > given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains"
       ]
     },
     {

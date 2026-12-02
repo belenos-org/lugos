@@ -121,3 +121,7 @@ None: all 18 exports of `@lugos/rag` are used by at least one usage test (`check
 ## T5 minimality
 
 Main 8efc6c3 merged (fast-forward). `bun scripts/faults.ts rag --out docs/context/usage/rag.final.json` gives 66 of 66 faults caught (the 54 of the catalogue and the 12 of the challenger), the same outcomes as main's `rag.final.json`. `bun scripts/minimality.ts docs/context/usage/rag.final.json --out <file>` lists the 29 tests and flags none of them `**none**`. Main's `minimality.md` flags no rag test either. Five tests catch no fault alone, but each one's file is the only usage file to use some exports, and each has the reason recorded above: CR/CRLF and empty sections, the emptied document, the direct retrieval abort, `sourceKeys`, and results without the citation shape. No test was renamed, merged or deleted, and no fault was added. Tests: 29 before and after.
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): retrieve-passages's first test now explains that `mandatoryFilter` is required (an empty one throws) and why, and shows a passage carrying its section heading through `sourceKeys: ['headingPath']`. Report: [rag.final.json](rag.final.json), 66 of 66 caught, none lost.

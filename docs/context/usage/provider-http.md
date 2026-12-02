@@ -133,3 +133,7 @@ On main `8efc6c3`, the minimality report flagged 33 tests of this package (26 us
 | `transcribe-audio`: malformed responses | Fault added: `min-transcription-malformed-segment-dropped`. |
 
 Test counts went from 139 (68 usage, 71 internal) to 128 (58 usage, 70 internal). No assertion was dropped: each merged case keeps its assertions in the test it joined.
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): connect-an-agent-to-a-chat-endpoint now says why `Usage` has no total and computes it, and shows `maxRetries`, `random` and `sleep` applied to each model call of an agent run (a 503 before each of two model calls). Report: [provider-http.final.json](provider-http.final.json), 75 of 75 caught, none lost.

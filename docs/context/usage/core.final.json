@@ -2,6 +2,206 @@
   "package": "core",
   "tests": [
     {
+      "file": "packages/core/test/acceptance/text-run.test.ts",
+      "name": "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text"
+    },
+    {
+      "file": "packages/core/test/acceptance/tool-loop.test.ts",
+      "name": "the tool loop > FR-T1: given the model calls a tool, when the run continues, then tool.call then tool.result are emitted, the next request contains the result as a tool part and the run ends with end"
+    },
+    {
+      "file": "packages/core/test/acceptance/tool-loop.test.ts",
+      "name": "the tool loop > FR-T2: given one model reply returns 3 tool calls with maxParallelTools: 2, when the tools run, then at most 2 run at the same time and tool.result events follow call order, even when completion order differs"
+    },
+    {
+      "file": "packages/core/test/acceptance/tool-loop.test.ts",
+      "name": "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues"
+    },
+    {
+      "file": "packages/core/test/acceptance/tool-loop.test.ts",
+      "name": "the tool loop > FR-T4: given a user input and a tool result containing instructions, when requests are built, then no untrusted content appears in a system message"
+    },
+    {
+      "file": "packages/core/test/acceptance/tool-loop.test.ts",
+      "name": "the tool loop > FR-T5: given maxSteps: 2 and a model that always calls a tool, when the run proceeds, then the model is called exactly 2 times and the run ends with max_steps"
+    },
+    {
+      "file": "packages/core/test/acceptance/middleware.test.ts",
+      "name": "middleware decisions > FR-M1: given beforeModel returns deny, when a step starts, then a decision event is emitted, the run ends with denied, and the model is not called"
+    },
+    {
+      "file": "packages/core/test/acceptance/middleware.test.ts",
+      "name": "middleware decisions > FR-M2: given beforeTool returns deny or guide, when a tool call arrives, then the tool does not run; a denied result or the feedback goes back to the model; the run continues"
+    },
+    {
+      "file": "packages/core/test/acceptance/middleware.test.ts",
+      "name": "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)"
+    },
+    {
+      "file": "packages/core/test/acceptance/middleware.test.ts",
+      "name": "middleware decisions > FR-M4: given two middleware and the first returns deny, when a hook runs, then the second is not called"
+    },
+    {
+      "file": "packages/core/test/acceptance/cancellation.test.ts",
+      "name": "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called"
+    },
+    {
+      "file": "packages/core/test/acceptance/cancellation.test.ts",
+      "name": "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged"
+    },
+    {
+      "file": "packages/core/test/acceptance/cancellation.test.ts",
+      "name": "cancellation and errors > FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a serializable { name, message, code? }"
+    },
+    {
+      "file": "packages/core/test/acceptance/cancellation.test.ts",
+      "name": "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one"
+    },
+    {
+      "file": "packages/core/test/acceptance/held-text.test.ts",
+      "name": "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage"
+    },
+    {
+      "file": "packages/core/test/acceptance/held-text.test.ts",
+      "name": "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted"
+    },
+    {
+      "file": "packages/core/test/acceptance/elicitation.test.ts",
+      "name": "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result"
+    },
+    {
+      "file": "packages/core/test/acceptance/elicitation.test.ts",
+      "name": "elicitation > FR-ASK2: given the interrupted elicitation, a run interrupted by a tool approval and a tool without elicitation whose input holds an answer key, when they resume with content, input, no content, decline, or content and cancel on the approval, and the last tool is called, then content reaches ctx.answer once and the tool value goes to the model, the misfit answers throw LugosConfigError, the decline gives a denied result without running the tool, and the last tool sees no answer"
+    },
+    {
+      "file": "packages/core/test/acceptance/durable-runs.test.ts",
+      "name": "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event"
+    },
+    {
+      "file": "packages/core/test/acceptance/durable-runs.test.ts",
+      "name": "durable runs: save points > FR-RS4: given a resume of a checkpoint without durable; a durable run whose signal aborted before it starts, when run is called, then the resume throws LugosConfigError, with no save and no model call; the aborted run ends aborted with no save"
+    },
+    {
+      "file": "packages/core/test/acceptance/durable-runs.test.ts",
+      "name": "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append"
+    },
+    {
+      "file": "packages/core/test/acceptance/durable-runs.test.ts",
+      "name": "durable runs: idempotency keys > FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index"
+    },
+    {
+      "file": "packages/core/test/acceptance/durable-runs.test.ts",
+      "name": "durable runs: lost leases > FR-LS2: given a durable run whose save port answers lost to, in turn, the created, model, reply, interrupt and end saves, when they run, then each ends with run.error code lease_lost, a value, emitted after run.started (also for the created save); after the lost save there is no other save, no model call, no tool call, no conversation append and no run.finished"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B1: given maxOutputTokens: 100 with 60 already used, when the next request is built, then its maxOutputTokens is 40, and with 100 used the run ends with budget and the model is not called"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B2: given maxInputTokens equal to requestByteLength(request), then 1 below it, when the step starts, then equal calls the model, and one below ends the run with budget without calling the model"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B4: given any model, when each model call ends, then a usage event carries its tokens and RunResult.usage is their sum"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B4: given any model, when a model call fails after it was sent, then a usage event with its worst case precedes run.error"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound"
+    },
+    {
+      "file": "packages/core/test/acceptance/budgets.test.ts",
+      "name": "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold"
+    },
+    {
+      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
+      "name": "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid"
+    },
+    {
+      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
+      "name": "answers to approval requests > FR-I5: given a denied answer with a reason, when the run resumes, then the tool result sent to the model contains that reason"
+    },
+    {
+      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
+      "name": "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively"
+    },
+    {
+      "file": "packages/core/test/acceptance/configuration.test.ts",
+      "name": "agent configuration > FR-C4: given limits that are not a positive integer number of steps or non-negative integer token counts, when defineAgent is called, then it throws LugosConfigError, and importing the package and defining an agent add no globalThis key, start no timer and call no fetch"
+    },
+    {
+      "file": "packages/core/test/acceptance/configuration.test.ts",
+      "name": "agent configuration > FR-MD2: given defineAgent with two tools named publish, and with distinct names, when the agents are defined, then the first throws LugosConfigError naming publish and the second is defined"
+    },
+    {
+      "file": "packages/core/test/acceptance/conversation.test.ts",
+      "name": "conversations > FR-CV1: given an agent with instructions and a conversation store, a text run, an endOn run with a JSON object output and an output schema that transforms into a Date, when a second run of the same conversation starts, then its first request holds the system message, the stored exchanges as user and assistant messages and the new input, and the store holds each run input and output, JSON values before any transform"
+    },
+    {
+      "file": "packages/core/test/acceptance/conversation.test.ts",
+      "name": "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append"
+    },
+    {
+      "file": "packages/core/test/acceptance/conversation.test.ts",
+      "name": "conversations > FR-CV3: given a new run with a conversation and no or an empty id, a resume of a conversation run without a conversation or with another id, and a run without a conversation resumed with a store, when run is called, then the first four throw LugosConfigError with no store call and the last resumes normally with no store call"
+    },
+    {
+      "file": "packages/core/test/acceptance/conversation.test.ts",
+      "name": "conversations > FR-CV4: given a store holding 25 exchanges for c1, runs with last: 3 and without last, a store whose load rejects and one whose append rejects, when runs with id c1 start, then load receives last 3 then 10, the first request holds exactly the returned exchanges as alternating user and assistant messages after the system message, and a rejection ends the run with run.error conversation_failed, with no model call after a failed load and no run.finished after a failed append"
+    },
+    {
+      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
+      "name": "interrupt and resume > FR-I1: given a tool with needsApproval: true, called in a batch with a tool that needs no approval, when the model calls both, then the other tool runs; the run emits interrupt { request, state } and ends with interrupted; the approval tool does not run"
+    },
+    {
+      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
+      "name": "interrupt and resume > FR-I2: given the state is serialized to JSON, then resume runs with approved on a new agent instance, when the run resumes, then run.started has the original runId. From the approved tool call tool.result onward, the events equal those of a run approved without interruption (ids compared after normalisation)"
+    },
+    {
+      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
+      "name": "interrupt and resume > FR-I3: given the same resume with denied, when the run resumes, then a denied result goes back to the model"
+    },
+    {
+      "file": "packages/core/test/acceptance/per-run-model.test.ts",
+      "name": "a per-run model > FR-MD1: given an agent whose model id is a:m, a run with a per-run model of the same id, and a resume, when they run, then each run.started carries model: 'a:m'"
+    },
+    {
+      "file": "packages/core/test/acceptance/provider-data.test.ts",
+      "name": "provider data > FR-PD1: given a scripted model whose first reply is a provider-data part (source: s/p:m, data: { sig: x }), text and a tool call, then a final text, when the agent runs, then the second model call history holds the assistant message with the provider-data part first, then the text, then the tool call, data deep-equal to what was streamed; no event carries it"
+    },
+    {
+      "file": "packages/core/test/acceptance/provider-data.test.ts",
+      "name": "provider data > FR-PD2: given the run of FR-PD1 interrupted for approval after the first reply, serialized, then resumed in a new agent, when the resumed run makes its next model call, then its history holds the same provider-data part, unchanged"
+    },
+    {
+      "file": "packages/core/test/acceptance/provider-data.test.ts",
+      "name": "provider data > FR-PD4: given the run of FR-PD1, when the run ends, then no event holds the provider data's data; the first step's afterModel reply and the second step's afterModel ctx.messages do hold it"
+    },
+    {
+      "file": "packages/core/test/acceptance/provider-data.test.ts",
+      "name": "provider data > FR-PD5: given a history whose assistant message holds a provider-data part before its text and two tool calls, when a run resumes from the reply checkpoint, and another resumes with the pending batch of that reply, then each recovers exactly the two tool calls, the provider-data part neither dropped from the history nor taken as a call; nothing throws"
+    },
+    {
+      "file": "packages/core/test/acceptance/run-handle.test.ts",
+      "name": "the run handle > FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw"
+    },
+    {
+      "file": "packages/core/test/acceptance/structured-output.test.ts",
+      "name": "structured output > FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'"
+    },
+    {
       "file": "packages/core/test/acceptance/abort-hooks.test.ts",
       "name": "abort during hooks and output validation (regression lugos-yfo) > given a beforeModel hook that never settles, when the signal fires, then the run ends with aborted at once"
     },
@@ -50,126 +250,6 @@
       "name": "the answer channel > keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one (Regression: M4 T2b, 307b7dc)"
     },
     {
-      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
-      "name": "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid"
-    },
-    {
-      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
-      "name": "answers to approval requests > FR-I5: given a denied answer with a reason, when the run resumes, then the tool result sent to the model contains that reason"
-    },
-    {
-      "file": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
-      "name": "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B1: given maxOutputTokens: 100 with 60 already used, when the next request is built, then its maxOutputTokens is 40, and with 100 used the run ends with budget and the model is not called"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B2: given maxInputTokens equal to requestByteLength(request), then 1 below it, when the step starts, then equal calls the model, and one below ends the run with budget without calling the model"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B4: given any model, when each model call ends, then a usage event carries its tokens and RunResult.usage is their sum"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B4: given any model, when a model call fails after it was sent, then a usage event with its worst case precedes run.error"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound"
-    },
-    {
-      "file": "packages/core/test/acceptance/budgets.test.ts",
-      "name": "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold"
-    },
-    {
-      "file": "packages/core/test/acceptance/cancellation.test.ts",
-      "name": "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called"
-    },
-    {
-      "file": "packages/core/test/acceptance/cancellation.test.ts",
-      "name": "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged"
-    },
-    {
-      "file": "packages/core/test/acceptance/cancellation.test.ts",
-      "name": "cancellation and errors > FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a serializable { name, message, code? }"
-    },
-    {
-      "file": "packages/core/test/acceptance/cancellation.test.ts",
-      "name": "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one"
-    },
-    {
-      "file": "packages/core/test/acceptance/configuration.test.ts",
-      "name": "agent configuration > FR-C4: given limits that are not a positive integer number of steps or non-negative integer token counts, when defineAgent is called, then it throws LugosConfigError, and importing the package and defining an agent add no globalThis key, start no timer and call no fetch"
-    },
-    {
-      "file": "packages/core/test/acceptance/configuration.test.ts",
-      "name": "agent configuration > FR-MD2: given defineAgent with two tools named publish, and with distinct names, when the agents are defined, then the first throws LugosConfigError naming publish and the second is defined"
-    },
-    {
-      "file": "packages/core/test/acceptance/conversation.test.ts",
-      "name": "conversations > FR-CV1: given an agent with instructions and a conversation store, a text run, an endOn run with a JSON object output and an output schema that transforms into a Date, when a second run of the same conversation starts, then its first request holds the system message, the stored exchanges as user and assistant messages and the new input, and the store holds each run input and output, JSON values before any transform"
-    },
-    {
-      "file": "packages/core/test/acceptance/conversation.test.ts",
-      "name": "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append"
-    },
-    {
-      "file": "packages/core/test/acceptance/conversation.test.ts",
-      "name": "conversations > FR-CV3: given a new run with a conversation and no or an empty id, a resume of a conversation run without a conversation or with another id, and a run without a conversation resumed with a store, when run is called, then the first four throw LugosConfigError with no store call and the last resumes normally with no store call"
-    },
-    {
-      "file": "packages/core/test/acceptance/conversation.test.ts",
-      "name": "conversations > FR-CV4: given a store holding 25 exchanges for c1, runs with last: 3 and without last, a store whose load rejects and one whose append rejects, when runs with id c1 start, then load receives last 3 then 10, the first request holds exactly the returned exchanges as alternating user and assistant messages after the system message, and a rejection ends the run with run.error conversation_failed, with no model call after a failed load and no run.finished after a failed append"
-    },
-    {
-      "file": "packages/core/test/acceptance/durable-runs.test.ts",
-      "name": "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event"
-    },
-    {
-      "file": "packages/core/test/acceptance/durable-runs.test.ts",
-      "name": "durable runs: save points > FR-RS4: given a resume of a checkpoint without durable; a durable run whose signal aborted before it starts, when run is called, then the resume throws LugosConfigError, with no save and no model call; the aborted run ends aborted with no save"
-    },
-    {
-      "file": "packages/core/test/acceptance/durable-runs.test.ts",
-      "name": "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append"
-    },
-    {
-      "file": "packages/core/test/acceptance/durable-runs.test.ts",
-      "name": "durable runs: idempotency keys > FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index"
-    },
-    {
-      "file": "packages/core/test/acceptance/durable-runs.test.ts",
-      "name": "durable runs: lost leases > FR-LS2: given a durable run whose save port answers lost to, in turn, the created, model, reply, interrupt and end saves, when they run, then each ends with run.error code lease_lost, a value, emitted after run.started (also for the created save); after the lost save there is no other save, no model call, no tool call, no conversation append and no run.finished"
-    },
-    {
-      "file": "packages/core/test/acceptance/elicitation.test.ts",
-      "name": "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result"
-    },
-    {
-      "file": "packages/core/test/acceptance/elicitation.test.ts",
-      "name": "elicitation > FR-ASK2: given the interrupted elicitation, a run interrupted by a tool approval and a tool without elicitation whose input holds an answer key, when they resume with content, input, no content, decline, or content and cancel on the approval, and the last tool is called, then content reaches ctx.answer once and the tool value goes to the model, the misfit answers throw LugosConfigError, the decline gives a denied result without running the tool, and the last tool sees no answer"
-    },
-    {
-      "file": "packages/core/test/acceptance/held-text.test.ts",
-      "name": "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage"
-    },
-    {
-      "file": "packages/core/test/acceptance/held-text.test.ts",
-      "name": "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted"
-    },
-    {
       "file": "packages/core/test/acceptance/incomplete-replies.test.ts",
       "name": "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is length, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run"
     },
@@ -194,56 +274,8 @@
       "name": "incomplete model replies (regression lugos-d9z) > given replies that finish with stop, tool-calls or other, when they end, then the run proceeds as before"
     },
     {
-      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
-      "name": "interrupt and resume > FR-I1: given a tool with needsApproval: true, called in a batch with a tool that needs no approval, when the model calls both, then the other tool runs; the run emits interrupt { request, state } and ends with interrupted; the approval tool does not run"
-    },
-    {
-      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
-      "name": "interrupt and resume > FR-I2: given the state is serialized to JSON, then resume runs with approved on a new agent instance, when the run resumes, then run.started has the original runId. From the approved tool call tool.result onward, the events equal those of a run approved without interruption (ids compared after normalisation)"
-    },
-    {
-      "file": "packages/core/test/acceptance/interrupt-resume.test.ts",
-      "name": "interrupt and resume > FR-I3: given the same resume with denied, when the run resumes, then a denied result goes back to the model"
-    },
-    {
       "file": "packages/core/test/acceptance/long-run.test.ts",
       "name": "a long run (regression lugos-ho1) > given a model that calls a tool at every step, when the run lasts 10000 steps, then it ends with max_steps and exactly one terminal event"
-    },
-    {
-      "file": "packages/core/test/acceptance/middleware.test.ts",
-      "name": "middleware decisions > FR-M1: given beforeModel returns deny, when a step starts, then a decision event is emitted, the run ends with denied, and the model is not called"
-    },
-    {
-      "file": "packages/core/test/acceptance/middleware.test.ts",
-      "name": "middleware decisions > FR-M2: given beforeTool returns deny or guide, when a tool call arrives, then the tool does not run; a denied result or the feedback goes back to the model; the run continues"
-    },
-    {
-      "file": "packages/core/test/acceptance/middleware.test.ts",
-      "name": "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)"
-    },
-    {
-      "file": "packages/core/test/acceptance/middleware.test.ts",
-      "name": "middleware decisions > FR-M4: given two middleware and the first returns deny, when a hook runs, then the second is not called"
-    },
-    {
-      "file": "packages/core/test/acceptance/per-run-model.test.ts",
-      "name": "a per-run model > FR-MD1: given an agent whose model id is a:m, a run with a per-run model of the same id, and a resume, when they run, then each run.started carries model: 'a:m'"
-    },
-    {
-      "file": "packages/core/test/acceptance/provider-data.test.ts",
-      "name": "provider data > FR-PD1: given a scripted model whose first reply is a provider-data part (source: s/p:m, data: { sig: x }), text and a tool call, then a final text, when the agent runs, then the second model call history holds the assistant message with the provider-data part first, then the text, then the tool call, data deep-equal to what was streamed; no event carries it"
-    },
-    {
-      "file": "packages/core/test/acceptance/provider-data.test.ts",
-      "name": "provider data > FR-PD2: given the run of FR-PD1 interrupted for approval after the first reply, serialized, then resumed in a new agent, when the resumed run makes its next model call, then its history holds the same provider-data part, unchanged"
-    },
-    {
-      "file": "packages/core/test/acceptance/provider-data.test.ts",
-      "name": "provider data > FR-PD4: given the run of FR-PD1, when the run ends, then no event holds the provider data's data; the first step's afterModel reply and the second step's afterModel ctx.messages do hold it"
-    },
-    {
-      "file": "packages/core/test/acceptance/provider-data.test.ts",
-      "name": "provider data > FR-PD5: given a history whose assistant message holds a provider-data part before its text and two tool calls, when a run resumes from the reply checkpoint, and another resumes with the pending batch of that reply, then each recovers exactly the two tool calls, the provider-data part neither dropped from the history nor taken as a call; nothing throws"
     },
     {
       "file": "packages/core/test/acceptance/recovery.test.ts",
@@ -302,60 +334,100 @@
       "name": "a returned ask that JSON cannot carry > ends the call tool_failed without an interrupt when its carry or its form is not JSON (Regression: M6 judge finding, c973b5c)"
     },
     {
-      "file": "packages/core/test/acceptance/run-handle.test.ts",
-      "name": "the run handle > FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw"
-    },
-    {
-      "file": "packages/core/test/acceptance/structured-output.test.ts",
-      "name": "structured output > FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'"
-    },
-    {
-      "file": "packages/core/test/acceptance/text-run.test.ts",
-      "name": "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text"
-    },
-    {
-      "file": "packages/core/test/acceptance/tool-loop.test.ts",
-      "name": "the tool loop > FR-T1: given the model calls a tool, when the run continues, then tool.call then tool.result are emitted, the next request contains the result as a tool part and the run ends with end"
-    },
-    {
-      "file": "packages/core/test/acceptance/tool-loop.test.ts",
-      "name": "the tool loop > FR-T2: given one model reply returns 3 tool calls with maxParallelTools: 2, when the tools run, then at most 2 run at the same time and tool.result events follow call order, even when completion order differs"
-    },
-    {
-      "file": "packages/core/test/acceptance/tool-loop.test.ts",
-      "name": "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues"
-    },
-    {
-      "file": "packages/core/test/acceptance/tool-loop.test.ts",
-      "name": "the tool loop > FR-T4: given a user input and a tool result containing instructions, when requests are built, then no untrusted content appears in a system message"
-    },
-    {
-      "file": "packages/core/test/acceptance/tool-loop.test.ts",
-      "name": "the tool loop > FR-T5: given maxSteps: 2 and a model that always calls a tool, when the run proceeds, then the model is called exactly 2 times and the run ends with max_steps"
-    },
-    {
       "file": "packages/core/test/unit/transition.test.ts",
       "name": "transition > charges a model call that fails after it was sent, then ends with run.error and ignores later inputs"
     },
     {
-      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
-      "name": "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a transfer whose amount needs approval, called with a balance read, when the model calls both, then the balance is read, the transfer waits, and the run ends interrupted with a JSON state"
     },
     {
-      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
-      "name": "answer a question with a tool > given another customer’s order id, when the tool answers with toolError, then the model receives an error result with its code and message and the run goes on"
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given the stored state and an approved answer, when a new agent instance resumes it, then the run keeps its run id, the transfer runs once and the run ends with the answer"
     },
     {
-      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
-      "name": "answer a question with a tool > given a tool that returns a plain object shaped like an error, when it runs, then the object is an ordinary value: only toolError makes an error result"
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given an approved answer with an edited input, when the run resumes, then the tool runs with the edit and the model receives { editedInput, output }"
     },
     {
-      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
-      "name": "answer a question with a tool > given a reply with three tool calls and maxParallelTools: 2, when the tools run, then at most two run at once and the results follow call order, whatever order they finish in"
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a denied answer with a reason, when the run resumes, then the transfer does not run and the model receives a denied result with that reason"
     },
     {
-      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
-      "name": "answer a question with a tool > given a reply with five tool calls and no maxParallelTools, when the tools run, then at most four run at once, and a tool that returns undefined sends null back"
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a resume without an answer to every request, of another state version, or with an input, when run is called, then it throws LugosConfigError before anything runs"
+    },
+    {
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget"
+    },
+    {
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a beforeTool hook that interrupts transfers to a new payee, when the model calls the transfer, then the request carries the tool call, its effect and a fresh id, and the transfer waits"
+    },
+    {
+      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
+      "name": "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then the request carries no tool call, approved calls the model and denied ends the run with denied without a model call"
+    },
+    {
+      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given a tool with an elicitation, when the model calls it, then execute does not run and the run ends interrupted with the question; resumed with the user’s content, the tool runs once with ctx.answer"
+    },
+    {
+      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given a tool that asks from inside execute with toolElicitation and a carry, when it is resumed approved, then execute runs again with ctx.answer and ctx.carry, under the same idempotency key"
+    },
+    {
+      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
+      "name": "ask the user a question > given a plain object with the fields of an ask, when a tool returns it, then it is an ordinary value: only toolElicitation asks"
+    },
+    {
+      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
+      "name": "end a run with an answer tool > given endOn: 'answer', when the model searches then calls answer, then every request requires a tool call, no text is emitted and the answer tool's value is the output"
+    },
+    {
+      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
+      "name": "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later call in reply order gives the output"
+    },
+    {
+      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
+      "name": "end a run with an answer tool > given an afterTool hook that denies the first answer, when the model answers again, then the denied value goes back to the model and only the later answer ends the run"
+    },
+    {
+      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
+      "name": "end a run with an answer tool > given a reply with text and no tool call, when it arrives in tool-only mode, then the run ends with run.error tool_call_missing"
+    },
+    {
+      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
+      "name": "end a run with an answer tool > given a tool choice, when the agent is defined, then a named choice may only be the end tool, required needs endOn, and endOn must name one of the tools"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given a beforeModel hook that denies, when a step starts, then a decision event is emitted, the model is never called and the run ends with denied"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given an afterTool hook that redacts one result and denies another, when the tools return, then the model receives the replacements instead of what the tools returned"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given two middleware whose first denies, when the hook runs, then the second is never asked: the first decision other than proceed ends the chain"
+    },
+    {
+      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
+      "name": "guard steps with middleware > given an afterTool hook that interrupts, or a hook that throws, when it runs, then the run ends with one run.error, as the last event: only before hooks may interrupt"
     },
     {
       "file": "packages/core/test/usage/handle-a-run-that-stops-early.test.ts",
@@ -395,7 +467,7 @@
     },
     {
       "file": "packages/core/test/usage/limit-the-tokens-of-a-run.test.ts",
-      "name": "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call"
+      "name": "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it"
     },
     {
       "file": "packages/core/test/usage/limit-the-tokens-of-a-run.test.ts",
@@ -416,158 +488,6 @@
     {
       "file": "packages/core/test/usage/limit-the-tokens-of-a-run.test.ts",
       "name": "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a tool that ignores its signal, when the caller aborts during the tool call, then the run ends with aborted without waiting for the tool"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a consumer that breaks out of the events before reading result, when it breaks during a long model stream, then the run is aborted: the model sees its signal, its stream is closed, and result ends with aborted"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a consumer that breaks out at the terminal event, when it breaks, then nothing is aborted and result holds the answer"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it"
-    },
-    {
-      "file": "packages/core/test/usage/cancel-a-run.test.ts",
-      "name": "cancel a run > given a run handle, when it is iterated twice, or iterated after result drained it, then the second consumer gets LugosError run_consumed: a run has one consumer"
-    },
-    {
-      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
-      "name": "stream a run to a client > given a run, when its events are sent as JSON lines, then the client rebuilds the same result with resultFromEvents"
-    },
-    {
-      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
-      "name": "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error"
-    },
-    {
-      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
-      "name": "stream a run to a client > given streamText: 'held' and a reply in three deltas, when it runs, then the client gets the reply's text as one text.delta, after the model call is charged and after afterModel let it through"
-    },
-    {
-      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
-      "name": "stream a run to a client > given an agent without ids, when it runs, then each run.started a client receives carries a run id from randomIds: a random UUID"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given a beforeModel hook that denies, when a step starts, then a decision event is emitted, the model is never called and the run ends with denied"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given an afterTool hook that redacts one result and denies another, when the tools return, then the model receives the replacements instead of what the tools returned"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given two middleware whose first denies, when the hook runs, then the second is never asked: the first decision other than proceed ends the chain"
-    },
-    {
-      "file": "packages/core/test/usage/guard-steps-with-middleware.test.ts",
-      "name": "guard steps with middleware > given an afterTool hook that interrupts, or a hook that throws, when it runs, then the run ends with one run.error, as the last event: only before hooks may interrupt"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a transfer whose amount needs approval, called with a balance read, when the model calls both, then the balance is read, the transfer waits, and the run ends interrupted with a JSON state"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given the stored state and an approved answer, when a new agent instance resumes it, then the run keeps its run id, the transfer runs once and the run ends with the answer"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given an approved answer with an edited input, when the run resumes, then the tool runs with the edit and the model receives { editedInput, output }"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a denied answer with a reason, when the run resumes, then the transfer does not run and the model receives a denied result with that reason"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a resume without an answer to every request, of another state version, or with an input, when run is called, then it throws LugosConfigError before anything runs"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a beforeTool hook that interrupts transfers to a new payee, when the model calls the transfer, then the request carries the tool call, its effect and a fresh id, and the transfer waits"
-    },
-    {
-      "file": "packages/core/test/usage/approve-a-tool-call-and-resume.test.ts",
-      "name": "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then approved calls the model and denied ends the run with denied without a model call"
-    },
-    {
-      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given a tool with an elicitation, when the model calls it, then execute does not run and the run ends interrupted with the question; resumed with the user’s content, the tool runs once with ctx.answer"
-    },
-    {
-      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given a tool that asks from inside execute with toolElicitation and a carry, when it is resumed approved, then execute runs again with ctx.answer and ctx.carry, under the same idempotency key"
-    },
-    {
-      "file": "packages/core/test/usage/ask-the-user-a-question.test.ts",
-      "name": "ask the user a question > given a plain object with the fields of an ask, when a tool returns it, then it is an ordinary value: only toolElicitation asks"
-    },
-    {
-      "file": "packages/core/test/usage/return-structured-output.test.ts",
-      "name": "return structured output > given an output schema, when the model answers with valid JSON, then every request asks for JSON with the schema and result.output is the typed object"
-    },
-    {
-      "file": "packages/core/test/usage/return-structured-output.test.ts",
-      "name": "return structured output > given an answer that is not JSON, or JSON the schema refuses, when the run ends, then result.error has code output_invalid and the model is not asked again"
-    },
-    {
-      "file": "packages/core/test/usage/return-structured-output.test.ts",
-      "name": "return structured output > given a schema library value that gives both a validator and its JSON Schema, when it is the output, then its draft-2020-12 JSON Schema is sent and the output is typed from it"
-    },
-    {
-      "file": "packages/core/test/usage/return-structured-output.test.ts",
-      "name": "return structured output > given an output whose JSON Schema is not an object, or a JSON Schema without a validator, when the agent is defined, then it is refused"
-    },
-    {
-      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given endOn: 'answer', when the model searches then calls answer, then every request requires a tool call, no text is emitted and the answer tool's value is the output"
-    },
-    {
-      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given a reply that calls answer twice, when both return, then the later call in reply order gives the output"
-    },
-    {
-      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given an afterTool hook that denies the first answer, when the model answers again, then the denied value goes back to the model and only the later answer ends the run"
-    },
-    {
-      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given a reply with text and no tool call, when it arrives in tool-only mode, then the run ends with run.error tool_call_missing"
-    },
-    {
-      "file": "packages/core/test/usage/end-a-run-with-an-answer-tool.test.ts",
-      "name": "end a run with an answer tool > given a tool choice, when the agent is defined, then a named choice may only be the end tool, required needs endOn, and endOn must name one of the tools"
-    },
-    {
-      "file": "packages/core/test/usage/continue-a-conversation.test.ts",
-      "name": "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
     },
     {
       "file": "packages/core/test/usage/make-a-run-durable.test.ts",
@@ -594,16 +514,20 @@
       "name": "make a run durable > given a save answered lost or a save that throws, when the run reaches it, then the run ends with run.error lease_lost or run_store_failed, a value; and a checkpoint resumes only with durable"
     },
     {
-      "file": "packages/core/test/usage/run-with-the-users-own-model.test.ts",
-      "name": "run with the user's own model > given an agent and a per-run model of the same id, when a user runs it, then the run uses the per-run model, run.started names the model id and no event or state holds the key; a resumed run uses the agent model unless the per-run model is given again; and a per-run model with another id throws LugosConfigError"
+      "file": "packages/core/test/usage/return-structured-output.test.ts",
+      "name": "return structured output > given an output schema, when the model answers with valid JSON, then every request asks for JSON with the schema and result.output is the typed object"
     },
     {
-      "file": "packages/core/test/usage/keep-provider-data-between-model-calls.test.ts",
-      "name": "keep provider data between model calls > given a reply that starts its text with provider data, when the next model call is made, then its history holds the provider data first in the assistant message, in arrival order, and no event holds it"
+      "file": "packages/core/test/usage/return-structured-output.test.ts",
+      "name": "return structured output > given an answer that is not JSON, or JSON the schema refuses, when the run ends, then result.error has code output_invalid and the model is not asked again"
     },
     {
-      "file": "packages/core/test/usage/keep-provider-data-between-model-calls.test.ts",
-      "name": "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply"
+      "file": "packages/core/test/usage/return-structured-output.test.ts",
+      "name": "return structured output > given a schema library value that gives both a validator and its JSON Schema, when it is the output, then its draft-2020-12 JSON Schema is sent and the output is typed from it"
+    },
+    {
+      "file": "packages/core/test/usage/return-structured-output.test.ts",
+      "name": "return structured output > given an output whose JSON Schema is not an object, or a JSON Schema without a validator, when the agent is defined, then it is refused"
     },
     {
       "file": "packages/core/test/usage/search-documents-through-a-vector-port.test.ts",
@@ -614,8 +538,84 @@
       "name": "search documents through a vector port > given metadata and filters, when matchesFilter checks them, then every clause must hold, each key needs an own, strictly equal value, a missing key never matches, and an empty filter holds"
     },
     {
+      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
+      "name": "stream a run to a client > given a run, when its events are sent as JSON lines, then the client rebuilds the same result with resultFromEvents"
+    },
+    {
+      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
+      "name": "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error"
+    },
+    {
+      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
+      "name": "stream a run to a client > given streamText: 'held' and a reply in three deltas, when it runs, then the client gets the reply's text as one text.delta, after the model call is charged and after afterModel let it through"
+    },
+    {
+      "file": "packages/core/test/usage/stream-a-run-to-a-client.test.ts",
+      "name": "stream a run to a client > given an agent without ids, when it runs, then each run.started a client receives carries a run id from randomIds: a random UUID"
+    },
+    {
       "file": "packages/core/test/usage/transcribe-a-voice-message.test.ts",
       "name": "transcribe a voice message > given a voice message and a transcription adapter, when the application transcribes it and runs the agent on the text, then the model receives the transcript as user input"
+    },
+    {
+      "file": "packages/core/test/usage/continue-a-conversation.test.ts",
+      "name": "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
+    },
+    {
+      "file": "packages/core/test/usage/keep-provider-data-between-model-calls.test.ts",
+      "name": "keep provider data between model calls > given a reply that starts its text with provider data, when the next model call is made, then its history holds the provider data first in the assistant message, in arrival order, and no event holds it"
+    },
+    {
+      "file": "packages/core/test/usage/keep-provider-data-between-model-calls.test.ts",
+      "name": "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply"
+    },
+    {
+      "file": "packages/core/test/usage/run-with-the-users-own-model.test.ts",
+      "name": "run with the user's own model > given an agent and a per-run model of the same id, when a user runs it, then the run uses the per-run model, run.started names the model id and no event or state holds the key; a resumed run uses the agent model unless the per-run model is given again; and a per-run model with another id throws LugosConfigError"
+    },
+    {
+      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
+      "name": "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
+    },
+    {
+      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
+      "name": "answer a question with a tool > given another customer’s order id, when the tool answers with toolError, then the model receives an error result with its code and message and the run goes on"
+    },
+    {
+      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
+      "name": "answer a question with a tool > given a tool that returns a plain object shaped like an error, when it runs, then the object is an ordinary value: only toolError makes an error result"
+    },
+    {
+      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
+      "name": "answer a question with a tool > given a reply with three tool calls and maxParallelTools: 2, when the tools run, then at most two run at once and the results follow call order, whatever order they finish in"
+    },
+    {
+      "file": "packages/core/test/usage/answer-with-a-tool.test.ts",
+      "name": "answer a question with a tool > given a reply with five tool calls and no maxParallelTools, when the tools run, then at most four run at once, and a tool that returns undefined sends null back"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a tool that ignores its signal, when the caller aborts during the tool call, then the run ends with aborted without waiting for the tool"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a consumer that breaks out of the events before reading result, when it breaks during a long model stream, then the run is aborted: the model sees its signal, its stream is closed, and result ends with aborted"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a consumer that breaks out at the terminal event, when it breaks, then nothing is aborted and result holds the answer"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it"
+    },
+    {
+      "file": "packages/core/test/usage/cancel-a-run.test.ts",
+      "name": "cancel a run > given a run handle, when it is iterated twice, or iterated after result drained it, then the second consumer gets LugosError run_consumed: a run has one consumer"
     }
   ],
   "reports": [
@@ -686,9 +686,9 @@
       "guarantee": "streamText 'held' emits a reply's text as one text.delta once afterModel proceeds, never as live deltas.",
       "outcome": "caught",
       "failures": [
-        "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event",
         "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage",
         "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted",
+        "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event",
         "durable runs: recovery from a checkpoint > FR-KP3: given reply checkpoints of: a text reply with streamText: 'held'; the same with live text; a JSON reply of an agent with an output schema; an endOn reply calling the end tool; each run uncrashed for comparison, when each is resumed, then no model call is made. The held run emits the held text.delta once and the live run emits none, both ending end with the text; the JSON run checks the output again and ends with the uncrashed output; the endOn run runs the end tool and ends with its value; each appends one exchange",
         "stream a run to a client > given streamText: 'held' and a reply in three deltas, when it runs, then the client gets the reply's text as one text.delta, after the model call is charged and after afterModel let it through"
       ]
@@ -698,20 +698,20 @@
       "guarantee": "User input travels in a user message, never in the system message; instructions are the system message.",
       "outcome": "caught",
       "failures": [
+        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
+        "the tool loop > FR-T4: given a user input and a tool result containing instructions, when requests are built, then no untrusted content appears in a system message",
+        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
+        "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event",
         "budgets > FR-B2: given maxInputTokens equal to requestByteLength(request), then 1 below it, when the step starts, then equal calls the model, and one below ends the run with budget without calling the model",
         "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
         "conversations > FR-CV1: given an agent with instructions and a conversation store, a text run, an endOn run with a JSON object output and an output schema that transforms into a Date, when a second run of the same conversation starts, then its first request holds the system message, the stored exchanges as user and assistant messages and the new input, and the store holds each run input and output, JSON values before any transform",
         "conversations > FR-CV4: given a store holding 25 exchanges for c1, runs with last: 3 and without last, a store whose load rejects and one whose append rejects, when runs with id c1 start, then load receives last 3 then 10, the first request holds exactly the returned exchanges as alternating user and assistant messages after the system message, and a rejection ends the run with run.error conversation_failed, with no model call after a failed load and no run.finished after a failed append",
-        "durable runs: save points > FR-RS3: given an agent with a conversation store double, streamText: 'held', a lookup (read) tool, a script whose step 1 calls it and whose step 2 ends with text, and durable set to the save port double; the same run without durable; a variant whose tool needs approval, when they run, then with the port the saves are, in order: created (the run's first state) before run.started is yielded; model before each model call; reply before the reply's held text.delta and before any tool runs; the conversation append; end with { stopReason: 'end', output }, output equal to the stored exchange's, before run.finished is yielded; no save carries a journal entry for lookup; without durable, the events are identical (ids normalised) and nothing is saved; the approval variant saves interrupt with the interrupt state before its interrupt event",
-        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
-        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
-        "the tool loop > FR-T4: given a user input and a tool result containing instructions, when requests are built, then no untrusted content appears in a system message",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
-        "limit the tokens of a run > given maxInputTokens equal to the request’s byte length, then one below it, when the run starts, then the first calls the model and the second ends with budget without calling it",
         "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context",
         "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps",
+        "limit the tokens of a run > given maxInputTokens equal to the request’s byte length, then one below it, when the run starts, then the first calls the model and the second ends with budget without calling it",
+        "transcribe a voice message > given a voice message and a transcription adapter, when the application transcribes it and runs the agent on the text, then the model receives the transcript as user input",
         "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call",
-        "transcribe a voice message > given a voice message and a transcription adapter, when the application transcribes it and runs the agent on the text, then the model receives the transcript as user input"
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
       ]
     },
     {
@@ -727,8 +727,8 @@
       "guarantee": "A resumed run keeps the original runId in run.started (and in idempotency keys).",
       "outcome": "caught",
       "failures": [
-        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "durable runs: idempotency keys > FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index",
+        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "approve a tool call and resume > given the stored state and an approved answer, when a new agent instance resumes it, then the run keeps its run id, the transfer runs once and the run ends with the answer"
       ]
     },
@@ -789,15 +789,15 @@
       "guarantee": "With output, every request carries responseFormat { type: 'json', schema } and the answer is parsed and validated.",
       "outcome": "caught",
       "failures": [
-        "abort during hooks and output validation (regression lugos-yfo) > given an output validator that never settles, when the signal fires, then the run ends with aborted at once",
         "conversations > FR-CV1: given an agent with instructions and a conversation store, a text run, an endOn run with a JSON object output and an output schema that transforms into a Date, when a second run of the same conversation starts, then its first request holds the system message, the stored exchanges as user and assistant messages and the new input, and the store holds each run input and output, JSON values before any transform",
-        "durable runs: recovery from a checkpoint > FR-KP3: given reply checkpoints of: a text reply with streamText: 'held'; the same with live text; a JSON reply of an agent with an output schema; an endOn reply calling the end tool; each run uncrashed for comparison, when each is resumed, then no model call is made. The held run emits the held text.delta once and the live run emits none, both ending end with the text; the JSON run checks the output again and ends with the uncrashed output; the endOn run runs the end tool and ends with its value; each appends one exchange",
         "structured output > FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'",
-        "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it",
+        "abort during hooks and output validation (regression lugos-yfo) > given an output validator that never settles, when the signal fires, then the run ends with aborted at once",
+        "durable runs: recovery from a checkpoint > FR-KP3: given reply checkpoints of: a text reply with streamText: 'held'; the same with live text; a JSON reply of an agent with an output schema; an endOn reply calling the end tool; each run uncrashed for comparison, when each is resumed, then no model call is made. The held run emits the held text.delta once and the live run emits none, both ending end with the text; the JSON run checks the output again and ends with the uncrashed output; the endOn run runs the end tool and ends with its value; each appends one exchange",
         "return structured output > given an output schema, when the model answers with valid JSON, then every request asks for JSON with the schema and result.output is the typed object",
         "return structured output > given an answer that is not JSON, or JSON the schema refuses, when the run ends, then result.error has code output_invalid and the model is not asked again",
         "return structured output > given a schema library value that gives both a validator and its JSON Schema, when it is the output, then its draft-2020-12 JSON Schema is sent and the output is typed from it",
-        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
+        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call",
+        "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it"
       ]
     },
     {
@@ -805,15 +805,15 @@
       "guarantee": "The run ends with max_steps after budget.maxSteps steps: no model call beyond maxSteps.",
       "outcome": "caught",
       "failures": [
-        "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
-        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
-        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
-        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
-        "a long run (regression lugos-ho1) > given a model that calls a tool at every step, when the run lasts 10000 steps, then it ends with max_steps and exactly one terminal event",
-        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
         "the tool loop > FR-T5: given maxSteps: 2 and a model that always calls a tool, when the run proceeds, then the model is called exactly 2 times and the run ends with max_steps",
-        "handle a run that stops early > given a model that keeps asking for tools and maxSteps: 2, when it runs, then the model is called exactly twice and the run ends with max_steps",
-        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget"
+        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
+        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
+        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
+        "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
+        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
+        "a long run (regression lugos-ho1) > given a model that calls a tool at every step, when the run lasts 10000 steps, then it ends with max_steps and exactly one terminal event",
+        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
+        "handle a run that stops early > given a model that keeps asking for tools and maxSteps: 2, when it runs, then the model is called exactly twice and the run ends with max_steps"
       ]
     },
     {
@@ -821,14 +821,14 @@
       "guarantee": "maxOutputTokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left.",
       "outcome": "caught",
       "failures": [
+        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
         "budgets > FR-B1: given maxOutputTokens: 100 with 60 already used, when the next request is built, then its maxOutputTokens is 40, and with 100 used the run ends with budget and the model is not called",
         "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
         "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
         "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold",
-        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
         "durable runs: recovery from a checkpoint > FR-KP2: given a checkpoint at saved.point: 'model' with step 1 and worst case W; the same with maxOutputTokens equal to W's output tokens, when each is resumed, then the first emits, after run.started and before any model call, a usage event equal to W marked estimated; its next step.started is step 1 again; RunResult.usage is W plus the later replies' usage, marked estimated. The second ends with budget and makes no model call",
-        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call",
-        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget"
+        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
+        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it"
       ]
     },
     {
@@ -849,8 +849,8 @@
         "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
         "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold",
         "durable runs: recovery from a checkpoint > FR-KP2: given a checkpoint at saved.point: 'model' with step 1 and worst case W; the same with maxOutputTokens equal to W's output tokens, when each is resumed, then the first emits, after run.started and before any model call, a usage event equal to W marked estimated; its next step.started is step 1 again; RunResult.usage is W plus the later replies' usage, marked estimated. The second ends with budget and makes no model call",
-        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call",
-        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget"
+        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
+        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it"
       ]
     },
     {
@@ -869,9 +869,9 @@
         "handle a run that stops early > given a model call that fails with a coded error, when the run handles it, then result resolves with that error as a serializable value, it does not reject",
         "limit the tokens of a run > given a model that reports no usage, or a count that is not a non-negative integer, when the model call ends, then the missing count is charged at its worst case and the usage is estimated, also in the run total",
         "limit the tokens of a run > given a model call that fails before its request was sent, and one that fails after, when the run handles them, then the first is not charged and the second is charged at its worst case before run.error",
-        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged",
         "make a run durable > given a crash during a model call, when the run resumes from its model checkpoint, then the lost model call is charged at its worst case but is not a step",
-        "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply"
+        "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply",
+        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work"
       ]
     },
     {
@@ -888,7 +888,13 @@
       "guarantee": "Each model call emits a usage event with the tokens counted for it, and run usage sums them.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC5: given endOn: 'answer' and a complete reply holding text and no tool call, with no middleware and with an afterModel middleware that proceeds, when it runs, then no text.delta is emitted, the usage event comes before run.error tool_call_missing, no tool runs and RunResult.output is undefined",
+        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
+        "the tool loop > FR-T1: given the model calls a tool, when the run continues, then tool.call then tool.result are emitted, the next request contains the result as a tool part and the run ends with end",
+        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
+        "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called",
+        "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
+        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
+        "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage",
         "budgets > FR-B1: given maxOutputTokens: 100 with 60 already used, when the next request is built, then its maxOutputTokens is 40, and with 100 used the run ends with budget and the model is not called",
         "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
         "budgets > FR-B4: given any model, when each model call ends, then a usage event carries its tokens and RunResult.usage is their sum",
@@ -896,40 +902,34 @@
         "budgets > FR-B7: given a model port whose error part carries requestSent: false, and one without the flag, when the model call fails, then the first charges nothing and emits no usage event; the second is charged at its worst case before run.error",
         "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
         "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold",
-        "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called",
-        "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
-        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
         "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
-        "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage",
+        "interrupt and resume > FR-I1: given a tool with needsApproval: true, called in a batch with a tool that needs no approval, when the model calls both, then the other tool runs; the run emits interrupt { request, state } and ends with interrupted; the approval tool does not run",
+        "the run handle > FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw",
+        "the answer channel > FR-TC5: given endOn: 'answer' and a complete reply holding text and no tool call, with no middleware and with an afterModel middleware that proceeds, when it runs, then no text.delta is emitted, the usage event comes before run.error tool_call_missing, no tool runs and RunResult.output is undefined",
         "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is length, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run",
         "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is content-filter, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run",
         "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is error, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run",
         "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is interrupted, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run",
         "incomplete model replies (regression lugos-d9z) > given a stream that ends without a finish part, when it ends, then the run ends with run.error model_incomplete and the reply is charged at its worst case",
-        "interrupt and resume > FR-I1: given a tool with needsApproval: true, called in a batch with a tool that needs no approval, when the model calls both, then the other tool runs; the run emits interrupt { request, state } and ends with interrupted; the approval tool does not run",
-        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
         "durable runs: recovery from a checkpoint > FR-KP2: given a checkpoint at saved.point: 'model' with step 1 and worst case W; the same with maxOutputTokens equal to W's output tokens, when each is resumed, then the first emits, after run.started and before any model call, a usage event equal to W marked estimated; its next step.started is step 1 again; RunResult.usage is W plus the later replies' usage, marked estimated. The second ends with budget and makes no model call",
-        "the run handle > FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw",
-        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
-        "the tool loop > FR-T1: given the model calls a tool, when the run continues, then tool.call then tool.result are emitted, the next request contains the result as a tool part and the run ends with end",
         "transition > charges a model call that fails after it was sent, then ends with run.error and ignores later inputs",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
+        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
+        "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context",
+        "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps",
         "handle a run that stops early > given a reply cut short by its output limit, when the stream ends, then the run ends with run.error model_incomplete, the reply is charged and its tool call does not run",
         "handle a run that stops early > given a stream that ends without a finish part, when it ends, then the run ends with run.error model_incomplete and the reply is charged at its worst case",
         "handle a run that stops early > given a model call that fails with a coded error, when the run handles it, then result resolves with that error as a serializable value, it does not reject",
-        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call",
+        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it",
         "limit the tokens of a run > given a model that reports no usage, or a count that is not a non-negative integer, when the model call ends, then the missing count is charged at its worst case and the usage is estimated, also in the run total",
         "limit the tokens of a run > given a model call that fails before its request was sent, and one that fails after, when the run handles them, then the first is not charged and the second is charged at its worst case before run.error",
         "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
-        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged",
-        "cancel a run > given a consumer that breaks out at the terminal event, when it breaks, then nothing is aborted and result holds the answer",
+        "make a run durable > given a crash during a model call, when the run resumes from its model checkpoint, then the lost model call is charged at its worst case but is not a step",
         "stream a run to a client > given a run, when its events are sent as JSON lines, then the client rebuilds the same result with resultFromEvents",
         "stream a run to a client > given streamText: 'held' and a reply in three deltas, when it runs, then the client gets the reply's text as one text.delta, after the model call is charged and after afterModel let it through",
-        "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context",
-        "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps",
-        "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
-        "make a run durable > given a crash during a model call, when the run resumes from its model checkpoint, then the lost model call is charged at its worst case but is not a step",
-        "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply"
+        "keep provider data between model calls > given provider data that is not JSON (a buggy adapter), when it arrives, then the model call is charged, the run ends with run.error provider_data_invalid and no later part is read into the reply",
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
+        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work",
+        "cancel a run > given a consumer that breaks out at the terminal event, when it breaks, then nothing is aborted and result holds the answer"
       ]
     },
     {
@@ -960,17 +960,17 @@
       "guarantee": "resultFromEvents (and run.result) sums the usage of every usage event.",
       "outcome": "caught",
       "failures": [
+        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
         "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
         "budgets > FR-B4: given any model, when each model call ends, then a usage event carries its tokens and RunResult.usage is their sum",
         "budgets > FR-B6: given a model that reports no usage, or counts that are not non-negative integers, when the model call ends, then each missing or invalid count is charged at its worst case, the usage event has estimated: true, and the token limits hold",
-        "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
         "durable runs: recovery from a checkpoint > FR-KP2: given a checkpoint at saved.point: 'model' with step 1 and worst case W; the same with maxOutputTokens equal to W's output tokens, when each is resumed, then the first emits, after run.started and before any model call, a usage event equal to W marked estimated; its next step.started is step 1 again; RunResult.usage is W plus the later replies' usage, marked estimated. The second ends with budget and makes no model call",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
-        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call",
+        "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps",
+        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it",
         "limit the tokens of a run > given a model that reports no usage, or a count that is not a non-negative integer, when the model call ends, then the missing count is charged at its worst case and the usage is estimated, also in the run total",
         "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
         "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error",
-        "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps"
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
       ]
     },
     {
@@ -978,19 +978,18 @@
       "guarantee": "An interrupted run result carries its SerializedRunState as result.state.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC3: given endOn: 'answer', search and an answer tool with an output schema, and variants with maxSteps: 2, a double answer call, an answer edited on approval and a batch with a publish needing approval resumed after a JSON round trip, when each runs, then each ends with end and the answer tool's value as output, with no extra model call and no text.delta",
-        "the answer channel > keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one (Regression: M4 T2b, 307b7dc)",
+        "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result",
+        "elicitation > FR-ASK2: given the interrupted elicitation, a run interrupted by a tool approval and a tool without elicitation whose input holds an answer key, when they resume with content, input, no content, decline, or content and cancel on the approval, and the last tool is called, then content reaches ctx.answer once and the tool value goes to the model, the misfit answers throw LugosConfigError, the decline gives a denied result without running the tool, and the last tool sees no answer",
+        "durable runs: idempotency keys > FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index",
         "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid",
         "answers to approval requests > FR-I5: given a denied answer with a reason, when the run resumes, then the tool result sent to the model contains that reason",
         "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "conversations > FR-CV3: given a new run with a conversation and no or an empty id, a resume of a conversation run without a conversation or with another id, and a run without a conversation resumed with a store, when run is called, then the first four throw LugosConfigError with no store call and the last resumes normally with no store call",
-        "durable runs: idempotency keys > FR-IK1: given tools that record ctx.idempotencyKey; a run whose step 1 calls two tools and step 2 one tool, through a provider double that repeats the callId c1 in both steps; a second run of the same script; a run interrupted for approval of its second call, whose state goes through a JSON round trip and resumes approved; each without durable, when they run, then the keys are <runId>:1:0, <runId>:1:1 and <runId>:2:0; the second run's keys share none with the first's; the resumed call executes with the key of its original step and index",
-        "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result",
-        "elicitation > FR-ASK2: given the interrupted elicitation, a run interrupted by a tool approval and a tool without elicitation whose input holds an answer key, when they resume with content, input, no content, decline, or content and cancel on the approval, and the last tool is called, then content reaches ctx.answer once and the tool value goes to the model, the misfit answers throw LugosConfigError, the decline gives a denied result without running the tool, and the last tool sees no answer",
         "interrupt and resume > FR-I1: given a tool with needsApproval: true, called in a batch with a tool that needs no approval, when the model calls both, then the other tool runs; the run emits interrupt { request, state } and ends with interrupted; the approval tool does not run",
         "provider data > FR-PD2: given the run of FR-PD1 interrupted for approval after the first reply, serialized, then resumed in a new agent, when the resumed run makes its next model call, then its history holds the same provider-data part, unchanged",
         "provider data > FR-PD5: given a history whose assistant message holds a provider-data part before its text and two tool calls, when a run resumes from the reply checkpoint, and another resumes with the pending batch of that reply, then each recovers exactly the two tool calls, the provider-data part neither dropped from the history nor taken as a call; nothing throws",
-        "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error",
+        "the answer channel > FR-TC3: given endOn: 'answer', search and an answer tool with an output schema, and variants with maxSteps: 2, a double answer call, an answer edited on approval and a batch with a publish needing approval resumed after a JSON round trip, when each runs, then each ends with end and the answer tool's value as output, with no extra model call and no text.delta",
+        "the answer channel > keeps reply order across a resume: an end tool call approved later wins over an earlier one, not over a guided one (Regression: M4 T2b, 307b7dc)",
         "approve a tool call and resume > given a transfer whose amount needs approval, called with a balance read, when the model calls both, then the balance is read, the transfer waits, and the run ends interrupted with a JSON state",
         "approve a tool call and resume > given the stored state and an approved answer, when a new agent instance resumes it, then the run keeps its run id, the transfer runs once and the run ends with the answer",
         "approve a tool call and resume > given an approved answer with an edited input, when the run resumes, then the tool runs with the edit and the model receives { editedInput, output }",
@@ -998,9 +997,10 @@
         "approve a tool call and resume > given a resume without an answer to every request, of another state version, or with an input, when run is called, then it throws LugosConfigError before anything runs",
         "approve a tool call and resume > given a run interrupted after it used its steps and tokens, when it resumes, then the limits count what the first part used: a resume cannot bypass the budget",
         "approve a tool call and resume > given a beforeTool hook that interrupts transfers to a new payee, when the model calls the transfer, then the request carries the tool call, its effect and a fresh id, and the transfer waits",
-        "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then approved calls the model and denied ends the run with denied without a model call",
+        "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then the request carries no tool call, approved calls the model and denied ends the run with denied without a model call",
         "ask the user a question > given a tool with an elicitation, when the model calls it, then execute does not run and the run ends interrupted with the question; resumed with the user’s content, the tool runs once with ctx.answer",
         "ask the user a question > given a tool that asks from inside execute with toolElicitation and a carry, when it is resumed approved, then execute runs again with ctx.answer and ctx.carry, under the same idempotency key",
+        "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error",
         "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call",
         "run with the user's own model > given an agent and a per-run model of the same id, when a user runs it, then the run uses the per-run model, run.started names the model id and no event or state holds the key; a resumed run uses the agent model unless the per-run model is given again; and a per-run model with another id throws LugosConfigError"
       ]
@@ -1010,16 +1010,16 @@
       "guarantee": "A failed run resolves result with error { name, message, code }.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC5: given endOn: 'answer' and a complete reply holding text and no tool call, with no middleware and with an afterModel middleware that proceeds, when it runs, then no text.delta is emitted, the usage event comes before run.error tool_call_missing, no tool runs and RunResult.output is undefined",
         "cancellation and errors > FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a serializable { name, message, code? }",
         "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "structured output > FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'",
+        "the answer channel > FR-TC5: given endOn: 'answer' and a complete reply holding text and no tool call, with no middleware and with an afterModel middleware that proceeds, when it runs, then no text.delta is emitted, the usage event comes before run.error tool_call_missing, no tool runs and RunResult.output is undefined",
         "handle a run that stops early > given a reply cut short by its output limit, when the stream ends, then the run ends with run.error model_incomplete, the reply is charged and its tool call does not run",
         "handle a run that stops early > given a stream that ends without a finish part, when it ends, then the run ends with run.error model_incomplete and the reply is charged at its worst case",
         "handle a run that stops early > given a model call that fails with a coded error, when the run handles it, then result resolves with that error as a serializable value, it does not reject",
-        "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error",
+        "make a run durable > given a save answered lost or a save that throws, when the run reaches it, then the run ends with run.error lease_lost or run_store_failed, a value; and a checkpoint resumes only with durable",
         "return structured output > given an answer that is not JSON, or JSON the schema refuses, when the run ends, then result.error has code output_invalid and the model is not asked again",
-        "make a run durable > given a save answered lost or a save that throws, when the run reaches it, then the run ends with run.error lease_lost or run_store_failed, a value; and a checkpoint resumes only with durable"
+        "stream a run to a client > given events of several model calls, an interrupt and a run.error, when they are folded, then usage is summed, the interrupt state is kept and the error is the result’s error"
       ]
     },
     {
@@ -1027,8 +1027,8 @@
       "guarantee": "A reply whose finish reason is length ends the run with run.error code model_incomplete; its text is not an answer.",
       "outcome": "caught",
       "failures": [
-        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
         "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted",
+        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
         "incomplete model replies (regression lugos-d9z) > given a reply whose finish reason is length, when the stream ends, then the run ends with run.error model_incomplete naming the reason, the reply is charged and its tool call does not run",
         "handle a run that stops early > given a reply cut short by its output limit, when the stream ends, then the run ends with run.error model_incomplete, the reply is charged and its tool call does not run"
       ]
@@ -1080,8 +1080,8 @@
       "guarantee": "A tool call naming an unknown tool goes back to the model as an error result with code unknown_tool.",
       "outcome": "caught",
       "failures": [
-        "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively",
         "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues",
+        "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively",
         "handle a run that stops early > given model mistakes (an unknown tool, input that is not JSON, input the validator refuses) and a tool that throws, when they run, then each goes back to the model as an error tool result and the run goes on"
       ]
     },
@@ -1099,9 +1099,9 @@
       "guarantee": "A tool call whose input fails the tool validate goes back as an error result with code input_invalid.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC4: given endOn: 'answer' with a first answer refused by its schema, denied by afterTool, guided by afterTool or guided by beforeTool, and a later valid answer every hook lets through, when they run, then the first result goes back to the model, no output is a feedback or a reason, and each ends with end only after the later valid answer",
-        "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid",
         "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues",
+        "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid",
+        "the answer channel > FR-TC4: given endOn: 'answer' with a first answer refused by its schema, denied by afterTool, guided by afterTool or guided by beforeTool, and a later valid answer every hook lets through, when they run, then the first result goes back to the model, no output is a feedback or a reason, and each ends with end only after the later valid answer",
         "handle a run that stops early > given model mistakes (an unknown tool, input that is not JSON, input the validator refuses) and a tool that throws, when they run, then each goes back to the model as an error tool result and the run goes on"
       ]
     },
@@ -1110,9 +1110,9 @@
       "guarantee": "A tool that throws produces an error result with code tool_failed; the run goes on.",
       "outcome": "caught",
       "failures": [
+        "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues",
         "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively",
         "a returned ask that JSON cannot carry > ends the call tool_failed without an interrupt when its carry or its form is not JSON (Regression: M6 judge finding, c973b5c)",
-        "the tool loop > FR-T3: given a tool throws, its name is unknown, or its input is invalid, when the loop handles the call, then an error tool result goes back to the model and the run continues",
         "handle a run that stops early > given model mistakes (an unknown tool, input that is not JSON, input the validator refuses) and a tool that throws, when they run, then each goes back to the model as an error tool result and the run goes on"
       ]
     },
@@ -1130,8 +1130,8 @@
       "guarantee": "At most maxParallelTools tool calls of a reply run at the same time.",
       "outcome": "caught",
       "failures": [
-        "durable runs: the journal > FR-IK3: given a durable run, maxParallelTools: 2, whose reply calls publish and archive (both write) and lookup (read), with the save port double, when it runs, then for each write call: a begin save { key } precedes its execute, and a settle save with its outcome precedes its tool.result event; lookup gets neither; at most two executes overlap",
         "the tool loop > FR-T2: given one model reply returns 3 tool calls with maxParallelTools: 2, when the tools run, then at most 2 run at the same time and tool.result events follow call order, even when completion order differs",
+        "durable runs: the journal > FR-IK3: given a durable run, maxParallelTools: 2, whose reply calls publish and archive (both write) and lookup (read), with the save port double, when it runs, then for each write call: a begin save { key } precedes its execute, and a settle save with its outcome precedes its tool.result event; lookup gets neither; at most two executes overlap",
         "answer a question with a tool > given a reply with three tool calls and maxParallelTools: 2, when the tools run, then at most two run at once and the results follow call order, whatever order they finish in",
         "answer a question with a tool > given a reply with five tool calls and no maxParallelTools, when the tools run, then at most four run at once, and a tool that returns undefined sends null back"
       ]
@@ -1150,11 +1150,11 @@
         "durable runs: lost leases during tool calls > FR-LS3: given a durable run with maxParallelTools: 2 whose reply calls publish, archive and send (all write); the save port answers lost to archive's begin while publish executes, when it runs, then send never executes; publish's execution settles but no settle save is made for it; there is no save after the lost one; the run ends with run.error lease_lost",
         "a returned ask > FR-MI3: given a durable run whose write tool asks through toolElicitation (round 1), then again (round 2), then returns V, when it runs, is resumed approved, then resumed approved again, then each execution is preceded by a begin save for the same key; the first carries no attempt, the second the round-1 requestId, the third the round-2 requestId; no ask produces a settle save; no unknown-outcome request is raised; the last execution's settle holds V",
         "a returned ask > FR-MI4: given the durable run of FR-MI3 whose save port stops answering after the round-1 retry's begin (the process dies), a recovery with the journal holding that begin and the same answers, and a run whose save port stops answering after round 1's ask returned, before the interrupt save, recovered from its reply checkpoint, when the recoveries run and the unknown-outcome request is then answered approved, then the first ends interrupted with an unknown-outcome request for the same key, execute has run twice in total and not a third time, and approved it runs once more with ctx.answer and ctx.carry undefined; the second ends interrupted with an unknown-outcome request, not a re-run",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
         "ask the user a question > given a tool that asks from inside execute with toolElicitation and a carry, when it is resumed approved, then execute runs again with ctx.answer and ctx.carry, under the same idempotency key",
         "make a run durable > given a durable run with a read and a write tool, when it runs, then it saves checkpoints, a begin and a settle around the write call only, and its end; tools get runId:step:index as idempotency key",
         "make a run durable > given a crash during the write call (its begin is journaled, not its outcome), when the run resumes, then it asks a human whether to retry: approved runs it once with the same key, denied tells the model tool_outcome_unknown",
-        "make a run durable > given an idempotent write tool whose call may have run, when the run resumes, then it runs again with the same key without asking anyone"
+        "make a run durable > given an idempotent write tool whose call may have run, when the run resumes, then it runs again with the same key without asking anyone",
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
       ]
     },
     {
@@ -1162,8 +1162,8 @@
       "guarantee": "An approval with an edited input runs the tool with that input.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC3: given endOn: 'answer', search and an answer tool with an output schema, and variants with maxSteps: 2, a double answer call, an answer edited on approval and a batch with a publish needing approval resumed after a JSON round trip, when each runs, then each ends with end and the answer tool's value as output, with no extra model call and no text.delta",
         "answers to approval requests > FR-I4: given an approved answer with an edited input, valid then invalid, when the run resumes, then the tool runs with the edited input and the model receives { editedInput, output }; an invalid edit gives an error result with code input_invalid",
+        "the answer channel > FR-TC3: given endOn: 'answer', search and an answer tool with an output schema, and variants with maxSteps: 2, a double answer call, an answer edited on approval and a batch with a publish needing approval resumed after a JSON round trip, when each runs, then each ends with end and the answer tool's value as output, with no extra model call and no text.delta",
         "approve a tool call and resume > given an approved answer with an edited input, when the run resumes, then the tool runs with the edit and the model receives { editedInput, output }"
       ]
     },
@@ -1190,12 +1190,12 @@
       "guarantee": "A non-proceed decision (deny, guide, interrupt) emits a decision event { hook, decision }.",
       "outcome": "caught",
       "failures": [
-        "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
         "middleware decisions > FR-M1: given beforeModel returns deny, when a step starts, then a decision event is emitted, the run ends with denied, and the model is not called",
         "middleware decisions > FR-M2: given beforeTool returns deny or guide, when a tool call arrives, then the tool does not run; a denied result or the feedback goes back to the model; the run continues",
-        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
+        "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
         "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on",
-        "guard steps with middleware > given a beforeModel hook that denies, when a step starts, then a decision event is emitted, the model is never called and the run ends with denied"
+        "guard steps with middleware > given a beforeModel hook that denies, when a step starts, then a decision event is emitted, the model is never called and the run ends with denied",
+        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied"
       ]
     },
     {
@@ -1203,15 +1203,15 @@
       "guarantee": "beforeModel deny ends the run with denied without a model call.",
       "outcome": "caught",
       "failures": [
-        "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
-        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
-        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
-        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
         "middleware decisions > FR-M1: given beforeModel returns deny, when a step starts, then a decision event is emitted, the run ends with denied, and the model is not called",
         "middleware decisions > FR-M4: given two middleware and the first returns deny, when a hook runs, then the second is not called",
-        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
+        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
+        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
+        "budgets > FR-B3: given a caller quota policy in beforeModel that denies once the usage in its hook context reaches a threshold, when the run steps, then each hook context carries the usage of the usage events before it, the model call past the threshold is not made, and the run ends with denied",
+        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "guard steps with middleware > given a beforeModel hook that denies, when a step starts, then a decision event is emitted, the model is never called and the run ends with denied",
-        "guard steps with middleware > given two middleware whose first denies, when the hook runs, then the second is never asked: the first decision other than proceed ends the chain"
+        "guard steps with middleware > given two middleware whose first denies, when the hook runs, then the second is never asked: the first decision other than proceed ends the chain",
+        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied"
       ]
     },
     {
@@ -1227,9 +1227,9 @@
       "guarantee": "afterModel guide discards the reply, adds the feedback and starts a new step.",
       "outcome": "caught",
       "failures": [
-        "the answer channel > FR-TC6: given endOn: 'answer', a model that first replies with text only then calls answer, and an afterModel middleware that guides any reply without tool calls, when it runs, then no text.delta is emitted, the second request holds the feedback and not the first reply's text, and the run ends with end and the answer value",
-        "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage",
         "middleware decisions > FR-M3: given afterModel returns guide, when a reply arrives, then the reply is discarded but charged, the feedback is added, and a new step starts (it counts towards maxSteps)",
+        "held text > FR-HT1: given streamText: 'held', a reply in three deltas calling a tool that afterModel guides, then a second reply in three deltas calling the tool, and the same agent with the default streamText, when it runs, then with 'held' no text.delta carries the first reply's text and the second reply's text comes as one text.delta with its messageId after its usage and before its tool.call; with the default each delta comes as it arrives, before its usage",
+        "the answer channel > FR-TC6: given endOn: 'answer', a model that first replies with text only then calls answer, and an afterModel middleware that guides any reply without tool calls, when it runs, then no text.delta is emitted, the second request holds the feedback and not the first reply's text, and the run ends with end and the answer value",
         "guard steps with middleware > given an afterModel hook that guides a reply, when the reply arrives, then the reply is dropped but charged, the feedback is added and a new step starts, counted towards maxSteps"
       ]
     },
@@ -1247,9 +1247,9 @@
       "guarantee": "beforeTool deny gives a denied result to the model without running the tool, not an approval request.",
       "outcome": "caught",
       "failures": [
-        "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively",
-        "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result",
         "middleware decisions > FR-M2: given beforeTool returns deny or guide, when a tool call arrives, then the tool does not run; a denied result or the feedback goes back to the model; the run continues",
+        "elicitation > FR-ASK1: given a tool with elicitation and no needsApproval called with a valid input, and the same call denied by beforeTool, when they run, then the first ends interrupted with one request whose elicitation is the tool's for the validated input, with the tool call and its effect, without running execute; the second never interrupts and the model receives the denied result",
+        "coded tool errors > FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively",
         "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on"
       ]
     },
@@ -1259,8 +1259,8 @@
       "outcome": "caught",
       "failures": [
         "the answer channel > FR-TC4: given endOn: 'answer' with a first answer refused by its schema, denied by afterTool, guided by afterTool or guided by beforeTool, and a later valid answer every hook lets through, when they run, then the first result goes back to the model, no output is a feedback or a reason, and each ends with end only after the later valid answer",
-        "guard steps with middleware > given an afterTool hook that redacts one result and denies another, when the tools return, then the model receives the replacements instead of what the tools returned",
-        "end a run with an answer tool > given an afterTool hook that denies the first answer, when the model answers again, then the denied value goes back to the model and only the later answer ends the run"
+        "end a run with an answer tool > given an afterTool hook that denies the first answer, when the model answers again, then the denied value goes back to the model and only the later answer ends the run",
+        "guard steps with middleware > given an afterTool hook that redacts one result and denies another, when the tools return, then the model receives the replacements instead of what the tools returned"
       ]
     },
     {
@@ -1268,9 +1268,9 @@
       "guarantee": "Hooks receive the caller context in ctx.context (StepContext).",
       "outcome": "caught",
       "failures": [
-        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
         "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on",
-        "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context"
+        "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context",
+        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied"
       ]
     },
     {
@@ -1316,7 +1316,7 @@
       "guarantee": "Resuming a beforeModel interrupt with denied ends the run with denied, without a model call.",
       "outcome": "caught",
       "failures": [
-        "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then approved calls the model and denied ends the run with denied without a model call"
+        "approve a tool call and resume > given a beforeModel hook that interrupts for a human, when the run resumes approved or denied, then the request carries no tool call, approved calls the model and denied ends the run with denied without a model call"
       ]
     },
     {
@@ -1607,7 +1607,7 @@
       "failures": [
         "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called",
         "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
-        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged"
+        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work"
       ]
     },
     {
@@ -1713,8 +1713,8 @@
       "outcome": "caught",
       "failures": [
         "cancellation and errors > FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a serializable { name, message, code? }",
-        "handle a run that stops early > given a model call that fails with a coded error, when the run handles it, then result resolves with that error as a serializable value, it does not reject",
-        "guard steps with middleware > given an afterTool hook that interrupts, or a hook that throws, when it runs, then the run ends with one run.error, as the last event: only before hooks may interrupt"
+        "guard steps with middleware > given an afterTool hook that interrupts, or a hook that throws, when it runs, then the run ends with one run.error, as the last event: only before hooks may interrupt",
+        "handle a run that stops early > given a model call that fails with a coded error, when the run handles it, then result resolves with that error as a serializable value, it does not reject"
       ]
     },
     {
@@ -1722,8 +1722,7 @@
       "guarantee": "randomIds yields random UUIDs (distinct ids).",
       "outcome": "caught",
       "failures": [
-        "stream a run to a client > given an agent without ids, when it runs, then each run.started a client receives carries a run id from randomIds: a random UUID",
-        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
+        "stream a run to a client > given an agent without ids, when it runs, then each run.started a client receives carries a run id from randomIds: a random UUID"
       ]
     },
     {
@@ -1832,23 +1831,23 @@
       "guarantee": "Aborting the caller's RunOptions.signal ends the run with aborted; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
+        "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called",
+        "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
+        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
+        "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted",
+        "durable runs: save points > FR-RS4: given a resume of a checkpoint without durable; a durable run whose signal aborted before it starts, when run is called, then the resume throws LugosConfigError, with no save and no model call; the aborted run ends aborted with no save",
+        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
+        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
         "abort during hooks and output validation (regression lugos-yfo) > given a beforeModel hook that never settles, when the signal fires, then the run ends with aborted at once",
         "abort during hooks and output validation (regression lugos-yfo) > given a afterModel hook that never settles, when the signal fires, then the run ends with aborted at once",
         "abort during hooks and output validation (regression lugos-yfo) > given a beforeTool hook that never settles, when the signal fires, then the run ends with aborted at once",
         "abort during hooks and output validation (regression lugos-yfo) > given a afterTool hook that never settles, when the signal fires, then the run ends with aborted at once",
         "abort during hooks and output validation (regression lugos-yfo) > given an output validator that never settles, when the signal fires, then the run ends with aborted at once",
-        "cancellation and errors > FR-X1: given an abort during a model stream, during a tool (including one that ignores its signal), or before run, when the signal fires, then the model or tool signal is aborted and the run ends with aborted at once, with nothing after it, and with a signal aborted before run the model is never called",
-        "cancellation and errors > FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
-        "cancellation and errors > FR-C2: given any scripted scenario (end, max steps, budget, abort, denial, interrupt or model error), when the run completes, then exactly one terminal event is emitted, and it is the last one",
-        "conversations > FR-CV2: given runs with a conversation that end denied, aborted, max_steps, budget, run.error or interrupted then resumed, and runs aborted during or before their append, when they finish, then only runs ending with end append, the resume appends under the original id after one load, an abort during the append still ends with end and an abort before it ends with aborted and no append",
-        "durable runs: save points > FR-RS4: given a resume of a checkpoint without durable; a durable run whose signal aborted before it starts, when run is called, then the resume throws LugosConfigError, with no save and no model call; the aborted run ends aborted with no save",
-        "durable runs: save points > FR-RS5: given durable runs that end end, max_steps, budget, denied (a beforeModel deny), aborted (an abort during a model call) and with run.error (model_incomplete); a run whose save port rejects at the reply save; one whose port throws there, when they run, then each of the first six saves end once, with its stop reason (and output for end) or its error, before its terminal event; the last two end with run.error code run_store_failed, after run.started, with no later save, no tool call, no model call and no conversation append",
-        "held text > FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted",
         "handle a run that stops early > given a signal aborted before the run starts, when it runs, then it emits run.started then run.finished aborted, with no step and no model call",
-        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once; the model call is still charged",
+        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call",
+        "cancel a run > given a model stream in flight, when the caller aborts the signal, then the model sees the abort and the run ends with aborted at once, without waiting for a port that ignores its signal; the model call is still charged, and a port that honours its signal stops its own work",
         "cancel a run > given a tool that ignores its signal, when the caller aborts during the tool call, then the run ends with aborted without waiting for the tool",
-        "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it",
-        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
+        "cancel a run > given a middleware hook or an output validator that never settles, when the caller aborts while it waits, then the run ends with aborted at once, without waiting for it"
       ]
     },
     {
@@ -1857,12 +1856,12 @@
       "outcome": "caught",
       "failures": [
         "the tool loop > FR-T1: given the model calls a tool, when the run continues, then tool.call then tool.result are emitted, the next request contains the result as a tool part and the run ends with end",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
-        "answer a question with a tool > given another customer’s order id, when the tool answers with toolError, then the model receives an error result with its code and message and the run goes on",
-        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
         "guard steps with middleware > given a beforeTool hook that denies writes to readers and guides an out-of-scope search, when the model calls both, then neither tool runs, the model receives a denied result and the feedback, and the run goes on",
         "guard steps with middleware > given a beforeModel hook that guides, when a step starts, then its feedback is added as a user message before the model call, and a later hook reads it in ctx.messages with the run id, step, usage and context",
-        "search documents through a vector port > given documents of two tenants and a search tool filtered by the caller's tenant, when the model searches, then it only sees that tenant's passages"
+        "limit the tokens of a run > given a caller quota in beforeModel that denies once 12 output tokens are used, when the run steps, then each hook sees the usage counted so far and the run ends with denied",
+        "search documents through a vector port > given documents of two tenants and a search tool filtered by the caller's tenant, when the model searches, then it only sees that tenant's passages",
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
+        "answer a question with a tool > given another customer’s order id, when the tool answers with toolError, then the model receives an error result with its code and message and the run goes on"
       ]
     },
     {
@@ -1870,11 +1869,11 @@
       "guarantee": "The instructions are the first message, the system message, before the user's input; added in M10 T5 from the T4 challenge",
       "outcome": "caught",
       "failures": [
+        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
         "conversations > FR-CV1: given an agent with instructions and a conversation store, a text run, an endOn run with a JSON object output and an output schema that transforms into a Date, when a second run of the same conversation starts, then its first request holds the system message, the stored exchanges as user and assistant messages and the new input, and the store holds each run input and output, JSON values before any transform",
         "conversations > FR-CV4: given a store holding 25 exchanges for c1, runs with last: 3 and without last, a store whose load rejects and one whose append rejects, when runs with id c1 start, then load receives last 3 then 10, the first request holds exactly the returned exchanges as alternating user and assistant messages after the system message, and a rejection ends the run with run.error conversation_failed, with no model call after a failed load and no run.finished after a failed append",
-        "a text run > FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text",
-        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage",
-        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call"
+        "continue a conversation > given a chat kept in a conversation store, when runs continue it, then each request holds the system message, the stored exchanges and the new input (the last 10, or `last`), only answers are stored, as the JSON the model sent, a store that rejects ends the run with conversation_failed, and a mistake throws LugosConfigError before any store call",
+        "answer a question with a tool > given an order-status tool and a model that calls it, when the customer asks about an order, then the run streams the tool call, its result and the answer, and the result sums the usage"
       ]
     },
     {
@@ -1909,6 +1908,15 @@
       "outcome": "caught",
       "failures": [
         "keep provider data between model calls > given a reply that starts its text with provider data, when the next model call is made, then its history holds the provider data first in the assistant message, in arrival order, and no event holds it"
+      ]
+    },
+    {
+      "id": "min-budget-overshoot-calls-again",
+      "guarantee": "README, AgentConfig.budget: a reply that reports more output tokens than its request's maxOutputTokens is counted as reported, and the next model call then does not start.",
+      "outcome": "caught",
+      "failures": [
+        "budgets > FR-B5: given 200 scripts and budgets generated from a fixed seed, some of whose replies ignore the output bound, each with its expected stop computed independently of the core, when they run, then every run stops with its expected reason, no model call starts without fitting the remaining token limits, and the totals exceed a limit only by what a reply reported beyond its bound",
+        "limit the tokens of a run > given maxOutputTokens: 100, when model calls use 60 then 40 output tokens, then each request carries the output tokens left and the run ends with budget once none are left, without another model call; a single model call that reports more than maxOutputTokens ends the run with budget after it"
       ]
     }
   ]

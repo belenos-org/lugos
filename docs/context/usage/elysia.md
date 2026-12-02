@@ -106,3 +106,7 @@ The challenger's survivor `ch-missing-run-state-gives-409` is equivalent in prac
 ## Defects found in `src/`
 
 None.
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): serve-an-agent-over-http now says in its header and in FR-EL7 that without `prefix` the plugin serves `POST /agents/<name>/runs` (and `GET /approvals`), and asserts the 200 of that route. Report: [elysia.final.json](elysia.final.json), 53 of 54 caught, none lost; `ch-missing-run-state-gives-409` survived already before T6.

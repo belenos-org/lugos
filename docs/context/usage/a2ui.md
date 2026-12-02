@@ -68,3 +68,7 @@ No defect found in `src/`, and no catalogue entry believed wrong. `envelope-acce
 ## T5 minimality
 
 After merging main (8efc6c3, the catalogue now holding the challenger's faults: 56), the catalogue was run again into [a2ui.final.json](a2ui.final.json): 56 caught, 0 survived, the same failing tests per fault as main's report. `bun scripts/minimality.ts docs/context/usage/a2ui.final.json` lists 14 tests for `a2ui` and **0** with no fault alone, no export alone and no automatic reason; main's `minimality.md` also has no `**none**` row for `a2ui`. No test was renamed, merged or deleted and no fault was added: 14 tests before and after (12 usage, 2 oracle). Two tests catch no fault alone and share their file's exports, with the reasons recorded above: the malformed-documents test of `read-a-closed-catalogue` (the errors a catalogue author meets) and the run mapped through `a2uiActivity` in `send-only-valid-surfaces` (the README's pattern, asserted).
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): check-a-surface-before-rendering's first test now shows the smallest catalogue (one `Text` with a string `text`, no `allowedParents`, no common types) accepting a surface and refusing a non-string text. Report: [a2ui.final.json](a2ui.final.json), 56 of 56 caught, none lost.

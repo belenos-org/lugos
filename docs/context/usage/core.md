@@ -208,3 +208,7 @@ Task T5 (`lugos-aj9.5`), from the minimality report of main `8efc6c3`: 24 core t
 ## Survivors
 
 None. The baseline had no survivor and the final catalogue report has none. Of the challenger's faults, the three that survived at T3 (`ch-predicate-sees-raw-input`, `ch-terminal-break-aborts`, `ch-nan-max-steps-accepted`) are caught now. The catalogue (`scripts/faults/core.json`) belongs to the coordinator; the faults to add are listed in the Answer section of [core.challenge.md](core.challenge.md).
+
+## T6 cold reader
+
+T6 cold reader (`lugos-aj9.6`, FR-USE7): four gaps of the cold reader closed by extending tests, none added. answer-with-a-tool shows what the model received for a tool call (the tool-result part of the next model call, narrowed on `role`, equal to the `tool.result` output); cancel-a-run says the run does not wait for a port that ignores its signal but cannot stop its work, and shows a port that honours it; limit-the-tokens-of-a-run shows one model call that reports more than `maxOutputTokens` ending the run with `budget` (fault added: `min-budget-overshoot-calls-again`, README `AgentConfig.budget`); approve-a-tool-call-and-resume shows that a `beforeModel` request has no `call` and narrows it. Report: [core.final.json](core.final.json), 116 of 116 caught (115 before, all still caught).
