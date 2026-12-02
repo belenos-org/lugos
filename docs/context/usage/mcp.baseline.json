@@ -1,0 +1,410 @@
+{
+  "package": "mcp",
+  "reports": [
+    {
+      "id": "max-rounds-zero-accepted",
+      "guarantee": "maxRounds must be a positive integer: connectMcp rejects maxRounds 0 with LugosConfigError",
+      "outcome": "caught",
+      "failures": [
+        "connectMcp > refuses a maxRounds that is not a positive integer and a URL that does not parse",
+        "connectMcp > refuses a maxRounds that is not a positive integer and a URL that does not parse"
+      ]
+    },
+    {
+      "id": "unavailable-error-not-wrapped",
+      "guarantee": "An unreachable server or one that does not speak 2026-07-28 makes connectMcp reject with LugosError code mcp_unavailable",
+      "outcome": "caught",
+      "failures": [
+        "import and unavailable servers > FR-MCP9: given a fresh module scope, a hand-written server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s",
+        "import and unavailable servers > FR-MCP9: given a fresh module scope, a hand-written server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s"
+      ]
+    },
+    {
+      "id": "protocol-version-not-pinned",
+      "guarantee": "connectMcp speaks MCP 2026-07-28 only, without fallback: a 2026-07-28 server connects and a 2025-11-25-only server is refused",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "a server elicitation in a durable run > FR-MCP10: given @lugos/hitl’s desk with memoryApprovalStore and runs: { store: memoryRunStore(), ... }; a durable run whose untrusted (external) MCP tool asks once; the interrupt recorded and answered approved; the resumed process killed after the retry’s begin; a second process acting on desk.resumeOptions at expiresAt, when the second process runs, then it ends interrupted with an unknown-outcome request for the tool’s key; the server’s tool handler ran exactly twice; the run record’s state holds the request’s carry and the approval record does not",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "executing listed tools > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted",
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "input-required rounds > FR-MCP8: given a resumed approval whose content fails the form (written to the state without the desk), when the run resumes, then the call ends with an input_invalid error and no retry is sent",
+        "import and unavailable servers > FR-MCP9: given a fresh module scope, a hand-written server that speaks only 2025-11-25 and an unreachable URL (a fetch that rejects), when @lugos/mcp is imported and connectMcp is called, then the import adds no globalThis key, starts no timer and calls no fetch; both connections reject with LugosError code mcp_unavailable; the only fetch called is the caller’s",
+        "ported conformance scenarios: SEP-2243 HTTP headers > FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",
+        "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+        "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
+        "ported conformance scenarios: tools_call and request-metadata > FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results",
+        "connectMcp > accepts a URL object",
+        "connectMcp > answers arguments that are not an object with input_invalid, sending nothing",
+        "connectMcp > accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th",
+        "connectMcp > tags each connection’s request ids with an id from the caller’s ids",
+        "connectMcp > declares only the form elicitation capability, on every request",
+        "connectMcp > turns the server’s form question into a returned ask that carries its requestState"
+      ]
+    },
+    {
+      "id": "non-object-arguments-wrong-code",
+      "guarantee": "Arguments that are not a JSON object give an input_invalid error and send nothing",
+      "outcome": "caught",
+      "failures": [
+        "connectMcp > answers arguments that are not an object with input_invalid, sending nothing",
+        "connectMcp > answers arguments that are not an object with input_invalid, sending nothing"
+      ]
+    },
+    {
+      "id": "output-schema-validated",
+      "guarantee": "structuredContent is not validated against the tool's outputSchema: a mismatching structuredContent reaches the model unchanged, as a value",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request"
+      ]
+    },
+    {
+      "id": "abort-signal-not-forwarded",
+      "guarantee": "An aborted run aborts the tools/call request in flight, and the run ends aborted",
+      "outcome": "caught",
+      "failures": [
+        "executing listed tools > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted",
+        "executing listed tools > FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted"
+      ]
+    },
+    {
+      "id": "protocol-error-text-dropped",
+      "guarantee": "A protocol or transport error during a tool call (such as an expired requestState) gives a tool_failed error value carrying the server's text",
+      "outcome": "survived",
+      "failures": []
+    },
+    {
+      "id": "headers-read-once",
+      "guarantee": "The headers callback is read at each request and its values set on it, so a rotated credential is used without reconnecting",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request"
+      ]
+    },
+    {
+      "id": "default-ids-repeat-across-connections",
+      "guarantee": "By default (random UUIDs) each connection prefixes its JSON-RPC request ids distinctly, so a retry over a new connection never repeats the first request's id",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice"
+      ]
+    },
+    {
+      "id": "unknown-effects-key-accepted",
+      "guarantee": "An effects key that names no listed tool rejects connectMcp with LugosConfigError",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "dropped-tool-still-checked",
+      "guarantee": "A tool dropped by include is not checked: a server with an invalid name connects once include drops it",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError"
+      ]
+    },
+    {
+      "id": "prefixed-name-not-checked",
+      "guarantee": "The name check applies to prefix + MCP name: a prefix that makes a name longer than 64 rejects with LugosConfigError",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError"
+      ]
+    },
+    {
+      "id": "prefix-not-applied",
+      "guarantee": "Each tool is named prefix + MCP name",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "include-ignored",
+      "guarantee": "A tool for which include returns false is absent from connection.tools",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "trust-predicate-ignored",
+      "guarantee": "A trust predicate decides per tool whether that tool's annotations relax a safeguard",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "needs-approval-true-dropped",
+      "guarantee": "needsApproval comes from the caller's option, called with the tool's McpToolInfo: a tool it marks true waits for approval",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "annotations-hidden-from-info",
+      "guarantee": "McpToolInfo carries the server's annotations (destructiveHint and the others) to include, trust and needsApproval",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "untrusted-read-only-hint-honoured",
+      "guarantee": "An untrusted server's tools are external whatever their annotations, readOnlyHint included",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "trusted-closed-world-not-write",
+      "guarantee": "A trusted tool with openWorldHint false (and no readOnlyHint) is write",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "pinned-effect-loses-to-trust",
+      "guarantee": "An effects entry pins the tool's effect whatever the trust",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "idempotent-without-trust",
+      "guarantee": "Only a trusted server's idempotentHint makes a tool idempotent; untrusted tools are not idempotent",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo"
+      ]
+    },
+    {
+      "id": "idempotent-for-read-only",
+      "guarantee": "A trusted read-only tool is not marked idempotent: idempotent only when readOnlyHint !== true and idempotentHint === true",
+      "outcome": "caught",
+      "failures": [
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "the pure rules > maps a pinned effect whatever the trust, and idempotent only when trusted",
+        "annotations and effects > FR-MCP2: given servers declaring each annotation combination of ADR 0010, section 3, and none; trust false, true and a predicate; effects naming one tool; effects naming no listed tool, when connectMcp lists them, then effects and idempotent follow the table, untrusted and absent alike giving external and not idempotent; the predicate receives each tool’s McpToolInfo and decides per tool; effects wins whatever the trust; the unknown effects key rejects with LugosConfigError; needsApproval comes from the caller’s option with the tool’s McpToolInfo; with include dropping one tool, that tool is absent and include saw every listed tool’s McpToolInfo",
+        "the pure rules > maps a pinned effect whatever the trust, and idempotent only when trusted"
+      ]
+    },
+    {
+      "id": "name-with-dot-accepted",
+      "guarantee": "A tool name outside ^[a-zA-Z0-9_-]{1,64}$, such as a.b, rejects with LugosConfigError naming the tool, never rewritten",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError"
+      ]
+    },
+    {
+      "id": "duplicate-name-accepted",
+      "guarantee": "A name listed twice rejects connectMcp with LugosConfigError naming the tool",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "the pure rules > refuses names outside the pattern and duplicates",
+        "connecting and listing > FR-MCP3: given a server with a tool named a.b; the same with include dropping a.b; a prefix making a name longer than 64; a hand-written server listing one name twice, when connectMcp lists them, then the invalid, too-long and duplicate names reject with LugosConfigError naming the tool; with a.b dropped, the connection resolves with the other tools; a listed publish combined without prefix with a local publish makes defineAgent throw LugosConfigError",
+        "the pure rules > refuses names outside the pattern and duplicates"
+      ]
+    },
+    {
+      "id": "input-schema-not-verbatim",
+      "guarantee": "Each tool's inputSchema is the listed one, verbatim",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+        "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool",
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "ported conformance scenarios: json-schema-ref-no-deref > FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+        "the pure rules > keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool"
+      ]
+    },
+    {
+      "id": "is-error-result-not-failed",
+      "guarantee": "A result with isError true gives the model a tool_failed error, not a value",
+      "outcome": "caught",
+      "failures": [
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any"
+      ]
+    },
+    {
+      "id": "error-text-dropped",
+      "guarantee": "A tool_failed error from an isError result carries the server's text",
+      "outcome": "caught",
+      "failures": [
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any"
+      ]
+    },
+    {
+      "id": "structured-content-ignored",
+      "guarantee": "The model receives the result's structuredContent when present, else its content array",
+      "outcome": "caught",
+      "failures": [
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > gives the structured content, else the content, else an empty array",
+        "connecting and listing > FR-MCP1: given the server with three tools over two pages of tools/list, one with outputSchema, when connectMcp({ url, fetch, headers, prefix: \"s_\" }) connects, then a run calls the tool with outputSchema against a hand-written server returning a structuredContent that does not match it, then it resolves with three Tools named s_<name>, each with the server’s description and its inputSchema deep-equal to the listed one, no validate; the mismatching structuredContent reaches the model unchanged, as a value; the recorded requests are the discovery and the listing pages, each with the headers callback’s values, the callback read once per request",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "the pure rules > gives the structured content, else the content, else an empty array"
+      ]
+    },
+    {
+      "id": "tool-error-wrong-code",
+      "guarantee": "Server errors, protocol and transport errors and unanswerable questions give a tool_failed error",
+      "outcome": "caught",
+      "failures": [
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
+        "connectMcp > accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th",
+        "rounds > ends with tool_failed for a carry lugos did not write",
+        "rounds > ends with tool_failed for a server request that is not a form elicitation",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any",
+        "executing listed tools > FR-MCP4: given an agent with the listed tools and a script calling one returning structuredContent, one returning only content, one returning isError: true, and one whose server handler throws, when the run executes them, then the model’s next request holds the structured content, then the content array, then a tool_failed error with the server’s text, then a tool_failed error; the run ends end; nothing throws",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
+        "connectMcp > accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th",
+        "rounds > ends with tool_failed for a carry lugos did not write",
+        "rounds > ends with tool_failed for a server request that is not a form elicitation",
+        "the pure rules > turns an error result into tool_failed with its text parts, or a fixed message without any"
+      ]
+    },
+    {
+      "id": "retry-drops-request-state",
+      "guarantee": "The retry after an answered question sends back exactly the requestState the server sent",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
+        "rounds > keeps the requestState and the round for the retry, with every answer",
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "the sep-2322-client-request-state scenario > FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",
+        "rounds > keeps the requestState and the round for the retry, with every answer"
+      ]
+    },
+    {
+      "id": "retry-drops-earlier-answers",
+      "guarantee": "Several questions in one result are retried once, with one inputResponses entry per answered question",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none"
+      ]
+    },
+    {
+      "id": "resumed-answer-not-rechecked",
+      "guarantee": "A resumed answer whose content fails the form ends the call with input_invalid and sends no retry",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP8: given a resumed approval whose content fails the form (written to the state without the desk), when the run resumes, then the call ends with an input_invalid error and no retry is sent",
+        "input-required rounds > FR-MCP8: given a resumed approval whose content fails the form (written to the state without the desk), when the run resumes, then the call ends with an input_invalid error and no retry is sent"
+      ]
+    },
+    {
+      "id": "questions-not-in-key-order",
+      "guarantee": "Several questions in one result interrupt one after another in key order",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "rounds > asks the first question in key order, keeping the others pending",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "rounds > asks the first question in key order, keeping the others pending"
+      ]
+    },
+    {
+      "id": "second-question-skipped",
+      "guarantee": "Each question of a result is its own interrupt; the server is retried only once every one is answered",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none"
+      ]
+    },
+    {
+      "id": "bare-request-state-dropped",
+      "guarantee": "A result with a requestState and no questions is retried at once, without interrupt, with that requestState",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none"
+      ]
+    },
+    {
+      "id": "max-rounds-off-by-one",
+      "guarantee": "One tool call accepts maxRounds input_required results; only the one past maxRounds ends the call with tool_failed",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "connectMcp > accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "connectMcp > accepts 10 input-required rounds by default, and ends the call tool_failed at the 11th"
+      ]
+    },
+    {
+      "id": "unanswerable-request-ignored",
+      "guarantee": "A URL-mode elicitation, a sampling or roots request, or an invalid form ends the call with tool_failed and no interrupt",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "rounds > ends with tool_failed for a server request that is not a form elicitation",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "rounds > ends with tool_failed for a server request that is not a form elicitation"
+      ]
+    },
+    {
+      "id": "question-message-replaced",
+      "guarantee": "The interrupt's elicitation carries the server's own message and requestedSchema",
+      "outcome": "caught",
+      "failures": [
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "connectMcp > turns the server’s form question into a returned ask that carries its requestState",
+        "rounds > asks the first question in key order, keeping the others pending",
+        "input-required rounds > FR-MCP6: given a server whose tool answers input_required with one form elicitation and a requestState S, then completes with the answer, when a run calls it, the interrupt state goes through JSON, the connection is closed, a new connection lists the tools again, and the run resumes approved with content, then the run ends end with the tool’s result; the retry carries inputResponses { <key>: { action: accept, content } }, requestState exactly S and a JSON-RPC id other than the first request’s; the server ran the tool twice",
+        "input-required rounds > FR-MCP7: given servers (hand-written where the SDK refuses) answering input_required with: two elicitations at once; no inputRequests and a requestState; a URL-mode elicitation; a sampling/createMessage request; a form schema with a nested object; more rounds than maxRounds, when runs call them, resuming approved each time they interrupt, then two elicitations give two interrupts in key order and one retry holding both answers; the bare requestState is retried at once without interrupt, and each such retry counts as a round; the URL mode, the sampling request, the bad schema and the extra round each end the call with tool_failed and no interrupt; no retry carries a requestState when the result had none",
+        "connectMcp > turns the server’s form question into a returned ask that carries its requestState",
+        "rounds > asks the first question in key order, keeping the others pending"
+      ]
+    }
+  ]
+}
