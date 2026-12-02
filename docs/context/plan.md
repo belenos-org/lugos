@@ -1135,6 +1135,49 @@ A limited self-review per task (small-task mode). The epic review is T10's indep
 | T10 | D-4, D-5, the milestone in exit, the independent judge, the report | Coordinator | T2 to T9 |
 | T11 | After acceptance and the maintainer's yes: the runbook (`changeset version` on the host, commit, `scripts/ci-local.sh all`, publication of exactly the `.pack/` archives whose shasums match, the tag) | Maintainer, with the coordinator | T10 |
 
+## M10 — specification
+
+**Status:** approved (by the maintainer on 2026-12-02 at 21:19: his request, pasted as the specification: "Lance un challenge adversarial sur les 13 paquets de lugos, avec des sous-agents distincts. Objectif : une suite de tests minimale qui documente les usages du SDK et favorise son adoption…").
+
+**Goal.** A minimal test suite that documents how to use each package, so that a new user learns lugos from its tests. The functional scope does not change: no new feature, no new dependency without the maintainer's yes. Existing tests may be deleted, merged or rewritten when they do not serve the goal, under the guards below.
+
+**Non-goals.** No new public API; no change of the coverage thresholds, the criteria of accepted milestones, the contract suites of `@lugos/testing` or the standards conformance suites, except to rewrite their tests in the usage format.
+
+**Terms.** A *usage test* lives in `packages/<package>/test/usage/`, imports lugos only through `@lugos/*` (as an application does: the built entry points in the repository, the installed archives in the `pack` stage), runs offline with `@lugos/testing`, and reads as a complete program whose name is a Given/When/Then title. An *internal test* imports a package's sources; it stays only when it guards an invariant that no public seam shows. A *fault catalogue* (`scripts/faults/<package>.json`) lists planted faults, each a unique source replacement with the guarantee it breaks.
+
+### Criteria
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| FR-USE1 | The usage tests of every package and each package's `test/usage/exclusions.json` | `check-usage` runs | It reports, per package and entry point, each export used by at least one usage test, excluded with a reason, or neither; it fails naming the package and the export for each one in neither |
+| FR-USE2 | A usage test with a relative import, an import of a `src/` path or of a `@lugos/*` path outside an entry point | `check-usage` runs | It fails naming the file, the line and the import |
+| FR-USE3 | A fault catalogue and a package | the fault runner runs | Each fault is planted alone, the package rebuilt and its tests run; the report lists each fault caught or survived with the names of the failing tests; a fault whose `find` text is missing or not unique is refused; afterwards the sources and `dist/` are as before |
+| FR-USE4 | The baseline report of each catalogue, run on the suite before any change, and the report on the final suite | they are compared | Every fault caught before is caught after |
+| FR-USE5 | The final reports and `check-usage` | the minimality report runs | Every test is listed with the faults it alone catches and the exports it alone covers; a test with neither is merged or deleted, or kept with a recorded reason (a criterion ID it carries, a regression it guards, a contract case) |
+| FR-USE6 | The installed archives of the `pack` stage | the usage tests run there on Bun and on Node 22, 24 and 26 | They pass, importing lugos from the archives only |
+| FR-USE7 | A fresh agent given only the usage tests (no `src/`, no README, no guide) and a list of user tasks | it writes a program for each task | Each program is run offline; the success rate is reported, and each failure is traced to a usage test that was missing or unclear and fixed |
+| FR-USE8 | Each package README | it is read | It links its usage tests |
+
+### Guards and deliverables
+
+- **G-1.** A test is removed only if every fault it caught is still caught by the final suite (FR-USE4) and every criterion ID it carried is carried by another test (`check-criteria` stays green).
+- **G-2.** Regression tests of fixed defects stay, rewritten if useful; the contract suites, the conformance suites, `denyNetwork` and the core coverage thresholds (90 % of lines, 85 % of branches) do not go down.
+- **D-1.** A registry per package, `docs/context/usage/<package>.md`: each existing test kept, rewritten, merged or deleted, with the reason, the faults replanted and its replacement; the test counts before and after.
+- **D-2.** The baseline and final fault reports, the export coverage report, the minimality report and the cold-reader report, in `docs/context/usage/`.
+- **D-3.** An independent final judgment, rubric `slice-acceptance` v1.1.0, with a score.
+
+### Tasks
+
+| Task | Does | Owner | After |
+|---|---|---|---|
+| T1 | `check-usage` (FR-USE1, FR-USE2), the fault runner (FR-USE3), this specification | Coordinator | — |
+| T2 | Per package, a baseline agent writes the fault catalogue and runs it on the current suite | One agent per package | T1 |
+| T3 | Per package, a writer maps user tasks to exports, guides and tests, writes the usage tests, rationalises the existing tests and writes the registry | One agent per package, other than T2's | T2 |
+| T4 | Per package, a challenger, other than the writer, attacks the suite and replays the catalogue; the writer answers once | One agent per package | T3 |
+| T5 | Integration: the `pack` stage runs the usage tests (FR-USE6), `check-usage` joins `check`, FR-USE4 and FR-USE5 reports | Coordinator | T4 |
+| T6 | The cold reader (FR-USE7) | Fresh agent | T5 |
+| T7 | Independent judgment (D-3) | Fresh agent | T6 |
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.

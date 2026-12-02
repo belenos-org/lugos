@@ -187,15 +187,8 @@ function resolve(from: string, specifier: string): string | null {
 
 const key = (ref: Ref): string => `${ref.file}#${ref.name}`
 
-/**
- * Names each type that a declaration exported by an entry point refers to, when the type is
- * declared in the package but that entry point does not export it, sorted by entry and name.
- */
-export function unreachableTypes(
-  pkg: string,
-  files: readonly DeclarationSource[],
-  entries: readonly string[],
-): UnreachableType[] {
+/** Resolves what each declaration file exports, through re-exports and `export *`. */
+function exportTable(files: readonly DeclarationSource[]) {
   const modules = new Map(files.map((source) => [source.path, parse(source.content)]))
 
   const exportsCache = new Map<string, Map<string, Ref>>()
@@ -233,7 +226,24 @@ export function unreachableTypes(
     const resolved = resolve(file, imported.specifier)
     return resolved === null ? undefined : exportsOf(resolved, seen).get(imported.name)
   }
+  return { modules, exportsOf, bindingOf }
+}
 
+/** The names an entry point exports, values and types alike, sorted. */
+export function exportedNames(files: readonly DeclarationSource[], entry: string): string[] {
+  return [...exportTable(files).exportsOf(entry).keys()].sort()
+}
+
+/**
+ * Names each type that a declaration exported by an entry point refers to, when the type is
+ * declared in the package but that entry point does not export it, sorted by entry and name.
+ */
+export function unreachableTypes(
+  pkg: string,
+  files: readonly DeclarationSource[],
+  entries: readonly string[],
+): UnreachableType[] {
+  const { modules, exportsOf, bindingOf } = exportTable(files)
   const findings: UnreachableType[] = []
   for (const entry of entries) {
     const exported = exportsOf(entry)

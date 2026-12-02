@@ -22,6 +22,16 @@ The `implement` and `test` skills hold the full mechanics. These rules are speci
 - **Write for both runners.** Test files import from `vitest`, and the same file runs under `bun test` and Vitest on Node 22, 24 and 26. Use no runner-specific API.
 - **Offline and deterministic.** The suite runs in `--network=none` containers under a suite-wide `denyNetwork()`. Time, ids and randomness come from `Clock`, `IdGen` and the seeded helpers of `@lugos/testing`.
 
+### Usage tests document the SDK
+
+A package's `test/usage/` holds its usage tests: the documentation of how an application uses the package (M10). `check-usage` enforces the first two rules.
+
+- **Imports as an application.** Only `@lugos/*` entry points, `vitest`, `node:*` and third-party packages; never a relative path or a `src/` path. In the repository `@lugos/*` resolves to the built `dist/`, so run `bun run build` (or `tsc -b packages/<package>/tsconfig.build.json`) after a source change; the `pack` stage runs the same files against the installed archives.
+- **Every export is used or excluded.** Each export of each entry point is used by at least one usage test, of any package, or listed with a reason in `test/usage/exclusions.json` (`{ "<entry>": { "<name>": "<reason>" } }`).
+- **A test is a page of documentation.** One user task per file; its name is a Given/When/Then title a reader understands without the code; its body is a complete program a reader can copy, with no helper hidden in another file; it shows the nominal case and the error a user meets most; it asserts what the application observes (events, results, errors and their `code`), never internals. Types are documented with `expectTypeOf` and `@ts-expect-error`.
+- **Rationalising existing tests** follows the M10 guards (plan.md): a test is removed only when every fault it caught is still caught and every criterion ID it carries is carried elsewhere, and the package registry `docs/context/usage/<package>.md` records the decision. Removing a test for any other reason is still gaming the suite.
+- **Fault catalogues.** `scripts/faults/<package>.json` lists planted faults (`id`, `file` under `src/`, a `find` text found exactly once, `replace`, the `guarantee` it breaks). `bun scripts/faults.ts <package> --out <report.json>` runs them in the Bun image, in a tree no one else is using.
+
 ## Public API and READMEs
 
 - **API snapshot.** A diff in `api/<package>.d.ts` is a public-API change. Update that package's README and add a changeset in the same change, and say so in your summary. Classify the change with [docs/versioning.md](../docs/versioning.md): from 1.0.0 on, a breaking change needs a `major` changeset, and a new union member is `minor`.

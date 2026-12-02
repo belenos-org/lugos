@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// FR-USE3 (plan.md, M10): the fault runner plants each fault of a catalogue alone, rebuilds,
+// runs the tests, reports which tests failed, and leaves the sources as they were.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { type Fault, parseFailures, runFaults, validateCatalogue } from '../lib/faults.ts'
+
+describe('the fault runner', () => {
+  let root = ''
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  const source =
+    'export const add = (a: number, b: number) => a + b\nexport const sub = (a: number, b: number) => a - b\n'
+  const fixture = () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-faults-'))
+    mkdirSync(join(root, 'packages/demo/src'), { recursive: true })
+    writeFileSync(join(root, 'packages/demo/src/math.ts'), source)
+  }
+  const fault = (id: string, find: string, replace: string): Fault => ({
+    id,
+    file: 'packages/demo/src/math.ts',
+    find,
+    replace,
+    guarantee: `${id} breaks the arithmetic`,
+  })
+
+  it('FR-USE3: given a catalogue with a fault the tests catch and one they miss, when the runner runs, then it reports each with the failing tests, rebuilds after each plant and after the run, and restores the source', () => {
+    fixture()
+    const builds: string[] = []
+    const result = runFaults({
+      root,
+      faults: [fault('add-minus', 'a + b', 'a - b'), fault('sub-plus', 'a - b', 'a + b')],
+      build: () => {
+        builds.push(readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8'))
+        return { ok: true }
+      },
+      // The suite tests add only: it fails when add subtracts.
+      test: () => {
+        const text = readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8')
+        return text.includes('add = (a: number, b: number) => a - b')
+          ? { status: 1, failures: ['math > adds two numbers'] }
+          : { status: 0, failures: [] }
+      },
+    })
+    expect(result).toEqual([
+      {
+        id: 'add-minus',
+        guarantee: 'add-minus breaks the arithmetic',
+        outcome: 'caught',
+        failures: ['math > adds two numbers'],
+      },
+      {
+        id: 'sub-plus',
+        guarantee: 'sub-plus breaks the arithmetic',
+        outcome: 'survived',
+        failures: [],
+      },
+    ])
+    expect(builds).toHaveLength(3)
+    expect(builds[2]).toBe(source)
+    expect(readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8')).toBe(source)
+  })
+
+  it('FR-USE3: given a fault whose find text is missing, one whose find text is not unique, and a duplicate id, when the catalogue is validated, then each is refused with its id and reason', () => {
+    fixture()
+    expect(
+      validateCatalogue(root, [
+        fault('missing', 'a * b', 'a / b'),
+        fault('twice', '(a: number, b: number)', '(a: number)'),
+        fault('ok', 'a + b', 'a - b'),
+        fault('ok', 'a - b', 'a + b'),
+      ]),
+    ).toEqual([
+      'missing: packages/demo/src/math.ts does not contain its find text',
+      'twice: packages/demo/src/math.ts contains its find text 2 times, expected once',
+      'ok: the id is used twice',
+    ])
+  })
+
+  it('reports a fault that does not build, and restores the source even when the test command throws', () => {
+    fixture()
+    const result = runFaults({
+      root,
+      faults: [fault('broken', 'a + b', 'a +'), fault('throws', 'a - b', 'a * b')],
+      build: () => ({
+        ok: !readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8').includes('a +\n'),
+      }),
+      test: () => {
+        throw new Error('runner died')
+      },
+    })
+    expect(result.map(({ id, outcome }) => `${id}:${outcome}`)).toEqual([
+      'broken:build-error',
+      'throws:error',
+    ])
+    expect(readFileSync(join(root, 'packages/demo/src/math.ts'), 'utf8')).toBe(source)
+  })
+
+  it('reads the failing test names from bun test output', () => {
+    const output = [
+      'packages/demo/test/math.test.ts:',
+      '(pass) math > subtracts [0.10ms]',
+      '(fail) math > adds two numbers [0.21ms]',
+      '(fail) usage > Given two numbers, when added, then the sum [1.00ms]',
+      '1 pass',
+    ].join('\n')
+    expect(parseFailures(output)).toEqual([
+      'math > adds two numbers',
+      'usage > Given two numbers, when added, then the sum',
+    ])
+  })
+})
