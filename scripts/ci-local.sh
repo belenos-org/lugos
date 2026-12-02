@@ -7,7 +7,8 @@
 # so a clean run never sees a stale dist/.
 # `dco` reads the history with the host's git (the slim images have no git).
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
-# SCW_SECRET_KEY in the caller's environment, passes it by name only and is never part of `all`.
+# SCW_SECRET_KEY in the caller's environment (ANTHROPIC_API_KEY for `live messages`), passes it
+# by name only and is never part of `all`.
 # `live` runs test/live/smoke.live.ts of provider-http; `live <case>` runs
 # test/live/<case>.live.ts instead, for a case named in LIVE_CASES only (no arbitrary path).
 # `record-golden` records the golden set once against the provider (M3 D-3), under the same rules.
@@ -77,7 +78,7 @@ test_node_latest() {
 }
 
 LIVE_DIR='./packages/provider-http/test/live'
-LIVE_CASES='smoke completion-tokens responses'
+LIVE_CASES='smoke completion-tokens responses reasoning messages'
 
 # live [case]: the case file and the folder its cassettes go to, from the allow-list only.
 live() {
@@ -85,18 +86,28 @@ live() {
     smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live' ;;
     completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m4' ;;
     responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m7' ;;
+    reasoning) LIVE_TEST="$LIVE_DIR/reasoning.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m8/reasoning' ;;
+    messages) LIVE_TEST="$LIVE_DIR/messages.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m8/messages' ;;
     *)
       echo "unknown live case: $1 (expected one of: $LIVE_CASES)" >&2
       exit 2
       ;;
   esac
   stage "live ${1:-smoke}"
-  need_key "live${1:+ $1}"
   # `-e NAME` without a value copies the variable from this environment: no value on the
   # command line, in the process list or on disk.
-  options='-e SCW_SECRET_KEY'
-  if [ -n "${SCW_PROJECT_ID:-}" ]; then options="$options -e SCW_PROJECT_ID"; fi
-  if [ -n "${LUGOS_LIVE_BASE_URL:-}" ]; then options="$options -e LUGOS_LIVE_BASE_URL"; fi
+  if [ "${1:-}" = messages ]; then
+    need_key "live messages" ANTHROPIC_API_KEY 'Anthropic API key'
+    options='-e ANTHROPIC_API_KEY'
+    for name in LUGOS_LIVE_MESSAGES_MODEL LUGOS_LIVE_MESSAGES_BASE_URL; do
+      if [ -n "$(eval "printf %s \"\${$name:-}\"")" ]; then options="$options -e $name"; fi
+    done
+  else
+    need_key "live${1:+ $1}"
+    options='-e SCW_SECRET_KEY'
+    if [ -n "${SCW_PROJECT_ID:-}" ]; then options="$options -e SCW_PROJECT_ID"; fi
+    if [ -n "${LUGOS_LIVE_BASE_URL:-}" ]; then options="$options -e LUGOS_LIVE_BASE_URL"; fi
+  fi
   # bunfig.live.toml has no preload: the suite-wide denyNetwork would refuse every request.
   # A failed case still writes its cassettes, so the summary prints either way.
   status=0
@@ -111,20 +122,25 @@ live() {
 RECORD_GOLDEN='./examples/golden-live/record.live.ts'
 GOLDEN_LIVE='examples/golden-live'
 
-# Reads the provider key without echo when it is not in the environment and a terminal is
-# attached; the key lives only in this process and the container it starts.
+# need_key <label> [variable] [what]: reads the provider key without echo when it is not in the
+# environment and a terminal is attached; the key lives only in this process and the container it
+# starts. The variable defaults to SCW_SECRET_KEY.
 need_key() {
-  if [ -z "${SCW_SECRET_KEY:-}" ] && [ -t 0 ]; then
-    printf '%s: Scaleway secret key (input hidden, then Enter): ' "$1" >&2
+  key_var="${2:-SCW_SECRET_KEY}"
+  key_what="${3:-Scaleway secret key}"
+  if [ -z "$(eval "printf %s \"\${$key_var:-}\"")" ] && [ -t 0 ]; then
+    printf '%s: %s (input hidden, then Enter): ' "$1" "$key_what" >&2
     trap 'stty echo 2>/dev/null' EXIT INT TERM
     stty -echo
-    IFS= read -r SCW_SECRET_KEY || true
+    IFS= read -r key_value || true
     stty echo
     printf '\n' >&2
-    export SCW_SECRET_KEY
+    eval "$key_var=\$key_value"
+    export "${key_var?}"
+    unset key_value
   fi
-  if [ -z "${SCW_SECRET_KEY:-}" ]; then
-    echo "$1: no key. Run scripts/ci-local.sh $1 in a terminal and paste the key at the prompt, or export SCW_SECRET_KEY first." >&2
+  if [ -z "$(eval "printf %s \"\${$key_var:-}\"")" ]; then
+    echo "$1: no key. Run scripts/ci-local.sh $1 in a terminal and paste the key at the prompt, or export $key_var first." >&2
     exit 2
   fi
 }
