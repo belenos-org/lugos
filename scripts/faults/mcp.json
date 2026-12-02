@@ -1,0 +1,268 @@
+[
+  {
+    "id": "max-rounds-zero-accepted",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "maxRounds < 1)",
+    "replace": "maxRounds < 0)",
+    "guarantee": "maxRounds must be a positive integer: connectMcp rejects maxRounds 0 with LugosConfigError"
+  },
+  {
+    "id": "unavailable-error-not-wrapped",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "    throw new LugosError('mcp_unavailable', `MCP server ${String(url)}: ${messageOf(error)}`)",
+    "replace": "    throw error",
+    "guarantee": "An unreachable server or one that does not speak 2026-07-28 makes connectMcp reject with LugosError code mcp_unavailable"
+  },
+  {
+    "id": "protocol-version-not-pinned",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "const VERSION = '2026-07-28'",
+    "replace": "const VERSION = '2025-11-25'",
+    "guarantee": "connectMcp speaks MCP 2026-07-28 only, without fallback: a 2026-07-28 server connects and a 2025-11-25-only server is refused"
+  },
+  {
+    "id": "non-object-arguments-wrong-code",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "return toolError('input_invalid', 'the arguments must be an object')",
+    "replace": "return toolError('tool_failed', 'the arguments must be an object')",
+    "guarantee": "Arguments that are not a JSON object give an input_invalid error and send nothing"
+  },
+  {
+    "id": "output-schema-validated",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "const { outputSchema: _, ...toolDefinition } = tool",
+    "replace": "const toolDefinition = tool",
+    "guarantee": "structuredContent is not validated against the tool's outputSchema: a mismatching structuredContent reaches the model unchanged, as a value"
+  },
+  {
+    "id": "abort-signal-not-forwarded",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "toolDefinition,\n          signal,",
+    "replace": "toolDefinition,",
+    "guarantee": "An aborted run aborts the tools/call request in flight, and the run ends aborted"
+  },
+  {
+    "id": "protocol-error-text-dropped",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "      return failed(messageOf(error))\n",
+    "replace": "      return failed('the MCP tool call failed')\n",
+    "guarantee": "A protocol or transport error during a tool call (such as an expired requestState) gives a tool_failed error value carrying the server's text"
+  },
+  {
+    "id": "headers-read-once",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "  if (headers === undefined) return fetch\n  return (input, init) => {\n    const request = new Request(input, init)\n    for (const [name, value] of Object.entries(headers()))",
+    "replace": "  if (headers === undefined) return fetch\n  const fixed = headers()\n  return (input, init) => {\n    const request = new Request(input, init)\n    for (const [name, value] of Object.entries(fixed))",
+    "guarantee": "The headers callback is read at each request and its values set on it, so a rotated credential is used without reconnecting"
+  },
+  {
+    "id": "default-ids-repeat-across-connections",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "`lugos-${ids.next()}:`",
+    "replace": "`lugos-${ids === randomIds ? 'default' : ids.next()}:`",
+    "guarantee": "By default (random UUIDs) each connection prefixes its JSON-RPC request ids distinctly, so a retry over a new connection never repeats the first request's id"
+  },
+  {
+    "id": "unknown-effects-key-accepted",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "throw new LugosConfigError(`effects names",
+    "replace": "console.warn(`effects names",
+    "guarantee": "An effects key that names no listed tool rejects connectMcp with LugosConfigError"
+  },
+  {
+    "id": "dropped-tool-still-checked",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "checkNames(kept.map(",
+    "replace": "checkNames(tools.map(",
+    "guarantee": "A tool dropped by include is not checked: a server with an invalid name connects once include drops it"
+  },
+  {
+    "id": "prefixed-name-not-checked",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "checkNames(kept.map(({ info }) => prefix + info.name))",
+    "replace": "checkNames(kept.map(({ info }) => info.name))",
+    "guarantee": "The name check applies to prefix + MCP name: a prefix that makes a name longer than 64 rejects with LugosConfigError"
+  },
+  {
+    "id": "prefix-not-applied",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "      name: prefix + info.name,",
+    "replace": "      name: info.name,",
+    "guarantee": "Each tool is named prefix + MCP name"
+  },
+  {
+    "id": "include-ignored",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "tools.filter(({ info }) => include(info))",
+    "replace": "tools.filter(({ info }) => include(info) || info.name !== '')",
+    "guarantee": "A tool for which include returns false is absent from connection.tools"
+  },
+  {
+    "id": "trust-predicate-ignored",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "typeof trust === 'function' ? trust(info) : trust",
+    "replace": "typeof trust === 'function' ? false : trust",
+    "guarantee": "A trust predicate decides per tool whether that tool's annotations relax a safeguard"
+  },
+  {
+    "id": "needs-approval-true-dropped",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "...(approval !== undefined && { needsApproval: approval })",
+    "replace": "...(approval === false && { needsApproval: approval })",
+    "guarantee": "needsApproval comes from the caller's option, called with the tool's McpToolInfo: a tool it marks true waits for approval"
+  },
+  {
+    "id": "annotations-hidden-from-info",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "  annotations: { ...annotations },",
+    "replace": "  annotations: {},",
+    "guarantee": "McpToolInfo carries the server's annotations (destructiveHint and the others) to include, trust and needsApproval"
+  },
+  {
+    "id": "untrusted-read-only-hint-honoured",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "(trusted ? declared : 'external')",
+    "replace": "(trusted || readOnlyHint === true ? declared : 'external')",
+    "guarantee": "An untrusted server's tools are external whatever their annotations, readOnlyHint included"
+  },
+  {
+    "id": "trusted-closed-world-not-write",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "openWorldHint === false ? 'write'",
+    "replace": "openWorldHint === true ? 'write'",
+    "guarantee": "A trusted tool with openWorldHint false (and no readOnlyHint) is write"
+  },
+  {
+    "id": "pinned-effect-loses-to-trust",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "const effect = pinned ?? (trusted ? declared : 'external')",
+    "replace": "const effect = trusted ? declared : (pinned ?? 'external')",
+    "guarantee": "An effects entry pins the tool's effect whatever the trust"
+  },
+  {
+    "id": "idempotent-without-trust",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "const idempotent = trusted && ",
+    "replace": "const idempotent = ",
+    "guarantee": "Only a trusted server's idempotentHint makes a tool idempotent; untrusted tools are not idempotent"
+  },
+  {
+    "id": "idempotent-for-read-only",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "readOnlyHint !== true && idempotentHint === true",
+    "replace": "idempotentHint === true",
+    "guarantee": "A trusted read-only tool is not marked idempotent: idempotent only when readOnlyHint !== true and idempotentHint === true"
+  },
+  {
+    "id": "name-with-dot-accepted",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "const NAME = /^[a-zA-Z0-9_-]{1,64}$/",
+    "replace": "const NAME = /^[a-zA-Z0-9_.-]{1,64}$/",
+    "guarantee": "A tool name outside ^[a-zA-Z0-9_-]{1,64}$, such as a.b, rejects with LugosConfigError naming the tool, never rewritten"
+  },
+  {
+    "id": "duplicate-name-accepted",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "    if (seen.has(name)) throw new LugosConfigError(`MCP tool \"${name}\" is listed twice`)\n",
+    "replace": "",
+    "guarantee": "A name listed twice rejects connectMcp with LugosConfigError naming the tool"
+  },
+  {
+    "id": "input-schema-not-verbatim",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "if (isJsonSchema(tool.inputSchema)) return tool.inputSchema",
+    "replace": "if (isJsonSchema(tool.inputSchema)) return { ...tool.inputSchema, additionalProperties: false }",
+    "guarantee": "Each tool's inputSchema is the listed one, verbatim"
+  },
+  {
+    "id": "is-error-result-not-failed",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "if (result.isError !== true) return",
+    "replace": "if ((result as { isError?: unknown }).isError !== 'true') return",
+    "guarantee": "A result with isError true gives the model a tool_failed error, not a value"
+  },
+  {
+    "id": "error-text-dropped",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "text === '' ? 'the MCP tool reported an error' : text",
+    "replace": "text !== '' ? 'the MCP tool reported an error' : text",
+    "guarantee": "A tool_failed error from an isError result carries the server's text"
+  },
+  {
+    "id": "structured-content-ignored",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "return result.structuredContent ?? content",
+    "replace": "return content",
+    "guarantee": "The model receives the result's structuredContent when present, else its content array"
+  },
+  {
+    "id": "tool-error-wrong-code",
+    "file": "packages/mcp/src/domain/tools.ts",
+    "find": "toolError('tool_failed', message)",
+    "replace": "toolError('tool_timeout', message)",
+    "guarantee": "Server errors, protocol and transport errors and unanswerable questions give a tool_failed error"
+  },
+  {
+    "id": "retry-drops-request-state",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "...(requestState !== undefined && { requestState })",
+    "replace": "...(requestState !== undefined && round < 0 && { requestState })",
+    "guarantee": "The retry after an answered question sends back exactly the requestState the server sent"
+  },
+  {
+    "id": "retry-drops-earlier-answers",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "const collected = { ...carry.collected, [asked.key]: answer }",
+    "replace": "const collected = { [asked.key]: answer }",
+    "guarantee": "Several questions in one result are retried once, with one inputResponses entry per answered question"
+  },
+  {
+    "id": "resumed-answer-not-rechecked",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "if (!isJsonSchema(answer) || issues.length > 0)",
+    "replace": "if (!isJsonSchema(answer))",
+    "guarantee": "A resumed answer whose content fails the form ends the call with input_invalid and sends no retry"
+  },
+  {
+    "id": "questions-not-in-key-order",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "Object.keys(inputRequests).sort()",
+    "replace": "Object.keys(inputRequests)",
+    "guarantee": "Several questions in one result interrupt one after another in key order"
+  },
+  {
+    "id": "second-question-skipped",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "if (next !== undefined) return ask(",
+    "replace": "if (next !== undefined && rest.length > 0) return ask(",
+    "guarantee": "Each question of a result is its own interrupt; the server is retried only once every one is answered"
+  },
+  {
+    "id": "bare-request-state-dropped",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "if (first === undefined) return { kind: 'send', send: { round: round + 1, ...state } }",
+    "replace": "if (first === undefined) return { kind: 'send', send: { round: round + 1 } }",
+    "guarantee": "A result with a requestState and no questions is retried at once, without interrupt, with that requestState"
+  },
+  {
+    "id": "max-rounds-off-by-one",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "if (round + 1 > maxRounds)",
+    "replace": "if (round + 1 >= maxRounds)",
+    "guarantee": "One tool call accepts maxRounds input_required results; only the one past maxRounds ends the call with tool_failed"
+  },
+  {
+    "id": "unanswerable-request-ignored",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "if (typeof question === 'string') return done(failed(question))",
+    "replace": "if (typeof question === 'string') continue",
+    "guarantee": "A URL-mode elicitation, a sampling or roots request, or an invalid form ends the call with tool_failed and no interrupt"
+  },
+  {
+    "id": "question-message-replaced",
+    "file": "packages/mcp/src/domain/rounds.ts",
+    "find": "  return { key, ...parsed.value }",
+    "replace": "  return { ...parsed.value, key, message: key }",
+    "guarantee": "The interrupt's elicitation carries the server's own message and requestedSchema"
+  }
+]
