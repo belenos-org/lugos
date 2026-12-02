@@ -1137,7 +1137,7 @@ A limited self-review per task (small-task mode). The epic review is T10's indep
 
 ## M10 — specification
 
-**Status:** in exit (since 2026-12-03, 05:10: T1 to T7 done, independent judge accept with findings 70/100, findings fixed except F6, the maintainer's); approved by the maintainer on 2026-12-02 at 21:19 (his request, pasted as the specification: "Lance un challenge adversarial sur les 13 paquets de lugos, avec des sous-agents distincts. Objectif : une suite de tests minimale qui documente les usages du SDK et favorise son adoption…").
+**Status:** done (accepted by the maintainer on 2026-12-03: "validated", with F6, after the independent judge: accept with findings, 70/100, findings fixed with tests). Before that: in exit (since 2026-12-03, 05:10: T1 to T7 done, independent judge accept with findings 70/100, findings fixed except F6, the maintainer's); approved by the maintainer on 2026-12-02 at 21:19 (his request, pasted as the specification: "Lance un challenge adversarial sur les 13 paquets de lugos, avec des sous-agents distincts. Objectif : une suite de tests minimale qui documente les usages du SDK et favorise son adoption…").
 
 **Goal.** A minimal test suite that documents how to use each package, so that a new user learns lugos from its tests. The functional scope does not change: no new feature, no new dependency without the maintainer's yes. Existing tests may be deleted, merged or rewritten when they do not serve the goal, under the guards below.
 
