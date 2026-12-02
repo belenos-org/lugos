@@ -63,10 +63,24 @@ export function checkManifest(path: string, content: string): SpdxViolation | nu
   return { path, reason: 'must declare "license": "CECILL-C"' }
 }
 
+/**
+ * The paths git ignores, from the list the host's git wrote (`git ls-files --others --ignored
+ * --exclude-standard --directory`, one path per line, folders ending with `/`). The containers
+ * have no git, so `ci-local.sh` passes the list in `LUGOS_GIT_IGNORED`; without it nothing is
+ * skipped, and the scan stays as strict as before.
+ */
+export function ignoredPaths(list: string | undefined): string[] {
+  return (list ?? '').split('\n').filter((line) => line !== '')
+}
+
+/** Whether `path` is an ignored file or lies under an ignored folder. */
+const isIgnored = (path: string, ignored: readonly string[]): boolean =>
+  ignored.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry))
+
 type CheckedFile = { path: string; kind: 'manifest' | 'source' }
 
 /** Every source file and package.json under `root`, outside dependencies and outputs. */
-async function checkedFiles(root: string): Promise<CheckedFile[]> {
+async function checkedFiles(root: string, ignored: readonly string[] = []): Promise<CheckedFile[]> {
   const files: CheckedFile[] = []
   const visit = async (directory: string): Promise<void> => {
     const entries = await readdir(directory, { withFileTypes: true })
@@ -78,6 +92,7 @@ async function checkedFiles(root: string): Promise<CheckedFile[]> {
         continue
       }
       const path = relative(root, absolute)
+      if (isIgnored(path, ignored)) continue
       if (entry.name === 'package.json') files.push({ path, kind: 'manifest' })
       else if (SOURCE_EXTENSIONS.test(entry.name)) files.push({ path, kind: 'source' })
     }
@@ -86,10 +101,16 @@ async function checkedFiles(root: string): Promise<CheckedFile[]> {
   return files
 }
 
-/** Checks every source file and package.json under `root`, outside dependencies and outputs. */
-export async function scanTree(root: string): Promise<SpdxViolation[]> {
+/**
+ * Checks every source file and package.json under `root`, outside dependencies and outputs and
+ * outside the `ignored` paths (`ignoredPaths`).
+ */
+export async function scanTree(
+  root: string,
+  ignored: readonly string[] = [],
+): Promise<SpdxViolation[]> {
   const violations: SpdxViolation[] = []
-  for (const { path, kind } of await checkedFiles(root)) {
+  for (const { path, kind } of await checkedFiles(root, ignored)) {
     const content = await readFile(join(root, path), 'utf8')
     const violation =
       kind === 'manifest' ? checkManifest(path, content) : checkSourceFile(path, content)

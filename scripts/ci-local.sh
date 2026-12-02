@@ -54,7 +54,10 @@ install() {
 
 check() {
   stage check
-  run --network=none "$BUN_IMAGE" bun run check
+  # check-spdx skips what git ignores; the images have no git, so the host lists those paths.
+  LUGOS_GIT_IGNORED=$(git -C "$ROOT" ls-files --others --ignored --exclude-standard --directory)
+  export LUGOS_GIT_IGNORED
+  run '--network=none -e LUGOS_GIT_IGNORED' "$BUN_IMAGE" bun run check
 }
 
 test_bun() {

@@ -13,6 +13,7 @@ import {
   checkSourceFile,
   checkSourceHeader,
   copyrightTree,
+  ignoredPaths,
   scanTree,
 } from '../lib/spdx.ts'
 
@@ -132,6 +133,35 @@ describe('copyrightTree', () => {
     expect(readFileSync(join(root, 'node_modules/dep/index.js'), 'utf8')).toBe(
       'module.exports = 1\n',
     )
+  })
+})
+
+describe('files git ignores', () => {
+  it('skips the ignored files and folders the host git listed, and only those', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-ignored-'))
+    put('docs/context/local/try.ts', 'export {}\n')
+    put('docs/context/local/deeper/run.mjs', 'export {}\n')
+    put('private.ts', 'export {}\n')
+    put('kept.ts', 'export {}\n')
+    put('docs/context/locally.ts', 'export {}\n')
+    const all = ['docs/context/local/deeper/run.mjs', 'docs/context/local/try.ts']
+    const reported = async (ignored?: readonly string[]) =>
+      (await scanTree(root, ignored)).map(({ path }) => path)
+
+    expect(await reported()).toEqual([...all, 'docs/context/locally.ts', 'kept.ts', 'private.ts'])
+    expect(await reported(['docs/context/local/', 'private.ts'])).toEqual([
+      'docs/context/locally.ts',
+      'kept.ts',
+    ])
+  })
+
+  it('reads the list the host git wrote, one path per line, blank lines ignored', () => {
+    expect(ignoredPaths(undefined)).toEqual([])
+    expect(ignoredPaths('docs/context/local/\n\nnode_modules/\n.env\n')).toEqual([
+      'docs/context/local/',
+      'node_modules/',
+      '.env',
+    ])
   })
 })
 

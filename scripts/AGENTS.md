@@ -21,7 +21,7 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 
 | Gate | Why it exists |
 |---|---|
-| SPDX copyright and licence lines on every source file, `"license": "CECILL-C"` and the licence copies in every package | Every source file is part of the CeCILL-C Software; the header names the licence and the copyright holders of each file, as cecill.info recommends, and copies travel with every archive |
+| SPDX copyright and licence lines on every source file, `"license": "CECILL-C"` and the licence copies in every package | Every source file is part of the CeCILL-C Software; the header names the licence and the copyright holders of each file, as cecill.info recommends, and copies travel with every archive Files git ignores, such as the private `docs/context/local/`, are skipped: they are never distributed, and `ci-local.sh` lists them with the host's git, since the images have none. |
 | Licence allow-list over the whole tree, dev tools included (hence `vite` 7) | "100 % free" must hold for whoever builds lugos |
 | `dependency-graph.json` edges, entry-point-only imports, in-package layers and purity (`check-deps`) | It is the architecture (ADRs 0001 and 0003) |
 | No `node:*` import in `packages/core` | The core runs on any Web-standard runtime |
