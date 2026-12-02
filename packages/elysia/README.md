@@ -51,7 +51,9 @@ const app = new Elysia().use(
   lugos({
     agents: { reader },
     // One AG-UI run is one lugos run: `start` picks its input, here the last user message.
-    start: ({ body }) => {
+    // A resume needs no input: the stored run continues (this agent has no context or model).
+    start: ({ body, resuming }) => {
+      if (resuming) return {}
       const last = body.messages.findLast((message) => message.role === 'user')
       return typeof last?.content === 'string'
         ? { input: last.content }
