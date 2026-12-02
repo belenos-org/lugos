@@ -18,6 +18,7 @@
         "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
         "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message",
         "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
+        "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete",
         "keep a conversation in memory > given an agent and a memoryConversationStore, when two runs share a conversation id, then the second model call starts with the first exchange, and the store holds both",
         "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
         "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…",
@@ -30,6 +31,7 @@
         "script a model with fakeModel > FR-K1: given fakeModel(script), fixedClock and sequentialIds, when they are used past the script, then scripted turns, times and ids are deterministic and the extra model call throws",
         "script a model with fakeModel > given a first turn that thinks before its tool call, when an agent runs the script, then the next model call carries the provider-data part first in the assistant message",
         "script a model with fakeModel > given a model call whose signal is aborted, before it or while it streams, when the stream is iterated, then it rejects with the signal reason itself and yields nothing more",
+        "script a model with fakeModel > given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete",
         "keep a conversation in memory > given an agent and a memoryConversationStore, when two runs share a conversation id, then the second model call starts with the first exchange, and the store holds both",
         "check a model port with the contract > FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel and against a planted port that emits a part after finish, then fakeModel passes every case and the planted port fails the ordering case",
         "pin the clock and the ids > given an agent with fixedClock and sequentialIds, when the same test runs twice, then both runs emit the same events, byte for byte, with ids run-1, run-2…",
@@ -150,11 +152,13 @@
         "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts",
         "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match",
         "replay recorded HTTP exchanges > given a folder that does not exist, a file that is not a cassette, or an aborted signal, when a request is replayed, then it rejects",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
         "replay recorded HTTP exchanges > FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it throws, and a matching request returns the recorded response",
         "replay recorded HTTP exchanges > given two recorded identical requests, when they are replayed, then each gets its own response in order, and a third is refused",
         "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts",
         "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match",
-        "replay recorded HTTP exchanges > given a folder that does not exist, a file that is not a cassette, or an aborted signal, when a request is replayed, then it rejects"
+        "replay recorded HTTP exchanges > given a folder that does not exist, a file that is not a cassette, or an aborted signal, when a request is replayed, then it rejects",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette"
       ]
     },
     {
@@ -202,16 +206,22 @@
         "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts",
         "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match",
         "replay recorded HTTP exchanges > given a malformed multipart body, when it is recorded and replayed, then it matches as text",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again",
         "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
         "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
         "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
         "replay recorded HTTP exchanges > given two recorded identical requests, when they are replayed, then each gets its own response in order, and a third is refused",
         "replay recorded HTTP exchanges > given a recorded GET, when a POST or another body is sent to the same URL, then no cassette matches; a Request object matches like its parts",
         "replay recorded HTTP exchanges > given a multipart upload, when it is replayed with another boundary, then it matches field by field; another file does not match",
         "replay recorded HTTP exchanges > given a malformed multipart body, when it is recorded and replayed, then it matches as text",
+        "replay recorded HTTP exchanges > given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette",
+        "replay recorded HTTP exchanges > given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again",
         "record HTTP exchanges without secrets > FR-K4: given recordReplay in record mode with an Authorization header and a key-like value, when it writes a cassette, then neither secret is in the file",
         "record HTTP exchanges without secrets > FR-AU6: given recording with authorization, api-key, x-api-key and a header listed in redactHeaders, when cassettes are written, then none of the values is in the files",
-        "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes"
+        "record HTTP exchanges without secrets > given a multipart upload, when it is recorded, then the cassette keeps its fields without the boundary, and the file as its size and SHA-256 digest rather than its bytes",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
       ]
     },
     {
@@ -229,7 +239,9 @@
       "outcome": "caught",
       "failures": [
         "record HTTP exchanges without secrets > given texts with and without keys, when findKeyLike scans them, then it finds bearer tokens, sk- keys, UUID-shaped keys and long hex or base64 strings, and ignores ordinary text and short ids",
-        "record HTTP exchanges without secrets > given texts with and without keys, when findKeyLike scans them, then it finds bearer tokens, sk- keys, UUID-shaped keys and long hex or base64 strings, and ignores ordinary text and short ids"
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette",
+        "record HTTP exchanges without secrets > given texts with and without keys, when findKeyLike scans them, then it finds bearer tokens, sk- keys, UUID-shaped keys and long hex or base64 strings, and ignores ordinary text and short ids",
+        "record HTTP exchanges without secrets > given cookies, a token header, a key in the URL and a key in a form field, when the exchange is recorded, then none of them is in the cassette"
       ]
     },
     {
@@ -251,9 +263,11 @@
         "forbid network access in tests > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
         "forbid network access in tests > given a fetch of a Request or of a URL object, when it is refused, then the attempt records its URL as text",
         "forbid network access in tests > given two stacked denials, when a fetch is refused and both are restored in reverse order, even twice, then only the innermost records it and the globals are those from before",
+        "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the attempt is recorded even though the code under test caught the error",
         "forbid network access in tests > FR-K2: given a scoped denyNetwork, when fetch, WebSocket and EventSource are used, then each is refused and recorded, and restore puts the previous globals back",
         "forbid network access in tests > given a fetch of a Request or of a URL object, when it is refused, then the attempt records its URL as text",
-        "forbid network access in tests > given two stacked denials, when a fetch is refused and both are restored in reverse order, even twice, then only the innermost records it and the globals are those from before"
+        "forbid network access in tests > given two stacked denials, when a fetch is refused and both are restored in reverse order, even twice, then only the innermost records it and the globals are those from before",
+        "given one denial checked after each test, when a test swallows a refused fetch, then the test sees the attempt > then the attempt is recorded even though the code under test caught the error"
       ]
     },
     {

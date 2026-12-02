@@ -180,4 +180,53 @@ describe('replay recorded HTTP exchanges', () => {
       expect(exchanges).toBe(0)
     }
   })
+
+  it('given a recorded 429 with JSON headers at a URL with a query, when it is replayed, then the status and headers come back, and another query finds no cassette', async () => {
+    const dir = cassetteDir()
+    const url = 'https://api.example.invalid/v1/items?page=2'
+    const record = recordReplay({
+      dir,
+      mode: 'record',
+      fetch: async () =>
+        new Response('{"error":"slow down"}', {
+          status: 429,
+          headers: { 'content-type': 'application/json', 'retry-after': '1' },
+        }),
+    })
+    await record(url)
+    const replay = recordReplay({ dir, mode: 'replay' })
+
+    // The query string is part of the URL a cassette matches.
+    await expect(replay('https://api.example.invalid/v1/items?page=3')).rejects.toThrow(
+      /no cassette/,
+    )
+    const response = await replay(url)
+    expect(response.status).toBe(429)
+    expect(response.headers.get('content-type')).toBe('application/json')
+    expect(response.headers.get('retry-after')).toBe('1')
+    expect(await response.json()).toEqual({ error: 'slow down' })
+  })
+
+  it('given a recorded 204 and a response the service sent compressed, when they are replayed, then the 204 has an empty body and the other is the decoded text, with no content-encoding left to decode again', async () => {
+    const dir = cassetteDir()
+    const replies = [
+      new Response(null, { status: 204 }),
+      // fetch has already decoded the body; the header still says gzip.
+      new Response('decoded text', { headers: { 'content-encoding': 'gzip' } }),
+    ]
+    const record = recordReplay({
+      dir,
+      mode: 'record',
+      fetch: async () => replies.shift() ?? new Response(),
+    })
+    await record('https://api.example.invalid/v1/items/1', { method: 'DELETE' })
+    await record('https://api.example.invalid/v1/items/2')
+    const replay = recordReplay({ dir, mode: 'replay' })
+
+    const deleted = await replay('https://api.example.invalid/v1/items/1', { method: 'DELETE' })
+    expect([deleted.status, await deleted.text()]).toEqual([204, ''])
+    const read = await replay('https://api.example.invalid/v1/items/2')
+    expect(read.headers.get('content-encoding')).toBeNull()
+    expect(await read.text()).toBe('decoded text')
+  })
 })

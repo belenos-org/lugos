@@ -7,10 +7,12 @@ Writer: T3, task lugos-aj9.3. Baseline report: [testing.baseline.json](testing.b
 | | Before | After |
 |---|---|---|
 | Test files | 15 (9 `acceptance/`, 6 `unit/`) | 16 (13 `usage/`, 3 `contracts/`) |
-| Tests (`bun test packages/testing/test`) | 105 | 132 (of which 54 are contract cases registered one by one, `for (const { name, run } of …) it(name, run)`) |
+| Tests (`bun test packages/testing/test`) | 105 | 139 after T4 (132 after T3); 90 in `usage/` (54 of them contract cases registered one by one, `for (const { name, run } of …) it(name, run)`), 49 in `contracts/` |
 | Tests importing `src/` | 15 files | 0 |
 | Faults caught / 53 | 44 (9 survived) | 53 (0 survived) |
 | Exports used / excluded / missing | — | 28 / 0 / 0 (`.` 17, `./deny-network` 3, `./contracts` 8) |
+| Challenger faults caught / 12 (T4) | — | 11 on Bun; the 12th is caught on Node (see below) |
+| Node coverage of `packages/testing/src` from `usage/` alone | — | 98.54 % lines, 87.77 % branches |
 
 FR-USE4: every fault caught in the baseline is caught in the final report; no baseline-caught fault survives. The 9 baseline survivors are now caught by usage tests (below). `check-criteria` is green: every criterion ID the old tests carried is carried by a test of the same name.
 
@@ -76,6 +78,14 @@ No test imports `src/` any more: the three kept files reach the package through 
 | runcontract-accepts-strict-expiry | caught: a store that treats `expiresAt == now` as live fails the acquire case | `check-a-run-store-with-the-contract` |
 
 No catalogue entry looks wrong; no equivalent mutant.
+
+## T4 answer (challenge in [testing.challenge.md](testing.challenge.md))
+
+Changes, all in usage tests: the `modelPortScenarios` check again asserts that the tool-call request offers `get_weather` (C1, so that merge is now complete); recording redacts cookie, `set-cookie`, `x-auth-token`, a key in the URL and a key in a multipart text field (C2); replay keeps a 429's status and headers and matches the query string (C3); a recorded 204 and a compressed response replay (C4); `restore()` removes an `EventSource` that did not exist before (C5); an agent run with a too-short script or a turn without `finish` ends with `run.error` (`model_incomplete`), and the suite-wide denial pattern is shown as a `describe` (C6); the cassette file name `001-post-v1-chat.json` is asserted (C7); a stale path and two glossary words are fixed (C8, C9).
+
+Challenger faults, report [testing.challenger-faults.json](testing.challenger-faults.json): 11 of 12 caught by the Bun runner. `ch-replay-serves-empty-body-as-text` survives on Bun only: Bun accepts `new Response('', { status: 204 })`, so the planted code behaves the same there. Node rejects that constructor, and with the fault planted by hand, Vitest on Node 22 fails the 204 usage test ("given a recorded 204 and a response the service sent compressed…"). The catalogue's 53 faults are still all caught (`testing.writer.json`, rerun after T4).
+
+The three `contracts/` files are not coverage carriers: they reach the package through its entry points and alone catch modelcontract-accepts-a-wrapped-abort, modelcontract-accepts-an-id-without-colon, approvalcontract-accepts-unordered-pending and (with FR-RS1) the eleven planted run stores, so they stay under G-2.
 
 ## Defects found in `src/`
 

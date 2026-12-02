@@ -113,6 +113,8 @@ describe('check a model port with the contract', () => {
     const [text, tool] = modelPortScenarios
     expect(text?.request.tools).toEqual([])
     expect(tool?.request.toolChoice).toEqual({ type: 'tool', name: 'get_weather' })
+    // The forced tool is the one the request offers.
+    expect(tool?.request.tools.map((offered) => offered.name)).toEqual(['get_weather'])
     expect(tool?.reply.map((part) => part.type)).toEqual(['provider-data', 'tool-call', 'finish'])
     for (const scenario of modelPortScenarios) expect('signal' in scenario.request).toBe(false)
     expectTypeOf(modelPortScenarios).toEqualTypeOf<readonly ModelPortScenario[]>()

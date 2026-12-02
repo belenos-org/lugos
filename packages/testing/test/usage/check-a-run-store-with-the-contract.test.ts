@@ -5,7 +5,7 @@
 // `makeStore()` returns a fresh, empty store. Every loaded record must equal itself after a JSON
 // round trip; journal order is free. The memory store ships with @lugos/hitl; here an
 // application's own store, written in the test, passes, and stores that break one rule each fail
-// the case that names it. FR-RS1 (test/acceptance/run-store-contract.test.ts) runs eleven such
+// the case that names it. FR-RS1 (test/contracts/run-store-contract.test.ts) runs eleven such
 // broken stores.
 import type { RunRecord, RunStore } from '@lugos/core'
 import { type ContractCase, runStoreContract } from '@lugos/testing/contracts'

@@ -166,3 +166,19 @@ Planted with the runner (catalogue swapped in, then `git checkout scripts/faults
   }
 ]
 ```
+
+## Answer
+
+Writer, T4 answer round (lugos-aj9.4). All changes are in usage tests or text; no `src/` change. The catalogue reran with 53/53 caught; the challenger faults reran with 11/12 caught on Bun ([testing.challenger-faults.json](testing.challenger-faults.json)).
+
+| Finding | Answer |
+|---|---|
+| C1 | Fixed: `check-a-model-port-with-the-contract.test.ts`, scenarios test, asserts `tool.request.tools` names `['get_weather']`. ch-scenario-offers-another-tool caught. Registry says the merge is complete. |
+| C2 | Fixed: `record-http-exchanges-without-secrets.test.ts`, new test "given cookies, a token header, a key in the URL and a key in a form field…": `cookie`, `set-cookie`, `x-auth-token` are `[REDACTED]`, the URL reads `?api_key=[REDACTED]`, the form field value is `[REDACTED]`, no value in the file, `findKeyLike` empty. Faults 1 to 4 caught. |
+| C3 | Fixed: `replay-recorded-http-exchanges.test.ts`, new test "given a recorded 429 with JSON headers at a URL with a query…": status 429, `content-type` and `retry-after` served back, `?page=3` rejected before `?page=2` is consumed. Faults 5, 6, 10 caught. |
+| C4 | Fixed: same file, new test "given a recorded 204 and a response the service sent compressed…": 204 with empty text; the decoded text with no `content-encoding` header left. ch-record-keeps-content-encoding caught. ch-replay-serves-empty-body-as-text survives on Bun only: Bun accepts `new Response('', { status: 204 })`, so the fault is equivalent there; on Node 22 that constructor throws, and Vitest fails this test with the fault planted by hand (checked, sources restored). |
+| C5 | Fixed: `forbid-network-access-in-tests.test.ts`, new test "given a runtime without EventSource…": inside an outer denial, `EventSource` is deleted, a denial installed and restored, `'EventSource' in globalThis` is `false`. Fault 12 caught. |
+| C6 | Fixed: `script-a-model.test.ts`, new test: a too-short script ends the run with `run.error` and the fakeModel message, a turn without `finish` with code `model_incomplete`. `forbid-network-access-in-tests.test.ts` now shows the suite-wide shape (one denial, `afterEach` check of new attempts, `restore` in `afterAll`) as a `describe`. |
+| C7 | Fixed: FR-K4 asserts `readdirSync(dir)` is `['001-post-v1-chat.json']`. ch-record-unpadded-file-numbers caught. |
+| C8 | Fixed: path now `test/contracts/run-store-contract.test.ts`. |
+| C9 | Fixed: "naming the model call"; "a second restore()". |

@@ -48,7 +48,7 @@ describe('script a model with fakeModel', () => {
     const one = request('one')
     expect(await collect(model.stream(one))).toEqual(first)
     expect(await collect(model.stream(request('two')))).toEqual(second)
-    // The model call past the script throws at once, naming the call and the script's length.
+    // The model call past the script throws at once, naming the model call and the script's length.
     expect(() => model.stream(request('three'))).toThrow(
       'fakeModel: model call 3 has no scripted turn (the script has 2)',
     )
@@ -144,5 +144,29 @@ describe('script a model with fakeModel', () => {
       model.requests.push(request('forged'))
     }
     expectTypeOf(forge).toBeFunction()
+  })
+
+  it('given an agent whose script is too short or whose turn has no finish part, when it runs, then the run ends with run.error: the fakeModel message, or the code model_incomplete', async () => {
+    // A run that needs more model calls than scripted is a finding, not a flaky test.
+    const short = defineAgent({ name: 'short', model: fakeModel([]), budget: { maxSteps: 2 } })
+    const events: string[] = []
+    const run = short.run('Hi')
+    for await (const event of run) events.push(event.type)
+    expect(events.at(-1)).toBe('run.error')
+    expect((await run.result).error).toEqual({
+      name: 'Error',
+      message: 'fakeModel: model call 1 has no scripted turn (the script has 0)',
+    })
+
+    // fakeModel plays a faulty model on purpose: a reply without a finish part is incomplete.
+    const faulty = defineAgent({
+      name: 'faulty',
+      model: fakeModel([[{ type: 'text-delta', delta: 'Half an ans' }]]),
+      budget: { maxSteps: 2 },
+    })
+    expect((await faulty.run('Hi').result).error).toMatchObject({
+      name: 'LugosError',
+      code: 'model_incomplete',
+    })
   })
 })
