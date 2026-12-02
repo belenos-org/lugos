@@ -313,5 +313,12 @@
     "find": "const raw: readonly unknown[] = Array.isArray(value.segments) ? value.segments : []",
     "replace": "const raw: readonly unknown[] = []",
     "guarantee": "transcribe returns the start, end and text of each segment the endpoint returns (FR-P8)."
+  },
+  {
+    "id": "retry-backoff-uncapped",
+    "file": "packages/provider-http/src/mapping/retry.ts",
+    "find": "Math.min(BASE_DELAY_MS * 2 ** attempt, MAX_BACKOFF_MS)",
+    "replace": "BASE_DELAY_MS * 2 ** attempt",
+    "guarantee": "The backoff before a retry is 0.5 s doubled per retry, capped at 8 s (README, Behaviour of chat); added in M10 T5 from the challenger's C1"
   }
 ]

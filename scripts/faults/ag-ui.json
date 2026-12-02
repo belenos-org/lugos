@@ -299,5 +299,12 @@
     "find": "write([...mapped.events.slice(0, cut), ...last, ...mapped.events.slice(cut)])",
     "replace": "write([...last, ...mapped.events])",
     "guarantee": "An activity comes right after its event's own AG-UI events, for example after a tool's TOOL_CALL_RESULT (README, The handler's options; FR-AG6)"
+  },
+  {
+    "id": "new-run-durable-dropped",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "run = options.agent.run(started.input, { signal, ...conversation, ...extras(started) })",
+    "replace": "run = options.agent.run(started.input, { signal, ...conversation, ...Object.fromEntries(Object.entries(extras(started)).filter(([key]) => key !== 'durable')) })",
+    "guarantee": "A durable that start returns for a new run is used: its record is created before RUN_STARTED (README, Durable runs); added in M10 T5 from the challenger's C10"
   }
 ]
