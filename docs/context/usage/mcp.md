@@ -6,12 +6,12 @@ The usage tests of `@lugos/mcp` live in [`packages/mcp/test/usage/`](../../../pa
 
 | User task | Exports | Guide / README section | Usage test |
 |---|---|---|---|
-| Connect to a server and give its tools to an agent | `connectMcp`, `McpOptions`, `McpConnection`, `Fetch` | README "Minimal example"; guide "A complete program" | `connect-to-a-server.test.ts` |
+| Connect to a server, give its tools to an agent, close it | `connectMcp`, `McpOptions`, `McpConnection`, `Fetch` | README "Minimal example"; guide "A complete program" | `connect-to-a-server.test.ts` |
 | Decide what a server's tools may do (effects, trust, approval, include) | `connectMcp`, `McpOptions`, `McpToolInfo`, `Fetch` | README "Effects"; guide "A complete program" | `decide-effects-and-approval.test.ts` |
 | Keep tool names valid and apart from your own | `connectMcp`, `Fetch` | guide "Failure cases" | `keep-tool-names-apart.test.ts` |
 | Read what the model receives from a tool call | `connectMcp`, `Fetch` | README "API surface" (last paragraph); guide "Failure cases" | `read-tool-results.test.ts` |
 | Stop a run while a tool call is in flight | `connectMcp`, `Fetch` | guide "Failure cases" (`aborted`) | `abort-a-tool-call.test.ts` |
-| Answer a server's question, across processes | `connectMcp`, `Fetch` | README "Server questions (input-required rounds)" | `answer-a-server-question.test.ts` |
+| Answer or deny a server's question, across processes | `connectMcp`, `Fetch` | README "Server questions (input-required rounds)" | `answer-a-server-question.test.ts` |
 | Follow several questions and rounds; bound them with `maxRounds` | `connectMcp`, `Fetch` | README "Server questions", items "Rounds" and "What lugos does not answer" | `follow-rounds-of-questions.test.ts` |
 | Handle a server that is unreachable or speaks another version | `connectMcp` (dynamic import of the entry point) | guide "Failure cases" (`mcp_unavailable`) | `handle-an-unavailable-server.test.ts` |
 | Recover a question in a durable run after a crash (`@lugos/hitl` desk) | `connectMcp`, `Fetch` | README "Server questions", items "`requestState` is sensitive" and "After a crash" | `recover-a-question-in-a-durable-run.test.ts` |
@@ -62,18 +62,18 @@ Faults are the catalogue ids the test caught in the baseline. "Caught now by" na
 | `unit/connect.test.ts` › declares only the form elicitation capability, on every request | merged | Into `answer-a-server-question` FR-MCP6, on every request sent | protocol-version-not-pinned | `answer-a-server-question` FR-MCP6 |
 | `unit/connect.test.ts` › turns the server's form question into a returned ask that carries its requestState | merged | Shown through the run: the interrupt's elicitation, and the requestState sent back (FR-MCP6); the carry's shape is internal | question-message-replaced, protocol-version-not-pinned | `answer-a-server-question` FR-MCP6, `follow-rounds-of-questions` FR-MCP7 |
 | `unit/entry-point.test.ts` › exports connectMcp | merged | Into `handle-an-unavailable-server` FR-MCP9, which imports the entry point | none | `handle-an-unavailable-server` FR-MCP9 |
-| `unit/distinct-ids.test.ts` › both tests | kept | Internal invariant no public seam shows: the transport wrapper tags cancellations, restores response ids and leaves server-initiated ids and foreign ids alone; the usage tests only see ids that leave the client | none | — |
-| `unit/rounds.test.ts` › ends with tool_failed for a carry lugos did not write | kept | Internal: no public seam produces a foreign carry, short of editing a stored run state by hand. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | tool-error-wrong-code | itself, and the usage tests above |
-| `unit/rounds.test.ts` › ends with input_invalid when an approved answer has no content | kept | Internal: `@lugos/core` refuses a resume that approves an elicitation without content (`LugosConfigError` "no answer … fits it"), so only the pure function shows it. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | none | — |
-| `unit/rounds.test.ts` › starts with a plain tools/call when the call carries nothing | kept | Also shown publicly: every usage test that calls a tool shows the first tools/call without `requestState` or `inputResponses` (FR-MCP6 asserts it). Also holds the Node coverage threshold of `packages/mcp/src` (see below). | none | itself |
-| `unit/rounds.test.ts` › keeps the requestState and the round for the retry, with every answer | kept | Also shown publicly: the retry's body is asserted on the wire. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | retry-drops-request-state | `answer-a-server-question` FR-MCP6 and the expired-state test; FR-CF3, and itself |
-| `unit/rounds.test.ts` › ends with tool_failed for a server request that is not a form elicitation | kept | Also shown publicly on the wire (URL mode, sampling, nested form). Also holds the Node coverage threshold of `packages/mcp/src` (see below). | tool-error-wrong-code, unanswerable-request-ignored | `follow-rounds-of-questions` FR-MCP7, and itself |
-| `unit/rounds.test.ts` › asks the first question in key order, keeping the others pending | kept | Also shown publicly on the wire (two questions out of key order). Also holds the Node coverage threshold of `packages/mcp/src` (see below). | questions-not-in-key-order, question-message-replaced | `follow-rounds-of-questions` FR-MCP7, and itself |
-| `unit/tools.test.ts` › keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool | kept | Internal: JSON text cannot carry a non-JSON schema, so no public seam shows the refusal. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | input-schema-not-verbatim | itself, `connect-to-a-server` FR-MCP1, FR-CF5 |
-| `unit/tools.test.ts` › gives the structured content, else the content, else an empty array | kept | Also shown publicly through runs (structuredContent, content). Also holds the Node coverage threshold of `packages/mcp/src` (see below). | structured-content-ignored | `connect-to-a-server` FR-MCP1, `read-tool-results` FR-MCP4, and itself |
-| `unit/tools.test.ts` › turns an error result into tool_failed with its text parts, or a fixed message without any | kept | Through a run with an SDK server: text parts on separate lines, and the fixed message for an image only; the pure case is kept too. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | is-error-result-not-failed, error-text-dropped, structured-content-ignored, tool-error-wrong-code | `read-tool-results` › isError results with several text parts, and itself |
-| `unit/tools.test.ts` › refuses names outside the pattern and duplicates | kept | Also shown publicly through `connectMcp` (a.b, longer than 64, exactly 64, listed twice). Also holds the Node coverage threshold of `packages/mcp/src` (see below). | duplicate-name-accepted | `keep-tool-names-apart` FR-MCP3, and itself |
-| `unit/tools.test.ts` › maps a pinned effect whatever the trust, and idempotent only when trusted | kept | Also shown publicly: the whole table is shown through `connectMcp`. Also holds the Node coverage threshold of `packages/mcp/src` (see below). | idempotent-for-read-only | `decide-effects-and-approval` FR-MCP2, and itself |
+| `unit/distinct-ids.test.ts` › both tests | kept | Sole guard of the tagging of `notifications/cancelled` (fault `c-cancellation-not-tagged` of the challenge) and of the edge cases of response ids (foreign ids, `T:null`, server-initiated ids). The 2026-07-28 HTTP transport cancels a tool call by aborting its request: no `notifications/cancelled` goes through the caller's `fetch` (checked in T4), so no usage test can observe it | none | c-cancellation-not-tagged (challenge) |
+| `unit/rounds.test.ts` › ends with tool_failed for a carry lugos did not write | kept | Sole guard: no public seam produces a foreign carry, short of editing a stored run state by hand | tool-error-wrong-code | itself, and the usage tests above |
+| `unit/rounds.test.ts` › ends with input_invalid when an approved answer has no content | kept | Sole guard: `@lugos/core` refuses a resume that approves an elicitation without content (`LugosConfigError` "no answer … fits it"), so only the pure function shows it | none | — |
+| `unit/rounds.test.ts` › starts with a plain tools/call when the call carries nothing | deleted | Every usage test that calls a tool shows the first tools/call without `requestState` or `inputResponses` (FR-MCP6 asserts it) | none | — |
+| `unit/rounds.test.ts` › keeps the requestState and the round for the retry, with every answer | deleted | The retry's body is asserted on the wire | retry-drops-request-state | `answer-a-server-question` FR-MCP6 and the expired-state test; FR-CF3 |
+| `unit/rounds.test.ts` › ends with tool_failed for a server request that is not a form elicitation | deleted | Shown on the wire (URL mode, sampling, nested form) | tool-error-wrong-code, unanswerable-request-ignored | `follow-rounds-of-questions` FR-MCP7 |
+| `unit/rounds.test.ts` › asks the first question in key order, keeping the others pending | deleted | Shown on the wire (two questions out of key order) | questions-not-in-key-order, question-message-replaced | `follow-rounds-of-questions` FR-MCP7 |
+| `unit/tools.test.ts` › keeps a JSON inputSchema verbatim and refuses one that is not JSON, naming the tool | kept | Sole guard: JSON text cannot carry a non-JSON schema, so no public seam shows the refusal | input-schema-not-verbatim | itself, `connect-to-a-server` FR-MCP1, FR-CF5 |
+| `unit/tools.test.ts` › gives the structured content, else the content, else an empty array | deleted | Shown through runs (structuredContent, content) | structured-content-ignored | `connect-to-a-server` FR-MCP1, `read-tool-results` FR-MCP4 |
+| `unit/tools.test.ts` › turns an error result into tool_failed with its text parts, or a fixed message without any | rewritten | Through a run with an SDK server: text parts on separate lines, and the fixed message for an image only | is-error-result-not-failed, error-text-dropped, structured-content-ignored, tool-error-wrong-code | `read-tool-results` › isError results with several text parts |
+| `unit/tools.test.ts` › refuses names outside the pattern and duplicates | deleted | Shown through `connectMcp` (a.b, longer than 64, exactly 64, listed twice) | duplicate-name-accepted | `keep-tool-names-apart` FR-MCP3 |
+| `unit/tools.test.ts` › maps a pinned effect whatever the trust, and idempotent only when trusted | deleted | The whole table is shown through `connectMcp` | idempotent-for-read-only | `decide-effects-and-approval` FR-MCP2 |
 | `conformance/*.test.ts` (5 files, FR-CF1 to FR-CF5) and their helpers | kept | Standards conformance suites (G-2), ported from the official MCP suite; their helpers `in-process-server.ts`, `rounds.ts`, `runs.ts` and `scenarios.ts` stay with them | protocol-version-not-pinned, input-schema-not-verbatim, tool-error-wrong-code, retry-drops-request-state | themselves |
 
 ## Counts
@@ -81,22 +81,31 @@ Faults are the catalogue ids the test caught in the baseline. "Caught now by" na
 | | Files | Tests |
 |---|---|---|
 | Before (non-usage tests at `a035bb7`) | 16 | 36 (acceptance 10, conformance 5, unit 21) |
-| After | 17 | 36: usage 9 files, 18 tests; conformance 5 files, 5 tests; unit 3 files, 13 tests |
+| After T3 | 17 | 36: usage 9 files, 18 tests; conformance 5 files, 5 tests; unit 3 files, 13 tests |
+| After T4 (final) | 17 | 30: usage 9 files, 20 tests; conformance 5 files, 5 tests; unit 3 files, 5 tests (`distinct-ids` 2, `rounds` 2, `tools` 1) |
 
 ## Node coverage of `packages/mcp/src`
 
-`vitest.config.ts` holds `packages/mcp/src/**` to 90 % of lines and 85 % of branches on Node (`test-node`). The usage tests import `@lugos/mcp`, which resolves to `dist/`, and v8 coverage of `src/` does not count `dist/`: with the acceptance tests and the unit tests removed, `test-node` failed at 88.74 % of lines and 76.39 % of branches. The pure unit tests `unit/rounds.test.ts` and `unit/tools.test.ts` are therefore kept whole (measured on the mcp tests alone: 92.05 % of lines, 87.57 % of branches; `unit/connect.test.ts`, which runs listed tools from `src/`, is not needed for the threshold and stays deleted). This is a property of the M10 design, not of this package: every covered package whose src-importing tests become usage tests loses that coverage. Changing it (an alias of `@lugos/*` to `src/` under Vitest, source maps for `dist/`, or thresholds measured otherwise) is a design decision for the coordinator, not made here.
+In T3 the usage tests ran against `dist/`, which the Node coverage of `src/` did not count, so the pure unit tests were kept whole for the 90 % / 85 % threshold. Since main commit `44883bc`, Vitest resolves `@lugos/*` to `src/`, and the usage tests count. In T4 the unit tests kept only for coverage are removed; what remains is the sole guard of something no public seam shows. Measured on Node 22 (`vitest run … --coverage.include="packages/mcp/src/**/*.ts"`):
+
+| Tests | Lines | Branches |
+|---|---|---|
+| `packages/mcp/test/usage` alone | 96.68 % | 82.6 % |
+| All mcp tests (usage, conformance, unit) | 100 % | 97.51 % |
+
+`test-node` passes with the package's threshold unchanged.
 
 ## Faults
 
 | Report | Caught | Survived |
 |---|---|---|
 | Baseline (`mcp.baseline.json`) | 37 / 38 | protocol-error-text-dropped |
-| Final (`mcp.writer.json`) | 38 / 38 | none |
+| Final (`mcp.writer.json`, after T4) | 38 / 38 | none |
+| Challenger's 12 faults, on the final suite (`mcp.challenger-faults.writer.json`) | 12 / 12 | none (7 survived on the T3 suite) |
 
 FR-USE4: every fault caught in the baseline is caught in the final report. The baseline survivor, `protocol-error-text-dropped` (a protocol or transport error during a tool call gives `tool_failed` with the server's text), is now caught by two natural usage tests: `answer-a-server-question` › a server that refuses the retry because its requestState expired (the model reads "requestState expired, ask again"), and `read-tool-results` FR-MCP4 (a server handler that throws: the model reads "the handler broke").
 
-No catalogue entry looks wrong; no `src/` defect was found.
+Of the challenger's faults, all are caught by usage tests except `c-cancellation-not-tagged`, which only `unit/distinct-ids.test.ts` catches (see above). No catalogue entry looks wrong; no `src/` defect was found.
 
 ## Exclusions
 

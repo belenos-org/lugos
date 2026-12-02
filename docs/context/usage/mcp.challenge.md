@@ -220,3 +220,20 @@ The `c-cancellation-not-tagged` entry is the version that builds.
   }
 ]
 ```
+
+## Answer
+
+The writer's single round (lugos-aj9.4). Main is merged first (`c85344b`). The test changes are in `7d8f3da`; the registry and reports are in the commit that adds this section. Replay on the final suite: the catalogue catches 38 of 38 (`mcp.writer.json`), and the challenger's faults 12 of 12 (`mcp.challenger-faults.writer.json`; the catalogue was swapped in, then restored with `git checkout`).
+
+| Finding | Answer |
+|---|---|
+| C1 | **Fixed.** FR-MCP2 now lists the tools under `prefix: 'ops_'` for the `trust`, `needsApproval` and `include` predicates. Each records what it receives, and each record equals the full unprefixed `McpToolInfo` list (`declared`). `needsApproval` also gates by name (`tool.name !== 'ro'`), the guide's pattern. The type-only test no longer claims "no prefix" in its title. `c-trust-sees-prefixed-name` and `c-needs-approval-sees-prefixed-name` are caught. |
+| C2 | **Fixed.** New test in `connect-to-a-server`: after `close()`, a run's tool call gives the model `tool_failed`, and the caller's `fetch` receives no request. `c-close-does-nothing` is caught. |
+| C3 | **Fixed.** In FR-MCP7, the two questions have different forms (a boolean `ok` and an enum `region`), and the helper answers by message. The retry carries each answer under its own key. A boolean answer to the region question ends the tool call with `input_invalid` and no retry. `c-answer-checked-against-last-question` and `c-answers-share-last-content` are caught. |
+| C4 | **Fixed.** New test in `answer-a-server-question`: the operator denies the question with a reason. The model receives `{ code: 'denied', message: <reason> }`, the handler ran once, and one `tools/call` was sent. The registry's task row now reads "Answer or deny a server's question". |
+| C5 | **Fixed.** FR-MCP2: `include` dropping `bare` together with `effects: { bare: 'read' }` resolves. `c-effects-key-checked-after-include` is caught. |
+| C6 | **Fixed.** FR-MCP1's `ping` has no description and reaches the agent with `''`. `c-description-falls-back-to-name` is caught. |
+| C7 | **Rejected as stated; the registry is reworded.** A probe in FR-MCP5 recorded every body the caller's `fetch` sent around an aborted tool call: `server/discover`, `tools/list` and `tools/call`, with no `notifications/cancelled`, even 50 ms after the abort. The 2026-07-28 HTTP transport has one stream per request and cancels a tool call by aborting that request (which FR-MCP5 asserts). So the tagging of cancellations cannot be observed through the public API. `unit/distinct-ids.test.ts` stays as its sole guard, and the registry now says so. |
+| C8 | **Fixed:** the blank line, the FR-MCP4 title (now naming the isError text and the handler's error message), `import type { Fetch } from '@lugos/mcp'` in FR-MCP9, and the IdGen test, whose title now names the URL object and which asserts that every request went to that URL. |
+
+Coverage: following `44883bc`, the unit tests kept only for coverage are removed. `unit/rounds.test.ts` keeps two tests (a foreign carry, and an approval without content, which core refuses before mcp sees it). `unit/tools.test.ts` keeps one (an `inputSchema` that is not JSON). Each is the sole guard of its case. Tests go from 36 to 30: 20 usage, 5 conformance and 5 unit. The usage tests alone cover 96.68 % of `packages/mcp/src` lines and 82.6 % of its branches; the whole mcp suite covers 100 % and 97.51 %.
