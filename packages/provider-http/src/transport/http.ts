@@ -1,18 +1,29 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // HTTP to the provider: one POST, retried on network errors, 408, 409, 429 and 5xx (ADR 0002, §8).
+import type { LugosConfigError } from '@lugos/core'
 import { errorFromResponse, ProviderError } from '../mapping/errors.ts'
 import { retryDelay } from '../mapping/retry.ts'
-import { type CredentialOptions, headersFor } from './credentials.ts'
+import {
+  type BodyOption,
+  bodyFor,
+  type CredentialOptions,
+  headersFor,
+  type ModelBody,
+} from './credentials.ts'
 
 /** The shape of `fetch` the provider calls. */
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 /** The resolved provider configuration that every request uses. */
 export type Transport = {
+  /** The base URL without its query and trailing slashes; `query` is its query, or `''`. */
   readonly baseURL: string
+  readonly query: string
   /** The provider's credentials, then a model's overrides: later sources win. */
   readonly credentials: readonly CredentialOptions[]
+  /** The caller's body fields of model calls: the provider's, then a model's. */
+  readonly bodies: readonly BodyOption[]
   readonly fetch: Fetch | undefined
   readonly maxRetries: number
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>
@@ -41,7 +52,10 @@ export function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
 type Attempted = { readonly failure: ProviderError; readonly retryAfter: string | null }
 
 /** A failed post, and whether any request of it was sent (the core charges only those). */
-export type Failure = { readonly failure: ProviderError; readonly requestSent: boolean }
+export type Failure = {
+  readonly failure: ProviderError | LugosConfigError
+  readonly requestSent: boolean
+}
 
 async function attempt(
   transport: Transport,
@@ -53,7 +67,8 @@ async function attempt(
   const send = transport.fetch ?? globalThis.fetch
   let response: Response
   try {
-    response = await send(`${transport.baseURL}${path}`, { method: 'POST', headers, body, signal })
+    const url = `${transport.baseURL}${path}${transport.query}`
+    response = await send(url, { method: 'POST', headers, body, signal })
   } catch (cause) {
     signal.throwIfAborted()
     const message = cause instanceof Error ? cause.message : String(cause)
@@ -67,25 +82,31 @@ async function attempt(
 }
 
 /**
- * Posts a JSON string or a multipart form to `baseURL + path`, accepting `accept`. Resolves to
- * the first 2xx response, or to the Failure of the last attempt once retries are exhausted or the
- * failure is not retryable. Credentials that cannot be resolved fail at once, without a request.
- * Rejects with `signal.reason`, unwrapped, when the signal aborts. The credentials and the fetch
- * function are read at every attempt.
+ * Posts a JSON string, a model call's body or a multipart form to `baseURL + path + query`,
+ * accepting `accept`. Resolves to the first 2xx response, or to the Failure of the last attempt
+ * once retries are exhausted or the failure is not retryable. Credentials or body fields that
+ * cannot be resolved, and a reserved body field, fail at once, without a request. Rejects with
+ * `signal.reason`, unwrapped, when the signal aborts. The credentials, the caller's body fields
+ * and the fetch function are read at every attempt.
  */
 export async function post(
   transport: Transport,
   path: string,
-  body: string | FormData,
+  body: string | FormData | ModelBody,
   accept: string,
   signal: AbortSignal,
 ): Promise<Response | Failure> {
   for (let retries = 0; ; retries++) {
     signal.throwIfAborted()
-    const headers = await headersFor(transport.credentials, body, accept, signal)
+    const sent =
+      typeof body === 'string' || body instanceof FormData
+        ? body
+        : await bodyFor(transport.bodies, body, signal)
     // Every earlier attempt was sent, so only a failure of the first one leaves nothing sent.
+    if (sent instanceof Error) return { failure: sent, requestSent: retries > 0 }
+    const headers = await headersFor(transport.credentials, sent, accept, signal)
     if (headers instanceof ProviderError) return { failure: headers, requestSent: retries > 0 }
-    const outcome = await attempt(transport, path, body, headers, signal)
+    const outcome = await attempt(transport, path, sent, headers, signal)
     if (!('failure' in outcome)) return outcome
     const { failure, retryAfter } = outcome
     if (!failure.retryable || retries >= transport.maxRetries) {

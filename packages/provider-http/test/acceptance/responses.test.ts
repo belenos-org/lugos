@@ -575,3 +575,73 @@ describe('httpProvider responses', () => {
     expect(sent[0]?.headers.get('x-tenant')).toBe('t1')
   })
 })
+
+describe('FR-OR12 reasoning items as provider data', () => {
+  /** Runs an agent over `name` with `body` include, and gives its model's parts and requests. */
+  async function reasoningRun(name: string) {
+    const { fetch, sent } = cassettes(name)
+    const base = setup({ fetch, name: 'p' }).provider.responses('m', {
+      body: { include: ['reasoning.encrypted_content'] },
+    })
+    const parts: ModelStreamPart[] = []
+    const agent = defineAgent({
+      name: 'weather',
+      model: {
+        id: base.id,
+        async *stream(request) {
+          for await (const part of base.stream(request)) {
+            parts.push(part)
+            yield part
+          }
+        },
+      },
+      tools: [
+        {
+          name: 'get_weather',
+          description: 'The current weather in a city.',
+          inputSchema: objectOf('city'),
+          effect: 'read',
+          execute: () => ({ sky: 'clear', temp: 18 }),
+        },
+      ],
+      budget: { maxSteps: 3 },
+      clock: fixedClock(0),
+      ids: sequentialIds(),
+    })
+    const result = await agent.run('Weather in Paris?').result
+    return { result, parts, sent }
+  }
+
+  it("FR-OR12: given a cassette whose output holds a reasoning item with id, summary, content and encrypted_content, then a function_call, and a second whose reasoning item has no encrypted_content, with body { include: ['reasoning.encrypted_content'] }, when two steps run on each, then the first yields one provider-data part from open-responses/p and its second request sends { type: 'reasoning', summary, encrypted_content } without id or content before the function_call item, its first request holding the include; the second yields no provider-data part and sends no reasoning item", async () => {
+    const kept = await reasoningRun('responses-reasoning')
+    expect(kept.result).toMatchObject({ stopReason: 'end', output: 'It is clear in Paris.' })
+    const data = kept.parts.filter((part) => part.type === 'provider-data')
+    expect(data).toHaveLength(1)
+    expect(data[0]).toMatchObject({ type: 'provider-data', source: 'open-responses/p' })
+    expect(kept.sent[0]?.body).toMatchObject({ include: ['reasoning.encrypted_content'] })
+    expect(kept.sent[1]?.body.input).toEqual([
+      {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text: 'Weather in Paris?' }],
+      },
+      {
+        type: 'reasoning',
+        summary: [{ type: 'summary_text', text: 'Look it up.' }],
+        encrypted_content: 'enc-abc',
+      },
+      {
+        type: 'function_call',
+        call_id: 'call_1',
+        name: 'get_weather',
+        arguments: '{"city":"Paris"}',
+      },
+      { type: 'function_call_output', call_id: 'call_1', output: '{"sky":"clear","temp":18}' },
+    ])
+
+    const plain = await reasoningRun('responses-reasoning-plain')
+    expect(plain.result).toMatchObject({ stopReason: 'end' })
+    expect(plain.parts.filter((part) => part.type === 'provider-data')).toEqual([])
+    expect(JSON.stringify(plain.sent[1]?.body.input)).not.toContain('reasoning')
+  })
+})

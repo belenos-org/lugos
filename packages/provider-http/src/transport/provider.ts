@@ -3,9 +3,10 @@
 // The provider factory: validates the configuration and performs no I/O until a model is called.
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
-import type { MaxTokensField } from '../mapping/request.ts'
+import { CHAT_RESERVED, type MaxTokensField } from '../mapping/request.ts'
+import { RESPONSES_RESERVED } from '../mapping/responses-request.ts'
 import { chatModel } from './chat.ts'
-import type { CredentialOptions } from './credentials.ts'
+import { type CredentialOptions, checkBody, type ModelOptions } from './credentials.ts'
 import { abortableSleep, type Fetch, type Transport } from './http.ts'
 import { embeddingModel, transcriptionModel } from './media.ts'
 import { responsesModel } from './responses.ts'
@@ -13,10 +14,14 @@ import { responsesModel } from './responses.ts'
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
  * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
- * `authorization` header, requests carry no `Authorization` header.
+ * `authorization` header, requests carry no `Authorization` header. `body` adds fields to every
+ * model call's body (chat, Open Responses); a model's own `body` is applied after it.
  */
-export type HttpProviderConfig = CredentialOptions & {
-  /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
+export type HttpProviderConfig = ModelOptions & {
+  /**
+   * The API root, for example `https://inference.example.com/v1`. Required: there is no default.
+   * Its query, if any, is kept after each path; a fragment is refused.
+   */
   readonly baseURL: string
   /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
   readonly name?: string
@@ -32,23 +37,35 @@ export type HttpProviderConfig = CredentialOptions & {
   readonly maxTokensField?: MaxTokensField
 }
 
-/** Each model takes optional credentials, applied after the provider's for that model only. */
+/**
+ * Each model takes optional credentials, and each model call's model optional `body` fields,
+ * applied after the provider's for that model only.
+ */
 export type HttpProvider = {
   /** A streaming chat model, with id `<name>:<modelId>`. */
-  chat(modelId: string, credentials?: CredentialOptions): ModelPort
-  /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
-  responses(modelId: string, credentials?: CredentialOptions): ModelPort
+  chat(modelId: string, options?: ModelOptions): ModelPort
+  /**
+   * A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`;
+   * its provider data has `source` `open-responses/<name>`.
+   */
+  responses(modelId: string, options?: ModelOptions): ModelPort
   /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
   embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort
   /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
   transcription(modelId: string, credentials?: CredentialOptions): TranscriptionPort
 }
 
-function baseURLOf(baseURL: unknown): string {
+/** The base URL without its query and trailing slashes, and its query (`?…`, or `''`). */
+function baseURLOf(baseURL: unknown): { readonly baseURL: string; readonly query: string } {
   if (typeof baseURL !== 'string' || !URL.canParse(baseURL)) {
     throw new LugosConfigError('httpProvider: baseURL must be an absolute URL')
   }
-  return baseURL.replace(/\/+$/, '')
+  if (baseURL.includes('#')) {
+    throw new LugosConfigError('httpProvider: baseURL must not have a fragment')
+  }
+  const at = baseURL.indexOf('?')
+  const path = at < 0 ? baseURL : baseURL.slice(0, at)
+  return { baseURL: path.replace(/\/+$/, ''), query: at < 0 ? '' : baseURL.slice(at) }
 }
 
 /** Checks the credential options' types; their values are read only at each request. */
@@ -83,8 +100,9 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
     )
   }
   const transport: Transport = {
-    baseURL: baseURLOf(config.baseURL),
+    ...baseURLOf(config.baseURL),
     credentials: [credentialsOf('httpProvider', config)],
+    bodies: [],
     fetch: config.fetch,
     maxRetries,
     sleep: config.sleep ?? abortableSleep,
@@ -98,12 +116,22 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
           ...transport,
           credentials: [...transport.credentials, credentialsOf('httpProvider', credentials)],
         }
+  /** The transport of one model call's model: its credentials, and the body fields checked. */
+  const modelScoped = (options: ModelOptions | undefined, reserved: ReadonlySet<string>) => {
+    checkBody('httpProvider', config.body, reserved)
+    checkBody('httpProvider', options?.body, reserved)
+    const bodies = [config.body, options?.body].filter((body) => body !== undefined)
+    return { ...scoped(options), bodies }
+  }
   return {
-    chat(modelId, credentials) {
-      return chatModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId, maxTokensField)
+    chat(modelId, options) {
+      const id = `${name}:${idOf(modelId)}`
+      return chatModel(modelScoped(options, CHAT_RESERVED), id, modelId, maxTokensField)
     },
-    responses(modelId, credentials) {
-      return responsesModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)
+    responses(modelId, options) {
+      const id = `${name}:${idOf(modelId)}`
+      const scope = modelScoped(options, RESPONSES_RESERVED)
+      return responsesModel(scope, id, modelId, `open-responses/${name}`)
     },
     embedding(modelId, credentials) {
       return embeddingModel(scoped(credentials), `${name}:${idOf(modelId)}`, modelId)

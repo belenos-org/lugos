@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // The chat ModelPort: one streamed chat-completions request, read as server-sent events.
 import type { ModelPort } from '@lugos/core'
-import { chatBody, type MaxTokensField } from '../mapping/request.ts'
+import { CHAT_RESERVED, chatBody, type MaxTokensField } from '../mapping/request.ts'
 import { type ChunkState, endOfStream, initialChunkState, readEvent } from '../mapping/stream.ts'
 import type { Transport } from './http.ts'
 import { type EventFold, streamParts } from './sse.ts'
@@ -27,7 +27,7 @@ export function chatModel(
       streamParts(
         transport,
         '/chat/completions',
-        JSON.stringify(chatBody(modelId, request, maxTokensField)),
+        { fields: chatBody(modelId, request, maxTokensField), reserved: CHAT_RESERVED },
         request.signal,
         chunks,
       ),

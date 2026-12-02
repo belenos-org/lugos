@@ -53,6 +53,22 @@ function messagesOf(message: Message): JsonObject[] {
 const toolChoiceOf = (choice: ToolChoice): JsonValue =>
   typeof choice === 'string' ? choice : { type: 'function', function: { name: choice.name } }
 
+/** The fields a chat model call sets or depends on: the caller's `body` may not set them. */
+export const CHAT_RESERVED: ReadonlySet<string> = new Set([
+  'model',
+  'messages',
+  'stream',
+  'stream_options',
+  'n',
+  'tools',
+  'tool_choice',
+  'response_format',
+  'max_tokens',
+  'max_completion_tokens',
+  'temperature',
+  'seed',
+])
+
 /** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */
 export type MaxTokensField = 'max_tokens' | 'max_completion_tokens'
 

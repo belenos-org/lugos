@@ -677,3 +677,56 @@ await write('responses-agent', [
     ]),
   },
 ])
+
+// FR-OR12 (ADR 0012, section 3b): a reasoning item with encrypted content, sent back without
+// its id or content before the function call; one without encrypted content, not sent back.
+const INCLUDE = { include: ['reasoning.encrypted_content'] }
+const reasoningStart = [user('Weather in Paris?')]
+const reasoningStep = (input: readonly Json[]) =>
+  body(input, { tools: [agentTool], tool_choice: 'auto', ...INCLUDE })
+const THOUGHT = [{ type: 'summary_text', text: 'Look it up.' }]
+const thought = (encrypted: boolean, status: 'added' | 'done'): JsonObject => ({
+  type: 'reasoning',
+  id: 'rs_1',
+  summary: status === 'done' ? THOUGHT : [],
+  content: status === 'done' ? [{ type: 'reasoning_text', text: 'The user wants Paris.' }] : [],
+  ...(encrypted && status === 'done' ? { encrypted_content: 'enc-abc' } : {}),
+})
+const parisLookup = (status: string, args: string) =>
+  functionItem('fc_1', 'call_1', 'get_weather', args, status)
+for (const encrypted of [true, false]) {
+  const first = reasoningStep(reasoningStart)
+  const second = reasoningStep([
+    ...reasoningStart,
+    ...(encrypted ? [{ type: 'reasoning', summary: THOUGHT, encrypted_content: 'enc-abc' }] : []),
+    functionCall('call_1', 'get_weather', '{"city":"Paris"}'),
+    functionOutput('call_1', '{"sky":"clear","temp":18}'),
+  ])
+  await write(encrypted ? 'responses-reasoning' : 'responses-reasoning-plain', [
+    {
+      request: first,
+      body: stream([
+        itemAdded(0, thought(encrypted, 'added')),
+        itemDone(0, thought(encrypted, 'done')),
+        itemAdded(1, parisLookup('in_progress', '')),
+        argumentsDelta(1, 'fc_1', '{"city":"Paris"}'),
+        itemDone(1, parisLookup('completed', '{"city":"Paris"}')),
+        completed(
+          first,
+          [thought(encrypted, 'done'), parisLookup('completed', '{"city":"Paris"}')],
+          {
+            input: 40,
+            output: 30,
+          },
+        ),
+      ]),
+    },
+    {
+      request: second,
+      body: stream([
+        ...streamedText(0, 'msg_1', SUNNY),
+        completed(second, [textMessage('msg_1', SUNNY)], { input: 70, output: 6 }),
+      ]),
+    },
+  ])
+}

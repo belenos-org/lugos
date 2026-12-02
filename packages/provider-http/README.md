@@ -114,16 +114,49 @@ const run = agent.run('Say hello.', { model: shared.chat(modelId, { apiKey: () =
 console.log((await run.result).output)
 ```
 
+## Body fields and caller identity
+
+`body` adds the caller's fields to the body of every model call (chat and Open Responses), on the provider and per model, as an object or a `Resolvable` of one, resolved at every attempt like `headers`. A later source wins, shallowly: the provider's, then the model's. Its uses: `safety_identifier`, `prompt_cache_key` and `metadata`, `include: ['reasoning.encrypted_content']` (see the Open Responses section), and any field a server adds. Embeddings and transcription do not take it.
+
+The fields a model sets are **reserved**: a static `body` holding one throws `LugosConfigError` when the model is built, and a callback returning one ends the model call with an `error` part holding a `LugosConfigError` that names the field, with nothing sent for that attempt. A callback that throws gives `credentials_unavailable`, not retried.
+
+- chat: `model`, `messages`, `stream`, `stream_options`, `n`, `tools`, `tool_choice`, `response_format`, `max_tokens`, `max_completion_tokens`, `temperature`, `seed`;
+- Open Responses: `model`, `input`, `tools`, `tool_choice`, `text`, `max_output_tokens`, `temperature`, `stream`, `store`, `previous_response_id`, `conversation`, `background`.
+
+**Identity is the caller's.** lugos fills no identity field and no identity header on its own. To tell the provider which end user or agent a model call is for, pass it in `headers` or `body` on a per-run model, so it lives only in your closure. A user id sent to a provider is **personal data**: send an opaque or hashed id, never a name, email address or phone number, as the formats themselves advise.
+
+```ts
+import { defineAgent } from '@lugos/core'
+import { httpProvider } from '@lugos/provider-http'
+
+declare function hashOf(userId: string): string
+
+const provider = httpProvider({
+  baseURL: 'https://inference.example.com/v1',
+  apiKey: () => 'key',
+  body: { metadata: { app: 'support-desk' } },
+})
+const agent = defineAgent({ name: 'desk', model: provider.chat('m'), budget: { maxSteps: 4 } })
+
+// Per run: this user's hashed id goes with every model call of this run only.
+export const runFor = (userId: string, input: string) =>
+  agent.run(input, {
+    model: provider.chat('m', { body: () => ({ safety_identifier: hashOf(userId) }) }),
+  })
+```
+
 ## API surface
 
 | Export | Kind | Description |
 |---|---|---|
-| `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL`, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
-| `HttpProviderConfig` | type | `baseURL` (required), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
-| `HttpProvider` | type | `chat(modelId, credentials?)` and `responses(modelId, credentials?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `credentials` are `CredentialOptions` applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId` or credentials of the wrong type. |
+| `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL` or with one holding a fragment, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
+| `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
+| `HttpProvider` | type | `chat(modelId, options?)` and `responses(modelId, options?)` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `options` (`ModelOptions`) and `credentials` are applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId`, credentials of the wrong type, or a static `body` (the provider's or the model's) that is not an object or sets a reserved field. |
+| `ModelOptions` | type | `CredentialOptions` and `body?: BodyOption`. |
+| `BodyOption` | type | `Readonly<JsonObject> \| Resolvable<Readonly<JsonObject>>`: fields added to a model call's body. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
-| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
+| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials or body fields could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
 | `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable'`. |
 | `ProviderErrorOptions` | type | The `ProviderError` constructor options, `code?` defaulting to `'provider_error'`. |
 | `Fetch` | type | The shape of the `fetch` function the adapter calls. |
@@ -131,6 +164,7 @@ console.log((await run.result).output)
 Behaviour of `chat(modelId).stream(request)`:
 
 - It posts to `<baseURL>/chat/completions` with `stream: true` and `stream_options: { include_usage: true }`. `responseFormat: json` becomes `response_format: { type: 'json_schema', json_schema: { name: 'output', schema } }`; `maxOutputTokens` becomes `max_tokens`.
+- An assistant message's provider data is never sent: Chat Completions has no field for it.
 - Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent. Only the usage of the attempt that streamed is reported: tokens a provider spent on a failed attempt are not counted.
 - Text deltas come out as they arrive. Tool calls, assembled by `index` and passed through unmodified (a server that sends no `index` starts a new call with each new `id`, and a fragment with neither continues the last call), and the `finish` part come at the end. Usage is the last one reported. A stream that ends without `[DONE]` and without a finish reason finishes with `{ unified: 'interrupted' }`.
 - When `request.signal` aborts, iteration rejects with `signal.reason`, unwrapped, and no further part comes out. An abort is never retried.
@@ -141,7 +175,8 @@ Behaviour of `responses(modelId).stream(request)` (Open Responses 2026-04-24, [A
 - **Stateless.** Each model call sends the whole history as input items, with `store: false`, no item ids and never `previous_response_id`. System messages go as `system` input items, never as `instructions`; tool results go as `function_call_output` items with the matching `call_id`. Function tools carry `strict: false`.
 - `maxOutputTokens` is sent as `max_output_tokens` as is, even below the standard's minimum of 16: on a server that enforces that minimum, a run near the end of its budget may end with `run.error` instead of `budget`. `seed` has no field and is not sent.
 - Text deltas come out as they arrive. Tool calls come out at the end of the stream, before `finish`, in output index order, each from its finished item, or assembled from its argument deltas when the item never finished; a function call found only in the terminal response's output comes after them. Arguments are passed through unmodified. Unknown events are ignored, and only the terminal event is required. After `response.completed` the finish reason is `tool-calls` when a tool call came out, else `stop`; after `response.incomplete` it is `length`, `content-filter` or `other`, from the incomplete reason; a stream that ends without a terminal event finishes `interrupted`, after any tool call it streamed.
-- Reasoning items, refusals, annotations, log probabilities and cached and reasoning token counts are dropped.
+- **Reasoning items** ([ADR 0012](../../docs/decisions/0012-open-model-boundary.md), section 3b). A finished `reasoning` item that carries `encrypted_content` comes out as a `provider-data` part with `source` `open-responses/<name>`, and is sent back at the next model call as `{ type: 'reasoning', summary, encrypted_content }`, without its id or its raw `content`, at its place among the message and function calls. Servers send `encrypted_content` only when asked: set `body: { include: ['reasoning.encrypted_content'] }`. A reasoning item without it is dropped. Only provider data whose `source` is this provider's is sent back, so give each endpoint its own `name`: two providers left at the default `name` would send each other their reasoning items.
+- Refusals, annotations, log probabilities and cached and reasoning token counts are dropped.
 - **Checked live against Scaleway Generative APIs** (2026-12-02, replayed offline by `test/acceptance/responses-live-replay.test.ts`): with `gpt-oss-120b`, its `/v1/responses` accepts the `system` input item, a tool loop with `function_call` and `function_call_output` items, a named `tool_choice` and `max_output_tokens: 8` (ending with `length`). It serves that route only for some models: a chat model such as `mistral-small-3.2-24b-instruct-2506` answers `422 route_not_supported` there, so use `chat` for it. A model's route on a given server decides which method works.
 
 Behaviour of `embedding(modelId).embed(request)`:

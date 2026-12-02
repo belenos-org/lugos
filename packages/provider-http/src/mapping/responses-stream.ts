@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 // Open Responses 2026-04-24 events folded into stream parts (ADR 0011, section 3). Text deltas
 // come out as they arrive; function calls and the finish part at the end of the stream. Every
-// event this fold does not name is ignored, and only a terminal event is required.
-import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core'
+// event this fold does not name is ignored, and only a terminal event is required. A reasoning
+// item with encrypted content becomes provider data when it is done (ADR 0012, section 3b).
+import type { FinishReason, JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
 
 type Call = {
@@ -20,14 +21,22 @@ type Terminal = {
   readonly output: readonly unknown[]
 }
 
-export type ResponsesState = { readonly calls: readonly Call[]; readonly terminal?: Terminal }
+export type ResponsesState = {
+  /** The `source` of the provider data this stream yields: `open-responses/<name>`. */
+  readonly source: string
+  readonly calls: readonly Call[]
+  /** The `output_index` of the first message item, once one arrived. */
+  readonly message?: number
+  readonly terminal?: Terminal
+}
 
 export type ResponsesStep = {
   readonly state: ResponsesState
   readonly parts: readonly ModelStreamPart[]
 }
 
-export const initialResponsesState: ResponsesState = { calls: [] }
+/** The state before a stream's first event, for provider data from `source`. */
+export const responsesState = (source: string): ResponsesState => ({ source, calls: [] })
 
 const INCOMPLETE: ReadonlyMap<string, FinishReason['unified']> = new Map([
   ['max_output_tokens', 'length'],
@@ -46,6 +55,23 @@ function callOf(index: number, item: unknown): Call | undefined {
     name: text(item.name) ?? '',
     input: text(item.arguments) ?? '',
   }
+}
+
+/**
+ * The provider-data part of a done reasoning item that carries encrypted content, with what came
+ * before it: whether a message item did, and how many function calls. Undefined otherwise.
+ */
+function reasoningOf(state: ResponsesState, index: number, item: unknown) {
+  if (!isRecord(item) || item.type !== 'reasoning') return undefined
+  const encrypted = text(item.encrypted_content)
+  if (encrypted === undefined) return undefined
+  const summary = (Array.isArray(item.summary) ? item.summary : []) as JsonValue[]
+  const data = {
+    item: { type: 'reasoning', summary, encrypted_content: encrypted },
+    text: state.message !== undefined && state.message < index,
+    calls: state.calls.filter((call) => call.index < index).length,
+  }
+  return { type: 'provider-data', source: state.source, data } as const
 }
 
 /**
@@ -110,7 +136,16 @@ export function readResponsesEvent(
     case 'response.output_item.done': {
       const call = callOf(index, event.item)
       const calls = call ? upsert(state.calls, call, event.item) : state.calls
-      return { state: { ...state, calls }, parts: [] }
+      const first =
+        isRecord(event.item) && event.item.type === 'message' && state.message === undefined
+      const reasoning =
+        event.type === 'response.output_item.done'
+          ? reasoningOf(state, index, event.item)
+          : undefined
+      return {
+        state: { ...state, calls, ...(first && { message: index }) },
+        parts: reasoning === undefined ? [] : [reasoning],
+      }
     }
     case 'response.function_call_arguments.delta': {
       // Matched by `output_index`, which every delta carries: item ids may be empty.

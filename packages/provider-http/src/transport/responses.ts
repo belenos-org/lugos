@@ -3,35 +3,42 @@
 // The Open Responses ModelPort (ADR 0011, section 1): one streamed `POST /responses` request,
 // stateless, read as server-sent events.
 import type { ModelPort } from '@lugos/core'
-import { responsesBody } from '../mapping/responses-request.ts'
+import { RESPONSES_RESERVED, responsesBody } from '../mapping/responses-request.ts'
 import {
   endOfResponses,
-  initialResponsesState,
   type ResponsesState,
   readResponsesEvent,
   responsesFinished,
+  responsesState,
 } from '../mapping/responses-stream.ts'
 import type { Transport } from './http.ts'
 import { type EventFold, streamParts } from './sse.ts'
 
-const responseEvents: EventFold<ResponsesState> = {
-  initial: initialResponsesState,
-  read: readResponsesEvent,
-  finished: responsesFinished,
-  end: endOfResponses,
-}
-
-/** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
-export function responsesModel(transport: Transport, id: string, modelId: string): ModelPort {
+/**
+ * A ModelPort for `modelId`, identified as `id`, whose provider data has `source`
+ * (`open-responses/<name>`). Nothing is sent before iteration starts.
+ */
+export function responsesModel(
+  transport: Transport,
+  id: string,
+  modelId: string,
+  source: string,
+): ModelPort {
+  const events: EventFold<ResponsesState> = {
+    initial: responsesState(source),
+    read: readResponsesEvent,
+    finished: responsesFinished,
+    end: endOfResponses,
+  }
   return {
     id,
     stream: (request) =>
       streamParts(
         transport,
         '/responses',
-        JSON.stringify(responsesBody(modelId, request)),
+        { fields: responsesBody(modelId, request, source), reserved: RESPONSES_RESERVED },
         request.signal,
-        responseEvents,
+        events,
       ),
   }
 }

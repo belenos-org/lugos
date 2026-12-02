@@ -3,7 +3,7 @@
 // index.d.ts
 export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.ts';
 export { ProviderError } from './mapping/errors.ts';
-export type { CredentialOptions, Resolvable } from './transport/credentials.ts';
+export type { BodyOption, CredentialOptions, ModelOptions, Resolvable, } from './transport/credentials.ts';
 export type { Fetch } from './transport/http.ts';
 export type { HttpProvider, HttpProviderConfig } from './transport/provider.ts';
 export { httpProvider } from './transport/provider.ts';
@@ -62,6 +62,8 @@ import type { JsonValue, ModelRequest } from '@lugos/core';
 export type JsonObject = {
     readonly [key: string]: JsonValue;
 };
+/** The fields a chat model call sets or depends on: the caller's `body` may not set them. */
+export declare const CHAT_RESERVED: ReadonlySet<string>;
 /** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */
 export type MaxTokensField = 'max_tokens' | 'max_completion_tokens';
 /** The streamed chat-completions body for `modelId`. Options left unset are omitted. */
@@ -69,8 +71,13 @@ export declare function chatBody(modelId: string, request: ModelRequest, maxToke
 // mapping/responses-request.d.ts
 import type { ModelRequest } from '@lugos/core';
 import type { JsonObject } from './request.ts';
-/** The streamed body for `modelId`. Options left unset are omitted; `seed` has no field. */
-export declare function responsesBody(modelId: string, request: ModelRequest): JsonObject;
+/** The fields an Open Responses model call sets or depends on: the caller's `body` may not. */
+export declare const RESPONSES_RESERVED: ReadonlySet<string>;
+/**
+ * The streamed body for `modelId`, sending back the provider data of `source` only. Options left
+ * unset are omitted; `seed` has no field.
+ */
+export declare function responsesBody(modelId: string, request: ModelRequest, source: string): JsonObject;
 // mapping/responses-stream.d.ts
 import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core';
 type Call = {
@@ -86,14 +93,19 @@ type Terminal = {
     readonly output: readonly unknown[];
 };
 export type ResponsesState = {
+    /** The `source` of the provider data this stream yields: `open-responses/<name>`. */
+    readonly source: string;
     readonly calls: readonly Call[];
+    /** The `output_index` of the first message item, once one arrived. */
+    readonly message?: number;
     readonly terminal?: Terminal;
 };
 export type ResponsesStep = {
     readonly state: ResponsesState;
     readonly parts: readonly ModelStreamPart[];
 };
-export declare const initialResponsesState: ResponsesState;
+/** The state before a stream's first event, for provider data from `source`. */
+export declare const responsesState: (source: string) => ResponsesState;
 /** Folds one SSE `data` field. `status` is the HTTP status of the response being read. */
 export declare function readResponsesEvent(state: ResponsesState, data: string, status: number): ResponsesStep;
 /** Whether the terminal event arrived: what follows it is not read. */
@@ -167,7 +179,9 @@ import type { Transport } from './http.ts';
 /** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
 export declare function chatModel(transport: Transport, id: string, modelId: string, maxTokensField: MaxTokensField): ModelPort;
 // transport/credentials.d.ts
+import { LugosConfigError } from '@lugos/core';
 import { ProviderError } from '../mapping/errors.ts';
+import type { JsonObject } from '../mapping/request.ts';
 /** A value the caller supplies on demand, synchronously or not. `signal` is the request's. */
 export type Resolvable<T> = (options: {
     readonly signal: AbortSignal;
@@ -179,6 +193,33 @@ export type CredentialOptions = {
     /** Headers sent with every request, static or resolved at every attempt; applied after `apiKey`. */
     readonly headers?: Readonly<Record<string, string>> | Resolvable<Readonly<Record<string, string>>>;
 };
+/** Fields added to the body of a model call, static or resolved at every attempt. */
+export type BodyOption = Readonly<JsonObject> | Resolvable<Readonly<JsonObject>>;
+/** The options of a model call: credentials, and fields added to its body. */
+export type ModelOptions = CredentialOptions & {
+    /**
+     * Fields added to the body of every model call (chat, Open Responses), for example
+     * `safety_identifier`, `metadata` or `include`; applied after the provider's, shallowly. A
+     * field the model sets is reserved and refused.
+     */
+    readonly body?: BodyOption;
+};
+/** A model call's own body fields, and the fields the caller's body may not set. */
+export type ModelBody = {
+    readonly fields: JsonObject;
+    readonly reserved: ReadonlySet<string>;
+};
+/**
+ * Checks a body option when its model is built: a function is read only at each attempt; an
+ * object must not set a reserved field. Throws `LugosConfigError`.
+ */
+export declare function checkBody(where: string, body: unknown, reserved: ReadonlySet<string>): void;
+/**
+ * The JSON text of one attempt's body: the model's fields, then each source's in order. A
+ * failing source gives `credentials_unavailable`; a reserved field, a `LugosConfigError` naming
+ * it. Rejects with `signal.reason`, unwrapped, when the signal aborts.
+ */
+export declare function bodyFor(sources: readonly BodyOption[], body: ModelBody, signal: AbortSignal): Promise<string | ProviderError | LugosConfigError>;
 /**
  * The headers of one attempt: each source in order, a later one winning whatever the case of its
  * names, then `content-type` and `accept`, which stay the adapter's. A failing source gives a
@@ -187,15 +228,20 @@ export type CredentialOptions = {
  */
 export declare function headersFor(sources: readonly CredentialOptions[], body: string | FormData, accept: string, signal: AbortSignal): Promise<Headers | ProviderError>;
 // transport/http.d.ts
+import type { LugosConfigError } from '@lugos/core';
 import { ProviderError } from '../mapping/errors.ts';
-import { type CredentialOptions } from './credentials.ts';
+import { type BodyOption, type CredentialOptions, type ModelBody } from './credentials.ts';
 /** The shape of `fetch` the provider calls. */
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 /** The resolved provider configuration that every request uses. */
 export type Transport = {
+    /** The base URL without its query and trailing slashes; `query` is its query, or `''`. */
     readonly baseURL: string;
+    readonly query: string;
     /** The provider's credentials, then a model's overrides: later sources win. */
     readonly credentials: readonly CredentialOptions[];
+    /** The caller's body fields of model calls: the provider's, then a model's. */
+    readonly bodies: readonly BodyOption[];
     readonly fetch: Fetch | undefined;
     readonly maxRetries: number;
     readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -205,17 +251,18 @@ export type Transport = {
 export declare function abortableSleep(ms: number, signal: AbortSignal): Promise<void>;
 /** A failed post, and whether any request of it was sent (the core charges only those). */
 export type Failure = {
-    readonly failure: ProviderError;
+    readonly failure: ProviderError | LugosConfigError;
     readonly requestSent: boolean;
 };
 /**
- * Posts a JSON string or a multipart form to `baseURL + path`, accepting `accept`. Resolves to
- * the first 2xx response, or to the Failure of the last attempt once retries are exhausted or the
- * failure is not retryable. Credentials that cannot be resolved fail at once, without a request.
- * Rejects with `signal.reason`, unwrapped, when the signal aborts. The credentials and the fetch
- * function are read at every attempt.
+ * Posts a JSON string, a model call's body or a multipart form to `baseURL + path + query`,
+ * accepting `accept`. Resolves to the first 2xx response, or to the Failure of the last attempt
+ * once retries are exhausted or the failure is not retryable. Credentials or body fields that
+ * cannot be resolved, and a reserved body field, fail at once, without a request. Rejects with
+ * `signal.reason`, unwrapped, when the signal aborts. The credentials, the caller's body fields
+ * and the fetch function are read at every attempt.
  */
-export declare function post(transport: Transport, path: string, body: string | FormData, accept: string, signal: AbortSignal): Promise<Response | Failure>;
+export declare function post(transport: Transport, path: string, body: string | FormData | ModelBody, accept: string, signal: AbortSignal): Promise<Response | Failure>;
 /**
  * Posts like `post`, then reads the 2xx body as JSON. Throws the ProviderError of a failure or of
  * a body that is not JSON, and `signal.reason`, unwrapped, when the signal aborts.
@@ -233,16 +280,20 @@ export declare function embeddingModel(transport: Transport, id: string, modelId
 export declare function transcriptionModel(transport: Transport, id: string, modelId: string): TranscriptionPort;
 // transport/provider.d.ts
 import type { EmbeddingPort, ModelPort, TranscriptionPort } from '@lugos/core';
-import type { MaxTokensField } from '../mapping/request.ts';
-import type { CredentialOptions } from './credentials.ts';
+import { type MaxTokensField } from '../mapping/request.ts';
+import { type CredentialOptions, type ModelOptions } from './credentials.ts';
 import { type Fetch } from './http.ts';
 /**
  * `apiKey` and `headers` are the credentials of every model; a model's own, given to `chat`,
  * `responses`, `embedding` or `transcription`, are applied after them. Without `apiKey` and without an
- * `authorization` header, requests carry no `Authorization` header.
+ * `authorization` header, requests carry no `Authorization` header. `body` adds fields to every
+ * model call's body (chat, Open Responses); a model's own `body` is applied after it.
  */
-export type HttpProviderConfig = CredentialOptions & {
-    /** The API root, for example `https://inference.example.com/v1`. Required: there is no default. */
+export type HttpProviderConfig = ModelOptions & {
+    /**
+     * The API root, for example `https://inference.example.com/v1`. Required: there is no default.
+     * Its query, if any, is kept after each path; a fragment is refused.
+     */
     readonly baseURL: string;
     /** The provider part of model ids (`<name>:<model>`). Default `openai-compatible`. */
     readonly name?: string;
@@ -257,12 +308,18 @@ export type HttpProviderConfig = CredentialOptions & {
     /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
     readonly maxTokensField?: MaxTokensField;
 };
-/** Each model takes optional credentials, applied after the provider's for that model only. */
+/**
+ * Each model takes optional credentials, and each model call's model optional `body` fields,
+ * applied after the provider's for that model only.
+ */
 export type HttpProvider = {
     /** A streaming chat model, with id `<name>:<modelId>`. */
-    chat(modelId: string, credentials?: CredentialOptions): ModelPort;
-    /** A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`. */
-    responses(modelId: string, credentials?: CredentialOptions): ModelPort;
+    chat(modelId: string, options?: ModelOptions): ModelPort;
+    /**
+     * A streaming Open Responses 2026-04-24 model (`POST /responses`), with id `<name>:<modelId>`;
+     * its provider data has `source` `open-responses/<name>`.
+     */
+    responses(modelId: string, options?: ModelOptions): ModelPort;
     /** An embedding model (`POST /embeddings`), with id `<name>:<modelId>`. */
     embedding(modelId: string, credentials?: CredentialOptions): EmbeddingPort;
     /** A speech-to-text model (`POST /audio/transcriptions`), with id `<name>:<modelId>`. */
@@ -273,10 +330,14 @@ export declare function httpProvider(config: HttpProviderConfig): HttpProvider;
 // transport/responses.d.ts
 import type { ModelPort } from '@lugos/core';
 import type { Transport } from './http.ts';
-/** A ModelPort for `modelId`, identified as `id`. Nothing is sent before iteration starts. */
-export declare function responsesModel(transport: Transport, id: string, modelId: string): ModelPort;
+/**
+ * A ModelPort for `modelId`, identified as `id`, whose provider data has `source`
+ * (`open-responses/<name>`). Nothing is sent before iteration starts.
+ */
+export declare function responsesModel(transport: Transport, id: string, modelId: string, source: string): ModelPort;
 // transport/sse.d.ts
 import type { ModelStreamPart } from '@lugos/core';
+import type { ModelBody } from './credentials.ts';
 import { type Transport } from './http.ts';
 /** A wire format's reading of a stream: a pure fold over each event's `data` field. */
 export type EventFold<State> = {
@@ -296,4 +357,4 @@ export type EventFold<State> = {
  * and an `error` part each end the stream with one `error` part. Once `signal` aborts, iteration
  * rejects with `signal.reason` and yields nothing more; it is checked before posting.
  */
-export declare function streamParts<State>(transport: Transport, path: string, body: string, signal: AbortSignal, fold: EventFold<State>): AsyncGenerator<ModelStreamPart>;
+export declare function streamParts<State>(transport: Transport, path: string, body: ModelBody, signal: AbortSignal, fold: EventFold<State>): AsyncGenerator<ModelStreamPart>;

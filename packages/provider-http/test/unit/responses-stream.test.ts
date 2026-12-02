@@ -6,14 +6,14 @@ import type { ModelStreamPart } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import {
   endOfResponses,
-  initialResponsesState,
   type ResponsesState,
   readResponsesEvent,
+  responsesState,
 } from '../../src/mapping/responses-stream.ts'
 
 /** Folds `events` and closes the stream; returns its tool-call parts. */
 function toolCalls(events: readonly object[]): ModelStreamPart[] {
-  let state: ResponsesState = initialResponsesState
+  let state: ResponsesState = responsesState('open-responses/p')
   for (const event of events) state = readResponsesEvent(state, JSON.stringify(event), 200).state
   return endOfResponses(state).filter((part) => part.type === 'tool-call')
 }

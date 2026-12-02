@@ -4,7 +4,12 @@
 
 export type { ProviderErrorCode, ProviderErrorOptions } from './mapping/errors.ts'
 export { ProviderError } from './mapping/errors.ts'
-export type { CredentialOptions, Resolvable } from './transport/credentials.ts'
+export type {
+  BodyOption,
+  CredentialOptions,
+  ModelOptions,
+  Resolvable,
+} from './transport/credentials.ts'
 export type { Fetch } from './transport/http.ts'
 export type { HttpProvider, HttpProviderConfig } from './transport/provider.ts'
 export { httpProvider } from './transport/provider.ts'

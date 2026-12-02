@@ -5,6 +5,7 @@
 import type { ModelStreamPart } from '@lugos/core'
 import { createParser } from 'eventsource-parser'
 import { ProviderError } from '../mapping/errors.ts'
+import type { ModelBody } from './credentials.ts'
 import { post, type Transport } from './http.ts'
 
 /** The `data` field of each server-sent event of `body`, in order. */
@@ -48,7 +49,7 @@ export type EventFold<State> = {
 export async function* streamParts<State>(
   transport: Transport,
   path: string,
-  body: string,
+  body: ModelBody,
   signal: AbortSignal,
   fold: EventFold<State>,
 ): AsyncGenerator<ModelStreamPart> {
