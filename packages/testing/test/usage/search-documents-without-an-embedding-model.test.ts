@@ -99,7 +99,7 @@ describe('search documents without an embedding model', () => {
     })
   })
 
-  it('given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits', async () => {
+  it('Regression: 2cffbef (Math.hypot gave other last digits on Bun and Node): given memoryVectorPort, when it scores, then similarity is the cosine computed with plain arithmetic, so Bun and Node give the same digits', async () => {
     // Words weighted 1, 2 or 3 times: the text's vector is the normalised weighted sum of each
     // word's vector, with every length computed as a sum of squares and Math.sqrt.
     const embedder = hashEmbedder({ dimensions: 5 })
