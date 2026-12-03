@@ -1,16 +1,16 @@
 # @lugos/models
 
-> **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, and `routedModel` sends each model call to the model the caller chooses. Both are plain `ModelPort`s, built over any adapter.
+> **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter.
 
 **Guide:** [Falling back and routing between models](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter), each run offline in CI.
 
 ## Purpose
 
 Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../docs/decisions/0015-prompts-and-model-resilience.md), section 7). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `defineAgent({ model })`, a per-run model, or inside another combinator.
 
-- **Mechanisms, not policies.** lugos ships no default model, fallback chain or routing rule: the caller lists the ports, chooses when to fall back and how to route.
+- **Mechanisms, not policies.** lugos ships no default model, fallback chain, routing rule, cache store, cache lifetime or rate: the caller lists the ports, chooses when to fall back and how to route, and brings the cache and the limiter.
 - **Stateless.** A combinator keeps its state inside each `stream()` call, so one port is shared by every run, and two concurrent model calls decide apart.
 - **Depends on `@lugos/core` only.** It works over any adapter, a provider package's or one you wrote, and never imports a provider package.
 
@@ -76,18 +76,54 @@ Tries `ports` in order. `options` is a `FallbackOptions`:
 
 Hands each model call to the port `choose(request)` returns, and yields its parts unchanged. `choose` receives the whole request, its signal included; the policy (by size, tools, tenant, cost) is yours. `id` is required, since no chosen port's id can stand for all of them. When `choose` throws, the stream rejects with its error and no port is called.
 
-### `FallbackOptions`
+### `cachedModel(port, cache, options?): ModelPort`
 
-The type of `fallbackModel`'s options.
+Replays a stored reply instead of calling `port`. `cache` is your `ModelCache`, `options` a `CachedModelOptions`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `key(request)` | the lowercase hex SHA-256 of `JSON.stringify([port.id, request without signal])` | The cache key of a model call, used verbatim; it may return a promise |
+| `onError(error)` | none | Receives each cache failure: a rejecting `get` or `set`, or an invalid stored entry (`LugosError` coded `cache_entry_invalid`, naming the key) |
+
+- **Only complete replies are stored**: a stream that ends in a `finish` with unified `stop` or `tool-calls`, and whose every `provider-data` part holds JSON data. A `finish` `length`, `content-filter`, `error`, `interrupted` or `other`, an `error` part, a throw, an abort or a missing finish is never stored.
+- **`set` is not awaited.** It starts when the `finish` arrives, and the `finish` is yielded at once: a slow store never delays the reply, and a lost write costs only a later miss.
+- **A hit replays the stored parts with the `finish` usage set to `{ inputTokens: 0, outputTokens: 0 }`.** Nothing was spent, so the budget stays honest and the usage is not estimated. The signal is checked before each replayed part; on abort the stream rejects with `signal.reason`.
+- **A cache failure degrades, it does not fail the model call.** A rejecting `get` is a miss, a rejecting `set` is ignored, and both reach `onError`. A stored entry is checked when read: one that is not an array, does not end in exactly one `finish` `stop` or `tool-calls`, or holds non-JSON provider data, is a miss reported to `onError`.
+- `id` is the port's.
+
+### `rateLimited(port, limiter): ModelPort`
+
+Waits for your `RateLimiter` before each model call:
+
+- **`acquire(request, signal)`** settles before the port is called. When it rejects, the stream rejects with its error and the port is not called; on abort it must reject with `signal.reason`. When it resolves after an abort, its `release` is called and the stream rejects with `signal.reason`.
+- **The `release` it may return is called exactly once**: when the stream ends in any way, an early `break` included, or on the signal's `abort` event, whichever comes first. A port that ignores its signal cannot hold a slot forever.
+- **`record(usage, request)`**, optional, receives a `finish` part's usage, when it has one, before that part is yielded, so that a token bucket can reconcile its estimate.
+- `id` is the port's.
+
+### `ModelCache`
+
+Your store: `get(key)` resolves to the stored parts or `undefined`, `set(key, parts)` stores them. A `Map`, a key-value service or a file: the lifetime is yours.
+
+### `RateLimiter`
+
+Your limiter: `acquire(request, signal)` and an optional `record(usage, request)`. A concurrency limit returns a `release`; a token bucket may return nothing and use `record`.
+
+### `FallbackOptions`, `CachedModelOptions`
+
+The types of `fallbackModel`'s and `cachedModel`'s options.
 
 ## What to know before using it
 
 - **Retry at one layer.** A provider adapter may retry a transient failure itself before it reports it (provider-http's `maxRetries`). Its retries run before each fallback, so lower `maxRetries` rather than multiply attempts.
 - **A failed attempt is not charged.** It reported no usage, so the run's usage is the answering port's.
+- **A replay is not a new sample.** With a `temperature` above 0 or a `seed`, caching changes behaviour: the same reply comes back every time. Provider prompt caching is a different thing, reported through `cachedInputTokens`.
+- **The cache key and the budget.** With an output budget, the core writes the remaining allowance into `request.maxOutputTokens`. A hit charges zero, so the next step's allowance differs from the recorded run and the default key misses. When replays of whole runs matter, pass a `key` that omits `maxOutputTokens`; a reply cut by a smaller allowance is never stored anyway (finish `length`).
+- **The cache key and the tenant.** The provider configuration (base URL, `body` fields, credentials, caller identity) is not in the request, and `port.id` names only `provider:model`. Two tenants whose ports share an id and send the same request share the default key: put in your `key` any scope that changes the answer (tenant, endpoint, body fields), or give each tenant its own cache.
+- **Releasing on abort may undercount.** A port that ignores its signal may still have a request in flight after `rateLimited` freed its slot.
 
 ## Non-goals
 
-- No default model, fallback chain or routing policy.
+- No default model, fallback chain, routing policy, cache store, cache lifetime, rate, bucket or wait policy.
 - No fallback after a part was yielded, by buffering whole replies: it would end live streaming.
 - No fallback on a finish reason. Choosing another model after a refusal is a content policy, which a caller can build on `routedModel`.
 - No timer, clock or randomness, and no network call of its own.
