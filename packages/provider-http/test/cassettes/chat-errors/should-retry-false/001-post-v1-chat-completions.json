@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://api.example.invalid/v1/chat/completions",
+    "headers": {},
+    "body": "{\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"messages\":[{\"role\":\"system\",\"content\":\"You are terse.\"},{\"role\":\"user\",\"content\":\"Say hello.\"}],\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "content-type": "application/json",
+      "x-should-retry": "false"
+    },
+    "body": "{\"error\":{\"message\":\"The request failed and must not be retried.\",\"type\":\"server_error\",\"param\":null,\"code\":null}}"
+  }
+}

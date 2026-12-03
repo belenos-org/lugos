@@ -80,7 +80,9 @@ async function attempt(
   const text = await response.text().catch(() => '')
   signal.throwIfAborted()
   const retryAfter = response.headers.get('retry-after')
-  return { failure: errorFromResponse(response.status, text), retryAfter }
+  // The header's `false` makes the failure final; its `true` is ignored (ADR 0015, section 5).
+  const final = response.headers.get('x-should-retry')?.trim() === 'false' ? false : undefined
+  return { failure: errorFromResponse(response.status, text, final), retryAfter }
 }
 
 /**

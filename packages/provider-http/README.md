@@ -4,7 +4,7 @@
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, cancel a model call, add body fields, embed texts, transcribe audio), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, embed texts, transcribe audio), which you can copy.
 
 ## Purpose
 
@@ -179,16 +179,30 @@ export const runFor = (userId: string, input: string) =>
 | `BodyOption` | type | `Readonly<JsonObject> \| Resolvable<Readonly<JsonObject>>`: fields added to a model call's body. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
-| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'provider_error'`, or `'credentials_unavailable'` when credentials or body fields could not be resolved and no request was sent. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type), `retryable`, `message`. |
-| `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable'`. |
-| `ProviderErrorOptions` | type | The `ProviderError` constructor options, `code?` defaulting to `'provider_error'`. |
+| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'context_overflow'`, `'rate_limited'`, `'quota_exceeded'` or `'overloaded'` when the wire format signals it (see [Error codes](#error-codes)), `'credentials_unavailable'` when credentials or body fields could not be resolved and no request was sent, else `'provider_error'`. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type, kept raw), `retryable` (whether a later attempt may succeed), `message`. |
+| `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable' \| 'context_overflow' \| 'rate_limited' \| 'quota_exceeded' \| 'overloaded'`. |
+| `ProviderErrorOptions` | type | The `ProviderError` constructor options, `code?` defaulting to `'provider_error'`, and `retryable?`, which overrides the value derived from the code and the status. |
 | `Fetch` | type | The shape of the `fetch` function the adapter calls. |
+
+### Error codes
+
+The same rules code every failure, on the three wire formats and for `embed` and `transcribe`. The error's `code`, `type` and `details.error_code` are read apart, in this order:
+
+| Code | When | `retryable` |
+|---|---|---|
+| `quota_exceeded` | `code` or `type` `insufficient_quota` or ending in `_spend_limit_exceeded`, or `details.error_code` `enforced_spend_limit_reached`: the user must act, so it is never retried, even on a 429 | false |
+| `context_overflow` | `code` or `type` `context_length_exceeded`, or a 400 whose message begins `prompt is too long` | false |
+| `rate_limited` | status 429, or `code` or `type` `rate_limit_error`, `rate_limit_exceeded` or `too_many_requests` | true |
+| `overloaded` | status 529, or `code` or `type` `overloaded_error` or `server_is_overloaded` | true |
+| `provider_error` | anything else, a 503 without one of these codes included | by status, as above |
+
+A response with the header `x-should-retry: false` is not retryable and not retried, whatever its code. An error event inside a 200 stream is never retried by the provider, but its `retryable` still tells a caller that another attempt, or another model, may succeed. A refusal is not an error: it stays the finish reason `content-filter`.
 
 Behaviour of `chat(modelId).stream(request)`:
 
 - It posts to `<baseURL>/chat/completions` with `stream: true` and `stream_options: { include_usage: true }`. `responseFormat: json` becomes `response_format: { type: 'json_schema', json_schema: { name: 'output', schema } }`; `maxOutputTokens` becomes `max_tokens`.
 - An assistant message's provider data is never sent: Chat Completions has no field for it.
-- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope, with `requestSent` telling whether any attempt was sent. Only the usage of the attempt that streamed is reported: tokens a provider spent on a failed attempt are not counted.
+- Network errors, 408, 409, 429 and 5xx are retried up to `maxRetries` times, after `Retry-After` (in seconds, up to 60 s), else after an exponential backoff with jitter (0.5 s doubled per retry, capped at 8 s). Other statuses are not retried, and neither is a failure coded `quota_exceeded` or `context_overflow`, nor a response carrying `x-should-retry: false`. The final failure comes out as an `error` part holding a `ProviderError`, parsed from either error envelope and coded as [Error codes](#error-codes) says, with `requestSent` telling whether any attempt was sent. Only the usage of the attempt that streamed is reported: tokens a provider spent on a failed attempt are not counted.
 - Text deltas come out as they arrive. Tool calls, assembled by `index` and passed through unmodified (a server that sends no `index` starts a new call with each new `id`, and a fragment with neither continues the last call), and the `finish` part come at the end. Usage is the last one reported. A stream that ends without `[DONE]` and without a finish reason finishes with `{ unified: 'interrupted' }`.
 - When `request.signal` aborts, iteration rejects with `signal.reason`, unwrapped, and no further part comes out. An abort is never retried.
 

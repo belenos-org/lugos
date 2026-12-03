@@ -93,8 +93,8 @@
   {
     "id": "credentials-error-retryable",
     "file": "packages/provider-http/src/mapping/errors.ts",
-    "find": "this.retryable = code === 'provider_error' && isRetryableStatus(options.status)",
-    "replace": "this.retryable = isRetryableStatus(options.status)",
+    "find": "(code === 'provider_error' && isRetryableStatus(options.status))",
+    "replace": "isRetryableStatus(options.status)",
     "guarantee": "ProviderError.retryable is never true for code credentials_unavailable."
   },
   {
@@ -436,8 +436,8 @@
   {
     "id": "min-plain-body-message",
     "file": "packages/provider-http/src/mapping/errors.ts",
-    "find": "errorFromEnvelope(status, value) ?? new ProviderError({ status, message: `HTTP ${status}` })",
-    "replace": "errorFromEnvelope(status, value) ?? new ProviderError({ status, message: body })",
+    "find": "fromEnvelope(status, envelopeOf(value) ?? {}, retryable)",
+    "replace": "fromEnvelope(status, envelopeOf(value) ?? { message: body }, retryable)",
     "guarantee": "The final failure comes out as a ProviderError parsed from either error envelope; anything else gives the HTTP status (README, Behaviour of chat; ProviderError.status)."
   },
   {

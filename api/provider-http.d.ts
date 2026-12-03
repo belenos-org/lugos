@@ -24,8 +24,11 @@ export declare function embeddingResponseOf(status: number, value: unknown, coun
 import { LugosError } from '@lugos/core';
 /** Whether a failure with this status is worth retrying. Status 0 means no HTTP response. */
 export declare function isRetryableStatus(status: number): boolean;
-/** `credentials_unavailable` when the caller's credentials could not be resolved. */
-export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable';
+/**
+ * `credentials_unavailable` when the caller's credentials could not be resolved; the four codes
+ * a wire format signals (ADR 0015, section 5); `provider_error` for any other failure.
+ */
+export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable' | 'context_overflow' | 'rate_limited' | 'quota_exceeded' | 'overloaded';
 export type ProviderErrorOptions = {
     /** Default `provider_error`. */
     readonly code?: ProviderErrorCode;
@@ -33,14 +36,18 @@ export type ProviderErrorOptions = {
     readonly message: string;
     readonly providerCode?: string;
     readonly cause?: unknown;
+    /** Overrides the value derived from the code and the status. */
+    readonly retryable?: boolean;
 };
 /**
  * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
- * `transcribe`. `code` is `provider_error`, or `credentials_unavailable` when the caller's
- * credentials could not be resolved, in which case no request was sent. `status` is the HTTP
- * status, or 0 when no response arrived. `providerCode` is the provider's own error code or type,
- * when it sent one. `retryable` tells whether the provider retries such a failure: never for
- * credentials.
+ * `transcribe`. `code` is `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded`
+ * when the wire format signals it, `credentials_unavailable` when the caller's credentials could
+ * not be resolved (no request was sent), else `provider_error`. `status` is the HTTP status, or 0
+ * when no response arrived. `providerCode` is the provider's own error code or type, when it sent
+ * one. `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
+ * `overloaded`, false for the other signalled codes and for credentials, else by status; a
+ * response with `x-should-retry: false` is never retryable.
  */
 export declare class ProviderError extends LugosError {
     readonly name: string;
@@ -52,12 +59,22 @@ export declare class ProviderError extends LugosError {
 }
 export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
 /**
+ * The code an envelope signals, in this order: a quota or spend limit, a context overflow, a rate
+ * limit (or status 429), an overload (or status 529). Its `code`, `type` and `details.error_code`
+ * are read apart (ADR 0015, section 5).
+ */
+export declare function codeOf(status: number, envelope: Record<string, unknown>): ProviderErrorCode;
+/**
  * Reads `{ error: { message, type, code } }` or the legacy `{ object: 'error', message, type,
- * code }`. The provider code is its string `code`, else its `type`. Returns undefined otherwise.
+ * code }`, coded by `codeOf`. The provider code is its string `code`, else its `type`. Returns
+ * undefined otherwise.
  */
 export declare function errorFromEnvelope(status: number, value: unknown): ProviderError | undefined;
-/** The ProviderError for a non-2xx response with this body text. */
-export declare function errorFromResponse(status: number, body: string): ProviderError;
+/**
+ * The ProviderError for a non-2xx response with this body text; a body with no envelope is coded
+ * by its status alone. `retryable` overrides the derived value (`x-should-retry: false`).
+ */
+export declare function errorFromResponse(status: number, body: string, retryable?: boolean): ProviderError;
 // mapping/messages-request.d.ts
 import type { ModelRequest } from '@lugos/core';
 import type { JsonObject } from './request.ts';
@@ -395,7 +412,7 @@ export type HttpProviderConfig = ModelOptions & {
     readonly name?: string;
     /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
     readonly fetch?: Fetch;
-    /** Retries after a network error, 408, 409, 429 or 5xx. Default 2. */
+    /** Retries after a network error, 408, 409, 429 or 5xx, unless the error is not `retryable`. Default 2. */
     readonly maxRetries?: number;
     /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
     readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;

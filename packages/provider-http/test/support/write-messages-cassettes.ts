@@ -115,7 +115,14 @@ const textReply = (stopReason: string, usage: Usage = { input: 12 }, output = 4)
 
 // Cassettes.
 
-async function write(name: string, exchanges: readonly { request: JsonObject; body: string }[]) {
+type Exchange = {
+  readonly request: JsonObject
+  readonly body: string
+  readonly status?: number
+  readonly headers?: Readonly<Record<string, string>>
+}
+
+async function write(name: string, exchanges: readonly Exchange[]) {
   const directory = join(root, name)
   await rm(directory, { recursive: true, force: true })
   await mkdir(directory, { recursive: true })
@@ -123,8 +130,8 @@ async function write(name: string, exchanges: readonly { request: JsonObject; bo
     const cassette = {
       request: { method: 'POST', url, headers: {}, body: JSON.stringify(exchange.request) },
       response: {
-        status: 200,
-        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+        status: exchange.status ?? 200,
+        headers: exchange.headers ?? { 'content-type': 'text/event-stream; charset=utf-8' },
         body: exchange.body,
       },
     }
@@ -303,6 +310,39 @@ await write('messages-noisy', [
         },
       }),
       { type: 'acme_event', note: 'an event this version does not name' },
+      { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
+    ]),
+  },
+])
+
+// FR-RES6 to FR-RES9: failures the provider codes. Error bodies follow the Messages API
+// envelope `{ type: 'error', error: { type, message } }`.
+const failure = (status: number, type: string, message: string, extra: JsonObject = {}) => ({
+  request: hello,
+  status,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ type: 'error', error: { type, message, ...extra } }),
+})
+await write('messages-errors/context-overflow', [
+  failure(400, 'invalid_request_error', 'prompt is too long: 210000 tokens > 200000 maximum'),
+])
+await write('messages-errors/rate-limited', [
+  failure(429, 'rate_limit_error', 'Number of request tokens has exceeded your rate limit.'),
+])
+await write('messages-errors/spend-limit', [
+  failure(429, 'rate_limit_error', 'Your workspace has reached its spend limit.', {
+    details: { error_code: 'enforced_spend_limit_reached' },
+  }),
+])
+await write('messages-errors/overloaded-then-reply', [
+  failure(529, 'overloaded_error', 'Overloaded'),
+  { request: hello, body: textReply('end_turn') },
+])
+await write('messages-errors/overloaded-in-stream', [
+  {
+    request: hello,
+    body: stream([
+      messageStart({ input: 12 }),
       { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
     ]),
   },

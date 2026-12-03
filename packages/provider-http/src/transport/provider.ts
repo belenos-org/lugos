@@ -29,7 +29,7 @@ export type HttpProviderConfig = ModelOptions & {
   readonly name?: string
   /** The fetch function to call. Default: `globalThis.fetch`, read at each request. */
   readonly fetch?: Fetch
-  /** Retries after a network error, 408, 409, 429 or 5xx. Default 2. */
+  /** Retries after a network error, 408, 409, 429 or 5xx, unless the error is not `retryable`. Default 2. */
   readonly maxRetries?: number
   /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>

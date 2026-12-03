@@ -772,3 +772,23 @@ await write('responses-reasoning-text', [
     ]),
   },
 ])
+
+// FR-RES6 and FR-RES7: an invalid request with no code, and a 429, not retried by the test.
+await write('responses-errors/invalid-request', [
+  {
+    request: textRequest,
+    status: 400,
+    headers: JSON_TYPE,
+    body: JSON.stringify({
+      error: {
+        message: 'The input is too long.',
+        type: 'invalid_request',
+        param: null,
+        code: null,
+      },
+    }),
+  },
+])
+await write('responses-errors/too-many-requests', [
+  { request: textRequest, status: 429, headers: JSON_TYPE, body: JSON.stringify(tooMany) },
+])
