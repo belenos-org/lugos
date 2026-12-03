@@ -16,6 +16,8 @@ capability is built.
 | `tool_not_offered` | FR-CTX8 | `packages/core/test/acceptance/tool-not-offered.test.ts` | `api/core.d.ts` | `'tool_not_offered'` | `toEqual` on the tool results of the run whose hook offers only `a`: both calls to `b` returned `b done` instead of an error coded `tool_not_offered` |
 | Usage reports | FR-CTX9 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toEqual` on the usage events: the tool's sum `{ inputTokens: 11, outputTokens: 6, cachedInputTokens: 2 }` absent |
 | Usage reports | FR-CTX30 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toHaveLength` on the tool's charges across the killed and the recovered executions: 0 instead of 1 |
+| Compaction | FR-CTX12 | `packages/context/test/acceptance/compaction.test.ts` | `api/context.d.ts` | `compaction` | `toEqual` on request 6's messages: the planned transcript instead of `[system, summary, …tail]` |
+| Compaction | FR-CTX32 | `examples/compacted-thinking/compacted-thinking.test.ts` | `api/context.d.ts` | `compaction` | `toEqual` on the Messages body's first message: the run's input instead of the user summary |
 | Selection | FR-CTX15 | `packages/context/test/acceptance/tool-selection.test.ts` | `api/context.d.ts` | `toolSelection` | `toEqual` on the requests' tool names: `a`, `b`, `c`, `d` instead of `a`, `b`, `c` |
 | Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
 
@@ -42,3 +44,7 @@ Notes:
   failed on their assertions as recorded above. FR-CTX26's test in `scripts/test/deps.test.ts`
   failed before the graph entry: `toEqual` on the check of the clean package, which reported
   `@lugos/context: not listed in dependency-graph.json` instead of no violation.
+- T6's tests ran at `40dc121`, T5's commit, with a stub of `compaction` of the final signature
+  whose `prepareModel` passes the request through: FR-CTX12 and FR-CTX32 as above, FR-CTX13
+  (`toEqual` on case 0's second message: the run's input instead of the summary) and FR-CTX14
+  (`toEqual` on the `onUsage` reports: `[]` instead of one report at step 3).

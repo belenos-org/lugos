@@ -1,17 +1,17 @@
 # @lugos/context
 
-> **Status: pre-alpha, not published.** Milestone M13: `toolSelection` offers the model only the tools a step needs, with your own selection rule, and `redaction` replaces what must not leave the process in each model request, with your own redaction function. Each is a middleware over the core's `prepareModel` hook: it rewrites the request a model call sends, never the run's transcript.
+> **Status: pre-alpha, not published.** Milestone M13: `compaction` keeps a long run inside the model's context window by replacing its oldest steps with your own summarizer's summary, `toolSelection` offers the model only the tools a step needs, with your own selection rule, and `redaction` replaces what must not leave the process in each model request, with your own redaction function. Each is a middleware over the core's `prepareModel` hook: it rewrites the request a model call sends, never the run's transcript.
 
-**Guide:** [Selecting tools and redacting model requests](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md), a task-oriented walk-through with a complete program.
+**Guide:** [Compacting, selecting tools and redacting model requests](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/context/test/usage), one complete, runnable program per task (offer only the tools a step needs, redact what a model call sends), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/context/test/usage), one complete, runnable program per task (keep a long run inside the context window, offer only the tools a step needs, redact what a model call sends), each run offline in CI.
 
 ## Purpose
 
-Controls what each model call sends, without forking the agent loop ([ADR 0016](../../docs/decisions/0016-request-hook-and-context-control.md), sections 8 and 9). Each helper returns a `Middleware` whose `prepareModel` hook receives the planned request, its messages and tools, and returns the one to send.
+Controls what each model call sends, without forking the agent loop ([ADR 0016](../../docs/decisions/0016-request-hook-and-context-control.md), sections 7 to 9). Each helper returns a `Middleware` whose `prepareModel` hook receives the planned request, its messages and tools, and returns the one to send.
 
 - **A view, never stored.** The run's transcript, its run state, the save points, the conversation store, the events and `RunResult` keep the untransformed request; only the model receives the rewritten one.
-- **Mechanisms, not policies.** lugos ships no detector, pattern, selection rule or ranking: the redaction function and the selection rule are yours.
+- **Mechanisms, not policies.** lugos ships no threshold, tokenizer, summary prompt, detector, pattern, selection rule or ranking: the trigger, the summarizer, the redaction function and the selection rule are yours.
 - **The core checks what is sent.** A hook cannot change the system messages or offer a tool the agent lacks (`request_invalid`), and a tool hidden at a step is refused if the model calls it (`tool_not_offered`).
 - **Depends on `@lugos/core` only.** A rule that ranks tools with embeddings calls your own port inside `select`.
 
@@ -54,6 +54,30 @@ if (JSON.stringify(model.requests[0]?.messages).includes('ada@example.org')) {
 
 ## API surface
 
+### `compaction(options): Middleware`
+
+A middleware whose `prepareModel` replaces the oldest steps of the planned messages with a summary, once your trigger holds. `options` is a `CompactionOptions`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `trigger(view)` | required | Whether to compact this model call. `view` holds the planned `messages`, `requestBytes` (the UTF-8 bytes of the planned messages and tools as JSON, an upper bound on tokens) and the run's `usage` so far. Evaluated at each step on the untransformed transcript. |
+| `summarize(head, { signal })` | required | Your summarizer: returns `{ text, usage? }` for the messages it replaces. `signal` is the run's. |
+| `keepSteps` | required | The most recent steps kept verbatim, an integer ≥ 1 |
+| `chunkSteps` | required | The cut moves by whole chunks of this many steps, an integer ≥ 1 |
+| `memo` | required | Your `CompactionMemo`: `get(key)` and `set(key, text)`, which a `Map` fits |
+| `namespace` | none | Part of the memo key, for two compactions sharing one memo |
+| `onUsage(usage, ctx)` | none | Receives the summarizer's `usage`, with the hook context of the step |
+
+- **Steps and the cut.** A step, here, is an assistant message with the messages that follow it up to the next one, so a tool call and its results are never separated. With `S` such steps in the planned messages, the head holds the first `floor((S − keepSteps) / chunkSteps) × chunkSteps` of them and every message before them but the system message; when that number is 0 the request is unchanged. The cut moves only when `S` crosses a multiple of `chunkSteps`, so between two moves the request prefix, and the provider's cached prefix, stay the same.
+- **The request sent** is `[system, summary, …tail]`, the summary a user message holding exactly your summarizer's text: it is derived from untrusted content, so it never goes in the system role. lugos adds no wording of its own.
+- **Memoised.** The memo key is the SHA-256 of the namespace and the head. A hit calls neither `summarize` nor `onUsage`. The memo's store, lifetime and scope (per agent, per tenant, remote) are yours.
+- **Provider data is removed from the tail.** A provider's reasoning record is bound to the messages it followed, which the summary replaced; every provider-data part of the kept steps is left out of the request.
+- `keepSteps` or `chunkSteps` not an integer ≥ 1, or a missing `trigger`, `summarize` or `memo`, throw `LugosConfigError`.
+
+### `CompactionOptions`, `CompactionMemo`
+
+The types of `compaction`'s options and of your memo.
+
 ### `redaction(redact): Middleware`
 
 A middleware whose `prepareModel` applies `redact` to the messages of each model request. Put it **last** in `middleware`, so that it also covers what earlier hooks add.
@@ -89,6 +113,14 @@ The agent's order of the tools is kept. A tool hidden at a step that the model c
 
 ## What to know before using it
 
+- **The summarizer's usage is not the run's.** The run's budget, `RunResult.usage` and traces do not count it: `onUsage` hands it to you, with the run id and the step, and a limit on it is your summarizer's own (a budget of its own, or a rate limiter).
+- **The run's input is summarised with the head.** Ask your summarizer to keep the task verbatim when you need it.
+- **A summarizer that throws fails the run** with its error. Catch inside `summarize` to degrade instead.
+- **Use a monotone trigger.** The transcript only grows, so a trigger on its size stays true once true; a trigger that flips changes the request prefix and costs cache.
+- **Compaction costs reasoning and cache.** The kept steps lose their reasoning records, and each move of the cut changes the request prefix: cut in chunks. A provider mode that requires every continuation of a tool loop to start with a reasoning block (the Messages API's legacy manual thinking mode) refuses a compacted request: do not combine the two.
+- **Two compactions, one memo.** Give each its own `namespace`, or one memo each. After a resume in another process a cold memo summarises again; the summary may differ, which costs a cache miss, not correctness.
+- **Server-side compaction is not supported.** A provider's own context editing, or a `truncation` field, passes through the model's `body` option.
+
 - **Redacting a request is not redacting storage.** The transcript, the run store, the conversation store and the events streamed to clients keep the raw content, and streamed model output toward a client is not redacted. A summarizer receives raw content unless you pass its input through `redactMessages`.
 - **Redact from the first request.** Adding, removing or changing a redaction in the middle of a run changes earlier messages, which invalidates the provider's prompt cache and any reasoning record bound to them.
 - **No detector is complete.** What counts as personal data or a secret depends on your jurisdiction, language and domain; lugos ships no pattern.
@@ -97,6 +129,8 @@ The agent's order of the tools is kept. A tool hidden at a step that the model c
 - **A request with no tool.** Some providers refuse a request with no tool while its history holds tool calls; a `select` that returns nothing, with no `endOn` and no `always` name, is your risk.
 
 ## Non-goals
+
+- No threshold, tokenizer or summary prompt; no persisted compaction (the run's transcript stays whole).
 
 - No detector, pattern or redaction mode; no asynchronous redaction (run a detector behind a network call before the run, or in a `prepareModel` hook of your own).
 - No redaction of stores, of the event stream or of streamed output.

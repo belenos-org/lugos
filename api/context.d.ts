@@ -1,5 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/cut.d.ts
+import type { Message } from '@lugos/core';
+/** The planned messages split for a summary: the head is summarised, the tail kept. */
+export type Cut = {
+    readonly system: readonly Message[];
+    readonly head: readonly Message[];
+    readonly tail: readonly Message[];
+};
+/**
+ * The head holds the first `floor((S − keepSteps) / chunkSteps) × chunkSteps` of the `S` units
+ * and every non-system message before them; the tail, the rest without provider data. Undefined
+ * when the head holds no unit.
+ */
+export declare function cut(messages: readonly Message[], keepSteps: number, chunkSteps: number): Cut | undefined;
 // domain/redact.d.ts
 import type { Message, Middleware } from '@lugos/core';
 /** Where a text comes from: a user message, an assistant message, a tool call or a tool result. */
@@ -13,8 +27,47 @@ export declare function redaction(redact: Redact): Middleware;
 // index.d.ts
 export type { Redact, RedactWhere } from './domain/redact.ts';
 export { redaction, redactMessages } from './domain/redact.ts';
+export type { CompactionMemo, CompactionOptions } from './runtime/compaction.ts';
+export { compaction } from './runtime/compaction.ts';
 export type { ToolSelectionOptions } from './runtime/tool-selection.ts';
 export { toolSelection } from './runtime/tool-selection.ts';
+// runtime/compaction.d.ts
+import { type Message, type Middleware, type PrepareContext, type ReportedUsage, type Usage } from '@lugos/core';
+/** The caller's store of summaries, by key: a `Map` fits. Its lifetime and scope are the caller's. */
+export type CompactionMemo = {
+    get(key: string): string | undefined | Promise<string | undefined>;
+    set(key: string, text: string): unknown;
+};
+/**
+ * `trigger` sees the planned messages, their size with the tools as JSON bytes (an upper bound on
+ * tokens) and the run's usage so far. `summarize` writes the summary of the head; its `usage`, if
+ * any, goes to `onUsage`, never to the run's budget. The last `keepSteps` steps are kept verbatim
+ * and the cut moves by `chunkSteps` steps, both integers ≥ 1. `namespace` tells apart two
+ * compactions that share one `memo`.
+ */
+export type CompactionOptions<Context = unknown> = {
+    readonly trigger: (view: {
+        readonly messages: readonly Message[];
+        readonly requestBytes: number;
+        readonly usage: Usage;
+    }) => boolean;
+    readonly summarize: (head: readonly Message[], ctx: {
+        readonly signal: AbortSignal;
+    }) => Promise<{
+        readonly text: string;
+        readonly usage?: ReportedUsage;
+    }>;
+    readonly keepSteps: number;
+    readonly chunkSteps: number;
+    readonly memo: CompactionMemo;
+    readonly namespace?: string;
+    readonly onUsage?: (usage: ReportedUsage, ctx: PrepareContext<Context>) => void;
+};
+/** A middleware whose `prepareModel` replaces the head of long transcripts with a summary. */
+export declare function compaction<Context = unknown>(options: CompactionOptions<Context>): Middleware<Context>;
+// runtime/hash.d.ts
+/** The SHA-256 of the UTF-8 encoding of `text`, in lower-case hexadecimal. */
+export declare function sha256(text: string): Promise<string>;
 // runtime/tool-selection.d.ts
 import type { Middleware, PrepareContext, ToolSpec } from '@lugos/core';
 /**

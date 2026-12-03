@@ -4,5 +4,7 @@
 
 export type { Redact, RedactWhere } from './domain/redact.ts'
 export { redaction, redactMessages } from './domain/redact.ts'
+export type { CompactionMemo, CompactionOptions } from './runtime/compaction.ts'
+export { compaction } from './runtime/compaction.ts'
 export type { ToolSelectionOptions } from './runtime/tool-selection.ts'
 export { toolSelection } from './runtime/tool-selection.ts'

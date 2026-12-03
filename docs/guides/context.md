@@ -1,12 +1,14 @@
-# Guide: select tools and redact model requests with `@lugos/context`
+# Guide: compact long runs, select tools and redact model requests with `@lugos/context`
 
-This guide offers a helpdesk assistant only the tools each step needs, and keeps customers' e-mail addresses out of what its model calls send. The reference for every option is the [`@lugos/context` README](../../packages/context/README.md).
+This guide offers a helpdesk assistant only the tools each step needs, keeps customers' e-mail addresses out of what its model calls send, and keeps a long research run inside the model's context window. The reference for every option is the [`@lugos/context` README](../../packages/context/README.md).
 
 ## The problem
 
 A helpdesk assistant has a search tool, a tool that opens tickets and a help tool. While the user is asking a question, the team wants the model to see only the search and help tools: fewer tools mean fewer wrong calls and a shorter request. The assistant also reads customer records, which hold e-mail addresses, and the team's policy is that no address leaves the process toward the model provider; the run's own transcript, used for audits and evaluations, must keep everything.
 
-`@lugos/context` gives two middlewares over the core's `prepareModel` hook, which rewrites the request a model call sends, never the transcript. `toolSelection({ select })` calls your `select` at each step and hides the tools it does not name; a hidden tool the model calls anyway is refused with `tool_not_offered`. `redaction(redact)` applies your function to each user text, assistant text, tool call input and tool result of the request. There is no default rule and no detector: both are yours.
+A research assistant of the same team runs for dozens of steps; its transcript outgrows the model's context window, and every step resends it all.
+
+`@lugos/context` gives three middlewares over the core's `prepareModel` hook, which rewrites the request a model call sends, never the transcript. `toolSelection({ select })` calls your `select` at each step and hides the tools it does not name; a hidden tool the model calls anyway is refused with `tool_not_offered`. `redaction(redact)` applies your function to each user text, assistant text, tool call input and tool result of the request. `compaction({ trigger, summarize, keepSteps, chunkSteps, memo })` replaces the oldest steps with your summarizer's summary once your trigger holds. There is no default rule, detector, threshold or summary prompt: each is yours.
 
 ## A complete program
 
@@ -73,7 +75,77 @@ for (const request of model.requests) {
 4. **Put redaction last.** Middlewares' `prepareModel` hooks run in declaration order, each on the previous one's request; redaction last covers what earlier hooks add.
 5. **Redact a summarizer's input yourself.** `redactMessages(messages, redact)` is the same walk as a pure function, for a model call of your own.
 
+### Compact a long run
+
+`compaction` keeps the last `keepSteps` steps verbatim and replaces the steps before them, by whole chunks of `chunkSteps`, with one user message holding your summary. The summary is memoised by the messages it replaces, so between two moves of the cut every request starts the same way and the provider's cached prefix holds.
+
+```ts runnable
+import { compaction } from '@lugos/context'
+import { defineAgent, type ModelStreamPart } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+
+const read = (n: number): ModelStreamPart[] => [
+  { type: 'tool-call', callId: `c${n}`, name: 'read_page', input: JSON.stringify({ page: n }) },
+  { type: 'finish', finishReason: { unified: 'tool-calls' } },
+]
+const model = fakeModel([
+  read(1),
+  read(2),
+  read(3),
+  read(4),
+  [
+    { type: 'text-delta', delta: 'Report written.' },
+    { type: 'finish', finishReason: { unified: 'stop' } },
+  ],
+])
+const memo = new Map<string, string>()
+const agent = defineAgent({
+  name: 'researcher',
+  instructions: 'Write the report.',
+  model,
+  tools: [
+    {
+      name: 'read_page',
+      description: 'Reads one page.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      execute: (input) => `page ${JSON.stringify(input)}`,
+    },
+  ],
+  middleware: [
+    compaction({
+      // Your trigger: here, more than three steps in the transcript; in production, its size.
+      trigger: ({ messages }) => messages.filter((m) => m.role === 'assistant').length > 3,
+      // Your summarizer: in production, a model call of your own over the head.
+      summarize: async (head) => ({ text: `Read ${head.length} messages of notes.` }),
+      keepSteps: 1,
+      chunkSteps: 2,
+      memo,
+      onUsage: () => {}, // the summarizer's usage is yours to count
+    }),
+  ],
+  budget: { maxSteps: 5 },
+})
+
+const result = await agent.run('Read the pages and write the report.').result
+if (result.output !== 'Report written.') throw new Error('no report')
+const last = model.requests.at(-1)?.messages ?? []
+if (last[1]?.role !== 'user' || !JSON.stringify(last[1]).includes('Read 5 messages')) {
+  throw new Error('the oldest steps were not summarised')
+}
+```
+
+1. **Choose a monotone trigger.** It sees the planned messages, their size in bytes (an upper bound on tokens) and the run's usage; the transcript only grows, so a trigger on its size stays true once true.
+2. **Write your summarizer.** It receives the head without the system message, the run's input included, and the run's signal. Put the head in your own model call's user message, never in its system role, and pass it through `redactMessages` if it must be redacted.
+3. **Bring a memo.** A `Map` fits; share one across runs of one agent to reuse summaries, and give each compaction sharing it a `namespace`.
+4. **Count the summarizer's usage.** It is not charged to the run: `onUsage` receives it with the run id and the step.
+
 ## Failure cases
+
+- **The summarizer fails.** Its error ends the run with `run.error`. Catch inside `summarize` to keep the run going with a shorter summary of your own.
+- **A provider mode that needs a reasoning block first.** Compaction removes the provider data of the kept steps, since a reasoning record is bound to the messages the summary replaced; a provider mode that requires every continuation of a tool loop to start with a reasoning block (the Messages API's legacy manual thinking mode) refuses a compacted request.
+- **A cold memo.** After a resume in another process, the summary is written again and may differ: one cache miss, not a wrong request.
+- **Invalid options.** `keepSteps` or `chunkSteps` not an integer ≥ 1, or a missing `memo`, throw `LugosConfigError` when the middleware is built.
 
 - **The model calls a hidden tool.** It names a tool it saw earlier in the transcript: the call gets an error result coded `tool_not_offered`, the tool never runs, and the run goes on so that the model can choose again. A name that is not one of the agent's tools gets `unknown_tool`.
 - **A recovered durable run.** The offered names are not saved, so after a recovery from a `reply` save point every tool of the agent is accepted for that step's calls. Selection is not an authorization boundary across a recovery: deny the calls a tenant may not make in a `beforeTool` hook.
