@@ -382,6 +382,8 @@ export type RunState = {
     readonly hooks: readonly HookName[];
     /** Whether a middleware implements `prepareModel`. */
     readonly prepares: boolean;
+    /** The tool names the step's prepared request offered; every tool when absent. Not serialized. */
+    readonly offered?: readonly string[];
     readonly toolChoice: ToolChoice;
     /** The end tool's name; with it, the run is in tool-only answer mode. */
     readonly endOn: string | undefined;
@@ -458,7 +460,7 @@ export type ToolResult = {
     readonly output: JsonValue;
 };
 /** The code of a tool error. */
-export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'denied' | 'tool_outcome_unknown';
+export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'tool_not_offered' | 'denied' | 'tool_outcome_unknown';
 declare const brand: unique symbol;
 /** A coded error, as a tool returns it; its private brand tells it apart from a value. */
 export type ToolError = {

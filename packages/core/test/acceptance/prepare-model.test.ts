@@ -383,7 +383,9 @@ describe('prepareModel', () => {
     }
 
     const withoutEnd = await runWith((tools) => tools.filter((spec) => spec.name !== 'answer'))
-    expect(errorOf(withoutEnd.events)).toEqual([])
+    // The core does not refuse the request; the hidden end tool, if called, is not offered.
+    expect(errorOf(withoutEnd.events).map((error) => error.code)).not.toContain('request_invalid')
+    expect(kinds(withoutEnd.events)).toContain('step.started')
     expect(withoutEnd.model.requests[0]?.tools.map((spec) => spec.name)).toEqual(['look', 'read'])
 
     const hiddenAndReordered = await runWith((tools) =>

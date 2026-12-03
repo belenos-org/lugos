@@ -31,6 +31,7 @@ export type ToolErrorCode =
   | 'tool_timeout'
   | 'tool_failed'
   | 'unknown_tool'
+  | 'tool_not_offered'
   | 'denied'
   | 'tool_outcome_unknown'
 

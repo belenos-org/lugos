@@ -75,6 +75,8 @@ export type RunState = {
   readonly hooks: readonly HookName[]
   /** Whether a middleware implements `prepareModel`. */
   readonly prepares: boolean
+  /** The tool names the step's prepared request offered; every tool when absent. Not serialized. */
+  readonly offered?: readonly string[]
   readonly toolChoice: ToolChoice
   /** The end tool's name; with it, the run is in tool-only answer mode. */
   readonly endOn: string | undefined

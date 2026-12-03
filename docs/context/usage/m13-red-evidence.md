@@ -13,9 +13,11 @@ capability is built.
 | The system check | FR-CTX4 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `export type PreparedRequest` | `toEqual` on the run errors of the first case with a forbidden operation: `[]` instead of `['request_invalid']` |
 | The request checks | FR-CTX5 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `export type PrepareContext` | `toBe` on the error code of the run whose hook adds a tool: undefined instead of `request_invalid` |
 | Recovery's worst case | FR-CTX29 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `prepareModel?(ctx: PrepareContext<Context>` | `toEqual` on the recovered events: usage `{ inputTokens: 0, outputTokens: 0, estimated: true }` instead of the untransformed bound 3,132 and the 50 output tokens left |
+| `tool_not_offered` | FR-CTX8 | `packages/core/test/acceptance/tool-not-offered.test.ts` | `api/core.d.ts` | `'tool_not_offered'` | `toEqual` on the tool results of the run whose hook offers only `a`: both calls to `b` returned `b done` instead of an error coded `tool_not_offered` |
 
 Notes:
 
+- T3's test (FR-CTX8) ran red at `55787f7`, T2's commit, whose core refuses no hidden tool.
 - The core's source at `8560cbb`, where T2's tests ran red, is the source at `5fedb32`
   (`git diff 5fedb32 8560cbb -- packages/core` is empty). Bun runs the tests without type-checking,
   so the hook was present on the middleware objects and ignored by the loop.

@@ -433,7 +433,8 @@ function prepared(state: RunState, request: PreparedRequest): Transition {
     systemOf(request.messages) !== systemOf(state.messages)
       ? 'its system messages changed'
       : invented && `a tool spec is not one of the agent's: ${invented.name}`
-  if (!check) return send(state, nextCall(state, request))
+  const offered = request.tools.map((spec) => spec.name)
+  if (!check) return send({ ...state, offered }, nextCall(state, request))
   const message = `the prepared request is invalid: ${check}`
   return fail(state, { name: 'LugosError', message, code: 'request_invalid' })
 }
@@ -682,7 +683,7 @@ function withResult(state: RunState, index: number, result: ToolResult): RunStat
 }
 
 /**
- * Settles unknown names and invalid JSON at once. The other tool calls go to `beforeTool` when a
+ * Settles unknown names, tools the step did not offer and invalid JSON at once. The other tool calls go to `beforeTool` when a
  * middleware implements it, else straight to the shell.
  */
 function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
@@ -690,6 +691,9 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
   const results = batch.map((call, index): ToolResult | null => {
     if (!state.tools.some((tool) => tool.name === call.name)) {
       return errorResult(call, 'unknown_tool', `Unknown tool: ${call.name}`)
+    }
+    if (state.offered && !state.offered.includes(call.name)) {
+      return errorResult(call, 'tool_not_offered', `Tool not offered at this step: ${call.name}`)
     }
     try {
       JSON.parse(call.input)
