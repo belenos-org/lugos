@@ -494,6 +494,7 @@ import type { AssistantMessage } from './messages.ts';
 import type { ModelRequest, ModelStreamPart, PreparedRequest } from './model-call.ts';
 import type { CheckpointPoint, ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
+import type { ReportedUsage } from './usage.ts';
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
  * `aborted` means the run's signal fired outside a model call; `model-aborted`, during one.
@@ -569,8 +570,11 @@ export type LoopInput = {
     readonly type: 'store-failed';
     readonly message: string;
 };
-/** How the shell's run of one tool call ended: validation, then execution. */
-export type ToolOutcome = {
+/**
+ * How the shell's run of one tool call ended: validation, then execution, with the sum of the
+ * usage the tool reported, if any.
+ */
+export type ToolOutcome = ({
     readonly type: 'returned';
     readonly value: JsonValue;
 } | {
@@ -594,6 +598,8 @@ export type ToolOutcome = {
     readonly requestId: string;
     readonly effect: Effect;
     readonly idempotent: boolean;
+}) & {
+    readonly usage?: ReportedUsage;
 };
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
 export type JournalEntry = {
@@ -1008,6 +1014,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Elicitation } from '../domain/decision.ts';
 import type { JsonSchema, JsonValue } from '../domain/json.ts';
 import type { Effect } from '../domain/tool-call.ts';
+import type { ReportedUsage } from '../domain/usage.ts';
 /** What a tool receives besides its input. `context` is the caller's own value. */
 export type ToolContext<Context = unknown> = {
     readonly context: Context;
@@ -1020,6 +1027,11 @@ export type ToolContext<Context = unknown> = {
     readonly answer?: JsonValue;
     /** The `carry` of the `toolElicitation` the call returned, when it runs again on resume. */
     readonly carry?: JsonValue;
+    /**
+     * Reports usage the tool spent, such as a subagent's model calls; given to `execute` only. The
+     * reports of one call are summed and charged when it settles; a report after that is ignored.
+     */
+    reportUsage?(usage: ReportedUsage): void;
 };
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
 export type ApprovalPredicate<Input, Context> = {

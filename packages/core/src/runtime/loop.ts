@@ -19,6 +19,8 @@ import type {
   ToolOutcome,
 } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
+import type { ReportedUsage } from '../domain/usage.ts'
+import { usageDetails } from '../domain/usage.ts'
 import type { IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Middleware, StepContext } from '../ports/middleware.ts'
@@ -273,12 +275,21 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
 
   async function runTool(call: RunnableToolCall, step: number): Promise<LoopInput> {
     const { index, begun } = call
-    const settled = (outcome: ToolOutcome): LoopInput => ({
-      type: 'tool-settled',
-      index,
-      outcome,
-      ...(begun && { begun }),
-    })
+    let usage: ReportedUsage | undefined
+    let open = true
+    const settled = (outcome: ToolOutcome): LoopInput => {
+      open = false
+      const used = usage && { usage }
+      return {
+        type: 'tool-settled',
+        index,
+        outcome: { ...outcome, ...used },
+        ...(begun && { begun }),
+      }
+    }
+    const reportUsage = (reported: ReportedUsage) => {
+      if (open) usage = summed(usage, reported)
+    }
     try {
       const tool = tools.get(call.name)
       if (tool === undefined) throw new LugosError('tool_unknown', `no tool named ${call.name}`)
@@ -318,7 +329,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       if (setup.durable && tool.effect !== 'read' && begun === undefined) {
         return { type: 'tool-checked', call }
       }
-      const value: unknown = await tool.execute(input, ctx)
+      const value: unknown = await tool.execute(input, { ...ctx, reportUsage })
       // A returned ask interrupts like a static elicitation; `afterTool` never sees it.
       if (isToolElicitation(value)) {
         const { elicitation, carry } = value
@@ -353,6 +364,17 @@ function abortion(signal: AbortSignal): { fired: Promise<null>; stop: () => void
     stop = () => signal.removeEventListener('abort', listener)
   })
   return { fired, stop }
+}
+
+/** Sums two usage reports; a sum with a count that is not a non-negative integer is -1, invalid. */
+function summed(a: ReportedUsage = {}, b: ReportedUsage): ReportedUsage {
+  const sum: { -readonly [K in keyof ReportedUsage]: ReportedUsage[K] } = { ...a }
+  for (const key of ['inputTokens', 'outputTokens', ...usageDetails] as const) {
+    const [x = 0, y] = [a[key], b[key]]
+    if (y !== undefined)
+      sum[key] = [x, y].every((n) => Number.isSafeInteger(n) && n >= 0) ? x + y : -1
+  }
+  return sum
 }
 
 /** A tool's return value as JSON data; `undefined` becomes `null`. */

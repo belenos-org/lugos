@@ -20,8 +20,8 @@ import type {
 } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
-import type { Usage } from './usage.ts'
-import { addUsage, usageDetails } from './usage.ts'
+import type { ReportedUsage, Usage } from './usage.ts'
+import { addUsage, usageDetails, zeroUsage } from './usage.ts'
 
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
@@ -78,8 +78,11 @@ export type LoopInput =
   | { readonly type: 'lease-lost' }
   | { readonly type: 'store-failed'; readonly message: string }
 
-/** How the shell's run of one tool call ended: validation, then execution. */
-export type ToolOutcome =
+/**
+ * How the shell's run of one tool call ended: validation, then execution, with the sum of the
+ * usage the tool reported, if any.
+ */
+export type ToolOutcome = (
   | { readonly type: 'returned'; readonly value: JsonValue }
   | { readonly type: 'threw'; readonly error: SerializableError }
   | { readonly type: 'coded'; readonly code: ToolErrorCode; readonly message: string }
@@ -97,6 +100,7 @@ export type ToolOutcome =
       readonly effect: Effect
       readonly idempotent: boolean
     }
+) & { readonly usage?: ReportedUsage }
 
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
 export type JournalEntry = {
@@ -488,33 +492,35 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
   }
 }
 
-/**
- * Charges the current model call: its reported counts, each replaced by its worst case when it is
- * missing or not a non-negative integer. A detail count is copied only when it is one; otherwise it
- * is dropped, and never estimated. The call is then over, so the state leaves `model`.
- */
+/** Charges the current model call; the call is then over, so the state leaves `model`. */
 function charge(state: RunState): Transition {
-  const inputTokens = counted(state.reply.usage?.inputTokens)
-  const outputTokens = counted(state.reply.usage?.outputTokens)
+  const charged = charging(state, state.reply.usage, state.worstCase)
+  const next: RunState = { ...charged.state, status: 'deciding', reply: emptyReply }
+  return { state: next, commands: charged.commands }
+}
+
+/**
+ * Charges reported usage: each count replaced by its worst case when it is missing or not a
+ * non-negative integer. A detail count is copied only when it is one; otherwise it is dropped,
+ * and never estimated.
+ */
+function charging(state: RunState, reported: ReportedUsage | undefined, worstCase: Usage) {
+  const inputTokens = counted(reported?.inputTokens)
+  const outputTokens = counted(reported?.outputTokens)
   const totals: Usage =
     inputTokens !== undefined && outputTokens !== undefined
       ? { inputTokens, outputTokens }
       : {
-          inputTokens: inputTokens ?? state.worstCase.inputTokens,
-          outputTokens: outputTokens ?? state.worstCase.outputTokens,
+          inputTokens: inputTokens ?? worstCase.inputTokens,
+          outputTokens: outputTokens ?? worstCase.outputTokens,
           estimated: true,
         }
   const details = usageDetails.flatMap((key) => {
-    const tokens = counted(state.reply.usage?.[key])
+    const tokens = counted(reported?.[key])
     return tokens === undefined ? [] : [[key, tokens] as const]
   })
   const usage: Usage = { ...totals, ...Object.fromEntries(details) }
-  const next: RunState = {
-    ...state,
-    status: 'deciding',
-    usage: addUsage(state.usage, usage),
-    reply: emptyReply,
-  }
+  const next: RunState = { ...state, usage: addUsage(state.usage, usage) }
   return { state: next, commands: [emit({ type: 'usage', usage })] }
 }
 
@@ -779,7 +785,15 @@ function begin(state: RunState, call: RunnableToolCall): Transition {
   return saving({ point: 'begin', entry }, { state, commands: [execute] })
 }
 
+/** Settles a tool call, after charging the usage it reported, its worst case being zero. */
 function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
+  if (outcome.usage === undefined || state.status !== 'tools') return settle(state, index, outcome)
+  const charged = charging(state, outcome.usage, zeroUsage)
+  const settled = settle(charged.state, index, outcome)
+  return { state: settled.state, commands: [...charged.commands, ...settled.commands] }
+}
+
+function settle(state: RunState, index: number, outcome: ToolOutcome): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   if (outcome.type === 'approval') {

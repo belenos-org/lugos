@@ -14,10 +14,16 @@ capability is built.
 | The request checks | FR-CTX5 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `export type PrepareContext` | `toBe` on the error code of the run whose hook adds a tool: undefined instead of `request_invalid` |
 | Recovery's worst case | FR-CTX29 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `prepareModel?(ctx: PrepareContext<Context>` | `toEqual` on the recovered events: usage `{ inputTokens: 0, outputTokens: 0, estimated: true }` instead of the untransformed bound 3,132 and the 50 output tokens left |
 | `tool_not_offered` | FR-CTX8 | `packages/core/test/acceptance/tool-not-offered.test.ts` | `api/core.d.ts` | `'tool_not_offered'` | `toEqual` on the tool results of the run whose hook offers only `a`: both calls to `b` returned `b done` instead of an error coded `tool_not_offered` |
+| Usage reports | FR-CTX9 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toEqual` on the usage events: the tool's sum `{ inputTokens: 11, outputTokens: 6, cachedInputTokens: 2 }` absent |
+| Usage reports | FR-CTX30 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toHaveLength` on the tool's charges across the killed and the recovered executions: 0 instead of 1 |
 
 Notes:
 
 - T3's test (FR-CTX8) ran red at `55787f7`, T2's commit, whose core refuses no hidden tool.
+- T4's tests ran red at `1997412`, T3's commit, whose tool context has no reporter: FR-CTX9 and
+  FR-CTX30 as above, FR-CTX10 (`toEqual` on the next request's `maxOutputTokens`: 95 instead of
+  35) and FR-CTX11 in `packages/otel/test/acceptance/tool-usage.test.ts` (`toBe` on the agent
+  span's input tokens: 31 instead of 131).
 - The core's source at `8560cbb`, where T2's tests ran red, is the source at `5fedb32`
   (`git diff 5fedb32 8560cbb -- packages/core` is empty). Bun runs the tests without type-checking,
   so the hook was present on the middleware objects and ignored by the loop.
