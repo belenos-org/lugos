@@ -1,6 +1,6 @@
 # @lugos/testing
 
-> **Status: pre-alpha, not published.** Milestones M1 to M5; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`; M5 adds `runStoreContract`, the `ConversationStore` case for a repeated `runId` and the `ApprovalStore` case for `outcomeUnknown`; M12 adds `promptSourceContract` and `memoryPromptSource`.
+> **Status: pre-alpha, not published.** Milestones M1 to M5; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`; M5 adds `runStoreContract`, the `ConversationStore` case for a repeated `runId` and the `ApprovalStore` case for `outcomeUnknown`; M12 adds `promptSourceContract` and `memoryPromptSource`; M14 (in exit) adds the lifecycle contracts of managed stores, `opaqueFieldContract` and the managed `memoryConversationStore({ clock })`.
 
 **Guide:** [Testing an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/testing.md), a task-oriented walk-through with a complete program.
 

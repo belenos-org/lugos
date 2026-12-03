@@ -15,6 +15,8 @@ The entry point `@lugos/otel` exports `tracedAgent`, `TraceOptions` and `GEN_AI_
 | Use the traced agent wherever an agent goes: iterate, await the result only, break, cancel, serve over AG-UI | `tracedAgent` | The steps, 3 | [`use-a-traced-agent-like-any-agent.test.ts`](../../../packages/otel/test/usage/use-a-traced-agent-like-any-agent.test.ts) |
 | See which prompt version answered, and the cached and reasoning tokens of each model call (added in M12 T9) | `tracedAgent`, `TraceOptions` | The steps, 7 | [`record-prompt-and-token-details.test.ts`](../../../packages/otel/test/usage/record-prompt-and-token-details.test.ts) |
 | Record message content with my own redaction, so that no secret reaches the backend (added in M13 T7) | `tracedAgent`, `Redact`, `RedactWhere` | The steps, 6; Redact recorded content | [`redact-recorded-content.test.ts`](../../../packages/otel/test/usage/redact-recorded-content.test.ts) |
+| Put the run's trace context on my own model, A2A and MCP requests (added in M14 T9) | `traceCarrier`, `TraceCarrier`, `tracedAgent`, `TraceOptions` | Propagate trace context | [`propagate-trace-context.test.ts`](../../../packages/otel/test/usage/propagate-trace-context.test.ts) |
+| Record the GenAI metrics through my own `Meter` (added in M14 T8) | `tracedAgent`, `TraceOptions` (`meter`) | Record the GenAI metrics | none in `usage/`: `meter` is an option, not an export; [`acceptance/metrics.test.ts`](../../../packages/otel/test/acceptance/metrics.test.ts) holds FR-GOV21 to FR-GOV23 |
 
 ## Pre-existing tests and their decisions
 

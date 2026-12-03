@@ -10,6 +10,7 @@ The usage tests of `@lugos/mcp` live in [`packages/mcp/test/usage/`](../../../pa
 | Decide what a server's tools may do (effects, trust, approval, include) | `connectMcp`, `McpOptions`, `McpToolInfo`, `Fetch` | README "Effects"; guide "A complete program" | `decide-effects-and-approval.test.ts` |
 | Keep tool names valid and apart from your own | `connectMcp`, `Fetch` | guide "Failure cases" | `keep-tool-names-apart.test.ts` |
 | Read what the model receives from a tool call | `connectMcp`, `Fetch` | README "API surface" (last paragraph); guide "Failure cases" | `read-tool-results.test.ts` |
+| Put the run's trace context in each `tools/call` request's `_meta` (added in M14 T9) | `connectMcp`, `McpOptions` (`meta`) | guide "Propagate trace context to the server"; README "Options" | none in `usage/`: `meta` is an option, not an export; [`examples/trace-propagation/trace-propagation.test.ts`](../../../examples/trace-propagation/trace-propagation.test.ts) holds FR-GOV26 |
 | Stop a run while a tool call is in flight | `connectMcp`, `Fetch` | guide "Failure cases" (`aborted`) | `abort-a-tool-call.test.ts` |
 | Answer or deny a server's question, across processes | `connectMcp`, `Fetch` | README "Server questions (input-required rounds)" | `answer-a-server-question.test.ts` |
 | Follow several questions and rounds; bound them with `maxRounds` | `connectMcp`, `Fetch` | README "Server questions", items "Rounds" and "What lugos does not answer" | `follow-rounds-of-questions.test.ts` |

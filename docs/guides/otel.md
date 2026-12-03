@@ -136,6 +136,85 @@ if (JSON.stringify(tool?.['gen_ai.tool.call.result']) !== '{"card":"[card]","amo
 
 With the default `content: 'none'`, `redact` is never called, since nothing is recorded. Evaluation events (`evaluationEvent`) are not redacted: keep their `explanation` off (the default), or redact it yourself before you build the event.
 
+### Record the GenAI metrics
+
+Pass your `Meter` as `meter`, from the `MeterProvider` your application already configures, and the traced agent records the metrics of the same pinned conventions: per model call its duration, chunk times and exact token counts; per run its duration and how many model calls and tool calls it made; per tool call its duration. Its 14 instruments are created once, when `tracedAgent` is called. A duration equals its span's, since both are folded from the same events and clock. No metric attribute holds a run id, a conversation id or a `runAttributes` value: those stay on spans, where they cost nothing in cardinality.
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { createNoopMeter, type Meter } from '@opentelemetry/api'
+import { TracerProvider } from '@opentelemetry/sdk-trace'
+
+// Your meter; this stand-in prints the histograms and counters the run records.
+const recorded: string[] = []
+const meter: Meter = Object.assign(Object.create(createNoopMeter()), {
+  createHistogram: (name: string) => ({ record: (value: number) => recorded.push(`${name} ${value}`) }),
+  createCounter: (name: string) => ({ add: (value: number) => recorded.push(`${name} ${value}`) }),
+})
+
+const agent = defineAgent({
+  name: 'support',
+  model: fakeModel([
+    [
+      { type: 'text-delta', delta: 'Hello.' },
+      { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 12, outputTokens: 3 } },
+    ],
+  ]),
+  budget: { maxSteps: 1 },
+})
+const traced = tracedAgent(agent, { tracer: new TracerProvider().getTracer('app'), meter })
+await traced.run('Hi').result
+
+console.log(recorded.filter((line) => line.includes('tokens')))
+// [ 'gen_ai.client.inference.operation.input_tokens 12', …, 'gen_ai.client.inference.usage.output_tokens 3' ]
+if (!recorded.includes('gen_ai.invoke_agent.inference_calls 1')) throw new Error('no run metric')
+```
+
+Token measurements are recorded only for exact usage: a failed model call and an estimated usage record none, a departure from the conventions, which ask for 0 (see the README's limits). A resumed run's approved tool calls count in `gen_ai.invoke_agent.tool_calls` but record no duration, and chunk times include the consumer's back-pressure, as span times do.
+
+### Propagate trace context
+
+Your outbound requests can carry the trace context of the span lugos opened for them: a model call's `chat` span, else the run's agent span. Make one `traceCarrier(propagator)` per run with your propagator, pass it in the run's context, and tell `tracedAgent` where to find it with `carrier`. Your request callbacks then read `carrier.headers()`: a per-run model's `headers` in `@lugos/provider-http`, an A2A connection's `headers`, or `connectMcp`'s `meta` ([mcp guide](mcp.md)). lugos never uses the global propagator, never makes a context active and never reads the active one.
+
+```ts runnable
+import { defineAgent, type ModelPort } from '@lugos/core'
+import { type TraceCarrier, traceCarrier, tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { isSpanContextValid, type TextMapPropagator, trace } from '@opentelemetry/api'
+import { TracerProvider } from '@opentelemetry/sdk-trace'
+
+// Your propagator; this one writes W3C's traceparent only.
+const w3c: TextMapPropagator = {
+  inject(context, carrier, setter) {
+    const span = trace.getSpanContext(context)
+    if (span !== undefined && isSpanContextValid(span)) setter.set(carrier, 'traceparent', `00-${span.traceId}-${span.spanId}-01`)
+  },
+  extract: (context) => context,
+  fields: () => ['traceparent'],
+}
+type Session = { readonly carrier: TraceCarrier }
+
+const sent: Readonly<Record<string, string>>[] = []
+// A model built per run, whose requests read the run's carrier; with provider-http this is
+// `httpProvider({ …, headers: () => carrier.headers() }).chat(id)`.
+const modelFor = (carrier: TraceCarrier): ModelPort => {
+  const replies = fakeModel([[{ type: 'text-delta', delta: 'Hello.' }, { type: 'finish', finishReason: { unified: 'stop' } }]], { id: 'demo:demo-model' })
+  return { id: replies.id, stream: (request) => (sent.push(carrier.headers()), replies.stream(request)) }
+}
+const agent = defineAgent<Session>({ name: 'support', model: fakeModel([], { id: 'demo:demo-model' }), budget: { maxSteps: 1 } })
+const traced = tracedAgent(agent, { tracer: new TracerProvider().getTracer('app'), carrier: ({ context }) => context?.carrier })
+
+const carrier = traceCarrier(w3c)
+await traced.run('Hi', { context: { carrier }, model: modelFor(carrier) }).result
+console.log(sent) // [ { traceparent: '00-<trace id>-<chat span id>-01' } ]
+if (!sent[0]?.traceparent?.startsWith('00-')) throw new Error('no trace context sent')
+if (Object.keys(carrier.headers()).length !== 0) throw new Error('the ended run still propagates')
+```
+
+One carrier must not serve two concurrent runs. The tool calls of a batch run side by side, so their requests are parented to the agent span, never to a sibling's tool span. An A2A connection's `headers` carries the right context only when the connection is made per run. Whatever your propagator writes, `tracestate` and `baggage` included, leaves the process: W3C forbids personal data in `tracestate`. A run made without a carrier is traced as before and propagates nothing.
+
 ## Failure cases
 
 Stop reasons are values, so a run that stops early is not an error span. Failures are:

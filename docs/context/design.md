@@ -62,18 +62,19 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,300 LOC (ADR 0009), no runtime code from dependencies |
 | `provider-http` | `core`, `eventsource-parser` | ≤ 1,650 LOC (ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
 | `tools` | `core` only | ≤ 600 LOC (ADR 0016, amendment of 2026-12-03; was 500) |
-| `testing` | `core` | ≤ 1,480 LOC (ADR 0015; was 1,380 since ADR 0012) |
+| `testing` | `core` | ≤ 2,300 LOC (ADR 0017 and its amendment; was 1,480 since ADR 0015) |
 | `rag` | `core` | ≤ 900 LOC |
-| `hitl` | `core` | ≤ 900 LOC (ADR 0008, amended 2026-12-01) |
+| `hitl` | `core` | ≤ 1,300 LOC (ADR 0017 and its amendment; was 900 since ADR 0008, amended 2026-12-01) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
 | `mcp` (M6) | `core`, `hitl` (its form check), `@modelcontextprotocol/client` 2.4.0, pinned (ADR 0010) | ≤ 400 LOC (ADR 0010) |
-| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 450 LOC (ADR 0015) |
+| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 650 LOC (ADR 0017; was 450 since ADR 0015) |
 | `a2a` (M7) | `core`, `@a2a-js/sdk` 1.3.0, pinned exactly (ADR 0011); a flat package, as ADR 0006 decides for M3 | ≤ 350 LOC (ADR 0011) |
 | `evals` | `core` | ≤ 1,500 LOC (ADR 0014, amended 2026-12-03) |
 | `models` (M12) | `core` only; `@lugos/testing` in its tests (ADR 0015) | ≤ 400 LOC (ADR 0015) |
 | `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
+| `governance` (M14) | `core`, and `hitl` for types only (`import type`); `@lugos/testing` in its tests; `runtime/cipher.ts` alone uses the ambient `crypto` (WebCrypto); no third-party dependency (ADR 0017) | ≤ 1,100 LOC (ADR 0017 and its amendment; was 900) |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 

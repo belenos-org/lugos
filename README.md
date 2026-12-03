@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M13 are accepted. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a`, `@lugos/models` and `@lugos/context` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
+> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M13 are accepted; M14 is in exit. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a`, `@lugos/models`, `@lugos/context` and `@lugos/governance` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
@@ -42,15 +42,16 @@
 | [`@lugos/context`](#lugos-context) | Request hooks over `prepareModel`: compaction with your summarizer, per-step tool selection with your rule, redaction of model requests with your function | [guide](docs/guides/context.md) | M13 |
 | [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5); `retrying` for idempotent tools (M12); `todoTool` and `agentTool`, a subagent as a tool (M13) | [guide](docs/guides/tools.md) | M2, M5, M12, M13 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | [guide](docs/guides/rag.md) | M2, M3 |
-| [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | [guide](docs/guides/hitl.md) | M2 to M5 |
+| [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5); managed memory run and approval stores that delete, prune and list per tenant (M14) | [guide](docs/guides/hitl.md) | M2 to M5, M14 |
+| [`@lugos/governance`](#lugos-governance) | Mechanisms for an application's governance: managed stores that delete, prune and list their records per tenant, scoped views, erasure by subject, an audit trail written by an audited agent, desk and stores, and stores sealed with your keys; the policies stay yours | [guide](docs/guides/governance.md) | M14 |
 | [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities; conversations and elicitation interrupts (M4); durable runs, unrecorded interrupts and unknown-outcome interrupts (M5) | [guide](docs/guides/ag-ui.md) | M3, M4, M5 |
 | [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | [guide](docs/guides/a2ui.md) | M3 |
 | [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | [guide](docs/guides/elysia.md) | M3, M4, M5 |
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | [guide](docs/guides/evals.md) | M2, M4 |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer; the prompt version and token details on model call spans (M12); `redact`, your redaction of recorded content (M13) | [guide](docs/guides/otel.md) | M6, M12, M13 |
-| [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | [guide](docs/guides/mcp.md) | M6 |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer; the prompt version and token details on model call spans (M12); `redact`, your redaction of recorded content (M13); the GenAI metrics through your `Meter`, and trace context on your outbound requests through a per-run carrier (M14) | [guide](docs/guides/otel.md) | M6, M12, M13, M14 |
+| [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts; `meta` for a tool call's `_meta`, such as its trace context (M14) | [guide](docs/guides/mcp.md) | M6, M14 |
 | [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | [guide](docs/guides/a2a.md) | M7 |
-| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) and the prompt source's (M12) | [guide](docs/guides/testing.md) | M1 to M5, M12 |
+| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5), the prompt source's (M12), and the lifecycle and opaque-field contracts of managed stores (M14) | [guide](docs/guides/testing.md) | M1 to M5, M12, M14 |
 
 ```text
 core  <- provider-http
@@ -58,11 +59,12 @@ core  <- tools, models, context
 core  <- hitl, rag, evals, otel, testing
 core  <- ag-ui, a2ui, mcp, a2a
 core + ag-ui + hitl <- elysia
+core + hitl (types) <- governance
 ```
 
 All packages share one version and are released together; [Versioning and the public API](docs/versioning.md) says what the public API is and what each kind of change costs.
 
-**Guides.** Each package has a task-oriented guide with a complete program, type-checked and run offline in CI: [core](docs/guides/core.md), [testing](docs/guides/testing.md), [tools](docs/guides/tools.md), [provider-http](docs/guides/provider-http.md), [rag](docs/guides/rag.md), [hitl](docs/guides/hitl.md), [evals](docs/guides/evals.md), [ag-ui](docs/guides/ag-ui.md), [a2ui](docs/guides/a2ui.md), [elysia](docs/guides/elysia.md), [mcp](docs/guides/mcp.md), [otel](docs/guides/otel.md), [a2a](docs/guides/a2a.md). Start with the core guide; each guide names the next one.
+**Guides.** Each package has a task-oriented guide with a complete program, type-checked and run offline in CI: [core](docs/guides/core.md), [testing](docs/guides/testing.md), [tools](docs/guides/tools.md), [provider-http](docs/guides/provider-http.md), [rag](docs/guides/rag.md), [hitl](docs/guides/hitl.md), [evals](docs/guides/evals.md), [ag-ui](docs/guides/ag-ui.md), [a2ui](docs/guides/a2ui.md), [elysia](docs/guides/elysia.md), [mcp](docs/guides/mcp.md), [otel](docs/guides/otel.md), [a2a](docs/guides/a2a.md), [models](docs/guides/models.md), [context](docs/guides/context.md), [governance](docs/guides/governance.md). Start with the core guide; each guide names the next one.
 
 **Releases.** Only the maintainer publishes, from his machine, following [the release runbook](docs/releasing.md).
 
@@ -294,6 +296,7 @@ Humans stay in charge of what matters. See the [package README](packages/hitl/RE
 - **What `resumeOptions` answers** on a durable desk: `claimed` while a lease is live; `{ reason: 'ended', end }`, the stored stop reason and output, once the run has ended (nothing runs); `{ reason: 'unrecorded', requests }` when an interrupt was saved but its requests were never recorded, to record again (a missing record never resumes as denied); otherwise it takes a new lease and returns `durable`, the run's save port with its journal. The same call **recovers a stranded run**, whose lease is absent or expired. `release` gives a lease back when the run could not start.
 - **Unknown-outcome requests** are recorded with `outcomeUnknown: { key }` and assigned by your `assign`, like any approval request; `answer` with an edited `input` returns `{ kind: 'invalid' }`, since the retry runs with the same key and so with the same input.
 - **`memoryRunStore()`** is an in-memory `RunStore`, for tests and single-process applications; a run store over a database is your adapter, checked with `runStoreContract`.
+- **Managed memory stores (M14).** `memoryRunStore({ clock })` and `memoryApprovalStore({ clock })` return managed stores: every method takes an optional last scope `{ tenant, labels }`, and `delete`, `prune` and `list` act per tenant, stamped with the clock (see [`@lugos/governance`](#lugos-governance)). Without options they return the stores they returned before, unchanged; the approval store's JSON form keeps tenants, labels and times, and an older JSON form still loads.
 - **Run and task statuses.** `runStatus(record, now)` derives `running`, `stranded`, `interrupted`, `finished` (with the stop reason and output) or `failed` from a run record. `mcpTaskStatus` and `a2aTaskState` map it to MCP Tasks' `TaskStatus` (2026-07-28 extension) and A2A 1.0.1's `TaskState`, for an application that serves lugos runs as tasks; lugos serves neither protocol and depends on neither specification:
 
   | Run status | MCP `TaskStatus` | A2A `TaskState` |
@@ -318,6 +321,16 @@ Humans stay in charge of what matters. See the [package README](packages/hitl/RE
 - **Recovering a stranded new run** is your call: `desk.resumeOptions(runId, { agent })`, then `agent.run(undefined, { resume, approvals, durable })` with the same per-run `context` and `model` the run started with. A run answered **`missing`** never saved anything: **start it again only once the first process is known to be dead**, otherwise its work may run twice under different keys. lugos cannot detect this.
 - **A re-recorded elicitation is bound to the actor who resent the resume** (see [`@lugos/elysia`](#lugos-elysia)).
 
+### `@lugos/governance`
+
+The mechanisms an application's governance needs, outside the core. See the [package README](packages/governance/README.md).
+
+- **Managed stores.** `ManagedRunStore`, `ManagedApprovalStore` and `ManagedConversationStore` are store adapters that also `delete` a record by id, `prune` records last written before a time, and `list` summaries with closed filters and a cursor, each method taking an optional last scope `{ tenant, labels }`. They are extension types: the core and its ports do not change, and a managed store goes wherever a store goes. Your database adapter runs the lifecycle contracts of `@lugos/testing/contracts`.
+- **Tenants and subjects.** A tenant partitions every method; an absent tenant is its own partition, never a wildcard. `scoped(store, scope)` binds a scope once per request; record labels such as `{ subject }` let `forget(stores, { labels, scope })` delete every record of one person, runs first, then approvals, then conversations, so that no decided request can be decided again.
+- **An audit trail.** `auditedAgent`, `auditedDesk` and `audited` stores write JSON-safe audit entries to your sink: who started, resumed and answered, every refused answer, each hook decision, claim and deletion. Entries hold no tool input, message or output by default. The sink is awaited and fail-closed: an entry it refuses stops what it audits with `audit_failed`.
+- **Your keys.** `encrypted(store, { keys })` seals each content field with AES-256-GCM and your key ring, bound to its record, field, store and tenant; ids, times and labels stay clear so that the store still filters and orders. Rotation needs no migration.
+- **Policies stay yours.** No retention period, sweep, timer, role, key, default tenant or environment variable; `prune` without a finite `before` and `forget` without labels reject. lugos makes no claim of compliance or certification.
+
 ### `@lugos/evals`
 
 Measure an agent offline. See the [package README](packages/evals/README.md).
@@ -340,7 +353,9 @@ Traces runs with OpenTelemetry, only when you ask. See the [package README](pack
 - **No content by default.** `content: 'span'` records the run's input and output and the tool calls' arguments and results on the spans; the default, `'none'`, records no message content. `redact: (text, where) => string` (M13), your function, replaces what must not reach the backend in each recorded string; `@lugos/context` takes the same function for model requests.
 - **Stop reasons are values.** A run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` leaves its span status UNSET; tool errors and `run.error` set `error.type` and status ERROR.
 - **Prompt and token details.** `prompt: { name, version }` sets `gen_ai.prompt.name` and `gen_ai.prompt.version` on each `chat` span; a `chat` span also carries the cached, cache-write and reasoning token counts its model call reports, when not zero.
-- **Limits.** The conventions are in *Development* and may rename attributes; spans are timed when the consumer pulls each event; no metrics, log events or trace propagation.
+- **GenAI metrics (M14).** `meter`, your `Meter`, records the 14 instruments of `v0.1.0` (model call durations, chunk times, exact token counts, run durations and counts, tool call durations), folded from the same events and clock as the spans; no metric attribute holds a run id or a caller attribute. Token measurements are recorded only for exact usage, a documented departure from the conventions.
+- **Trace propagation (M14).** `traceCarrier(propagator)`, one per run with your propagator, is filled by `tracedAgent`'s `carrier` option with the open `chat` span, else the agent span; your model, A2A and MCP request callbacks read its `headers()`. lugos never uses the global propagator or an active context.
+- **Limits.** The conventions are in *Development* and may rename attributes; spans and chunk times are timed when the consumer pulls each event; no log events.
 
 ### `@lugos/ag-ui`
 
@@ -377,6 +392,7 @@ Uses an MCP server's tools from a lugos agent. See the [package README](packages
 - **Calls.** Each tool sends `tools/call` with the run's signal and gives the model the result's `structuredContent`, else its `content`; server errors are `tool_failed` values. Input schemas are passed verbatim, `$ref` included, and never fetched.
 - **Server questions are interrupts.** A server that answers `input_required` with form questions interrupts the run, one question at a time; the resume retries `tools/call` with the answers and exactly the server's `requestState`, under a JSON-RPC id of its own, even in another process over a new connection. `maxRounds` caps the rounds; URL-mode questions, sampling and roots requests end the call `tool_failed`. The `requestState` travels in the request's carry: stores of run state hold it and are sensitive.
 - **An untrusted server's text is untrusted content.** Tool results reach the model in `tool` parts, but tool descriptions and input schemas reach it as tool definitions, which that rule does not contain: choose servers with `include`, or wrap the tools.
+- **Trace context in `_meta` (M14).** `meta: (ctx) => Record<string, string>`, read with each tool call's context, sets keys in `params._meta` of each `tools/call`, every round included, such as a `@lugos/otel` trace carrier's `traceparent`; a key the protocol reserves fails the tool call. Without it, no `_meta` key is added.
 - **Tested against the official suite.** The applicable client scenarios of the MCP conformance suite (0.2.0-alpha.12) are ported as offline tests against an in-process server built with the official server SDK.
 
 ### `@lugos/a2a`
@@ -406,6 +422,7 @@ See the [package README](packages/testing/README.md).
 - **`runStoreContract`** (M5) checks a run store: `create` never overwrites; `acquire` is a compare-and-set that takes only a free or expired lease, increments the version and never takes an ended run; `write` is fenced by the lease's owner and version and never changes the version; an `ended` record never changes; journal entries are replaced by key, whole with their `attempt` and outcome; and two concurrent writes of distinct entries both persist. `memoryRunStore()` in `@lugos/hitl` passes it.
 - **New contract cases (M5), breaking for third-party stores:** `conversationStoreContract` checks that an append whose `runId` the conversation already holds stores nothing, so a commit repeated after a crash keeps one exchange per run; `approvalStoreContract` checks that a record keeps its `outcomeUnknown`.
 - **`memoryPromptSource` and `promptSourceContract`** (M12) stand in for a prompt source in tests and check yours: a version or label resolves to a concrete version, an unknown one rejects with `prompt_not_found`, never with another version, and the text comes back unmodified.
+- **Lifecycle contracts (M14).** `runStoreLifecycleContract`, `approvalStoreLifecycleContract` and `conversationStoreLifecycleContract` check a managed store: deletion, pruning by age, listing with a cursor and closed filters, and tenant isolation in every method; `opaqueFieldContract` checks that a store keeps any JSON value in its state slots, as sealed values need. `memoryConversationStore({ clock })` is a managed conversation store that passes them.
 
 ### `@lugos/elysia`
 
@@ -474,6 +491,8 @@ Each example runs offline in CI, with scripted models.
 - [`examples/reader-conversation`](examples/reader-conversation/README.md): a reader asks questions through the official AG-UI client and gets A2UI answer cards whose citations can only name published passages the run retrieved, under the mandatory filter and the grounding guard. The agent runs in tool-only mode: a run ends only on its `answer` tool, and free text never reaches the client. Follow-ups are answered from a conversation stored on the server under the reader and the thread, and an ambiguous follow-up makes the model `ask` the reader with a form that a resume answers. Its 30-question golden set is read from JSONL, rendered as Markdown reports and checked against thresholds.
 - [`examples/compacted-thinking`](examples/compacted-thinking): a Messages-format transcript with thinking blocks, compacted and sent through the Messages model over a generated cassette: no thinking block follows the summary and each tool use is followed by its result.
 - [`examples/shared-redaction`](examples/shared-redaction): one redaction function for model requests and trace content.
+- [`examples/governed-run`](examples/governed-run): a durable run with an approval over stores sealed with the tenant's key, audited and bound to one tenant and subject, killed after a save point, recovered, approved and resumed; then its subject is forgotten.
+- [`examples/trace-propagation`](examples/trace-propagation): two concurrent traced runs put their own trace context on their model, A2A and MCP requests through per-run carriers.
 - [`examples/subagent-approval`](examples/subagent-approval): a subagent's approval surfaces in its parent's run, and its carry reaches no AG-UI client.
 - [`examples/summary-to-validate`](examples/summary-to-validate/README.md): publishing a drafted summary needs approval; an editor approves it, edits it or denies it from an A2UI approval surface, possibly after a restart, and the run resumes once.
 
@@ -485,6 +504,7 @@ Each example runs offline in CI, with scripted models.
 - Default providers, default models or any built-in remote endpoint.
 - Owning your data: storage, vectors and queues are ports, and the adapters live in your application.
 - Business policies: what is "published", who may approve and how much a user may spend all belong to your domain.
+- Governance policies: retention periods, roles, keys, tenants and schedules are yours; `@lugos/governance` ships the mechanisms only. lugos is a library and makes no claim of compliance or certification.
 
 ## Requirements
 
@@ -510,7 +530,7 @@ Each example runs offline in CI, with scripted models.
 | M11 (accepted) | An evaluation loop from production runs: cases from finished runs, trajectory and judge scorers, feedback records |
 | M12 (accepted) | `models`: fallback, routing, response caching and rate limiting of model calls, a prompt source; token details and error codes |
 | M13 (accepted) | `context`: the `prepareModel` request hook, compaction, tool selection and redaction; the todo and agent tools; usage reported by a tool; cache hints through `body` |
-| M14 (approved) | Governance mechanisms: store deletion and listing, an audit sink, tenant scopes, encrypting store wrappers |
+| M14 (in exit) | `governance`: managed stores that delete, prune and list per tenant, scoped views, erasure by subject, audited agent, desk and stores, encrypting store wrappers; GenAI metrics and trace propagation in `otel`; `meta` in `mcp` |
 
 ## Contributing
 

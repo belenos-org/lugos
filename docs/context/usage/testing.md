@@ -36,6 +36,8 @@ All files are in [`packages/testing/test/usage/`](../../../packages/testing/test
 | Check an approval store | `approvalStoreContract` | The steps 5 | `check-an-approval-store-with-the-contract.test.ts` |
 | Check a durable run store | `runStoreContract` | The steps 5 | `check-a-run-store-with-the-contract.test.ts` |
 | Check a prompt source; read prompts in memory in a test | `promptSourceContract`, `memoryPromptSource`, `PromptEntry`, `PromptSourceShape` (both entry points) | — | `check-a-prompt-source-with-the-contract.test.ts` (M12 T8) |
+| Check a managed store: deletion, pruning, listing and tenant isolation; keep any JSON in state slots (added in M14 T3) | `runStoreLifecycleContract`, `approvalStoreLifecycleContract`, `conversationStoreLifecycleContract`, `opaqueFieldContract`, the managed shapes (`./contracts`, the conversation ones also `.`) | Check a managed store with the lifecycle contracts | `check-a-managed-store-with-the-lifecycle-contracts.test.ts` (M14 T3) |
+| Keep conversations per tenant in memory for a test (added in M14 T3) | `memoryConversationStore` (with `{ clock }`), `ManagedConversationStoreShape` | Check a managed store with the lifecycle contracts | `keep-conversations-per-tenant-in-memory.test.ts` (M14 T3) |
 
 **Exclusions.** [`exclusions.json`](../../../packages/testing/test/usage/exclusions.json) is empty: every export of the three entry points is used by a usage test.
 

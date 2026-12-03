@@ -102,6 +102,75 @@ if (open.has('T-17')) throw new Error('the approved close did not reach the serv
 
 When a server answers a tool call with questions (`input_required`), each form question becomes an elicitation request and the run interrupts the same way; the README shows that round trip.
 
+### Propagate trace context to the server
+
+The HTTP `headers` of a connection cover the HTTP exchange only. The context of one tool call travels in the request's `params._meta`, which `meta` fills: it is read with the tool call's context at each `tools/call`, every input-required round included. With a trace carrier of `@lugos/otel` in the run context ([otel guide](otel.md)), the server sees the run's `traceparent`, parented to the agent span. A key the protocol reserves (`progressToken`, or one starting with `io.modelcontextprotocol/`) ends the tool call `tool_failed` with a message naming it, and nothing is sent. Without `meta`, lugos adds no `_meta` key.
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { connectMcp } from '@lugos/mcp'
+import { type TraceCarrier, traceCarrier, tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
+import { isSpanContextValid, type TextMapPropagator, trace } from '@opentelemetry/api'
+import { TracerProvider } from '@opentelemetry/sdk-trace'
+
+// The server, in process; the fetch below records the _meta of each tools/call.
+const sent: unknown[] = []
+const handler = createMcpHandler(() => {
+  const server = new McpServer({ name: 'tickets', version: '1.0.0' })
+  server.registerTool('count_tickets', { description: 'Counts open tickets.', annotations: { readOnlyHint: true } }, () => ({
+    content: [{ type: 'text', text: '3' }],
+  }))
+  return server
+})
+const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+  const request = new Request(input, init)
+  const text = await request.clone().text()
+  const message = text === '' ? {} : JSON.parse(text)
+  if (message.method === 'tools/call') sent.push(message.params?._meta?.traceparent)
+  return handler.fetch(request)
+}
+
+// Your propagator, as in the otel guide.
+const w3c: TextMapPropagator = {
+  inject(context, carrier, setter) {
+    const span = trace.getSpanContext(context)
+    if (span !== undefined && isSpanContextValid(span)) setter.set(carrier, 'traceparent', `00-${span.traceId}-${span.spanId}-01`)
+  },
+  extract: (context) => context,
+  fields: () => ['traceparent'],
+}
+type Session = { readonly carrier: TraceCarrier }
+const isSession = (value: unknown): value is Session => typeof value === 'object' && value !== null && 'carrier' in value
+
+const connection = await connectMcp({
+  url: 'http://tickets.test/mcp',
+  fetch,
+  effects: { count_tickets: 'read' },
+  // The tool context holds the run's context, as you passed it.
+  meta: ({ context }) => (isSession(context) ? context.carrier.headers() : {}),
+})
+const agent = tracedAgent(
+  defineAgent<Session>({
+    name: 'support',
+    model: fakeModel([
+      [{ type: 'tool-call', callId: 'c1', name: 'count_tickets', input: '{}' }, { type: 'finish', finishReason: { unified: 'tool-calls' } }],
+      [{ type: 'text-delta', delta: 'Three tickets are open.' }, { type: 'finish', finishReason: { unified: 'stop' } }],
+    ]),
+    tools: connection.tools,
+    budget: { maxSteps: 2 },
+  }),
+  { tracer: new TracerProvider().getTracer('app'), carrier: ({ context }) => context?.carrier },
+)
+await agent.run('How many tickets are open?', { context: { carrier: traceCarrier(w3c) } }).result
+await connection.close()
+console.log(sent) // [ '00-<trace id>-<agent span id>-01' ]
+if (typeof sent[0] !== 'string' || !sent[0].startsWith('00-')) throw new Error('no trace context sent')
+```
+
+The client SDK adds its own `io.modelcontextprotocol/` keys to `_meta` too. Whatever your propagator writes, `baggage` included, leaves the process with the request.
+
 ## Failure cases
 
 Connection problems reject `connectMcp`, because there are no tools to give. Once connected, every tool failure is a value the model receives:

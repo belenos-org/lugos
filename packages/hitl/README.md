@@ -1,6 +1,6 @@
 # @lugos/hitl
 
-> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in exit): durable runs under leases in a `RunStore`, unknown-outcome requests, and a run's status derived from its run record, mapped to MCP Tasks and A2A task states.
+> **Status: pre-alpha, not published.** Milestone M2: approval requests that survive a restart. Milestone M3: records carry the tool's effect and the request's reason, and a resume checks the run's agent. Milestone M4: the `ask` tool asks the user a question with an MCP form, the answer is bound to the user who was asked, and a claim can be released. Milestone M5 (in exit): durable runs under leases in a `RunStore`, unknown-outcome requests, and a run's status derived from its run record, mapped to MCP Tasks and A2A task states. Milestone M14 (in exit): managed memory run and approval stores (`{ clock }`) that delete, prune and list their records per tenant.
 
 **Guide:** [Human approval](https://github.com/belenos-org/lugos/blob/main/docs/guides/hitl.md), a task-oriented walk-through with a complete program.
 
@@ -194,6 +194,12 @@ A claim is released only by `release`, when the run could not start. Without `ru
 - **Costs.** A crash during a model call costs one more model call, charged its worst case and marked `estimated`. A run store that never answers holds its run, an abort included: its timeout is the adapter's.
 - **Aborts.** Aborting a durable run ends it for good, so a graceful shutdown must not abort its runs: let their leases expire. A durable resume whose signal had already aborted leaves its lease to expire.
 - **A stranded new run** is recovered by calling `desk.resumeOptions(runId)` and running it with the same per-run `context` and `model`. When it answers `missing` (the process died before the run was created), start the run again only once the first process is known to be dead; otherwise its work may run twice under different keys.
+
+### Managed stores
+
+- **Deletion wins.** Deleting a run whose lease is live is allowed: its holder's next write gives `lost` and the run ends with `lease_lost`. `prune` never deletes a `running` record.
+- **The deletion order.** A durable run's approvals go after its run record: prune runs, delete the approval unit of each run id returned, then prune approvals and conversations ([`@lugos/governance`](../governance/README.md) documents the order and `forget` follows it). A desk's `resumeOptions` then answers `missing` for a removed run, never `unrecorded`, and a durable desk refuses to re-record its interrupts. Re-recording a non-durable run's interrupts after a sweep is your explicit act.
+- **Two clocks.** A record's `updatedAt` comes from the store's clock; `prune({ before })` compares your `before` with it, so the two should agree, and `list`'s cursor assumes the store's clock never goes back.
 
 ## Non-goals
 

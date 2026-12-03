@@ -146,6 +146,36 @@ const agent = defineAgent({ name: 'order-assistant', model: provider.chat('my-ch
 console.log((await agent.run('Where is order A-1001?').result).output)
 ```
 
+### Check a managed store with the lifecycle contracts
+
+A managed store is a store adapter that also deletes, prunes and lists its records under a tenant scope ([governance guide](governance.md)). `runStoreLifecycleContract`, `approvalStoreLifecycleContract` and `conversationStoreLifecycleContract` define what that means for any adapter: deletion, pruning by age, listing with a cursor, and tenant isolation in every method. Each takes a factory that receives the clock the case moves: stamp each record's last write with it. `opaqueFieldContract` checks that a run or approval store keeps any JSON value in its state and elicitation slots, which an encrypting wrapper needs. `memoryConversationStore({ clock })` passes them, as `@lugos/hitl`'s memory stores do.
+
+```ts runnable
+import { memoryConversationStore } from '@lugos/testing'
+import { type ContractCase, conversationStoreLifecycleContract, type ManagedConversationStoreShape } from '@lugos/testing/contracts'
+
+const failing = async (cases: readonly ContractCase[]) => {
+  const failed: string[] = []
+  for (const { name, run } of cases) await run().catch(() => failed.push(name))
+  return failed
+}
+
+// The reference store passes every case.
+const reference = await failing(conversationStoreLifecycleContract((clock) => memoryConversationStore({ clock })))
+if (reference.length !== 0) throw new Error(`failed: ${reference.join(', ')}`)
+
+// A store that forgets to pass the tenant to its reads fails the isolation cases, by name.
+const forgetful = (inner: ManagedConversationStoreShape): ManagedConversationStoreShape => ({
+  ...inner,
+  load: (id, query) => inner.load(id, query),
+})
+const failed = await failing(conversationStoreLifecycleContract((clock) => forgetful(memoryConversationStore({ clock }))))
+console.log(failed) // [ 'isolation: the same id under tenants A, B and none names three units, …', 'isolation: the empty tenant rejects' ]
+if (!failed.every((name) => name.startsWith('isolation:'))) throw new Error('unexpected failures')
+```
+
+In your suite, register each case with your runner (`for (const c of cases) it(c.name, c.run)`). The factory must return a fresh, empty store at each call.
+
 ## Failure cases
 
 What a test sees when something is wrong:

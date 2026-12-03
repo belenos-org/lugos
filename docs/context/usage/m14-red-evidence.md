@@ -75,3 +75,11 @@ Notes:
   as recorded above, and FR-GOV27 (in both files) on `toBe('00')` of the version a model request
   read from the carrier during its run (none). The example's cassettes, written by its own code,
   were first checked against the requests the run sends, before any carrier code.
+- T10's test (`scripts/test/m14-evidence.test.ts`) ran at `8a8ca8f` (T9's commit), with its fixture
+  of the suite and of the core at `badfabc` in place and the documents of T2 to T9 unchanged:
+  FR-GOV29 failed on `toContain('makes no claim of compliance or certification')` of
+  `docs/guides/governance.md`, and FR-GOV30 on `toBeGreaterThan` of the position of
+  `### Keep runs and approvals per tenant` in `docs/guides/hitl.md` (-1: no M14 guide section yet;
+  the glossary rows of ADR 0017 were also absent). FR-GOV0, FR-GOV1 and FR-GOV31 passed: they
+  check what T2 to T9 left, which kept the suite and the core within the allowances and this
+  record complete.

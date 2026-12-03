@@ -1,6 +1,6 @@
 # @lugos/governance
 
-> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`), the audited desk (`auditedDesk`) and encrypting stores (`encrypted`).
+> **Status: pre-alpha, not published.** Milestone M14 (in exit): this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`), the audited desk (`auditedDesk`) and encrypting stores (`encrypted`).
 
 **Guide:** [Governing what lugos stores and decides](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md), a task-oriented walk-through with a complete program.
 
@@ -104,7 +104,9 @@ if (JSON.parse(lines[0] ?? '').id !== 'run-1') throw new Error('entry not writte
 - **Refusals.** A value that does not open (changed, moved, clear where a sealed one is expected, an IV that is not 12 bytes) rejects with `LugosError` code `store_decrypt_failed`, never a plaintext; a key id `byId` does not know rejects with `store_key_unavailable`. A key that is not AES-GCM 256-bit with the usage needed rejects with `LugosConfigError`. A ring that rejects at a durable run's save point ends the run with `run_store_failed`.
 - **Rotation.** Each write seals the fields it writes with `current(scope)`; reads open each value with `byId(kid, scope)`, so older values open as long as their key does, and a decrypt-only key is enough to read. Nothing is cached: deleting a tenant's keys makes its records unreadable.
 - **Order.** Wrap as `scoped(audited(encrypted(store)))`: views bind the scope, the audit sees the clear ids, and only the inner store holds sealed values.
-- **Not covered.** What the store compares stays clear (ids, labels, times); your logs, traces, model cache and vector store are outside it.
+- **What stays visible.** What the store compares stays clear (ids, statuses, versions, times, leases, assignees, labels, tenants), and a ciphertext's length follows its plaintext's: a short answer and a long one can be told apart.
+- **Key limits.** Choose keys by tenant or key id only: a key chosen by record labels may be asked for through a view of another subject. Retire a key (stop returning it from `current`, keep it in `byId` while its values must open) before it seals 2^32 values, the limit of random 96-bit IVs under one AES-GCM key.
+- **Not covered.** A model cache and a vector store are not wrapped; your logs, traces and backups are outside it.
 
 ## Non-goals
 

@@ -103,6 +103,44 @@ if (paid.length !== 1 || paid[0]?.amount !== 60) throw new Error('the refund mus
 6. **The resume.** `desk.resumeOptions(runId, { agent })` returns `ready: true` once every request is answered or expired, and claims the run by compare-and-set; passing `agent` refuses a run that another agent recorded. `refunds.run(undefined, { resume, approvals })` continues the **same** run: the approved tool call runs with the edited input, the model receives `{ editedInput, output }`, and the run ends with `end`.
 7. **Exactly once.** The claim is taken once, so the second `resumeOptions` answers `claimed` and nothing runs twice. `ctx.idempotencyKey` (`runId:step:index`) is stable across the pause; forward it to the payment service as a second line of defence. For runs that must survive a crash *during* a tool call, the desk's `runs` option adds durable runs under leases (see the README).
 
+### Keep runs and approvals per tenant
+
+Give `memoryRunStore` or `memoryApprovalStore` a `clock` and it returns a managed store: the same store port, each method with an optional last scope `{ tenant, labels }`, plus `delete`, `prune` and `list`. A tenant is a partition of its own (an absent tenant too: never a wildcard), labels are your metadata on the records a call creates, and every write is stamped with the clock. Your database adapter does the same and runs the lifecycle contracts of `@lugos/testing/contracts` ([testing guide](testing.md)); `@lugos/governance` binds a scope once per request with `scoped` ([governance guide](governance.md)).
+
+```ts runnable
+import type { SerializedRunState } from '@lugos/core'
+import { memoryApprovalStore } from '@lugos/hitl'
+
+let now = 1_000
+const store = memoryApprovalStore({ clock: { now: () => now } })
+const state: SerializedRunState = {
+  version: 1,
+  runId: 'run-1',
+  agent: 'refunds',
+  messages: [{ role: 'user', content: [{ type: 'text', text: 'Refund order A-1001' }] }],
+  step: 1,
+  usage: { inputTokens: 1, outputTokens: 0 },
+  pendingToolCalls: [],
+  toolResults: [],
+  approvals: [],
+}
+
+// Two tenants save the same run id: two units, each invisible to the other.
+await store.saveRun('run-1', state, { tenant: 'acme', labels: { subject: 'ada' } })
+now = 2_000
+await store.saveRun('run-1', state, { tenant: 'globex' })
+if ((await store.delete('run-1', { tenant: 'acme' })).kind !== 'ok') throw new Error('not deleted')
+if ((await store.loadRun('run-1', { tenant: 'globex' })) === undefined) throw new Error('globex lost its run')
+
+// List by closed filters, a page at a time; prune by the time of the last write.
+const page = await store.list({ limit: 10 }, { tenant: 'globex' })
+console.log(page.items) // [ { id: 'run-1', updatedAt: 2000, labels: {} } ]
+const { deleted } = await store.prune({ before: 2_500 }, { tenant: 'globex' })
+if (deleted.join() !== 'run-1') throw new Error('not pruned')
+```
+
+The unit of an approval store is a run id: its stored run and every request of the run. `prune` takes only units with a stored run and no pending request still answerable at `before`; a durable run's approvals are deleted after its run record, by id (the order is in the governance guide). A run store's `prune` takes `ended` records by default, never `running` ones; a running run you `delete` ends with `lease_lost` at its next write. `prune` compares your `before` with the store's clock, so the two should agree, and `list`'s cursor assumes that clock never goes back.
+
 ## Failure cases
 
 ```ts runnable
