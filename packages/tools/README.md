@@ -1,10 +1,10 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`.
+> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`; M13 adds `todoTool`.
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition).
+**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition, plan a long run with a todo list).
 
 ## Purpose
 
@@ -76,6 +76,7 @@ console.log((await run.result).output) // 'Try the jazz night.'
 | `retrying(tool, policy)` | function | Returns `tool` itself unless `tool.idempotent` is `true`, so a tool that is not idempotent is never retried. Otherwise returns a copy of the tool (every other field kept) whose `execute` runs again, with the very same `ctx` and so the same `idempotencyKey` and `callId`, after a throw or a `tool_failed` or `tool_timeout` tool error, up to `policy.maxRetries` times. `input_invalid`, `output_invalid`, `denied`, any other tool error, a value and a `toolElicitation` are returned at once. Once `ctx.signal` is aborted no further attempt runs; the last outcome is returned or thrown as is. Throws `LugosConfigError` for a `maxRetries` that is not an integer of at least 0. |
 | `RetryPolicy` | type | `{ maxRetries, delayMs(attempt), sleep? }`, with no default count or delay. `delayMs` receives 1 for the first retry and returns the wait in milliseconds; add jitter there, since lugos reads no randomness. `sleep(ms, signal)` waits it; by default a timer, started only when a retry happens, that rejects with `signal.reason` when the signal aborts. A sleep that rejects propagates its rejection. |
 | `ToolDefinition`, `ToolInputSchema`, `ToolValidator`, `TruncatedResult` | types | The definition, its schemas and the truncated result. |
+| `todoTool(options?)` | function | Returns `{ tool, middleware }`: an opt-in planning tool and the middleware that goes with it; give the agent both. The tool's input is the whole list, `{ todos: [{ content, status }] }`, with a non-empty `content` and a `status` of `pending`, `in_progress` or `completed`; each call replaces the list, and its result is the validated list. Any other input is refused with `input_invalid` before the tool runs. `effect: 'read'`, `idempotent: true`, no approval. `options.name` defaults to `write_todos` and `options.description` to the tool's own planning guidance; both are the caller's to replace. The middleware's `beforeTool` denies every call to the tool when one reply holds more than one, since their order would be ambiguous; the model receives the denials and may call it once again. |
 
 ## Retrying a tool: caveats
 
@@ -83,6 +84,12 @@ console.log((await run.result).output) // 'Try the jazz night.'
 - **A retried `tool_timeout` may overlap the attempt that timed out.** `defineTool` returns `tool_timeout` at once and aborts the tool's signal, but an `execute` that ignores its signal keeps running, so the next attempt can run beside it. This is safe only when the service deduplicates by `ctx.idempotencyKey`.
 - **Long delays hold a durable run's lease.** While `retrying` sleeps, the run keeps its lease without writing: keep the sum of the delays well inside `leaseMs`.
 - **Jitter is the caller's.** Put it inside `delayMs`, with the application's own randomness.
+
+## The todo list: what to know
+
+- **Opt-in.** Nothing adds it to an agent. It helps long runs on models that do not plan on their own, and costs tokens at every update, since the whole list is sent each time.
+- **The list lives only in tool results.** The tool keeps no state and never writes to the system role, so the list survives an interrupt, a resume and a recovery with the transcript. A compaction that summarizes the steps holding the list summarizes the list too.
+- **No rule on the list's content.** How many items may be `in_progress` is guidance in the description, not validation.
 
 ## Non-goals
 

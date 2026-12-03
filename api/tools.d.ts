@@ -14,6 +14,23 @@ export declare function readInputSchema<Input>(input: ToolInputSchema<Input>, to
     readonly schema: JsonSchema;
     readonly validate: ToolValidator<Input>;
 };
+// domain/todos.d.ts
+import type { JsonSchema } from '@lugos/core';
+declare const STATUSES: readonly ['pending', 'in_progress', 'completed'];
+/** One item of a todo list. */
+export type Todo = {
+    readonly content: string;
+    readonly status: (typeof STATUSES)[number];
+};
+/** The input the model sees: the whole list. */
+export declare const TODOS_SCHEMA: JsonSchema;
+/** A non-null, non-array object. */
+export declare function isRecord(value: unknown): value is {
+    readonly [key: string]: unknown;
+};
+/** The validated list, or why the input is not one. */
+export declare function readTodos(input: unknown): readonly Todo[] | string;
+export {};
 // domain/truncation.d.ts
 /** What replaces a result whose JSON text exceeds `maxResultBytes`. */
 export type TruncatedResult = {
@@ -43,6 +60,7 @@ export type { ToolDefinition } from './runtime/define-tool.ts';
 export { defineTool } from './runtime/define-tool.ts';
 export type { RetryPolicy } from './runtime/retrying.ts';
 export { retrying } from './runtime/retrying.ts';
+export { todoTool } from './runtime/todo-tool.ts';
 // runtime/define-tool.d.ts
 import type { Effect, Tool, ToolContext } from '@lugos/core';
 import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts';
@@ -93,3 +111,18 @@ export type RetryPolicy = {
  * for a `maxRetries` that is not an integer of at least 0.
  */
 export declare function retrying<Input, Context>(tool: Tool<Input, Context>, policy: RetryPolicy): Tool<Input, Context>;
+// runtime/todo-tool.d.ts
+import type { Middleware, Tool } from '@lugos/core';
+/**
+ * Returns the todo tool, `effect: 'read'` and idempotent, named `write_todos` by default, and the
+ * middleware that denies every call to it when one reply holds more than one. The tool keeps no
+ * state: its result is the validated list, so the list survives an interrupt, a resume and a
+ * recovery with the transcript, and it never reaches the system role.
+ */
+export declare function todoTool(options?: {
+    readonly name?: string;
+    readonly description?: string;
+}): {
+    readonly tool: Tool;
+    readonly middleware: Middleware;
+};

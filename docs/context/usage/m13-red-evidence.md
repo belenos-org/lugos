@@ -21,6 +21,7 @@ capability is built.
 | Selection | FR-CTX15 | `packages/context/test/acceptance/tool-selection.test.ts` | `api/context.d.ts` | `toolSelection` | `toEqual` on the requests' tool names: `a`, `b`, `c`, `d` instead of `a`, `b`, `c` |
 | Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
 | Redaction | FR-CTX17 | `packages/otel/test/acceptance/redact.test.ts` | `api/otel.d.ts` | `readonly redact?: Redact` | `toEqual` on the agent span's `gen_ai.input.messages`: the marker unreplaced |
+| The todo tool | FR-CTX19 | `packages/tools/test/acceptance/todo-tool.test.ts` | `api/tools.d.ts` | `todoTool` | `toEqual` on the first two tool results: `null` instead of the three-item and two-item lists sent |
 
 Notes:
 
@@ -53,3 +54,6 @@ Notes:
   and exported `Redact` and `RedactWhere` from otel, never applying them: FR-CTX17 as above, and
   FR-CTX18 in `examples/shared-redaction/shared-redaction.test.ts` (`not.toContain` on the span
   attributes, which held the secret).
+- T8's test ran at `bc592fd`, T7's commit, with a stub of `todoTool` of the final signature that
+  returns a `read`, idempotent tool whose `execute` returns `null` and an empty middleware:
+  FR-CTX19 as above.
