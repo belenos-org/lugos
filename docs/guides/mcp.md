@@ -104,7 +104,7 @@ When a server answers a tool call with questions (`input_required`), each form q
 
 ### Propagate trace context to the server
 
-The HTTP `headers` of a connection cover the HTTP exchange only. The context of one tool call travels in the request's `params._meta`, which `meta` fills: it is read with the tool call's context at each `tools/call`, every input-required round included. With a trace carrier of `@lugos/otel` in the run context ([otel guide](otel.md)), the server sees the run's `traceparent`, parented to the agent span. A key the protocol reserves (`progressToken`, or one starting with `io.modelcontextprotocol/`) ends the tool call `tool_failed` with a message naming it, and nothing is sent. Without `meta`, lugos adds no `_meta` key.
+The HTTP `headers` of a connection cover the HTTP exchange only. The context of one tool call travels in the request's `params._meta`, which `meta` fills: it is read with the tool call's context at each `tools/call`, every input-required round included. With a trace carrier of `@lugos/otel` in the run context ([otel guide](otel.md)), the server sees the run's `traceparent`, parented to the agent span. A key the protocol reserves (`progressToken`, or one whose prefix has `modelcontextprotocol` or `mcp` as its second label, such as `io.modelcontextprotocol/` or `dev.mcp/`) ends the tool call `tool_failed` with a message naming it, and nothing is sent. Without `meta`, lugos adds no `_meta` key.
 
 ```ts runnable
 import { defineAgent } from '@lugos/core'

@@ -37,11 +37,16 @@ function ok(what: string, kind: string): void {
 }
 
 async function rejects(what: string, call: () => Promise<unknown>): Promise<void> {
-  const outcome = await call().then(
-    () => 'resolved',
-    () => 'rejected',
-  )
-  if (outcome !== 'rejected') throw new Error(`${what} resolved instead of rejecting`)
+  const resolved = await call()
+    .then(() => true)
+    .catch(() => false)
+  if (resolved) throw new Error(`${what} resolved instead of rejecting`)
+}
+
+/** Calls the method `key` of `target`, which must reject; then a value any fixture step takes. */
+async function refused(target: object, key: string | symbol, ...args: unknown[]) {
+  await rejects(String(key), async () => Reflect.apply(Reflect.get(target, key), target, args))
+  return Object.assign([], { kind: 'ok' })
 }
 
 /** A store built with a clock the case moves with `at`. */
@@ -294,11 +299,13 @@ function lifecycleCases<Store extends LifecycleShape>(
         const { store, at } = await fresh(make)
         at(100)
         const empty = { tenant: '' }
-        await rejects('a write under the empty tenant', () => fixture.write(store, 'a', 'a', empty))
-        await rejects('a read under the empty tenant', () => fixture.read(store, 'a', empty))
-        await rejects('list', () => store.list({ limit: 1 }, empty))
-        await rejects('prune', () => store.prune({ before: 200 }, empty))
-        await rejects('delete', () => store.delete('a', empty))
+        // Every method alone: each call must reject, and a rejected one lets the sequence go on.
+        const alone = new Proxy(store, { get: (target, key) => refused.bind(null, target, key) })
+        await fixture.write(alone, 'a', 'a', empty)
+        await fixture.read(alone, 'a', empty)
+        await alone.list({ limit: 1 }, empty)
+        await alone.prune({ before: 200 }, empty)
+        await alone.delete('a', empty)
       },
     },
   ]

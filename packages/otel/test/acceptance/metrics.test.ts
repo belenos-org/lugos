@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: CECILL-C
 // FR-GOV21 to FR-GOV23 (ADR 0017, section 8): the GenAI metrics of `v0.1.0`, recorded through the
 // caller's `Meter` by a second fold over the events that the spans already fold.
-import { type Clock, LugosError, type SerializedRunState, type Tool, toolError } from '@lugos/core'
+import {
+  type Clock,
+  defineAgent,
+  LugosError,
+  type OutputSchema,
+  type SerializedRunState,
+  type Tool,
+  toolError,
+} from '@lugos/core'
 import { fakeModel, fixedClock, memoryConversationStore, sequentialIds } from '@lugos/testing'
 import type { ReadableSpan } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
@@ -193,6 +201,69 @@ describe('FR-GOV21 to FR-GOV23 GenAI metrics', () => {
     expect(
       failed.measurements.filter((each) => each.name.startsWith(M) && each.name.includes('token')),
     ).toEqual([])
+
+    // A complete reply with exact usage, then a run-level failure: a reply that calls no tool in
+    // tool-only mode (tool_call_missing), an answer that is not JSON (output_invalid). The model
+    // call succeeded, as its span says: its tokens are measured and its duration has no error.
+    const exact = { inputTokens: 100, outputTokens: 20 }
+    const scripted = (text: string) => fakeModel([reply([text], [], exact)], { id: 'prov:mod' })
+    const output: OutputSchema = {
+      schema: { type: 'object' },
+      validate: { '~standard': { version: 1, vendor: 'test', validate: (value) => ({ value }) } },
+    }
+    const base = {
+      name: 'reader',
+      budget: { maxSteps: 5 },
+      clock: fixedClock(0),
+      ids: sequentialIds('lugos-'),
+    }
+    const tokens = (meter: ReturnType<typeof memoryMeter>) =>
+      ['operation.input_tokens', 'operation.output_tokens', 'usage.input_tokens'].map((name) =>
+        meter.of(`${M}${name}`).map((each) => each.value),
+      )
+    for (const [agent, code] of [
+      [
+        defineAgent({ ...base, model: scripted('No tool.'), tools: [tool('done')], endOn: 'done' }),
+        'tool_call_missing',
+      ],
+      [defineAgent({ ...base, model: scripted('Not JSON.'), output }), 'output_invalid'],
+    ] as const) {
+      const ran = memoryMeter()
+      const events = await collect(
+        tracedAgent(agent, {
+          tracer: memoryTracing().tracer,
+          meter: ran.meter,
+          clock: ticking(),
+        }).run('Hi'),
+      )
+      expect(events.at(-1)).toMatchObject({ type: 'run.error', error: { code } })
+      expect(ran.of(`${M}duration`).map((each) => each.attributes)).toEqual([INFERENCE])
+      expect(tokens(ran)).toEqual([[100], [20], [100]])
+    }
+
+    // An incomplete reply with exact usage: the model call failed (model_incomplete on its
+    // duration), and the tokens the provider counted are measured.
+    const incomplete = memoryMeter()
+    const cutShort = fakeModel(
+      [
+        [
+          { type: 'text-delta', delta: 'Hal' },
+          { type: 'finish', finishReason: { unified: 'length' }, usage: exact },
+        ],
+      ],
+      { id: 'prov:mod' },
+    )
+    await collect(
+      tracedAgent(agentOver(cutShort), {
+        tracer: memoryTracing().tracer,
+        meter: incomplete.meter,
+        clock: ticking(),
+      }).run('Hi'),
+    )
+    expect(incomplete.of(`${M}duration`).map((each) => each.attributes)).toEqual([
+      { ...INFERENCE, 'error.type': 'model_incomplete' },
+    ])
+    expect(tokens(incomplete)).toEqual([[100], [20], [100]])
   })
 
   it('FR-GOV23: given the fake Meter, a run of two steps and three tool calls one ending with an error result, a run ending with run.error, a run interrupted on an approved write tool and resumed, and run attributes, a conversation id and a run id holding markers, when the runs are traced with meter, then the agent and tool instruments follow the agent and tool spans and no measurement holds a marker', async () => {

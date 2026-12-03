@@ -182,8 +182,10 @@ export function page(summaries: readonly SummaryShape[], query: ListQueryShape) 
   for (const time of [updatedBefore, updatedAfter]) {
     if (time !== undefined && !Number.isFinite(time)) fail('a time filter is not finite')
   }
-  const [at, id] = cursor === undefined ? [] : cursor.split(/:(.*)/s)
-  if (cursor !== undefined && (!/^\d+(\.\d+)?$/.test(at ?? '') || id === undefined)) {
+  // A cursor is `updatedAt:id`; the time must write back as it reads, for any finite clock.
+  const [at = '', id] = cursor?.split(/:(.*)/s) ?? []
+  const after = Number(at)
+  if (cursor !== undefined && (id === undefined || !Number.isFinite(after) || `${after}` !== at)) {
     fail('the cursor was not issued by this store')
   }
   const sorted = summaries
@@ -194,9 +196,7 @@ export function page(summaries: readonly SummaryShape[], query: ListQueryShape) 
     .sort((a, b) => a.updatedAt - b.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .filter(
       (item) =>
-        id === undefined ||
-        item.updatedAt > Number(at) ||
-        (item.updatedAt === Number(at) && item.id > id),
+        id === undefined || item.updatedAt > after || (item.updatedAt === after && item.id > id),
     )
   const items = sorted.slice(0, limit)
   const last = items.at(-1)

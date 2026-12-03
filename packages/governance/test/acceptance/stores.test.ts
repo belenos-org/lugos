@@ -264,6 +264,17 @@ describe('managed store types, scoped views and forget', () => {
       ])
     }
 
+    // An unscoped call touches the unscoped partition: its entry names no tenant, even when the
+    // wrapper's options name one.
+    entries.length = 0
+    const acme = audited(backing.runs, { ...options, tenant: 'acme' })
+    expect(await acme.delete('x')).toEqual({ kind: 'missing' })
+    await acme.prune({ before: 200 })
+    expect(entries.map((entry) => 'tenant' in entry)).toEqual([false, false])
+    entries.length = 0
+    await acme.delete('x', A)
+    expect(entries.map((entry) => entry.tenant)).toEqual(['A'])
+
     const outage = new Error('sink down')
     const failing = scoped(
       audited(backing.runs, { ...options, sink: () => Promise.reject(outage) }),

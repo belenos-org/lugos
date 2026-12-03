@@ -6,7 +6,7 @@
 // and times while a JSON form written before M14 still loads.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Clock, JsonValue } from '@lugos/core'
+import type { Clock, JsonValue, SerializedRunState } from '@lugos/core'
 import { memoryConversationStore } from '@lugos/testing'
 import {
   approvalStoreContract,
@@ -36,6 +36,18 @@ const lifecycle = () => [
   runStoreLifecycleContract((clock) => memoryRunStore({ clock })),
   approvalStoreLifecycleContract((clock) => memoryApprovalStore({ clock })),
 ]
+
+const runState = (runId: string): SerializedRunState => ({
+  version: 1,
+  runId,
+  agent: 'assistant',
+  messages: [],
+  step: 1,
+  usage: { inputTokens: 0, outputTokens: 0 },
+  pendingToolCalls: [],
+  toolResults: [],
+  approvals: [],
+})
 
 async function capability(prefix: string) {
   for (const cases of lifecycle()) {
@@ -135,5 +147,36 @@ describe('the managed memory run and approval stores', () => {
       items: [{ id: 'run-1', updatedAt: 7, labels: { subject: 'A' } }],
     })
     expect(await reloaded.get('req-1')).toBeUndefined()
+  })
+
+  it('given a managed memory approval store, when its prune is called detached from the store, then it deletes what it would as a method', async () => {
+    const store = memoryApprovalStore({ clock: { now: () => 100 } })
+    await store.saveRun('run-1', runState('run-1'))
+    const { prune } = store
+    await expect(prune({ before: 200 })).resolves.toEqual({ deleted: ['run-1'] })
+    expect(await store.loadRun('run-1')).toBeUndefined()
+  })
+
+  it('given managed memory stores whose clock gives negative times or times that String writes in exponent form, when every unit is listed one per page, then each page accepts the cursor the store issued and every unit is listed once', async () => {
+    for (const time of [-5, -1.5, 1e21, 1.5e-7, 0]) {
+      const clock = { now: () => time }
+      const runs = memoryRunStore({ clock })
+      const approvals = memoryApprovalStore({ clock })
+      for (const id of ['a', 'b', 'c']) {
+        const state = runState(id)
+        await runs.create({ runId: id, state, status: 'ended', version: 0, journal: [] })
+        await approvals.saveRun(id, state)
+      }
+      for (const store of [runs, approvals]) {
+        const listed: string[] = []
+        let cursor: string | undefined
+        do {
+          const page = await store.list({ limit: 1, ...(cursor && { cursor }) })
+          listed.push(...page.items.map((item) => item.id))
+          cursor = page.cursor
+        } while (cursor !== undefined)
+        expect({ time, listed }).toEqual({ time, listed: ['a', 'b', 'c'] })
+      }
+    }
   })
 })

@@ -340,7 +340,15 @@ describe('encrypted stores', () => {
   })
 
   it('FR-GOV19: given two sealed records of each kind, when a ciphertext byte changes, a sealed value moves to another record, tenant, field or store kind, a key id names no key, a clear value stands where a sealed one is expected, and a durable run’s key ring rejects at a save point, then each read rejects store_decrypt_failed, or store_key_unavailable for the unknown key, and the run ends run_store_failed', async () => {
-    const { keys } = await oneKey()
+    // k1b names the same key as k1: only the associated data tells a relabelled value apart.
+    const key = await aes()
+    const { keys } = ring(
+      new Map([
+        ['k1', key],
+        ['k1b', key],
+      ]),
+      'k1',
+    )
     const clock = fixedClock(0)
     const A: Scope = { tenant: 'A' }
     const B: Scope = { tenant: 'B' }
@@ -440,6 +448,13 @@ describe('encrypted stores', () => {
         A,
       )
       outcomes.e = await refusal(kind.read('x', A))
+      // A sealed value relabelled with another key id fails to open, even under the same key.
+      await kind.put(
+        'x',
+        flip(original, () => ({ kid: 'k1b' })),
+        A,
+      )
+      outcomes.kid = await refusal(kind.read('x', A))
       await kind.put('x', { v: 1, text: 'clear' }, A)
       outcomes.f = await refusal(kind.read('x', A))
       expect({ name, ...outcomes }).toEqual({
@@ -448,6 +463,7 @@ describe('encrypted stores', () => {
         b: 'store_decrypt_failed',
         c: 'store_decrypt_failed',
         e: 'store_key_unavailable',
+        kid: 'store_decrypt_failed',
         f: 'store_decrypt_failed',
       })
     }

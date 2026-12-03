@@ -10,6 +10,7 @@ import {
   approvalStoreLifecycleContract,
   type ContractCase,
   conversationStoreLifecycleContract,
+  type ManagedApprovalStoreShape,
   type ManagedConversationStoreShape,
   type ManagedRunStoreShape,
   opaqueFieldContract,
@@ -96,6 +97,19 @@ describe('the lifecycle contracts', () => {
       })),
       3,
     )
+    // A store whose later write method accepts the empty tenant fails, though its first refuses.
+    const lenient = (clock: Clock): ManagedApprovalStoreShape => {
+      const inner = referenceManagedApprovalStore(clock)
+      return {
+        ...inner,
+        put: (record, scope) => inner.put(record, scope?.tenant === '' ? undefined : scope),
+      }
+    }
+    const empty = 'isolation: the empty tenant rejects'
+    expect(await outcomes(approvalStoreLifecycleContract(lenient), empty)).toEqual({
+      names: [empty],
+      failed: [empty],
+    })
   })
 
   it('FR-GOV6: given opaqueFieldContract, reference run and approval stores with JsonValue slots, and a run store that rebuilds its state from typed fields, when the contract runs against each, then an envelope object, a string and a JSON array read back deep-equal through create, write, load, saveRun, loadRun, claimRun, put, get and answer, and the rebuilding store fails', async () => {
@@ -121,5 +135,21 @@ describe('the lifecycle contracts', () => {
     }
     const rebuilding = await outcomes(opaqueFieldContract({ runs: columns }), 'opaque fields:')
     expect(rebuilding.failed).toHaveLength(1)
+  })
+
+  it('given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once', async () => {
+    for (const time of [-5, -1.5, 1e21, 1.5e-7, 0]) {
+      const store = memoryConversationStore({ clock: { now: () => time } })
+      for (const id of ['a', 'b', 'c'])
+        await store.append(id, { runId: id, input: 'i', output: 'o' })
+      const listed: string[] = []
+      let cursor: string | undefined
+      do {
+        const page = await store.list({ limit: 1, ...(cursor && { cursor }) })
+        listed.push(...page.items.map((item) => item.id))
+        cursor = page.cursor
+      } while (cursor !== undefined)
+      expect({ time, listed }).toEqual({ time, listed: ['a', 'b', 'c'] })
+    }
   })
 })

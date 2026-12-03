@@ -136,11 +136,17 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
 
 type Call = (tool: McpTool, input: unknown, ctx: ToolContext) => Promise<unknown>
 
+/**
+ * Keys the protocol reserves: `progressToken`, and every key whose prefix (the dotted labels
+ * before a `/`) has `modelcontextprotocol` or `mcp` as its second label.
+ */
+const RESERVED = /^progressToken$|^[^./]+\.(?:modelcontextprotocol|mcp)(?:\.[^/]*)?\//
+
 /** The caller's `meta` keys for one request, refused when the protocol reserves one. */
 function metaOf({ meta }: McpOptions, ctx: ToolContext) {
   const keys = meta?.(ctx) ?? {}
   for (const key of Object.keys(keys)) {
-    if (key === 'progressToken' || key.startsWith('io.modelcontextprotocol/')) {
+    if (RESERVED.test(key)) {
       throw new LugosConfigError(`meta returns ${key}, a key the MCP protocol reserves`)
     }
   }

@@ -8,8 +8,9 @@ import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } 
 
 /**
  * `store`, whose `delete` gives a `store.deleted` entry and whose `prune` a `store.pruned` entry,
- * with the tenant of the call's scope, once the operation is done. A sink failure then rejects
- * with `audit_failed`: the deletion stands.
+ * with the tenant of the call's scope, once the operation is done: none for an unscoped call,
+ * whatever `options.tenant` says, since an absent tenant is its own partition. A sink failure
+ * then rejects with `audit_failed`: the deletion stands.
  */
 export function audited(store: ManagedRunStore, options: AuditOptions): ManagedRunStore
 export function audited(store: ManagedApprovalStore, options: AuditOptions): ManagedApprovalStore
@@ -25,7 +26,7 @@ export function audited(
     async delete(id: string, scope?: Scope) {
       const result = await store.delete(id, scope)
       const fields = { type: 'store.deleted', store: store.kind, id, outcome: result.kind } as const
-      await send(options, fields, scope?.tenant ?? options.tenant)
+      await send(options, fields, scope ?? {})
       return result
     },
     async prune(query: PruneQuery, scope?: Scope) {
@@ -37,7 +38,7 @@ export function audited(
         count: result.deleted.length,
         before,
       } as const
-      await send(options, fields, scope?.tenant ?? options.tenant)
+      await send(options, fields, scope ?? {})
       return result
     },
     list: (query: ListQuery, scope?: Scope) => store.list(query, scope),

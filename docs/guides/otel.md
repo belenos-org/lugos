@@ -172,7 +172,7 @@ console.log(recorded.filter((line) => line.includes('tokens')))
 if (!recorded.includes('gen_ai.invoke_agent.inference_calls 1')) throw new Error('no run metric')
 ```
 
-Token measurements are recorded only for exact usage: a failed model call and an estimated usage record none, a departure from the conventions, which ask for 0 (see the README's limits). A resumed run's approved tool calls count in `gen_ai.invoke_agent.tool_calls` but record no duration, and chunk times include the consumer's back-pressure, as span times do.
+Token measurements are recorded only for exact usage, whatever follows the model call: an estimated usage (a model call that failed before its reply finished has one) records none, a departure from the conventions, which ask for 0 (see the README's limits). A resumed run's approved tool calls count in `gen_ai.invoke_agent.tool_calls` but record no duration, and chunk times include the consumer's back-pressure, as span times do.
 
 ### Propagate trace context
 

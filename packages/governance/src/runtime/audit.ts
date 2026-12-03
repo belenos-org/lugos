@@ -29,13 +29,14 @@ export function auditFailed(cause: unknown): LugosError {
 }
 
 /**
- * Gives the sink `fields` with the time, the wrapper's actor and `tenant` (default the
- * wrapper's), and awaits it; a sink failure rejects with `audit_failed`.
+ * Gives the sink `fields` with the time, the wrapper's actor and the tenant of `scope` (default
+ * the wrapper's options; an absent tenant names none), and awaits it; a sink failure rejects
+ * with `audit_failed`.
  */
 export async function send(
   options: AuditOptions,
   fields: Omit<AuditEntry, 'at'>,
-  tenant = options.tenant,
+  { tenant }: { readonly tenant?: string } = options,
 ): Promise<void> {
   const entry: AuditEntry = {
     at: options.clock.now(),

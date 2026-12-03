@@ -70,6 +70,8 @@ const COUNTERS = [
   ['reasoningTokens', 'reasoning.output_tokens'],
 ] as const
 const UNKNOWN = { 'gen_ai.token.modality': 'unknown' }
+/** The run's own failures after a complete reply: the model call itself succeeded. */
+const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
 
 /**
  * The fold of one execution: each call folds one event, observed at `now` in ms, into the
@@ -85,10 +87,13 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
   /** The open model call: when it started and when its last delta arrived. */
   let chat: { at: number; last?: number } | undefined
   /**
-   * The model call that just ended, held until the next event: a `run.error` right after it is
-   * its failure, which records its duration with `error.type` and no token.
+   * The model call that just ended, held until the next event. A `run.error` right after it is
+   * the model call's own failure, recorded as `error.type` on its duration, when the reply was
+   * incomplete, or when its usage is estimated (the core charges a model call that failed before
+   * its `finish` with an estimate) and the error is not one the run raises after a complete reply.
+   * Exact tokens are recorded whatever follows: the provider counted them.
    */
-  let ended: { seconds: number; tokens: readonly Measurement[] } | undefined
+  let ended: { seconds: number; tokens: readonly Measurement[]; estimated: boolean } | undefined
   /** When each tool call of this execution started, by call id. */
   const calls = new Map<string, number>()
   const measure = (name: string, value: number, attributes = inference) => ({
@@ -102,8 +107,10 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
     const failure = error === undefined ? {} : { 'error.type': error }
     const measurements: Measurement[] = []
     if (ended !== undefined) {
-      measurements.push(measure(DURATION, ended.seconds, { ...inference, ...failure }))
-      if (error === undefined) measurements.push(...ended.tokens)
+      const failed =
+        error === 'model_incomplete' || (ended.estimated && !AFTER_REPLY.includes(error ?? ''))
+      measurements.push(measure(DURATION, ended.seconds, { ...inference, ...(failed && failure) }))
+      measurements.push(...ended.tokens)
       ended = undefined
     }
     switch (event.type) {
@@ -150,7 +157,8 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
           measure(`${INFERENCE}operation.output_tokens`, usage.outputTokens),
           ...counted,
         ]
-        ended = { seconds: since(chat.at), tokens: usage.estimated === true ? [] : tokens }
+        const estimated = usage.estimated === true
+        ended = { seconds: since(chat.at), tokens: estimated ? [] : tokens, estimated }
         chat = undefined
         break
       }

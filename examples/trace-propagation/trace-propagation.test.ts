@@ -429,7 +429,14 @@ describe('trace context on the application’s own requests', () => {
     }
 
     // A key the protocol reserves fails the tool call, naming the key, and nothing is sent.
-    for (const reserved of ['progressToken', 'io.modelcontextprotocol/related-task']) {
+    // The protocol reserves every prefix whose second label is modelcontextprotocol or mcp.
+    for (const reserved of [
+      'progressToken',
+      'io.modelcontextprotocol/related-task',
+      'dev.mcp/key',
+      'org.modelcontextprotocol.api/key',
+      'com.mcp.tools/key',
+    ]) {
       metas.length = 0
       const refused = await forecastWith(() => ({ [reserved]: 'x' }))
       expect(refused.results).toHaveLength(1)
@@ -437,6 +444,13 @@ describe('trace context on the application’s own requests', () => {
       expect(JSON.stringify(refused.results[0]?.output)).toContain(reserved)
       expect(metas).toEqual([])
     }
+    // A prefix whose second label is another, mcp further on included, is the caller's.
+    metas.length = 0
+    await forecastWith(() => ({ 'com.example.mcp/key': 'x', 'mcp.key': 'y' }))
+    expect(metas.map((meta) => [meta?.['com.example.mcp/key'], meta?.['mcp.key']])).toEqual([
+      ['x', 'y'],
+      ['x', 'y'],
+    ])
   })
 
   it('FR-GOV27: given tracedAgent without carrier and a provider-http model whose headers read a carrier no run filled, and a carrier whose run ended, when a traced run’s model requests are recorded and each carrier’s headers() is called, then no request holds a traceparent, both carriers give {}, and the otel source calls no context or propagation global', async () => {

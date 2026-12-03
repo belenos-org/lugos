@@ -180,11 +180,11 @@ export function page(summaries: readonly SummaryShape[], query: ListQueryShape) 
   for (const time of [updatedBefore, updatedAfter]) {
     if (time !== undefined && !Number.isFinite(time)) fail('a time filter is not finite')
   }
-  let after: readonly [number, string] | undefined
-  if (cursor !== undefined) {
-    const [at, id]: unknown[] = /^\d+(\.\d+)?:/.test(cursor) ? cursor.split(/:(.*)/s) : []
-    if (typeof id !== 'string') fail('the cursor was not issued by this store')
-    after = [Number(at), String(id)]
+  // A cursor is `updatedAt:id`; the time must write back as it reads, for any finite clock.
+  const [at = '', key] = cursor?.split(/:(.*)/s) ?? []
+  const after = Number(at)
+  if (cursor !== undefined && (key === undefined || !Number.isFinite(after) || `${after}` !== at)) {
+    fail('the cursor was not issued by this store')
   }
   const sorted = summaries
     .filter((item) => Object.entries(labels).every(([key, value]) => item.labels[key] === value))
@@ -194,7 +194,7 @@ export function page(summaries: readonly SummaryShape[], query: ListQueryShape) 
     .sort((a, b) => a.updatedAt - b.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .filter(
       ({ updatedAt, id }) =>
-        after === undefined || updatedAt > after[0] || (updatedAt === after[0] && id > after[1]),
+        key === undefined || updatedAt > after || (updatedAt === after && id > key),
     )
   const items = sorted.slice(0, limit)
   const last = items.at(-1)

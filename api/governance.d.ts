@@ -177,10 +177,13 @@ export type AuditOptions = {
 /** `audit_failed`, whose `cause` is the sink's error. */
 export declare function auditFailed(cause: unknown): LugosError;
 /**
- * Gives the sink `fields` with the time, the wrapper's actor and `tenant` (default the
- * wrapper's), and awaits it; a sink failure rejects with `audit_failed`.
+ * Gives the sink `fields` with the time, the wrapper's actor and the tenant of `scope` (default
+ * the wrapper's options; an absent tenant names none), and awaits it; a sink failure rejects
+ * with `audit_failed`.
  */
-export declare function send(options: AuditOptions, fields: Omit<AuditEntry, 'at'>, tenant?: string | undefined): Promise<void>;
+export declare function send(options: AuditOptions, fields: Omit<AuditEntry, 'at'>, { tenant }?: {
+    readonly tenant?: string;
+}): Promise<void>;
 // runtime/audited-agent.d.ts
 import { type Agent } from '@lugos/core';
 import { type AuditOptions } from './audit.ts';
@@ -208,8 +211,9 @@ import { type AuditOptions } from './audit.ts';
 import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } from './managed.ts';
 /**
  * `store`, whose `delete` gives a `store.deleted` entry and whose `prune` a `store.pruned` entry,
- * with the tenant of the call's scope, once the operation is done. A sink failure then rejects
- * with `audit_failed`: the deletion stands.
+ * with the tenant of the call's scope, once the operation is done: none for an unscoped call,
+ * whatever `options.tenant` says, since an absent tenant is its own partition. A sink failure
+ * then rejects with `audit_failed`: the deletion stands.
  */
 export declare function audited(store: ManagedRunStore, options: AuditOptions): ManagedRunStore;
 export declare function audited(store: ManagedApprovalStore, options: AuditOptions): ManagedApprovalStore;

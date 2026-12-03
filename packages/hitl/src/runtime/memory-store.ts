@@ -86,6 +86,13 @@ function create<State, Ask>(
     }
     return [...byRun.values()]
   }
+  /** Deletes a run id's unit, its stored run and its records; whether any was there. */
+  const remove = (runId: string, scope?: Parameters<typeof runs.rows>[0]) => {
+    const parts = forRun(runId, scope)
+    const stored = runs.delete(runId, scope)
+    for (const held of parts) records.delete(held.id, scope)
+    return stored || parts.length > 0
+  }
   return {
     kind: 'approval',
     async saveRun(runId, state, scope) {
@@ -132,10 +139,7 @@ function create<State, Ask>(
       return forRun(runId, scope).map((held) => held.value)
     },
     async delete(runId, scope) {
-      const parts = forRun(runId, scope)
-      const stored = runs.delete(runId, scope)
-      for (const held of parts) records.delete(held.id, scope)
-      return { kind: stored || parts.length > 0 ? 'ok' : 'missing' }
+      return { kind: remove(runId, scope) ? 'ok' : 'missing' }
     },
     async prune(query, scope) {
       checkPrune(query)
@@ -149,7 +153,7 @@ function create<State, Ask>(
         .filter((unit) => !answerable(unit.id))
         .slice(0, limit)
         .map((unit) => unit.id)
-      for (const id of deleted) await this.delete(id, scope)
+      for (const id of deleted) remove(id, scope)
       return { deleted }
     },
     async list(query, scope) {
