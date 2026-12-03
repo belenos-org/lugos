@@ -1184,7 +1184,7 @@ A limited self-review per task (small-task mode). The epic review is T10's indep
 
 ## M11 — specification
 
-**Status:** approved on 2026-12-03; proposed and revised the same day after two independent reviews. The first gave verdict "revise", with B1 to B3, I1 to I6 and M1 to M14. Its delta review also gave "revise": three findings partly fixed, then B4 to B7, I7 to I9 and M15 to M23. All are applied. The maintainer approved it on 2026-12-03 together with [ADR 0014](../decisions/0014-evaluation-loop.md), including the evals size target of 1,400 lines. Epic `lugos-5j4`. The research (the seams of the 0.9.0 code, standards and published evidence) and the review are private, in `docs/context/local/m11/`. ADR 0014 holds the shapes, formulas and decision rules that the criteria below cite.
+**Status:** in exit (2026-12-03: T1 to T8 committed, 25 of 25 criteria covered; the independent judgment and the maintainer's acceptance remain). Approved on 2026-12-03; proposed and revised the same day after two independent reviews. The first gave verdict "revise", with B1 to B3, I1 to I6 and M1 to M14. Its delta review also gave "revise": three findings partly fixed, then B4 to B7, I7 to I9 and M15 to M23. All are applied. The maintainer approved it on 2026-12-03 together with [ADR 0014](../decisions/0014-evaluation-loop.md), including the evals size target of 1,400 lines. Epic `lugos-5j4`. The research (the seams of the 0.9.0 code, standards and published evidence) and the review are private, in `docs/context/local/m11/`. ADR 0014 holds the shapes, formulas and decision rules that the criteria below cite.
 
 ### Goals
 

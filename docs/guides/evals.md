@@ -6,7 +6,7 @@ This guide measures the help-centre assistant of the [rag guide](rag.md) on a go
 
 You changed the assistant's instructions, its similarity threshold or its model. Is it better or worse? Reading a few answers by hand does not tell you, and a test that asserts one exact answer breaks at every harmless rewording. You need a fixed list of questions with expectations, scores that do not depend on luck, and a number per property that you can compare between versions and gate in CI.
 
-`@lugos/evals` runs a **golden set**: a list of cases, a function that runs one case, and **scorers**. Each scorer reads a run's events and result and returns a score in [0, 1], or says the run is **not scored** when it cannot judge it; a run that is not scored is counted apart, never as 0. The scorers shipped are deterministic: abstention, citations, forbidden sources and schema validity. Here the retrieval is real, from `@lugos/rag` over the testing embedder, and a scripted model plays each case's reply.
+`@lugos/evals` runs a **golden set**: a list of cases, a function that runs one case, and **scorers**. Each scorer reads a run's events and result and returns a score in [0, 1], or says the run is **not scored** when it cannot judge it; a run that is not scored is counted apart, never as 0. The scorers used here are deterministic: abstention, citations, forbidden sources and schema validity. The package also compares outputs and tool calls with expected ones, and grades runs with a judge model of yours; the last section closes the loop from production runs back to the golden set. Here the retrieval is real, from `@lugos/rag` over the testing embedder, and a scripted model plays each case's reply.
 
 ## A complete program
 
@@ -115,6 +115,91 @@ if (failed.length > 0) throw new Error(`below threshold: ${failed.map((check) =>
 4. **Your own scorers.** `defineScorer({ name, score })` adds any rule: a token limit read from `result.usage`, a format check, or a judge model of your own. A score outside [0, 1] is a programming error and rejects.
 5. **The report.** `report` is JSON: per scorer, the `mean` over scored cases with the `scored` and `notScored` counts, and per case each score. Store it as an artefact to compare versions. `formatReport` renders the same report as Markdown, byte for byte the same for the same report.
 6. **The gate.** `checkThresholds` returns one check per scorer, `passed` when its mean reaches the minimum. It throws nothing for a low score: failing the CI job is your script's decision, here a `throw`.
+
+### From production runs back to the golden set
+
+A golden set ages: users ask what nobody wrote down. Score a sample of production runs as they end, turn a good run into a regression case, measure each version over several trials, and compare the reports before shipping.
+
+```ts runnable
+import { type AgentEvent, defineAgent, type ModelStreamPart, type Tool } from '@lugos/core'
+import {
+  caseFromRun,
+  compareReports,
+  defineScorer,
+  exactMatch,
+  type Feedback,
+  runGoldenSet,
+  scoredAgent,
+  trajectoryMatch,
+} from '@lugos/evals'
+import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
+
+const orderStatus: Tool = {
+  name: 'orderStatus',
+  description: 'Read the status of an order.',
+  inputSchema: { type: 'object', properties: { order: { type: 'string' } }, required: ['order'] },
+  effect: 'read',
+  execute: () => ({ status: 'shipped' }),
+}
+// Each version looks the order up, then answers; a scripted model plays the answer.
+const reply = (answer: string): ModelStreamPart[][] => [
+  [
+    { type: 'tool-call', callId: 'c1', name: 'orderStatus', input: '{"order":"A1"}' },
+    { type: 'finish', finishReason: { unified: 'tool-calls' } },
+  ],
+  [
+    { type: 'text-delta', delta: answer },
+    { type: 'finish', finishReason: { unified: 'stop' } },
+  ],
+]
+const helpDesk = (answer: string) =>
+  defineAgent({
+    name: 'help-desk',
+    model: fakeModel(reply(answer)),
+    tools: [orderStatus],
+    budget: { maxSteps: 3 },
+    clock: fixedClock(0),
+    ids: sequentialIds('run-'),
+  })
+
+// 1. In production: the stream never waits for scoring; records go to your store.
+const stored: Feedback[] = []
+const production = scoredAgent(helpDesk('Order A1 has shipped.'), {
+  scorers: [defineScorer({ name: 'answered', score: ({ result }) => ({ score: result.output ? 1 : 0 }) })],
+  sample: () => true, // your rate: every run here
+  sink: (records) => {
+    stored.push(...records)
+  },
+  clock: fixedClock(Date.UTC(2026, 11, 3)),
+})
+const events: AgentEvent[] = []
+for await (const event of production.run('Where is order A1?')) events.push(event)
+await production.flush()
+console.log(stored) // [{ runId: 'run-1', name: 'answered', at: …, value: 1 }]
+
+// 2. A good run becomes a case: its input, its output and its tool calls are the expectation.
+const recorded = caseFromRun({ id: 'order-status', input: 'Where is order A1?', events })
+console.log(recorded.expected.trajectory) // [{ name: 'orderStatus', input: { order: 'A1' } }]
+
+// 3. Each version runs every case three times; 4. the reports are compared case by case.
+const evaluate = (answer: string) =>
+  runGoldenSet({
+    cases: [recorded],
+    run: () => helpDesk(answer).run(recorded.input),
+    scorers: [exactMatch(), trajectoryMatch({ order: 'same' })],
+    trials: 3,
+  })
+const last = await evaluate('Order A1 has shipped.')
+const next = await evaluate('It is on its way.')
+console.log(next.scorers.trajectoryMatch?.mean, next.scorers.exactMatch?.mean) // 1 0
+console.log(compareReports(last, next).scorers.exactMatch?.regressed) // ['order-status']
+```
+
+- **Online scoring** runs on your thread: a scorer's synchronous work delays the consumer, so keep it cheap or asynchronous. Failures go to `onError`, never to the user; a full queue drops runs through `onDrop`.
+- **A case from a run** keeps the tool calls the model asked for, in order. `trajectoryMatch` decides how strict to be: the same order, any order, or only the expected calls, with arguments exact, partial or ignored.
+- **Trials** expose a flaky agent: the report gives each case's trials and statistics, and the suite's pass@k and pass^k. `compareReports` adds a sign test, and a bootstrap interval when you pass a random source.
+- **Scores as records**: `feedbackFrom` and `formatFeedback` write them as JSONL, and `evaluationEvent` of `@lugos/otel` turns one into an OpenTelemetry event.
+- **A judge model** grades what no rule can: `judgeScorer` and `pairwiseJudge` take your model, rubric and budget. Check a judge against human labels with `agreement` before trusting it in CI.
 
 ## Failure cases
 
