@@ -18,6 +18,10 @@ capability is built.
 | Listing (runs, approvals) | FR-GOV4 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `ListQueryShape` | `toEqual([])` on the failing list cases: the four list cases listed |
 | Isolation (runs, approvals) | FR-GOV5 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `ScopeShape` | `toEqual([])` on the failing isolation cases: the three isolation cases listed |
 | Opaque fields | FR-GOV6 | `packages/testing/test/contracts/lifecycle-cases.test.ts` | `api/testing.d.ts` | `opaqueFieldContract` | `toHaveLength(2)` on the opaque-field cases of the stub contract (no case): 0 |
+| Views | FR-GOV10 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `scoped` | `toMatchObject` on the backing run store's tenant `A`: the run written through the stub views (which ignored the scope) was not listed there with its labels |
+| `forget` | FR-GOV11 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `forget` | `toEqual` on the ids `forget` returned: empty lists from the stub, which deleted nothing |
+| Audited stores | FR-GOV12 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `audited` | `toEqual` of the view's `load` with the backing store's tenant `A`: the stub view read the unscoped record |
+| Deletion order | FR-GOV24 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `ScopedLifecycle` | `toEqual` on the ids of the sweep's run `prune` in tenant `A`: none, as the stub views wrote unscoped |
 
 Notes:
 
@@ -35,3 +39,8 @@ Notes:
   to FR-GOV5 failed as recorded above; FR-GOV7 failed with `TypeError: loaded.list is not a
   function` (`fromJSON` returned the plain store). FR-GOV6 already passed for hitl: the memory
   stores at `badfabc` keep any JSON in their slots; its red is the stub contract of T3.
+- T5's tests ran at `4c33e60` (T4's commit) with `scoped`, `forget` and `audited` stubbed to their
+  final signatures (a view that forwarded without its scope, a `forget` that deleted nothing, an
+  `audited` that returned its store): FR-GOV10, FR-GOV11, FR-GOV12 and FR-GOV24 failed as recorded
+  above, and FR-GOV29's rejections on `rejects` (`forget` with empty labels resolved). FR-GOV9 is a
+  type test, not a capability of FR-GOV31: it compiled against the stubs.

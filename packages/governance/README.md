@@ -1,10 +1,10 @@
 # @lugos/governance
 
-> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring. The wrappers that use them (`scoped`, `forget`, `audited`, `auditedAgent`, `auditedDesk` and `encrypted`) come with the next tasks of the milestone.
+> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`) and audited stores (`audited`). `auditedAgent`, `auditedDesk` and `encrypted` come with the next tasks of the milestone.
 
 **Guide:** [Governing what lugos stores and decides](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, write audit entries as JSON lines, keep your keys in a key ring), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, write audit entries as JSON lines, keep your keys in a key ring), each run offline in CI.
 
 ## Purpose
 
@@ -63,11 +63,24 @@ if (JSON.parse(lines[0] ?? '').id !== 'run-1') throw new Error('entry not writte
 | `PruneQuery` | `{ before, limit?, status? }`: records last written before `before`; a `running` run is never pruned |
 | `RunRecordOf<State>`, `RunWriteOf<State>`, `StoredRunOf<State>`, `RunClaimOf<State>`, `ApprovalRecordOf<Ask>`, `ApprovalWriteOf<Ask>` | The core's record shapes with a state or elicitation slot of another type: with `JsonValue`, an adapter can hold sealed values |
 
-`updatedAt` is the time of a record's last write, read from a clock the adapter is given at construction; `prune({ before })` compares the caller's `before` with it, so the two clocks should agree.
+`updatedAt` is the time of a record's last write, read from a clock the adapter is given at construction; `prune({ before })` compares the caller's `before` with it, so the two clocks should agree, and `list`'s cursor assumes the adapter's clock never goes back.
+
+### Views, erasure and the deletion order
+
+| Function | What it does |
+|---|---|
+| `scoped(store, scope)` | A view of a managed store bound to one `scope`: the core port's methods and the lifecycle methods, without the `scope` argument, each forwarding to the store as a method of the store. One overload per kind; the views are `RunStoreView`, `ApprovalStoreView` and `ConversationStoreView`, whose lifecycle methods are `ScopedLifecycle`. Build one per request and hand it to `createApprovals`, `RunOptions.conversation` or a desk's `runs`. A view has no `kind`: the types refuse to scope it again |
+| `forget(stores, { labels, scope? })` | Pages through `list({ labels })` of each given store (`ForgetStores`: `runs`, `approvals`, `conversations`) and deletes each listed id, runs first, then approvals, then conversations; returns the ids deleted per kind (`Forgotten`). Empty `labels` reject with `LugosConfigError`, so that a forgotten argument never erases a tenant |
+| `audited(store, options)` | The same managed store, whose `delete` gives a `store.deleted` entry (`id`, `outcome` `ok` or `missing`) and whose `prune` a `store.pruned` entry (`count`, `before`), with the tenant of the call's scope and the options' `actor`; every other method passes through and gives no entry |
+
+- **A deleted running run ends with `lease_lost`.** Erasure is your explicit act and wins over an execution in progress: the lease holder's next write is lost. `prune` never touches a `running` record.
+- **The deletion order.** A durable run's approvals go only after its run record: sweep with `runs.prune(…)`, then `approvals.delete(id)` for each id it returned, under the same scope, then `approvals.prune(…)` for desks without durable runs, then `conversations.prune(…)`. `forget` follows the same order. After either, a desk's `resumeOptions` for a removed run answers `missing`, never `unrecorded`, so no answered or expired request can be decided again; a durable desk then refuses to re-record the run's interrupts. Deleting in another order breaks that guarantee. Re-recording a non-durable run's interrupts after a sweep is your explicit act.
+- **`forget` is not atomic with runs in flight**: a run of the subject that ends afterwards appends to, and so re-creates, a deleted conversation. Stop the subject's runs first. It reaches only what lugos stores: your logs, traces, backups, vector store and model cache are outside it.
+- **Fail-closed.** When the sink fails, `delete` and `prune` reject with `LugosError` code `audit_failed` (its `cause` the sink's error) after the deletion took effect: the caller learns that the entry is missing.
 
 ### Audit
 
-`AuditEntry` (one JSON-safe shape, with `type`, `at`, `actor`, `tenant` and the run, request and tool call ids), `AuditSink` (`(entry) => void | Promise<void>`) and `AuditOptions` (`sink`, `clock`, `actor`, `tenant`, `content`). Entries hold no tool input, message, output, key or credential; free-text reasons only with `content: 'entry'`.
+`AuditEntry` (one JSON-safe shape, with `type`, `at`, `actor`, `tenant` and the run, request and tool call ids), `AuditSink` (`(entry) => void | Promise<void>`) and `AuditOptions` (`sink`, `clock`, required, `actor`, `tenant`, `content`). Entries hold no tool input, message, output, key or credential; free-text reasons only with `content: 'entry'`.
 
 ### Keys
 

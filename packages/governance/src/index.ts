@@ -19,6 +19,8 @@ export type {
   StoreSummary,
 } from './domain/stores.ts'
 export type { AuditOptions, AuditSink } from './runtime/audit.ts'
+export { audited } from './runtime/audited-store.ts'
+export { type ForgetStores, type Forgotten, forget } from './runtime/forget.ts'
 export type { KeyRing } from './runtime/keys.ts'
 export type {
   Lifecycle,
@@ -26,3 +28,10 @@ export type {
   ManagedConversationStore,
   ManagedRunStore,
 } from './runtime/managed.ts'
+export {
+  type ApprovalStoreView,
+  type ConversationStoreView,
+  type RunStoreView,
+  type ScopedLifecycle,
+  scoped,
+} from './runtime/scoped.ts'

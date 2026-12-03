@@ -122,24 +122,69 @@ export type { AuditEntry } from './domain/audit.ts';
 export type { Envelope } from './domain/keys.ts';
 export type { ApprovalRecordOf, ApprovalWriteOf, ListPage, ListQuery, PruneQuery, RecordLabels, RunClaimOf, RunRecordOf, RunWriteOf, Scope, StoredRunOf, StoreSummary, } from './domain/stores.ts';
 export type { AuditOptions, AuditSink } from './runtime/audit.ts';
+export { audited } from './runtime/audited-store.ts';
+export { type ForgetStores, type Forgotten, forget } from './runtime/forget.ts';
 export type { KeyRing } from './runtime/keys.ts';
 export type { Lifecycle, ManagedApprovalStore, ManagedConversationStore, ManagedRunStore, } from './runtime/managed.ts';
+export { type ApprovalStoreView, type ConversationStoreView, type RunStoreView, type ScopedLifecycle, scoped, } from './runtime/scoped.ts';
 // runtime/audit.d.ts
-import type { Clock } from '@lugos/core';
+import { type Clock, LugosError } from '@lugos/core';
 import type { AuditEntry } from '../domain/audit.ts';
 /** Receives each entry; awaited, and a failure is fail-closed (`audit_failed`). */
 export type AuditSink = (entry: AuditEntry) => void | Promise<void>;
 /** The options of the audit wrappers. */
 export type AuditOptions = {
     readonly sink: AuditSink;
-    /** Default: the system clock. */
-    readonly clock?: Clock;
+    /** The time of each entry, `at`: required, as no file of this package reads the time. */
+    readonly clock: Clock;
     /** Who starts or resumes the runs, deletes or prunes: build the wrapper per request. */
     readonly actor?: string;
     readonly tenant?: string;
     /** `'entry'` adds free-text reasons, which are content; default `'none'`. */
     readonly content?: 'none' | 'entry';
 };
+/** `audit_failed`, whose `cause` is the sink's error. */
+export declare function auditFailed(cause: unknown): LugosError;
+/**
+ * Gives the sink `fields` with the time, the wrapper's actor and `tenant` (default the
+ * wrapper's), and awaits it; a sink failure rejects with `audit_failed`.
+ */
+export declare function send(options: AuditOptions, fields: Omit<AuditEntry, 'at'>, tenant?: string | undefined): Promise<void>;
+// runtime/audited-store.d.ts
+import { type AuditOptions } from './audit.ts';
+import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } from './managed.ts';
+/**
+ * `store`, whose `delete` gives a `store.deleted` entry and whose `prune` a `store.pruned` entry,
+ * with the tenant of the call's scope, once the operation is done. A sink failure then rejects
+ * with `audit_failed`: the deletion stands.
+ */
+export declare function audited(store: ManagedRunStore, options: AuditOptions): ManagedRunStore;
+export declare function audited(store: ManagedApprovalStore, options: AuditOptions): ManagedApprovalStore;
+export declare function audited(store: ManagedConversationStore, options: AuditOptions): ManagedConversationStore;
+// runtime/forget.d.ts
+import type { RecordLabels, Scope } from '../domain/stores.ts';
+import type { Lifecycle } from './managed.ts';
+/** The managed stores `forget` deletes from; each is optional. */
+export type ForgetStores = {
+    readonly runs?: Lifecycle;
+    readonly approvals?: Lifecycle;
+    readonly conversations?: Lifecycle;
+};
+/** The ids `forget` deleted, per kind. */
+export type Forgotten = {
+    readonly runs: readonly string[];
+    readonly approvals: readonly string[];
+    readonly conversations: readonly string[];
+};
+/**
+ * Deletes every record of `stores` whose labels include `labels`, under `scope`: runs first,
+ * then approvals, then conversations. Empty `labels` reject with `LugosConfigError`, so that a
+ * forgotten argument never erases a tenant. It is not atomic with runs in flight.
+ */
+export declare function forget(stores: ForgetStores, { labels, scope }: {
+    readonly labels: RecordLabels;
+    readonly scope?: Scope;
+}): Promise<Forgotten>;
 // runtime/keys.d.ts
 import type { Scope } from '../domain/stores.ts';
 /**
@@ -218,3 +263,30 @@ export interface ManagedConversationStore extends Lifecycle {
     }, scope?: Scope): Promise<readonly ConversationExchange[]>;
     append(conversationId: string, exchange: ConversationExchange, scope?: Scope): Promise<void>;
 }
+// runtime/scoped.d.ts
+import type { ApprovalStore, ConversationStore, RunStore } from '@lugos/core';
+import type { ListPage, ListQuery, PruneQuery, Scope } from '../domain/stores.ts';
+import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } from './managed.ts';
+/** The lifecycle methods of a view: those of its store, under the view's scope. */
+export interface ScopedLifecycle {
+    delete(id: string): Promise<{
+        readonly kind: 'ok' | 'missing';
+    }>;
+    prune(query: PruneQuery): Promise<{
+        readonly deleted: readonly string[];
+    }>;
+    list(query: ListQuery): Promise<ListPage>;
+}
+/** A run store bound to one scope: it goes wherever a `RunStore` goes. */
+export type RunStoreView = RunStore & ScopedLifecycle;
+/** An approval store bound to one scope: it goes wherever an `ApprovalStore` goes. */
+export type ApprovalStoreView = ApprovalStore & ScopedLifecycle;
+/** A conversation store bound to one scope: it goes wherever a `ConversationStore` goes. */
+export type ConversationStoreView = ConversationStore & ScopedLifecycle;
+/**
+ * A view of `store` bound to `scope`: each method forwards to the store, as a method of the
+ * store, with `scope` last. Build one per request, where the tenant and the subject are known.
+ */
+export declare function scoped(store: ManagedRunStore, scope: Scope): RunStoreView;
+export declare function scoped(store: ManagedApprovalStore, scope: Scope): ApprovalStoreView;
+export declare function scoped(store: ManagedConversationStore, scope: Scope): ConversationStoreView;
