@@ -362,7 +362,7 @@ All of them compare against `case.expected.output`, and a case without one is no
 
 ## Consequences
 
-- `scripts/lib/size.ts` sets evals to 1,400, and `design.md` updates the evals row of the package table.
+- `scripts/lib/size.ts` sets evals to 1,400 (1,500 after the amendment of 2026-12-03), and `design.md` updates the evals row of the package table.
 - The evals README:
   - drops the non-goal "No packaged LLM judge";
   - documents the injection risk, the synchronous part of online scoring, and why concurrent cases must not share a script.
@@ -381,3 +381,13 @@ All of them compare against `case.expected.output`, and a case without one is no
   - *comparison*;
   - *feedback record*;
   - *online scoring*.
+
+## Amendment of 2026-12-03: the target rises to 1,500 lines
+
+The second tripwire was passed: evals stood at 1,272 lines once T2 to T6 were done, against 1,260 (decisions, 3 Dec). Every task exceeded its estimate somewhat (T2 to T6 added 881 lines against 790 planned, +12 %), and online scoring (T7) would have brought evals to about 1,420. The maintainer chose to raise the target rather than to cut features or split the package:
+
+- The evals target rises from 1,400 to **1,500** non-test lines (`scripts/lib/size.ts`).
+- A third tripwire applies once T7 is closed: evals at or under **1,450** lines, that is 1,272 plus T7's 150 lines and 10 %, rounded. Passing it stops the work again for a new decision.
+- The cut list and the split stay in reserve, in the same order.
+
+The core still gains no line: the promise of a small core is unchanged.
