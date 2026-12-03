@@ -28,6 +28,9 @@ capability is built.
 | Encryption | FR-GOV19 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `encrypted` | `toEqual` on the refusals of tampered, moved, unkeyed and clear values: every read succeeded through the stub cipher, which authenticated nothing |
 | Encryption | FR-GOV17 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `EncryptOptions` | passed against the stub cipher (the wrappers' contracts and the recovered run); its capability's red is FR-GOV19's, FR-GOV18's `not.toContain('CANARY')` and FR-GOV20's `not.toBe` of two seals of one value |
 | Encryption | FR-GOV20 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `encrypted` | `not.toBe` on the inner states of two records sealed from one value: identical, as the stub drew no IV |
+| Metrics | FR-GOV21 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toHaveLength(14)` on the instruments the hand-written `Meter` saw created at the `tracedAgent` call: 0 |
+| Metrics | FR-GOV22 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toEqual` of the `gen_ai.client.inference.duration` values with the three `chat` spans' durations: none recorded |
+| Metrics | FR-GOV23 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toEqual` on the `gen_ai.invoke_agent.duration` measurements of the first run: none recorded |
 
 Notes:
 
@@ -59,3 +62,7 @@ Notes:
   `not.toContain('CANARY')` of the serialized inner stores, FR-GOV19 and FR-GOV20 as recorded
   above, and FR-GOV28 (`examples/governed-run/governed-run.test.ts`) on `not.toContain` of its
   input's canary in the inner stores.
+- T8's tests ran at `53d6ee6` (T7's commit), whose otel source is the source at `badfabc`:
+  `tracedAgent` ignored the `meter` option, so FR-GOV21 to FR-GOV23 failed as recorded above, each
+  on its first assertion (the test support's hand-written `Meter` and the vendored fixture of the
+  14 instruments were in place).

@@ -30,7 +30,7 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   a2ui: 400,
   elysia: 400,
   mcp: 400,
-  otel: 450,
+  otel: 650,
   a2a: 350,
   models: 400,
   context: 350,

@@ -6,8 +6,9 @@
 // `result` is traced to the run's end.
 import type { Agent, AgentEvent, Clock, RunHandle, RunOptions, RunResult } from '@lugos/core'
 import { LugosError } from '@lugos/core'
-import type { HrTime, Context as OtelContext, Span, Tracer } from '@opentelemetry/api'
+import type { HrTime, Meter, Context as OtelContext, Span, Tracer } from '@opentelemetry/api'
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
+import { INSTRUMENTS, type Measurement, metricFold } from '../domain/metrics.ts'
 import { type Redact, type SpanOp, spans, traceState } from '../domain/spans.ts'
 import { systemClock } from './clock.ts'
 
@@ -23,6 +24,8 @@ import { systemClock } from './clock.ts'
  * must not be recorded in each content attribute, string leaf by string leaf (ADR 0016, section
  * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
  * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
+ * `meter`, the caller's, records the GenAI metrics of the same conventions (ADR 0017, section 8):
+ * its instruments are created once, here, and none without it.
  */
 export type TraceOptions<Context = unknown> = {
   readonly tracer: Tracer
@@ -32,6 +35,7 @@ export type TraceOptions<Context = unknown> = {
   readonly agentId?: string
   readonly prompt?: { readonly name: string; readonly version: string }
   readonly redact?: Redact
+  readonly meter?: Meter
   readonly runAttributes?: (
     options: RunOptions<Context>,
   ) => Readonly<Record<string, string | number | boolean>>
@@ -43,7 +47,8 @@ export function tracedAgent<Context, Output>(
   options: TraceOptions<Context>,
 ): Agent<Context, Output> {
   const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
-  const { agentId, runAttributes, prompt, redact } = options
+  const { agentId, runAttributes, prompt, redact, meter } = options
+  const record = meter && recorder(meter)
   return Object.freeze({
     name: agent.name,
     run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
@@ -64,6 +69,7 @@ export function tracedAgent<Context, Output>(
       })
       const open = new Map<string, Span>()
       let agentContext = parent
+      const measure = record && metricFold()
       const apply = (op: SpanOp) => {
         if (op.op === 'start') {
           const kind = op.kind === 'client' ? SpanKind.CLIENT : SpanKind.INTERNAL
@@ -99,9 +105,12 @@ export function tracedAgent<Context, Output>(
           release()
           return { done: true, value: undefined }
         }
-        const step = spans(state, next.value, clock.now())
+        const now = clock.now()
+        const step = spans(state, next.value, now)
         state = step.state
         for (const op of step.ops) apply(op)
+        if (record && measure)
+          for (const measurement of measure(next.value, now)) record(measurement)
         ended ||= next.value.type === 'run.finished' || next.value.type === 'run.error'
         return next
       }
@@ -139,6 +148,22 @@ export function tracedAgent<Context, Output>(
       }
     },
   })
+}
+
+/** Creates the instruments on the caller's meter; the result records one measurement. */
+function recorder(meter: Meter): (measurement: Measurement) => void {
+  const instruments = new Map(
+    INSTRUMENTS.map(({ name, unit, buckets }) => {
+      if (buckets === undefined) {
+        const counter = meter.createCounter(name, { unit })
+        return [name, counter.add.bind(counter)]
+      }
+      const advice = { explicitBucketBoundaries: [...buckets] }
+      const histogram = meter.createHistogram(name, { unit, advice })
+      return [name, histogram.record.bind(histogram)]
+    }),
+  )
+  return ({ name, value, attributes }) => instruments.get(name)?.(value, attributes)
 }
 
 /** Milliseconds as `[seconds, nanoseconds]`: the SDK would read a small number as relative. */

@@ -78,6 +78,7 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `prompt` | none | `{ name, version }`: the caller's prompt, recorded as `gen_ai.prompt.name` and `gen_ai.prompt.version` on each `chat` span, never on the agent or tool spans. A resolved prompt of `@lugos/models` has this shape; a prompt label has no attribute in the conventions and is not recorded |
 | `runAttributes` | none | `(options: RunOptions) => Record<string, string \| number \| boolean>`: called once per run with the run's options; its attributes go on that run's agent span, and lugos's own attributes overwrite any it repeats |
 | `redact` | none | `(text, where) => string`, a `Redact`: your function that replaces what must not be recorded, applied with `content: 'span'` to each string leaf of the four content attributes (see below); never called with `content: 'none'` |
+| `meter` | none: no metric | The application's `Meter`, from its own provider: the GenAI metrics of the same conventions are recorded through it (see below); its 14 instruments are created once, when `tracedAgent` is called |
 
 **`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`); each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value` (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
 
@@ -113,6 +114,20 @@ The spans of one run:
 
 Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
 
+**Metrics.** With `meter`, a second fold over the same events records the instruments of `v0.1.0`, timed by the same clock as the spans, so that a duration equals its span's. Instruments are created with the conventions' bucket advice. The attribute sets are *inference* (`gen_ai.operation.name: 'chat'`, `gen_ai.provider.name`, `gen_ai.request.model`, the values of the step's `chat` span), *agent* (`gen_ai.operation.name: 'invoke_agent'`, `gen_ai.agent.name`, `gen_ai.request.model`) and *tool* (`gen_ai.tool.name`, `gen_ai.agent.name`). No metric attribute holds a run id, a conversation id or a `runAttributes` value: those stay on spans.
+
+| Instrument | Kind, unit | Recorded | Attributes |
+|---|---|---|---|
+| `gen_ai.client.inference.duration` | histogram, `s` | per model call, as long as its `chat` span | inference, plus `error.type` when the model call failed |
+| `gen_ai.client.inference.time_to_first_chunk` | histogram, `s` | at a model call's first delta, as `gen_ai.response.time_to_first_chunk` | inference |
+| `gen_ai.client.inference.time_per_output_chunk` | histogram, `s` | at each later delta, from the previous one | inference |
+| `gen_ai.client.inference.operation.input_tokens`, `.output_tokens` | histograms, `{token}` | per model call with exact usage | inference |
+| `gen_ai.client.inference.usage.input_tokens`, `.output_tokens`, `.cache_read.input_tokens`, `.cache_write.input_tokens` | counters, `{token}` | each strictly positive exact count | inference, plus `gen_ai.token.modality: 'unknown'` |
+| `gen_ai.client.inference.usage.reasoning.output_tokens` | counter, `{token}` | each strictly positive exact count | inference |
+| `gen_ai.invoke_agent.duration` | histogram, `s` | per run, as long as its agent span | agent, plus `error.type` on `run.error` |
+| `gen_ai.invoke_agent.inference_calls`, `.tool_calls` | histograms | per run: its model calls; its tool calls executed (a denied one is not) | agent |
+| `gen_ai.execute_tool.duration` | histogram, `s` | per tool call started in the run, as long as its span | tool, plus `error.type` (the error code) for an error result |
+
 ### `evaluationEvent(record, options?): EvaluationEvent`
 
 Builds the `gen_ai.evaluation.result` event of a score, from a feedback record of `@lugos/evals` or any object of the `Evaluation` shape `{ name, value?, label?, explanation?, error?, responseId? }`. It returns `{ name: 'gen_ai.evaluation.result', attributes }`, for the application to emit through its own Logs API, under the scored span's context when it kept one: lugos adds no logs dependency and does not parent the event.
@@ -140,12 +155,15 @@ A judge's explanation can quote user content, so it is recorded only on request;
 - **Redaction covers spans only.** `redact` changes what spans record, not the run's transcript, its stores or the events streamed to clients. `evaluationEvent(record, { content: 'event' })` records a judge's explanation, which may quote content, without `redact`. Redact the same way from a run's first span, so that traces stay comparable.
 - **No provider data.** Provider data (a model's thinking blocks or encrypted reasoning, carried in the run's history) is in no event, so no span holds it, with `content: 'span'` too.
 - **Pull-time timing.** Events carry no timestamps, so spans are timed when the consumer pulls each event: a slow consumer stretches them.
+- **Token metrics only for exact usage.** The conventions ask for the per-call token histograms on every model call, failed ones included, with 0 when no usage was received. lugos records them, and the counters, only when the provider reported exact usage: a failed model call and an estimated usage (a worst case lugos charged) record no token measurement, since a 0 would bias the percentiles low and an estimate is not a count. A model call counts as failed when the run ends with `run.error` right after it, so a hook that fails right after a successful model call marks it failed too.
+- **Resumed tool calls have no duration.** A resumed run executes its approved calls with no `tool.call` event: each counts in that run's `gen_ai.invoke_agent.tool_calls`, but records no `gen_ai.execute_tool.duration`, whose span is zero-length. Usage a tool reports is no inference and records no inference metric.
+- **Chunk times include back-pressure.** Like spans, `time_to_first_chunk` and `time_per_output_chunk` are timed when the consumer pulls each delta. Held text arrives after its model call ended and records neither.
 - **Nothing is traced without `tracedAgent`.** lugos never reads the global tracer provider or the active context, even when the application registers one.
 
 ## Non-goals
 
 - No exporter, no global tracer provider, no environment read: the application supplies its tracer.
-- No metrics and no emitted log events (`evaluationEvent` builds one for the application to emit); no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
+- No metrics for embeddings, servers, remote agents or MCP clients, no `gen_ai.client.operation.duration` (the conventions exclude it for these operations), and no emitted log events (`evaluationEvent` builds one for the application to emit); no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
 - No telemetry of lugos's own: spans go only to the caller's tracer.
 
 ## Licence

@@ -24,8 +24,31 @@ export type EvaluationEvent = {
 export declare function evaluationEvent(record: Evaluation, options?: {
     readonly content?: 'none' | 'event';
 }): EvaluationEvent;
-// domain/spans.d.ts
+// domain/metrics.d.ts
 import type { AgentEvent } from '@lugos/core';
+/** An instrument: a histogram with its bucket advice, or a counter. */
+export type Instrument = {
+    readonly name: string;
+    readonly unit: string;
+    readonly buckets?: readonly number[];
+};
+/** The 14 instruments lugos records. */
+export declare const INSTRUMENTS: readonly Instrument[];
+type Attributes = Readonly<Record<string, string>>;
+export type Measurement = {
+    readonly name: string;
+    readonly value: number;
+    readonly attributes: Attributes;
+};
+/**
+ * The fold of one execution: each call folds one event, observed at `now` in ms, into the
+ * measurements to record. Attribute sets: inference and agent, of the values of the `chat` and
+ * agent spans, and tool; never a run id, a conversation id or a caller attribute.
+ */
+export declare function metricFold(): (event: AgentEvent, now: number) => readonly Measurement[];
+export {};
+// domain/spans.d.ts
+import type { AgentEvent, JsonValue } from '@lugos/core';
 /** The version of the GenAI semantic conventions the spans follow. */
 export declare const GEN_AI_SEMCONV = "v0.1.0";
 export type Attributes = {
@@ -93,6 +116,13 @@ type Step = {
 export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt' | 'redact'>): TraceState;
 /** Folds one event, observed at `now` in ms. */
 export declare function spans(state: TraceState, event: AgentEvent, now: number): Step;
+/** `provider:model` splits on its first `:`; an id without one is both. */
+export declare function split(id: string): {
+    provider: string;
+    name: string;
+};
+/** The code of a tool error `{ code, message }`: only codes are recorded, never messages. */
+export declare function codeOf(output: JsonValue): string;
 export {};
 // index.d.ts
 export type { Evaluation, EvaluationEvent } from './domain/evaluation.ts';
@@ -107,7 +137,7 @@ import type { Clock } from '@lugos/core';
 export declare const systemClock: Clock;
 // runtime/traced.d.ts
 import type { Agent, Clock, RunOptions } from '@lugos/core';
-import type { Context as OtelContext, Tracer } from '@opentelemetry/api';
+import type { Meter, Context as OtelContext, Tracer } from '@opentelemetry/api';
 import { type Redact } from '../domain/spans.ts';
 /**
  * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
@@ -121,6 +151,8 @@ import { type Redact } from '../domain/spans.ts';
  * must not be recorded in each content attribute, string leaf by string leaf (ADR 0016, section
  * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
  * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
+ * `meter`, the caller's, records the GenAI metrics of the same conventions (ADR 0017, section 8):
+ * its instruments are created once, here, and none without it.
  */
 export type TraceOptions<Context = unknown> = {
     readonly tracer: Tracer;
@@ -133,6 +165,7 @@ export type TraceOptions<Context = unknown> = {
         readonly version: string;
     };
     readonly redact?: Redact;
+    readonly meter?: Meter;
     readonly runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>;
 };
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */

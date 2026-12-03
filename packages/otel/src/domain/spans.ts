@@ -262,7 +262,7 @@ function endAll(
 }
 
 /** `provider:model` splits on its first `:`; an id without one is both. */
-function split(id: string) {
+export function split(id: string) {
   const at = id.indexOf(':')
   return at < 0 ? { provider: id, name: id } : { provider: id.slice(0, at), name: id.slice(at + 1) }
 }
@@ -305,7 +305,7 @@ function parsed(input: string): unknown {
 }
 
 /** The code of a tool error `{ code, message }`: only codes are recorded, never messages. */
-function codeOf(output: JsonValue): string {
+export function codeOf(output: JsonValue): string {
   const code = typeof output === 'object' && output !== null && 'code' in output && output.code
   return typeof code === 'string' ? code : '_OTHER'
 }
