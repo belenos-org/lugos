@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M13 are accepted; M14 is in exit. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a`, `@lugos/models`, `@lugos/context` and `@lugos/governance` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
+> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M14 are accepted. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a`, `@lugos/models`, `@lugos/context` and `@lugos/governance` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
@@ -530,7 +530,7 @@ Each example runs offline in CI, with scripted models.
 | M11 (accepted) | An evaluation loop from production runs: cases from finished runs, trajectory and judge scorers, feedback records |
 | M12 (accepted) | `models`: fallback, routing, response caching and rate limiting of model calls, a prompt source; token details and error codes |
 | M13 (accepted) | `context`: the `prepareModel` request hook, compaction, tool selection and redaction; the todo and agent tools; usage reported by a tool; cache hints through `body` |
-| M14 (in exit) | `governance`: managed stores that delete, prune and list per tenant, scoped views, erasure by subject, audited agent, desk and stores, encrypting store wrappers; GenAI metrics and trace propagation in `otel`; `meta` in `mcp` |
+| M14 (accepted) | `governance`: managed stores that delete, prune and list per tenant, scoped views, erasure by subject, audited agent, desk and stores, encrypting store wrappers; GenAI metrics and trace propagation in `otel`; `meta` in `mcp` |
 
 ## Contributing
 
