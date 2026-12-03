@@ -12,7 +12,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 | `install` | frozen-lockfile install | yes |
 | `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication, export coverage of the usage tests | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
-| `pack` | builds, writes the SBOMs and packs the 13 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
+| `pack` | builds, writes the SBOMs and packs the 14 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
 | `live [smoke\|completion-tokens\|responses\|reasoning\|messages]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt (Scaleway, or Anthropic for `messages`) | yes |
 

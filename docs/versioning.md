@@ -4,7 +4,7 @@ lugos follows [Semantic Versioning](https://semver.org/); the current releases a
 
 ## One version for every package
 
-The 13 `@lugos/*` packages share one version and are released together. `@lugos/core` 1.4.0 goes with `@lugos/hitl` 1.4.0, and every `@lugos/*` dependency inside a release is pinned to that exact version. Upgrade them together.
+The 14 `@lugos/*` packages share one version and are released together. `@lugos/core` 1.4.0 goes with `@lugos/hitl` 1.4.0, and every `@lugos/*` dependency inside a release is pinned to that exact version. Upgrade them together.
 
 ## What the public API is
 

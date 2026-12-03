@@ -13,6 +13,7 @@ The entry point `@lugos/otel` exports `tracedAgent`, `TraceOptions` and `GEN_AI_
 | Attach my agent id and a pseudonymous user id to traces | `tracedAgent`, `TraceOptions` | The steps, 4 | [`attach-caller-identity.test.ts`](../../../packages/otel/test/usage/attach-caller-identity.test.ts) |
 | Record message content for a backend allowed to hold it (off by default) | `tracedAgent`, `TraceOptions` | The steps, 6 | [`record-message-content.test.ts`](../../../packages/otel/test/usage/record-message-content.test.ts) |
 | Use the traced agent wherever an agent goes: iterate, await the result only, break, cancel, serve over AG-UI | `tracedAgent` | The steps, 3 | [`use-a-traced-agent-like-any-agent.test.ts`](../../../packages/otel/test/usage/use-a-traced-agent-like-any-agent.test.ts) |
+| See which prompt version answered, and the cached and reasoning tokens of each model call (added in M12 T9) | `tracedAgent`, `TraceOptions` | The steps, 7 | [`record-prompt-and-token-details.test.ts`](../../../packages/otel/test/usage/record-prompt-and-token-details.test.ts) |
 
 ## Pre-existing tests and their decisions
 

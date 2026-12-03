@@ -70,6 +70,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 450 LOC (ADR 0015) |
 | `a2a` (M7) | `core`, `@a2a-js/sdk` 1.3.0, pinned exactly (ADR 0011); a flat package, as ADR 0006 decides for M3 | ≤ 350 LOC (ADR 0011) |
 | `evals` | `core` | ≤ 1,500 LOC (ADR 0014, amended 2026-12-03) |
+| `models` (M12) | `core` only; `@lugos/testing` in its tests (ADR 0015) | ≤ 400 LOC (ADR 0015) |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 

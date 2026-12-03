@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M9 are accepted. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel` and `@lugos/a2a` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
+> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M9 are accepted. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a` and `@lugos/models` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
@@ -36,19 +36,20 @@
 
 | Package | Purpose | Guide | Status |
 |---|---|---|---|
-| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6) | [guide](docs/guides/core.md) | M1, M4, M5, M6 |
-| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity | [guide](docs/guides/provider-http.md) | M1, M2, M4, M7, M8 |
-| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5) | [guide](docs/guides/tools.md) | M2, M5 |
+| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6); cached, cache-write and reasoning token counts in `Usage` (M12) | [guide](docs/guides/core.md) | M1, M4, M5, M6, M12 |
+| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity; token details and error codes for context overflow, rate limits, quotas and overloads (M12) | [guide](docs/guides/provider-http.md) | M1, M2, M4, M7, M8, M12 |
+| [`@lugos/models`](#lugos-models) | Model port combinators: fall back to another model, route each model call, replay a cached reply, wait for a rate limiter; a prompt source port and its cache | [guide](docs/guides/models.md) | M12 |
+| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5); `retrying` for idempotent tools (M12) | [guide](docs/guides/tools.md) | M2, M5, M12 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | [guide](docs/guides/rag.md) | M2, M3 |
 | [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | [guide](docs/guides/hitl.md) | M2 to M5 |
 | [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities; conversations and elicitation interrupts (M4); durable runs, unrecorded interrupts and unknown-outcome interrupts (M5) | [guide](docs/guides/ag-ui.md) | M3, M4, M5 |
 | [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | [guide](docs/guides/a2ui.md) | M3 |
 | [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | [guide](docs/guides/elysia.md) | M3, M4, M5 |
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | [guide](docs/guides/evals.md) | M2, M4 |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer | [guide](docs/guides/otel.md) | M6 |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer; the prompt version and token details on model call spans (M12) | [guide](docs/guides/otel.md) | M6, M12 |
 | [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | [guide](docs/guides/mcp.md) | M6 |
 | [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | [guide](docs/guides/a2a.md) | M7 |
-| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) | [guide](docs/guides/testing.md) | M1 to M5 |
+| [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) and the prompt source's (M12) | [guide](docs/guides/testing.md) | M1 to M5, M12 |
 
 ```text
 core  <- provider-http
@@ -125,6 +126,7 @@ The run loop: the model decides, tools act, middleware governs. See the [package
 - **Model-driven tool loop.** The model chooses tools. The tool calls of one reply run concurrently (`maxParallelTools`, default 4), and their results go back to the model in call order until it answers or a limit is reached. An unknown tool, invalid input, a thrown error or a denial goes back to the model as a coded tool error `{ code, message }` (`unknown_tool`, `input_invalid`, `tool_failed`, `denied`, and `output_invalid` or `tool_timeout` from `@lugos/tools`); a tool can return one itself with `toolError(code, message)`, and `isToolError(value)` tells such a value from a plain object of the same shape.
 - **Tools receive the caller's context.** `agent.run(input, { context, signal, model? })` passes `context` to every tool as `ctx: { context, signal, step, callId }` and to every hook. There is no service locator: your services travel in `context`. `model` replaces the agent's model for one run, with the same `id`, for example to use the end user's own key.
 - **Budgets as a mechanism.** `maxSteps`, `maxInputTokens` and `maxOutputTokens`, checked before each model call against the usage counted so far; the request carries the output tokens left. A model call that reports no usage, or an invalid count, is charged at its worst case and marked `estimated`; a model call that was never sent (`requestSent: false`) is not charged. A reply that reports more than its bound is counted as reported, so the run can go over `maxOutputTokens` once, visibly in that call's `usage` event, and no further model call starts. Hooks see the run's usage (`ctx.usage`): a price cap or a quota is a `beforeModel` hook of yours that denies. A run always ends with an explicit `stopReason`: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`, or with `run.error` and a stable code such as `model_incomplete`, `tool_call_missing`, `conversation_failed`, `lease_lost` or `run_store_failed`.
+- **Usage details.** `Usage` also carries `cachedInputTokens`, `cacheWriteInputTokens` and `reasoningTokens` when the provider reports them: subsets of the totals, absent when unknown, never estimated, and not read by budgets. `addUsage` sums two usages.
 - **Middleware decisions.** Hooks before and after every model call and every tool call. Each hook receives a `StepContext { runId, step, messages, usage, context }`, where `usage` is the run's usage so far, and returns a `Decision`:
   - `proceed` lets the step run;
   - `deny` stops the step with a reason;
@@ -188,7 +190,8 @@ One adapter for HTTP inference endpoints in three wire formats, whether hosted i
 - **Embeddings** in batches, returned in input order.
 - **Audio transcription** (`/audio/transcriptions`, multipart upload), for dictation and voice input.
 - **Resilience.** Retries with exponential backoff and jitter, `Retry-After` support, and cancellation through the request's signal.
-- **Usage reporting.** Reported tokens are mapped to `Usage`.
+- **Usage reporting.** Reported tokens are mapped to `Usage`, with the cached, cache-write and reasoning token counts each wire format reports.
+- **Error codes.** A failure says why when the wire format signals it: `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded`, with `retryable` telling whether a later attempt may succeed; a response sent with `x-should-retry: false` is not retried.
 - **Output-token field.** `maxTokensField` chooses the chat request field that carries the output-token limit: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`.
 - **Bring your own `fetch`**, for proxies, tests, edge runtimes or request signing. No default URL, model or key.
 - **Authentication modes.** Credentials come only from the caller and are resolved before every attempt, retries included; they never reach events, `RunResult` or serialized run state.
@@ -222,6 +225,17 @@ httpProvider({ baseURL: 'http://localhost:8080/v1' }) // a local server, no key
 httpProvider({ baseURL: 'https://inference.example.com/v1', maxTokensField: 'max_completion_tokens' })
 ```
 
+### `@lugos/models`
+
+Keeps an agent answering when a provider fails, without a change to the core. See the [package README](packages/models/README.md).
+
+- **`fallbackModel(ports, { shouldFallBack?, onFallBack? })`** moves a model call to the next port when the current one fails before its first part, by default only on a failure marked `retryable: true`. Once a part was yielded, a failure passes through; a finish, a refusal included, is never a reason to fall back, and an aborted model call never falls back.
+- **`routedModel(choose, { id })`** streams each model call from the port your `choose(request)` returns.
+- **`cachedModel(port, cache, { key?, onError? })`** replays a complete reply stored in your `ModelCache`, at zero usage, and stores only complete replies; a store that fails is a miss, never a failed model call.
+- **`rateLimited(port, limiter)`** waits for your limiter's `acquire` before each model call and calls the `release` it returns exactly once, on the end or on abort.
+- **Prompts.** `PromptSource` is the port of your prompt registry: a prompt by name and by immutable version or movable label. `cachedPromptSource(source, { maxAgeMs, clock, fallback? })` keeps a version forever and a label for `maxAgeMs`, serves a stale prompt while it revalidates or while the registry is down, and shares one source call between concurrent reads.
+- **Mechanisms, not policies.** No default model, chain, routing rule, cache store, lifetime, rate or label; no timer and no clock of its own.
+
 ### `@lugos/tools`
 
 Tools are typed, bounded and honest about what they do. See the [package README](packages/tools/README.md).
@@ -230,6 +244,7 @@ Tools are typed, bounded and honest about what they do. See the [package README]
 - **Schemas.** The input is a Standard Schema that also implements Standard JSON Schema (for example `zod` 4), or a JSON Schema plus a Standard Schema validator. The model sees its draft 2020-12 JSON Schema, the input is validated before `execute` runs, and `execute` receives it typed. An optional `output` schema validates the result: a refused value goes back as `output_invalid` and the run continues. A `toolError(…)` value passes through unchanged; a plain `{ code, message }` object is a value, checked by the schema. Only tools with an `output` schema have their results validated, so give one to an end tool.
 - **Declared effect.** Each tool declares `effect: 'read' | 'write' | 'external'`; `needsApproval` is a boolean or a predicate on the input; `idempotent: true` declares that the tool or its service deduplicates by `ctx.idempotencyKey`, so a durable run re-runs it after an unknown outcome without asking a human.
 - **Limits.** `timeoutMs` aborts the tool's signal and returns `tool_timeout`, even if `execute` ignores the signal; the timeout signal is injectable for tests. `maxResultBytes` replaces an oversized result with `{ truncated: true, originalBytes, preview }`, valid JSON that never splits a character.
+- **Retries.** `retrying(tool, { maxRetries, delayMs })` runs a tool declared `idempotent: true` again after a throw, `tool_failed` or `tool_timeout`, with the same `ctx` and so the same idempotency key; any other tool is returned unchanged and never retried. The delay and its jitter are yours.
 
 ### `@lugos/rag`
 
@@ -307,6 +322,7 @@ Traces runs with OpenTelemetry, only when you ask. See the [package README](pack
 - **Nothing without it.** lugos never reads the global tracer provider or the active context; `parent` sets the agent span's parent explicitly. `@opentelemetry/api` is a peer dependency, and you bring your own SDK and exporter.
 - **No content by default.** `content: 'span'` records the run's input and output and the tool calls' arguments and results on the spans; the default, `'none'`, records no message content.
 - **Stop reasons are values.** A run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` leaves its span status UNSET; tool errors and `run.error` set `error.type` and status ERROR.
+- **Prompt and token details.** `prompt: { name, version }` sets `gen_ai.prompt.name` and `gen_ai.prompt.version` on each `chat` span; a `chat` span also carries the cached, cache-write and reasoning token counts its model call reports, when not zero.
 - **Limits.** The conventions are in *Development* and may rename attributes; spans are timed when the consumer pulls each event; no metrics, log events or trace propagation.
 
 ### `@lugos/ag-ui`
@@ -372,6 +388,7 @@ See the [package README](packages/testing/README.md).
 - **Contract suites** (`@lugos/testing/contracts`): `modelPortContract`, `vectorPortContract`, `approvalStoreContract`, `conversationStoreContract` and `runStoreContract` are runner-agnostic cases that every `ModelPort`, `VectorPort`, `ApprovalStore`, `ConversationStore` or `RunStore` adapter passes. Since M4, `approvalStoreContract` also checks that a store keeps an elicitation, its `content` and its `action`.
 - **`runStoreContract`** (M5) checks a run store: `create` never overwrites; `acquire` is a compare-and-set that takes only a free or expired lease, increments the version and never takes an ended run; `write` is fenced by the lease's owner and version and never changes the version; an `ended` record never changes; journal entries are replaced by key, whole with their `attempt` and outcome; and two concurrent writes of distinct entries both persist. `memoryRunStore()` in `@lugos/hitl` passes it.
 - **New contract cases (M5), breaking for third-party stores:** `conversationStoreContract` checks that an append whose `runId` the conversation already holds stores nothing, so a commit repeated after a crash keeps one exchange per run; `approvalStoreContract` checks that a record keeps its `outcomeUnknown`.
+- **`memoryPromptSource` and `promptSourceContract`** (M12) stand in for a prompt source in tests and check yours: a version or label resolves to a concrete version, an unknown one rejects with `prompt_not_found`, never with another version, and the text comes back unmodified.
 
 ### `@lugos/elysia`
 

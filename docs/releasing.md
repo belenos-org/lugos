@@ -2,7 +2,7 @@
 
 Only the maintainer publishes, from his own machine, with two-factor authentication. CI never publishes, and `check` fails if any workflow, package script, shell script or script spawn would (`scripts/check-publish.ts`). `changeset publish` is never used: it does not rewrite `workspace:` ranges under Bun. The design is [ADR 0013](decisions/0013-one-point-zero.md), section 7.
 
-The 13 packages form one fixed version group: they are versioned, packed and published together. The archives published are exactly the files the `pack` stage built and tested, checked by their SHA-256 sums.
+The 14 packages form one fixed version group: they are versioned, packed and published together. The archives published are exactly the files the `pack` stage built and tested, checked by their SHA-256 sums.
 
 ## Before you start
 
@@ -47,7 +47,7 @@ Commit the versions, changelogs and lockfile with `git commit -s`.
 scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?
 ```
 
-It must print `0`. Its last stage, `pack`, builds the packages, writes each `sbom.cdx.json`, packs the 13 archives into `.pack/` with `.pack/SHA256SUMS`, checks every archive (licence texts, README, SBOM, built code, no test file, no `workspace:` range, `@lugos/*` dependencies pinned to the release's version), installs them as npm would, and runs the smoke program on Bun and on Node 22, 24 and 26. It ends by printing the publish commands in dependency order, core first, each with its archive's SHA-256 sum.
+It must print `0`. Its last stage, `pack`, builds the packages, writes each `sbom.cdx.json`, packs the 14 archives into `.pack/` with `.pack/SHA256SUMS`, checks every archive (licence texts, README, SBOM, built code, no test file, no `workspace:` range, `@lugos/*` dependencies pinned to the release's version), installs them as npm would, and runs the smoke program on Bun and on Node 22, 24 and 26. It ends by printing the publish commands in dependency order, core first, each with its archive's SHA-256 sum.
 
 Do not rebuild or repack after this run: the files in `.pack/` are the tested ones.
 

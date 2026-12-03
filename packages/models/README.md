@@ -2,7 +2,7 @@
 
 > **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter. `cachedPromptSource` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
 
-**Guide:** [Falling back and routing between models](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
+**Guide:** [Falling back, routing, caching and limiting model calls, and reading prompts](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
 
 **Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter, read a prompt through a cache), each run offline in CI.
 

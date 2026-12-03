@@ -35,6 +35,7 @@ All files are in [`packages/provider-http/test/usage/`](../../../packages/provid
 | Run an agent on a Messages API endpoint, keeping thinking blocks across a tool loop | `httpProvider`, `Fetch`, `ProviderError`, `MessagesOptions` | Guide: The steps 6; README: Behaviour of `messages` | `connect-a-messages-endpoint.test.ts` |
 | Embed texts | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `embedding` | `embed-texts.test.ts` |
 | Transcribe audio | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `transcription` | `transcribe-audio.test.ts` |
+| Tell why a model call failed (context overflow, rate limit, quota, overload) and whether to retry it (added in M12 T4) | `httpProvider`, `Fetch`, `ProviderError` | Guide: Failure cases; README: Error codes | `branch-on-why-a-model-call-failed.test.ts` |
 
 **Exclusions** ([`exclusions.json`](../../../packages/provider-http/test/usage/exclusions.json)): `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
 
