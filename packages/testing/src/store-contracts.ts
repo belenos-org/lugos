@@ -211,7 +211,7 @@ export function vectorPortContract(
   ]
 }
 
-const runState = (runId: string, step: number): SerializedRunState => ({
+export const runState = (runId: string, step: number): SerializedRunState => ({
   version: 1,
   runId,
   agent: 'contract',
@@ -223,7 +223,7 @@ const runState = (runId: string, step: number): SerializedRunState => ({
   approvals: [],
 })
 
-const request = (fields: Partial<ApprovalRecord> = {}): ApprovalRecord => ({
+export const request = (fields: Partial<ApprovalRecord> = {}): ApprovalRecord => ({
   requestId: 'req-1',
   runId: 'run-1',
   callId: 'call-1',

@@ -162,6 +162,22 @@ export function modelPortContract(
   return [...ordering, toolCall, abort, id]
 }
 
+export {
+  approvalStoreLifecycleContract,
+  conversationStoreLifecycleContract,
+  opaqueFieldContract,
+  runStoreLifecycleContract,
+} from './lifecycle-contracts.ts'
+export type {
+  LifecycleShape,
+  ListQueryShape,
+  ManagedApprovalStoreShape,
+  ManagedConversationStoreShape,
+  ManagedRunStoreShape,
+  PruneQueryShape,
+  ScopeShape,
+  SummaryShape,
+} from './managed.ts'
 export { promptSourceContract } from './prompt-contract.ts'
 export type { PromptEntry, PromptSourceShape } from './prompts.ts'
 export {

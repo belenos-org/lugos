@@ -1551,8 +1551,8 @@ Non-test lines (`bun run size`). Passing a tripwire stops the work for a decisio
 |---|---|---|---|---|
 | core | 2,201 | 2,300, M14 cap **0** / **2,211** | 0 | at any time |
 | governance | — (new) | **900** / **810** | 800 (720 to 900) | once T5 to T7 are closed |
-| testing | 1,448 | **2,050** / **1,990** | 1,968 (1,900 to 2,050) | once T3 is closed |
-| hitl | 880 | **1,050** / **1,033** | 1,012 (990 to 1,030) | once T4 is closed |
+| testing | 1,448 | ~~**2,050** / **1,990**~~ **2,300** / **2,215** (amended 3 Dec, ADR 0017 amendment) | 1,968 (1,900 to 2,050) | once T3 is closed |
+| hitl | 880 | ~~**1,050** / **1,033**~~ **1,200** / **1,168** (amended 3 Dec, ADR 0017 amendment) | 1,012 (990 to 1,030) | once T4 is closed |
 | otel | 426 | **650** / **628** | 596 (575 to 626) | once T8 and T9 are closed |
 | mcp | 370 | 400 | 382 | once T9 is closed |
 | provider-http, a2a, elysia, ag-ui | 1,605, 317, 325, 572 | unchanged | 0 | — |

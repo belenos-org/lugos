@@ -23,17 +23,26 @@ export declare const modelPortScenarios: readonly ModelPortScenario[];
  * `scenario.request`. Each case calls it once.
  */
 export declare function modelPortContract(makePort: (scenario: ModelPortScenario) => ModelPort): ContractCase[];
+export { approvalStoreLifecycleContract, conversationStoreLifecycleContract, opaqueFieldContract, runStoreLifecycleContract, } from './lifecycle-contracts.ts';
+export type { LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { promptSourceContract } from './prompt-contract.ts';
 export type { PromptEntry, PromptSourceShape } from './prompts.ts';
 export { approvalStoreContract, conversationStoreContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
 // conversations.d.ts
-import type { ConversationStore } from '@lugos/core';
+import type { Clock, ConversationStore } from '@lugos/core';
+import { type ManagedConversationStoreShape } from './managed.ts';
 /**
  * A `ConversationStore` held in memory: `load` returns the last `last` exchanges of the id (a
- * positive integer, as the core passes it), in append order, and `[]` for an unknown id. `append`
- * stores nothing when the id already holds an exchange with the same `runId`.
+ * positive integer, as the core passes it), in append order, and `[]` for an unknown id.
+ * `append` stores nothing when the id already holds an exchange with the same `runId`.
+ * Given a `clock`, it is a managed store: it also deletes, prunes and lists conversations, each
+ * tenant of `scope` a partition of its own, the unscoped one included, and a conversation's
+ * `updatedAt` is the time of its last append, read from `clock`.
  */
 export declare function memoryConversationStore(): ConversationStore;
+export declare function memoryConversationStore(options: {
+    readonly clock: Clock;
+}): ManagedConversationStoreShape;
 // deny-network.d.ts
 /** One refused network access. */
 export type NetworkAttempt = {
@@ -130,9 +139,168 @@ export declare function fixedClock(start: number, step?: number): Clock;
 /** Ids `<prefix>1`, `<prefix>2`, and so on; `prefix` defaults to `id-`. */
 export declare function sequentialIds(prefix?: string): IdGen;
 export { memoryConversationStore } from './conversations.ts';
+export type { LifecycleShape, ListQueryShape, ManagedConversationStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { memoryPromptSource, type PromptEntry, type PromptSourceShape } from './prompts.ts';
 export { type SeededRandom, seededRandom } from './random.ts';
 export { hashEmbedder, memoryVectorPort } from './vectors.ts';
+// lifecycle-contracts.d.ts
+import type { Clock, JsonValue } from '@lugos/core';
+import type { ContractCase } from './contracts.ts';
+import type { ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape } from './managed.ts';
+/**
+ * The lifecycle cases of a managed run store. `makeStore(clock)` returns a fresh, empty store
+ * whose `updatedAt` reads `clock`; each case calls it once and moves the clock.
+ */
+export declare function runStoreLifecycleContract(make: (clock: Clock) => ManagedRunStoreShape | Promise<ManagedRunStoreShape>): ContractCase[];
+/**
+ * The lifecycle cases of a managed approval store, whose unit is a run id: its stored run and
+ * every approval record of the run. `makeStore(clock)` as for `runStoreLifecycleContract`.
+ */
+export declare function approvalStoreLifecycleContract(make: (clock: Clock) => ManagedApprovalStoreShape | Promise<ManagedApprovalStoreShape>): ContractCase[];
+/**
+ * The lifecycle cases of a managed conversation store, whose unit is a conversation.
+ * `makeStore(clock)` as for `runStoreLifecycleContract`.
+ */
+export declare function conversationStoreLifecycleContract(make: (clock: Clock) => ManagedConversationStoreShape | Promise<ManagedConversationStoreShape>): ContractCase[];
+/**
+ * The opaque-field cases: a store whose state and ask slots are `JsonValue` keeps any JSON
+ * there, an object or a string, deep-equal after a JSON round trip. An adapter that maps a state
+ * to typed columns fails them, and cannot be the inner store of an encrypting wrapper.
+ */
+export declare function opaqueFieldContract(stores: {
+    readonly runs?: () => ManagedRunStoreShape<JsonValue> | Promise<ManagedRunStoreShape<JsonValue>>;
+    readonly approvals?: () => ManagedApprovalStoreShape<JsonValue, JsonValue> | Promise<ManagedApprovalStoreShape<JsonValue, JsonValue>>;
+}): ContractCase[];
+// managed.d.ts
+import { type ApprovalRecord, type ApprovalUpdate, type ConversationExchange, type Elicitation, type Lease, type RunRecord, type RunWrite, type SerializedRunState, type StoredRun } from '@lugos/core';
+/** A managed store method's scope: `tenant` partitions every method, absent included. */
+export type ScopeShape = {
+    readonly tenant?: string;
+    readonly labels?: Readonly<Record<string, string>>;
+};
+/** One listed record. */
+export type SummaryShape = {
+    readonly id: string;
+    readonly updatedAt: number;
+    readonly labels: Readonly<Record<string, string>>;
+    readonly status?: RunRecord['status'];
+};
+/** `list`'s query: an integer `limit` from 1 to 1,000, an opaque `cursor`, closed filters. */
+export type ListQueryShape = {
+    readonly limit: number;
+    readonly cursor?: string;
+    readonly labels?: Readonly<Record<string, string>>;
+    readonly updatedBefore?: number;
+    readonly updatedAfter?: number;
+    readonly status?: readonly RunRecord['status'][];
+};
+/** `prune`'s query: records last written before a finite `before`. */
+export type PruneQueryShape = {
+    readonly before: number;
+    readonly limit?: number;
+    readonly status?: readonly ('ended' | 'interrupted')[];
+};
+/** The lifecycle methods of a managed store. */
+export interface LifecycleShape {
+    delete(id: string, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'missing';
+    }>;
+    prune(query: PruneQueryShape, scope?: ScopeShape): Promise<{
+        readonly deleted: readonly string[];
+    }>;
+    list(query: ListQueryShape, scope?: ScopeShape): Promise<{
+        readonly items: readonly SummaryShape[];
+        readonly cursor?: string;
+    }>;
+}
+/** A managed run store, with `State` the type of its state slot. */
+export interface ManagedRunStoreShape<State = SerializedRunState> extends LifecycleShape {
+    readonly kind: 'run';
+    create(record: Omit<RunRecord, 'state'> & {
+        readonly state: State;
+    }, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+    }>;
+    load(runId: string, scope?: ScopeShape): Promise<(Omit<RunRecord, 'state'> & {
+        readonly state: State;
+    }) | undefined>;
+    acquire(runId: string, version: number, lease: Omit<Lease, 'version'>, now: number, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: Omit<RunRecord, 'state'> & {
+            readonly state: State;
+        };
+    } | {
+        readonly kind: 'missing';
+    }>;
+    write(runId: string, lease: Omit<Lease, 'expiresAt'>, update: Omit<RunWrite, 'state'> & {
+        readonly state?: State;
+    }, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'lost';
+    }>;
+}
+/** A managed approval store, with `State` and `Ask` the types of its state and ask slots. */
+export interface ManagedApprovalStoreShape<State = SerializedRunState, Ask = Elicitation> extends LifecycleShape {
+    readonly kind: 'approval';
+    saveRun(runId: string, state: State, scope?: ScopeShape): Promise<void>;
+    loadRun(runId: string, scope?: ScopeShape): Promise<(Omit<StoredRun, 'state'> & {
+        readonly state: State;
+    }) | undefined>;
+    claimRun(runId: string, version: number, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly run: Omit<StoredRun, 'state'> & {
+            readonly state: State;
+        };
+    } | {
+        readonly kind: 'missing';
+    }>;
+    put(record: Omit<ApprovalRecord, 'elicitation'> & {
+        readonly elicitation?: Ask;
+    }, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: Omit<ApprovalRecord, 'elicitation'> & {
+            readonly elicitation?: Ask;
+        };
+    }>;
+    get(requestId: string, scope?: ScopeShape): Promise<(Omit<ApprovalRecord, 'elicitation'> & {
+        readonly elicitation?: Ask;
+    }) | undefined>;
+    answer(requestId: string, version: number, update: ApprovalUpdate, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: Omit<ApprovalRecord, 'elicitation'> & {
+            readonly elicitation?: Ask;
+        };
+    } | {
+        readonly kind: 'missing';
+    }>;
+    pendingFor(query: {
+        readonly assignee?: string;
+    }, scope?: ScopeShape): Promise<readonly (Omit<ApprovalRecord, 'elicitation'> & {
+        readonly elicitation?: Ask;
+    })[]>;
+    forRun(runId: string, scope?: ScopeShape): Promise<readonly (Omit<ApprovalRecord, 'elicitation'> & {
+        readonly elicitation?: Ask;
+    })[]>;
+}
+/** A managed conversation store. */
+export interface ManagedConversationStoreShape extends LifecycleShape {
+    readonly kind: 'conversation';
+    load(conversationId: string, query: {
+        readonly last: number;
+    }, scope?: ScopeShape): Promise<readonly ConversationExchange[]>;
+    append(conversationId: string, exchange: ConversationExchange, scope?: ScopeShape): Promise<void>;
+}
+/** The partition key of a scope; the empty tenant is refused. */
+export declare function tenantOf(scope: ScopeShape | undefined): string;
+/** Validates a prune query. */
+export declare function checkPrune({ before, limit }: PruneQueryShape): void;
+/** One page of `summaries` for `query`, ordered by `(updatedAt, id)`, or a rejection. */
+export declare function page(summaries: readonly SummaryShape[], query: ListQueryShape): {
+    items: SummaryShape[];
+    cursor: string;
+} | {
+    cursor?: never;
+    items: SummaryShape[];
+};
 // prompt-contract.d.ts
 import type { ContractCase } from './contracts.ts';
 import type { PromptEntry, PromptSourceShape } from './prompts.ts';
@@ -184,7 +352,7 @@ export type SeededRandom = {
 /** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
 export declare function seededRandom(seed: number): SeededRandom;
 // store-contracts.d.ts
-import type { ApprovalStore, ConversationStore, RunStore, VectorPort } from '@lugos/core';
+import type { ApprovalRecord, ApprovalStore, ConversationStore, RunStore, SerializedRunState, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
 /** JSON with sorted keys, so that values compare whatever the adapter's key order. */
 export declare const canonical: (value: unknown) => string;
@@ -194,6 +362,8 @@ export declare function expectSame(what: string, actual: unknown, expected: unkn
  * vectors; each case calls it once.
  */
 export declare function vectorPortContract(makePort: () => VectorPort | Promise<VectorPort>): ContractCase[];
+export declare const runState: (runId: string, step: number) => SerializedRunState;
+export declare const request: (fields?: Partial<ApprovalRecord>) => ApprovalRecord;
 /**
  * The ApprovalStore contract cases. `makeStore()` returns a fresh, empty store; each case calls
  * it once. Expiry is not the store's: it lists a pending record whatever its `expiresAt`.

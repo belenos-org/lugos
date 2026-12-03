@@ -1,1 +1,9 @@
-{}
+{
+  "./contracts": {
+    "runStoreLifecycleContract": "Used by the @lugos/hitl usage tests of M14 T4, which run it against memoryRunStore; until that task, its cases are exercised by test/contracts/lifecycle-cases.test.ts.",
+    "approvalStoreLifecycleContract": "Used by the @lugos/hitl usage tests of M14 T4, which run it against memoryApprovalStore; until that task, its cases are exercised by test/contracts/lifecycle-cases.test.ts.",
+    "opaqueFieldContract": "Used by the @lugos/hitl usage tests of M14 T4, which run it against the memory stores with JsonValue slots; until that task, it is exercised by test/contracts/lifecycle-cases.test.ts.",
+    "ManagedRunStoreShape": "The parameter type of runStoreLifecycleContract, used with it by the @lugos/hitl usage tests of M14 T4.",
+    "ManagedApprovalStoreShape": "The parameter type of approvalStoreLifecycleContract, used with it by the @lugos/hitl usage tests of M14 T4."
+  }
+}

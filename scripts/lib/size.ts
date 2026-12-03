@@ -21,10 +21,10 @@ export type PackageSize = {
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2300,
   'provider-http': 1650,
-  testing: 2050,
+  testing: 2300,
   tools: 600,
   rag: 900,
-  hitl: 1050,
+  hitl: 1200,
   evals: 1500,
   'ag-ui': 600,
   a2ui: 400,

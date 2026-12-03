@@ -170,7 +170,7 @@ interface ManagedConversationStore extends Lifecycle {
 
 ### 5. Memory adapters and contracts
 
-- **`memoryRunStore(options?)`** and **`memoryApprovalStore(options?)`** (`@lugos/hitl`) and **`memoryConversationStore(options?)`** (`@lugos/testing`) take `{ clock?: Clock }` (default `systemClock`) and return managed stores; their behaviour is unchanged when no scope is passed. `memoryApprovalStore.toJSON` and `fromJSON` carry tenants, record labels and times; a JSON form written before M14 still loads, as unscoped records with no labels and `updatedAt` 0. The run and approval stores are generic in their state (and ask) slots, so that `memoryRunStore<JsonValue>()` can be the inner store of an encrypting wrapper.
+- **`memoryRunStore(options?)`** and **`memoryApprovalStore(options?)`** (`@lugos/hitl`) and **`memoryConversationStore(options?)`** (`@lugos/testing`) take ~~`{ clock?: Clock }` (default `systemClock`)~~ `{ clock: Clock }`, required, and return managed stores; their behaviour is unchanged when no scope is passed. *Amended 2026-12-03 (decisions, 3 Dec, "M14: the memory stores' clock is required"): the core exports no system clock and hitl has no file allowed to read time, so a default would need a gate change; called without options, each function still returns the plain store it returned before M14, so existing callers are unchanged.* `memoryApprovalStore.toJSON` and `fromJSON` carry tenants, record labels and times; a JSON form written before M14 still loads, as unscoped records with no labels and `updatedAt` 0. The run and approval stores are generic in their state (and ask) slots, so that `memoryRunStore<JsonValue>()` can be the inner store of an encrypting wrapper.
 - **Contracts in `@lugos/testing/contracts`**, new functions so that the existing contracts stay unchanged: `runStoreLifecycleContract`, `approvalStoreLifecycleContract`, `conversationStoreLifecycleContract`, each taking a factory of managed stores and returning `ContractCase`s for deletion, pruning, listing and tenant isolation (sections 3 and 4). One shared set of cases runs over a per-kind fixture (how to write a record, how to read it back through each method), so that the three contracts state one rule set; isolation is checked through every method of each port.
 - **`opaqueFieldContract`**: an adapter whose state and ask slots hold `JsonValue` keeps any JSON object or string there, deep-equal after a JSON round trip. This is the contract case for adapters that map objects to columns: such an adapter fails it, and cannot hold sealed records.
 - The cases of the existing `runStoreContract`, `approvalStoreContract` and `conversationStoreContract` do not change.
@@ -333,8 +333,8 @@ Non-test lines as `bun run size` counts them; passing a tripwire stops the work 
 |---|---|---|---|
 | core | 2,201 | 2,300; M14 cap 0 / 2,211 | 0 |
 | governance | — | **900** / **810** | 800 (720 to 900) |
-| testing | 1,448 | **2,050** / **1,990** | 1,968 (1,900 to 2,050) |
-| hitl | 880 | **1,050** / **1,033** | 1,012 (990 to 1,030) |
+| testing | 1,448 | ~~**2,050** / **1,990**~~ **2,300** / **2,215** (amendment below) | 1,968 (1,900 to 2,050) |
+| hitl | 880 | ~~**1,050** / **1,033**~~ **1,200** / **1,168** (amendment below) | 1,012 (990 to 1,030) |
 | otel | 426 | **650** / **628** | 596 (575 to 626) |
 | mcp | 370 | 400 / — | 382 |
 
@@ -407,3 +407,13 @@ Each gets a Beads ticket in T1:
 - a document listing for `VectorPort`, and an encrypting wrapper for `ModelCache`;
 - MCP client metrics (`mcp.client.operation.duration`);
 - per-value key derivation (HKDF) if a caller's key would exceed 2^32 seals.
+
+## Amendment of 2026-12-03: the testing and hitl targets rise
+
+The testing tripwire was passed during T3: the three lifecycle contracts, `opaqueFieldContract`, the structural managed shapes and the managed `memoryConversationStore` brought `@lugos/testing` to 2,203 non-test lines, +755 against the +520 estimated, past its 2,050 target; the hitl managed memory stores, written the same way, pointed to about 1,140 lines against 1,050 (decisions, 3 Dec, "M14 testing and hitl targets raised again"). The maintainer chose full contracts, nothing compressed:
+
+- The testing target rises from 2,050 to **2,300** non-test lines, tripwire **2,215**.
+- The hitl target rises from 1,050 to **1,200** non-test lines, tripwire **1,168**.
+- Tripwires stay at 90 % of the increase from the M14 base (1,448 and 878). Passing one stops the work again for a new decision.
+
+No code was compressed to fit, as ADR 0009 requires. The core and the other targets are unchanged.
