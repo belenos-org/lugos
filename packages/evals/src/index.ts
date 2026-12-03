@@ -3,6 +3,8 @@
 // The public API of @lugos/evals: deterministic scorers and golden-set reports (ADR 0004,
 // section 5). Only what this file exports is public.
 
+export type { Agreement, LabelPair } from './domain/agreement.ts'
+export { agreement } from './domain/agreement.ts'
 export type { RunCase, RunSource } from './domain/cases.ts'
 export { caseFromRun } from './domain/cases.ts'
 export type { JsonCase } from './domain/dataset.ts'
@@ -30,6 +32,14 @@ export type {
 } from './domain/trajectory.ts'
 export type { GoldenSet } from './runtime/golden-set.ts'
 export { runGoldenSet } from './runtime/golden-set.ts'
+export type {
+  JudgeOptions,
+  JudgeScale,
+  PairwiseCompare,
+  PairwiseResult,
+  PairwiseVerdict,
+} from './runtime/judge.ts'
+export { judgeScorer, pairwiseJudge, pairwiseScorer } from './runtime/judge.ts'
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts'
 export {
   abstainedCorrectly,

@@ -58,6 +58,9 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Trajectory** | The tool calls the model asked for during a run, in order, denied ones included: each a tool name and its arguments (`{ name, input }`, or `{ name, raw }` when the arguments are not JSON). Compared as a multiset. | The steps of a run; the tool results |
 | **Recorded case** | A case built by `caseFromRun` from a run that ended with stop reason `end`: its input, expected output and trajectory (`RunCase`). | A case written by hand |
 | **Not-scored code** | Why a run was not scored: `not_applicable`, `output_invalid`, `judge_failed` or `scorer_failed`. A result without a code reads as `not_applicable`. | An error `code` of `LugosError` |
+| **Judge scorer** | A scorer that asks a judge agent, on the caller's model and rubric, to grade a run (`judgeScorer`). Its reasoning is the result's *explanation*. | A human review; a deterministic scorer |
+| **Pairwise judge** | A judge that compares a baseline and a candidate output, once in each order; a verdict counts only when both orders agree, else it is a tie. | A judge scorer, which grades one output |
+| **Agreement** (judge) | How often a judge's labels match a human's on the same items, with Cohen's kappa correcting for chance. | Consensus between the two orders of a pairwise judge |
 | **JSONL case** | A `JsonCase`: one line of a JSONL dataset read by `readCases`, an object with a string `id`, an optional boolean `shouldAbstain` and other fields left `unknown` for the caller to check. | A scorer input |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |

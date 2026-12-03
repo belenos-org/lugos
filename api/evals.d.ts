@@ -1,5 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/agreement.d.ts
+/** One item labelled by the judge and by a human. */
+export type LabelPair = {
+    readonly id: string;
+    readonly judge: string;
+    readonly human: string;
+};
+/** Observed agreement, and Cohen's kappa (`null` when chance agreement is 1). */
+export type Agreement = {
+    readonly agreement: number;
+    readonly kappa: number | null;
+};
+/**
+ * The share of pairs where judge and human agree (p_o), and Cohen's kappa
+ * κ = (p_o − p_e) / (1 − p_e), where p_e is the agreement expected by chance from each rater's
+ * label shares. A repeated id, or no pair, throws `LugosConfigError`.
+ */
+export declare function agreement(pairs: readonly LabelPair[]): Agreement;
 // domain/cases.d.ts
 import type { AgentEvent, RunRecord } from '@lugos/core';
 import type { EvalCase, Expected } from './score.ts';
@@ -219,6 +237,8 @@ export declare function trajectoryOf(events: readonly AgentEvent[]): TrajectoryE
 /** 1 when the run's tool calls match `case.expected.trajectory` under `options`, else 0. */
 export declare function scoreTrajectory(input: ScorerInput, options: TrajectoryOptions): ScoreResult;
 // index.d.ts
+export type { Agreement, LabelPair } from './domain/agreement.ts';
+export { agreement } from './domain/agreement.ts';
 export type { RunCase, RunSource } from './domain/cases.ts';
 export { caseFromRun } from './domain/cases.ts';
 export type { JsonCase } from './domain/dataset.ts';
@@ -233,6 +253,8 @@ export { checkThresholds } from './domain/thresholds.ts';
 export type { ArgsMode, ArgsRule, TrajectoryOptions, TrajectoryOrder, } from './domain/trajectory.ts';
 export type { GoldenSet } from './runtime/golden-set.ts';
 export { runGoldenSet } from './runtime/golden-set.ts';
+export type { JudgeOptions, JudgeScale, PairwiseCompare, PairwiseResult, PairwiseVerdict, } from './runtime/judge.ts';
+export { judgeScorer, pairwiseJudge, pairwiseScorer } from './runtime/judge.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';
 export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource, schemaValid, trajectoryMatch, } from './runtime/scorers.ts';
 // runtime/golden-set.d.ts
@@ -251,6 +273,62 @@ export type GoldenSet<Case extends EvalCase> = {
  * every scorer. Cases run one after another, so a deterministic run gives the same report.
  */
 export declare function runGoldenSet<Case extends EvalCase>(set: GoldenSet<Case>): Promise<GoldenSetReport>;
+// runtime/judge.d.ts
+import type { Budget, Clock, IdGen, ModelPort } from '@lugos/core';
+import type { EvalCase, NotScoredCode } from '../domain/score.ts';
+import { type Scorer } from './scorers.ts';
+/** A judge's scale: a score in [0, 1], or labels each mapped to a score in [0, 1]. */
+export type JudgeScale = {
+    readonly kind: 'score';
+} | {
+    readonly kind: 'labels';
+    readonly labels: {
+        readonly [label: string]: number;
+    };
+};
+/** A judge agent: its name, the caller's model, rubric and budget, and optional clock and ids. */
+export type JudgeOptions = {
+    readonly name: string;
+    readonly model: ModelPort;
+    readonly rubric: string;
+    readonly budget: Budget;
+    readonly clock?: Clock;
+    readonly ids?: IdGen;
+};
+/** Which output a pairwise judge prefers. */
+export type PairwiseVerdict = 'baseline' | 'candidate' | 'tie';
+/** A pairwise comparison: the verdict both orders agree on, else a tie, or not scored. */
+export type PairwiseResult = {
+    readonly verdict: PairwiseVerdict;
+    readonly raw: readonly [PairwiseVerdict, PairwiseVerdict];
+} | {
+    readonly notScored: string;
+    readonly code: NotScoredCode;
+};
+/** Compares a baseline and a candidate output for the same input. */
+export type PairwiseCompare = (pair: {
+    readonly input: string;
+    readonly baseline: unknown;
+    readonly candidate: unknown;
+}) => Promise<PairwiseResult>;
+/**
+ * A scorer that asks a judge agent to grade the run's output against the rubric: the case input,
+ * the actual output, `expected.output` and, with `trajectory: true`, the tool calls, as data.
+ */
+export declare function judgeScorer<Case extends EvalCase = EvalCase>(options: JudgeOptions & {
+    readonly scale: JudgeScale;
+    readonly trajectory?: boolean;
+}): Scorer<Case>;
+/**
+ * A comparison of two outputs by a judge agent, run in both orders: the baseline shown first,
+ * then the candidate. A verdict counts only when both orders agree; otherwise it is a tie.
+ */
+export declare function pairwiseJudge(options: JudgeOptions): PairwiseCompare;
+/**
+ * Scores the run's output against the case's baseline, read with the caller's `baselineOf`:
+ * candidate 1, tie 0.5, baseline 0. A case without a baseline is not scored.
+ */
+export declare function pairwiseScorer<Case extends EvalCase = EvalCase>(compare: PairwiseCompare, baselineOf: (testCase: Case) => unknown): Scorer<Case>;
 // runtime/scorers.d.ts
 import { type EvalCase, type ScoredRun, type ScoreResult, type ScorerInput } from '../domain/score.ts';
 import { type CitedAccessor, type Forbidden } from '../domain/scorers.ts';
