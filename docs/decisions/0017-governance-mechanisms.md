@@ -334,7 +334,7 @@ Non-test lines as `bun run size` counts them; passing a tripwire stops the work 
 | core | 2,201 | 2,300; M14 cap 0 / 2,211 | 0 |
 | governance | — | **900** / **810** | 800 (720 to 900) |
 | testing | 1,448 | ~~**2,050** / **1,990**~~ **2,300** / **2,215** (amendment below) | 1,968 (1,900 to 2,050) |
-| hitl | 880 | ~~**1,050** / **1,033**~~ **1,200** / **1,168** (amendment below) | 1,012 (990 to 1,030) |
+| hitl | 880 | ~~**1,050** / **1,033**~~ ~~**1,200** / **1,168**~~ **1,300** / **1,258** (amendment below) | 1,012 (990 to 1,030) |
 | otel | 426 | **650** / **628** | 596 (575 to 626) |
 | mcp | 370 | 400 / — | 382 |
 
@@ -417,3 +417,7 @@ The testing tripwire was passed during T3: the three lifecycle contracts, `opaqu
 - Tripwires stay at 90 % of the increase from the M14 base (1,448 and 878). Passing one stops the work again for a new decision.
 
 No code was compressed to fit, as ADR 0009 requires. The core and the other targets are unchanged.
+
+A second pass the same day: the hitl managed memory stores (the structural shapes, tenant tables, paging and checks, the approval store's units by run id and its JSON form) brought `@lugos/hitl` to 1,216 non-test lines during T4, past the 1,168 tripwire. The maintainer raised the hitl target again, nothing compressed (decisions, 3 Dec):
+
+- The hitl target rises from 1,200 to **1,300** non-test lines, tripwire **1,258** (90 % of the increase from 878).

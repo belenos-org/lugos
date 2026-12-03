@@ -13,6 +13,10 @@ capability is built.
 | Pruning | FR-GOV3 | `packages/testing/test/contracts/lifecycle-cases.test.ts` | `api/testing.d.ts` | `runStoreLifecycleContract` | `toEqual([])` on the failing prune cases of the stub store: both shared prune cases listed |
 | Listing | FR-GOV4 | `packages/testing/test/contracts/lifecycle-cases.test.ts` | `api/testing.d.ts` | `ListQueryShape` | `toEqual([])` on the failing list cases of the stub store: the four list cases listed |
 | Isolation | FR-GOV5 | `packages/testing/test/contracts/lifecycle-cases.test.ts` | `api/testing.d.ts` | `ScopeShape` | `toEqual([])` on the failing isolation cases of the stub store (scope ignored): the three isolation cases listed |
+| Deletion (runs, approvals) | FR-GOV2 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `ManagedRunStoreShape` | `toEqual([])` on the failing delete cases of `runStoreLifecycleContract` against `memoryRunStore({ clock })`, which had no lifecycle method: both delete cases listed |
+| Pruning (runs, approvals) | FR-GOV3 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `PruneQueryShape` | `toEqual([])` on the failing prune cases: the three run prune cases listed |
+| Listing (runs, approvals) | FR-GOV4 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `ListQueryShape` | `toEqual([])` on the failing list cases: the four list cases listed |
+| Isolation (runs, approvals) | FR-GOV5 | `packages/hitl/test/acceptance/managed-stores.test.ts` | `api/hitl.d.ts` | `ScopeShape` | `toEqual([])` on the failing isolation cases: the three isolation cases listed |
 | Opaque fields | FR-GOV6 | `packages/testing/test/contracts/lifecycle-cases.test.ts` | `api/testing.d.ts` | `opaqueFieldContract` | `toHaveLength(2)` on the opaque-field cases of the stub contract (no case): 0 |
 
 Notes:
@@ -27,3 +31,7 @@ Notes:
   recorded above; then with the contracts written and `memoryConversationStore` stubbed to its
   final signature with lifecycle methods that delete and list nothing and ignore the scope, where
   FR-GOV2 to FR-GOV5 failed as recorded above.
+- T4's tests ran at `b4dbf64` (T3's commit), whose hitl source is the source at `badfabc`. FR-GOV2
+  to FR-GOV5 failed as recorded above; FR-GOV7 failed with `TypeError: loaded.list is not a
+  function` (`fromJSON` returned the plain store). FR-GOV6 already passed for hitl: the memory
+  stores at `badfabc` keep any JSON in their slots; its red is the stub contract of T3.

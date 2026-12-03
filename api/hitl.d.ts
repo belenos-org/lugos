@@ -118,8 +118,9 @@ export { a2aTaskState, mcpTaskStatus, runStatus } from './domain/task-status.ts'
 export type { AnswerOutcome, ApprovalDesk, DeskOptions, DurableDesk, DurableReadiness, DurableRuns, ResumeReadiness, } from './runtime/approvals.ts';
 export { createApprovals } from './runtime/approvals.ts';
 export { askTool } from './runtime/ask-tool.ts';
+export type { ApprovalRecordOf, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedRunStoreShape, PruneQueryShape, RunRecordOf, ScopeShape, StoredRunOf, SummaryShape, } from './runtime/managed.ts';
 export { memoryRunStore } from './runtime/memory-run-store.ts';
-export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts';
+export type { ManagedMemoryApprovalStore, MemoryApprovalStore, MemoryApprovalStoreJSON, } from './runtime/memory-store.ts';
 export { memoryApprovalStore } from './runtime/memory-store.ts';
 // runtime/approvals.d.ts
 import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, IdGen, RunEnd, RunStore, SavePort, SerializedRunState } from '@lugos/core';
@@ -239,32 +240,186 @@ export declare function askTool(options?: {
     readonly name?: string;
     readonly description?: string;
 }): Tool<Elicitation>;
+// runtime/managed.d.ts
+import { type ApprovalRecord, type ApprovalUpdate, type Clock, type Elicitation, type Lease, type RunRecord, type RunWrite, type SerializedRunState, type StoredRun } from '@lugos/core';
+/** A record's labels: the caller's string metadata, never read by lugos. */
+export type LabelsShape = Readonly<Record<string, string>>;
+/** A managed store method's scope: `tenant` partitions every method, absent included. */
+export type ScopeShape = {
+    readonly tenant?: string;
+    readonly labels?: LabelsShape;
+};
+/** One listed unit. */
+export type SummaryShape = {
+    readonly id: string;
+    readonly updatedAt: number;
+    readonly labels: LabelsShape;
+    readonly status?: RunRecord['status'];
+};
+/** `list`'s query: an integer `limit` from 1 to 1,000, an opaque `cursor`, closed filters. */
+export type ListQueryShape = {
+    readonly limit: number;
+    readonly cursor?: string;
+    readonly labels?: LabelsShape;
+    readonly updatedBefore?: number;
+    readonly updatedAfter?: number;
+    readonly status?: readonly RunRecord['status'][];
+};
+/** `prune`'s query: units last written before a finite `before`. */
+export type PruneQueryShape = {
+    readonly before: number;
+    readonly limit?: number;
+    readonly status?: readonly ('ended' | 'interrupted')[];
+};
+/** The lifecycle methods of a managed store. */
+export interface LifecycleShape {
+    delete(id: string, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'missing';
+    }>;
+    prune(query: PruneQueryShape, scope?: ScopeShape): Promise<{
+        readonly deleted: readonly string[];
+    }>;
+    list(query: ListQueryShape, scope?: ScopeShape): Promise<{
+        readonly items: readonly SummaryShape[];
+        readonly cursor?: string;
+    }>;
+}
+/** `RunRecord` with a state of type `State`. */
+export type RunRecordOf<State> = Omit<RunRecord, 'state'> & {
+    readonly state: State;
+};
+/** `StoredRun` with a state of type `State`. */
+export type StoredRunOf<State> = Omit<StoredRun, 'state'> & {
+    readonly state: State;
+};
+/** `ApprovalRecord` with an elicitation of type `Ask`. */
+export type ApprovalRecordOf<Ask> = Omit<ApprovalRecord, 'elicitation'> & {
+    readonly elicitation?: Ask;
+};
+/** A managed run store, with `State` the type of its state slot. */
+export interface ManagedRunStoreShape<State = SerializedRunState> extends LifecycleShape {
+    readonly kind: 'run';
+    create(record: RunRecordOf<State>, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+    }>;
+    load(runId: string, scope?: ScopeShape): Promise<RunRecordOf<State> | undefined>;
+    acquire(runId: string, version: number, lease: Omit<Lease, 'version'>, now: number, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: RunRecordOf<State>;
+    } | {
+        readonly kind: 'missing';
+    }>;
+    write(runId: string, lease: Omit<Lease, 'expiresAt'>, update: Omit<RunWrite, 'state'> & {
+        readonly state?: State;
+    }, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'lost';
+    }>;
+}
+/** A managed approval store, with `State` and `Ask` the types of its state and ask slots. */
+export interface ManagedApprovalStoreShape<State = SerializedRunState, Ask = Elicitation> extends LifecycleShape {
+    readonly kind: 'approval';
+    saveRun(runId: string, state: State, scope?: ScopeShape): Promise<void>;
+    loadRun(runId: string, scope?: ScopeShape): Promise<StoredRunOf<State> | undefined>;
+    claimRun(runId: string, version: number, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly run: StoredRunOf<State>;
+    } | {
+        readonly kind: 'missing';
+    }>;
+    put(record: ApprovalRecordOf<Ask>, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: ApprovalRecordOf<Ask>;
+    }>;
+    get(requestId: string, scope?: ScopeShape): Promise<ApprovalRecordOf<Ask> | undefined>;
+    answer(requestId: string, version: number, update: ApprovalUpdate, scope?: ScopeShape): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: ApprovalRecordOf<Ask>;
+    } | {
+        readonly kind: 'missing';
+    }>;
+    pendingFor(query: {
+        readonly assignee?: string;
+    }, scope?: ScopeShape): Promise<readonly ApprovalRecordOf<Ask>[]>;
+    forRun(runId: string, scope?: ScopeShape): Promise<readonly ApprovalRecordOf<Ask>[]>;
+}
+/** What a memory store keeps beside a value: its tenant, labels and last write time. */
+export type Row<Value> = {
+    readonly id: string;
+    readonly value: Value;
+    readonly tenant?: string;
+    readonly labels: LabelsShape;
+    readonly updatedAt: number;
+};
+/** Values by tenant and id, each stamped with `clock` on every write. */
+export declare function table<Value>(clock: Clock, rows?: readonly Row<Value>[]): {
+    get: (id: string, scope?: ScopeShape) => Value | undefined;
+    set(id: string, value: Value, scope?: ScopeShape): void;
+    delete: (id: string, scope?: ScopeShape) => boolean;
+    /** The rows of the scope's tenant. */
+    rows(scope?: ScopeShape): Row<Value>[];
+    all: () => Row<Value>[];
+};
+/** Validates a prune query. */
+export declare function checkPrune({ before, limit }: PruneQueryShape): void;
+/** One page of `summaries` for `query`, ordered by `(updatedAt, id)`, or a rejection. */
+export declare function page(summaries: readonly SummaryShape[], query: ListQueryShape): {
+    items: SummaryShape[];
+    cursor: string;
+} | {
+    cursor?: never;
+    items: SummaryShape[];
+};
 // runtime/memory-run-store.d.ts
-import type { RunStore } from '@lugos/core';
+import type { Clock, RunStore, SerializedRunState } from '@lugos/core';
+import { type ManagedRunStoreShape } from './managed.ts';
 /**
  * Returns an empty in-memory `RunStore`, for tests and single-process applications. Each method
  * reads, decides and writes without awaiting, so concurrent writes never lose one another.
+ * Given a `clock`, it is a managed store: each method takes an optional last scope whose tenant
+ * is a partition of its own, every write stamps the record's `updatedAt` with `clock`, and
+ * `delete`, `prune` and `list` act on records. `State` types the state slot.
  */
 export declare function memoryRunStore(): RunStore;
+export declare function memoryRunStore<State = SerializedRunState>(options: {
+    readonly clock: Clock;
+}): ManagedRunStoreShape<State>;
 // runtime/memory-store.d.ts
-import type { ApprovalRecord, ApprovalStore, StoredRun } from '@lugos/core';
+import type { ApprovalStore, Clock, Elicitation, SerializedRunState } from '@lugos/core';
+import { type ApprovalRecordOf, type LabelsShape, type ManagedApprovalStoreShape, type StoredRunOf } from './managed.ts';
 /** The JSON form of a memory store, as `toJSON` returns it and `fromJSON` reads it. */
-export type MemoryApprovalStoreJSON = {
-    readonly runs: readonly (StoredRun & {
+export type MemoryApprovalStoreJSON<State = SerializedRunState, Ask = Elicitation> = {
+    readonly runs: readonly (StoredRunOf<State> & {
         readonly runId: string;
+    } & {
+        readonly tenant?: string;
+        readonly labels?: LabelsShape;
+        readonly updatedAt?: number;
     })[];
-    readonly records: readonly ApprovalRecord[];
+    readonly records: readonly (ApprovalRecordOf<Ask> & {
+        readonly tenant?: string;
+        readonly labels?: LabelsShape;
+        readonly updatedAt?: number;
+    })[];
 };
 /** An in-memory `ApprovalStore` that serializes to JSON. */
 export type MemoryApprovalStore = ApprovalStore & {
     toJSON(): MemoryApprovalStoreJSON;
 };
-/**
- * Returns an empty in-memory `ApprovalStore`. `memoryApprovalStore.fromJSON(json)` returns one
- * holding what a store's `toJSON()` returned, for example after a `JSON.stringify` round trip.
- */
-export declare const memoryApprovalStore: (() => MemoryApprovalStore) & {
-    fromJSON(json: MemoryApprovalStoreJSON): MemoryApprovalStore;
+/** A managed in-memory approval store that serializes to JSON, tenants, labels and times included. */
+export type ManagedMemoryApprovalStore<State = SerializedRunState, Ask = Elicitation> = ManagedApprovalStoreShape<State, Ask> & {
+    toJSON(): MemoryApprovalStoreJSON<State, Ask>;
+};
+export declare const memoryApprovalStore: {
+    (): MemoryApprovalStore;
+    <State = SerializedRunState, Ask = Elicitation>(options: {
+        readonly clock: Clock;
+    }): ManagedMemoryApprovalStore<State, Ask>;
+    fromJSON: {
+        (json: MemoryApprovalStoreJSON): MemoryApprovalStore;
+        <State = SerializedRunState, Ask = Elicitation>(json: MemoryApprovalStoreJSON<State, Ask>, options: {
+            readonly clock: Clock;
+        }): ManagedMemoryApprovalStore<State, Ask>;
+    };
 };
 // runtime/save-port.d.ts
 import type { Clock, JournalEntry, Lease, RunStore, SavePort } from '@lugos/core';

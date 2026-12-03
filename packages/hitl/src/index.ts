@@ -23,6 +23,23 @@ export type {
 } from './runtime/approvals.ts'
 export { createApprovals } from './runtime/approvals.ts'
 export { askTool } from './runtime/ask-tool.ts'
+export type {
+  ApprovalRecordOf,
+  LabelsShape,
+  LifecycleShape,
+  ListQueryShape,
+  ManagedApprovalStoreShape,
+  ManagedRunStoreShape,
+  PruneQueryShape,
+  RunRecordOf,
+  ScopeShape,
+  StoredRunOf,
+  SummaryShape,
+} from './runtime/managed.ts'
 export { memoryRunStore } from './runtime/memory-run-store.ts'
-export type { MemoryApprovalStore, MemoryApprovalStoreJSON } from './runtime/memory-store.ts'
+export type {
+  ManagedMemoryApprovalStore,
+  MemoryApprovalStore,
+  MemoryApprovalStoreJSON,
+} from './runtime/memory-store.ts'
 export { memoryApprovalStore } from './runtime/memory-store.ts'
