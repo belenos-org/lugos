@@ -347,3 +347,12 @@ agentTool<Context, ChildContext>({
 - The glossary gains *request hook* (`prepareModel`), *prepared request*, *offered tools*, *usage report*, *compaction*, *summary*, *memo*, *tool selection*, *redaction*, *todo list* (todo tool), *subagent* (agent tool) and *cache hint*, and a row for the run error code `request_invalid` (as `tool_call_missing` has one); the *Hook* row names `prepareModel` as a hook that makes no decision; the *Tool error* row gains `tool_not_offered`.
 - The READMEs of core, context, tools, otel and provider-http document their additions and the limits: a view, not storage; usage lost on an abort; prompt cache and reasoning-record invalidation by compaction, selection and mid-run redaction; the legacy thinking mode that refuses compaction; a summarizer's raw input; evaluation events without redaction; ids a child factory must use; child spans not nested without a propagated context.
 - A follow-up ticket records per-message cache breakpoints; others record `redact` for evaluation events, an `allowed_tools` tool choice and `gen_ai.conversation.compacted`.
+
+## Amendment of 2026-12-03: the tools target rises to 600 lines
+
+The tools tripwire was passed: once T8 and T9 were done, `@lugos/tools` stood at 497 non-test lines against 473 (decisions, 3 Dec, "M13 T9"). `todoTool` added 93 lines and `agentTool` 172, 265 in all against the 165 estimated; the child-run rules (child ids, the carry, the interrupt mapping) took most of the difference. The maintainer chose
+
+- The tools target rises from 500 to **600** non-test lines (`scripts/lib/size.ts`).
+- The tools tripwire becomes **570** lines. Passing it stops the work again for a new decision.
+
+No code was compressed to fit, as ADR 0009 requires. The core and the other targets are unchanged.

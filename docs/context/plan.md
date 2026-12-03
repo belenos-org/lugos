@@ -1436,7 +1436,7 @@ Non-test lines (`bun run size`). Passing a tripwire stops the work for a decisio
 |---|---|---|---|---|
 | core | 2,103 | 2,300; M13 cap **+115** (2,218) | +92 (66 raw × 1.4) | **+108** (2,211), from T2 to T4 |
 | context | — (new) | **350** | 250 | **315**, once T5 and T6 are closed |
-| tools | 232 | 500 | +165 | **473** (232 + 0.9 × 268), once T8 and T9 are closed |
+| tools | 232 | 600 (500 until the ADR 0016 amendment of 2026-12-03) | +165 (+265 measured) | **570** (473 until the amendment, passed at 497) |
 | otel | 405 | 450 | +12 | **445**, once T7 is closed |
 | testing | 1,448 | 1,480 | 0 | 1,470 |
 | provider-http | 1,605 | 1,650 | 0 (tests only) | 1,640 |

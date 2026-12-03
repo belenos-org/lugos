@@ -22,7 +22,7 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2300,
   'provider-http': 1650,
   testing: 1480,
-  tools: 500,
+  tools: 600,
   rag: 900,
   hitl: 900,
   evals: 1500,
