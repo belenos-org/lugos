@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { Decision } from '../domain/decision.ts'
 import type { AssistantMessage, Message } from '../domain/messages.ts'
+import type { PreparedRequest } from '../domain/model-call.ts'
 import type { ToolCall, ToolResult } from '../domain/tool-call.ts'
 import type { Usage } from '../domain/usage.ts'
 
@@ -17,7 +18,17 @@ export type StepContext<Context = unknown> = {
   readonly context: Context
 }
 
-/** Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest. */
+/** What a `prepareModel` hook sees: the step about to start, and the run's signal. */
+export type PrepareContext<Context = unknown> = StepContext<Context> & {
+  readonly signal: AbortSignal
+}
+
+/**
+ * Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest.
+ * `prepareModel` makes no decision: each one rewrites the previous one's request, a view sent to
+ * the model and never stored, whose system messages must be unchanged and whose tools must be the
+ * agent's own (`request_invalid`).
+ */
 export interface Middleware<Context = unknown> {
   beforeModel?(ctx: StepContext<Context>): Decision | Promise<Decision>
   afterModel?(ctx: StepContext<Context>, reply: AssistantMessage): Decision | Promise<Decision>
@@ -27,4 +38,8 @@ export interface Middleware<Context = unknown> {
     call: ToolCall,
     result: ToolResult,
   ): Decision | Promise<Decision>
+  prepareModel?(
+    ctx: PrepareContext<Context>,
+    request: PreparedRequest,
+  ): PreparedRequest | Promise<PreparedRequest>
 }

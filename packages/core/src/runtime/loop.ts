@@ -45,6 +45,7 @@ export type LoopSetup = {
 }
 
 type Converse = Extract<Command, { type: 'load-conversation' | 'append-conversation' }>
+type Prepare = Extract<Command, { type: 'prepare-model' }>
 /** The outcomes of one command; the last one is returned, so the source is done when it is fed. */
 type Source = AsyncGenerator<LoopInput, LoopInput | undefined>
 
@@ -103,9 +104,11 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
               ? callModel(item.request)
               : item.type === 'consult'
                 ? consult(item)
-                : item.type === 'check-output'
-                  ? checkOutput(item.value)
-                  : converse(item),
+                : item.type === 'prepare-model'
+                  ? prepare(item)
+                  : item.type === 'check-output'
+                    ? checkOutput(item.value)
+                    : converse(item),
           )
       }
     } finally {
@@ -118,13 +121,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
    * hook that throws fails the run; on abort, the run stops waiting for the hook.
    */
   async function* consult(command: Consult): Source {
-    const ctx = {
-      runId: state.runId,
-      step: command.step,
-      messages: state.messages,
-      usage: state.usage,
-      context: setup.context,
-    }
+    const ctx = stepContext(command.step)
     let decision: Decision = { kind: 'proceed' }
     for (const middleware of setup.middleware) {
       const answer = await abortable(() => ask(middleware, command, ctx))
@@ -135,6 +132,26 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     const requestId = decision.kind === 'interrupt' && { requestId: setup.ids.next() }
     const effect = command.hook === 'beforeTool' && tools.get(command.call.name)?.effect
     return { type: 'decided', consult: command, decision, ...requestId, ...(effect && { effect }) }
+  }
+
+  /**
+   * Runs the `prepareModel` pipeline in declaration order: each hook gets the previous one's
+   * request. A hook that throws fails the run; on abort, the run stops waiting for the hook.
+   */
+  async function* prepare({ step, request }: Prepare): Source {
+    const ctx = { ...stepContext(step), signal: setup.signal }
+    let prepared = request
+    for (const middleware of setup.middleware) {
+      const answer = await abortable(() => middleware.prepareModel?.(ctx, prepared))
+      if (answer.type !== 'value') return answer
+      prepared = answer.value ?? prepared
+    }
+    return { type: 'prepared', request: prepared }
+  }
+
+  function stepContext(step: number): StepContext {
+    const { runId, messages, usage } = state
+    return { runId, step, messages, usage, context: setup.context }
   }
 
   /** Settles with the value `work` gives, or with `aborted`, or with `failed` when it throws. */

@@ -73,6 +73,8 @@ export type RunState = {
   readonly format: ResponseFormat
   /** The hooks that at least one middleware implements. */
   readonly hooks: readonly HookName[]
+  /** Whether a middleware implements `prepareModel`. */
+  readonly prepares: boolean
   readonly toolChoice: ToolChoice
   /** The end tool's name; with it, the run is in tool-only answer mode. */
   readonly endOn: string | undefined
@@ -109,6 +111,7 @@ export function initialRunState(
     readonly budget: Budget
     readonly tools: readonly ToolSpec[]
     readonly hooks?: readonly HookName[]
+    readonly prepares?: boolean
     readonly format?: ResponseFormat
     readonly toolChoice?: ToolChoice
     readonly endOn?: string | undefined
@@ -127,6 +130,7 @@ export function initialRunState(
     reply: emptyReply,
     worstCase: zeroUsage,
     hooks: [],
+    prepares: false,
     format: { type: 'text' },
     toolChoice: 'auto',
     endOn: undefined,

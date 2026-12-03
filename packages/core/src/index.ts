@@ -32,6 +32,7 @@ export type {
   FinishReason,
   ModelRequest,
   ModelStreamPart,
+  PreparedRequest,
   ResponseFormat,
   ToolChoice,
   ToolSpec,
@@ -68,7 +69,7 @@ export type {
 export type { Clock, IdGen } from './ports/clock.ts'
 export type { ConversationStore } from './ports/conversation-store.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
-export type { Middleware, StepContext } from './ports/middleware.ts'
+export type { Middleware, PrepareContext, StepContext } from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts'
 export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts'

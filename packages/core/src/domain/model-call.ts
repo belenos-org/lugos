@@ -33,6 +33,9 @@ export type ModelRequest = {
   readonly signal: AbortSignal
 }
 
+/** The part of a model request that a `prepareModel` hook may rewrite. */
+export type PreparedRequest = Pick<ModelRequest, 'messages' | 'tools'>
+
 export type FinishReason = {
   readonly unified:
     | 'stop'

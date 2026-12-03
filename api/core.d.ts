@@ -247,6 +247,8 @@ export type ModelRequest = {
     readonly seed?: number;
     readonly signal: AbortSignal;
 };
+/** The part of a model request that a `prepareModel` hook may rewrite. */
+export type PreparedRequest = Pick<ModelRequest, 'messages' | 'tools'>;
 export type FinishReason = {
     readonly unified: 'stop' | 'length' | 'content-filter' | 'tool-calls' | 'error' | 'interrupted' | 'other';
     readonly raw?: string;
@@ -378,6 +380,8 @@ export type RunState = {
     readonly format: ResponseFormat;
     /** The hooks that at least one middleware implements. */
     readonly hooks: readonly HookName[];
+    /** Whether a middleware implements `prepareModel`. */
+    readonly prepares: boolean;
     readonly toolChoice: ToolChoice;
     /** The end tool's name; with it, the run is in tool-only answer mode. */
     readonly endOn: string | undefined;
@@ -417,6 +421,7 @@ export declare function initialRunState(agent: string, messages: readonly Messag
     readonly budget: Budget;
     readonly tools: readonly ToolSpec[];
     readonly hooks?: readonly HookName[];
+    readonly prepares?: boolean;
     readonly format?: ResponseFormat;
     readonly toolChoice?: ToolChoice;
     readonly endOn?: string | undefined;
@@ -484,7 +489,7 @@ import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';
 import type { JsonValue } from './json.ts';
 import type { AssistantMessage } from './messages.ts';
-import type { ModelRequest, ModelStreamPart } from './model-call.ts';
+import type { ModelRequest, ModelStreamPart, PreparedRequest } from './model-call.ts';
 import type { CheckpointPoint, ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
 /**
@@ -495,6 +500,7 @@ import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
  * validator's answer, valid when it has no issue, with the `parsed` JSON it was given. `loaded` and
  * `appended` are the conversation store's answers; a store that rejects gives `failed`.
+ * `prepared` gives the request the `prepareModel` pipeline returned.
  */
 export type LoopInput = {
     readonly type: 'start';
@@ -546,6 +552,9 @@ export type LoopInput = {
 } | {
     readonly type: 'loaded';
     readonly exchanges: readonly ConversationExchange[];
+} | {
+    readonly type: 'prepared';
+    readonly request: PreparedRequest;
 } | {
     readonly type: 'appended';
     readonly output: unknown;
@@ -636,7 +645,8 @@ export type RunnableToolCall = {
     readonly input: unknown;
 };
 /**
- * A request from `transition` to the shell; `check-output` validates the parsed final answer.
+ * A request from `transition` to the shell; `check-output` validates the parsed final answer, and
+ * `prepare-model` runs the `prepareModel` pipeline on the planned request of step `step`.
  * `append-conversation` is the commit point: once started, only the store's answer decides.
  * A `save` is never abortable, and no command is issued after it until it is applied.
  */
@@ -649,6 +659,10 @@ export type Command = {
 } | {
     readonly type: 'call-model';
     readonly request: Omit<ModelRequest, 'signal'>;
+} | {
+    readonly type: 'prepare-model';
+    readonly step: number;
+    readonly request: PreparedRequest;
 } | {
     readonly type: 'run-tools';
     readonly step: number;
@@ -727,7 +741,7 @@ export type { Filter, FilterClause } from './domain/filter.ts';
 export { matchesFilter } from './domain/filter.ts';
 export type { JsonSchema, JsonValue } from './domain/json.ts';
 export type { AssistantMessage, Message, ProviderDataPart, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
-export type { FinishReason, ModelRequest, ModelStreamPart, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
+export type { FinishReason, ModelRequest, ModelStreamPart, PreparedRequest, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
 export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
@@ -741,7 +755,7 @@ export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, App
 export type { Clock, IdGen } from './ports/clock.ts';
 export type { ConversationStore } from './ports/conversation-store.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
-export type { Middleware, StepContext } from './ports/middleware.ts';
+export type { Middleware, PrepareContext, StepContext } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts';
 export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts';
@@ -879,6 +893,7 @@ export interface EmbeddingPort {
 // ports/middleware.d.ts
 import type { Decision } from '../domain/decision.ts';
 import type { AssistantMessage, Message } from '../domain/messages.ts';
+import type { PreparedRequest } from '../domain/model-call.ts';
 import type { ToolCall, ToolResult } from '../domain/tool-call.ts';
 import type { Usage } from '../domain/usage.ts';
 /**
@@ -892,12 +907,22 @@ export type StepContext<Context = unknown> = {
     readonly usage: Usage;
     readonly context: Context;
 };
-/** Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest. */
+/** What a `prepareModel` hook sees: the step about to start, and the run's signal. */
+export type PrepareContext<Context = unknown> = StepContext<Context> & {
+    readonly signal: AbortSignal;
+};
+/**
+ * Hooks run in declaration order; the first non-`proceed` decision short-circuits the rest.
+ * `prepareModel` makes no decision: each one rewrites the previous one's request, a view sent to
+ * the model and never stored, whose system messages must be unchanged and whose tools must be the
+ * agent's own (`request_invalid`).
+ */
 export interface Middleware<Context = unknown> {
     beforeModel?(ctx: StepContext<Context>): Decision | Promise<Decision>;
     afterModel?(ctx: StepContext<Context>, reply: AssistantMessage): Decision | Promise<Decision>;
     beforeTool?(ctx: StepContext<Context>, call: ToolCall): Decision | Promise<Decision>;
     afterTool?(ctx: StepContext<Context>, call: ToolCall, result: ToolResult): Decision | Promise<Decision>;
+    prepareModel?(ctx: PrepareContext<Context>, request: PreparedRequest): PreparedRequest | Promise<PreparedRequest>;
 }
 // ports/model.d.ts
 import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts';

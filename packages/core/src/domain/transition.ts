@@ -9,8 +9,8 @@ import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import { isJsonValue } from './json.ts'
 import type { AssistantMessage, Message } from './messages.ts'
-import type { ModelRequest, ModelStreamPart } from './model-call.ts'
-import { jsonByteLength, requestBytes } from './model-call.ts'
+import type { ModelRequest, ModelStreamPart, PreparedRequest } from './model-call.ts'
+import { jsonByteLength, requestByteLength, requestBytes } from './model-call.ts'
 import type {
   CheckpointPoint,
   ConversationExchange,
@@ -31,6 +31,7 @@ import { addUsage, usageDetails } from './usage.ts'
  * `failed` means a model call, a hook or the output validator failed; `output-checked` gives the
  * validator's answer, valid when it has no issue, with the `parsed` JSON it was given. `loaded` and
  * `appended` are the conversation store's answers; a store that rejects gives `failed`.
+ * `prepared` gives the request the `prepareModel` pipeline returned.
  */
 export type LoopInput =
   | {
@@ -71,6 +72,7 @@ export type LoopInput =
       readonly effect?: Effect
     }
   | { readonly type: 'loaded'; readonly exchanges: readonly ConversationExchange[] }
+  | { readonly type: 'prepared'; readonly request: PreparedRequest }
   | { readonly type: 'appended'; readonly output: unknown; readonly parsed: JsonValue }
   | { readonly type: 'saved' }
   | { readonly type: 'lease-lost' }
@@ -140,7 +142,8 @@ export type RunnableToolCall = {
 }
 
 /**
- * A request from `transition` to the shell; `check-output` validates the parsed final answer.
+ * A request from `transition` to the shell; `check-output` validates the parsed final answer, and
+ * `prepare-model` runs the `prepareModel` pipeline on the planned request of step `step`.
  * `append-conversation` is the commit point: once started, only the store's answer decides.
  * A `save` is never abortable, and no command is issued after it until it is applied.
  */
@@ -148,6 +151,7 @@ export type Command =
   | { readonly type: 'emit'; readonly event: AgentEvent }
   | { readonly type: 'save'; readonly save: Save }
   | { readonly type: 'call-model'; readonly request: Omit<ModelRequest, 'signal'> }
+  | { readonly type: 'prepare-model'; readonly step: number; readonly request: PreparedRequest }
   | {
       readonly type: 'run-tools'
       readonly step: number
@@ -217,6 +221,8 @@ export function transition(state: RunState, input: LoopInput): Transition {
       return finish(state, 'aborted')
     case 'loaded':
       return nextStep(withHistory(state, input.exchanges))
+    case 'prepared':
+      return prepared(state, input.request)
     case 'appended':
       return finish(state, 'end', input.output, input.parsed)
     case 'tool-checked':
@@ -274,7 +280,10 @@ function recover(
   if (point === 'created') return firstStep(state)
   if (point === 'model') {
     // The lost model call was sent: it is charged its recomputed worst case and is not a step.
-    const charged = charge({ ...state, worstCase: nextCall(state)?.worstCase ?? state.worstCase })
+    // A prepared request is not saved: the untransformed one is charged, without the fit test.
+    const budget = state.prepares ? { ...state.budget, maxInputTokens: Infinity } : state.budget
+    const worstCase = nextCall({ ...state, budget })?.worstCase ?? state.worstCase
+    const charged = charge({ ...state, worstCase })
     const next = nextStep({ ...charged.state, step: state.step - 1 })
     return { state: next.state, commands: [...charged.commands, ...next.commands] }
   }
@@ -371,16 +380,18 @@ function nextStep(state: RunState): Transition {
 
 /**
  * The next model call's request and worst case, or nothing when the worst case does not fit the
- * remaining budget. The input bound excludes `maxOutputTokens`.
+ * remaining budget. The input bound excludes `maxOutputTokens`. The messages and tools are the
+ * state's, or those of a prepared request.
  */
-function nextCall(state: RunState) {
+function nextCall(state: RunState, prepared: PreparedRequest = state) {
   const input = {
-    messages: state.messages,
-    tools: state.tools,
+    messages: prepared.messages,
+    tools: prepared.tools,
     toolChoice: state.toolChoice,
     responseFormat: state.format,
   }
-  const inputTokens = requestBytes(input, state.messageBytes)
+  const inputTokens =
+    prepared === state ? requestBytes(input, state.messageBytes) : requestByteLength(input)
   const allowed = outputAllowance(state.budget, state.usage, inputTokens)
   if (allowed < 1) return undefined
   const bounded = Number.isFinite(allowed)
@@ -388,9 +399,47 @@ function nextCall(state: RunState) {
   return { request, worstCase: { inputTokens, outputTokens: bounded ? allowed : 0 } }
 }
 
-/** Calls the model, unless the call's worst case does not fit the remaining budget. */
+/**
+ * Calls the model, unless the call's worst case does not fit the remaining budget. With a
+ * preparing middleware, the planned request goes through its pipeline first, once the budget
+ * checks that do not depend on the request pass: an output token and an input token left.
+ */
 function callModel(state: RunState): Transition {
-  const planned = nextCall(state)
+  if (!state.prepares) return send(state, nextCall(state))
+  if (outputAllowance(state.budget, state.usage, 1) < 1) return finish(state, 'budget')
+  const { messages, tools } = state
+  const prepare: Command = {
+    type: 'prepare-model',
+    step: state.step + 1,
+    request: { messages, tools },
+  }
+  return { state: { ...state, status: 'deciding' }, commands: [prepare] }
+}
+
+/** System messages, with their indexes, as one comparable text. */
+const systemOf = (messages: readonly Message[]) =>
+  JSON.stringify(
+    messages.flatMap((message, at) => (message.role === 'system' ? [at, message] : [])),
+  )
+
+/**
+ * Checks a prepared request (ADR 0016, section 3), then calls the model with it: its system
+ * messages unchanged, each of its tools one of the agent's specs, its worst case within budget.
+ */
+function prepared(state: RunState, request: PreparedRequest): Transition {
+  const specs = state.tools.map((spec) => JSON.stringify(spec))
+  const invented = request.tools.find((spec) => !specs.includes(JSON.stringify(spec)))
+  const check =
+    systemOf(request.messages) !== systemOf(state.messages)
+      ? 'its system messages changed'
+      : invented && `a tool spec is not one of the agent's: ${invented.name}`
+  if (!check) return send(state, nextCall(state, request))
+  const message = `the prepared request is invalid: ${check}`
+  return fail(state, { name: 'LugosError', message, code: 'request_invalid' })
+}
+
+/** Sends a planned model call, the next step, or finishes with `budget` when it does not fit. */
+function send(state: RunState, planned: ReturnType<typeof nextCall>): Transition {
   if (planned === undefined) return finish(state, 'budget')
   const { request, worstCase } = planned
   const next: RunState = { ...state, status: 'model', step: state.step + 1, worstCase }

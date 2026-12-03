@@ -201,6 +201,7 @@ function build<Context, Output>(
   const ids = config.ids ?? randomIds
   const hookNames: readonly HookName[] = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool']
   const hooks = hookNames.filter((hook) => middleware.some((each) => each[hook] !== undefined))
+  const prepares = middleware.some((each) => each.prepareModel !== undefined)
   const specs = tools.map(({ name, description, inputSchema }) => ({
     name,
     description,
@@ -222,7 +223,7 @@ function build<Context, Output>(
           `a per-run model must have the id ${model.id}, not ${runModel.id}`,
         )
       }
-      const setup = { budget, tools: specs, hooks, format, toolChoice, endOn, streamText }
+      const setup = { budget, tools: specs, hooks, prepares, format, toolChoice, endOn, streamText }
       let state: RunState
       if (resume === undefined) {
         if (input === undefined)

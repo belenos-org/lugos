@@ -1,0 +1,28 @@
+# M13 — first tests observed red at 5fedb32 (FR-CTX28)
+
+Each capability's first acceptance test was written before its code and run while the source of
+its package was still the source at `5fedb32` (the M13 specification's baseline), so that it failed
+on its own assertion before any behaviour was written. The same record is in the notes of the Beads
+tasks `lugos-8vy.2` to `lugos-8vy.11`, written before the code. The column "Missing at 5fedb32"
+names an element of the API snapshot that `5fedb32` lacked and that the snapshot has once the
+capability is built.
+
+| Capability | Criterion | First test | Snapshot | Missing at 5fedb32 | First failing assertion |
+|---|---|---|---|---|---|
+| The hook | FR-CTX1 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `prepareModel?(ctx: PrepareContext<Context>` | `toEqual` on the call log: no `first:1`, `second:1`, `first:2` or `second:2` before each `step.started` |
+| The system check | FR-CTX4 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `export type PreparedRequest` | `toEqual` on the run errors of the first case with a forbidden operation: `[]` instead of `['request_invalid']` |
+| The request checks | FR-CTX5 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `export type PrepareContext` | `toBe` on the error code of the run whose hook adds a tool: undefined instead of `request_invalid` |
+| Recovery's worst case | FR-CTX29 | `packages/core/test/acceptance/prepare-model.test.ts` | `api/core.d.ts` | `prepareModel?(ctx: PrepareContext<Context>` | `toEqual` on the recovered events: usage `{ inputTokens: 0, outputTokens: 0, estimated: true }` instead of the untransformed bound 3,132 and the 50 output tokens left |
+
+Notes:
+
+- The core's source at `8560cbb`, where T2's tests ran red, is the source at `5fedb32`
+  (`git diff 5fedb32 8560cbb -- packages/core` is empty). Bun runs the tests without type-checking,
+  so the hook was present on the middleware objects and ignored by the loop.
+- T2's other criteria also ran red on their assertions there: FR-CTX2 (`toBe` on the hook runs
+  after the resume: 0 instead of 1), FR-CTX6 (`toHaveLength` on the model calls of the run whose
+  untransformed request does not fit: 0 instead of 1), FR-CTX7 (`toEqual` on the run errors: `[]`
+  instead of the hook's error coded `x`) and FR-CTX31 (`toEqual` on the commands after
+  `beforeModel` proceeds: a `save` instead of one `prepare-model` command).
+- FR-CTX3 is a non-regression criterion: its test passes at `5fedb32` by construction, and its
+  expected requests are those that `5fedb32` sends.
