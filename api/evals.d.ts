@@ -59,6 +59,40 @@ export declare function readCases(text: string): readonly JsonCase[];
  * writes the text where it wants: this package touches no file system.
  */
 export declare function formatCases(cases: readonly EvalCase[]): string;
+// domain/feedback.d.ts
+import type { Clock } from '@lugos/core';
+import type { NotScoredCode, ScoreResult } from './score.ts';
+/** The caller's ids that tie a record to the scored run's trace, span or model response. */
+export type FeedbackLink = {
+    readonly traceId?: string;
+    readonly spanId?: string;
+    readonly responseId?: string;
+};
+/**
+ * One scorer's result for one run: `value` when scored, else `error` (a not-scored code) and
+ * `reason`. `at` comes from the caller's clock.
+ */
+export type Feedback = FeedbackLink & {
+    readonly runId: string;
+    readonly name: string;
+    readonly at: number;
+    readonly value?: number;
+    readonly label?: string;
+    readonly explanation?: string;
+    readonly error?: NotScoredCode;
+    readonly reason?: string;
+};
+/** One record per scorer, sorted by name; a result without a code reads as `not_applicable`. */
+export declare function feedbackFrom(source: {
+    readonly runId: string;
+    readonly scores: {
+        readonly [scorer: string]: ScoreResult;
+    };
+    readonly clock: Clock;
+    readonly link?: FeedbackLink;
+}): Feedback[];
+/** Writes records as JSONL, one per line; the caller writes the file. */
+export declare function formatFeedback(records: readonly Feedback[]): string;
 // domain/markdown.d.ts
 import { type GoldenSetReport } from './report.ts';
 /**
@@ -289,6 +323,8 @@ export type { RunCase, RunSource } from './domain/cases.ts';
 export { caseFromRun } from './domain/cases.ts';
 export type { JsonCase } from './domain/dataset.ts';
 export { formatCases, readCases } from './domain/dataset.ts';
+export type { Feedback, FeedbackLink } from './domain/feedback.ts';
+export { feedbackFrom, formatFeedback } from './domain/feedback.ts';
 export { formatReport } from './domain/markdown.ts';
 export type { Passage } from './domain/passages.ts';
 export type { CaseScores, GoldenSetReport, ScorerSummary, SuiteStats, TrialScores, TrialStats, } from './domain/report.ts';

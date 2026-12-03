@@ -1,5 +1,29 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/evaluation.d.ts
+/** The fields of a feedback record that the evaluation event reads. */
+export type Evaluation = {
+    readonly name: string;
+    readonly value?: number;
+    readonly label?: string;
+    readonly explanation?: string;
+    readonly error?: string;
+    readonly responseId?: string;
+};
+/** A log-based event: the caller emits it through its own Logs API. */
+export type EvaluationEvent = {
+    readonly name: 'gen_ai.evaluation.result';
+    readonly attributes: {
+        readonly [attribute: string]: string | number;
+    };
+};
+/**
+ * The `gen_ai.evaluation.result` event of `record`. `error.type` is one of the four not-scored
+ * codes, any other value `_OTHER`. With `content: 'event'` the explanation is recorded too.
+ */
+export declare function evaluationEvent(record: Evaluation, options?: {
+    readonly content?: 'none' | 'event';
+}): EvaluationEvent;
 // domain/spans.d.ts
 import type { AgentEvent } from '@lugos/core';
 /** The version of the GenAI semantic conventions the spans follow. */
@@ -60,6 +84,8 @@ export declare function traceState(options: Pick<TraceState, 'content' | 'input'
 export declare function spans(state: TraceState, event: AgentEvent, now: number): Step;
 export {};
 // index.d.ts
+export type { Evaluation, EvaluationEvent } from './domain/evaluation.ts';
+export { evaluationEvent } from './domain/evaluation.ts';
 export { GEN_AI_SEMCONV } from './domain/spans.ts';
 export type { TraceOptions } from './runtime/traced.ts';
 export { tracedAgent } from './runtime/traced.ts';

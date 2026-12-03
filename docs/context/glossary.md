@@ -65,6 +65,8 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Flaky** (case) | A case whose scored trials both pass and fail. | A failing case |
 | **pass@k** / **pass^k** | The chance that at least one, or all, of k trials of a case pass, estimated from its n scored trials and c passes. | A threshold |
 | **Summary scorer** | A scorer over every run of the golden set at once, whose result goes to `report.summaries`. | A scorer, which scores one run |
+| **Feedback record** | One scorer's result for one run, with the time and the caller's trace, span or response ids, as a JSON line (`Feedback`). | A report, which covers a golden set |
+| **Evaluation event** | The OpenTelemetry log event `gen_ai.evaluation.result` built from a feedback record, which the application emits. | A span |
 | **JSONL case** | A `JsonCase`: one line of a JSONL dataset read by `readCases`, an object with a string `id`, an optional boolean `shouldAbstain` and other fields left `unknown` for the caller to check. | A scorer input |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |

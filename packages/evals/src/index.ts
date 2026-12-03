@@ -9,6 +9,8 @@ export type { RunCase, RunSource } from './domain/cases.ts'
 export { caseFromRun } from './domain/cases.ts'
 export type { JsonCase } from './domain/dataset.ts'
 export { formatCases, readCases } from './domain/dataset.ts'
+export type { Feedback, FeedbackLink } from './domain/feedback.ts'
+export { feedbackFrom, formatFeedback } from './domain/feedback.ts'
 export { formatReport } from './domain/markdown.ts'
 export type { Passage } from './domain/passages.ts'
 export type {

@@ -105,6 +105,21 @@ The spans of one run:
 
 Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
 
+### `evaluationEvent(record, options?): EvaluationEvent`
+
+Builds the `gen_ai.evaluation.result` event of a score, from a feedback record of `@lugos/evals` or any object of the `Evaluation` shape `{ name, value?, label?, explanation?, error?, responseId? }`. It returns `{ name: 'gen_ai.evaluation.result', attributes }`, for the application to emit through its own Logs API, under the scored span's context when it kept one: lugos adds no logs dependency and does not parent the event.
+
+| Attribute | From | When |
+|---|---|---|
+| `gen_ai.evaluation.name` | `name` | always |
+| `gen_ai.evaluation.score.value` | `value` | when present |
+| `gen_ai.evaluation.score.label` | `label` | when present |
+| `gen_ai.response.id` | `responseId` | when present |
+| `error.type` | `error`: one of `not_applicable`, `output_invalid`, `judge_failed`, `scorer_failed`, any other value as `_OTHER` | when present |
+| `gen_ai.evaluation.explanation` | `explanation` | only with `content: 'event'`; the default is `'none'` |
+
+A judge's explanation can quote user content, so it is recorded only on request; a record's free-text `reason` is never recorded. `gen_ai.agent.id` is never set from a run id.
+
 ### `GEN_AI_SEMCONV`
 
 `'v0.1.0'`: the tag of `open-telemetry/semantic-conventions-genai` the spans follow.
@@ -121,7 +136,7 @@ Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `abort
 ## Non-goals
 
 - No exporter, no global tracer provider, no environment read: the application supplies its tracer.
-- No metrics and no log events; no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
+- No metrics and no emitted log events (`evaluationEvent` builds one for the application to emit); no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
 - No telemetry of lugos's own: spans go only to the caller's tracer.
 
 ## Licence
