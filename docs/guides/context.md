@@ -74,6 +74,7 @@ for (const request of model.requests) {
 3. **Write your redaction function.** `redact(text, where)` returns the text with what must not leave the process replaced. It is synchronous; `where` tells a user text (`'user'`), an assistant text (`'assistant'`), a tool call's input (`'tool.arguments'`) and a tool result (`'tool.result'`) apart. A tool call's input and a tool result are walked leaf by leaf, so the input stays valid JSON; object keys, numbers and booleans are kept.
 4. **Put redaction last.** Middlewares' `prepareModel` hooks run in declaration order, each on the previous one's request; redaction last covers what earlier hooks add.
 5. **Redact a summarizer's input yourself.** `redactMessages(messages, redact)` is the same walk as a pure function, for a model call of your own.
+6. **Redact traces with the same function.** `tracedAgent` in `@lugos/otel` takes the same function as its `redact` option, so that a run traced with `content: 'span'` records the same redacted texts that its model calls send.
 
 ### Compact a long run
 
@@ -156,4 +157,4 @@ if (last[1]?.role !== 'user' || !JSON.stringify(last[1]).includes('Read 5 messag
 
 ## Next guide
 
-The [otel guide](otel.md) traces each run and model call with OpenTelemetry. Its content is off by default; a run that records content records it as the run saw it, not as redacted for the model.
+The [otel guide](otel.md) traces each run and model call with OpenTelemetry. Its content is off by default; with `content: 'span'`, give it your redaction function as `redact`.

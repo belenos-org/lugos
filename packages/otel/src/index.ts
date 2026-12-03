@@ -4,6 +4,7 @@
 
 export type { Evaluation, EvaluationEvent } from './domain/evaluation.ts'
 export { evaluationEvent } from './domain/evaluation.ts'
+export type { Redact, RedactWhere } from './domain/spans.ts'
 export { GEN_AI_SEMCONV } from './domain/spans.ts'
 export type { TraceOptions } from './runtime/traced.ts'
 export { tracedAgent } from './runtime/traced.ts'

@@ -88,7 +88,7 @@ The same walk as a pure function, for the input of your own model call, such as 
 
 ### `Redact`, `RedactWhere`
 
-`type Redact = (text: string, where: RedactWhere) => string`, where `where` is `'user'`, `'assistant'`, `'tool.arguments'` or `'tool.result'`. The function is yours and synchronous.
+`type Redact = (text: string, where: RedactWhere) => string`, where `where` is `'user'`, `'assistant'`, `'tool.arguments'` or `'tool.result'`. The function is yours and synchronous. `@lugos/otel`'s `tracedAgent` takes the same shape as its `redact` option, so one function redacts model requests and recorded spans alike.
 
 | Content | `where` | How it is walked |
 |---|---|---|

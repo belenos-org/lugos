@@ -77,6 +77,13 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `agentId` | none | The caller's stable agent id, recorded as `gen_ai.agent.id` on every span of the agent's runs; lugos never generates one |
 | `prompt` | none | `{ name, version }`: the caller's prompt, recorded as `gen_ai.prompt.name` and `gen_ai.prompt.version` on each `chat` span, never on the agent or tool spans. A resolved prompt of `@lugos/models` has this shape; a prompt label has no attribute in the conventions and is not recorded |
 | `runAttributes` | none | `(options: RunOptions) => Record<string, string \| number \| boolean>`: called once per run with the run's options; its attributes go on that run's agent span, and lugos's own attributes overwrite any it repeats |
+| `redact` | none | `(text, where) => string`, a `Redact`: your function that replaces what must not be recorded, applied with `content: 'span'` to each string leaf of the four content attributes (see below); never called with `content: 'none'` |
+
+**`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`); each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value` (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
+
+### `Redact`, `RedactWhere`
+
+The type of the `redact` option: `type Redact = (text: string, where: RedactWhere) => string`, where `where` is `'user'`, `'assistant'`, `'tool.arguments'` or `'tool.result'`.
 
 **Caller identity.** `agentId` and `runAttributes` are how an application attaches its own agent id and user id to traces; without them no identity attribute exists. A user id is **personal data**: prefer an opaque or hashed value (`user.hash`, the conventions' advice when the id is confidential) to `user.id`, and never a name, email address or phone number. Both conventions are at *Development* stability.
 
@@ -130,6 +137,7 @@ A judge's explanation can quote user content, so it is recorded only on request;
 - **Pinned conventions in *Development*.** Every GenAI attribute of `v0.1.0` has the *Development* status; a later tag may rename attributes. `GEN_AI_SEMCONV` says which version lugos follows. lugos does not set `gen_ai.output.type`, `gen_ai.request.seed`, `gen_ai.request.choice.count`, `gen_ai.data_source.id` or `gen_ai.agent.description`, which it does not know.
 - **Partial content option.** The conventions name four content modes; lugos offers `'none'` (`NO_CONTENT`, the default) and `'span'` (`SPAN_ONLY`): `gen_ai.input.messages` (the run's input) and `gen_ai.output.messages` (its output) on the agent span, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` on the tool spans. The event modes need the logs API and are not offered. `gen_ai.system_instructions` is never set, and no environment variable is read.
 - **Structured content needs api 1.10.** Content attributes are structured values: they need `@opentelemetry/api` 1.10 and an SDK of the 3.x line. Older SDKs may drop them; the other attributes work with api 1.9 and SDK 2.x.
+- **Redaction covers spans only.** `redact` changes what spans record, not the run's transcript, its stores or the events streamed to clients. `evaluationEvent(record, { content: 'event' })` records a judge's explanation, which may quote content, without `redact`. Redact the same way from a run's first span, so that traces stay comparable.
 - **No provider data.** Provider data (a model's thinking blocks or encrypted reasoning, carried in the run's history) is in no event, so no span holds it, with `content: 'span'` too.
 - **Pull-time timing.** Events carry no timestamps, so spans are timed when the consumer pulls each event: a slow consumer stretches them.
 - **Nothing is traced without `tracedAgent`.** lugos never reads the global tracer provider or the active context, even when the application registers one.

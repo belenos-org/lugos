@@ -45,6 +45,12 @@ const RESUMED = 'lugos.resumed'
 
 export type Attributes = { readonly [key: string]: unknown }
 
+/** Where a recorded text comes from: the run's input or output, a tool call or a tool result. */
+export type RedactWhere = 'user' | 'assistant' | 'tool.arguments' | 'tool.result'
+
+/** The caller's redaction: `text` with what must not be recorded replaced. Synchronous. */
+export type Redact = (text: string, where: RedactWhere) => string
+
 /**
  * A span operation, keyed `agent`, `chat:<step>` or `tool:<callId>`, at a time in ms. A start
  * names the span and gives its kind; an end tells whether its status is ERROR.
@@ -68,6 +74,8 @@ export type TraceState = {
   readonly runAttributes?: Attributes | undefined
   /** The caller's prompt, recorded on each `chat` span only. */
   readonly prompt?: { readonly name: string; readonly version: string } | undefined
+  /** The caller's redaction of recorded content (ADR 0016, section 9). */
+  readonly redact?: Redact | undefined
   /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
   readonly shared: Attributes
   readonly model?: { readonly provider: string; readonly name: string }
@@ -83,7 +91,7 @@ type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
 export function traceState(
   options: Pick<
     TraceState,
-    'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt'
+    'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt' | 'redact'
   >,
 ): TraceState {
   return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
@@ -114,7 +122,9 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
         ...(state.conversation !== undefined && { [CONVERSATION]: state.conversation }),
       }
       const input = span &&
-        state.input !== undefined && { [INPUT_MESSAGES]: [text('user', state.input)] }
+        state.input !== undefined && {
+          [INPUT_MESSAGES]: [text('user', redacted(state, state.input, 'user'))],
+        }
       // The caller's attributes first, so that lugos's own overwrite them.
       const attributes = {
         ...state.runAttributes,
@@ -180,7 +190,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       const { callId, name, input } = event.call
       const attributes = {
         ...tool(state, name, callId),
-        ...(span && { [TOOL_ARGUMENTS]: parsed(input) }),
+        ...(span && { [TOOL_ARGUMENTS]: redacted(state, parsed(input), 'tool.arguments') }),
       }
       return start(state, `tool:${callId}`, `execute_tool ${name}`, attributes)
     }
@@ -199,7 +209,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
           ? { [ERROR_TYPE]: codeOf(output) }
           : kind === 'denied'
             ? { [RESULT_KIND]: 'denied' }
-            : { ...(span && { [TOOL_RESULT]: output }) }
+            : { ...(span && { [TOOL_RESULT]: redacted(state, output, 'tool.result') }) }
       const ended = end(resumed.state, key, attributes, kind === 'error', now)
       return { state: ended.state, ops: [...resumed.ops, ...ended.ops] }
     }
@@ -211,7 +221,9 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
     case 'run.finished': {
       const { stopReason, output } = event
       const messages = span &&
-        output !== undefined && { [OUTPUT_MESSAGES]: [text('assistant', output)] }
+        output !== undefined && {
+          [OUTPUT_MESSAGES]: [text('assistant', redacted(state, output, 'assistant'))],
+        }
       return endAll(state, { [STOP_REASON]: stopReason, ...messages }, undefined, now)
     }
     case 'run.error':
@@ -268,6 +280,19 @@ function text(role: 'user' | 'assistant', content: unknown) {
       { type: 'text', content: typeof content === 'string' ? content : JSON.stringify(content) },
     ],
   }
+}
+
+/** `value` with each string leaf passed to the caller's `redact`, keys kept; as is without one. */
+function redacted(state: TraceState, value: unknown, where: RedactWhere): unknown {
+  const { redact } = state
+  if (redact === undefined) return value
+  const walk = (item: unknown): unknown => {
+    if (typeof item === 'string') return redact(item, where)
+    if (Array.isArray(item)) return item.map(walk)
+    if (typeof item !== 'object' || item === null) return item
+    return Object.fromEntries(Object.entries(item).map(([key, leaf]) => [key, walk(leaf)]))
+  }
+  return walk(value)
 }
 
 /** A tool's arguments as the value their JSON text holds, or the text when it does not parse. */

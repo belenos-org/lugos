@@ -20,6 +20,7 @@ capability is built.
 | Compaction | FR-CTX32 | `examples/compacted-thinking/compacted-thinking.test.ts` | `api/context.d.ts` | `compaction` | `toEqual` on the Messages body's first message: the run's input instead of the user summary |
 | Selection | FR-CTX15 | `packages/context/test/acceptance/tool-selection.test.ts` | `api/context.d.ts` | `toolSelection` | `toEqual` on the requests' tool names: `a`, `b`, `c`, `d` instead of `a`, `b`, `c` |
 | Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
+| Redaction | FR-CTX17 | `packages/otel/test/acceptance/redact.test.ts` | `api/otel.d.ts` | `readonly redact?: Redact` | `toEqual` on the agent span's `gen_ai.input.messages`: the marker unreplaced |
 
 Notes:
 
@@ -48,3 +49,7 @@ Notes:
   whose `prepareModel` passes the request through: FR-CTX12 and FR-CTX32 as above, FR-CTX13
   (`toEqual` on case 0's second message: the run's input instead of the summary) and FR-CTX14
   (`toEqual` on the `onUsage` reports: `[]` instead of one report at step 3).
+- T7's tests ran at `ecd8afd`, T6's commit, with a stub that only declared `TraceOptions.redact`
+  and exported `Redact` and `RedactWhere` from otel, never applying them: FR-CTX17 as above, and
+  FR-CTX18 in `examples/shared-redaction/shared-redaction.test.ts` (`not.toContain` on the span
+  attributes, which held the secret).

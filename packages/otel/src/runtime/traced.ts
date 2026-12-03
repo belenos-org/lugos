@@ -8,7 +8,7 @@ import type { Agent, AgentEvent, Clock, RunHandle, RunOptions, RunResult } from 
 import { LugosError } from '@lugos/core'
 import type { HrTime, Context as OtelContext, Span, Tracer } from '@opentelemetry/api'
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
-import { type SpanOp, spans, traceState } from '../domain/spans.ts'
+import { type Redact, type SpanOp, spans, traceState } from '../domain/spans.ts'
 import { systemClock } from './clock.ts'
 
 /**
@@ -19,7 +19,10 @@ import { systemClock } from './clock.ts'
  * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
  * attributes overwrite. Neither has a default: lugos never sets an identity. `prompt`, the
  * caller's prompt name and version, is recorded as `gen_ai.prompt.name` and
- * `gen_ai.prompt.version` on each `chat` span only.
+ * `gen_ai.prompt.version` on each `chat` span only. `redact`, the caller's function, replaces what
+ * must not be recorded in each content attribute, string leaf by string leaf (ADR 0016, section
+ * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
+ * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
  */
 export type TraceOptions<Context = unknown> = {
   readonly tracer: Tracer
@@ -28,6 +31,7 @@ export type TraceOptions<Context = unknown> = {
   readonly content?: 'none' | 'span'
   readonly agentId?: string
   readonly prompt?: { readonly name: string; readonly version: string }
+  readonly redact?: Redact
   readonly runAttributes?: (
     options: RunOptions<Context>,
   ) => Readonly<Record<string, string | number | boolean>>
@@ -39,7 +43,7 @@ export function tracedAgent<Context, Output>(
   options: TraceOptions<Context>,
 ): Agent<Context, Output> {
   const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
-  const { agentId, runAttributes, prompt } = options
+  const { agentId, runAttributes, prompt, redact } = options
   return Object.freeze({
     name: agent.name,
     run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
@@ -56,6 +60,7 @@ export function tracedAgent<Context, Output>(
         agentId,
         runAttributes: attributes,
         prompt,
+        redact,
       })
       const open = new Map<string, Span>()
       let agentContext = parent

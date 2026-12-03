@@ -31,6 +31,10 @@ export declare const GEN_AI_SEMCONV = "v0.1.0";
 export type Attributes = {
     readonly [key: string]: unknown;
 };
+/** Where a recorded text comes from: the run's input or output, a tool call or a tool result. */
+export type RedactWhere = 'user' | 'assistant' | 'tool.arguments' | 'tool.result';
+/** The caller's redaction: `text` with what must not be recorded replaced. Synchronous. */
+export type Redact = (text: string, where: RedactWhere) => string;
 /**
  * A span operation, keyed `agent`, `chat:<step>` or `tool:<callId>`, at a time in ms. A start
  * names the span and gives its kind; an end tells whether its status is ERROR.
@@ -61,6 +65,8 @@ export type TraceState = {
         readonly name: string;
         readonly version: string;
     } | undefined;
+    /** The caller's redaction of recorded content (ADR 0016, section 9). */
+    readonly redact?: Redact | undefined;
     /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
     readonly shared: Attributes;
     readonly model?: {
@@ -84,13 +90,14 @@ type Step = {
     readonly ops: readonly SpanOp[];
 };
 /** The state before a run's first event; `input` and `conversation` are the run's. */
-export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt'>): TraceState;
+export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt' | 'redact'>): TraceState;
 /** Folds one event, observed at `now` in ms. */
 export declare function spans(state: TraceState, event: AgentEvent, now: number): Step;
 export {};
 // index.d.ts
 export type { Evaluation, EvaluationEvent } from './domain/evaluation.ts';
 export { evaluationEvent } from './domain/evaluation.ts';
+export type { Redact, RedactWhere } from './domain/spans.ts';
 export { GEN_AI_SEMCONV } from './domain/spans.ts';
 export type { TraceOptions } from './runtime/traced.ts';
 export { tracedAgent } from './runtime/traced.ts';
@@ -101,6 +108,7 @@ export declare const systemClock: Clock;
 // runtime/traced.d.ts
 import type { Agent, Clock, RunOptions } from '@lugos/core';
 import type { Context as OtelContext, Tracer } from '@opentelemetry/api';
+import { type Redact } from '../domain/spans.ts';
 /**
  * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
  * time); `parent` holds the agent span's parent (default: none, a root span); `content: 'span'`
@@ -109,7 +117,10 @@ import type { Context as OtelContext, Tracer } from '@opentelemetry/api';
  * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
  * attributes overwrite. Neither has a default: lugos never sets an identity. `prompt`, the
  * caller's prompt name and version, is recorded as `gen_ai.prompt.name` and
- * `gen_ai.prompt.version` on each `chat` span only.
+ * `gen_ai.prompt.version` on each `chat` span only. `redact`, the caller's function, replaces what
+ * must not be recorded in each content attribute, string leaf by string leaf (ADR 0016, section
+ * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
+ * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
  */
 export type TraceOptions<Context = unknown> = {
     readonly tracer: Tracer;
@@ -121,6 +132,7 @@ export type TraceOptions<Context = unknown> = {
         readonly name: string;
         readonly version: string;
     };
+    readonly redact?: Redact;
     readonly runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>;
 };
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */
