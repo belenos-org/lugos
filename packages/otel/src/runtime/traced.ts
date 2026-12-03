@@ -17,7 +17,9 @@ import { systemClock } from './clock.ts'
  * records the run's input and output and the tool calls' arguments and results (default
  * `'none'`). `agentId`, the caller's stable id, is recorded as `gen_ai.agent.id` on every span;
  * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
- * attributes overwrite. Neither has a default: lugos never sets an identity.
+ * attributes overwrite. Neither has a default: lugos never sets an identity. `prompt`, the
+ * caller's prompt name and version, is recorded as `gen_ai.prompt.name` and
+ * `gen_ai.prompt.version` on each `chat` span only.
  */
 export type TraceOptions<Context = unknown> = {
   readonly tracer: Tracer
@@ -25,6 +27,7 @@ export type TraceOptions<Context = unknown> = {
   readonly parent?: OtelContext
   readonly content?: 'none' | 'span'
   readonly agentId?: string
+  readonly prompt?: { readonly name: string; readonly version: string }
   readonly runAttributes?: (
     options: RunOptions<Context>,
   ) => Readonly<Record<string, string | number | boolean>>
@@ -36,7 +39,7 @@ export function tracedAgent<Context, Output>(
   options: TraceOptions<Context>,
 ): Agent<Context, Output> {
   const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
-  const { agentId, runAttributes } = options
+  const { agentId, runAttributes, prompt } = options
   return Object.freeze({
     name: agent.name,
     run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
@@ -46,7 +49,14 @@ export function tracedAgent<Context, Output>(
       const inner = agent.run(input, { ...runOptions, signal })
       const conversation = runOptions?.conversation?.id ?? runOptions?.resume?.conversation?.id
       const attributes = runAttributes?.(runOptions ?? {})
-      let state = traceState({ content, input, conversation, agentId, runAttributes: attributes })
+      let state = traceState({
+        content,
+        input,
+        conversation,
+        agentId,
+        runAttributes: attributes,
+        prompt,
+      })
       const open = new Map<string, Span>()
       let agentContext = parent
       const apply = (op: SpanOp) => {

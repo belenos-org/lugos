@@ -19,6 +19,14 @@ const CONVERSATION = 'gen_ai.conversation.id'
 const FIRST_CHUNK = 'gen_ai.response.time_to_first_chunk'
 const INPUT_TOKENS = 'gen_ai.usage.input_tokens'
 const OUTPUT_TOKENS = 'gen_ai.usage.output_tokens'
+const PROMPT_NAME = 'gen_ai.prompt.name'
+const PROMPT_VERSION = 'gen_ai.prompt.version'
+/** The detail counts of a model call's usage and their recommended inference-span attributes. */
+const DETAILS = [
+  ['cachedInputTokens', 'gen_ai.usage.cache_read.input_tokens'],
+  ['cacheWriteInputTokens', 'gen_ai.usage.cache_write.input_tokens'],
+  ['reasoningTokens', 'gen_ai.usage.reasoning.output_tokens'],
+] as const
 const TOOL_NAME = 'gen_ai.tool.name'
 const TOOL_CALL_ID = 'gen_ai.tool.call.id'
 const TOOL_TYPE = 'gen_ai.tool.type'
@@ -58,6 +66,8 @@ export type TraceState = {
   /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
   readonly agentId?: string | undefined
   readonly runAttributes?: Attributes | undefined
+  /** The caller's prompt, recorded on each `chat` span only. */
+  readonly prompt?: { readonly name: string; readonly version: string } | undefined
   /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
   readonly shared: Attributes
   readonly model?: { readonly provider: string; readonly name: string }
@@ -71,7 +81,10 @@ type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
 
 /** The state before a run's first event; `input` and `conversation` are the run's. */
 export function traceState(
-  options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes'>,
+  options: Pick<
+    TraceState,
+    'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt'
+  >,
 ): TraceState {
   return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
 }
@@ -120,11 +133,12 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
     }
     case 'step.started': {
       const key = `chat:${event.step}`
-      const { model } = state
+      const { model, prompt } = state
       const attributes = {
         [OPERATION]: 'chat',
         ...(model && { [PROVIDER]: model.provider, [MODEL]: model.name }),
         [STREAM]: true,
+        ...(prompt && { [PROMPT_NAME]: prompt.name, [PROMPT_VERSION]: prompt.version }),
         ...state.shared,
         [STEP]: event.step,
       }
@@ -140,7 +154,8 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       return { state: { ...state, chat: { ...chat, chunked: true } }, ops }
     }
     case 'usage': {
-      const { inputTokens, outputTokens, estimated } = event.usage
+      const { usage } = event
+      const { inputTokens, outputTokens, estimated } = usage
       const { chat, ...rest } = state
       const tokens = {
         input: state.tokens.input + inputTokens,
@@ -151,7 +166,15 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
         [INPUT_TOKENS]: inputTokens,
         [OUTPUT_TOKENS]: outputTokens,
       }
-      return end({ ...rest, tokens }, chat.key, { ...reported }, false, now)
+      // Each detail only when present and non-zero, as the conventions recommend.
+      const details = DETAILS.flatMap(([key, name]) => (usage[key] ? [[name, usage[key]]] : []))
+      return end(
+        { ...rest, tokens },
+        chat.key,
+        { ...reported, ...Object.fromEntries(details) },
+        false,
+        now,
+      )
     }
     case 'tool.call': {
       const { callId, name, input } = event.call

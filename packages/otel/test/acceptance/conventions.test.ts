@@ -63,6 +63,7 @@ describe('FR-OT1 spans follow the pinned conventions', () => {
     const agent = tracedAgent(agentOver(model, { tools: [tool('lookup')] }), {
       tracer: tracing.tracer,
       clock: fixedClock(START, STEP),
+      prompt: { name: 'finder', version: '3' },
     })
     const events = await collect(
       agent.run('Find it.', { conversation: { store: memoryConversationStore(), id: 'conv-1' } }),
@@ -107,6 +108,8 @@ describe('FR-OT1 spans follow the pinned conventions', () => {
       'gen_ai.provider.name': 'prov',
       'gen_ai.request.model': 'mod',
       'gen_ai.request.stream': true,
+      'gen_ai.prompt.name': 'finder',
+      'gen_ai.prompt.version': '3',
     }
     const [chat1, chat2] = [...chats].sort(
       (a, b) => Number(a.attributes['lugos.step']) - Number(b.attributes['lugos.step']),

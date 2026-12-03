@@ -3,7 +3,14 @@
 // The test oracle (ADR 0010, section 5): the official OpenTelemetry SDK, with an in-memory
 // exporter and a processor that counts started spans, never registered globally unless a test
 // does it. Plus scripted agents over offline models, fixed clocks and sequential ids.
-import type { AgentConfig, AgentEvent, ModelPort, ModelStreamPart, Tool } from '@lugos/core'
+import type {
+  AgentConfig,
+  AgentEvent,
+  ModelPort,
+  ModelStreamPart,
+  ReportedUsage,
+  Tool,
+} from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { fixedClock, sequentialIds } from '@lugos/testing'
 import type { HrTime } from '@opentelemetry/api'
@@ -83,7 +90,7 @@ type ToolCallScript = { readonly callId: string; readonly name: string; readonly
 export function reply(
   deltas: readonly string[],
   calls: readonly ToolCallScript[] = [],
-  usage = { inputTokens: 10, outputTokens: 5 },
+  usage: ReportedUsage = { inputTokens: 10, outputTokens: 5 },
   finish = true,
 ): ModelStreamPart[] {
   return [

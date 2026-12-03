@@ -56,6 +56,11 @@ export type TraceState = {
     /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
     readonly agentId?: string | undefined;
     readonly runAttributes?: Attributes | undefined;
+    /** The caller's prompt, recorded on each `chat` span only. */
+    readonly prompt?: {
+        readonly name: string;
+        readonly version: string;
+    } | undefined;
     /** `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span. */
     readonly shared: Attributes;
     readonly model?: {
@@ -79,7 +84,7 @@ type Step = {
     readonly ops: readonly SpanOp[];
 };
 /** The state before a run's first event; `input` and `conversation` are the run's. */
-export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes'>): TraceState;
+export declare function traceState(options: Pick<TraceState, 'content' | 'input' | 'conversation' | 'agentId' | 'runAttributes' | 'prompt'>): TraceState;
 /** Folds one event, observed at `now` in ms. */
 export declare function spans(state: TraceState, event: AgentEvent, now: number): Step;
 export {};
@@ -102,7 +107,9 @@ import type { Context as OtelContext, Tracer } from '@opentelemetry/api';
  * records the run's input and output and the tool calls' arguments and results (default
  * `'none'`). `agentId`, the caller's stable id, is recorded as `gen_ai.agent.id` on every span;
  * `runAttributes` gives the caller's attributes of each run's agent span, which lugos's own
- * attributes overwrite. Neither has a default: lugos never sets an identity.
+ * attributes overwrite. Neither has a default: lugos never sets an identity. `prompt`, the
+ * caller's prompt name and version, is recorded as `gen_ai.prompt.name` and
+ * `gen_ai.prompt.version` on each `chat` span only.
  */
 export type TraceOptions<Context = unknown> = {
     readonly tracer: Tracer;
@@ -110,6 +117,10 @@ export type TraceOptions<Context = unknown> = {
     readonly parent?: OtelContext;
     readonly content?: 'none' | 'span';
     readonly agentId?: string;
+    readonly prompt?: {
+        readonly name: string;
+        readonly version: string;
+    };
     readonly runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>;
 };
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */

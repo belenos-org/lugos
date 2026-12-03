@@ -113,19 +113,12 @@ export const CHAT: ConventionSpan = {
       lugos: 'omitted',
       reason: 'deferred: lugos does not tell text from JSON output in events',
     },
-    {
-      name: 'gen_ai.prompt.name',
-      requirement: 'Conditionally Required',
-      line: 82,
-      lugos: 'omitted',
-      reason: 'lugos has no named prompt templates',
-    },
+    { name: 'gen_ai.prompt.name', requirement: 'Conditionally Required', line: 82, lugos: 'set' },
     {
       name: 'gen_ai.prompt.version',
       requirement: 'Conditionally Required',
       line: 83,
-      lugos: 'omitted',
-      reason: 'required only with gen_ai.prompt.name, which lugos does not set',
+      lugos: 'set',
     },
     {
       name: 'gen_ai.request.choice.count',
