@@ -1,6 +1,6 @@
 # ADR 0014 — The evaluation loop from production runs (M11)
 
-- **Status:** Proposed (2026-12-03), revised the same day after two independent reviews. The first gave verdict "revise", with B1 to B3, I1 to I6 and M1 to M14. Its delta review also gave "revise": three findings partly fixed, then B4 to B7, I7 to I9 and M15 to M23. All are applied. The maintainer approves it, since the delegation of 2026-11-29 (19:33) covers M2 to M8 only.
+- **Status:** Accepted (2026-12-03) by the maintainer, including the evals size target of 1,400 lines. Proposed the same day and revised after two independent reviews: the first gave verdict "revise", with B1 to B3, I1 to I6 and M1 to M14; its delta review also gave "revise", with three findings partly fixed, then B4 to B7, I7 to I9 and M15 to M23. All are applied.
 - **Decider:** the maintainer.
 - **Sources:**
   - **Plan and earlier ADRs:**
