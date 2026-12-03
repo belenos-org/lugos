@@ -48,6 +48,12 @@ export type McpOptions = {
   readonly maxRounds?: number
   /** The source of each connection's request id prefix. Default: random UUIDs. */
   readonly ids?: IdGen
+  /**
+   * Keys set in `params._meta` of each `tools/call`, every round included, read with the tool
+   * call's context at each request: for example a run's trace context. A key the protocol
+   * reserves (`progressToken`, `io.modelcontextprotocol/…`) fails the tool call. Default: none.
+   */
+  readonly meta?: (ctx: ToolContext) => Readonly<Record<string, string>>
 }
 
 export type McpConnection = {
@@ -96,7 +102,8 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
     await client.close()
     throw new LugosError('mcp_unavailable', `MCP server ${String(url)}: ${messageOf(error)}`)
   }
-  const call: Call = async (tool, input, { signal, answer, carry }) => {
+  const call: Call = async (tool, input, ctx) => {
+    const { signal, answer, carry } = ctx
     if (!isObject(input)) return toolError('input_invalid', 'the arguments must be an object')
     const { outputSchema: _, ...toolDefinition } = tool
     // The rounds of ADR 0010, section 4: every answer goes back with the same arguments.
@@ -104,7 +111,8 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
     try {
       while (step.kind === 'send') {
         const { round, ...retry } = step.send
-        const params = { name: tool.name, arguments: input, ...retry }
+        const meta = metaOf(options, ctx)
+        const params = { name: tool.name, arguments: input, ...retry, ...(meta && { _meta: meta }) }
         const result = await client.callTool(params, {
           allowInputRequired: true,
           toolDefinition,
@@ -127,6 +135,17 @@ export async function connectMcp(options: McpOptions): Promise<McpConnection> {
 }
 
 type Call = (tool: McpTool, input: unknown, ctx: ToolContext) => Promise<unknown>
+
+/** The caller's `meta` keys for one request, refused when the protocol reserves one. */
+function metaOf({ meta }: McpOptions, ctx: ToolContext) {
+  const keys = meta?.(ctx) ?? {}
+  for (const key of Object.keys(keys)) {
+    if (key === 'progressToken' || key.startsWith('io.modelcontextprotocol/')) {
+      throw new LugosConfigError(`meta returns ${key}, a key the MCP protocol reserves`)
+    }
+  }
+  return Object.keys(keys).length > 0 ? { ...keys } : undefined
+}
 
 /** The caller's `fetch`, with its `headers` read and set on each request. */
 function withHeaders({ fetch, headers }: McpOptions): Fetch {

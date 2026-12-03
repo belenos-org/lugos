@@ -97,6 +97,7 @@ await connection.close()
 | `needsApproval` | none | `(tool: McpToolInfo) => Tool['needsApproval']`: lugos sets no approval policy, the caller does |
 | `maxRounds` | `10` | How many `input_required` results one tool call accepts from the server, immediate retries included; a positive integer |
 | `ids` | random UUIDs (`randomIds`) | An `IdGen` (`@lugos/core`): each connection prefixes its JSON-RPC request ids with `lugos-<id>:`, so ids never repeat across connections |
+| `meta` | none | `(ctx: ToolContext) => Record<string, string>`, read with each tool call's context at each `tools/call`, every round included: its keys go in `params._meta`, for example the run's trace context from a `@lugos/otel` trace carrier held in the run context. A key the protocol reserves (`progressToken`, or one starting with `io.modelcontextprotocol/`) ends the tool call `tool_failed` with a message naming it, and nothing is sent. Without it, lugos adds no `_meta` key |
 
 Each tool has the server's `description` and its `inputSchema` verbatim (never dereferenced: a `$ref` stays a `$ref`), no `validate` (the server validates, and its error comes back as a value), and an `execute` that sends `tools/call` with the run's signal. It gives the model the result's `structuredContent` when present, else its `content` array. A result with `isError: true`, a protocol error or a transport error gives a `tool_failed` error with the server's text, as a value; arguments that are not a JSON object give `input_invalid` and send nothing. An aborted run aborts the request, and the run ends `aborted`.
 
@@ -205,6 +206,7 @@ MCP says clients must consider annotations untrusted unless they come from trust
 - **One prefix per server.** `defineAgent` refuses two tools with one name, so a server listing `publish` beside your own `publish` fails at definition instead of taking the model's calls.
 - **Tools are listed once.** `tools/list_changed` is not followed. A resume or a recovery in another process connects again; a tool the server no longer lists ends its call with an error value, as any missing tool.
 - **The SDK adds two globals.** Importing `@lugos/mcp` has no side effect: the SDK is loaded by the first `connectMcp`, and its zod then adds `__zod_globalConfig` and `__zod_globalRegistry` to `globalThis`.
+- **Trace context goes in `_meta`.** `headers` covers the HTTP exchange only; the context of a tool call travels in `params._meta` through `meta`, unprefixed (`traceparent`, `tracestate`, `baggage`), as the protocol allows. The client SDK adds its own `io.modelcontextprotocol/` keys there too. Whatever your propagator writes, `baggage` included, leaves the process.
 - **The SDK writes to the console** on its own in a few cases (`console.warn` when it excludes a tool whose `x-mcp-header` declarations are invalid, `console.debug` when a server lacks a capability). It sends nothing anywhere, and the console cannot be injected.
 
 ## Non-goals

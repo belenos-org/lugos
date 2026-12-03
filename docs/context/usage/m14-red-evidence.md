@@ -31,6 +31,9 @@ capability is built.
 | Metrics | FR-GOV21 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toHaveLength(14)` on the instruments the hand-written `Meter` saw created at the `tracedAgent` call: 0 |
 | Metrics | FR-GOV22 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toEqual` of the `gen_ai.client.inference.duration` values with the three `chat` spans' durations: none recorded |
 | Metrics | FR-GOV23 | `packages/otel/test/acceptance/metrics.test.ts` | `api/otel.d.ts` | `TraceOptions.meter` | `toEqual` on the `gen_ai.invoke_agent.duration` measurements of the first run: none recorded |
+| Propagation | FR-GOV25 | `packages/otel/test/acceptance/carrier.test.ts` | `api/otel.d.ts` | `traceCarrier` | `toEqual` on the `traceparent` fields the first model request of run `one` read from its carrier: none, from the stub carrier that injected nothing (the feasibility check of ADR 0017 §9) |
+| Propagation | FR-GOV25 | `examples/trace-propagation/trace-propagation.test.ts` | `api/otel.d.ts` | `TraceOptions.carrier` | `toEqual` on the `traceparent` header of the first provider-http model request of the Lyon run: `undefined` |
+| Propagation | FR-GOV26 | `examples/trace-propagation/trace-propagation.test.ts` | `api/mcp.d.ts` | `McpOptions.meta` | `toEqual` on the `_meta.traceparent` of the first `tools/call` request: `undefined` (`connectMcp` ignored `meta`) |
 
 Notes:
 
@@ -66,3 +69,9 @@ Notes:
   `tracedAgent` ignored the `meter` option, so FR-GOV21 to FR-GOV23 failed as recorded above, each
   on its first assertion (the test support's hand-written `Meter` and the vendored fixture of the
   14 instruments were in place).
+- T9's tests ran at `77df379` (T8's commit), whose mcp source is the source at `badfabc`, with
+  `traceCarrier` stubbed to its final signature (a carrier whose `headers()` gave `{}` and whose
+  setter did nothing) and `TraceOptions.carrier` accepted but unused: FR-GOV25 and FR-GOV26 failed
+  as recorded above, and FR-GOV27 (in both files) on `toBe('00')` of the version a model request
+  read from the carrier during its run (none). The example's cassettes, written by its own code,
+  were first checked against the requests the run sends, before any carrier code.

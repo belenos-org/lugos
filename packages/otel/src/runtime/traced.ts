@@ -10,6 +10,7 @@ import type { HrTime, Meter, Context as OtelContext, Span, Tracer } from '@opent
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { INSTRUMENTS, type Measurement, metricFold } from '../domain/metrics.ts'
 import { type Redact, type SpanOp, spans, traceState } from '../domain/spans.ts'
+import type { TraceCarrier } from './carrier.ts'
 import { systemClock } from './clock.ts'
 
 /**
@@ -25,7 +26,8 @@ import { systemClock } from './clock.ts'
  * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
  * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
  * `meter`, the caller's, records the GenAI metrics of the same conventions (ADR 0017, section 8):
- * its instruments are created once, here, and none without it.
+ * its instruments are created once, here, and none without it. `carrier` gives each run's
+ * `TraceCarrier` (for example from its context), which the run's spans fill (section 9).
  */
 export type TraceOptions<Context = unknown> = {
   readonly tracer: Tracer
@@ -36,6 +38,7 @@ export type TraceOptions<Context = unknown> = {
   readonly prompt?: { readonly name: string; readonly version: string }
   readonly redact?: Redact
   readonly meter?: Meter
+  readonly carrier?: (options: RunOptions<Context>) => TraceCarrier | undefined
   readonly runAttributes?: (
     options: RunOptions<Context>,
   ) => Readonly<Record<string, string | number | boolean>>
@@ -70,6 +73,7 @@ export function tracedAgent<Context, Output>(
       const open = new Map<string, Span>()
       let agentContext = parent
       const measure = record && metricFold()
+      const carrier = options.carrier?.(runOptions ?? {})
       const apply = (op: SpanOp) => {
         if (op.op === 'start') {
           const kind = op.kind === 'client' ? SpanKind.CLIENT : SpanKind.INTERNAL
@@ -109,6 +113,12 @@ export function tracedAgent<Context, Output>(
         const step = spans(state, next.value, now)
         state = step.state
         for (const op of step.ops) apply(op)
+        if (carrier && step.ops.length > 0) {
+          // The open chat span, else the agent span: never a tool span, whose siblings run too.
+          const chat = [...open].find(([key]) => key.startsWith('chat:'))?.[1]
+          const current = chat ?? open.get('agent')
+          carrier.set(current && trace.setSpan(parent, current))
+        }
         if (record && measure)
           for (const measurement of measure(next.value, now)) record(measurement)
         ended ||= next.value.type === 'run.finished' || next.value.type === 'run.error'

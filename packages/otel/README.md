@@ -79,6 +79,7 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `runAttributes` | none | `(options: RunOptions) => Record<string, string \| number \| boolean>`: called once per run with the run's options; its attributes go on that run's agent span, and lugos's own attributes overwrite any it repeats |
 | `redact` | none | `(text, where) => string`, a `Redact`: your function that replaces what must not be recorded, applied with `content: 'span'` to each string leaf of the four content attributes (see below); never called with `content: 'none'` |
 | `meter` | none: no metric | The application's `Meter`, from its own provider: the GenAI metrics of the same conventions are recorded through it (see below); its 14 instruments are created once, when `tracedAgent` is called |
+| `carrier` | none: nothing propagated | `(options: RunOptions) => TraceCarrier \| undefined`: the run's trace carrier, for example from its context; the run's spans fill it (see below) |
 
 **`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`); each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value` (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
 
@@ -128,6 +129,37 @@ Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `abort
 | `gen_ai.invoke_agent.inference_calls`, `.tool_calls` | histograms | per run: its model calls; its tool calls executed (a denied one is not) | agent |
 | `gen_ai.execute_tool.duration` | histogram, `s` | per tool call started in the run, as long as its span | tool, plus `error.type` (the error code) for an error result |
 
+### `traceCarrier(propagator): TraceCarrier`
+
+Puts the run's trace context on your own outbound requests: model calls through `@lugos/provider-http`, A2A requests and MCP `tools/call`. `propagator` is yours (`TextMapPropagator` of `@opentelemetry/api`, such as a W3C Trace Context one); lugos never uses the global one, never makes a context active and never reads the active one. Make one carrier per run and pass it in the run's context; `tracedAgent`'s `carrier` option picks it, and the run's spans set it as each event is folded: to the open `chat` span, else to the agent span, never to a tool span (the tool calls of a batch run side by side, so their requests are parented to the agent span). `headers()` gives what the propagator writes for that span; it gives `{}` before the run fills it and once the run's agent span has ended. `set` is called by `tracedAgent` only.
+
+```ts
+import { type Agent } from '@lugos/core'
+import { type TraceCarrier, traceCarrier, tracedAgent } from '@lugos/otel'
+import { httpProvider } from '@lugos/provider-http'
+import type { TextMapPropagator, Tracer } from '@opentelemetry/api'
+
+type Session = { readonly carrier: TraceCarrier }
+
+export function runWithTraceContext(
+  agent: Agent<Session>,
+  tracer: Tracer,
+  propagator: TextMapPropagator,
+  input: string,
+) {
+  const traced = tracedAgent(agent, { tracer, carrier: ({ context }) => context?.carrier })
+  const carrier = traceCarrier(propagator)
+  const provider = httpProvider({
+    baseURL: 'https://models.example.invalid/v1',
+    headers: () => carrier.headers(),
+  })
+  // The model's id must be the agent's: a per-run model replaces it for this run only.
+  return traced.run(input, { context: { carrier }, model: provider.chat('demo-model') })
+}
+```
+
+The wiring is yours: a per-run model (`RunOptions.model`) whose `headers` returns `carrier.headers()`; `connectMcp`'s `meta`, which receives the tool call's context, reading the carrier from it; an A2A connection's `headers` reading a carrier it closes over, which carries the right context only when the connection is made per run. One carrier must not serve two concurrent runs. A run made without a carrier is traced as before.
+
 ### `evaluationEvent(record, options?): EvaluationEvent`
 
 Builds the `gen_ai.evaluation.result` event of a score, from a feedback record of `@lugos/evals` or any object of the `Evaluation` shape `{ name, value?, label?, explanation?, error?, responseId? }`. It returns `{ name: 'gen_ai.evaluation.result', attributes }`, for the application to emit through its own Logs API, under the scored span's context when it kept one: lugos adds no logs dependency and does not parent the event.
@@ -158,12 +190,13 @@ A judge's explanation can quote user content, so it is recorded only on request;
 - **Token metrics only for exact usage.** The conventions ask for the per-call token histograms on every model call, failed ones included, with 0 when no usage was received. lugos records them, and the counters, only when the provider reported exact usage: a failed model call and an estimated usage (a worst case lugos charged) record no token measurement, since a 0 would bias the percentiles low and an estimate is not a count. A model call counts as failed when the run ends with `run.error` right after it, so a hook that fails right after a successful model call marks it failed too.
 - **Resumed tool calls have no duration.** A resumed run executes its approved calls with no `tool.call` event: each counts in that run's `gen_ai.invoke_agent.tool_calls`, but records no `gen_ai.execute_tool.duration`, whose span is zero-length. Usage a tool reports is no inference and records no inference metric.
 - **Chunk times include back-pressure.** Like spans, `time_to_first_chunk` and `time_per_output_chunk` are timed when the consumer pulls each delta. Held text arrives after its model call ended and records neither.
+- **Propagated context leaves the process.** `traceparent`, and whatever else your propagator writes (`tracestate`, `baggage`), is sent with your requests; W3C forbids personal data in `tracestate`, and `baggage` is yours to keep free of it.
 - **Nothing is traced without `tracedAgent`.** lugos never reads the global tracer provider or the active context, even when the application registers one.
 
 ## Non-goals
 
 - No exporter, no global tracer provider, no environment read: the application supplies its tracer.
-- No metrics for embeddings, servers, remote agents or MCP clients, no `gen_ai.client.operation.duration` (the conventions exclude it for these operations), and no emitted log events (`evaluationEvent` builds one for the application to emit); no MCP attributes or trace propagation; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
+- No metrics for embeddings, servers, remote agents or MCP clients, no `gen_ai.client.operation.duration` (the conventions exclude it for these operations), and no emitted log events (`evaluationEvent` builds one for the application to emit); no MCP attributes; no propagation through an active context or a global propagator; no finish reasons, response ids or per-call input messages; no nesting of the provider's HTTP spans.
 - No telemetry of lugos's own: spans go only to the caller's tracer.
 
 ## Licence

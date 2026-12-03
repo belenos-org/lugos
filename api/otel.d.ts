@@ -129,8 +129,23 @@ export type { Evaluation, EvaluationEvent } from './domain/evaluation.ts';
 export { evaluationEvent } from './domain/evaluation.ts';
 export type { Redact, RedactWhere } from './domain/spans.ts';
 export { GEN_AI_SEMCONV } from './domain/spans.ts';
+export type { TraceCarrier } from './runtime/carrier.ts';
+export { traceCarrier } from './runtime/carrier.ts';
 export type { TraceOptions } from './runtime/traced.ts';
 export { tracedAgent } from './runtime/traced.ts';
+// runtime/carrier.d.ts
+import type { Context as OtelContext, TextMapPropagator } from '@opentelemetry/api';
+/**
+ * One run's carrier. `headers()` gives what the propagator writes for the run's current span:
+ * the open `chat` span, else the agent span; `{}` before the run fills it and after it ends.
+ * `set` is `tracedAgent`'s, as it folds each event. One carrier serves one run at a time.
+ */
+export type TraceCarrier = {
+    headers(): Readonly<Record<string, string>>;
+    set(context: OtelContext | undefined): void;
+};
+/** A carrier writing through `propagator`, the caller's, for example a W3C Trace Context one. */
+export declare function traceCarrier(propagator: TextMapPropagator): TraceCarrier;
 // runtime/clock.d.ts
 import type { Clock } from '@lugos/core';
 /** The default `Clock`: the system time. The only file of the package that reads it. */
@@ -139,6 +154,7 @@ export declare const systemClock: Clock;
 import type { Agent, Clock, RunOptions } from '@lugos/core';
 import type { Meter, Context as OtelContext, Tracer } from '@opentelemetry/api';
 import { type Redact } from '../domain/spans.ts';
+import type { TraceCarrier } from './carrier.ts';
 /**
  * `tracer` is the caller's, from its own provider. `clock` times the spans (default: the system
  * time); `parent` holds the agent span's parent (default: none, a root span); `content: 'span'`
@@ -152,7 +168,8 @@ import { type Redact } from '../domain/spans.ts';
  * 9): the input (`'user'`), each tool call's arguments (`'tool.arguments'`), each tool result
  * (`'tool.result'`) and the output (`'assistant'`); with `content: 'none'` it is never called.
  * `meter`, the caller's, records the GenAI metrics of the same conventions (ADR 0017, section 8):
- * its instruments are created once, here, and none without it.
+ * its instruments are created once, here, and none without it. `carrier` gives each run's
+ * `TraceCarrier` (for example from its context), which the run's spans fill (section 9).
  */
 export type TraceOptions<Context = unknown> = {
     readonly tracer: Tracer;
@@ -166,6 +183,7 @@ export type TraceOptions<Context = unknown> = {
     };
     readonly redact?: Redact;
     readonly meter?: Meter;
+    readonly carrier?: (options: RunOptions<Context>) => TraceCarrier | undefined;
     readonly runAttributes?: (options: RunOptions<Context>) => Readonly<Record<string, string | number | boolean>>;
 };
 /** An agent whose runs record spans of the GenAI semantic conventions, derived from events. */

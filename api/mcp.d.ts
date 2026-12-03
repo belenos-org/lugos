@@ -82,7 +82,7 @@ export type { McpToolInfo } from './domain/tools.ts';
 export type { Fetch, McpConnection, McpOptions } from './runtime/connect.ts';
 export { connectMcp } from './runtime/connect.ts';
 // runtime/connect.d.ts
-import { type Effect, type IdGen, type Tool } from '@lugos/core';
+import { type Effect, type IdGen, type Tool, type ToolContext } from '@lugos/core';
 import { type McpToolInfo } from '../domain/tools.ts';
 export type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export type McpOptions = {
@@ -106,6 +106,12 @@ export type McpOptions = {
     readonly maxRounds?: number;
     /** The source of each connection's request id prefix. Default: random UUIDs. */
     readonly ids?: IdGen;
+    /**
+     * Keys set in `params._meta` of each `tools/call`, every round included, read with the tool
+     * call's context at each request: for example a run's trace context. A key the protocol
+     * reserves (`progressToken`, `io.modelcontextprotocol/…`) fails the tool call. Default: none.
+     */
+    readonly meta?: (ctx: ToolContext) => Readonly<Record<string, string>>;
 };
 export type McpConnection = {
     /** The server's tools, listed once, at connection. */
