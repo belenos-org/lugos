@@ -21,6 +21,7 @@ const COVERED = [
   'otel',
   'a2a',
   'models',
+  'context',
 ]
 const THRESHOLDS = { lines: 90, branches: 85 }
 

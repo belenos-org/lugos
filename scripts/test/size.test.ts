@@ -56,6 +56,7 @@ describe('size report', () => {
       otel: 450,
       a2a: 350,
       models: 400,
+      context: 350,
     })
   })
 

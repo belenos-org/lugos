@@ -6,6 +6,7 @@
       "@lugos/a2a",
       "@lugos/a2ui",
       "@lugos/ag-ui",
+      "@lugos/context",
       "@lugos/core",
       "@lugos/elysia",
       "@lugos/evals",

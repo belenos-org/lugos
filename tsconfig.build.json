@@ -42,6 +42,9 @@
     },
     {
       "path": "packages/models/tsconfig.build.json"
+    },
+    {
+      "path": "packages/context/tsconfig.build.json"
     }
   ]
 }

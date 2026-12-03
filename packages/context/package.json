@@ -1,0 +1,50 @@
+{
+  "name": "@lugos/context",
+  "version": "0.9.0",
+  "description": "Context control for lugos agents: compact a long transcript with your summarizer, offer the tools a step needs, and redact what a model call sends.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "context",
+    "compaction",
+    "tool-selection",
+    "redaction"
+  ],
+  "type": "module",
+  "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/context#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/belenos-org/lugos.git",
+    "directory": "packages/context"
+  },
+  "bugs": {
+    "url": "https://github.com/belenos-org/lugos/issues"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr",
+    "sbom.cdx.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}

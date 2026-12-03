@@ -62,6 +62,6 @@ describe('sourceAliases', () => {
     const aliases = sourceAliases(process.cwd())
     expect(aliases.some((alias) => alias.find.test('@lugos/core'))).toBe(true)
     expect(aliases.some((alias) => alias.find.test('@lugos/testing/contracts'))).toBe(true)
-    expect(aliases.length).toBe(16)
+    expect(aliases.length).toBe(17)
   })
 })

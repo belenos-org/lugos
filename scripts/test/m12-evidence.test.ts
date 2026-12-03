@@ -138,7 +138,9 @@ describe('M12 evidence', () => {
     expect(read('packages/models/README.md')).toContain(
       '](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md)',
     )
-    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(14)')
+    // The guide count follows the package count: 15 since M13 T5 (ADR 0016 §13; decisions, 3 Dec,
+    // "M13 T5").
+    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(15)')
   })
 
   it('FR-RES31: given the red-evidence record of M12, when it is read, then each capability of FR-RES31 has a row whose first test exists and carries its criterion, and whose API element missing at 5769429 is now in its snapshot', () => {

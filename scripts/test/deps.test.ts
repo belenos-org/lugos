@@ -515,6 +515,54 @@ describe('scanWorkspace', () => {
     )
   })
 
+  it('FR-CTX26: given the graph entry of @lugos/context, a planted import of @lugos/tools in its src and a planted Date.now() in a runtime file other than runtime/hash.ts, when check runs, then the graph passes and each planted violation fails with its rule', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-ctx26-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', 'export const x = 1')
+    put(
+      'packages/testing/package.json',
+      '{"name":"@lugos/testing","exports":{".":"./src/index.ts"}}',
+    )
+    put('packages/testing/src/index.ts', "import type { ModelPort } from '@lugos/core'")
+    put(
+      'packages/context/package.json',
+      JSON.stringify({
+        name: '@lugos/context',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+        dependencies: { '@lugos/core': 'workspace:*' },
+      }),
+    )
+    put('packages/context/src/index.ts', "export * from './runtime/compaction.ts'")
+    put(
+      'packages/context/src/domain/redact.ts',
+      "import type { Message } from '@lugos/core'\nexport const keep = (messages: Message[]) => messages",
+    )
+    put(
+      'packages/context/src/runtime/compaction.ts',
+      "import type { Middleware } from '@lugos/core'\nimport { keep } from '../domain/redact.ts'",
+    )
+    put(
+      'packages/context/src/runtime/hash.ts',
+      "export const digest = (data: Uint8Array) => crypto.subtle.digest('SHA-256', data)",
+    )
+    put(
+      'packages/context/test/acceptance/redaction.test.ts',
+      "import { fakeModel } from '@lugos/testing'\nimport { redaction } from '../../src/index.ts'",
+    )
+    expect(await check()).toEqual([])
+
+    put(
+      'packages/context/src/runtime/tool-selection.ts',
+      "import { todoTool } from '@lugos/tools'\nexport const now = () => Date.now()",
+    )
+    expect(await check()).toEqual(
+      [
+        '@lugos/context: src/runtime/tool-selection.ts:1 imports @lugos/tools, which is not an allowed edge (rule: edges)',
+        '@lugos/context: src/runtime/tool-selection.ts:2 uses Date in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)',
+      ].sort(),
+    )
+  })
+
   const forbidden: [string, string][] = [
     ['async', 'export const f = async () => 1'],
     ['await', 'export const v = await load()'],

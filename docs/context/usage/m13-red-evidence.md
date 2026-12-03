@@ -16,6 +16,8 @@ capability is built.
 | `tool_not_offered` | FR-CTX8 | `packages/core/test/acceptance/tool-not-offered.test.ts` | `api/core.d.ts` | `'tool_not_offered'` | `toEqual` on the tool results of the run whose hook offers only `a`: both calls to `b` returned `b done` instead of an error coded `tool_not_offered` |
 | Usage reports | FR-CTX9 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toEqual` on the usage events: the tool's sum `{ inputTokens: 11, outputTokens: 6, cachedInputTokens: 2 }` absent |
 | Usage reports | FR-CTX30 | `packages/core/test/acceptance/tool-usage.test.ts` | `api/core.d.ts` | `reportUsage?(usage: ReportedUsage): void` | `toHaveLength` on the tool's charges across the killed and the recovered executions: 0 instead of 1 |
+| Selection | FR-CTX15 | `packages/context/test/acceptance/tool-selection.test.ts` | `api/context.d.ts` | `toolSelection` | `toEqual` on the requests' tool names: `a`, `b`, `c`, `d` instead of `a`, `b`, `c` |
+| Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
 
 Notes:
 
@@ -34,3 +36,9 @@ Notes:
   `beforeModel` proceeds: a `save` instead of one `prepare-model` command).
 - FR-CTX3 is a non-regression criterion: its test passes at `5fedb32` by construction, and its
   expected requests are those that `5fedb32` sends.
+- The context package did not exist at `5fedb32`. T5's tests ran at `d93fa56`, T4's commit, with
+  the package skeleton and stubs of the final signatures (`redaction` and `toolSelection` return a
+  `prepareModel` that passes the request through, `redactMessages` copies the messages), and
+  failed on their assertions as recorded above. FR-CTX26's test in `scripts/test/deps.test.ts`
+  failed before the graph entry: `toEqual` on the check of the clean package, which reported
+  `@lugos/context: not listed in dependency-graph.json` instead of no violation.
