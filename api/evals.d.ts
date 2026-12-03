@@ -41,6 +41,45 @@ export type RunSource = {
  * end, a missing end or a record not yet ended throws `LugosConfigError` naming why.
  */
 export declare function caseFromRun(source: RunSource): RunCase;
+// domain/comparison.d.ts
+import { type GoldenSetReport } from './report.ts';
+/**
+ * One scorer over the cases scored in both reports: the mean difference (candidate − base), the
+ * cases improved and regressed, the two-sided sign-test p-value and, on request, an interval.
+ */
+export type ScorerComparison = {
+    readonly pairs: number;
+    readonly meanDifference: number | null;
+    readonly improved: readonly string[];
+    readonly regressed: readonly string[];
+    readonly signTestP: number;
+    readonly interval?: readonly [number, number];
+};
+/** Ids or names found in the base report only, and in the candidate only. */
+export type Unpaired = {
+    readonly base: readonly string[];
+    readonly candidate: readonly string[];
+};
+/** The comparison per scorer, and the case ids and scorer names found in one report only. */
+export type ReportComparison = {
+    readonly scorers: {
+        readonly [scorer: string]: ScorerComparison;
+    };
+    readonly unpaired: {
+        readonly cases: Unpaired;
+        readonly scorers: Unpaired;
+    };
+};
+/** `random` returns values in [0, 1); with `resamples`, it gives a bootstrap interval at `level`. */
+export type CompareOptions = {
+    readonly random?: () => number;
+    readonly resamples?: number;
+    readonly level?: number;
+};
+/** Compares `candidate` with `base`; with trials, the case scores are the case means. */
+export declare function compareReports(base: GoldenSetReport, candidate: GoldenSetReport, options?: CompareOptions): ReportComparison;
+/** Renders a comparison as Markdown: one row per scorer, sorted by name, then the unpaired ids. */
+export declare function formatComparison(comparison: ReportComparison): string;
 // domain/dataset.d.ts
 import type { EvalCase } from './score.ts';
 /** A case read from JSONL: an `EvalCase` with whatever other fields its line holds. */
@@ -95,6 +134,8 @@ export declare function feedbackFrom(source: {
 export declare function formatFeedback(records: readonly Feedback[]): string;
 // domain/markdown.d.ts
 import { type GoldenSetReport } from './report.ts';
+/** A table cell: pipes are escaped and line breaks folded, so a value cannot break the table. */
+export declare function cell(text: string): string;
 /**
  * Renders `report` as Markdown: the case count, one row per scorer with its mean (three
  * decimals, `no scored case` when none), scored and not-scored counts, then one row per case,
@@ -321,6 +362,8 @@ export type { Agreement, LabelPair } from './domain/agreement.ts';
 export { agreement } from './domain/agreement.ts';
 export type { RunCase, RunSource } from './domain/cases.ts';
 export { caseFromRun } from './domain/cases.ts';
+export type { CompareOptions, ReportComparison, ScorerComparison, Unpaired, } from './domain/comparison.ts';
+export { compareReports, formatComparison } from './domain/comparison.ts';
 export type { JsonCase } from './domain/dataset.ts';
 export { formatCases, readCases } from './domain/dataset.ts';
 export type { Feedback, FeedbackLink } from './domain/feedback.ts';

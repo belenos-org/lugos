@@ -153,24 +153,20 @@ export function judgeScorer<Case extends EvalCase = EvalCase>(
  */
 export function pairwiseJudge(options: JudgeOptions): PairwiseCompare {
   const ask = judgeAgent(options, 'verdict', ['first', 'second', 'tie'])
-  const order = async (
-    input: string,
-    first: unknown,
-    second: unknown,
-    shown: PairwiseVerdict[],
-  ) => {
-    const asked = await ask({ input, first, second })
-    if ('notScored' in asked) return asked
-    const { verdict } = asked.reply
-    return verdict === 'tie' ? 'tie' : verdict === 'first' ? shown[0] : shown[1]
-  }
-  return async ({ input, baseline, candidate }) => {
-    const one = await order(input, baseline, candidate, ['baseline', 'candidate'])
-    if (typeof one === 'object') return one
-    const two = await order(input, candidate, baseline, ['candidate', 'baseline'])
-    if (typeof two === 'object') return two
-    const verdict: PairwiseVerdict = one === two && one !== undefined ? one : 'tie'
-    return { verdict, raw: [one ?? 'tie', two ?? 'tie'] }
+  const orders = [
+    ['baseline', 'candidate'],
+    ['candidate', 'baseline'],
+  ] as const
+  return async ({ input, ...pair }) => {
+    const verdicts: PairwiseVerdict[] = []
+    for (const [first, second] of orders) {
+      const asked = await ask({ input, first: pair[first], second: pair[second] })
+      if ('notScored' in asked) return asked
+      const { verdict } = asked.reply
+      verdicts.push(verdict === 'tie' ? 'tie' : verdict === 'first' ? first : second)
+    }
+    const [one = 'tie', two = 'tie'] = verdicts
+    return { verdict: one === two ? one : 'tie', raw: [one, two] }
   }
 }
 

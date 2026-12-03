@@ -6,7 +6,7 @@ import { byName, type GoldenSetReport } from './report.ts'
 import type { ScoreResult } from './score.ts'
 
 /** A table cell: pipes are escaped and line breaks folded, so a value cannot break the table. */
-function cell(text: string): string {
+export function cell(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')

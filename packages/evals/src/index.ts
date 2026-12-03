@@ -7,6 +7,13 @@ export type { Agreement, LabelPair } from './domain/agreement.ts'
 export { agreement } from './domain/agreement.ts'
 export type { RunCase, RunSource } from './domain/cases.ts'
 export { caseFromRun } from './domain/cases.ts'
+export type {
+  CompareOptions,
+  ReportComparison,
+  ScorerComparison,
+  Unpaired,
+} from './domain/comparison.ts'
+export { compareReports, formatComparison } from './domain/comparison.ts'
 export type { JsonCase } from './domain/dataset.ts'
 export { formatCases, readCases } from './domain/dataset.ts'
 export type { Feedback, FeedbackLink } from './domain/feedback.ts'
