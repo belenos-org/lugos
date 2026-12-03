@@ -18,6 +18,10 @@ The roadmap from M4 on was re-baselined on 2026-11-30 (decisions 11:05): lugos k
 | M7 — More standards | An Open Responses provider adapter and an A2A client (each dependency needs the maintainer's yes) | M | The Open Responses adapter passes the provider contract suite on hand-written cassettes in the Open Responses 2026-04-24 wire format, each checked against a pinned excerpt of its OpenAPI schema. The A2A client completes a task against an in-process server built with the official SDK's server classes behind a test-only `Request => Response` adapter, and `INPUT_REQUIRED` becomes an interrupt (amended 2026-12-02, [ADR 0011](../decisions/0011-open-responses-and-a2a.md)) |
 | M8 — Open model boundary ([ADR 0012](../decisions/0012-open-model-boundary.md); placed before 1.0 by the maintainer on 2026-12-02) | Provider data in the core; a Messages API model; the `body` option, the base-URL fix and caller identity; `gen_ai.agent.id` and run attributes in traces | M | A third wire format is added with no change outside its adapter after the core change; thinking and reasoning survive a tool loop and a resume; any endpoint and caller-supplied identity are tested offline |
 | M9 — 1.0 (M8 until the renumbering of 2026-12-02) | Stabilisation | S | API frozen (type report). Guides for each package. A standards conformance table (which version of each standard, which parts). `LICENSE` and `LICENSE.fr` in every npm archive. Tested on Node 22, 24 and 26 and on Bun. SBOM and licences clean. npm publication **with approval** |
+| M11 — Evaluation loop from production runs (approved by the maintainer on 2026-12-03, `lugos-h8u`) | `@lugos/evals`: dataset cases built from finished runs, a trajectory scorer, a judge scorer on the caller's model port, feedback records (JSONL and OpenTelemetry evaluation events), report comparison with a pairwise judge, online scoring of production runs off the hot path; heuristic scorers, runner concurrency and trials, run-level scorers | M | Each capability has a test that fails on 0.9.0. A case built from a recorded run replays through `runGoldenSet` with the same tool calls. The judge scorer runs offline against `fakeModel` and refuses an answer outside its schema. Online scoring never delays or fails the run it scores (fault test). Reports are identical across `concurrency` settings, and to 0.9.0 with default options. Judged material reaches the judge only in the user message. Evaluation events carry no content by default. Report comparison gives paired statistics equal to reference values. No core line, no new dependency; evals ≤ 1,400 lines, otel ≤ 400. |
+| M12 — Prompts and model resilience (approved on 2026-12-03) | A prompt source port with versions, labels and a caching wrapper, the version recorded on spans; model port combinators for fallback, routing, response caching and rate limiting; retries of idempotent tools under the same idempotency key; cached and reasoning token counts in `Usage`; more provider error codes | M | The prompt source passes a contract suite on an in-memory adapter; storage and promotion stay the caller's. Each combinator passes `modelPortContract`. A non-idempotent tool is never retried (property test). A new package only after its ADR. |
+| M13 — Request-transform hook and context control (approved on 2026-12-03) | A core hook that rewrites a model request before it is sent; on it: redaction before data leaves the process, context compaction with a caller summarizer, per-step tool selection, provider cache hints; a planning todo tool; subagents as tools | M | An ADR sets the core cost (cap 70 lines) and keeps `transition()` pure. Untrusted content never reaches the system role through the hook (property test). Redaction applies to spans and requests alike. A subagent's usage adds to its parent's budget and its interrupts surface in the parent run. |
+| M14 — Governance mechanisms for embedded agents (approved on 2026-12-03) | Store ports gain delete, prune, list and search; an audit sink for decisions and approvals; a tenant scope in the store contracts; encrypting store wrappers with caller keys; GenAI metrics and trace propagation through the caller's providers | M | The testing contracts cover deletion, pruning, tenant isolation and listing. Audit entries are JSON-safe and cover every approval and resume. An encrypted store passes the same contract as a plain one. Policies (retention periods, roles, keys) stay the caller's. First-party database adapters each need the maintainer's yes for their driver. |
 
 **MVP = M0 to M3**, accepted on 2026-11-30. Dropped on 2026-11-30 (decisions 11:05): `guardrails` (an application policy, applied through hooks), `workflow` and `memory` (replaced by the run store and the conversation store), `multi-agent` and `optimize` (no criterion of the first consumer needs them). AG-UI and A2UI stay; the Agentic AI Foundation's UI standard, MCP Apps, is considered only when a consumer needs it.
 
@@ -1177,6 +1181,107 @@ A limited self-review per task (small-task mode). The epic review is T10's indep
 | T5 | Integration: the `pack` stage runs the usage tests (FR-USE6), `check-usage` joins `check`, FR-USE4 and FR-USE5 reports | Coordinator | T4 |
 | T6 | The cold reader (FR-USE7) | Fresh agent | T5 |
 | T7 | Independent judgment (D-3) | Fresh agent | T6 |
+
+## M11 — specification
+
+**Status:** proposed on 2026-12-03 and revised the same day after two independent reviews. The first gave verdict "revise", with B1 to B3, I1 to I6 and M1 to M14. Its delta review also gave "revise": three findings partly fixed, then B4 to B7, I7 to I9 and M15 to M23. All are applied. It waits for the maintainer's approval together with [ADR 0014](../decisions/0014-evaluation-loop.md), since the delegation covers M2 to M8 only. Epic `lugos-5j4`. The research (the seams of the 0.9.0 code, standards and published evidence) and the review are private, in `docs/context/local/m11/`. ADR 0014 holds the shapes, formulas and decision rules that the criteria below cite.
+
+### Goals
+
+- **G1.** A finished run becomes a dataset case that replays through `runGoldenSet`.
+- **G2.** Runs are scored:
+  - on their tool calls;
+  - by a judge scorer on the caller's model;
+  - by heuristics;
+  - over several trials;
+  - over the whole report.
+- **G3.** Scores become feedback records that open tools display through the OpenTelemetry evaluation event, with no content by default.
+- **G4.** Two reports can be compared with paired statistics.
+- **G5.** Production runs are scored without the run's stream awaiting the scoring, and without failing the run.
+
+### Non-goals
+
+- **NG1.** No change to the core (zero lines).
+- **NG2.** No new dependency.
+- **NG3.** No storage, no file access and no timer. evals reads no clock and no randomness: the caller passes them in. A judge scorer passes the caller's `clock` and `ids` to `defineAgent`; without them, the core's replaceable defaults apply.
+- **NG4.** No default rubric, judge model, judge budget, sampling rate, bootstrap resample count or threshold. These are the caller's policies.
+- **NG5.** No review UI and no annotation queue.
+
+### Criteria
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| FR-EVL0 | The existing usage golden sets, with no new option | `runGoldenSet`, `formatReport` and `checkThresholds` run | The output is deep-equal to 0.9.0's, and `examples/golden-live` still passes against its recorded `report.json` (ADR 0014 §2) |
+| FR-EVL1 | A run's input, id and events, ended with stop reason `end` | `caseFromRun` | The case holds the input, `expected.output` and `expected.trajectory`, in call order. A tool call whose input is not JSON becomes `{ name, raw }`. An empty input throws `LugosConfigError`. |
+| FR-EVL2 | An ended durable `RunRecord` of a conversation run with two stored exchanges | `caseFromRun({ record })` | The input is the run's own (`state.conversation.input`), not a stored exchange's. The id defaults to `runId`. The system message is never copied. |
+| FR-EVL3 | Events ending in `run.error`, a record with `end.error`, a stop reason `max_steps`, no `run.finished`, or a record whose status is `running` or `interrupted` | `caseFromRun` | It throws `LugosConfigError`, naming the stop reason or the error code |
+| FR-EVL4 | Generated cases | `formatCases`, then `readCases` | The cases read back deep-equal (property test) |
+| FR-EVL5 | A case built from a recorded run | It replays through `runGoldenSet` with a `fakeModel` scripted for the same tool calls, scored by `trajectoryMatch({ order: 'same' })` | The score is 1. Changing one tool name, or one argument, gives 0. |
+| FR-EVL6 | The trajectory decision table that follows these criteria (each row one test) | `trajectoryMatch` scores | Each row's score holds. An override wins over the global mode. A case without `expected.trajectory` is not scored, with code `not_applicable`. |
+| FR-EVL7 | `judgeScorer` on a `fakeModel` that replies in the schema, with a score, then with a label | A case is scored | The score is the reply's score, or the label's mapped score. `explanation` holds the reasoning, `label` the label and `usage` the judge's usage. The request's only system text is the rubric. The input, the actual output and `expected.output` appear only in the user message. `toolChoice` is `'none'`. |
+| FR-EVL8 | A judge reply that is not JSON, then one outside the schema; a judge run that ends on its budget; a model error; a reply with a tool call | A case is scored | Not scored, with code `output_invalid` for the first two and `judge_failed` for the others. Never 0. The report does not reject. |
+| FR-EVL9 | `pairwiseJudge` replies that agree across both orders, that disagree, and where one order is invalid | `compare` runs | Agreement gives the verdict; disagreement gives `'tie'`; an invalid order gives not scored. `raw` holds both verdicts mapped back: the second request shows the candidate first, and its "first" maps to `'candidate'`. `pairwiseScorer` scores candidate as 1, tie as 0.5 and baseline as 0. |
+| FR-EVL10 | Label pairs forming the 2×2 table of ADR 0014 §7; then pairs with p_e = 1; then a duplicate id | `agreement` | Percent agreement and κ equal the reference values (0.7 and 0.4). κ is `null` when p_e = 1. A duplicate id throws `LugosConfigError`. |
+| FR-EVL11 | A case's scores (scored, not scored with a code, and with a label), a run id, a fixed clock and a `link` | `feedbackFrom`, then `formatFeedback` | One JSON-safe record per scorer. `at` comes from the clock and `link` fills the correlation ids. A not-scored result gives `error` (its code) and `reason`, never `value: 0`. |
+| FR-EVL12 | Feedback records with an explanation, an error and a response id | `evaluationEvent` (`@lugos/otel`), with default options, then with `content: 'event'` | The name is `gen_ai.evaluation.result`, and the attribute names come from a fixture copied from the v0.1.0 tag. With default options no attribute holds the explanation or the reason. `error.type` is one of the four codes, and any other value gives `_OTHER`. `gen_ai.agent.id` is never set. |
+| FR-EVL13 | `runGoldenSet` with `trials: 5` | It runs | Each case runs 5 times. The per-case stats and the suite stats follow the ADR 0014 §7 formulas. The tests use the reference values of §7, written as constants and never computed by the code under test. With `trials: 1` passed explicitly, the Wilson interval is present; with `trials > 1` it is absent; with no option, `suite` is absent (FR-EVL0). |
+| FR-EVL14 | The same golden set with `concurrency` 4 and 16, whose runs finish in reverse order, each case's agent with its own id source (`sequentialIds(case.id)`), and with `runIds: true` | It runs | The reports are deep-equal to the one with `concurrency: 1`. At most `concurrency` runs or scorings are in flight at once (asserted with a counter). |
+| FR-EVL15 | A raw scorer that throws an `Error`; then a `LugosConfigError`; then a `run` whose iterable throws | `runGoldenSet` | The first case is not scored with code `scorer_failed` and the other cases are scored; the second and third reject, after the in-flight runs settle |
+| FR-EVL16 | Two reports with paired, unpaired and tied cases | `compareReports` | Mean differences, the improved and regressed cases, unpaired ids listed apart, and the sign-test p-value equal the reference values of ADR 0014 §7. The bootstrap interval is present only with `random` and `resamples`, and the same `random` sequence gives the same interval. `formatComparison` is deterministic. |
+| FR-EVL17 | `scoredAgent` and the bare agent, sharing one `IdGen` sequence and one script, with a scorer that never settles | A run is consumed | The events are deep-equal to the bare agent's, and the stream ends while the scoring is still pending |
+| FR-EVL18 | A raw scorer that throws synchronously, a rejecting sink, a throwing `sample`, a throwing `onError` | Runs are consumed | No run fails; no `unhandledRejection` event is observed; `onError` receives each failure except its own; `flush()` resolves |
+| FR-EVL19 | `maxPending: 2` and 5 runs whose scorers are blocked | Runs are consumed | 3 are dropped, and `onDrop` is called 3 times |
+| FR-EVL20 | `sample` returning false | Runs are consumed | Nothing is scored, and the sink is never called |
+| FR-EVL21 | Runs consumed through `result`, through an early `break`, ending in `run.error`, and a run interrupted then resumed | `scoredAgent` | `result` and `run.error` runs are scored. A run aborted by `break` is not. The interrupted run is scored once, when its resume ends. Scorers receive `case = { id: runId }`. |
+| FR-EVL22 | `exactMatch`, `includes`, `jsonMatch` (with ignored keys), `regexMatch`, and `embeddingSimilarity` on `hashEmbedder` | Cases are scored | The expected scores hold. A case without `expected.output`, or a zero vector, is not scored. |
+| FR-EVL23 | A summary scorer, then a summary scorer named like a scorer | `runGoldenSet`, `formatReport` and `checkThresholds` | Its value appears in `report.summaries`, the Markdown and the threshold check. A shared name throws `LugosConfigError` when the run starts. |
+| FR-EVL24 | Each of the capabilities: cases from runs (FR-EVL1), trajectories (FR-EVL6), judges (FR-EVL7), feedback (FR-EVL11), comparison (FR-EVL16), online scoring (FR-EVL17), heuristics (FR-EVL22), trials (FR-EVL13) and summaries (FR-EVL23) | Its first test is written | It fails on 0.9.0. This is recorded in the task notes before the code. |
+
+### Trajectory decision table (FR-EVL6)
+
+Calls are written as `name(args)`. Multiset semantics apply throughout.
+
+| # | order | args | expected | actual | score |
+|---|---|---|---|---|---|
+| 1 | same | exact | `a(1) b(2)` | `a(1) b(2)` | 1 |
+| 2 | same | exact | `a(1) b(2)` | `b(2) a(1)` | 0 |
+| 3 | anyOrder | exact | `a(1) b(2)` | `b(2) a(1)` | 1 |
+| 4 | anyOrder | exact | `a(1)` | `a(1) a(1)` | 0 |
+| 5 | includes | exact | `a(1)` | `c() a(1) d()` | 1 |
+| 6 | includes | exact | `a(1) a(1)` | `a(1)` | 0 |
+| 7 | onlyExpected | exact | `a(1) b(2)` | `a(1)` | 1 |
+| 8 | onlyExpected | exact | `a(1)` | `a(1) c()` | 0 |
+| 9 | same | ignore | `a(1)` | `a(9)` | 1 |
+| 10 | same | partial | `a({x:1})` | `a({x:1,y:2})` | 1 |
+| 11 | same | partial | `a({x:[1]})` | `a({x:[1,2]})` | 0 |
+| 12 | includes | partial | `a({x:1}) a({y:2})` | `a({x:1,y:2}) a({x:1})` | 1 (greedy matching would give 0) |
+| 13 | same | exact | `a(raw "abc")` | `a("abc")` | 0 |
+| 14 | same | exact, with override `a: ignore` | `a(1) b(2)` | `a(9) b(2)` | 1 |
+| 15 | same | exact, with override `a: (x, y) => x.id === y.id` | `a({id:1,t:2})` | `a({id:1,t:3})` | 1 |
+| 16 | same | partial | `a({o:{x:1}})` | `a({o:{x:1,y:2}})` | 1 |
+| 17 | onlyExpected | exact | `a(1)` | `a(1) a(1)` | 0 |
+| 18 | same | exact | (empty) | (no call) | 1 (an empty trajectory is scored, unlike a missing one) |
+
+### Non-functional requirements
+
+- **NFR-EVL1.** The core gains zero lines, measured by `report-size`.
+- **NFR-EVL2.** evals stays at or under 1,400 lines, with tripwires at 1,095 once T2, T3 and T4 are closed, and at 1,260 once T2 to T6 are closed (ADR 0014 §1). otel stays at or under 400.
+- **NFR-EVL3.** Every new export has a usage test (`check-usage`), and the suite runs offline (`denyNetwork`).
+- **NFR-EVL4.** The README, the guide, the glossary, `docs/standards.md`, `design.md` and the changeset are updated. The changeset records the behaviour change for throwing scorers.
+
+### Tasks
+
+| Task | Does | After |
+|---|---|---|
+| T1 | Research, this specification, ADR 0014, independent review and delta review, maintainer approval | — |
+| T2 | Report shapes and FR-EVL0; cases from runs and trajectories: FR-EVL1 to FR-EVL6 | T1 |
+| T3 | Judge scorers: FR-EVL7 to FR-EVL10 (note the `Object.is` rule of ADR 0014 §5) | T2 |
+| T4 | Trials, concurrency, errors, heuristics and summaries: FR-EVL13 to FR-EVL15, FR-EVL22, FR-EVL23. Then the first size tripwire, once T2, T3 and T4 are all closed. | T2 |
+| T5 | Feedback and the OpenTelemetry event: FR-EVL11, FR-EVL12 | T3 |
+| T6 | Comparison: FR-EVL16. Then the second size tripwire. | T4 |
+| T7 | Online scoring: FR-EVL17 to FR-EVL21 | T4, T5 |
+| T8 | Documentation, usage tests, size and changeset, FR-EVL24 evidence; the milestone in exit | T2 to T7 |
+| T9 | The independent judge, then the maintainer's acceptance | T8 |
 
 ## Way of working
 
