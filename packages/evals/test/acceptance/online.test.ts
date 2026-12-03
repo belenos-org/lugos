@@ -209,6 +209,8 @@ describe('FR-EVL21', () => {
     const handle = both.run('When are refunds paid?')
     await consume(handle)
     await handle.result
+    await both.flush()
+    expect(seen).toHaveLength(1)
     const early = scoredAgent(helpDesk([say('Within 14 days.')]), options)
     const read = early.run('When are refunds paid?')
     for await (const event of read) {
@@ -216,7 +218,7 @@ describe('FR-EVL21', () => {
       void read.result
       if (event.type === 'text.delta') break
     }
-    await Promise.all([both.flush(), early.flush()])
+    await early.flush()
     expect(seen).toHaveLength(2)
 
     seen.length = 0

@@ -85,7 +85,7 @@ export function compareReports(
   candidate: GoldenSetReport,
   options: CompareOptions = {},
 ): ReportComparison {
-  const { resamples = 1, level = 0.95 } = options
+  const { random, resamples = 1, level = 0.95 } = options
   if (!Number.isInteger(resamples) || resamples < 1 || !(level > 0 && level < 1)) {
     throw new LugosConfigError(`resamples must be a positive integer and level in (0, 1)`)
   }
@@ -106,10 +106,9 @@ export function compareReports(
       if (difference > 0) improved.push(caseId)
       if (difference < 0) regressed.push(caseId)
     }
-    const { random, resamples } = options
     const interval =
-      random && resamples && differences.length > 0
-        ? bootstrap(differences, random, resamples, options.level ?? 0.95)
+      random && options.resamples && differences.length > 0
+        ? bootstrap(differences, random, resamples, level)
         : undefined
     scorers[scorer] = {
       pairs: differences.length,
