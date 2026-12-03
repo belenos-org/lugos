@@ -20,6 +20,7 @@ const COVERED = [
   'mcp',
   'otel',
   'a2a',
+  'models',
 ]
 const THRESHOLDS = { lines: 90, branches: 85 }
 

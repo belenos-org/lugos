@@ -17,6 +17,7 @@
         "@lugos/evals": "workspace:*",
         "@lugos/hitl": "workspace:*",
         "@lugos/mcp": "workspace:*",
+        "@lugos/models": "workspace:*",
         "@lugos/otel": "workspace:*",
         "@lugos/provider-http": "workspace:*",
         "@lugos/rag": "workspace:*",
@@ -101,6 +102,13 @@
         "@lugos/core": "workspace:*",
         "@lugos/hitl": "workspace:*",
         "@modelcontextprotocol/client": "2.4.0",
+      },
+    },
+    "packages/models": {
+      "name": "@lugos/models",
+      "version": "0.9.0",
+      "dependencies": {
+        "@lugos/core": "workspace:*",
       },
     },
     "packages/otel": {
@@ -307,6 +315,8 @@
     "@lugos/hitl": ["@lugos/hitl@workspace:packages/hitl"],
 
     "@lugos/mcp": ["@lugos/mcp@workspace:packages/mcp"],
+
+    "@lugos/models": ["@lugos/models@workspace:packages/models"],
 
     "@lugos/otel": ["@lugos/otel@workspace:packages/otel"],
 

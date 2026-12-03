@@ -128,9 +128,9 @@ describe('per-package closures', () => {
   const closures = () =>
     workspaceNames(lock).map((name) => closureOf(lock, name, storeLicences('.', lock)))
 
-  it('FR-SB2: given the 13 closures from bun.lock, when the licence check runs, then it passes, and a planted component outside the allow-list fails naming the package, the component, its version and its licence', () => {
+  it('FR-SB2: given the 14 closures from bun.lock, when the licence check runs, then it passes, and a planted component outside the allow-list fails naming the package, the component, its version and its licence', () => {
     const all = closures()
-    expect(all.map((closure) => closure.root.name)).toHaveLength(13)
+    expect(all.map((closure) => closure.root.name)).toHaveLength(14)
     expect(checkClosureLicences(all)).toEqual([])
 
     const planted = all.map((closure) =>

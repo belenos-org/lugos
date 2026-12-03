@@ -79,6 +79,14 @@
       "pure": ["domain"],
       "ambient": ["runtime/clock.ts"]
     },
+    "@lugos/models": {
+      "lugos": ["@lugos/core"],
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"],
+      "ambient": ["runtime/hash.ts"]
+    },
     "@lugos/mcp": {
       "lugos": ["@lugos/core", "@lugos/hitl"],
       "external": ["@modelcontextprotocol/client"],

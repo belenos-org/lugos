@@ -11,6 +11,7 @@
       "@lugos/evals",
       "@lugos/hitl",
       "@lugos/mcp",
+      "@lugos/models",
       "@lugos/otel",
       "@lugos/provider-http",
       "@lugos/rag",

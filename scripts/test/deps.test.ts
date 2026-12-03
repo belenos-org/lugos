@@ -467,6 +467,54 @@ describe('scanWorkspace', () => {
     )
   })
 
+  it('FR-RES29: given the graph entry of @lugos/models, a planted import of @lugos/provider-http in its src and a planted Date.now() in a runtime file other than runtime/hash.ts, when check runs, then the clean package passes and each planted violation fails with its rule', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-res29-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', 'export const x = 1')
+    put(
+      'packages/testing/package.json',
+      '{"name":"@lugos/testing","exports":{".":"./src/index.ts"}}',
+    )
+    put('packages/testing/src/index.ts', "import type { ModelPort } from '@lugos/core'")
+    put(
+      'packages/models/package.json',
+      JSON.stringify({
+        name: '@lugos/models',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+        dependencies: { '@lugos/core': 'workspace:*' },
+      }),
+    )
+    put('packages/models/src/index.ts', "export * from './runtime/fallback-model.ts'")
+    put(
+      'packages/models/src/domain/retryable.ts',
+      'export const retryable = (error: unknown) => error === true',
+    )
+    put(
+      'packages/models/src/runtime/fallback-model.ts',
+      "import type { ModelPort } from '@lugos/core'\nimport { retryable } from '../domain/retryable.ts'",
+    )
+    put(
+      'packages/models/src/runtime/hash.ts',
+      "export const digest = (data: Uint8Array) => crypto.subtle.digest('SHA-256', data)",
+    )
+    put(
+      'packages/models/test/acceptance/fallback.test.ts',
+      "import { fakeModel } from '@lugos/testing'\nimport { fallbackModel } from '../../src/index.ts'",
+    )
+    expect(await check()).toEqual([])
+
+    put(
+      'packages/models/src/runtime/routed-model.ts',
+      "import { ProviderError } from '@lugos/provider-http'\nexport const now = () => Date.now()",
+    )
+    expect(await check()).toEqual(
+      [
+        '@lugos/models: src/runtime/routed-model.ts:1 imports @lugos/provider-http, which is not an allowed edge (rule: edges)',
+        '@lugos/models: src/runtime/routed-model.ts:2 uses Date in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)',
+      ].sort(),
+    )
+  })
+
   const forbidden: [string, string][] = [
     ['async', 'export const f = async () => 1'],
     ['await', 'export const v = await load()'],

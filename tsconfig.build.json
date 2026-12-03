@@ -39,6 +39,9 @@
     },
     {
       "path": "packages/a2a/tsconfig.build.json"
+    },
+    {
+      "path": "packages/models/tsconfig.build.json"
     }
   ]
 }

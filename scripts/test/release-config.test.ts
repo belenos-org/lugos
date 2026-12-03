@@ -12,9 +12,9 @@ const packageNames = (): string[] =>
     .sort()
 
 describe('the release configuration', () => {
-  it('FR-API2: given the changesets configuration, when it is read, then fixed holds one group with the 13 package names, and only them', () => {
+  it('FR-API2: given the changesets configuration, when it is read, then fixed holds one group with the 14 package names, and only them', () => {
     const config = JSON.parse(readFileSync('.changeset/config.json', 'utf8'))
-    expect(packageNames()).toHaveLength(13)
+    expect(packageNames()).toHaveLength(14)
     expect(config.fixed).toHaveLength(1)
     expect([...config.fixed[0]].sort()).toEqual(packageNames())
   })

@@ -36,7 +36,7 @@ describe('the scratch install', () => {
     const passing = smoke()
     expect(passing.stderr).toBe('')
     expect(passing.status).toBe(0)
-    expect(passing.stdout).toContain('13 packages')
+    expect(passing.stdout).toContain('14 packages')
     expect(passing.stdout).toContain('run: end, output "sum=5"')
 
     // A link into the workspace's sources resolves, but not to what was packed.
