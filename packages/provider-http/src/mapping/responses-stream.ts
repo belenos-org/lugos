@@ -7,6 +7,7 @@
 // provider data when it is done (ADR 0012, section 3b and its amendment of 2 Dec).
 import type { FinishReason, JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
+import { fieldOf, reportedUsage } from './usage.ts'
 
 type Call = {
   readonly index: number
@@ -109,16 +110,14 @@ function upsert(calls: readonly Call[], call: Call, item: unknown): readonly Cal
   return calls.map((other) => (other === found ? kept : other))
 }
 
-function usageOf(value: unknown): ReportedUsage | undefined {
-  if (!isRecord(value)) return undefined
-  const inputTokens = count(value.input_tokens)
-  const outputTokens = count(value.output_tokens)
-  if (inputTokens === undefined && outputTokens === undefined) return undefined
-  return {
-    ...(inputTokens === undefined ? {} : { inputTokens }),
-    ...(outputTokens === undefined ? {} : { outputTokens }),
-  }
-}
+/** The usage of a terminal response; Open Responses reports no cache writes. */
+const usageOf = (value: unknown): ReportedUsage | undefined =>
+  reportedUsage({
+    inputTokens: fieldOf(value, 'input_tokens'),
+    outputTokens: fieldOf(value, 'output_tokens'),
+    cachedInputTokens: fieldOf(fieldOf(value, 'input_tokens_details'), 'cached_tokens'),
+    reasoningTokens: fieldOf(fieldOf(value, 'output_tokens_details'), 'reasoning_tokens'),
+  })
 
 function terminalOf(completed: boolean, response: Record<string, unknown>): Terminal {
   const details = isRecord(response.incomplete_details) ? response.incomplete_details : {}

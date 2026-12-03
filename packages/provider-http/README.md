@@ -8,7 +8,7 @@
 
 ## Purpose
 
-An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-completions endpoint, an Open Responses endpoint (`provider.responses`) or a Messages API endpoint (`provider.messages`, the format Anthropic defines) into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
+An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-completions endpoint, an Open Responses endpoint (`provider.responses`) or a Messages API endpoint (`provider.messages`, the format Anthropic defines) into a lugos `ModelPort`: streamed text, tool calls assembled from their fragments, reported usage and a mapped finish reason. The usage carries the detail counts each wire format reports: `cachedInputTokens` and `reasoningTokens` on all three, `cacheWriteInputTokens` on chat completions and the Messages API; a count the response leaves out or sets to `null` stays absent. It turns the embeddings endpoint into an `EmbeddingPort` and the audio-transcriptions endpoint into a `TranscriptionPort`. It has no default URL, model or key, resolves credentials at every request and makes no network call until a model is called.
 
 ## Install
 

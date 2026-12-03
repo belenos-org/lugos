@@ -129,7 +129,7 @@ const TWO_CALLS: readonly ModelStreamPart[] = [
   {
     type: 'finish',
     finishReason: { unified: 'tool-calls', raw: 'completed' },
-    usage: { inputTokens: 80, outputTokens: 30 },
+    usage: { inputTokens: 80, outputTokens: 30, cachedInputTokens: 3, reasoningTokens: 2 },
   },
 ]
 
@@ -372,13 +372,13 @@ describe('httpProvider responses', () => {
     for (const body of bodies) expect(body).not.toHaveProperty('seed')
   })
 
-  it("FR-OR5: given cassettes streaming three output_text deltas then response.completed with usage, with and without a final [DONE], and a response.completed with usage: null, when they are streamed, then three text-deltas come out in order, then finish { unified: 'stop', raw: 'completed' } with usage exactly { inputTokens, outputTokens }, the same without [DONE], and no usage without usage", async () => {
+  it("FR-OR5: given cassettes streaming three output_text deltas then response.completed with usage, with and without a final [DONE], and a response.completed with usage: null, when they are streamed, then three text-deltas come out in order, then finish { unified: 'stop', raw: 'completed' } with usage exactly { inputTokens, outputTokens, cachedInputTokens, reasoningTokens }, the same without [DONE], and no usage without usage", async () => {
     const expected: ModelStreamPart[] = [
       ...deltas('Hello', ', ', 'world.'),
       {
         type: 'finish',
         finishReason: { unified: 'stop', raw: 'completed' },
-        usage: { inputTokens: 12, outputTokens: 4 },
+        usage: { inputTokens: 12, outputTokens: 4, cachedInputTokens: 3, reasoningTokens: 2 },
       },
     ]
     for (const name of ['responses-text', 'responses-text-no-done']) {
@@ -388,6 +388,15 @@ describe('httpProvider responses', () => {
       ...deltas('Hello', ', ', 'world.'),
       { type: 'finish', finishReason: { unified: 'stop', raw: 'completed' } },
     ])
+  })
+
+  it('FR-RES4: given the cassette responses-text, whose terminal usage reports input 12, output 4, cached 3 and reasoning 2, when it is streamed, then the finish usage is { inputTokens: 12, outputTokens: 4, cachedInputTokens: 3, reasoningTokens: 2 }', async () => {
+    const parts = await collect(over('responses-text').model.stream(textRequest()))
+    expect(parts.at(-1)).toEqual({
+      type: 'finish',
+      finishReason: { unified: 'stop', raw: 'completed' },
+      usage: { inputTokens: 12, outputTokens: 4, cachedInputTokens: 3, reasoningTokens: 2 },
+    })
   })
 
   it("FR-OR6: given two function_call items whose arguments arrive in deltas, a second function call item with no output_item.done before response.incomplete with reason max_output_tokens, and a function_call of the terminal output never streamed as an item, when they are streamed, then the tool-call parts come out in output_index order with the item's call_id, name and arguments byte for byte, the unfinished item is assembled from its added event and deltas, the terminal output's call follows the streamed ones, and finish follows the tool-call parts emitted", async () => {
@@ -403,7 +412,7 @@ describe('httpProvider responses', () => {
       {
         type: 'finish',
         finishReason: { unified: 'length', raw: 'max_output_tokens' },
-        usage: { inputTokens: 20, outputTokens: 16 },
+        usage: { inputTokens: 20, outputTokens: 16, cachedInputTokens: 3, reasoningTokens: 2 },
       },
     ])
     expect(
@@ -414,7 +423,7 @@ describe('httpProvider responses', () => {
       {
         type: 'finish',
         finishReason: { unified: 'tool-calls', raw: 'completed' },
-        usage: { inputTokens: 80, outputTokens: 20 },
+        usage: { inputTokens: 80, outputTokens: 20, cachedInputTokens: 3, reasoningTokens: 2 },
       },
     ])
   })
@@ -422,7 +431,7 @@ describe('httpProvider responses', () => {
   it("FR-OR7: given cassettes ending with response.incomplete whose reason is content_filter and other_reason, a body that ends after deltas with no terminal event and a body with [DONE] and no terminal event, when they are streamed, then finish is content-filter and other with raw the reason, and both bodies without a terminal event give finish { unified: 'interrupted' }", async () => {
     const finishOf = async (name: string) =>
       (await collect(over(name).model.stream(textRequest()))).at(-1)
-    const usage = { inputTokens: 20, outputTokens: 16 }
+    const usage = { inputTokens: 20, outputTokens: 16, cachedInputTokens: 3, reasoningTokens: 2 }
     expect(await finishOf('responses-content-filter')).toEqual({
       type: 'finish',
       finishReason: { unified: 'content-filter', raw: 'content_filter' },

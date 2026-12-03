@@ -4,6 +4,7 @@
 // arrive; tool calls, assembled by index (or by id when a server sends no index), and the finish part come out at the end of the stream.
 import type { FinishReason, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
+import { fieldOf, reportedUsage } from './usage.ts'
 
 type PendingCall = {
   readonly index: number
@@ -36,16 +37,14 @@ const UNIFIED: ReadonlyMap<string, FinishReason['unified']> = new Map([
 const count = (value: unknown) => (typeof value === 'number' ? value : undefined)
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
-function usageOf(value: unknown): ReportedUsage | undefined {
-  if (!isRecord(value)) return undefined
-  const inputTokens = count(value.prompt_tokens)
-  const outputTokens = count(value.completion_tokens)
-  if (inputTokens === undefined && outputTokens === undefined) return undefined
-  return {
-    ...(inputTokens === undefined ? {} : { inputTokens }),
-    ...(outputTokens === undefined ? {} : { outputTokens }),
-  }
-}
+const usageOf = (value: unknown): ReportedUsage | undefined =>
+  reportedUsage({
+    inputTokens: fieldOf(value, 'prompt_tokens'),
+    outputTokens: fieldOf(value, 'completion_tokens'),
+    cachedInputTokens: fieldOf(fieldOf(value, 'prompt_tokens_details'), 'cached_tokens'),
+    cacheWriteInputTokens: fieldOf(fieldOf(value, 'prompt_tokens_details'), 'cache_write_tokens'),
+    reasoningTokens: fieldOf(fieldOf(value, 'completion_tokens_details'), 'reasoning_tokens'),
+  })
 
 /**
  * The pending call a fragment continues, if any. With an `index`, the call of that index.

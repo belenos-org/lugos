@@ -266,6 +266,23 @@ await write('messages-usage/null', [
   { request: hello, body: textReply('end_turn', { input: 10, creation: null, read: null }, 12) },
 ])
 
+// FR-RES5: the last message_delta reports the thinking tokens, in the shape of the recorded
+// session live-m8/messages/cache/002.
+await write('messages-usage/thinking', [
+  {
+    request: hello,
+    body: stream([
+      messageStart({ input: 4 }),
+      ...textBlock(0, ['Hello.']),
+      {
+        ...messageDelta('end_turn', 19),
+        usage: { output_tokens: 19, output_tokens_details: { thinking_tokens: 7 } },
+      },
+      messageStop,
+    ]),
+  },
+])
+
 // FR-MSG7: events the model ignores, then an error event.
 await write('messages-noisy', [
   {

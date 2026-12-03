@@ -284,11 +284,45 @@ describe('FR-MSG5 stop reasons', () => {
 })
 
 describe('FR-MSG6 usage', () => {
-  it('FR-MSG6: given message_start with input 10, cache creation 20 and cache read 30 and two message_delta events with output 5 then 12, and a second cassette whose cache counts are null, when each is read, then usage is { inputTokens: 60, outputTokens: 12 }, then inputTokens 10', async () => {
+  it('FR-MSG6: given message_start with input 10, cache creation 20 and cache read 30 and two message_delta events with output 5 then 12, and a second cassette whose cache counts are null, when each is read, then usage is { inputTokens: 60, outputTokens: 12, cachedInputTokens: 30, cacheWriteInputTokens: 20 }, then inputTokens 10 with no cache key', async () => {
     const cached = await collect(over('messages-usage/cached').model)
-    expect(cached.at(-1)).toMatchObject({ usage: { inputTokens: 60, outputTokens: 12 } })
+    expect(cached.at(-1)).toMatchObject({
+      usage: {
+        inputTokens: 60,
+        outputTokens: 12,
+        cachedInputTokens: 30,
+        cacheWriteInputTokens: 20,
+      },
+    })
     const nulls = await collect(over('messages-usage/null').model)
     expect(nulls.at(-1)).toMatchObject({ usage: { inputTokens: 10, outputTokens: 12 } })
+    const nullFinish = nulls.at(-1)
+    const nullUsage = nullFinish?.type === 'finish' ? nullFinish.usage : undefined
+    expect(nullUsage).not.toHaveProperty('cachedInputTokens')
+    expect(nullUsage).not.toHaveProperty('cacheWriteInputTokens')
+  })
+})
+
+describe('FR-RES5 usage details on the Messages API', () => {
+  it('FR-RES5: given the cassettes of FR-MSG6 and a Messages stream whose last message_delta carries output_tokens 19 and output_tokens_details { thinking_tokens: 7 }, when each stream is read, then usage is { inputTokens: 60, outputTokens: 12, cachedInputTokens: 30, cacheWriteInputTokens: 20 }, then inputTokens 10 with no cache key, then outputTokens 19 with reasoningTokens 7', async () => {
+    const usageOf = (parts: readonly ModelStreamPart[]) => {
+      const last = parts.at(-1)
+      return last?.type === 'finish' ? last.usage : undefined
+    }
+    expect(usageOf(await collect(over('messages-usage/cached').model))).toEqual({
+      inputTokens: 60,
+      outputTokens: 12,
+      cachedInputTokens: 30,
+      cacheWriteInputTokens: 20,
+    })
+    expect(usageOf(await collect(over('messages-usage/null').model))).toEqual({
+      inputTokens: 10,
+      outputTokens: 12,
+    })
+    expect(usageOf(await collect(over('messages-usage/thinking').model))).toMatchObject({
+      outputTokens: 19,
+      reasoningTokens: 7,
+    })
   })
 })
 

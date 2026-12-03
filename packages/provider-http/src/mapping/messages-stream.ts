@@ -5,6 +5,7 @@
 // their block's stop; `finish` at the end. Events this fold does not name are ignored.
 import type { FinishReason, JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core'
 import { errorFromEnvelope, isRecord, ProviderError } from './errors.ts'
+import { fieldOf, reportedUsage } from './usage.ts'
 
 type Block =
   | { readonly kind: 'tool'; readonly id: string; readonly name: string; readonly json: string }
@@ -18,7 +19,7 @@ export type MessagesState = {
   /** Whether text came out, and how many tool calls: where a thinking block stands. */
   readonly text: boolean
   readonly calls: number
-  readonly usage?: { readonly inputTokens: number; readonly outputTokens?: number }
+  readonly usage?: ReportedUsage
   readonly stopReason?: string
   /** Whether `message_stop` arrived: what follows it is not read. */
   readonly done: boolean
@@ -125,12 +126,17 @@ export function readMessagesEvent(
     case 'message_start': {
       const usage = isRecord(event.message) ? event.message.usage : undefined
       if (!isRecord(usage)) return { state, parts: [] }
-      // Every input token read counts, from the cache or not.
+      // Every input token read counts, from the cache or not; the cache counts are its subsets.
       const inputTokens =
         count(usage.input_tokens) +
         count(usage.cache_creation_input_tokens) +
         count(usage.cache_read_input_tokens)
-      return { state: { ...state, usage: { inputTokens } }, parts: [] }
+      const next = reportedUsage({
+        inputTokens,
+        cachedInputTokens: usage.cache_read_input_tokens,
+        cacheWriteInputTokens: usage.cache_creation_input_tokens,
+      })
+      return { state: { ...state, ...(next && { usage: next }) }, parts: [] }
     }
     case 'content_block_start': {
       const block = blockOf(event.content_block)
@@ -156,12 +162,20 @@ export function readMessagesEvent(
       return stopped(state, index)
     case 'message_delta': {
       const delta = isRecord(event.delta) ? event.delta : {}
-      const output = isRecord(event.usage) ? event.usage.output_tokens : undefined
+      const output = fieldOf(event.usage, 'output_tokens')
       const stopReason =
         typeof delta.stop_reason === 'string' ? delta.stop_reason : state.stopReason
       const usage =
         typeof output === 'number'
-          ? { inputTokens: state.usage?.inputTokens ?? 0, outputTokens: output }
+          ? reportedUsage({
+              ...state.usage,
+              inputTokens: state.usage?.inputTokens ?? 0,
+              outputTokens: output,
+              reasoningTokens: fieldOf(
+                fieldOf(event.usage, 'output_tokens_details'),
+                'thinking_tokens',
+              ),
+            })
           : state.usage
       return {
         state: {

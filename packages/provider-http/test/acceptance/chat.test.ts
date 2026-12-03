@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-P1 to FR-P6: chat over hand-written cassettes of the OpenAI-compatible SSE wire format.
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { ModelRequest, ModelStreamPart } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
@@ -313,5 +314,53 @@ describe('httpProvider chat', () => {
     } finally {
       scoped.restore()
     }
+  })
+})
+
+describe('FR-RES3 usage details on Chat Completions', () => {
+  /**
+   * The recorded `live/chat-json-schema-strict` reply is a whole `chat.completion` object, not a
+   * stream: its body is served as the single event of a stream, so the chunk fold reads its usage.
+   */
+  async function recordedReply() {
+    const path =
+      '../cassettes/live/chat-json-schema-strict/001-post-00000000-0000-4000-8000-000000000000-v1-chat-completions.json'
+    const cassette = JSON.parse(
+      await readFile(fileURLToPath(new URL(path, import.meta.url)), 'utf8'),
+    )
+    const body = `data: ${cassette.response.body}\n\ndata: [DONE]\n\n`
+    return async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+  }
+
+  it('FR-RES3: given a Chat Completions stream whose final chunk reports the cached, cache-write and reasoning token details, the cassette chat-text-final-usage, and the recorded reply with completion_tokens_details null, when each stream is read, then the first finish holds the three detail counts, the second only the totals, and the third no reasoningTokens', async () => {
+    const detailed = await collect(
+      provider({ fetch: cassettes('chat-usage-details').fetch }).chat.stream(textRequest()),
+    )
+    expect(detailed.at(-1)).toEqual({
+      type: 'finish',
+      finishReason: { unified: 'stop', raw: 'stop' },
+      usage: {
+        inputTokens: 20,
+        outputTokens: 9,
+        cachedInputTokens: 8,
+        cacheWriteInputTokens: 3,
+        reasoningTokens: 5,
+      },
+    })
+    const plain = await collect(
+      provider({ fetch: cassettes('chat-text-final-usage').fetch }).chat.stream(textRequest()),
+    )
+    expect(plain.at(-1)).toMatchObject({ usage: { inputTokens: 12, outputTokens: 4 } })
+    const plainFinish = plain.at(-1)
+    expect(plainFinish?.type === 'finish' && Object.keys(plainFinish.usage ?? {})).toEqual([
+      'inputTokens',
+      'outputTokens',
+    ])
+    const recorded = await collect(
+      provider({ fetch: await recordedReply() }).chat.stream(textRequest()),
+    )
+    const finish = recorded.at(-1)
+    expect(finish).toMatchObject({ type: 'finish', usage: { inputTokens: 12, outputTokens: 15 } })
+    expect(finish?.type === 'finish' && finish.usage).not.toHaveProperty('reasoningTokens')
   })
 })

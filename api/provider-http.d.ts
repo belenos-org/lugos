@@ -71,7 +71,7 @@ export declare const MESSAGES_RESERVED: ReadonlySet<string>;
  */
 export declare function messagesBody(modelId: string, request: ModelRequest, source: string, maxTokens: number): JsonObject;
 // mapping/messages-stream.d.ts
-import type { JsonValue, ModelStreamPart } from '@lugos/core';
+import type { JsonValue, ModelStreamPart, ReportedUsage } from '@lugos/core';
 type Block = {
     readonly kind: 'tool';
     readonly id: string;
@@ -89,10 +89,7 @@ export type MessagesState = {
     /** Whether text came out, and how many tool calls: where a thinking block stands. */
     readonly text: boolean;
     readonly calls: number;
-    readonly usage?: {
-        readonly inputTokens: number;
-        readonly outputTokens?: number;
-    };
+    readonly usage?: ReportedUsage;
     readonly stopReason?: string;
     /** Whether `message_stop` arrived: what follows it is not read. */
     readonly done: boolean;
@@ -247,6 +244,19 @@ export declare function transcriptionForm(modelId: string, request: Omit<Transcr
  * or with a malformed segment.
  */
 export declare function transcriptionResponseOf(status: number, value: unknown): TranscriptionResponse | ProviderError;
+// mapping/usage.d.ts
+import type { ReportedUsage } from '@lugos/core';
+declare const KEYS: readonly ['inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteInputTokens', 'reasoningTokens'];
+/** The field `key` of `value` when it is an object; a `null` detail object gives undefined. */
+export declare const fieldOf: (value: unknown, key: string) => unknown;
+/**
+ * The counts that are numbers, each under its `Usage` name: a count that is absent or `null` is
+ * unknown and left out. Undefined when neither total is a number.
+ */
+export declare function reportedUsage(counts: {
+    readonly [K in (typeof KEYS)[number]]?: unknown;
+}): ReportedUsage | undefined;
+export {};
 // transport/chat.d.ts
 import type { ModelPort } from '@lugos/core';
 import { type MaxTokensField } from '../mapping/request.ts';
