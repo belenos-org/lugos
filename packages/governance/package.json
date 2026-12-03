@@ -1,0 +1,52 @@
+{
+  "name": "@lugos/governance",
+  "version": "0.9.0",
+  "description": "Governance mechanisms for lugos stores and runs: delete, prune and list records, separate tenants, forget a subject, audit decisions and seal stored content with your keys.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "governance",
+    "retention",
+    "audit",
+    "multi-tenant",
+    "encryption"
+  ],
+  "type": "module",
+  "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/governance#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/belenos-org/lugos.git",
+    "directory": "packages/governance"
+  },
+  "bugs": {
+    "url": "https://github.com/belenos-org/lugos/issues"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr",
+    "sbom.cdx.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@lugos/core": "workspace:*",
+    "@lugos/hitl": "workspace:*"
+  }
+}

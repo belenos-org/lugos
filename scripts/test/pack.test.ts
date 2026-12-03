@@ -24,6 +24,7 @@ const NAMES = [
   'core',
   'elysia',
   'evals',
+  'governance',
   'hitl',
   'mcp',
   'models',
@@ -85,7 +86,7 @@ describe('the archives of the workspace', () => {
 
   it('FR-PK2: given the archives, when each package.json is read, then none is private or holds a workspace: range, @lugos dependencies are pinned to the group version, and access, licence and keywords are set', () => {
     const version: string = JSON.parse(readFileSync('packages/core/package.json', 'utf8')).version
-    expect(archives).toHaveLength(15)
+    expect(archives).toHaveLength(16)
     for (const archive of archives) {
       const manifest: Manifest = JSON.parse(
         readArchive(readFileSync(join(out, archive.file)))

@@ -95,6 +95,14 @@
       "pure": ["domain"],
       "ambient": ["runtime/hash.ts"]
     },
+    "@lugos/governance": {
+      "lugos": ["@lugos/core", "@lugos/hitl"],
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"],
+      "ambient": ["runtime/cipher.ts"]
+    },
     "@lugos/mcp": {
       "lugos": ["@lugos/core", "@lugos/hitl"],
       "external": ["@modelcontextprotocol/client"],

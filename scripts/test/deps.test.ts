@@ -563,6 +563,67 @@ describe('scanWorkspace', () => {
     )
   })
 
+  it('FR-GOV8: given the graph entry of @lugos/governance, a planted import of @lugos/otel in its src and a planted reference to crypto in a runtime file other than runtime/cipher.ts, when check runs, then the graph passes, each planted violation fails with its rule, and every import of @lugos/hitl in the real package src is import type', async () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-fr-gov8-'))
+    put('packages/core/package.json', coreManifest)
+    put('packages/core/src/index.ts', 'export const x = 1')
+    const manifest = (name: string, dependencies: Record<string, string>) =>
+      JSON.stringify({
+        name,
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+        dependencies,
+      })
+    put('packages/hitl/package.json', manifest('@lugos/hitl', { '@lugos/core': 'workspace:*' }))
+    put('packages/hitl/src/index.ts', "import type { RunStore } from '@lugos/core'")
+    put(
+      'packages/testing/package.json',
+      '{"name":"@lugos/testing","exports":{".":"./src/index.ts"}}',
+    )
+    put('packages/testing/src/index.ts', "import type { ModelPort } from '@lugos/core'")
+    put(
+      'packages/governance/package.json',
+      manifest('@lugos/governance', { '@lugos/core': 'workspace:*', '@lugos/hitl': 'workspace:*' }),
+    )
+    put('packages/governance/src/index.ts', "export * from './runtime/audited.ts'")
+    put(
+      'packages/governance/src/domain/stores.ts',
+      "import type { RunStore } from '@lugos/core'\nexport type Scope = { readonly tenant?: string }",
+    )
+    put(
+      'packages/governance/src/runtime/audited.ts',
+      "import type { ApprovalDesk } from '@lugos/hitl'\nimport type { Scope } from '../domain/stores.ts'",
+    )
+    put(
+      'packages/governance/src/runtime/cipher.ts',
+      'export const iv = () => crypto.getRandomValues(new Uint8Array(12))',
+    )
+    put(
+      'packages/governance/test/acceptance/scoped.test.ts',
+      "import { seededRandom } from '@lugos/testing'\nimport type { Scope } from '../../src/index.ts'",
+    )
+    expect(await check()).toEqual([])
+
+    put(
+      'packages/governance/src/runtime/encrypted.ts',
+      "import { tracedAgent } from '@lugos/otel'\nexport const key = () => crypto.subtle",
+    )
+    expect(await check()).toEqual(
+      [
+        '@lugos/governance: src/runtime/encrypted.ts:1 imports @lugos/otel, which is not an allowed edge (rule: edges)',
+        '@lugos/governance: src/runtime/encrypted.ts:2 uses crypto in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)',
+      ].sort(),
+    )
+
+    const workspace = await scanWorkspace(join(import.meta.dirname, '../..'))
+    const governance = workspace.packages.find((p) => p.name === '@lugos/governance')
+    const hitlImports = (governance?.files ?? [])
+      .filter((file) => file.path.startsWith('src/'))
+      .flatMap((file) => file.content.split('\n'))
+      .filter((line) => /from '@lugos\/hitl'/.test(line))
+    expect(governance?.files.length).toBeGreaterThan(0)
+    expect(hitlImports.filter((line) => !/^import type /.test(line))).toEqual([])
+  })
+
   const forbidden: [string, string][] = [
     ['async', 'export const f = async () => 1'],
     ['await', 'export const v = await load()'],

@@ -22,6 +22,7 @@ const COVERED = [
   'a2a',
   'models',
   'context',
+  'governance',
 ]
 const THRESHOLDS = { lines: 90, branches: 85 }
 

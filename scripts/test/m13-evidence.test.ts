@@ -29,7 +29,8 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-CTX0 or ADR 0016 §13 gives. */
 const AMENDED: Record<string, string> = {
-  'examples/guides.test.ts': 'FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5")',
+  'examples/guides.test.ts':
+    'FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2")',
   'scripts/test/m12-evidence.test.ts':
     'the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5")',
   'scripts/test/size.test.ts':
@@ -136,7 +137,9 @@ describe('M13 evidence', () => {
     expect(read('packages/context/README.md')).toContain(
       '](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md)',
     )
-    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(15)')
+    // The guide count follows the package count: 16 since M14 T2 (ADR 0017 §11; decisions, 3 Dec,
+    // "M14 T2").
+    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(16)')
 
     const rows = glossaryRows()
     const TERMS = [

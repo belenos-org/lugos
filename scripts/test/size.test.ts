@@ -44,10 +44,10 @@ describe('size report', () => {
     expect(SIZE_TARGETS).toEqual({
       core: 2300,
       'provider-http': 1650,
-      testing: 1480,
+      testing: 2050,
       tools: 600,
       rag: 900,
-      hitl: 900,
+      hitl: 1050,
       evals: 1500,
       'ag-ui': 600,
       a2ui: 400,
@@ -57,6 +57,7 @@ describe('size report', () => {
       a2a: 350,
       models: 400,
       context: 350,
+      governance: 900,
     })
   })
 

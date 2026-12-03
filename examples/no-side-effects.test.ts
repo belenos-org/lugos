@@ -37,6 +37,7 @@ describe('no side effect on import', () => {
         import('@lugos/a2a'),
         import('@lugos/models'),
         import('@lugos/context'),
+        import('@lugos/governance'),
       ])
     const remote = provider.httpProvider({
       name: 'example',

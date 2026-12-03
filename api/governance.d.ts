@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// domain/audit.d.ts
+import type { Effect, HookName } from '@lugos/core';
+/** One audit entry: strings, numbers and booleans only, absent fields omitted. */
+export type AuditEntry = {
+    readonly type: 'run.started' | 'approval.applied' | 'hook.decision' | 'approval.raised' | 'run.ended' | 'approval.requested' | 'approval.answered' | 'run.claimed' | 'resume.refused' | 'run.released' | 'store.deleted' | 'store.pruned';
+    /** The wrapper's clock, in milliseconds. */
+    readonly at: number;
+    /** Who: the wrapper's actor, the answering actor or the asker. */
+    readonly actor?: string;
+    readonly tenant?: string;
+    readonly agent?: string;
+    readonly runId?: string;
+    readonly requestId?: string;
+    readonly callId?: string;
+    readonly toolName?: string;
+    readonly effect?: Effect;
+    /** `hook.decision` only. */
+    readonly hook?: HookName;
+    readonly store?: 'run' | 'approval' | 'conversation';
+    /** The record a store entry is about. */
+    readonly id?: string;
+    /** What happened: an answer status, a refusal, a decision kind, a stop reason, `error`, `ok`. */
+    readonly outcome?: string;
+    /** A reason code: an error code, a not-ready reason, `decline` or `cancel`, `outcome_unknown`. */
+    readonly code?: string;
+    readonly resumed?: boolean;
+    readonly count?: number;
+    readonly before?: number;
+    /** Free text, only with `content: 'entry'`. */
+    readonly reason?: string;
+};
+// domain/keys.d.ts
+/** A sealed value: the key id in clear, the IV and the ciphertext with its tag in base64url. */
+export type Envelope = {
+    readonly v: 1;
+    readonly kid: string;
+    readonly iv: string;
+    readonly ct: string;
+};
+// domain/stores.d.ts
+import type { ApprovalRecord, RunRecord, RunWrite, StoredRun } from '@lugos/core';
+/** The caller's metadata on a record: string keys and values, never read by lugos. */
+export type RecordLabels = Readonly<Record<string, string>>;
+/**
+ * Where a managed store method acts. `tenant` partitions every method: an absent tenant is its
+ * own partition, never a wildcard. `labels` are written on the records a call creates.
+ */
+export type Scope = {
+    readonly tenant?: string;
+    readonly labels?: RecordLabels;
+};
+/** A page request of `list`: closed filters on clear fields, ordered by `(updatedAt, id)`. */
+export type ListQuery = {
+    /** An integer from 1 to 1,000. */
+    readonly limit: number;
+    /** Opaque, from the previous page. */
+    readonly cursor?: string;
+    /** Every given label equal. */
+    readonly labels?: RecordLabels;
+    /** `updatedAt` < this. */
+    readonly updatedBefore?: number;
+    /** `updatedAt` ≥ this. */
+    readonly updatedAfter?: number;
+    /** Run stores only. */
+    readonly status?: readonly RunRecord['status'][];
+};
+/** One listed record: never its state, inputs or outputs. */
+export type StoreSummary = {
+    readonly id: string;
+    /** The time of the record's last write, from the adapter's clock. */
+    readonly updatedAt: number;
+    readonly labels: RecordLabels;
+    /** Run stores only. */
+    readonly status?: RunRecord['status'];
+};
+/** A page of summaries; `cursor` is absent on the last page. */
+export type ListPage = {
+    readonly items: readonly StoreSummary[];
+    readonly cursor?: string;
+};
+/** Which records `prune` deletes: those last written before `before`. */
+export type PruneQuery = {
+    /** Finite: compared with the times of the adapter's clock. */
+    readonly before: number;
+    /** An integer from 1 to 1,000: the most records one call deletes. */
+    readonly limit?: number;
+    /** Run stores only; default `['ended']`. A `running` record is never pruned. */
+    readonly status?: readonly ('ended' | 'interrupted')[];
+};
+/** `RunRecord` with a state slot of type `State`. */
+export type RunRecordOf<State> = Omit<RunRecord, 'state'> & {
+    readonly state: State;
+};
+/** `RunWrite` with a state slot of type `State`. */
+export type RunWriteOf<State> = Omit<RunWrite, 'state'> & {
+    readonly state?: State;
+};
+/** `StoredRun` with a state slot of type `State`. */
+export type StoredRunOf<State> = Omit<StoredRun, 'state'> & {
+    readonly state: State;
+};
+/** The outcome of `claimRun` over `StoredRunOf<State>`. */
+export type RunClaimOf<State> = {
+    readonly kind: 'ok' | 'conflict';
+    readonly run: StoredRunOf<State>;
+} | {
+    readonly kind: 'missing';
+};
+/** `ApprovalRecord` with an elicitation slot of type `Ask`. */
+export type ApprovalRecordOf<Ask> = Omit<ApprovalRecord, 'elicitation'> & {
+    readonly elicitation?: Ask;
+};
+/** The outcome of `put` or `answer` over `ApprovalRecordOf<Ask>`. */
+export type ApprovalWriteOf<Ask> = {
+    readonly kind: 'ok' | 'conflict';
+    readonly record: ApprovalRecordOf<Ask>;
+};
+// index.d.ts
+export type { AuditEntry } from './domain/audit.ts';
+export type { Envelope } from './domain/keys.ts';
+export type { ApprovalRecordOf, ApprovalWriteOf, ListPage, ListQuery, PruneQuery, RecordLabels, RunClaimOf, RunRecordOf, RunWriteOf, Scope, StoredRunOf, StoreSummary, } from './domain/stores.ts';
+export type { AuditOptions, AuditSink } from './runtime/audit.ts';
+export type { KeyRing } from './runtime/keys.ts';
+export type { Lifecycle, ManagedApprovalStore, ManagedConversationStore, ManagedRunStore, } from './runtime/managed.ts';
+// runtime/audit.d.ts
+import type { Clock } from '@lugos/core';
+import type { AuditEntry } from '../domain/audit.ts';
+/** Receives each entry; awaited, and a failure is fail-closed (`audit_failed`). */
+export type AuditSink = (entry: AuditEntry) => void | Promise<void>;
+/** The options of the audit wrappers. */
+export type AuditOptions = {
+    readonly sink: AuditSink;
+    /** Default: the system clock. */
+    readonly clock?: Clock;
+    /** Who starts or resumes the runs, deletes or prunes: build the wrapper per request. */
+    readonly actor?: string;
+    readonly tenant?: string;
+    /** `'entry'` adds free-text reasons, which are content; default `'none'`. */
+    readonly content?: 'none' | 'entry';
+};
+// runtime/keys.d.ts
+import type { Scope } from '../domain/stores.ts';
+/**
+ * The caller's keys. `current` gives the AES-GCM 256-bit key that seals, with its id; `byId` the
+ * key that opens a value sealed under that id. Both receive the call's scope: choose keys by
+ * tenant or by key id, never by record labels.
+ */
+export type KeyRing = {
+    current(scope: Scope | undefined): {
+        readonly id: string;
+        readonly key: CryptoKey;
+    } | Promise<{
+        readonly id: string;
+        readonly key: CryptoKey;
+    }>;
+    byId(id: string, scope: Scope | undefined): CryptoKey | undefined | Promise<CryptoKey | undefined>;
+};
+// runtime/managed.d.ts
+import type { ApprovalUpdate, ConversationExchange, Elicitation, Lease, SerializedRunState } from '@lugos/core';
+import type { ApprovalRecordOf, ApprovalWriteOf, ListPage, ListQuery, PruneQuery, RunClaimOf, RunRecordOf, RunWriteOf, Scope, StoredRunOf } from '../domain/stores.ts';
+/** The lifecycle methods every managed store adds to its core port. */
+export interface Lifecycle {
+    delete(id: string, scope?: Scope): Promise<{
+        readonly kind: 'ok' | 'missing';
+    }>;
+    prune(query: PruneQuery, scope?: Scope): Promise<{
+        readonly deleted: readonly string[];
+    }>;
+    list(query: ListQuery, scope?: Scope): Promise<ListPage>;
+}
+/**
+ * A run store that also deletes, prunes and lists. With its default type argument it is
+ * assignable to the core's `RunStore`; with `JsonValue` it can hold sealed states.
+ */
+export interface ManagedRunStore<State = SerializedRunState> extends Lifecycle {
+    readonly kind: 'run';
+    create(record: RunRecordOf<State>, scope?: Scope): Promise<{
+        readonly kind: 'ok' | 'conflict';
+    }>;
+    load(runId: string, scope?: Scope): Promise<RunRecordOf<State> | undefined>;
+    acquire(runId: string, version: number, lease: Omit<Lease, 'version'>, now: number, scope?: Scope): Promise<{
+        readonly kind: 'ok' | 'conflict';
+        readonly record: RunRecordOf<State>;
+    } | {
+        readonly kind: 'missing';
+    }>;
+    write(runId: string, lease: Omit<Lease, 'expiresAt'>, update: RunWriteOf<State>, scope?: Scope): Promise<{
+        readonly kind: 'ok' | 'lost';
+    }>;
+}
+/**
+ * An approval store that also deletes, prunes and lists, by run id: a unit is a run's stored run
+ * and every approval record of that run. Assignable to the core's `ApprovalStore` with its
+ * default type arguments.
+ */
+export interface ManagedApprovalStore<State = SerializedRunState, Ask = Elicitation> extends Lifecycle {
+    readonly kind: 'approval';
+    saveRun(runId: string, state: State, scope?: Scope): Promise<void>;
+    loadRun(runId: string, scope?: Scope): Promise<StoredRunOf<State> | undefined>;
+    claimRun(runId: string, version: number, scope?: Scope): Promise<RunClaimOf<State>>;
+    put(record: ApprovalRecordOf<Ask>, scope?: Scope): Promise<ApprovalWriteOf<Ask>>;
+    get(requestId: string, scope?: Scope): Promise<ApprovalRecordOf<Ask> | undefined>;
+    answer(requestId: string, version: number, update: ApprovalUpdate, scope?: Scope): Promise<ApprovalWriteOf<Ask> | {
+        readonly kind: 'missing';
+    }>;
+    pendingFor(query: {
+        readonly assignee?: string;
+    }, scope?: Scope): Promise<readonly ApprovalRecordOf<Ask>[]>;
+    forRun(runId: string, scope?: Scope): Promise<readonly ApprovalRecordOf<Ask>[]>;
+}
+/** A conversation store that also deletes, prunes and lists, by conversation. */
+export interface ManagedConversationStore extends Lifecycle {
+    readonly kind: 'conversation';
+    load(conversationId: string, query: {
+        readonly last: number;
+    }, scope?: Scope): Promise<readonly ConversationExchange[]>;
+    append(conversationId: string, exchange: ConversationExchange, scope?: Scope): Promise<void>;
+}

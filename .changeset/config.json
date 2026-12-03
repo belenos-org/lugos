@@ -10,6 +10,7 @@
       "@lugos/core",
       "@lugos/elysia",
       "@lugos/evals",
+      "@lugos/governance",
       "@lugos/hitl",
       "@lugos/mcp",
       "@lugos/models",

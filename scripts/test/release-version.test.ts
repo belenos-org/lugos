@@ -89,7 +89,7 @@ describe('the pending changesets', () => {
   }
 
   const expectOneVersion = (versioned: ReturnType<typeof versionInScratch>, version: string) => {
-    expect(versioned).toHaveLength(15)
+    expect(versioned).toHaveLength(16)
     for (const { name, manifest } of versioned) {
       expect(manifest.version, name).toBe(version)
       for (const [dependency, range] of Object.entries<string>(manifest.dependencies ?? {})) {

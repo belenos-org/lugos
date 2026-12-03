@@ -45,6 +45,9 @@
     },
     {
       "path": "packages/context/tsconfig.build.json"
+    },
+    {
+      "path": "packages/governance/tsconfig.build.json"
     }
   ]
 }
