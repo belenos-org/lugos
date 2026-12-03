@@ -41,6 +41,8 @@ export type { ToolInputSchema, ToolValidator } from './domain/schema.ts';
 export type { TruncatedResult } from './domain/truncation.ts';
 export type { ToolDefinition } from './runtime/define-tool.ts';
 export { defineTool } from './runtime/define-tool.ts';
+export type { RetryPolicy } from './runtime/retrying.ts';
+export { retrying } from './runtime/retrying.ts';
 // runtime/define-tool.d.ts
 import type { Effect, Tool, ToolContext } from '@lugos/core';
 import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts';
@@ -72,3 +74,22 @@ export type ToolDefinition<Input = unknown, Context = unknown> = {
  * that is not an integer of at least 64.
  */
 export declare function defineTool<Input, Context = unknown>(definition: ToolDefinition<Input, Context>): Tool<Input, Context>;
+// runtime/retrying.d.ts
+import type { Tool } from '@lugos/core';
+/**
+ * How `retrying` retries. `maxRetries` is an integer of at least 0; `delayMs(attempt)` gives the
+ * wait before retry `attempt` (1 for the first), jitter included; `sleep(ms, signal)` waits it,
+ * by default on a timer that rejects with `signal.reason` when the signal aborts.
+ */
+export type RetryPolicy = {
+    readonly maxRetries: number;
+    delayMs(attempt: number): number;
+    readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+};
+/**
+ * Returns `tool` itself unless `tool.idempotent` is `true`; otherwise a copy whose `execute`
+ * retries a throw, `tool_failed` or `tool_timeout` up to `maxRetries` times, stops once
+ * `ctx.signal` is aborted, and returns or throws the last outcome. Throws `LugosConfigError`
+ * for a `maxRetries` that is not an integer of at least 0.
+ */
+export declare function retrying<Input, Context>(tool: Tool<Input, Context>, policy: RetryPolicy): Tool<Input, Context>;

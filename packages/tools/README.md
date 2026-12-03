@@ -1,10 +1,10 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`.
+> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`.
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, fix a refused definition).
+**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition).
 
 ## Purpose
 
@@ -73,12 +73,21 @@ console.log((await run.result).output) // 'Try the jazz night.'
 | `ToolDefinition.maxResultBytes` | option | When the UTF-8 size of the result's JSON text exceeds it, the result becomes a `TruncatedResult { truncated: true, originalBytes, preview }`: valid JSON, at most `maxResultBytes` once serialized, whose `preview` is the longest prefix of the JSON text that fits and never splits a character. |
 | `ToolDefinition.execute(input, ctx)` | method | The tool's work, with the core's `ToolContext { context, signal, step, callId, idempotencyKey }`; `idempotencyKey` is `runId:step:index`, stable across an interrupt, a resume and a recovery of a durable run: forward it to the service, for example as an HTTP `Idempotency-Key` header. It may return a value, a promise, or `toolError(code, message)` from `@lugos/core`, which passes through unchanged, past the output schema and the size cap; `isToolError` from `@lugos/core` is the test. A plain `{ code, message }` object is a value, checked by the output schema. |
 | `ToolDefinition.idempotent` | option | Declare `true` only when executing the tool again with the same `ctx.idempotencyKey` has no further effect, because the tool or its service deduplicates by key. In a durable run (`RunOptions.durable` in `@lugos/core`), an unknown outcome then runs the tool again with the same key instead of asking a human. |
+| `retrying(tool, policy)` | function | Returns `tool` itself unless `tool.idempotent` is `true`, so a tool that is not idempotent is never retried. Otherwise returns a copy of the tool (every other field kept) whose `execute` runs again, with the very same `ctx` and so the same `idempotencyKey` and `callId`, after a throw or a `tool_failed` or `tool_timeout` tool error, up to `policy.maxRetries` times. `input_invalid`, `output_invalid`, `denied`, any other tool error, a value and a `toolElicitation` are returned at once. Once `ctx.signal` is aborted no further attempt runs; the last outcome is returned or thrown as is. Throws `LugosConfigError` for a `maxRetries` that is not an integer of at least 0. |
+| `RetryPolicy` | type | `{ maxRetries, delayMs(attempt), sleep? }`, with no default count or delay. `delayMs` receives 1 for the first retry and returns the wait in milliseconds; add jitter there, since lugos reads no randomness. `sleep(ms, signal)` waits it; by default a timer, started only when a retry happens, that rejects with `signal.reason` when the signal aborts. A sleep that rejects propagates its rejection. |
 | `ToolDefinition`, `ToolInputSchema`, `ToolValidator`, `TruncatedResult` | types | The definition, its schemas and the truncated result. |
+
+## Retrying a tool: caveats
+
+- **Retry at one layer only.** A tool that calls an HTTP client which already retries should not be wrapped by `retrying` too: the attempts multiply.
+- **A retried `tool_timeout` may overlap the attempt that timed out.** `defineTool` returns `tool_timeout` at once and aborts the tool's signal, but an `execute` that ignores its signal keeps running, so the next attempt can run beside it. This is safe only when the service deduplicates by `ctx.idempotencyKey`.
+- **Long delays hold a durable run's lease.** While `retrying` sleeps, the run keeps its lease without writing: keep the sum of the delays well inside `leaseMs`.
+- **Jitter is the caller's.** Put it inside `delayMs`, with the application's own randomness.
 
 ## Non-goals
 
 - No schema library of its own: any Standard Schema that also implements Standard JSON Schema works.
-- No retries of tool calls: a tool that fails returns an error result to the model.
+- No retry unless asked: a tool that fails returns an error result to the model. `retrying` retries only a tool declared idempotent, with the caller's policy; there is no default count or delay.
 - No default provider, no network call of its own and no telemetry.
 
 ## Licence

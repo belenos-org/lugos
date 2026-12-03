@@ -14,9 +14,10 @@ The usage tests of `@lugos/tools` live in [packages/tools/test/usage/](../../../
 | Cap the size of a tool result and recognise a truncated one | `defineTool`, `TruncatedResult` | [Failure cases](../../guides/tools.md#failure-cases) | [cap-the-size-of-a-tool-result.test.ts](../../../packages/tools/test/usage/cap-the-size-of-a-tool-result.test.ts) |
 | Ask approval before a tool call (`needsApproval` true or a predicate) | `defineTool` | [A complete program](../../guides/tools.md#a-complete-program) | [ask-approval-before-a-tool-call.test.ts](../../../packages/tools/test/usage/ask-approval-before-a-tool-call.test.ts) |
 | Declare a tool idempotent, from a shared definition | `defineTool`, `ToolDefinition` | [The steps](../../guides/tools.md#the-steps) (step 6) | [declare-a-tool-idempotent.test.ts](../../../packages/tools/test/usage/declare-a-tool-idempotent.test.ts) |
+| Retry an idempotent tool after a transient failure, with the same idempotency key | `retrying`, `RetryPolicy`, `defineTool` | none | [retry-an-idempotent-tool.test.ts](../../../packages/tools/test/usage/retry-an-idempotent-tool.test.ts) |
 | Fix a tool definition that `defineTool` refuses | `defineTool` | none | [fix-a-refused-tool-definition.test.ts](../../../packages/tools/test/usage/fix-a-refused-tool-definition.test.ts) |
 
-**Export coverage** (`check-usage`): `@lugos/tools .: 5/5 used, 0 excluded, 0 missing`. [exclusions.json](../../../packages/tools/test/usage/exclusions.json) is therefore empty.
+**Export coverage** (`check-usage`): `@lugos/tools .: 7/7 used, 0 excluded, 0 missing`. [exclusions.json](../../../packages/tools/test/usage/exclusions.json) is therefore empty.
 
 ## Pre-existing tests and their decisions
 
