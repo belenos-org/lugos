@@ -4,7 +4,7 @@
 // system text; the judged material travels only in the user message, as data. A reply outside the
 // schema is `output_invalid`, any other failed judge run `judge_failed`: never a score of 0.
 import type { Budget, Clock, IdGen, JsonSchema, ModelPort, Usage } from '@lugos/core'
-import { defineAgent } from '@lugos/core'
+import { defineAgent, LugosConfigError } from '@lugos/core'
 import type { EvalCase, NotScoredCode } from '../domain/score.ts'
 import { trajectoryOf } from '../domain/trajectory.ts'
 import { defineScorer, type Scorer } from './scorers.ts'
@@ -125,6 +125,9 @@ export function judgeScorer<Case extends EvalCase = EvalCase>(
   options: JudgeOptions & { readonly scale: JudgeScale; readonly trajectory?: boolean },
 ): Scorer<Case> {
   const labels = options.scale.kind === 'labels' ? options.scale.labels : undefined
+  for (const [label, score] of Object.entries(labels ?? {})) {
+    if (!(score >= 0 && score <= 1)) throw new LugosConfigError(`label ${label} scores ${score}`)
+  }
   const field = labels ? 'label' : 'score'
   const ask = judgeAgent(options, field, labels ? Object.keys(labels) : 'score')
   return defineScorer<Case>({

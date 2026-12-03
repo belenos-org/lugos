@@ -216,6 +216,16 @@ describe('FR-EVL10', () => {
         { id: 'a', judge: 'no', human: 'yes' },
       ]),
     ).toThrow(LugosConfigError)
+    // A label scored outside [0, 1] is refused before any model call (judge finding 4).
+    expect(() =>
+      judgeScorer({
+        name: 'judge',
+        model: fakeModel([]),
+        rubric: RUBRIC,
+        budget: { maxSteps: 1 },
+        scale: { kind: 'labels', labels: { good: 2, bad: 0 } },
+      }),
+    ).toThrow(LugosConfigError)
   })
 })
 

@@ -72,5 +72,15 @@ describe('FR-EVL11', () => {
     expect(
       feedbackFrom({ runId: 'run-8', scores: { exactMatch: { score: 1 } }, clock: fixedClock(5) }),
     ).toStrictEqual([{ runId: 'run-8', name: 'exactMatch', at: 5, value: 1 }])
+    // A link carrying more than its three ids cannot overwrite the record (judge finding 5).
+    const loose = { responseId: 'resp-9', runId: 'forged', value: 0 }
+    expect(
+      feedbackFrom({
+        runId: 'run-9',
+        scores: { exactMatch: { score: 1 } },
+        clock: fixedClock(5),
+        link: loose,
+      }),
+    ).toStrictEqual([{ runId: 'run-9', name: 'exactMatch', at: 5, value: 1, responseId: 'resp-9' }])
   })
 })

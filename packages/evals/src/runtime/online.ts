@@ -103,6 +103,7 @@ export function scoredAgent<Context, Output>(
       let consumer: 'none' | 'iterator' | 'result' = 'none'
       let result: Promise<RunResult<Output>> | undefined
       let broken = false
+      let done = false
       let release = () => {}
       const released = new Promise<void>((resolve) => {
         release = resolve
@@ -113,8 +114,10 @@ export function scoredAgent<Context, Output>(
           events.push(next.value)
           return next
         }
+        // Reading `result` after the stream ended pulls again: the run is scored once.
+        if (!done && !broken) ended(events)
+        done = true
         release()
-        if (!broken) ended(events)
         return { done: true, value: undefined }
       }
       const drain = async () => {

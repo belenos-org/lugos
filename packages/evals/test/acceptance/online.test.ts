@@ -203,6 +203,22 @@ describe('FR-EVL21', () => {
       { runId: 'run-1', name: 'seen', at: 7, value: 1, responseId: 'resp-run-1' },
     ])
 
+    // Iterating the stream and then reading `result` scores the run once (judge finding 1).
+    seen.length = 0
+    const both = scoredAgent(helpDesk([say('Within 14 days.')]), options)
+    const handle = both.run('When are refunds paid?')
+    await consume(handle)
+    await handle.result
+    const early = scoredAgent(helpDesk([say('Within 14 days.')]), options)
+    const read = early.run('When are refunds paid?')
+    for await (const event of read) {
+      // `result` read during the iteration: breaking then lets the run end, and it is scored once.
+      void read.result
+      if (event.type === 'text.delta') break
+    }
+    await Promise.all([both.flush(), early.flush()])
+    expect(seen).toHaveLength(2)
+
     seen.length = 0
     const refund: Tool = {
       name: 'refund',

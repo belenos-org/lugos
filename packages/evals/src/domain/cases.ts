@@ -58,6 +58,7 @@ function fromRecord(record: RunRecord, id = record.runId): RunCase {
         )
       : [],
   )
+  if (input === '') throw new LugosConfigError('caseFromRun found no user input in the record')
   return { id, input, expected: expectedOf(end.output, trajectory) }
 }
 

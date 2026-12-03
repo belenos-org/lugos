@@ -60,8 +60,6 @@ export function defineSummaryScorer<Case extends EvalCase = EvalCase>(definition
   return { name, score: async (runs) => checkScore(name, await definition.score(runs)) }
 }
 
-type Scores = { readonly [scorer: string]: ScoreResult }
-
 /** Runs `work` on indices 0 … count − 1, at most `width` at once; the first failure rejects once
  * the work in flight has settled, and no new work starts after it. */
 async function pool(count: number, width: number, work: (index: number) => Promise<void>) {

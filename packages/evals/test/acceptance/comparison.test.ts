@@ -96,5 +96,30 @@ describe('FR-EVL16', () => {
     expect(() =>
       compareReports(small.base, small.candidate, { random: () => 1, resamples: 4 }),
     ).toThrow(LugosConfigError)
+    for (const bad of [
+      { resamples: 0 },
+      { resamples: 2.5 },
+      { level: 0 },
+      { level: 1 },
+      { level: 5 },
+    ]) {
+      expect(() =>
+        compareReports(small.base, small.candidate, { random: () => 0, resamples: 4, ...bad }),
+      ).toThrow(LugosConfigError)
+    }
+
+    // A balanced comparison of many cases stays at p = 1: no underflow to 0 past 1,074 pairs.
+    const many = (up: number, down: number) => {
+      const before: Record<string, Record<string, ScoreResult>> = {}
+      const after: Record<string, Record<string, ScoreResult>> = {}
+      for (let index = 0; index < up + down; index += 1) {
+        before[`c${index}`] = { q: { score: index < up ? 0 : 1 } }
+        after[`c${index}`] = { q: { score: index < up ? 1 : 0 } }
+      }
+      return compareReports(report(before), report(after)).scorers.q?.signTestP
+    }
+    expect(many(550, 550)).toBe(1)
+    expect(many(1000, 1100)).toBeGreaterThan(0.01)
+    expect(many(0, 2000)).toBe(0)
   })
 })

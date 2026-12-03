@@ -35,7 +35,8 @@ export function feedbackFrom(source: {
   readonly clock: Clock
   readonly link?: FeedbackLink
 }): Feedback[] {
-  const at = source.clock.now()
+  const { clock, link } = source
+  const at = clock.now()
   return byName(source.scores).map(([name, result]): Feedback => {
     const { label, explanation } = result
     const outcome =
@@ -49,7 +50,9 @@ export function feedbackFrom(source: {
       ...outcome,
       ...(label !== undefined && { label }),
       ...(explanation !== undefined && { explanation }),
-      ...source.link,
+      ...(link?.traceId !== undefined && { traceId: link.traceId }),
+      ...(link?.spanId !== undefined && { spanId: link.spanId }),
+      ...(link?.responseId !== undefined && { responseId: link.responseId }),
     }
   })
 }

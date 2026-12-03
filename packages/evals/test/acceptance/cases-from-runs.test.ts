@@ -164,6 +164,11 @@ describe('FR-EVL2', () => {
     })
     expect(JSON.stringify(recorded)).not.toContain('knowledge base')
     expect(caseFromRun({ record: conversationRecord(), id: 'transfer' }).id).toBe('transfer')
+    // A record with no user text has no input: refused, like the events form (judge finding 6).
+    const record = conversationRecord()
+    const { conversation: _, ...withoutConversation } = record.state
+    const silent = { ...record, state: { ...withoutConversation, messages: [system] } }
+    expect(() => caseFromRun({ record: silent })).toThrow(LugosConfigError)
   })
 })
 

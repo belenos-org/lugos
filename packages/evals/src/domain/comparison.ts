@@ -38,13 +38,14 @@ export type CompareOptions = {
 const mean = (values: readonly number[]) => values.reduce((sum, x) => sum + x, 0) / values.length
 
 /** p = min(1, 2 · Σ_{i ≤ min(m+, m−)} C(m, i) / 2^m), and 1 with no discordant case. */
+// The terms are summed in log space: 0.5 ** m underflows to 0 past m = 1,074.
 function signTest(up: number, down: number): number {
   const m = up + down
-  let term = 0.5 ** m
+  let log = -m * Math.LN2
   let tail = 0
   for (let i = 0; i <= Math.min(up, down); i += 1) {
-    tail += term
-    term *= (m - i) / (i + 1)
+    tail += Math.exp(log)
+    log += Math.log((m - i) / (i + 1))
   }
   return m === 0 ? 1 : Math.min(1, 2 * tail)
 }
@@ -84,6 +85,10 @@ export function compareReports(
   candidate: GoldenSetReport,
   options: CompareOptions = {},
 ): ReportComparison {
+  const { resamples = 1, level = 0.95 } = options
+  if (!Number.isInteger(resamples) || resamples < 1 || !(level > 0 && level < 1)) {
+    throw new LugosConfigError(`resamples must be a positive integer and level in (0, 1)`)
+  }
   const theirs = new Map(candidate.results.map((result) => [result.caseId, result.scores]))
   const names = (report: GoldenSetReport) =>
     new Set(report.results.flatMap((r) => Object.keys(r.scores)))
