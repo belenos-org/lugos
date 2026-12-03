@@ -137,8 +137,8 @@ if (last[1]?.role !== 'user' || !JSON.stringify(last[1]).includes('Read 5 messag
 ```
 
 1. **Choose a monotone trigger.** It sees the planned messages, their size in bytes (an upper bound on tokens) and the run's usage; the transcript only grows, so a trigger on its size stays true once true.
-2. **Write your summarizer.** It receives the head without the system message, the run's input included, and the run's signal. Put the head in your own model call's user message, never in its system role, and pass it through `redactMessages` if it must be redacted.
-3. **Bring a memo.** A `Map` fits; share one across runs of one agent to reuse summaries, and give each compaction sharing it a `namespace`.
+2. **Write your summarizer.** It receives the head without the system message, the run's input included, and the hook context of the step: the run id, your `context` and the run's signal. Put the head in your own model call's user message, never in its system role, and pass it through `redactMessages` if it must be redacted.
+3. **Bring a memo.** A `Map` fits; share one across runs of one agent to reuse summaries, and give each compaction sharing it a `namespace`. The memo key is the head alone: when your summarizer depends on the tenant in `context`, use one memo, or one `namespace`, per tenant.
 4. **Count the summarizer's usage.** It is not charged to the run: `onUsage` receives it with the run id and the step.
 
 ## Failure cases

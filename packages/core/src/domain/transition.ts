@@ -20,7 +20,7 @@ import type {
 } from './run-state.ts'
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
-import type { ReportedUsage, Usage } from './usage.ts'
+import type { Usage } from './usage.ts'
 import { addUsage, usageDetails, zeroUsage } from './usage.ts'
 
 /**
@@ -100,7 +100,7 @@ export type ToolOutcome = (
       readonly effect: Effect
       readonly idempotent: boolean
     }
-) & { readonly usage?: ReportedUsage }
+) & { readonly usage?: Partial<Usage> }
 
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
 export type JournalEntry = {
@@ -432,13 +432,17 @@ const systemOf = (messages: readonly Message[]) =>
  */
 function prepared(state: RunState, request: PreparedRequest): Transition {
   const specs = state.tools.map((spec) => JSON.stringify(spec))
-  const invented = request.tools.find((spec) => !specs.includes(JSON.stringify(spec)))
-  const check =
-    systemOf(request.messages) !== systemOf(state.messages)
+  const shaped = Array.isArray(request.messages) && Array.isArray(request.tools)
+  const invented = shaped && request.tools.find((spec) => !specs.includes(JSON.stringify(spec)))
+  const check = !shaped
+    ? 'its messages and tools must be arrays'
+    : systemOf(request.messages) !== systemOf(state.messages)
       ? 'its system messages changed'
       : invented && `a tool spec is not one of the agent's: ${invented.name}`
-  const offered = request.tools.map((spec) => spec.name)
-  if (!check) return send({ ...state, offered }, nextCall(state, request))
+  if (!check) {
+    const offered = request.tools.map((spec) => spec.name)
+    return send({ ...state, offered }, nextCall(state, request))
+  }
   const message = `the prepared request is invalid: ${check}`
   return fail(state, { name: 'LugosError', message, code: 'request_invalid' })
 }
@@ -502,9 +506,9 @@ function charge(state: RunState): Transition {
 /**
  * Charges reported usage: each count replaced by its worst case when it is missing or not a
  * non-negative integer. A detail count is copied only when it is one; otherwise it is dropped,
- * and never estimated.
+ * and never estimated. A report marked `estimated` stays so.
  */
-function charging(state: RunState, reported: ReportedUsage | undefined, worstCase: Usage) {
+function charging(state: RunState, reported: Partial<Usage> | undefined, worstCase: Usage) {
   const inputTokens = counted(reported?.inputTokens)
   const outputTokens = counted(reported?.outputTokens)
   const totals: Usage =
@@ -519,7 +523,8 @@ function charging(state: RunState, reported: ReportedUsage | undefined, worstCas
     const tokens = counted(reported?.[key])
     return tokens === undefined ? [] : [[key, tokens] as const]
   })
-  const usage: Usage = { ...totals, ...Object.fromEntries(details) }
+  const marked = reported?.estimated === true && { estimated: true }
+  const usage: Usage = { ...totals, ...Object.fromEntries(details), ...marked }
   const next: RunState = { ...state, usage: addUsage(state.usage, usage) }
   return { state: next, commands: [emit({ type: 'usage', usage })] }
 }
@@ -785,10 +790,10 @@ function begin(state: RunState, call: RunnableToolCall): Transition {
   return saving({ point: 'begin', entry }, { state, commands: [execute] })
 }
 
-/** Settles a tool call, after charging the usage it reported, its worst case being zero. */
+/** Settles a tool call, after charging its reported usage: a missing count is zero, its worst case. */
 function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
   if (outcome.usage === undefined || state.status !== 'tools') return settle(state, index, outcome)
-  const charged = charging(state, outcome.usage, zeroUsage)
+  const charged = charging(state, { ...zeroUsage, ...outcome.usage }, zeroUsage)
   const settled = settle(charged.state, index, outcome)
   return { state: settled.state, commands: [...charged.commands, ...settled.commands] }
 }

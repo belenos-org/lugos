@@ -246,12 +246,14 @@ describe('compaction', () => {
   it("FR-CTX14: given a summarize that returns usage with an onUsage, the same without onUsage, a memo hit, a summarize that throws, and keepSteps 0, chunkSteps 1.5 or no memo, when each runs or is built, then onUsage receives the usage once with that step's hook context and no usage event or RunResult.usage carries it, the run is unchanged without onUsage, a memo hit calls neither, the throw ends the run with its error, and the invalid options throw LugosConfigError", async () => {
     const reported: { usage: ReportedUsage; step: number; runId: string }[] = []
     let summaries = 0
+    const summarizedAt: { step: number; runId: string }[] = []
     const memo = new Map<string, string>()
     const options = (onUsage?: CompactionOptions['onUsage']): Partial<CompactionOptions> => ({
       keepSteps: 1,
       chunkSteps: 1,
-      summarize: async () => {
+      summarize: async (_head, ctx) => {
         summaries++
+        summarizedAt.push({ step: ctx.step, runId: ctx.runId })
         return { text: 'summary', usage: { inputTokens: 50, outputTokens: 10 } }
       },
       ...(onUsage && { onUsage }),
@@ -276,6 +278,8 @@ describe('compaction', () => {
       { inputTokens: 10, outputTokens: 2 },
     ])
     expect(counted.result.usage).toEqual({ inputTokens: 30, outputTokens: 6 })
+    // The summarizer receives the hook context of that step too.
+    expect(summarizedAt).toEqual([{ step: 3, runId: reported[0]?.runId }])
 
     // Without onUsage, the run is the same.
     const silent = await run(3, new Map(), options())

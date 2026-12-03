@@ -24,7 +24,8 @@ import { isRecord } from '../domain/todos.ts'
  * the child's run id, and its tools' idempotency keys, derive from the parent call's. `context`
  * maps the parent's tool context to the child's (default: the parent's context); `output` maps
  * the child's result to the tool's value (default: its output); `onEvent` receives every child
- * event, which the parent's stream never holds.
+ * event, which the parent's stream never holds. An `onEvent` that throws aborts the child, whose
+ * usage is still reported, and the call fails with the error.
  */
 export type AgentToolOptions<Context = unknown, ChildContext = Context> = {
   readonly name: string
@@ -99,9 +100,13 @@ export function agentTool<Context = unknown, ChildContext = Context>(
               resume: carried.state,
               approvals: answersOf(carried.state, ctx.answer),
             })
-      for await (const event of handle) onEvent?.(event)
+      try {
+        for await (const event of handle) onEvent?.(event)
+      } finally {
+        // An `onEvent` that throws stops the child; its usage is reported all the same.
+        ctx.reportUsage?.((await handle.result).usage)
+      }
       const result = await handle.result
-      ctx.reportUsage?.(result.usage)
       return stopped(name, result, round) ?? (output ? output(result) : result.output)
     },
   }

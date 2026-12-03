@@ -192,6 +192,37 @@ describe('agentTool: outcomes', () => {
     await finished
     expect(childEvents.at(-1)).toEqual({ type: 'run.finished', stopReason: 'aborted' })
     expect((await run.result).stopReason).toBe('aborted')
+    // An onEvent that throws stops the child, and its usage is still charged, once.
+    const sinking = childOf(
+      [
+        callTurn([['c1', 'look', {}]], { inputTokens: 100, outputTokens: 70 }),
+        textTurn('done', { inputTokens: 10, outputTokens: 10 }),
+      ],
+      [childTool('look', 'read', seen)],
+    )
+    const throwing = agentTool({
+      name: 'delegate',
+      description: 'Delegates.',
+      effect: 'read',
+      child: sinking.factory,
+      onEvent: (event) => {
+        if (event.type === 'tool.call') throw new Error('sink down')
+      },
+    })
+    const sunk = parentOf(throwing, [
+      callTurn([['p1', 'delegate', { task: 'Do it.' }]], { inputTokens: 1, outputTokens: 1 }),
+      textTurn('Parent done.', { inputTokens: 1, outputTokens: 1 }),
+    ])
+    const handle = sunk.agent.run('Go.')
+    const sunkEvents = await collect(handle)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(resultsIn(sunkEvents)[0]).toMatchObject({
+      kind: 'error',
+      output: { code: 'tool_failed' },
+    })
+    expect(JSON.stringify(resultsIn(sunkEvents)[0]?.output)).toContain('sink down')
+    expect(sinking.model.requests).toHaveLength(1)
+    expect((await handle.result).usage).toEqual({ inputTokens: 102, outputTokens: 72 })
   })
 
   it("FR-CTX21: given a parent with budget { maxOutputTokens: 100 } and an agentTool whose child's model reports outputTokens: 70, when the parent runs, then a usage event emitted when the tool call settles and before its tool.result carries the child's usage, RunResult.usage includes it, and the parent's next request has maxOutputTokens reduced by it, or the run stops with budget when nothing is left", async () => {
@@ -232,6 +263,20 @@ describe('agentTool: outcomes', () => {
     const spent = await run(95)
     expect(spent.result.stopReason).toBe('budget')
     expect(spent.model.requests).toHaveLength(1)
+
+    // A child whose usage is estimated is charged to the parent as estimated.
+    const unsure = childOf([textTurn('done', { outputTokens: 10 })])
+    const estimating = agentTool({
+      name: 'delegate',
+      description: 'Delegates.',
+      effect: 'read',
+      child: unsure.factory,
+    })
+    const parent = parentOf(estimating, [delegate(), textTurn('Parent done.')])
+    const estimated = await collect(parent.agent.run('Go.'))
+    expect(usageIn(estimated).filter((usage) => usage.outputTokens === 10)).toMatchObject([
+      { estimated: true },
+    ])
   })
 })
 

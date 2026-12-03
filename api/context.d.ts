@@ -40,10 +40,12 @@ export type CompactionMemo = {
 };
 /**
  * `trigger` sees the planned messages, their size with the tools as JSON bytes (an upper bound on
- * tokens) and the run's usage so far. `summarize` writes the summary of the head; its `usage`, if
- * any, goes to `onUsage`, never to the run's budget. The last `keepSteps` steps are kept verbatim
- * and the cut moves by `chunkSteps` steps, both integers ≥ 1. `namespace` tells apart two
- * compactions that share one `memo`.
+ * tokens) and the run's usage so far. `summarize` writes the summary of the head, given the hook
+ * context of that step (its run id, context and signal); its `usage`, if any, goes to `onUsage`,
+ * never to the run's budget. The last `keepSteps` steps are kept verbatim and the cut moves by
+ * `chunkSteps` steps, both integers ≥ 1. `namespace` tells apart two compactions that share one
+ * `memo`. The memo key holds neither the run nor its context: a summarizer whose behaviour
+ * depends on them needs one memo, or one `namespace`, per tenant.
  */
 export type CompactionOptions<Context = unknown> = {
     readonly trigger: (view: {
@@ -51,9 +53,7 @@ export type CompactionOptions<Context = unknown> = {
         readonly requestBytes: number;
         readonly usage: Usage;
     }) => boolean;
-    readonly summarize: (head: readonly Message[], ctx: {
-        readonly signal: AbortSignal;
-    }) => Promise<{
+    readonly summarize: (head: readonly Message[], ctx: PrepareContext<Context>) => Promise<{
         readonly text: string;
         readonly usage?: ReportedUsage;
     }>;

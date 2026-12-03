@@ -84,7 +84,8 @@ import type { Agent, AgentEvent, Effect, IdGen, RunResult, Tool, ToolContext } f
  * the child's run id, and its tools' idempotency keys, derive from the parent call's. `context`
  * maps the parent's tool context to the child's (default: the parent's context); `output` maps
  * the child's result to the tool's value (default: its output); `onEvent` receives every child
- * event, which the parent's stream never holds.
+ * event, which the parent's stream never holds. An `onEvent` that throws aborts the child, whose
+ * usage is still reported, and the call fails with the error.
  */
 export type AgentToolOptions<Context = unknown, ChildContext = Context> = {
     readonly name: string;

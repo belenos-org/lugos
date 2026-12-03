@@ -61,7 +61,7 @@ A middleware whose `prepareModel` replaces the oldest steps of the planned messa
 | Option | Default | Meaning |
 |---|---|---|
 | `trigger(view)` | required | Whether to compact this model call. `view` holds the planned `messages`, `requestBytes` (the UTF-8 bytes of the planned messages and tools as JSON, an upper bound on tokens) and the run's `usage` so far. Evaluated at each step on the untransformed transcript. |
-| `summarize(head, { signal })` | required | Your summarizer: returns `{ text, usage? }` for the messages it replaces. `signal` is the run's. |
+| `summarize(head, ctx)` | required | Your summarizer: returns `{ text, usage? }` for the messages it replaces. `ctx` is the hook context of the step: its `runId`, `step`, `context` and the run's `signal`. The memo key holds neither the run nor its context, so a summarizer whose key, model or redaction depends on the tenant needs one memo, or one `namespace`, per tenant. |
 | `keepSteps` | required | The most recent steps kept verbatim, an integer ≥ 1 |
 | `chunkSteps` | required | The cut moves by whole chunks of this many steps, an integer ≥ 1 |
 | `memo` | required | Your `CompactionMemo`: `get(key)` and `set(key, text)`, which a `Map` fits |

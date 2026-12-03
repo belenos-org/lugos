@@ -153,6 +153,16 @@ describe('usage reported by a tool', () => {
       answerUsage,
     ])
 
+    // A missing count is zero, a tool's worst case: the usage stays exact.
+    const partial = await runWith(
+      work((_input, ctx) => {
+        ctx.reportUsage?.({ inputTokens: 50 })
+        return 'worked'
+      }),
+    )
+    expect(usageOf(partial.events)[1]).toEqual({ inputTokens: 50, outputTokens: 0 })
+    expect(partial.result.usage).toEqual({ inputTokens: 80, outputTokens: 12 })
+
     // A needsApproval predicate has no reporter.
     let predicateReporter: unknown = 'unset'
     const predicate = await runWith(

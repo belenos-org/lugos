@@ -396,6 +396,27 @@ describe('prepareModel', () => {
       'answer',
       'read',
     ])
+
+    // A JavaScript hook whose request lacks its tools ends the run, it does not throw.
+    const model = scriptedModel([textTurn(['never'])])
+    const untyped = defineAgent({
+      name: 'untyped',
+      model,
+      middleware: [
+        {
+          prepareModel: (_ctx, request) => {
+            const partial = { ...request }
+            Reflect.deleteProperty(partial, 'tools')
+            return partial
+          },
+        },
+      ],
+      budget: { maxSteps: 1 },
+      ...settings(),
+    })
+    const broken = await collect(untyped.run('Answer.'))
+    expect(errorOf(broken).map((error) => error.code)).toEqual(['request_invalid'])
+    expect(model.requests).toHaveLength(0)
   })
 
   it('FR-CTX6: given maxInputTokens between the prepared and the untransformed worst case, a hook that grows the request past it, maxOutputTokens: 100 with a shrinking hook, and runs whose output tokens are exhausted or whose input tokens used reach maxInputTokens with a counting hook, when a run is made for each, then the first model call is made with the worst case of the prepared request, the second ends with budget before step.started, the third sends the allowance computed on the prepared request, and the last two end with budget before the pipeline', async () => {

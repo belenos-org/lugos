@@ -19,7 +19,7 @@ import type {
   ToolOutcome,
 } from '../domain/transition.ts'
 import { transition } from '../domain/transition.ts'
-import type { ReportedUsage } from '../domain/usage.ts'
+import type { Usage } from '../domain/usage.ts'
 import { usageDetails } from '../domain/usage.ts'
 import type { IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
@@ -275,7 +275,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
 
   async function runTool(call: RunnableToolCall, step: number): Promise<LoopInput> {
     const { index, begun } = call
-    let usage: ReportedUsage | undefined
+    let usage: Partial<Usage> | undefined
     let open = true
     const settled = (outcome: ToolOutcome): LoopInput => {
       open = false
@@ -287,7 +287,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         ...(begun && { begun }),
       }
     }
-    const reportUsage = (reported: ReportedUsage) => {
+    const reportUsage = (reported: Partial<Usage>) => {
       if (open) usage = summed(usage, reported)
     }
     try {
@@ -366,9 +366,13 @@ function abortion(signal: AbortSignal): { fired: Promise<null>; stop: () => void
   return { fired, stop }
 }
 
-/** Sums two usage reports; a sum with a count that is not a non-negative integer is -1, invalid. */
-function summed(a: ReportedUsage = {}, b: ReportedUsage): ReportedUsage {
-  const sum: { -readonly [K in keyof ReportedUsage]: ReportedUsage[K] } = { ...a }
+/**
+ * Sums two usage reports; a sum with a count that is not a non-negative integer is -1, invalid.
+ * The sum is estimated when either report is.
+ */
+function summed(a: Partial<Usage> = {}, b: Partial<Usage>): Partial<Usage> {
+  const sum: { -readonly [K in keyof Usage]?: Usage[K] } = { ...a }
+  if (b.estimated === true) sum.estimated = true
   for (const key of ['inputTokens', 'outputTokens', ...usageDetails] as const) {
     const [x = 0, y] = [a[key], b[key]]
     if (y !== undefined)

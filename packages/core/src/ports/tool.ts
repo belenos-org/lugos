@@ -4,7 +4,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Elicitation } from '../domain/decision.ts'
 import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import type { Effect } from '../domain/tool-call.ts'
-import type { ReportedUsage } from '../domain/usage.ts'
+import type { Usage } from '../domain/usage.ts'
 
 /** What a tool receives besides its input. `context` is the caller's own value. */
 export type ToolContext<Context = unknown> = {
@@ -21,8 +21,9 @@ export type ToolContext<Context = unknown> = {
   /**
    * Reports usage the tool spent, such as a subagent's model calls; given to `execute` only. The
    * reports of one call are summed and charged when it settles; a report after that is ignored.
+   * A missing count is zero; `estimated: true`, as a child run's usage may hold, marks the charge.
    */
-  reportUsage?(usage: ReportedUsage): void
+  reportUsage?(usage: Partial<Usage>): void
 }
 
 /** Declared as a method so that, like `execute`, a typed tool fits `Tool<unknown, Context>`. */
