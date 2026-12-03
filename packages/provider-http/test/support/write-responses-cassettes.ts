@@ -106,7 +106,7 @@ function resource(request: JsonObject, status: string, fields: JsonObject = {}):
     service_tier: 'default',
     metadata: {},
     safety_identifier: null,
-    prompt_cache_key: null,
+    prompt_cache_key: request.prompt_cache_key ?? null,
     ...fields,
     usage: usage === undefined ? null : usage,
   }
@@ -363,6 +363,14 @@ await write(
   'responses-options',
   options.map((request) => ({ request, body: helloStream(request) })),
 )
+
+// FR-CTX25: a prompt cache key, a caller field sent through `body`.
+const cacheKeyRequest = body([system('You are terse.'), user('Say hello.')], {
+  prompt_cache_key: 'tenant-42-support',
+})
+await write('responses-prompt-cache-key', [
+  { request: cacheKeyRequest, body: helloStream(cacheKeyRequest, [DONE]) },
+])
 
 // FR-OR5: text and usage.
 await write('responses-text', [{ request: textRequest, body: helloStream(textRequest, [DONE]) }])

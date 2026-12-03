@@ -67,6 +67,7 @@ Observed on a hosted Open Responses endpoint serving an open-weight reasoning mo
 |---|---|---|---|
 | End-user id | `safety_identifier` through `body` | `safety_identifier` through `body` | `metadata.user_id` through `body` |
 | Other caller metadata | `metadata`, `prompt_cache_key` through `body` | `metadata`, `prompt_cache_key` through `body` | through `body` |
+| Cache hints (M13) | `prompt_cache_key` through `body`; reads as `cachedInputTokens` | `prompt_cache_key` through `body` (at most 64 characters); reads as `cachedInputTokens` | top-level `cache_control: { type: 'ephemeral' }` through `body`; reads and writes as `cachedInputTokens` and `cacheWriteInputTokens`; no per-message mark |
 | Credentials | `Authorization: Bearer` from `apiKey`, or any header from `headers` | same | same; a server that wants `x-api-key` gets it through `headers` |
 
 lugos never sets an identity field or header on its own: the caller passes them, per run, through a per-run model's `headers` or `body`. A user id sent to a provider is personal data: send an opaque or hashed id.

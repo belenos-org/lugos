@@ -22,6 +22,7 @@ capability is built.
 | Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
 | Redaction | FR-CTX17 | `packages/otel/test/acceptance/redact.test.ts` | `api/otel.d.ts` | `readonly redact?: Redact` | `toEqual` on the agent span's `gen_ai.input.messages`: the marker unreplaced |
 | The todo tool | FR-CTX19 | `packages/tools/test/acceptance/todo-tool.test.ts` | `api/tools.d.ts` | `todoTool` | `toEqual` on the first two tool results: `null` instead of the three-item and two-item lists sent |
+| Cache hints | FR-CTX25 | `packages/provider-http/test/acceptance/cache-hints.test.ts` | none | none: no source line changes | none: the test is new and passes, as FR-CTX28 allows; it documents existing behaviour |
 
 Notes:
 
@@ -57,3 +58,7 @@ Notes:
 - T8's test ran at `bc592fd`, T7's commit, with a stub of `todoTool` of the final signature that
   returns a `read`, idempotent tool whose `execute` returns `null` and an empty middleware:
   FR-CTX19 as above.
+- T10's test (FR-CTX25) ran at `b8fc669`, T8's commit, and passed with no source change: the cache
+  hints are `body` fields the provider already sends. Without the field, the recorded Messages
+  session finds no matching cassette and the test fails on `cachedInputTokens`. The usage test
+  `packages/provider-http/test/usage/use-a-provider-prompt-cache.test.ts` documents the same.

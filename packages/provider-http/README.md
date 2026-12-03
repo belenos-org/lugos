@@ -1,10 +1,10 @@
 # @lugos/provider-http
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats. Milestone M13: cache hints documented and tested as `body` fields.
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, embed texts, transcribe audio), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, embed texts, transcribe audio), which you can copy.
 
 ## Purpose
 
@@ -165,6 +165,16 @@ export const runFor = (userId: string, input: string) =>
   })
 ```
 
+## Cache hints
+
+Prompt caching is asked through `body`; lugos adds no cache field of its own and no source line is specific to it.
+
+- **Messages API:** `body: { cache_control: { type: 'ephemeral' } }` at the top level asks for automatic caching, which places the breakpoint on the last cacheable block. Cache reads and writes come back as `cachedInputTokens` and `cacheWriteInputTokens`, parts of `inputTokens`.
+- **Chat completions and Open Responses:** `body: { prompt_cache_key }` routes requests that share a prefix together (at most 64 characters on Open Responses). Cached reads come back as `cachedInputTokens`.
+- **A key per tenant** goes in a per-run model built with its own `body`, from the same model name so that it keeps the agent model's id: `agent.run(input, { model: provider.chat('m', { body: { prompt_cache_key: tenantKey } }) })`.
+- **What breaks a cached prefix:** any change to the system prompt, the tools or an earlier message. Compaction and per-step tool selection (`@lugos/context`) change them, so compact in chunks rather than at every step, and keep the tool list stable where caching matters more than a shorter list.
+- **Not yet:** a cache mark on one message (a per-message breakpoint) has no vendor-neutral form in lugos; it is a follow-up.
+
 ## API surface
 
 | Export | Kind | Description |
@@ -246,7 +256,7 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 - No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
 - No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`, `/responses/compact`).
 - For Open Responses: no multimodal input, no hosted tools (they would make the server act on the network for lugos), no `parallel_tool_calls` or `reasoning` options, and no WebSocket mode.
-- For the Messages API: no thinking or effort option (set them through `body`), no cache marks, citations, server tools, images or documents, no batches or token counting, and no continuation of a paused turn.
+- For the Messages API: no thinking or effort option (set them through `body`), no per-message cache marks (the top-level `cache_control` goes through `body`), citations, server tools, images or documents, no batches or token counting, and no continuation of a paused turn.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.
 
