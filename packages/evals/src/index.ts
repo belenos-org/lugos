@@ -11,7 +11,14 @@ export type { JsonCase } from './domain/dataset.ts'
 export { formatCases, readCases } from './domain/dataset.ts'
 export { formatReport } from './domain/markdown.ts'
 export type { Passage } from './domain/passages.ts'
-export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts'
+export type {
+  CaseScores,
+  GoldenSetReport,
+  ScorerSummary,
+  SuiteStats,
+  TrialScores,
+  TrialStats,
+} from './domain/report.ts'
 export type {
   EvalCase,
   Expected,
@@ -30,8 +37,15 @@ export type {
   TrajectoryOptions,
   TrajectoryOrder,
 } from './domain/trajectory.ts'
-export type { GoldenSet } from './runtime/golden-set.ts'
-export { runGoldenSet } from './runtime/golden-set.ts'
+export type { GoldenSet, SummaryInput, SummaryScorer } from './runtime/golden-set.ts'
+export { defineSummaryScorer, runGoldenSet } from './runtime/golden-set.ts'
+export {
+  embeddingSimilarity,
+  exactMatch,
+  includes,
+  jsonMatch,
+  regexMatch,
+} from './runtime/heuristics.ts'
 export type {
   JudgeOptions,
   JudgeScale,

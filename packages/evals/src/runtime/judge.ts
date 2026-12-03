@@ -101,13 +101,10 @@ function judgeAgent(options: JudgeOptions, name: string, field: Field) {
     material: unknown,
   ): Promise<{ readonly reply: Reply; readonly usage: Usage } | NotScored> => {
     const result = await agent.run(`${PREAMBLE}${JSON.stringify(material)}`).result
-    if (result.error !== undefined) {
-      const invalid = result.error.code === 'output_invalid'
-      const why = result.error.code ?? result.error.name
-      return {
-        notScored: `the judge failed: ${why}`,
-        code: invalid ? 'output_invalid' : 'judge_failed',
-      }
+    const { error } = result
+    if (error !== undefined) {
+      const code = error.code === 'output_invalid' ? 'output_invalid' : 'judge_failed'
+      return { notScored: `the judge failed: ${error.code ?? error.name}`, code }
     }
     if (result.stopReason !== 'end' || result.output === undefined) {
       return { notScored: `the judge stopped: ${result.stopReason}`, code: 'judge_failed' }
@@ -127,11 +124,9 @@ function inputOf(testCase: EvalCase): string | undefined {
 export function judgeScorer<Case extends EvalCase = EvalCase>(
   options: JudgeOptions & { readonly scale: JudgeScale; readonly trajectory?: boolean },
 ): Scorer<Case> {
-  const { scale } = options
-  const ask =
-    scale.kind === 'score'
-      ? judgeAgent(options, 'score', 'score')
-      : judgeAgent(options, 'label', Object.keys(scale.labels))
+  const labels = options.scale.kind === 'labels' ? options.scale.labels : undefined
+  const field = labels ? 'label' : 'score'
+  const ask = judgeAgent(options, field, labels ? Object.keys(labels) : 'score')
   return defineScorer<Case>({
     name: options.name,
     score: async ({ case: testCase, events, result }) => {
@@ -143,16 +138,11 @@ export function judgeScorer<Case extends EvalCase = EvalCase>(
       })
       if ('notScored' in asked) return asked
       const { reply, usage } = asked
-      const explanation = reply.reasoning
-      if (scale.kind === 'labels' && typeof reply.label === 'string') {
-        const score = scale.labels[reply.label] ?? Number.NaN
-        return { score, explanation, label: reply.label, usage }
-      }
-      return {
-        score: typeof reply.score === 'number' ? reply.score : Number.NaN,
-        explanation,
-        usage,
-      }
+      // The validator checked the field: a score in [0, 1], or one of the scale's own labels.
+      const value = reply[field]
+      const label = labels && String(value)
+      const score = label === undefined ? Number(value) : (labels?.[label] ?? Number.NaN)
+      return { score, explanation: reply.reasoning, ...(label !== undefined && { label }), usage }
     },
   })
 }

@@ -7,7 +7,34 @@ import type { ScoreResult } from './score.ts'
 /** The scores of one case, keyed by scorer name. */
 export type CaseScores = {
   readonly caseId: string
+  readonly runId?: string
   readonly scores: { readonly [scorer: string]: ScoreResult }
+  readonly trials?: readonly TrialScores[]
+  readonly stats?: { readonly [scorer: string]: TrialStats }
+}
+
+/** The scores of one trial of a case. */
+export type TrialScores = {
+  readonly runId?: string
+  readonly scores: { readonly [scorer: string]: ScoreResult }
+}
+
+/** One scorer over the trials of a case (ADR 0014, section 7). */
+export type TrialStats = {
+  readonly n: number
+  readonly passes: number
+  readonly mean: number | null
+  readonly variance: number | null
+  readonly flaky: boolean
+}
+
+/** One scorer over the suite: `passAtK[k − 1]` and `passHatK[k − 1]` for k = 1 … trials. */
+export type SuiteStats = {
+  readonly mean: number | null
+  readonly standardError: number | null
+  readonly wilson?: readonly [number, number]
+  readonly passAtK: readonly (number | null)[]
+  readonly passHatK: readonly (number | null)[]
 }
 
 /** One scorer over the set: the mean of its scored cases (`null` when none), and the counts. */
@@ -22,6 +49,8 @@ export type GoldenSetReport = {
   readonly cases: number
   readonly scorers: { readonly [scorer: string]: ScorerSummary }
   readonly results: readonly CaseScores[]
+  readonly summaries?: { readonly [summary: string]: ScoreResult }
+  readonly suite?: { readonly [scorer: string]: SuiteStats }
 }
 
 /** Throws on a repeated name, which would merge two columns of the report. */

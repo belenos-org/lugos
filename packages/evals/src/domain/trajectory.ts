@@ -47,8 +47,8 @@ function isObject(value: JsonValue): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** Deep equality of JSON values; object key order does not matter. */
-function equal(a: JsonValue, b: JsonValue, partial = false): boolean {
+/** Deep equality of JSON values, or with `partial` of the expected keys only; key order is free. */
+export function equal(a: JsonValue, b: JsonValue, partial = false): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&

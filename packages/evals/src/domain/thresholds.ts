@@ -23,7 +23,13 @@ export function checkThresholds(
   report: GoldenSetReport,
   thresholds: { readonly [scorer: string]: number },
 ): readonly ThresholdCheck[] {
-  const summaries = new Map(Object.entries(report.scorers))
+  // Summary scorers share the scorers' key space: their score is their mean.
+  const summaries = new Map<string, { readonly mean: number | null }>(
+    Object.entries(report.scorers),
+  )
+  for (const [name, result] of Object.entries(report.summaries ?? {})) {
+    summaries.set(name, { mean: 'score' in result ? result.score : null })
+  }
   return byName(thresholds).map(([scorer, minimum]): ThresholdCheck => {
     const mean = summaries.get(scorer)?.mean
     if (mean === undefined) throw new LugosConfigError(`threshold for unknown scorer ${scorer}`)

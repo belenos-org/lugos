@@ -61,6 +61,10 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Judge scorer** | A scorer that asks a judge agent, on the caller's model and rubric, to grade a run (`judgeScorer`). Its reasoning is the result's *explanation*. | A human review; a deterministic scorer |
 | **Pairwise judge** | A judge that compares a baseline and a candidate output, once in each order; a verdict counts only when both orders agree, else it is a tie. | A judge scorer, which grades one output |
 | **Agreement** (judge) | How often a judge's labels match a human's on the same items, with Cohen's kappa correcting for chance. | Consensus between the two orders of a pairwise judge |
+| **Trial** | One of several runs of the same case (`trials` in `runGoldenSet`), to measure how much the answers vary. | A step; a retry |
+| **Flaky** (case) | A case whose scored trials both pass and fail. | A failing case |
+| **pass@k** / **pass^k** | The chance that at least one, or all, of k trials of a case pass, estimated from its n scored trials and c passes. | A threshold |
+| **Summary scorer** | A scorer over every run of the golden set at once, whose result goes to `report.summaries`. | A scorer, which scores one run |
 | **JSONL case** | A `JsonCase`: one line of a JSONL dataset read by `readCases`, an object with a string `id`, an optional boolean `shouldAbstain` and other fields left `unknown` for the caller to check. | A scorer input |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |

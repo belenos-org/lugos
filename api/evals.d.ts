@@ -63,7 +63,8 @@ export declare function formatCases(cases: readonly EvalCase[]): string;
 import { type GoldenSetReport } from './report.ts';
 /**
  * Renders `report` as Markdown: the case count, one row per scorer with its mean (three
- * decimals, `no scored case` when none), scored and not-scored counts, then one row per case.
+ * decimals, `no scored case` when none), scored and not-scored counts, then one row per case,
+ * then, when the report has summaries, one row per summary scorer.
  */
 export declare function formatReport(report: GoldenSetReport): string;
 // domain/passages.d.ts
@@ -95,9 +96,37 @@ import type { ScoreResult } from './score.ts';
 /** The scores of one case, keyed by scorer name. */
 export type CaseScores = {
     readonly caseId: string;
+    readonly runId?: string;
     readonly scores: {
         readonly [scorer: string]: ScoreResult;
     };
+    readonly trials?: readonly TrialScores[];
+    readonly stats?: {
+        readonly [scorer: string]: TrialStats;
+    };
+};
+/** The scores of one trial of a case. */
+export type TrialScores = {
+    readonly runId?: string;
+    readonly scores: {
+        readonly [scorer: string]: ScoreResult;
+    };
+};
+/** One scorer over the trials of a case (ADR 0014, section 7). */
+export type TrialStats = {
+    readonly n: number;
+    readonly passes: number;
+    readonly mean: number | null;
+    readonly variance: number | null;
+    readonly flaky: boolean;
+};
+/** One scorer over the suite: `passAtK[k − 1]` and `passHatK[k − 1]` for k = 1 … trials. */
+export type SuiteStats = {
+    readonly mean: number | null;
+    readonly standardError: number | null;
+    readonly wilson?: readonly [number, number];
+    readonly passAtK: readonly (number | null)[];
+    readonly passHatK: readonly (number | null)[];
 };
 /** One scorer over the set: the mean of its scored cases (`null` when none), and the counts. */
 export type ScorerSummary = {
@@ -112,6 +141,12 @@ export type GoldenSetReport = {
         readonly [scorer: string]: ScorerSummary;
     };
     readonly results: readonly CaseScores[];
+    readonly summaries?: {
+        readonly [summary: string]: ScoreResult;
+    };
+    readonly suite?: {
+        readonly [scorer: string]: SuiteStats;
+    };
 };
 /** Throws on a repeated name, which would merge two columns of the report. */
 export declare function checkUnique(what: string, names: readonly string[]): void;
@@ -188,6 +223,15 @@ export declare function scoreCitations(input: ScorerInput, cited: CitedAccessor,
 export type Forbidden = readonly string[] | ((passage: Passage) => boolean);
 /** 1 when no retrieved passage, and no cited id, is forbidden. */
 export declare function scoreForbidden(input: ScorerInput, forbidden: Forbidden, cited?: CitedAccessor, tool?: string): ScoreResult;
+// domain/stats.d.ts
+import type { SuiteStats, TrialStats } from './report.ts';
+/** One scorer over the scored trials of a case; a trial passes at a score ≥ `passAt`. */
+export declare function trialStats(scores: readonly number[], passAt: number): TrialStats;
+/**
+ * One scorer over the suite, from each case's trial statistics. The mean and standard error are
+ * over case means (trials averaged first); the Wilson interval only with one trial per case.
+ */
+export declare function suiteStats(cases: readonly TrialStats[], trials: number): SuiteStats;
 // domain/thresholds.d.ts
 import { type GoldenSetReport } from './report.ts';
 /**
@@ -234,6 +278,8 @@ export type TrajectoryOptions = {
 export declare function trajectoryEntry({ name, input, }: Pick<ToolCall, 'name' | 'input'>): TrajectoryEntry;
 /** The tool calls the model asked for, in order: denied ones included. */
 export declare function trajectoryOf(events: readonly AgentEvent[]): TrajectoryEntry[];
+/** Deep equality of JSON values, or with `partial` of the expected keys only; key order is free. */
+export declare function equal(a: JsonValue, b: JsonValue, partial?: boolean): boolean;
 /** 1 when the run's tool calls match `case.expected.trajectory` under `options`, else 0. */
 export declare function scoreTrajectory(input: ScorerInput, options: TrajectoryOptions): ScoreResult;
 // index.d.ts
@@ -245,14 +291,15 @@ export type { JsonCase } from './domain/dataset.ts';
 export { formatCases, readCases } from './domain/dataset.ts';
 export { formatReport } from './domain/markdown.ts';
 export type { Passage } from './domain/passages.ts';
-export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts';
+export type { CaseScores, GoldenSetReport, ScorerSummary, SuiteStats, TrialScores, TrialStats, } from './domain/report.ts';
 export type { EvalCase, Expected, NotScoredCode, ScoredRun, ScoreResult, ScorerInput, TrajectoryEntry, } from './domain/score.ts';
 export type { CitedAccessor, Forbidden } from './domain/scorers.ts';
 export type { ThresholdCheck } from './domain/thresholds.ts';
 export { checkThresholds } from './domain/thresholds.ts';
 export type { ArgsMode, ArgsRule, TrajectoryOptions, TrajectoryOrder, } from './domain/trajectory.ts';
-export type { GoldenSet } from './runtime/golden-set.ts';
-export { runGoldenSet } from './runtime/golden-set.ts';
+export type { GoldenSet, SummaryInput, SummaryScorer } from './runtime/golden-set.ts';
+export { defineSummaryScorer, runGoldenSet } from './runtime/golden-set.ts';
+export { embeddingSimilarity, exactMatch, includes, jsonMatch, regexMatch, } from './runtime/heuristics.ts';
 export type { JudgeOptions, JudgeScale, PairwiseCompare, PairwiseResult, PairwiseVerdict, } from './runtime/judge.ts';
 export { judgeScorer, pairwiseJudge, pairwiseScorer } from './runtime/judge.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';
@@ -260,19 +307,69 @@ export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource
 // runtime/golden-set.d.ts
 import type { AgentEvent } from '@lugos/core';
 import { type GoldenSetReport } from '../domain/report.ts';
-import type { EvalCase } from '../domain/score.ts';
+import { type EvalCase, type ScoreResult, type ScorerInput } from '../domain/score.ts';
 import type { Scorer } from './scorers.ts';
-/** A golden set: its cases, how to run one (for example `agent.run(...)`), and its scorers. */
+/**
+ * A golden set: its cases, how to run one (for example `agent.run(...)`), its scorers and summary
+ * scorers. `trials` (default 1) runs each case that many times, `passAt` (default 1) is the score
+ * a trial passes at, `concurrency` (default 1) bounds the runs and scorings in flight, and
+ * `runIds` copies each run's id into the report.
+ */
 export type GoldenSet<Case extends EvalCase> = {
     readonly cases: readonly Case[];
-    readonly run: (testCase: Case) => AsyncIterable<AgentEvent> | Iterable<AgentEvent>;
+    readonly run: (testCase: Case, trial: number) => AsyncIterable<AgentEvent> | Iterable<AgentEvent>;
     readonly scorers: readonly Scorer<Case>[];
+    readonly summaryScorers?: readonly SummaryScorer<Case>[];
+    readonly trials?: number;
+    readonly passAt?: number;
+    readonly concurrency?: number;
+    readonly runIds?: boolean;
 };
+/** What a summary scorer receives for each run: the scorer input and the run's scores. */
+export type SummaryInput<Case extends EvalCase = EvalCase> = ScorerInput<Case> & {
+    readonly scores: {
+        readonly [scorer: string]: ScoreResult;
+    };
+};
+/** A named scorer over every run of the golden set, in case then trial order. */
+export type SummaryScorer<Case extends EvalCase = EvalCase> = {
+    readonly name: string;
+    readonly score: (runs: readonly SummaryInput<Case>[]) => Promise<ScoreResult>;
+};
+/** Defines a summary scorer; a score outside [0, 1] rejects with `LugosConfigError`. */
+export declare function defineSummaryScorer<Case extends EvalCase = EvalCase>(definition: {
+    readonly name: string;
+    readonly score: (runs: readonly SummaryInput<Case>[]) => ScoreResult | Promise<ScoreResult>;
+}): SummaryScorer<Case>;
 /**
- * Runs each case, collects its events, folds its `RunResult` from them, and scores it with
- * every scorer. Cases run one after another, so a deterministic run gives the same report.
+ * Runs each case `trials` times, collects its events, folds its `RunResult` from them, and scores
+ * it with every scorer, at most `concurrency` runs or scorings at once. Repeated case ids or
+ * scorer names, and invalid options, throw `LugosConfigError` before any run.
  */
 export declare function runGoldenSet<Case extends EvalCase>(set: GoldenSet<Case>): Promise<GoldenSetReport>;
+// runtime/heuristics.d.ts
+import type { EmbeddingPort } from '@lugos/core';
+import { type Scorer } from './scorers.ts';
+/** 1 when the output equals the expected output as JSON (key order free), else 0. */
+export declare function exactMatch(): Scorer;
+/** 1 when the output text contains the expected text, else 0; JSON values compare as JSON text. */
+export declare function includes(): Scorer;
+/**
+ * 1 when the output, parsed when it is JSON text, equals the expected output once the keys in
+ * `ignore` are removed at any depth, else 0.
+ */
+export declare function jsonMatch(options?: {
+    readonly ignore?: readonly string[];
+}): Scorer;
+/** 1 when the output text matches the expected text read as a regular expression, else 0. */
+export declare function regexMatch(): Scorer;
+/**
+ * The cosine similarity of the output and expected texts on the caller's embedder, floored at 0.
+ * A zero vector has no direction, so it is not scored.
+ */
+export declare function embeddingSimilarity(options: {
+    readonly embedder: EmbeddingPort;
+}): Scorer;
 // runtime/judge.d.ts
 import type { Budget, Clock, IdGen, ModelPort } from '@lugos/core';
 import type { EvalCase, NotScoredCode } from '../domain/score.ts';

@@ -23,7 +23,8 @@ function score(result: ScoreResult | undefined): string {
 
 /**
  * Renders `report` as Markdown: the case count, one row per scorer with its mean (three
- * decimals, `no scored case` when none), scored and not-scored counts, then one row per case.
+ * decimals, `no scored case` when none), scored and not-scored counts, then one row per case,
+ * then, when the report has summaries, one row per summary scorer.
  */
 export function formatReport(report: GoldenSetReport): string {
   const scorers = byName(report.scorers)
@@ -53,6 +54,16 @@ export function formatReport(report: GoldenSetReport): string {
     ...report.results.map(({ caseId, scores }) =>
       row([cell(caseId), ...names.map((name) => score(scores[name]))]),
     ),
+    ...(report.summaries === undefined
+      ? []
+      : [
+          '',
+          '## Summaries',
+          '',
+          row(['Summary', 'Score']),
+          row(['---', '---:']),
+          ...byName(report.summaries).map(([name, result]) => row([cell(name), score(result)])),
+        ]),
     '',
   ].join('\n')
 }
