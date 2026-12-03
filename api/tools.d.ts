@@ -1,5 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/child-run.d.ts
+import { type Approvals, type JsonValue, type RunResult, type SerializedRunState, type ToolElicitation, type ToolError } from '@lugos/core';
+/** Where a resumed call starts: the child's segment and its state. */
+export type Carried = {
+    readonly round: number;
+    readonly state: SerializedRunState;
+};
+/** The carry of a returned ask, read back: lugos wrote it, but it comes from a stored state. */
+export declare function readCarry(carry: JsonValue): Carried | ToolError;
+/** The child's answers: the ask's content for one elicitation, else one boolean per request. */
+export declare function answersOf(state: SerializedRunState, answer: JsonValue | undefined): Approvals;
+/** Why a child that did not end cannot give a value: an ask, or a `tool_failed`; else `undefined`. */
+export declare function stopped(name: string, { error, stopReason, state }: RunResult, round: number): ToolElicitation | ToolError | undefined;
 // domain/schema.d.ts
 import type { JsonSchema, OutputSchema, Tool } from '@lugos/core';
 /**
@@ -56,11 +69,45 @@ export declare function truncate(json: string, maxBytes: number): TruncatedResul
 // index.d.ts
 export type { ToolInputSchema, ToolValidator } from './domain/schema.ts';
 export type { TruncatedResult } from './domain/truncation.ts';
+export type { AgentToolOptions } from './runtime/agent-tool.ts';
+export { agentTool } from './runtime/agent-tool.ts';
 export type { ToolDefinition } from './runtime/define-tool.ts';
 export { defineTool } from './runtime/define-tool.ts';
 export type { RetryPolicy } from './runtime/retrying.ts';
 export { retrying } from './runtime/retrying.ts';
 export { todoTool } from './runtime/todo-tool.ts';
+// runtime/agent-tool.d.ts
+import type { Agent, AgentEvent, Effect, IdGen, RunResult, Tool, ToolContext } from '@lugos/core';
+/**
+ * What `agentTool` needs. `effect` is required: the caller knows what the child's tools do.
+ * `child` builds the child agent from the `IdGen` it is given, which it passes as `ids` so that
+ * the child's run id, and its tools' idempotency keys, derive from the parent call's. `context`
+ * maps the parent's tool context to the child's (default: the parent's context); `output` maps
+ * the child's result to the tool's value (default: its output); `onEvent` receives every child
+ * event, which the parent's stream never holds.
+ */
+export type AgentToolOptions<Context = unknown, ChildContext = Context> = {
+    readonly name: string;
+    readonly description: string;
+    readonly effect: Effect;
+    readonly output?: (result: RunResult) => unknown;
+    readonly onEvent?: (event: AgentEvent) => void;
+} & ({
+    readonly child: (ids: IdGen) => Agent<Context>;
+    readonly context?: undefined;
+} | {
+    readonly child: (ids: IdGen) => Agent<ChildContext>;
+    readonly context: (ctx: ToolContext<Context>) => ChildContext;
+});
+/**
+ * Returns a tool that runs the child agent on the model's `task`, with the parent's signal. A
+ * child that ends gives its output; one that stops otherwise or fails gives `tool_failed`; one
+ * that is interrupted gives a returned ask whose `carry` holds its state, and the call runs again
+ * on an approved resume. The usage of each child segment is reported to the parent's budget.
+ */
+export declare function agentTool<Context = unknown, ChildContext = Context>(options: AgentToolOptions<Context, ChildContext>): Tool<{
+    readonly task: string;
+}, Context>;
 // runtime/define-tool.d.ts
 import type { Effect, Tool, ToolContext } from '@lugos/core';
 import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts';

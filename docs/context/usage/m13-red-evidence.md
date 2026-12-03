@@ -22,6 +22,8 @@ capability is built.
 | Redaction | FR-CTX16 | `packages/context/test/acceptance/redaction.test.ts` | `api/context.d.ts` | `redaction` | `toEqual` on the second request's messages: the marker unreplaced in the user text, the assistant text, the tool call's string leaf and the tool result |
 | Redaction | FR-CTX17 | `packages/otel/test/acceptance/redact.test.ts` | `api/otel.d.ts` | `readonly redact?: Redact` | `toEqual` on the agent span's `gen_ai.input.messages`: the marker unreplaced |
 | The todo tool | FR-CTX19 | `packages/tools/test/acceptance/todo-tool.test.ts` | `api/tools.d.ts` | `todoTool` | `toEqual` on the first two tool results: `null` instead of the three-item and two-item lists sent |
+| The agent tool | FR-CTX21 | `packages/tools/test/acceptance/agent-tool.test.ts` | `api/tools.d.ts` | `agentTool` | `toBeGreaterThan` on the index of the `usage` event carrying the child's 70 output tokens: -1, absent |
+| The agent tool | FR-CTX22 | `packages/tools/test/acceptance/agent-tool.test.ts` | `api/tools.d.ts` | `AgentToolOptions` | `toEqual` on the parent's interrupt events: `[]` instead of one `interrupt` |
 | Cache hints | FR-CTX25 | `packages/provider-http/test/acceptance/cache-hints.test.ts` | none | none: no source line changes | none: the test is new and passes, as FR-CTX28 allows; it documents existing behaviour |
 
 Notes:
@@ -58,6 +60,11 @@ Notes:
 - T8's test ran at `bc592fd`, T7's commit, with a stub of `todoTool` of the final signature that
   returns a `read`, idempotent tool whose `execute` returns `null` and an empty middleware:
   FR-CTX19 as above.
+- T9's tests ran at `b8fc669`, T8's commit, with a stub of `agentTool` of the final signature whose
+  `execute` returns `null`: FR-CTX21 and FR-CTX22 as above, FR-CTX20 (`toEqual` on the tool
+  result: `null` instead of `"done"`), FR-CTX23 (`toHaveLength` on the child's tool executions: 0
+  instead of 1) and FR-CTX24 (`toEqual` on the contexts the child's tool received: `[]` instead of
+  `[{ depth: 1 }]`).
 - T10's test (FR-CTX25) ran at `b8fc669`, T8's commit, and passed with no source change: the cache
   hints are `body` fields the provider already sends. Without the field, the recorded Messages
   session finds no matching cassette and the test fails on `cachedInputTokens`. The usage test

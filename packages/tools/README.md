@@ -1,10 +1,10 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`; M13 adds `todoTool`.
+> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`; M13 adds `todoTool` and `agentTool`.
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition, plan a long run with a todo list).
+**Usage tests:** [packages/tools/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate its output, report a failure to the model, bound it in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition, plan a long run with a todo list, delegate a task to a subagent).
 
 ## Purpose
 
@@ -77,6 +77,8 @@ console.log((await run.result).output) // 'Try the jazz night.'
 | `RetryPolicy` | type | `{ maxRetries, delayMs(attempt), sleep? }`, with no default count or delay. `delayMs` receives 1 for the first retry and returns the wait in milliseconds; add jitter there, since lugos reads no randomness. `sleep(ms, signal)` waits it; by default a timer, started only when a retry happens, that rejects with `signal.reason` when the signal aborts. A sleep that rejects propagates its rejection. |
 | `ToolDefinition`, `ToolInputSchema`, `ToolValidator`, `TruncatedResult` | types | The definition, its schemas and the truncated result. |
 | `todoTool(options?)` | function | Returns `{ tool, middleware }`: an opt-in planning tool and the middleware that goes with it; give the agent both. The tool's input is the whole list, `{ todos: [{ content, status }] }`, with a non-empty `content` and a `status` of `pending`, `in_progress` or `completed`; each call replaces the list, and its result is the validated list. Any other input is refused with `input_invalid` before the tool runs. `effect: 'read'`, `idempotent: true`, no approval. `options.name` defaults to `write_todos` and `options.description` to the tool's own planning guidance; both are the caller's to replace. The middleware's `beforeTool` denies every call to the tool when one reply holds more than one, since their order would be ambiguous; the model receives the denials and may call it once again. |
+| `agentTool(options)` | function | Returns a tool, input `{ task }`, that runs a child agent inside the tool call: the task is the child's user input, and the child starts with a fresh transcript and its own instructions, tools and budget, under the parent's signal. A child that ends with `end` gives its output (or `options.output(result)`) as the tool's value, untrusted content in a tool message; one that stops with `max_steps`, `budget`, `denied` or `aborted` gives a `tool_failed` error naming the reason, and a `run.error` gives `tool_failed` with its code and message. The usage of each child segment is reported with `ctx.reportUsage`, so the parent's budget, `RunResult.usage` and traces count it. The tool is never `idempotent`: a durable parent journals the call, and an unknown outcome of a `write` or `external` agent tool asks a human. |
+| `AgentToolOptions` | type | `{ name, description, effect, child, context?, output?, onEvent? }`. `effect` is required: the caller knows what the child's tools do. `child(ids)` builds the child agent; pass `ids` to `defineAgent` so that the child's run id is `<idempotencyKey>:<segment>/0` and its tools' idempotency keys derive from it, which keeps them equal when a durable parent runs the call again after a recovery. `context(ctx)` maps the parent's `ToolContext` to the child's context (default: the parent's context), for example to carry a depth counter. `onEvent` receives every child event in order; the parent's stream holds none. |
 
 ## Retrying a tool: caveats
 
@@ -90,6 +92,14 @@ console.log((await run.result).output) // 'Try the jazz night.'
 - **Opt-in.** Nothing adds it to an agent. It helps long runs on models that do not plan on their own, and costs tokens at every update, since the whole list is sent each time.
 - **The list lives only in tool results.** The tool keeps no state and never writes to the system role, so the list survives an interrupt, a resume and a recovery with the transcript. A compaction that summarizes the steps holding the list summarizes the list too.
 - **No rule on the list's content.** How many items may be `in_progress` is guidance in the description, not validation.
+
+## Subagents: what to know
+
+- **Interrupts surface in the parent.** A child that ends `interrupted` becomes a returned ask of the parent's tool call, whose `carry` holds the child's serialized state (server state: it never reaches a client). Approvals only: one form with one boolean field per child request, described by its reason and, for a tool call, the tool's name and effect; a field `true` approves that request, any other value denies it. One elicitation and nothing else: its own message and schema are asked, and the content approves it. Anything else (two elicitations, or an elicitation with approvals) gives `tool_failed`, since a flat form holds one question. On an approved resume the call runs again and the child resumes; a declined or cancelled ask gives the parent's call the denied result, and the child is not resumed.
+- **Ids.** A factory that ignores `ids` gives the child random ids, so a recovered parent runs it under a new run id with new idempotency keys.
+- **Usage on an abort** is lost with the discarded outcome, as for any tool. The child's own end is visible through `onEvent`.
+- **Limits are the caller's**: the child's own `budget` and `maxSteps`, and a depth counter carried in `context`. lugos sets no depth limit, since recursion exists only when the caller wires it.
+- **Traces.** `tracedAgent` from `@lugos/otel` traces a child too, but the tool receives no OpenTelemetry context: the child's spans nest under the parent's tool span only when the caller propagates a context it holds.
 
 ## Non-goals
 
