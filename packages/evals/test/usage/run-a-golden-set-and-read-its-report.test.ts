@@ -16,12 +16,17 @@ import {
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
-// The application's case: an `EvalCase` (an `id`, an optional `shouldAbstain`) with its own fields.
-type Question = EvalCase & { readonly question: string; readonly expected?: string }
+// The application's case: an `EvalCase` (an `id`, an optional `shouldAbstain`, an optional
+// `expected` output) with its own fields.
+type Question = EvalCase & { readonly question: string }
 
 const cases: readonly Question[] = [
-  { id: 'refund-delay', question: 'When are refunds paid?', expected: 'Within 14 days.' },
-  { id: 'opening-hours', question: 'When do you open?', expected: 'At 9.' },
+  {
+    id: 'refund-delay',
+    question: 'When are refunds paid?',
+    expected: { output: 'Within 14 days.' },
+  },
+  { id: 'opening-hours', question: 'When do you open?', expected: { output: 'At 9.' } },
   { id: 'office-cat', question: 'Which colour is the office cat?' },
 ]
 
@@ -55,9 +60,9 @@ const runCase = (testCase: Question) =>
 const exactAnswer = defineScorer<Question>({
   name: 'exactAnswer',
   score: ({ case: testCase, result }) =>
-    testCase.expected === undefined
+    testCase.expected?.output === undefined
       ? { notScored: 'no expected answer' }
-      : { score: result.output === testCase.expected ? 1 : 0 },
+      : { score: result.output === testCase.expected.output ? 1 : 0 },
 })
 
 // A scorer that reads the events of the run: did the agent answer in a single step?

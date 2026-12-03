@@ -1,5 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/cases.d.ts
+import type { AgentEvent, RunRecord } from '@lugos/core';
+import type { EvalCase, Expected } from './score.ts';
+/** A case recorded from a run: its input, and the output and trajectory it expects. */
+export type RunCase = EvalCase & {
+    readonly input: string;
+    readonly expected: Expected;
+};
+/** A finished run: its events with the caller's id and input, or a durable run record. */
+export type RunSource = {
+    readonly id: string;
+    readonly input: string;
+    readonly events: readonly AgentEvent[];
+} | {
+    readonly record: RunRecord;
+    readonly id?: string;
+};
+/**
+ * Builds a case from a run that ended with stop reason `end`: its input, its output as
+ * `expected.output` and the tool calls the model asked for as `expected.trajectory`. Any other
+ * end, a missing end or a record not yet ended throws `LugosConfigError` naming why.
+ */
+export declare function caseFromRun(source: RunSource): RunCase;
 // domain/dataset.d.ts
 import type { EvalCase } from './score.ts';
 /** A case read from JSONL: an `EvalCase` with whatever other fields its line holds. */
@@ -8,10 +31,16 @@ export type JsonCase = EvalCase & {
 };
 /**
  * Reads one JSON object per line, in file order; blank lines are skipped. A line that is not a
- * JSON object, has no string `id`, has a non-boolean `shouldAbstain` or repeats an `id` throws
- * `LugosConfigError` naming its line (counted from 1).
+ * JSON object, has no string `id`, has a non-boolean `shouldAbstain`, an `expected` that is not
+ * `{ output?, trajectory? }` or repeats an `id` throws `LugosConfigError` naming its line
+ * (counted from 1).
  */
 export declare function readCases(text: string): readonly JsonCase[];
+/**
+ * Writes `cases` as JSONL, one case per line, which `readCases` reads back deep-equal. The caller
+ * writes the text where it wants: this package touches no file system.
+ */
+export declare function formatCases(cases: readonly EvalCase[]): string;
 // domain/markdown.d.ts
 import { type GoldenSetReport } from './report.ts';
 /**
@@ -75,17 +104,44 @@ export declare function byName<T>(record: {
     readonly [name: string]: T;
 }): readonly [string, T][];
 // domain/score.d.ts
-import type { AgentEvent, RunResult } from '@lugos/core';
-/** A score in [0, 1], or the reason why the run was not scored. Not scored is never 0. */
-export type ScoreResult = {
+import type { AgentEvent, JsonValue, RunResult, Usage } from '@lugos/core';
+/** Why a run was not scored; a scorer that sets no code means `not_applicable` (ADR 0014, section 2). */
+export type NotScoredCode = 'not_applicable' | 'output_invalid' | 'judge_failed' | 'scorer_failed';
+/**
+ * A score in [0, 1], or the reason why the run was not scored. Not scored is never 0. A judge
+ * adds its reasoning (`explanation`), its `label` and its own `usage`.
+ */
+export type ScoreResult = ({
     readonly score: number;
 } | {
     readonly notScored: string;
+    readonly code?: NotScoredCode;
+}) & {
+    readonly explanation?: string;
+    readonly label?: string;
+    readonly usage?: Usage;
 };
-/** One case of a golden set. `shouldAbstain` labels the expected abstention, if known. */
+/** One tool call the model asked for: its arguments as JSON, or their text when not JSON. */
+export type TrajectoryEntry = {
+    readonly name: string;
+    readonly input: JsonValue;
+} | {
+    readonly name: string;
+    readonly raw: string;
+};
+/** What a case expects: the run's output and the tool calls the model asks for. */
+export type Expected = {
+    readonly output?: JsonValue;
+    readonly trajectory?: readonly TrajectoryEntry[];
+};
+/**
+ * One case of a golden set. `shouldAbstain` labels the expected abstention, if known, and
+ * `expected` the expected output and trajectory.
+ */
 export type EvalCase = {
     readonly id: string;
     readonly shouldAbstain?: boolean;
+    readonly expected?: Expected;
 };
 /** A run to score: its events and the `RunResult` folded from them. */
 export type ScoredRun = {
@@ -139,20 +195,46 @@ export type ThresholdCheck = {
 export declare function checkThresholds(report: GoldenSetReport, thresholds: {
     readonly [scorer: string]: number;
 }): readonly ThresholdCheck[];
+// domain/trajectory.d.ts
+import type { AgentEvent, JsonValue, ToolCall } from '@lugos/core';
+import type { ScoreResult, ScorerInput, TrajectoryEntry } from './score.ts';
+/** How a trajectory's order is compared, named from the actual run. */
+export type TrajectoryOrder = 'same' | 'anyOrder' | 'includes' | 'onlyExpected';
+/** How a tool call's arguments are compared. */
+export type ArgsMode = 'exact' | 'ignore' | 'partial';
+/** A tool's own rule: an argument mode, or a comparator of the actual and expected arguments. */
+export type ArgsRule = ArgsMode | ((actual: JsonValue, expected: JsonValue) => boolean);
+/** `args` defaults to `exact`; a rule in `tools`, keyed by tool name, wins over it. */
+export type TrajectoryOptions = {
+    readonly order: TrajectoryOrder;
+    readonly args?: ArgsMode;
+    readonly tools?: {
+        readonly [tool: string]: ArgsRule;
+    };
+};
+/** The entry of one tool call: its input parsed as JSON, or kept as `raw` text. */
+export declare function trajectoryEntry({ name, input, }: Pick<ToolCall, 'name' | 'input'>): TrajectoryEntry;
+/** The tool calls the model asked for, in order: denied ones included. */
+export declare function trajectoryOf(events: readonly AgentEvent[]): TrajectoryEntry[];
+/** 1 when the run's tool calls match `case.expected.trajectory` under `options`, else 0. */
+export declare function scoreTrajectory(input: ScorerInput, options: TrajectoryOptions): ScoreResult;
 // index.d.ts
+export type { RunCase, RunSource } from './domain/cases.ts';
+export { caseFromRun } from './domain/cases.ts';
 export type { JsonCase } from './domain/dataset.ts';
-export { readCases } from './domain/dataset.ts';
+export { formatCases, readCases } from './domain/dataset.ts';
 export { formatReport } from './domain/markdown.ts';
 export type { Passage } from './domain/passages.ts';
 export type { CaseScores, GoldenSetReport, ScorerSummary } from './domain/report.ts';
-export type { EvalCase, ScoredRun, ScoreResult, ScorerInput } from './domain/score.ts';
+export type { EvalCase, Expected, NotScoredCode, ScoredRun, ScoreResult, ScorerInput, TrajectoryEntry, } from './domain/score.ts';
 export type { CitedAccessor, Forbidden } from './domain/scorers.ts';
 export type { ThresholdCheck } from './domain/thresholds.ts';
 export { checkThresholds } from './domain/thresholds.ts';
+export type { ArgsMode, ArgsRule, TrajectoryOptions, TrajectoryOrder, } from './domain/trajectory.ts';
 export type { GoldenSet } from './runtime/golden-set.ts';
 export { runGoldenSet } from './runtime/golden-set.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';
-export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource, schemaValid, } from './runtime/scorers.ts';
+export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource, schemaValid, trajectoryMatch, } from './runtime/scorers.ts';
 // runtime/golden-set.d.ts
 import type { AgentEvent } from '@lugos/core';
 import { type GoldenSetReport } from '../domain/report.ts';
@@ -172,6 +254,7 @@ export declare function runGoldenSet<Case extends EvalCase>(set: GoldenSet<Case>
 // runtime/scorers.d.ts
 import { type EvalCase, type ScoredRun, type ScoreResult, type ScorerInput } from '../domain/score.ts';
 import { type CitedAccessor, type Forbidden } from '../domain/scorers.ts';
+import { type TrajectoryOptions } from '../domain/trajectory.ts';
 /** A named scorer. `score` scores one run of a case, or reports it as not scored. */
 export type Scorer<Case extends EvalCase = EvalCase> = {
     readonly name: string;
@@ -209,3 +292,5 @@ export type ValidatingSchema = {
 };
 /** Scores 1 when the run's output validates against `schema`. */
 export declare function schemaValid(schema: ValidatingSchema): Scorer;
+/** Scores 1 when the run's tool calls match the case's expected trajectory, else 0. */
+export declare function trajectoryMatch(options: TrajectoryOptions): Scorer;

@@ -54,6 +54,10 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Scorer** | A function that scores one run of a case in [0, 1], or reports it as not scored. | — |
 | **Not scored** | A scorer result that says the case could not be scored. Never counted as 0. | A score of 0 |
 | **Golden set** | A fixed list of cases (questions with expectations) run to measure an agent. | — |
+| **Expected** (value) | What a case expects: its `expected.output` and `expected.trajectory`. The run's own output is the *actual* value. | *Reference*, which lugos does not use for this |
+| **Trajectory** | The tool calls the model asked for during a run, in order, denied ones included: each a tool name and its arguments (`{ name, input }`, or `{ name, raw }` when the arguments are not JSON). Compared as a multiset. | The steps of a run; the tool results |
+| **Recorded case** | A case built by `caseFromRun` from a run that ended with stop reason `end`: its input, expected output and trajectory (`RunCase`). | A case written by hand |
+| **Not-scored code** | Why a run was not scored: `not_applicable`, `output_invalid`, `judge_failed` or `scorer_failed`. A result without a code reads as `not_applicable`. | An error `code` of `LugosError` |
 | **JSONL case** | A `JsonCase`: one line of a JSONL dataset read by `readCases`, an object with a string `id`, an optional boolean `shouldAbstain` and other fields left `unknown` for the caller to check. | A scorer input |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |

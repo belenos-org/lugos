@@ -17,6 +17,7 @@ import {
   scoreCitations,
   scoreForbidden,
 } from '../domain/scorers.ts'
+import { scoreTrajectory, type TrajectoryOptions } from '../domain/trajectory.ts'
 
 /** A named scorer. `score` scores one run of a case, or reports it as not scored. */
 export type Scorer<Case extends EvalCase = EvalCase> = {
@@ -90,5 +91,13 @@ export function schemaValid(schema: ValidatingSchema): Scorer {
       const { issues } = await schema['~standard'].validate(input.result.output)
       return { score: issues === undefined ? 1 : 0 }
     },
+  })
+}
+
+/** Scores 1 when the run's tool calls match the case's expected trajectory, else 0. */
+export function trajectoryMatch(options: TrajectoryOptions): Scorer {
+  return defineScorer({
+    name: 'trajectoryMatch',
+    score: (input) => scoreTrajectory(input, options),
   })
 }

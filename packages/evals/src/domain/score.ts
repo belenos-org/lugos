@@ -2,14 +2,45 @@
 // SPDX-License-Identifier: CECILL-C
 // Scorer results and inputs (ADR 0004, section 5). A run is not scored rather than scored 0
 // when the scorer cannot judge it.
-import type { AgentEvent, RunResult } from '@lugos/core'
+import type { AgentEvent, JsonValue, RunResult, Usage } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 
-/** A score in [0, 1], or the reason why the run was not scored. Not scored is never 0. */
-export type ScoreResult = { readonly score: number } | { readonly notScored: string }
+/** Why a run was not scored; a scorer that sets no code means `not_applicable` (ADR 0014, section 2). */
+export type NotScoredCode = 'not_applicable' | 'output_invalid' | 'judge_failed' | 'scorer_failed'
 
-/** One case of a golden set. `shouldAbstain` labels the expected abstention, if known. */
-export type EvalCase = { readonly id: string; readonly shouldAbstain?: boolean }
+/**
+ * A score in [0, 1], or the reason why the run was not scored. Not scored is never 0. A judge
+ * adds its reasoning (`explanation`), its `label` and its own `usage`.
+ */
+export type ScoreResult = (
+  | { readonly score: number }
+  | { readonly notScored: string; readonly code?: NotScoredCode }
+) & {
+  readonly explanation?: string
+  readonly label?: string
+  readonly usage?: Usage
+}
+
+/** One tool call the model asked for: its arguments as JSON, or their text when not JSON. */
+export type TrajectoryEntry =
+  | { readonly name: string; readonly input: JsonValue }
+  | { readonly name: string; readonly raw: string }
+
+/** What a case expects: the run's output and the tool calls the model asks for. */
+export type Expected = {
+  readonly output?: JsonValue
+  readonly trajectory?: readonly TrajectoryEntry[]
+}
+
+/**
+ * One case of a golden set. `shouldAbstain` labels the expected abstention, if known, and
+ * `expected` the expected output and trajectory.
+ */
+export type EvalCase = {
+  readonly id: string
+  readonly shouldAbstain?: boolean
+  readonly expected?: Expected
+}
 
 /** A run to score: its events and the `RunResult` folded from them. */
 export type ScoredRun = { readonly events: readonly AgentEvent[]; readonly result: RunResult }
