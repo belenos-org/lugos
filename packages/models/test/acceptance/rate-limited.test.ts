@@ -139,6 +139,41 @@ describe('FR-RES19: rateLimited', () => {
     expect(releases(log)).toBe(1)
   })
 
+  it('FR-RES19: given a release that throws and an inner port still waiting, when the signal aborts, then release is called once, the abort raises nothing and no exception is left uncaught', async () => {
+    const controller = new AbortController()
+    let released = 0
+    const port = {
+      id: 'host:model',
+      stream: async function* (req: ModelRequest): AsyncGenerator<ModelStreamPart> {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        req.signal.throwIfAborted()
+        yield finish
+      },
+    }
+    const model = rateLimited(port, {
+      acquire: async () => () => {
+        released++
+        throw new Error('the limiter failed')
+      },
+    })
+    const uncaught: unknown[] = []
+    const listener = (error: unknown) => uncaught.push(error)
+    process.on('uncaughtException', listener)
+    try {
+      const parts = model.stream(request(controller.signal))[Symbol.asyncIterator]()
+      const next = parts.next().catch((error: unknown) => error)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(() => controller.abort(new Error('user left'))).not.toThrow()
+      expect(released).toBe(1)
+      expect(await next).toBe(controller.signal.reason)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    } finally {
+      process.off('uncaughtException', listener)
+    }
+    expect(uncaught).toEqual([])
+    expect(released).toBe(1)
+  })
+
   it('FR-RES19: given an acquire that rejects with signal.reason, when the model call streams, then the stream rejects with it and the port is never called', async () => {
     const controller = new AbortController()
     controller.abort(new Error('user left'))

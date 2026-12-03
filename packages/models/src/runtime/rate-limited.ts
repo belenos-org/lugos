@@ -31,16 +31,22 @@ export function rateLimited(port: ModelPort, limiter: RateLimiter): ModelPort {
         released = true
         if (typeof acquired === 'function') acquired()
       }
+      /** No one awaits the `abort` event: a `release` that throws there is swallowed. */
+      const onAbort = () => {
+        try {
+          release()
+        } catch {}
+      }
       try {
         signal.throwIfAborted()
-        signal.addEventListener('abort', release, { once: true })
+        signal.addEventListener('abort', onAbort, { once: true })
         for await (const part of port.stream(request)) {
           if (part.type === 'finish' && part.usage !== undefined)
             limiter.record?.(part.usage, request)
           yield part
         }
       } finally {
-        signal.removeEventListener('abort', release)
+        signal.removeEventListener('abort', onAbort)
         release()
       }
     },

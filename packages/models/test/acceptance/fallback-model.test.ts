@@ -225,6 +225,19 @@ describe('FR-RES13: the fallback decision table', () => {
     expect([a.calls, b.calls]).toEqual([1, 0])
   })
 
+  it('FR-RES13: given a signal aborted before the model call and a that ignores it and yields a retryable error part first, when fallbackModel streams with the default predicate, then it rejects with signal.reason, unwrapped, and never calls b', async () => {
+    const controller = new AbortController()
+    controller.abort(new Error('user left'))
+    const a = counting('a:x', async function* () {
+      yield retryablePart
+    })
+    const b = counting('b:y', parts(...answer))
+    const got = await collect(fallbackModel([a, b]), request(controller.signal))
+    expect(got).toEqual({ parts: [], error: controller.signal.reason })
+    expect(got.error).toBe(controller.signal.reason)
+    expect([a.calls, b.calls]).toEqual([1, 0])
+  })
+
   it('FR-RES13: given row 15, a completes with zero parts, when fallbackModel streams with the default predicate, then the empty stream passes through unchanged, b is never called, and an agent reports the missing finish', async () => {
     const a = counting('a:x', parts())
     const b = counting('b:y', parts(...answer))

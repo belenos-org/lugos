@@ -34,8 +34,8 @@ export type CachedModelOptions = {
 };
 /**
  * A port that replays a stored reply instead of calling `port`. It stores only a complete reply
- * (a `finish` with unified `stop` or `tool-calls`, JSON provider data), starts `set` when the
- * `finish` arrives without awaiting it, and replays with the `finish` usage set to zero. A failing
+ * (a `finish` with unified `stop` or `tool-calls` as its last part, JSON provider data), starts
+ * `set` when the stream ends without awaiting it, and replays with the `finish` usage set to zero. A failing
  * cache, or an invalid stored entry, is a miss reported to `onError`. `id` is the port's.
  */
 export declare function cachedModel(port: ModelPort, cache: ModelCache, options?: CachedModelOptions): ModelPort;

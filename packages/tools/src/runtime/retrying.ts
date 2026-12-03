@@ -75,6 +75,7 @@ export function retrying<Input, Context>(
       for (let retry = 1; retry <= maxRetries; retry++) {
         if (!retryable(outcome) || ctx.signal.aborted) break
         await sleep(policy.delayMs(retry), ctx.signal)
+        if (ctx.signal.aborted) break
         outcome = await attempt(tool, input, ctx)
       }
       if ('value' in outcome) return outcome.value

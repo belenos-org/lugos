@@ -214,6 +214,36 @@ describe('cachedPromptSource', () => {
     expect(calls).toHaveLength(3)
   })
 
+  it('FR-RES26: given a cached label whose revalidation rejects and an onError that throws, when it is fetched stale, then the stale entry is returned and no rejection is left unhandled', async () => {
+    let down = false
+    const { source } = counting((ref) =>
+      down ? Promise.reject(new Error('registry unreachable')) : prompt(ref, '1'),
+    )
+    const time = manualClock()
+    const cached = cachedPromptSource(source, {
+      maxAgeMs: 1_000,
+      clock: time,
+      onError: () => {
+        throw new Error('the reporter failed')
+      },
+    })
+    const ref = { name: 'triage', label: 'production' }
+    const fresh = await cached.get(ref)
+    down = true
+    time.at = 5_000
+    const unhandled: unknown[] = []
+    const listener = (reason: unknown) => unhandled.push(reason)
+    process.on('unhandledRejection', listener)
+    try {
+      expect(await cached.get(ref)).toEqual(fresh)
+      await settle()
+      await settle()
+    } finally {
+      process.off('unhandledRejection', listener)
+    }
+    expect(unhandled).toEqual([])
+  })
+
   it('FR-RES26: given a reference with both version and label, or maxAgeMs -1, when it is fetched or built, then each fails with a LugosConfigError', async () => {
     const { source, calls } = counting((ref) => prompt(ref, '1'))
     const cached = cachedPromptSource(source, { maxAgeMs: 0, clock })

@@ -86,7 +86,7 @@ Replays a stored reply instead of calling `port`. `cache` is your `ModelCache`, 
 | `onError(error)` | none | Receives each cache failure: a rejecting `get` or `set`, or an invalid stored entry (`LugosError` coded `cache_entry_invalid`, naming the key) |
 
 - **Only complete replies are stored**: a stream that ends in a `finish` with unified `stop` or `tool-calls`, and whose every `provider-data` part holds JSON data. A `finish` `length`, `content-filter`, `error`, `interrupted` or `other`, an `error` part, a throw, an abort or a missing finish is never stored.
-- **`set` is not awaited.** It starts when the `finish` arrives, and the `finish` is yielded at once: a slow store never delays the reply, and a lost write costs only a later miss.
+- **`set` is not awaited.** The `finish` is yielded at once, and `set` starts when the stream ends with that `finish` last: a slow store never delays the reply, and a lost write costs only a later miss.
 - **A hit replays the stored parts with the `finish` usage set to `{ inputTokens: 0, outputTokens: 0 }`.** Nothing was spent, so the budget stays honest and the usage is not estimated. The signal is checked before each replayed part; on abort the stream rejects with `signal.reason`.
 - **A cache failure degrades, it does not fail the model call.** A rejecting `get` is a miss, a rejecting `set` is ignored, and both reach `onError`. A stored entry is checked when read: one that is not an array, does not end in exactly one `finish` `stop` or `tool-calls`, or holds non-JSON provider data, is a miss reported to `onError`.
 - `id` is the port's.

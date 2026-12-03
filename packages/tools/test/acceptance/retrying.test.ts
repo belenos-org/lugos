@@ -290,6 +290,26 @@ describe('FR-RES22: what is never retried, aborts and refused policies', () => {
     expect(executions).toBe(2)
   })
 
+  it('FR-RES22: given a sleep that resolves although ctx.signal aborted while it waited, when one tool call runs, then the last outcome is returned with no further attempt', async () => {
+    const controller = new AbortController()
+    let executions = 0
+    const tool = reservable(() => {
+      executions++
+      return toolError('tool_failed', 'busy')
+    })
+    const careless = retrying(tool, {
+      maxRetries: 3,
+      delayMs: () => 10,
+      sleep: async () => {
+        controller.abort(new Error('the user left'))
+      },
+    })
+    expect(await careless.execute({}, context(controller.signal))).toEqual(
+      toolError('tool_failed', 'busy'),
+    )
+    expect(executions).toBe(1)
+  })
+
   it('FR-RES22: given maxRetries of -1, 1.5 and NaN, when retrying is called, then it throws LugosConfigError', () => {
     const tool = reservable(() => ({ reserved: true }))
     for (const maxRetries of [-1, 1.5, Number.NaN]) {

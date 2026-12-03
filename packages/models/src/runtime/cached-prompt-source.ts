@@ -74,7 +74,12 @@ export function cachedPromptSource(
       const entry = entries.get(key)
       if (entry !== undefined) {
         const stale = ref.version === undefined && clock.now() - entry.at >= maxAgeMs
-        if (stale && !flights.has(key)) fetch(key, ref).catch((error: unknown) => onError?.(error))
+        if (stale && !flights.has(key)) {
+          // No one awaits a revalidation: a throwing `onError` is swallowed.
+          fetch(key, ref)
+            .catch((error: unknown) => onError?.(error))
+            .catch(() => {})
+        }
         return entry.prompt
       }
       try {

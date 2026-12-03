@@ -77,6 +77,21 @@ async function collect(port: ModelPort, req: ModelRequest = request()) {
 /** Lets the started but not awaited `set` and `onError` calls run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+/** The rejections nobody handles while `run` runs and its started calls settle. */
+async function unhandledDuring(run: () => Promise<unknown>): Promise<unknown[]> {
+  const unhandled: unknown[] = []
+  const listener = (reason: unknown) => unhandled.push(reason)
+  process.on('unhandledRejection', listener)
+  try {
+    await run()
+    await settle()
+    await settle()
+  } finally {
+    process.off('unhandledRejection', listener)
+  }
+  return unhandled
+}
+
 const stop = (usage = { inputTokens: 5, outputTokens: 3 }): ModelStreamPart => ({
   type: 'finish',
   finishReason: { unified: 'stop' },
@@ -182,6 +197,15 @@ describe('FR-RES17: what cachedModel stores, and its keys', () => {
     }
   })
 
+  it('FR-RES17: given a port that breaks the protocol by yielding a part after its finish, when it streams through cachedModel, then every part is yielded and set is never called', async () => {
+    const { cache, writes } = memoryCache()
+    const late: ModelStreamPart = { type: 'text-delta', delta: 'late' }
+    const model = cachedModel(counting(parts(...reply, late)), cache)
+    expect(await collect(model)).toEqual([...reply, late])
+    await settle()
+    expect(writes).toEqual([])
+  })
+
   it('FR-RES17: given requests that differ only in temperature, in one message or in one tool, when each streams, then each gets its own default key', async () => {
     const { cache, reads } = memoryCache()
     const model = cachedModel(counting(parts(...reply)), cache)
@@ -265,6 +289,24 @@ describe('FR-RES18: cachedModel aborts, and degrades when its cache fails', () =
     expect(await collect(model)).toEqual(reply)
     await settle()
     expect(errors).toEqual([failure])
+  })
+
+  it('FR-RES18: given a cache whose set rejects and an onError that throws, when a request streams, then every part is delivered and no rejection is left unhandled', async () => {
+    const cache: ModelCache = {
+      get: async () => undefined,
+      set: () => Promise.reject(new Error('store full')),
+    }
+    const model = cachedModel(counting(parts(...reply)), cache, {
+      onError: () => {
+        throw new Error('the reporter failed')
+      },
+    })
+    let delivered: readonly ModelStreamPart[] = []
+    const unhandled = await unhandledDuring(async () => {
+      delivered = await collect(model)
+    })
+    expect(delivered).toEqual(reply)
+    expect(unhandled).toEqual([])
   })
 
   it('FR-RES18: given a cache whose set never settles, when a request streams, then every part, finish included, is yielded and the stream ends', async () => {

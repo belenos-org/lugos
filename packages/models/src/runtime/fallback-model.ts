@@ -48,7 +48,11 @@ export function fallbackModel(
         }
         if (first.done === true) return
         const part = first.value
-        if (part.type === 'error' && !last && !signal.aborted && shouldFallBack(part.error)) {
+        if (part.type === 'error' && signal.aborted) {
+          await parts.return?.()
+          throw signal.reason
+        }
+        if (part.type === 'error' && !last && shouldFallBack(part.error)) {
           await parts.return?.()
           options.onFallBack?.(part.error, port)
           signal.throwIfAborted()

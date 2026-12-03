@@ -25,8 +25,8 @@ function defaultKey(id: string, request: ModelRequest): Promise<string> {
 
 /**
  * A port that replays a stored reply instead of calling `port`. It stores only a complete reply
- * (a `finish` with unified `stop` or `tool-calls`, JSON provider data), starts `set` when the
- * `finish` arrives without awaiting it, and replays with the `finish` usage set to zero. A failing
+ * (a `finish` with unified `stop` or `tool-calls` as its last part, JSON provider data), starts
+ * `set` when the stream ends without awaiting it, and replays with the `finish` usage set to zero. A failing
  * cache, or an invalid stored entry, is a miss reported to `onError`. `id` is the port's.
  */
 export function cachedModel(
@@ -39,6 +39,9 @@ export function cachedModel(
   }
   /** Runs a cache method, turning a synchronous throw into a rejection reported to `onError`. */
   const attempt = <T>(method: () => Promise<T>) => (async () => method())().catch(report)
+  /** Starts `set` with no one awaiting it, so a throwing `onError` is swallowed. */
+  const store = (key: string, parts: readonly ModelStreamPart[]) =>
+    void attempt(() => cache.set(key, parts)).catch(() => {})
   return {
     id: port.id,
     async *stream(request) {
@@ -65,11 +68,9 @@ export function cachedModel(
       const parts: ModelStreamPart[] = []
       for await (const part of port.stream(request)) {
         parts.push(part)
-        if (part.type === 'finish' && isCompleteReply(parts)) {
-          void attempt(() => cache.set(key, [...parts]))
-        }
         yield part
       }
+      if (isCompleteReply(parts)) store(key, parts)
     },
   }
 }
