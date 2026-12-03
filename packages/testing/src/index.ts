@@ -368,5 +368,6 @@ export function sequentialIds(prefix = 'id-'): IdGen {
 }
 
 export { memoryConversationStore } from './conversations.ts'
+export { memoryPromptSource, type PromptEntry, type PromptSourceShape } from './prompts.ts'
 export { type SeededRandom, seededRandom } from './random.ts'
 export { hashEmbedder, memoryVectorPort } from './vectors.ts'

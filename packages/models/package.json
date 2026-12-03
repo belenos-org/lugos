@@ -1,7 +1,7 @@
 {
   "name": "@lugos/models",
   "version": "0.9.0",
-  "description": "Model combinators over any ModelPort: fall back to another model, route each model call to the model the caller chooses, replay cached replies, or wait for a rate limiter.",
+  "description": "Model combinators over any ModelPort: fall back to another model, route each model call to the model the caller chooses, replay cached replies, or wait for a rate limiter; and a prompt source cache.",
   "keywords": [
     "lugos",
     "agent",
@@ -10,7 +10,8 @@
     "fallback",
     "routing",
     "cache",
-    "rate-limit"
+    "rate-limit",
+    "prompts"
   ],
   "type": "module",
   "license": "CECILL-C",

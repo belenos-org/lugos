@@ -162,6 +162,8 @@ export function modelPortContract(
   return [...ordering, toolCall, abort, id]
 }
 
+export { promptSourceContract } from './prompt-contract.ts'
+export type { PromptEntry, PromptSourceShape } from './prompts.ts'
 export {
   approvalStoreContract,
   conversationStoreContract,

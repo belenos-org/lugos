@@ -60,7 +60,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,300 LOC (ADR 0009), no runtime code from dependencies |
 | `provider-http` | `core`, `eventsource-parser` | ≤ 1,650 LOC (ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
 | `tools` | `core` only | ≤ 500 LOC |
-| `testing` | `core` | ≤ 1,380 LOC (ADR 0012) |
+| `testing` | `core` | ≤ 1,480 LOC (ADR 0015; was 1,380 since ADR 0012) |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 900 LOC (ADR 0008, amended 2026-12-01) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |

@@ -22,14 +22,14 @@ import type { ContractCase } from './contracts.ts'
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 /** JSON with sorted keys, so that values compare whatever the adapter's key order. */
-const canonical = (value: unknown) =>
+export const canonical = (value: unknown) =>
   JSON.stringify(value, (_key, item: unknown) =>
     item !== null && typeof item === 'object' && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => byName(a, b)))
       : item,
   )
 
-function expectSame(what: string, actual: unknown, expected: unknown): void {
+export function expectSame(what: string, actual: unknown, expected: unknown): void {
   if (canonical(actual) !== canonical(expected)) {
     throw new Error(`${what}: expected ${canonical(expected)}, got ${canonical(actual)}`)
   }

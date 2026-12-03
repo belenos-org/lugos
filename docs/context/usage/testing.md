@@ -35,6 +35,7 @@ All files are in [`packages/testing/test/usage/`](../../../packages/testing/test
 | Check a conversation store | `conversationStoreContract` | The steps 5; Failure cases | `check-a-conversation-store-with-the-contract.test.ts` (FR-CV5, FR-IK7) |
 | Check an approval store | `approvalStoreContract` | The steps 5 | `check-an-approval-store-with-the-contract.test.ts` |
 | Check a durable run store | `runStoreContract` | The steps 5 | `check-a-run-store-with-the-contract.test.ts` |
+| Check a prompt source; read prompts in memory in a test | `promptSourceContract`, `memoryPromptSource`, `PromptEntry`, `PromptSourceShape` (both entry points) | — | `check-a-prompt-source-with-the-contract.test.ts` (M12 T8) |
 
 **Exclusions.** [`exclusions.json`](../../../packages/testing/test/usage/exclusions.json) is empty: every export of the three entry points is used by a usage test.
 

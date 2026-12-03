@@ -1,14 +1,14 @@
 # @lugos/models
 
-> **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter.
+> **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter. `cachedPromptSource` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
 
 **Guide:** [Falling back and routing between models](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter, read a prompt through a cache), each run offline in CI.
 
 ## Purpose
 
-Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../docs/decisions/0015-prompts-and-model-resilience.md), section 7). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `defineAgent({ model })`, a per-run model, or inside another combinator.
+Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../docs/decisions/0015-prompts-and-model-resilience.md), section 7). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `defineAgent({ model })`, a per-run model, or inside another combinator. The package also holds the prompt source port and its cache (sections 2 and 8), so that an application reads its instructions by name and by immutable version or movable label.
 
 - **Mechanisms, not policies.** lugos ships no default model, fallback chain, routing rule, cache store, cache lifetime or rate: the caller lists the ports, chooses when to fall back and how to route, and brings the cache and the limiter.
 - **Stateless.** A combinator keeps its state inside each `stream()` call, so one port is shared by every run, and two concurrent model calls decide apart.
@@ -100,6 +100,49 @@ Waits for your `RateLimiter` before each model call:
 - **`record(usage, request)`**, optional, receives a `finish` part's usage, when it has one, before that part is yielded, so that a token bucket can reconcile its estimate.
 - `id` is the port's.
 
+### `cachedPromptSource(source, options): PromptSource`
+
+Caches what your `PromptSource` resolves, by reference. `options` is a `CachedPromptSourceOptions`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `maxAgeMs` | required | How long a prompt fetched by label or bare name stays fresh, in milliseconds; a finite number ≥ 0, or `LugosConfigError` is thrown |
+| `clock` | required | The `Clock` that measures the age of entries; lugos reads no clock of its own |
+| `fallback(ref)` | none | A prompt you bundle with the application, returned when a miss fails |
+| `onError(error)` | none | Receives each source failure no caller sees: a failed revalidation, or a miss answered by `fallback` |
+
+```ts
+import type { Prompt, PromptSource } from '@lugos/models'
+import { cachedPromptSource } from '@lugos/models'
+
+declare const registry: PromptSource // your client
+const bundled: Prompt = { name: 'triage', version: 'bundled-1', text: 'Sort the ticket.' }
+const prompts = cachedPromptSource(registry, {
+  maxAgeMs: 60_000,
+  clock: { now: () => Date.now() },
+  fallback: () => bundled,
+})
+const prompt = await prompts.get({ name: 'triage', label: 'production' })
+// defineAgent({ name: 'triage', instructions: prompt.text, model }), and prompt.version for traces
+```
+
+- **A version is cached forever**, since it is immutable. **A label or a bare name is cached for `maxAgeMs`.** Once stale, the cached prompt is returned at once and one revalidation starts (stale-while-revalidate). No timer runs: a revalidation starts only inside a `get`.
+- **Single flight.** Concurrent fetches of one reference share one source call, and a stale fetch during a revalidation starts no second one.
+- **Signals.** Every fetch checks its `signal` first, a hit included. The shared source call receives no signal: each caller races its own, so an aborted caller rejects alone with `signal.reason`, the source call goes on, and its result is cached for the next fetch.
+- **Failures are never cached.** A failed miss rejects, and the next fetch calls the source again. A failed revalidation keeps the stale entry (stale-if-error) and reaches `onError`.
+- **`fallback` covers an outage, not an answer.** It is used only on a miss whose source call fails with something other than a `prompt_not_found` or `config_invalid` code, and never once the caller's signal is aborted. Its prompt is returned unmodified, keeps its own version so that a trace never claims the registry's, and is not cached.
+- A reference with both `version` and `label` rejects with `LugosConfigError`.
+
+### `PromptSource`, `PromptRef`, `Prompt`
+
+The prompt source port. Your source implements `get(ref, { signal? })`:
+
+- a `PromptRef` names a prompt by `name`, and by an immutable `version` or a movable `label`, never both; with neither, the source decides what the name resolves to (lugos has no default label);
+- the `Prompt` it resolves carries a concrete `version` always, its `text` unmodified, and the `label` it was resolved through, if any;
+- a missing name, version or label rejects with a `LugosError` coded `prompt_not_found`; an aborted `signal` rejects with `signal.reason`, unwrapped.
+
+`promptSourceContract` and `memoryPromptSource` in `@lugos/testing` check a source and stand in for one in tests.
+
 ### `ModelCache`
 
 Your store: `get(key)` resolves to the stored parts or `undefined`, `set(key, parts)` stores them. A `Map`, a key-value service or a file: the lifetime is yours.
@@ -108,9 +151,9 @@ Your store: `get(key)` resolves to the stored parts or `undefined`, `set(key, pa
 
 Your limiter: `acquire(request, signal)` and an optional `record(usage, request)`. A concurrency limit returns a `release`; a token bucket may return nothing and use `record`.
 
-### `FallbackOptions`, `CachedModelOptions`
+### `FallbackOptions`, `CachedModelOptions`, `CachedPromptSourceOptions`
 
-The types of `fallbackModel`'s and `cachedModel`'s options.
+The types of `fallbackModel`'s, `cachedModel`'s and `cachedPromptSource`'s options.
 
 ## What to know before using it
 
@@ -119,14 +162,17 @@ The types of `fallbackModel`'s and `cachedModel`'s options.
 - **A replay is not a new sample.** With a `temperature` above 0 or a `seed`, caching changes behaviour: the same reply comes back every time. Provider prompt caching is a different thing, reported through `cachedInputTokens`.
 - **The cache key and the budget.** With an output budget, the core writes the remaining allowance into `request.maxOutputTokens`. A hit charges zero, so the next step's allowance differs from the recorded run and the default key misses. When replays of whole runs matter, pass a `key` that omits `maxOutputTokens`; a reply cut by a smaller allowance is never stored anyway (finish `length`).
 - **The cache key and the tenant.** The provider configuration (base URL, `body` fields, credentials, caller identity) is not in the request, and `port.id` names only `provider:model`. Two tenants whose ports share an id and send the same request share the default key: put in your `key` any scope that changes the answer (tenant, endpoint, body fields), or give each tenant its own cache.
+- **A prompt becomes the system message.** A prompt source must hold only your application's own trusted text. lugos renders no variables into a prompt; read it once and build the agent from it.
+- **The prompt cache grows with the references you fetch.** It keeps one entry per distinct reference, with no bound and no eviction: references come from your code (a handful of names, versions and labels). Never build a reference from user input.
 - **Releasing on abort may undercount.** A port that ignores its signal may still have a request in flight after `rateLimited` freed its slot.
 
 ## Non-goals
 
 - No default model, fallback chain, routing policy, cache store, cache lifetime, rate, bucket or wait policy.
+- No prompt storage, editing, label promotion or templating, and no default label: moving a label is the registry's.
 - No fallback after a part was yielded, by buffering whole replies: it would end live streaming.
 - No fallback on a finish reason. Choosing another model after a refusal is a content policy, which a caller can build on `routedModel`.
-- No timer, clock or randomness, and no network call of its own.
+- No timer, clock or randomness of its own (the prompt cache reads the clock you pass), and no network call of its own.
 - No telemetry.
 
 ## Licence

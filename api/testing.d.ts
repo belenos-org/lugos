@@ -23,6 +23,8 @@ export declare const modelPortScenarios: readonly ModelPortScenario[];
  * `scenario.request`. Each case calls it once.
  */
 export declare function modelPortContract(makePort: (scenario: ModelPortScenario) => ModelPort): ContractCase[];
+export { promptSourceContract } from './prompt-contract.ts';
+export type { PromptEntry, PromptSourceShape } from './prompts.ts';
 export { approvalStoreContract, conversationStoreContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
 // conversations.d.ts
 import type { ConversationStore } from '@lugos/core';
@@ -128,8 +130,47 @@ export declare function fixedClock(start: number, step?: number): Clock;
 /** Ids `<prefix>1`, `<prefix>2`, and so on; `prefix` defaults to `id-`. */
 export declare function sequentialIds(prefix?: string): IdGen;
 export { memoryConversationStore } from './conversations.ts';
+export { memoryPromptSource, type PromptEntry, type PromptSourceShape } from './prompts.ts';
 export { type SeededRandom, seededRandom } from './random.ts';
 export { hashEmbedder, memoryVectorPort } from './vectors.ts';
+// prompt-contract.d.ts
+import type { ContractCase } from './contracts.ts';
+import type { PromptEntry, PromptSourceShape } from './prompts.ts';
+/**
+ * The prompt source contract cases. `make(prompts)` returns a fresh source holding exactly
+ * `prompts`; each case calls it once.
+ */
+export declare function promptSourceContract(make: (prompts: readonly PromptEntry[]) => PromptSourceShape | Promise<PromptSourceShape>): ContractCase[];
+// prompts.d.ts
+/** One prompt of a fixture: a version of a name, and the labels that point to it. */
+export type PromptEntry = {
+    readonly name: string;
+    readonly version: string;
+    readonly text: string;
+    readonly labels?: readonly string[];
+};
+/** A prompt source, structurally the same as @lugos/models's `PromptSource`. */
+export type PromptSourceShape = {
+    get(ref: {
+        readonly name: string;
+        readonly version?: string;
+        readonly label?: undefined;
+    } | {
+        readonly name: string;
+        readonly label: string;
+        readonly version?: undefined;
+    }, options?: {
+        readonly signal?: AbortSignal;
+    }): Promise<Omit<PromptEntry, 'labels'> & {
+        readonly label?: string;
+    }>;
+};
+/**
+ * A prompt source held in memory, over `{ name, version, text, labels? }` entries. A bare name
+ * resolves to the last entry listed for it, a label to the last entry listing it. A missing
+ * name, version or label rejects with a `LugosError` coded `prompt_not_found`.
+ */
+export declare function memoryPromptSource(prompts: readonly PromptEntry[]): PromptSourceShape;
 // random.d.ts
 /** A deterministic sequence of pseudo-random draws. */
 export type SeededRandom = {
@@ -145,6 +186,9 @@ export declare function seededRandom(seed: number): SeededRandom;
 // store-contracts.d.ts
 import type { ApprovalStore, ConversationStore, RunStore, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
+/** JSON with sorted keys, so that values compare whatever the adapter's key order. */
+export declare const canonical: (value: unknown) => string;
+export declare function expectSame(what: string, actual: unknown, expected: unknown): void;
 /**
  * The VectorPort contract cases. `makePort()` returns a fresh, empty port of 3-dimensional
  * vectors; each case calls it once.

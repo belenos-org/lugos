@@ -11,8 +11,11 @@ export declare function isCompleteReply(value: unknown): value is readonly Model
 // index.d.ts
 export type { CachedModelOptions, ModelCache } from './runtime/cached-model.ts';
 export { cachedModel } from './runtime/cached-model.ts';
+export type { CachedPromptSourceOptions } from './runtime/cached-prompt-source.ts';
+export { cachedPromptSource } from './runtime/cached-prompt-source.ts';
 export type { FallbackOptions } from './runtime/fallback-model.ts';
 export { fallbackModel } from './runtime/fallback-model.ts';
+export type { Prompt, PromptRef, PromptSource } from './runtime/prompt-source.ts';
 export type { RateLimiter } from './runtime/rate-limited.ts';
 export { rateLimited } from './runtime/rate-limited.ts';
 export { routedModel } from './runtime/routed-model.ts';
@@ -36,6 +39,29 @@ export type CachedModelOptions = {
  * cache, or an invalid stored entry, is a miss reported to `onError`. `id` is the port's.
  */
 export declare function cachedModel(port: ModelPort, cache: ModelCache, options?: CachedModelOptions): ModelPort;
+// runtime/cached-prompt-source.d.ts
+import { type Clock } from '@lugos/core';
+import type { Prompt, PromptRef, PromptSource } from './prompt-source.ts';
+export type CachedPromptSourceOptions = {
+    /** How long a prompt fetched by label or bare name stays fresh, in ms; a version never expires. */
+    readonly maxAgeMs: number;
+    /** Measures the age of entries; lugos reads no clock of its own. */
+    readonly clock: Clock;
+    /**
+     * A caller-bundled prompt for a miss whose source call fails, returned unmodified and never
+     * cached. Not used for `prompt_not_found`, `config_invalid`, or once the caller's signal aborts.
+     */
+    readonly fallback?: (ref: PromptRef) => Prompt | Promise<Prompt>;
+    /** Receives each source failure that no caller sees: a failed revalidation, or a miss answered by `fallback`. */
+    readonly onError?: (error: unknown) => void;
+};
+/**
+ * A prompt source that caches what `source` resolves, by reference: a version forever, a label
+ * or a bare name for `maxAgeMs`, then served stale while one revalidation runs. Concurrent misses
+ * of one reference share one source call, which receives no signal: each caller races its own.
+ * Failures are never cached, and the cache grows by one entry per distinct reference.
+ */
+export declare function cachedPromptSource(source: PromptSource, options: CachedPromptSourceOptions): PromptSource;
 // runtime/fallback-model.d.ts
 import { type ModelPort } from '@lugos/core';
 export type FallbackOptions = {
@@ -55,6 +81,38 @@ export declare function fallbackModel(ports: readonly ModelPort[], options?: Fal
 // runtime/hash.d.ts
 /** The SHA-256 of the UTF-8 encoding of `text`, in lower-case hexadecimal. */
 export declare function sha256(text: string): Promise<string>;
+// runtime/prompt-source.d.ts
+/**
+ * A prompt by name, and by an immutable `version` or a movable `label`, never both. With neither,
+ * the source decides what the name resolves to.
+ */
+export type PromptRef = {
+    readonly name: string;
+    readonly version?: string;
+    readonly label?: undefined;
+} | {
+    readonly name: string;
+    readonly label: string;
+    readonly version?: undefined;
+};
+/** A resolved prompt: always a concrete immutable `version`, with the `label` it was resolved through. */
+export type Prompt = {
+    readonly name: string;
+    readonly version: string;
+    readonly text: string;
+    readonly label?: string;
+};
+/** The caller's store of prompts, which hold only the application's own trusted text. */
+export interface PromptSource {
+    /**
+     * Resolves `ref`. A missing name, version or label rejects with a `LugosError` coded
+     * `prompt_not_found`; a reference with both `version` and `label` with a `LugosConfigError`;
+     * an aborted `signal` with `signal.reason`, unwrapped.
+     */
+    get(ref: PromptRef, options?: {
+        readonly signal?: AbortSignal;
+    }): Promise<Prompt>;
+}
 // runtime/rate-limited.d.ts
 import type { ModelPort, ModelRequest, ReportedUsage } from '@lugos/core';
 /** The caller's limiter. lugos sets no rate, bucket, estimate or wait policy. */
