@@ -1,6 +1,6 @@
 # @lugos/otel
 
-> **Status: pre-alpha, not published.** Milestone M6: `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`.
+> **Status: pre-alpha, not published.** Milestone M6: `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`; M11 adds `evaluationEvent`; M12 adds the prompt and token-detail attributes; M13 adds `redact`, the caller's redaction of recorded content.
 
 **Guide:** [Tracing runs](https://github.com/belenos-org/lugos/blob/main/docs/guides/otel.md), a task-oriented walk-through with a complete program.
 

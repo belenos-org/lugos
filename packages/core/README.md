@@ -1,6 +1,6 @@
 # @lugos/core
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: a run streams text, runs the tool loop, enforces its step and token limits, honours cancellation, applies middleware decisions, pauses for approvals and resumes, and validates structured output; M2 adds the vector and approval ports, coded tool errors and per-run models; M3 adds the tool's effect to approval requests and the request's reason to approval records; M5 adds durable runs: save points through a `SavePort`, a journal of tool calls by idempotency key, unknown outcomes and recovery from checkpoints.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: a run streams text, runs the tool loop, enforces its step and token limits, honours cancellation, applies middleware decisions, pauses for approvals and resumes, and validates structured output; M2 adds the vector and approval ports, coded tool errors and per-run models; M3 adds the tool's effect to approval requests and the request's reason to approval records; M5 adds durable runs: save points through a `SavePort`, a journal of tool calls by idempotency key, unknown outcomes and recovery from checkpoints; M12 adds the usage details and `addUsage`; M13 adds the `prepareModel` request hook, `request_invalid`, `tool_not_offered` and usage reported by a tool (`ctx.reportUsage`).
 
 **Guide:** [Your first agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/core.md), a task-oriented walk-through with a complete program.
 

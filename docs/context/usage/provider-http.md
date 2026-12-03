@@ -36,6 +36,7 @@ All files are in [`packages/provider-http/test/usage/`](../../../packages/provid
 | Embed texts | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `embedding` | `embed-texts.test.ts` |
 | Transcribe audio | `httpProvider`, `Fetch`, `ProviderError` | README: Example; Behaviour of `transcription` | `transcribe-audio.test.ts` |
 | Tell why a model call failed (context overflow, rate limit, quota, overload) and whether to retry it (added in M12 T4) | `httpProvider`, `Fetch`, `ProviderError` | Guide: Failure cases; README: Error codes | `branch-on-why-a-model-call-failed.test.ts` |
+| Use a provider's prompt cache through `body`: the Messages API's `cache_control`, a `prompt_cache_key` per tenant (added in M13 T10) | `httpProvider`, `Fetch`, `JsonObject` | Guide: Use a provider's prompt cache; README: Cache hints | `use-a-provider-prompt-cache.test.ts` |
 
 **Exclusions** ([`exclusions.json`](../../../packages/provider-http/test/usage/exclusions.json)): `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
 

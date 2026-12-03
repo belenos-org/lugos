@@ -83,6 +83,59 @@ if (result.stopReason !== 'end' || run?.attributes['gen_ai.agent.id'] !== 'suppo
 6. **No content.** With the default `content: 'none'`, no span holds the user's question, the tool arguments, the tool results or the answer. `content: 'span'` records them, for a backend that may hold them; system instructions and provider data (such as thinking blocks) are never recorded. With `content: 'span'`, pass `redact: (text, where) => …`, your own function, to replace what must not reach the backend: it receives each string of the input, the tool arguments, the tool results and the output; the [context guide](context.md) uses the same function for model requests.
 7. **The prompt and the token details.** When the instructions come from a prompt source ([models guide](models.md)), pass `prompt: { name, version }` to `tracedAgent`: each `chat` span then carries `gen_ai.prompt.name` and `gen_ai.prompt.version`, so a trace shows which prompt version answered. A label is not recorded, since the conventions define no attribute for it. A `chat` span also carries `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens` and `gen_ai.usage.reasoning.output_tokens` when the model call reports them and they are not zero; the agent span keeps only the two totals.
 
+### Redact recorded content
+
+With `content: 'span'`, the spans hold the run's input, the tool arguments, the tool results and the output. `redact`, your synchronous function, replaces what must not reach the backend in each of their strings before it is recorded; `where` tells them apart. Pass the same function to `redaction` in `@lugos/context`, and the model calls send the texts the traces record.
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { type Redact, tracedAgent } from '@lugos/otel'
+import { fakeModel } from '@lugos/testing'
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
+
+const exporter = new InMemorySpanExporter()
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+// Your detector: lugos ships none. Here, sixteen digits.
+const redact: Redact = (text) => text.replaceAll(/\b\d{16}\b/g, '[card]')
+
+const agent = defineAgent({
+  name: 'billing',
+  model: fakeModel([
+    [
+      { type: 'tool-call', callId: 'c1', name: 'refund', input: '{"card":"4111111111111111"}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    ],
+    [
+      { type: 'text-delta', delta: 'Refunded to 4111111111111111.' },
+      { type: 'finish', finishReason: { unified: 'stop' } },
+    ],
+  ]),
+  tools: [
+    {
+      name: 'refund',
+      description: 'Refunds a card.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      execute: () => ({ card: '4111111111111111', amount: 20 }),
+    },
+  ],
+  budget: { maxSteps: 2 },
+})
+const traced = tracedAgent(agent, { tracer: provider.getTracer('billing-app'), content: 'span', redact })
+
+await traced.run('Refund 4111111111111111, please.').result
+await provider.forceFlush()
+const spans = exporter.getFinishedSpans()
+
+if (JSON.stringify(spans.map((span) => span.attributes)).includes('4111111111111111')) {
+  throw new Error('a card number reached the backend')
+}
+const tool = spans.find((span) => span.name === 'execute_tool refund')?.attributes
+if (JSON.stringify(tool?.['gen_ai.tool.call.result']) !== '{"card":"[card]","amount":20}') throw new Error('not redacted')
+```
+
+With the default `content: 'none'`, `redact` is never called, since nothing is recorded. Evaluation events (`evaluationEvent`) are not redacted: keep their `explanation` off (the default), or redact it yourself before you build the event.
+
 ## Failure cases
 
 Stop reasons are values, so a run that stops early is not an error span. Failures are:
@@ -162,6 +215,7 @@ console.log(statusOf('invoke_agent looping')[0], loopingRun?.attributes['lugos.s
 - **No message text in statuses.** Status descriptions and span events are never built from error messages, which may hold content.
 - **Nothing traced.** If you see no span, check that you run the traced agent, not the inner one: lugos never uses a globally registered provider.
 - **Timing.** Spans are timed when the consumer pulls each event, so a slow consumer stretches them.
+- **A tool's reported usage.** Usage a tool reports, such as a subagent's, is in the agent span's totals and in no `chat` span. A subagent traced with its own `tracedAgent` starts a new trace unless you propagate a context: the tool receives none.
 
 ## Next guide
 

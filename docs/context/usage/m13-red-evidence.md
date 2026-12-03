@@ -69,3 +69,9 @@ Notes:
   hints are `body` fields the provider already sends. Without the field, the recorded Messages
   session finds no matching cassette and the test fails on `cachedInputTokens`. The usage test
   `packages/provider-http/test/usage/use-a-provider-prompt-cache.test.ts` documents the same.
+- T11's evidence test, `scripts/test/m13-evidence.test.ts`, ran at `d82015b`, the last code commit,
+  before the documentation: FR-CTX27 failed on its glossary assertion (`toEqual` on the missing
+  rows: the 13 rows of ADR 0016's consequences, from *Request hook* to `request_invalid`, instead
+  of none). FR-CTX0 passed on the fixture of `5fedb32` and failed, as it should, on a comment
+  planted in `packages/core/test/acceptance/abort-hooks.test.ts` ("changed, and FR-CTX0 allows no
+  reason"); FR-CTX28 passed on this record, written in T2 to T10.

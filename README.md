@@ -4,7 +4,7 @@
 
 `lugos` is named after *Lugus* (*Lugos*), the Gaulish god of all crafts and skills; the name also echoes the Greek *logos*, word and reason. It weaves models, tools, retrieval, human review and user interfaces into agents that are **predictable, testable and cheap to run**. It is built for Bun and Web-standard runtimes and works with any chat-completions-compatible inference API.
 
-> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M12 are accepted. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a` and `@lugos/models` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
+> **Status: 0.9.0, the first release, prepared and not yet published.** Milestones M0 to M12 are accepted; M13 is in exit. 0.9 makes no stability promise: the API is the one 1.0 will freeze, but until 1.0.0 a minor release may break it. `@lugos/core`, `@lugos/testing`, `@lugos/provider-http`, `@lugos/tools`, `@lugos/rag`, `@lugos/hitl`, `@lugos/ag-ui`, `@lugos/a2ui`, `@lugos/elysia`, `@lugos/evals`, `@lugos/mcp`, `@lugos/otel`, `@lugos/a2a`, `@lugos/models` and `@lugos/context` exist in this repository, and their sections below describe the shipped API. Anything marked *Planned* describes the intended design. The public API changes only as [Versioning and the public API](docs/versioning.md) says.
 
 **Vendor-neutral, no premium tier.** lugos has a single edition, released in full as free software: no paid tier, no hosted service it depends on, no toll on usage. It favours no vendor: every model, store and service is an adapter that your application constructs and passes in, and any endpoint that speaks the chat-completions wire format works the same way.
 
@@ -36,24 +36,25 @@
 
 | Package | Purpose | Guide | Status |
 |---|---|---|---|
-| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6); cached, cache-write and reasoning token counts in `Usage` (M12) | [guide](docs/guides/core.md) | M1, M4, M5, M6, M12 |
-| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity; token details and error codes for context overflow, rate limits, quotas and overloads (M12) | [guide](docs/guides/provider-http.md) | M1, M2, M4, M7, M8, M12 |
+| [`@lugos/core`](#lugos-core) | Agents, the tool loop, budgets, cancellation, middleware decisions, the event stream (M1); tool-only answers, held text, conversations, elicitation (M4); durable runs with save points and recovery, idempotency keys, unknown outcomes (M5); returned asks (M6); cached, cache-write and reasoning token counts in `Usage` (M12); the `prepareModel` request hook, `tool_not_offered` and usage reported by a tool (M13) | [guide](docs/guides/core.md) | M1, M4, M5, M6, M12, M13 |
+| [`@lugos/provider-http`](#lugos-provider-http) | Chat, embeddings and audio transcription against any HTTP inference endpoint; Open Responses (M7) and Messages API (M8) models; your own body fields and identity; token details and error codes for context overflow, rate limits, quotas and overloads (M12); provider cache hints through `body`, documented and tested (M13) | [guide](docs/guides/provider-http.md) | M1, M2, M4, M7, M8, M12, M13 |
 | [`@lugos/models`](#lugos-models) | Model port combinators: fall back to another model, route each model call, replay a cached reply, wait for a rate limiter; a prompt source port and its cache | [guide](docs/guides/models.md) | M12 |
-| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5); `retrying` for idempotent tools (M12) | [guide](docs/guides/tools.md) | M2, M5, M12 |
+| [`@lugos/context`](#lugos-context) | Request hooks over `prepareModel`: compaction with your summarizer, per-step tool selection with your rule, redaction of model requests with your function | [guide](docs/guides/context.md) | M13 |
+| [`@lugos/tools`](#lugos-tools) | Typed tool definitions, input and output validation, effects, timeouts, result size caps; `idempotent` (M5); `retrying` for idempotent tools (M12); `todoTool` and `agentTool`, a subagent as a tool (M13) | [guide](docs/guides/tools.md) | M2, M5, M12, M13 |
 | [`@lugos/rag`](#lugos-rag) | Markdown chunking, idempotent indexing, retrieval with mandatory filters, citations and abstention (M2); a grounding guard (M3) | [guide](docs/guides/rag.md) | M2, M3 |
 | [`@lugos/hitl`](#lugos-hitl) | Approvals, elicitation and durable runs: persisted approval requests with the tool's effect and the request's reason, review queues, expiry, runs resumed once after a restart; the `ask` tool and elicitations bound to their asker (M4); a durable desk over a run store with leases, `memoryRunStore`, run statuses mapped to MCP and A2A task states (M5) | [guide](docs/guides/hitl.md) | M2 to M5 |
 | [`@lugos/ag-ui`](#lugos-ag-ui) | A run's events as AG-UI events, Server-Sent Events framing, a Web-standard request handler with resumes and activities; conversations and elicitation interrupts (M4); durable runs, unrecorded interrupts and unknown-outcome interrupts (M5) | [guide](docs/guides/ag-ui.md) | M3, M4, M5 |
 | [`@lugos/a2ui`](#lugos-a2ui) | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue | [guide](docs/guides/a2ui.md) | M3 |
 | [`@lugos/elysia`](#lugos-elysia) | An Elysia plugin serving agents over AG-UI, with approvals and elicitations answered through a resume, and server-side conversations (M4); durable resumes and recovery by resend (M5) | [guide](docs/guides/elysia.md) | M3, M4, M5 |
 | [`@lugos/evals`](#lugos-evals) | Deterministic scorers and golden-set reports (M2); JSONL datasets, Markdown reports and CI thresholds (M4) | [guide](docs/guides/evals.md) | M2, M4 |
-| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer; the prompt version and token details on model call spans (M12) | [guide](docs/guides/otel.md) | M6, M12 |
+| [`@lugos/otel`](#lugos-otel) | Opt-in OpenTelemetry spans following the GenAI semantic conventions `v0.1.0`, in the caller's tracer; the prompt version and token details on model call spans (M12); `redact`, your redaction of recorded content (M13) | [guide](docs/guides/otel.md) | M6, M12, M13 |
 | [`@lugos/mcp`](#lugos-mcp) | A client of MCP 2026-07-28 servers: their tools as lugos tools, annotations as effects, a server's questions as interrupts | [guide](docs/guides/mcp.md) | M6 |
 | [`@lugos/a2a`](#lugos-a2a) | A client of A2A 1.0 agents over JSON-RPC: a remote agent as one tool, its `INPUT_REQUIRED` tasks as interrupts | [guide](docs/guides/a2a.md) | M7 |
 | [`@lugos/testing`](#lugos-testing) | Fake models, record and replay, network denial, fixed clock and ids, seeded randomness, an offline embedder, vector store and conversation store, contract suites, including the run store's (M5) and the prompt source's (M12) | [guide](docs/guides/testing.md) | M1 to M5, M12 |
 
 ```text
 core  <- provider-http
-core  <- tools
+core  <- tools, models, context
 core  <- hitl, rag, evals, otel, testing
 core  <- ag-ui, a2ui, mcp, a2a
 core + ag-ui + hitl <- elysia
@@ -126,6 +127,8 @@ The run loop: the model decides, tools act, middleware governs. See the [package
 - **Model-driven tool loop.** The model chooses tools. The tool calls of one reply run concurrently (`maxParallelTools`, default 4), and their results go back to the model in call order until it answers or a limit is reached. An unknown tool, invalid input, a thrown error or a denial goes back to the model as a coded tool error `{ code, message }` (`unknown_tool`, `input_invalid`, `tool_failed`, `denied`, and `output_invalid` or `tool_timeout` from `@lugos/tools`); a tool can return one itself with `toolError(code, message)`, and `isToolError(value)` tells such a value from a plain object of the same shape.
 - **Tools receive the caller's context.** `agent.run(input, { context, signal, model? })` passes `context` to every tool as `ctx: { context, signal, step, callId }` and to every hook. There is no service locator: your services travel in `context`. `model` replaces the agent's model for one run, with the same `id`, for example to use the end user's own key.
 - **Budgets as a mechanism.** `maxSteps`, `maxInputTokens` and `maxOutputTokens`, checked before each model call against the usage counted so far; the request carries the output tokens left. A model call that reports no usage, or an invalid count, is charged at its worst case and marked `estimated`; a model call that was never sent (`requestSent: false`) is not charged. A reply that reports more than its bound is counted as reported, so the run can go over `maxOutputTokens` once, visibly in that call's `usage` event, and no further model call starts. Hooks see the run's usage (`ctx.usage`): a price cap or a quota is a `beforeModel` hook of yours that denies. A run always ends with an explicit `stopReason`: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`, or with `run.error` and a stable code such as `model_incomplete`, `tool_call_missing`, `conversation_failed`, `lease_lost` or `run_store_failed`.
+- **Request hook (M13).** A middleware's `prepareModel(ctx, request)` rewrites the messages and tools of the request a model call sends, once `beforeModel` proceeded; the hooks run in declaration order, each on the previous one's result. The rewritten request is a view: the transcript, the run state, the stores and the events keep the original. The core checks it: system messages unchanged and tools a subset of the agent's own, else the run ends with `run.error` code `request_invalid` before the model call; the budget is computed on the request actually sent. A tool call to a tool the step did not offer gets the tool error `tool_not_offered` and never runs. The offered names are not saved, so tool selection is not an authorization boundary across a recovery from a `reply` save point: a caller who narrows effects per tenant also denies those tool calls in `beforeTool`. `@lugos/context` builds compaction, tool selection and redaction on this hook.
+- **Usage reported by a tool (M13).** `ctx.reportUsage(usage)` reports tokens a tool spent, such as a subagent's model calls: the reports of one tool call are summed, charged to the run's budget in a `usage` event when it settles, and journaled so that a recovery charges them once.
 - **Usage details.** `Usage` also carries `cachedInputTokens`, `cacheWriteInputTokens` and `reasoningTokens` when the provider reports them: subsets of the totals, absent when unknown, never estimated, and not read by budgets. `addUsage` sums two usages.
 - **Middleware decisions.** Hooks before and after every model call and every tool call. Each hook receives a `StepContext { runId, step, messages, usage, context }`, where `usage` is the run's usage so far, and returns a `Decision`:
   - `proceed` lets the step run;
@@ -149,7 +152,7 @@ The run loop: the model decides, tools act, middleware governs. See the [package
 - **Typed event stream** (`AgentEvent`), with 11 event types: `run.started` (with the id of the run's model), `step.started`, `text.delta`, `object.delta` (declared, not emitted yet), `tool.call`, `tool.result`, `decision`, `interrupt`, `usage`, `run.finished` and `run.error`. `run.result` is folded from the same events.
 
 ```ts
-import type { AssistantMessage, Message, ModelRequest, ModelStreamPart, ToolCall, ToolResult, Usage } from '@lugos/core'
+import type { AssistantMessage, Message, ModelRequest, ModelStreamPart, PrepareContext, PreparedRequest, ToolCall, ToolResult, Usage } from '@lugos/core'
 
 export interface ModelPort {
   readonly id: string // 'provider:model'
@@ -167,6 +170,8 @@ export interface Middleware<Context = unknown> {
   afterModel?(ctx: StepContext<Context>, reply: AssistantMessage): Decision | Promise<Decision>
   beforeTool?(ctx: StepContext<Context>, call: ToolCall): Decision | Promise<Decision>
   afterTool?(ctx: StepContext<Context>, call: ToolCall, result: ToolResult): Decision | Promise<Decision>
+  // M13: makes no decision; returns the { messages, tools } to send, checked by the core.
+  prepareModel?(ctx: PrepareContext<Context>, request: PreparedRequest): PreparedRequest | Promise<PreparedRequest>
 }
 
 export type StepContext<Context = unknown> = {
@@ -191,6 +196,7 @@ One adapter for HTTP inference endpoints in three wire formats, whether hosted i
 - **Audio transcription** (`/audio/transcriptions`, multipart upload), for dictation and voice input.
 - **Resilience.** Retries with exponential backoff and jitter, `Retry-After` support, and cancellation through the request's signal.
 - **Usage reporting.** Reported tokens are mapped to `Usage`, with the cached, cache-write and reasoning token counts each wire format reports.
+- **Cache hints (M13)** are `body` fields: the Messages API's top-level `cache_control: { type: 'ephemeral' }`, or `prompt_cache_key` on chat completions and Open Responses (at most 64 characters there); a key per tenant goes in a per-run model built with its own `body`. Cached reads come back as `cachedInputTokens`. Compaction, per-step tool selection and a redaction changed mid-run change the cached prefix: compact in chunks and keep the tool list stable.
 - **Error codes.** A failure says why when the wire format signals it: `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded`, with `retryable` telling whether a later attempt may succeed; a response sent with `x-should-retry: false` is not retried.
 - **Output-token field.** `maxTokensField` chooses the chat request field that carries the output-token limit: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`.
 - **Bring your own `fetch`**, for proxies, tests, edge runtimes or request signing. No default URL, model or key.
@@ -236,6 +242,15 @@ Keeps an agent answering when a provider fails, without a change to the core. Se
 - **Prompts.** `PromptSource` is the port of your prompt registry: a prompt by name and by immutable version or movable label. `cachedPromptSource(source, { maxAgeMs, clock, fallback? })` keeps a version forever and a label for `maxAgeMs`, serves a stale prompt while it revalidates or while the registry is down, and shares one source call between concurrent reads.
 - **Mechanisms, not policies.** No default model, chain, routing rule, cache store, lifetime, rate or label; no timer and no clock of its own.
 
+### `@lugos/context`
+
+Controls what each model call sends, over the core's `prepareModel` hook, never what the run keeps. See the [package README](packages/context/README.md).
+
+- **`compaction({ trigger, summarize, keepSteps, chunkSteps, memo, namespace?, onUsage? })`** replaces the oldest steps of a long request with one user message holding your summarizer's summary, once your trigger holds; it keeps the last `keepSteps` steps without their provider data, moves the cut by whole chunks of `chunkSteps` steps, never separates a tool call from its result, and memoises each summary in your `memo`. The summarizer's usage goes to your `onUsage`, never to the run's budget.
+- **`toolSelection({ select, always?, endOn? })`** offers at each step only the tools your `select` names; a hidden tool the model calls anyway gets `tool_not_offered` and never runs. Selection is not an authorization boundary across a recovery from a `reply` save point: deny in `beforeTool` what a tenant may not do.
+- **`redaction(redact)` and `redactMessages`** apply your synchronous `redact(text, where)` to each user text, assistant text, tool call input and tool result of a request; the transcript, stores, events and streamed output keep the raw content. `@lugos/otel` takes the same function as `redact`.
+- **Mechanisms, not policies.** No trigger, threshold, tokenizer, summary prompt, selection rule or detector of its own.
+
 ### `@lugos/tools`
 
 Tools are typed, bounded and honest about what they do. See the [package README](packages/tools/README.md).
@@ -245,6 +260,8 @@ Tools are typed, bounded and honest about what they do. See the [package README]
 - **Declared effect.** Each tool declares `effect: 'read' | 'write' | 'external'`; `needsApproval` is a boolean or a predicate on the input; `idempotent: true` declares that the tool or its service deduplicates by `ctx.idempotencyKey`, so a durable run re-runs it after an unknown outcome without asking a human.
 - **Limits.** `timeoutMs` aborts the tool's signal and returns `tool_timeout`, even if `execute` ignores the signal; the timeout signal is injectable for tests. `maxResultBytes` replaces an oversized result with `{ truncated: true, originalBytes, preview }`, valid JSON that never splits a character.
 - **Retries.** `retrying(tool, { maxRetries, delayMs })` runs a tool declared `idempotent: true` again after a throw, `tool_failed` or `tool_timeout`, with the same `ctx` and so the same idempotency key; any other tool is returned unchanged and never retried. The delay and its jitter are yours.
+- **A todo list (M13).** `todoTool()` returns an opt-in planning tool, whose input is the whole list and whose result is that list, and the middleware that denies a reply calling it more than once. The list lives only in the transcript.
+- **Subagents (M13).** `agentTool({ name, description, effect, child, … })` runs a child agent inside one tool call: its output is the tool's value, its usage is charged to the parent's budget, its interrupts surface as one returned ask of the parent, and its run id and idempotency keys derive from the parent call's through the `ids` the child factory receives.
 
 ### `@lugos/rag`
 
@@ -320,7 +337,7 @@ Traces runs with OpenTelemetry, only when you ask. See the [package README](pack
 
 - **`tracedAgent(agent, { tracer })`** returns an agent whose runs re-yield the inner agent's events unchanged and record spans derived from them, in the tracer you pass: `invoke_agent {agent}` (INTERNAL), one `chat {model}` (CLIENT) per step and one `execute_tool {tool}` (INTERNAL) per tool call, children of the agent span, with the attributes of the GenAI semantic conventions `v0.1.0` (`GEN_AI_SEMCONV`) and the run's usage.
 - **Nothing without it.** lugos never reads the global tracer provider or the active context; `parent` sets the agent span's parent explicitly. `@opentelemetry/api` is a peer dependency, and you bring your own SDK and exporter.
-- **No content by default.** `content: 'span'` records the run's input and output and the tool calls' arguments and results on the spans; the default, `'none'`, records no message content.
+- **No content by default.** `content: 'span'` records the run's input and output and the tool calls' arguments and results on the spans; the default, `'none'`, records no message content. `redact: (text, where) => string` (M13), your function, replaces what must not reach the backend in each recorded string; `@lugos/context` takes the same function for model requests.
 - **Stop reasons are values.** A run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` leaves its span status UNSET; tool errors and `run.error` set `error.type` and status ERROR.
 - **Prompt and token details.** `prompt: { name, version }` sets `gen_ai.prompt.name` and `gen_ai.prompt.version` on each `chat` span; a `chat` span also carries the cached, cache-write and reasoning token counts its model call reports, when not zero.
 - **Limits.** The conventions are in *Development* and may rename attributes; spans are timed when the consumer pulls each event; no metrics, log events or trace propagation.
@@ -455,6 +472,9 @@ Each example runs offline in CI, with scripted models.
 - [`examples/agent-with-tool`](examples/agent-with-tool): an agent with one tool, on Bun and Node.
 - [`examples/golden-set`](examples/golden-set/README.md): a 30-question golden set scored with the deterministic scorers.
 - [`examples/reader-conversation`](examples/reader-conversation/README.md): a reader asks questions through the official AG-UI client and gets A2UI answer cards whose citations can only name published passages the run retrieved, under the mandatory filter and the grounding guard. The agent runs in tool-only mode: a run ends only on its `answer` tool, and free text never reaches the client. Follow-ups are answered from a conversation stored on the server under the reader and the thread, and an ambiguous follow-up makes the model `ask` the reader with a form that a resume answers. Its 30-question golden set is read from JSONL, rendered as Markdown reports and checked against thresholds.
+- [`examples/compacted-thinking`](examples/compacted-thinking): a Messages-format transcript with thinking blocks, compacted and sent through the Messages model over a generated cassette: no thinking block follows the summary and each tool use is followed by its result.
+- [`examples/shared-redaction`](examples/shared-redaction): one redaction function for model requests and trace content.
+- [`examples/subagent-approval`](examples/subagent-approval): a subagent's approval surfaces in its parent's run, and its carry reaches no AG-UI client.
 - [`examples/summary-to-validate`](examples/summary-to-validate/README.md): publishing a drafted summary needs approval; an editor approves it, edits it or denies it from an A2UI approval surface, possibly after a restart, and the run resumes once.
 
 ---
@@ -486,6 +506,11 @@ Each example runs offline in CI, with scripted models.
 | M7 (accepted) | An Open Responses provider adapter and an A2A client |
 | M8 (accepted) | An open model boundary: provider data, a Messages API model, any endpoint and caller identity |
 | M9 (accepted) | API freeze, versioning policy, guides, a standards conformance table, archives with SBOMs tested on every runtime, `1.0` |
+| M10 (accepted) | Usage tests as the SDK's executable documentation, with fault catalogues |
+| M11 (accepted) | An evaluation loop from production runs: cases from finished runs, trajectory and judge scorers, feedback records |
+| M12 (accepted) | `models`: fallback, routing, response caching and rate limiting of model calls, a prompt source; token details and error codes |
+| M13 (in exit) | `context`: the `prepareModel` request hook, compaction, tool selection and redaction; the todo and agent tools; usage reported by a tool; cache hints through `body` |
+| M14 (approved) | Governance mechanisms: store deletion and listing, an audit sink, tenant scopes, encrypting store wrappers |
 
 ## Contributing
 

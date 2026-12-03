@@ -49,6 +49,8 @@ type AgentEvent =
   | { type: 'run.error'; error: SerializableError }
 ```
 
+The request hook (M13, [ADR 0016](../decisions/0016-request-hook-and-context-control.md)) adds no event. Once `beforeModel` proceeds, `transition()` issues a `prepare-model` command; the shell runs each middleware's `prepareModel` in declaration order and feeds the result back as a `prepared` input, which the pure core checks (system messages unchanged, tools the agent's own, else `run.error` `request_invalid`) and budgets before `step.started`. The prepared request is never saved, emitted or stored, and `decision` events never name `prepareModel`. Usage a tool reports (`ctx.reportUsage`) is one more `usage` event, emitted when the tool call settles and before its `tool.result`.
+
 Mapping to AG-UI is done in `@lugos/ag-ui`, never in the core. The mapping table is in [ADR 0006](../decisions/0006-protocols-and-elysia.md), section 3; the AG-UI event names are in [facts.md](facts.md).
 
 ## Package boundaries and dependency budget
@@ -59,7 +61,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 |---|---|---|
 | `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,300 LOC (ADR 0009), no runtime code from dependencies |
 | `provider-http` | `core`, `eventsource-parser` | ≤ 1,650 LOC (ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
-| `tools` | `core` only | ≤ 500 LOC |
+| `tools` | `core` only | ≤ 600 LOC (ADR 0016, amendment of 2026-12-03; was 500) |
 | `testing` | `core` | ≤ 1,480 LOC (ADR 0015; was 1,380 since ADR 0012) |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 900 LOC (ADR 0008, amended 2026-12-01) |
@@ -71,6 +73,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `a2a` (M7) | `core`, `@a2a-js/sdk` 1.3.0, pinned exactly (ADR 0011); a flat package, as ADR 0006 decides for M3 | ≤ 350 LOC (ADR 0011) |
 | `evals` | `core` | ≤ 1,500 LOC (ADR 0014, amended 2026-12-03) |
 | `models` (M12) | `core` only; `@lugos/testing` in its tests (ADR 0015) | ≤ 400 LOC (ADR 0015) |
+| `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 

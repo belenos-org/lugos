@@ -118,6 +118,88 @@ if (result.output !== 'Your order A-1001 has shipped and arrives Thursday.') {
 6. **The result.** `run.result` is a fold of the same events, so it never disagrees with the stream. `stopReason` is `end` when the model answered, and `output` is the answer's text. `usage` sums the `usage` events: here 310 input tokens and 29 output tokens. lugos counts tokens and never computes money; a price cap is a `beforeModel` hook of yours (see the README's second example). When the provider reports them, `usage` also holds `cachedInputTokens`, `cacheWriteInputTokens` and `reasoningTokens`: subsets of the two totals, absent when unknown, never estimated, and not read by the budget; `addUsage` sums two usages, across runs for instance.
 7. **Cancellation.** Aborting `leave` ends the run at once with `aborted`; the model and the tool see the signal. Breaking out of the `for await` loop before reading `result` aborts the run the same way.
 
+### Rewrite a model request
+
+A middleware's `prepareModel(ctx, request)` rewrites what a model call sends, its messages and its tools, without changing the run: the transcript, the run state, the stores and the events keep the original, and the hook runs again at each step. Here the shop offers the refund tool only to its billing desk, so the assistant's model never sees it, and the orders tool reports the tokens its own model call spent.
+
+```ts runnable
+import { defineAgent, type Middleware, type Tool } from '@lugos/core'
+import { fakeModel } from '@lugos/testing'
+
+const refunds: string[] = []
+const orders: Tool = {
+  name: 'orders',
+  description: "Summarises the customer's orders.",
+  inputSchema: { type: 'object' },
+  effect: 'read',
+  execute: (_input, ctx) => {
+    // This tool makes a model call of its own: it reports what that model call spent.
+    ctx.reportUsage?.({ inputTokens: 40, outputTokens: 12 })
+    return 'Order A-1001 shipped on Monday.'
+  },
+}
+const refund: Tool = {
+  name: 'refund',
+  description: 'Refunds an order.',
+  inputSchema: { type: 'object' },
+  effect: 'write',
+  execute: () => {
+    refunds.push('A-1001')
+    return 'refunded'
+  },
+}
+
+// Your request hook: hide the refund tool and add a reminder, in the request only.
+const shopDesk: Middleware = {
+  prepareModel: (_ctx, request) => ({
+    messages: [
+      ...request.messages,
+      { role: 'user', content: [{ type: 'text', text: 'Answer from the orders tool.' }] },
+    ],
+    tools: request.tools.filter((spec) => spec.name !== 'refund'),
+  }),
+}
+
+const model = fakeModel([
+  [
+    // The model names the hidden tool anyway, for instance from an earlier transcript.
+    { type: 'tool-call', callId: 'c1', name: 'refund', input: '{}' },
+    { type: 'tool-call', callId: 'c2', name: 'orders', input: '{}' },
+    { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 100, outputTokens: 10 } },
+  ],
+  [
+    { type: 'text-delta', delta: 'Order A-1001 shipped on Monday.' },
+    { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 150, outputTokens: 8 } },
+  ],
+])
+const assistant = defineAgent({
+  name: 'order-assistant',
+  instructions: 'Answer questions about orders.',
+  model,
+  tools: [orders, refund],
+  middleware: [shopDesk],
+  budget: { maxSteps: 3 },
+})
+
+const run = assistant.run('Where is my order? Refund it if it is late.')
+const results: string[] = []
+for await (const event of run) {
+  if (event.type === 'tool.result') results.push(`${event.result.name}: ${JSON.stringify(event.result.output)}`)
+  if (JSON.stringify(event).includes('Answer from the orders tool.')) throw new Error('an event holds the view')
+}
+const result = await run.result
+
+if (JSON.stringify(model.requests[0]?.tools.map((spec) => spec.name)) !== '["orders"]') throw new Error('refund was offered')
+if (refunds.length !== 0 || !results[0]?.includes('tool_not_offered')) throw new Error('the hidden tool ran')
+// The tool's usage is charged to the run: 100 + 40 + 150 input tokens, 10 + 12 + 8 output tokens.
+if (result.usage.inputTokens !== 290 || result.usage.outputTokens !== 30) throw new Error('usage not counted')
+```
+
+1. **The view.** The hook receives the planned request, `{ messages, tools }`, and returns the one to send; several hooks run in declaration order, each on the previous one's result. Its context is a `StepContext` with the run's `signal`, which a slow hook passes on. It makes no decision: to stop a step, use `beforeModel`.
+2. **What the core checks.** The system messages must be unchanged, and every tool must be one of the agent's own specs, unedited; the hook may drop, reorder or add user and assistant messages and hide tools. The budget is computed on the request actually sent.
+3. **A hidden tool never runs.** A tool call to a tool of the agent that the step did not offer gets an error result coded `tool_not_offered`, and the run goes on. The offered names are not saved: after a recovery from a `reply` save point, every tool of the agent is accepted for that step's tool calls. Selection is not an authorization boundary across a recovery; deny in `beforeTool` what a tenant may not do.
+4. **Usage a tool reports.** `ctx.reportUsage(usage)` adds tokens a tool spent to the run's usage and budget, in one `usage` event when the tool call settles, before its `tool.result`. A durable run journals it, so a recovery charges it once. Usage spent inside a hook is not reported this way: a summarizer's goes to your own counter. The [context guide](context.md) builds compaction, tool selection and redaction on this hook.
+
 ## Failure cases
 
 Expected outcomes are values, not exceptions: a run that stops early resolves `result` with a `stopReason`, and a failure resolves it with `error`. Only a configuration mistake throws. This program triggers each case:
@@ -194,8 +276,8 @@ try {
 - **`budget`**: the next model call could not fit the token limits, so it was not made. Nothing is charged for a model call that never started.
 - **`aborted`**: the caller's signal fired. A model call that was in flight is still charged.
 - **`denied`** and **`interrupted`**: a middleware hook denied the model call, or a tool call waits for a human. The [hitl guide](hitl.md) covers approvals.
-- **Error tool results** (`unknown_tool`, `input_invalid`, `tool_failed`, `tool_timeout`): they do not stop the run. The model receives them and may try again within `maxSteps`. Never put an internal secret in a tool error's message: the model reads it.
-- **`run.error`**: a failure, with a stable `code`, such as `model_incomplete` for a reply that ended with `length`, `content-filter`, `error` or `interrupted`, or the provider's error for a failed model call. `result` resolves; it does not reject.
+- **Error tool results** (`unknown_tool`, `tool_not_offered`, `input_invalid`, `tool_failed`, `tool_timeout`): they do not stop the run. The model receives them and may try again within `maxSteps`. Never put an internal secret in a tool error's message: the model reads it.
+- **`run.error`**: a failure, with a stable `code`, such as `model_incomplete` for a reply that ended with `length`, `content-filter`, `error` or `interrupted`, `request_invalid` for a `prepareModel` hook that changed a system message or offered a tool the agent lacks (the model is not called), or the provider's error for a failed model call. `result` resolves; it does not reject.
 - **`LugosConfigError`**: thrown by `defineAgent` or `run` for a configuration that can never work, such as `maxSteps: 0`, two tools with the same name or a resume without every answer.
 
 ## Next guide

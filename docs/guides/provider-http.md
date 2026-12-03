@@ -118,6 +118,45 @@ export const answerFor = (userId: string, question: string) =>
   assistant.run(question, { model: provider.chat('support-model', { apiKey: () => keyOf(userId) }) })
 ```
 
+### Use a provider's prompt cache
+
+Cache hints are `body` fields, which the adapter sends as you give them: the Messages API's top-level `cache_control: { type: 'ephemeral' }` (automatic caching of the longest cacheable prefix), and `prompt_cache_key` on chat completions and Open Responses (at most 64 characters there), which routes requests that share a prefix together. A key per tenant goes in a per-run model built with its own `body`, from the same model id. Cached reads come back as `cachedInputTokens`, a part of `inputTokens`.
+
+```ts runnable
+import { defineAgent } from '@lugos/core'
+import { type Fetch, httpProvider, type JsonObject } from '@lugos/provider-http'
+
+// An in-memory chat-completions server standing in for the network; it reports a cached prefix.
+const bodies: JsonObject[] = []
+const endpoint: Fetch = async (input, init) => {
+  bodies.push(await new Request(input, init).json())
+  const events = [
+    { choices: [{ index: 0, delta: { content: 'Paris.' }, finish_reason: 'stop' }] },
+    { choices: [], usage: { prompt_tokens: 904, completion_tokens: 3, prompt_tokens_details: { cached_tokens: 900 } } },
+  ]
+  return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+    headers: { 'content-type': 'text/event-stream' },
+  })
+}
+
+const provider = httpProvider({ name: 'city-guide', baseURL: 'https://inference.example.com/v1', fetch: endpoint })
+const guide = defineAgent({
+  name: 'city-guide',
+  instructions: 'You answer questions about the city guide below. …',
+  model: provider.chat('guide-model'),
+  budget: { maxSteps: 2 },
+})
+
+// One key per tenant, in a per-run model with the agent model's id.
+const forTenant = (tenant: string) => provider.chat('guide-model', { body: { prompt_cache_key: `city-guide-${tenant}` } })
+const result = await guide.run('What is the capital of France?', { model: forTenant('tenant-a') }).result
+
+if (bodies[0]?.prompt_cache_key !== 'city-guide-tenant-a') throw new Error('no cache key sent')
+if (result.usage.cachedInputTokens !== 900) throw new Error('cached reads not reported')
+```
+
+For a Messages API model, pass `body: { cache_control: { type: 'ephemeral' } }` to `provider.messages(modelId, { maxTokens, body })`; per-message breakpoints are not offered. A cached prefix holds only while the system message, the tools and the earlier messages stay the same: compaction, per-step tool selection and a redaction changed mid-run each change it. Compact in chunks, keep the tool list stable, and redact the same way from the run's first request (the [context guide](context.md)).
+
 ## Failure cases
 
 A failed exchange is a value: the model call ends with an `error` part holding a `ProviderError`, and the run ends with `run.error`. Only a broken configuration throws.

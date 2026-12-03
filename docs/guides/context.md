@@ -147,11 +147,11 @@ if (last[1]?.role !== 'user' || !JSON.stringify(last[1]).includes('Read 5 messag
 - **A provider mode that needs a reasoning block first.** Compaction removes the provider data of the kept steps, since a reasoning record is bound to the messages the summary replaced; a provider mode that requires every continuation of a tool loop to start with a reasoning block (the Messages API's legacy manual thinking mode) refuses a compacted request.
 - **A cold memo.** After a resume in another process, the summary is written again and may differ: one cache miss, not a wrong request.
 - **Invalid options.** `keepSteps` or `chunkSteps` not an integer ≥ 1, or a missing `memo`, throw `LugosConfigError` when the middleware is built.
-
 - **The model calls a hidden tool.** It names a tool it saw earlier in the transcript: the call gets an error result coded `tool_not_offered`, the tool never runs, and the run goes on so that the model can choose again. A name that is not one of the agent's tools gets `unknown_tool`.
 - **A recovered durable run.** The offered names are not saved, so after a recovery from a `reply` save point every tool of the agent is accepted for that step's calls. Selection is not an authorization boundary across a recovery: deny the calls a tenant may not make in a `beforeTool` hook.
 - **A hook that edits what it may not.** A `prepareModel` hook that changes a system message, or offers a tool the agent lacks or with an edited description, ends the run with `run.error` coded `request_invalid`, before the model call. `toolSelection` and `redaction` never do either.
 - **A provider refuses a request with no tool.** Some providers refuse a request with no tool while the history holds tool calls. Keep an `always` name or the end tool when `select` may return nothing.
+- **A tool list that changes at every step.** The tools are part of the provider's cached prefix, so each change of the offered tools is a cache miss. Keep the list stable where you can, and change it at the same points as the compaction's cut.
 - **A redaction changed mid-run.** It changes messages already sent, which invalidates the provider's prompt cache and any reasoning record bound to them. Redact the same way from the run's first request.
 - **Raw content elsewhere.** The transcript, the run and conversation stores, the events streamed to clients and streamed model output keep the raw content: redaction applies to model requests only.
 
