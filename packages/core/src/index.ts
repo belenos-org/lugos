@@ -55,6 +55,7 @@ export type {
 export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts'
 export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
+export { addUsage } from './domain/usage.ts'
 export type {
   ApprovalRecord,
   ApprovalStatus,

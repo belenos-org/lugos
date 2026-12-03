@@ -21,7 +21,7 @@ import type {
 import { emptyReply, serializeRunState } from './run-state.ts'
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts'
 import type { Usage } from './usage.ts'
-import { addUsage } from './usage.ts'
+import { addUsage, usageDetails } from './usage.ts'
 
 /**
  * A fact fed to `transition`: something that happened. Ids and times arrive here as values.
@@ -440,12 +440,13 @@ function receivePart(state: RunState, messageId: string, part: ModelStreamPart):
 
 /**
  * Charges the current model call: its reported counts, each replaced by its worst case when it is
- * missing or not a non-negative integer. The call is then over, so the state leaves `model`.
+ * missing or not a non-negative integer. A detail count is copied only when it is one; otherwise it
+ * is dropped, and never estimated. The call is then over, so the state leaves `model`.
  */
 function charge(state: RunState): Transition {
   const inputTokens = counted(state.reply.usage?.inputTokens)
   const outputTokens = counted(state.reply.usage?.outputTokens)
-  const usage: Usage =
+  const totals: Usage =
     inputTokens !== undefined && outputTokens !== undefined
       ? { inputTokens, outputTokens }
       : {
@@ -453,6 +454,11 @@ function charge(state: RunState): Transition {
           outputTokens: outputTokens ?? state.worstCase.outputTokens,
           estimated: true,
         }
+  const details = usageDetails.flatMap((key) => {
+    const tokens = counted(state.reply.usage?.[key])
+    return tokens === undefined ? [] : [[key, tokens] as const]
+  })
+  const usage: Usage = { ...totals, ...Object.fromEntries(details) }
   const next: RunState = {
     ...state,
     status: 'deciding',

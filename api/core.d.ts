@@ -698,19 +698,24 @@ export declare function transition(state: RunState, input: LoopInput): Transitio
 /**
  * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was not
  * reported, or was not a non-negative integer, and its worst case was charged instead; a sum is
- * estimated when any term is.
+ * estimated when any term is. The detail counts are subsets of the totals: cache reads and writes
+ * of `inputTokens`, reasoning of `outputTokens`. A detail is absent when it is unknown, and is never
+ * estimated; a sum over model calls of which only some report it is a lower bound.
  */
 export type Usage = {
     readonly inputTokens: number;
     readonly outputTokens: number;
+    readonly cachedInputTokens?: number;
+    readonly cacheWriteInputTokens?: number;
+    readonly reasoningTokens?: number;
     readonly estimated?: boolean;
 };
-/** Usage as a provider reports it in a `finish` part: either count may be missing. */
-export type ReportedUsage = {
-    readonly inputTokens?: number;
-    readonly outputTokens?: number;
-};
+/** Usage as a provider reports it in a `finish` part: any count may be missing. */
+export type ReportedUsage = Partial<Omit<Usage, 'estimated'>>;
+/** The detail counts of `Usage`, in the order they are copied and summed. */
+export declare const usageDetails: readonly ['cachedInputTokens', 'cacheWriteInputTokens', 'reasoningTokens'];
 export declare const zeroUsage: Usage;
+/** Sums two usages; a detail count is summed when either side has it, the other counting 0. */
 export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
@@ -731,6 +736,7 @@ export type { Effect, ToolCall, ToolElicitation, ToolError, ToolErrorCode, ToolR
 export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts';
 export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
+export { addUsage } from './domain/usage.ts';
 export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, StoredRun, } from './ports/approval-store.ts';
 export type { Clock, IdGen } from './ports/clock.ts';
 export type { ConversationStore } from './ports/conversation-store.ts';
