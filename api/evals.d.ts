@@ -381,6 +381,8 @@ export { defineSummaryScorer, runGoldenSet } from './runtime/golden-set.ts';
 export { embeddingSimilarity, exactMatch, includes, jsonMatch, regexMatch, } from './runtime/heuristics.ts';
 export type { JudgeOptions, JudgeScale, PairwiseCompare, PairwiseResult, PairwiseVerdict, } from './runtime/judge.ts';
 export { judgeScorer, pairwiseJudge, pairwiseScorer } from './runtime/judge.ts';
+export type { OnlineOptions, ScoredAgent } from './runtime/online.ts';
+export { scoredAgent } from './runtime/online.ts';
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts';
 export { abstainedCorrectly, citationsInContext, defineScorer, noForbiddenSource, schemaValid, trajectoryMatch, } from './runtime/scorers.ts';
 // runtime/golden-set.d.ts
@@ -505,6 +507,36 @@ export declare function pairwiseJudge(options: JudgeOptions): PairwiseCompare;
  * candidate 1, tie 0.5, baseline 0. A case without a baseline is not scored.
  */
 export declare function pairwiseScorer<Case extends EvalCase = EvalCase>(compare: PairwiseCompare, baselineOf: (testCase: Case) => unknown): Scorer<Case>;
+// runtime/online.d.ts
+import type { Agent, Clock } from '@lugos/core';
+import { type Feedback, type FeedbackLink } from '../domain/feedback.ts';
+import type { ScorerInput } from '../domain/score.ts';
+import type { Scorer } from './scorers.ts';
+/**
+ * `sample(run)` chooses the runs to score (no default rate); results go to `sink`, timed by
+ * `clock` and linked by `link(runId)`. At most `maxPending` scorings (default 64) are pending;
+ * beyond, a run is dropped and reported to `onDrop`.
+ */
+export type OnlineOptions = {
+    readonly scorers: readonly Scorer[];
+    readonly sample: (run: ScorerInput) => boolean;
+    readonly sink: (records: readonly Feedback[]) => void | Promise<void>;
+    readonly clock: Clock;
+    readonly link?: (runId: string) => FeedbackLink;
+    readonly maxPending?: number;
+    readonly onError?: (error: unknown) => void;
+    readonly onDrop?: (runId: string) => void;
+};
+/** An agent whose ended runs are scored; `flush()` resolves once no scoring is pending. */
+export type ScoredAgent<Context, Output> = Agent<Context, Output> & {
+    readonly flush: () => Promise<void>;
+};
+/**
+ * Wraps `agent` so that each run that ends with `run.finished` or `run.error` is scored by
+ * `scorers`, with `case = { id: runId }`. A run interrupted for approval is scored when its resume
+ * ends; a run aborted by an early `break` is not scored.
+ */
+export declare function scoredAgent<Context, Output>(agent: Agent<Context, Output>, options: OnlineOptions): ScoredAgent<Context, Output>;
 // runtime/scorers.d.ts
 import { type EvalCase, type ScoredRun, type ScoreResult, type ScorerInput } from '../domain/score.ts';
 import { type CitedAccessor, type Forbidden } from '../domain/scorers.ts';

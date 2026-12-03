@@ -68,6 +68,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Feedback record** | One scorer's result for one run, with the time and the caller's trace, span or response ids, as a JSON line (`Feedback`). | A report, which covers a golden set |
 | **Evaluation event** | The OpenTelemetry log event `gen_ai.evaluation.result` built from a feedback record, which the application emits. | A span |
 | **Report comparison** | Two golden-set reports paired case by case and scorer by scorer: mean difference, improved and regressed cases, sign test, and an optional bootstrap interval (`compareReports`). | A threshold check, which reads one report |
+| **Scored agent** | An agent wrapped by `scoredAgent`, whose ended runs are sampled and scored without the run's stream awaiting the scoring (online scoring). | A traced agent, which records spans |
 | **JSONL case** | A `JsonCase`: one line of a JSONL dataset read by `readCases`, an object with a string `id`, an optional boolean `shouldAbstain` and other fields left `unknown` for the caller to check. | A scorer input |
 | **Cassette** | A recorded HTTP exchange replayed in tests, with secrets redacted. | — |
 | **Contract suite** | A runner-agnostic list of test cases that any implementation of a port must pass. | — |

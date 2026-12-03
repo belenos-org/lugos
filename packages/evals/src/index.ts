@@ -63,6 +63,8 @@ export type {
   PairwiseVerdict,
 } from './runtime/judge.ts'
 export { judgeScorer, pairwiseJudge, pairwiseScorer } from './runtime/judge.ts'
+export type { OnlineOptions, ScoredAgent } from './runtime/online.ts'
+export { scoredAgent } from './runtime/online.ts'
 export type { Scorer, ValidatingSchema } from './runtime/scorers.ts'
 export {
   abstainedCorrectly,
