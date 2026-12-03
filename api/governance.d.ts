@@ -65,6 +65,8 @@ export type Envelope = {
     readonly iv: string;
     readonly ct: string;
 };
+/** The envelope `sealed` holds, as an object or as its JSON text; undefined for anything else. */
+export declare function envelopeOf(sealed: unknown): Envelope | undefined;
 // domain/stores.d.ts
 import type { ApprovalRecord, RunRecord, RunWrite, StoredRun } from '@lugos/core';
 /** The caller's metadata on a record: string keys and values, never read by lugos. */
@@ -151,6 +153,7 @@ export type { AuditOptions, AuditSink } from './runtime/audit.ts';
 export { auditedAgent } from './runtime/audited-agent.ts';
 export { auditedDesk } from './runtime/audited-desk.ts';
 export { audited } from './runtime/audited-store.ts';
+export { type EncryptOptions, encrypted } from './runtime/encrypted.ts';
 export { type ForgetStores, type Forgotten, forget } from './runtime/forget.ts';
 export type { KeyRing } from './runtime/keys.ts';
 export type { Lifecycle, ManagedApprovalStore, ManagedConversationStore, ManagedRunStore, } from './runtime/managed.ts';
@@ -211,6 +214,36 @@ import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } 
 export declare function audited(store: ManagedRunStore, options: AuditOptions): ManagedRunStore;
 export declare function audited(store: ManagedApprovalStore, options: AuditOptions): ManagedApprovalStore;
 export declare function audited(store: ManagedConversationStore, options: AuditOptions): ManagedConversationStore;
+// runtime/cipher.d.ts
+import { type Envelope } from '../domain/keys.ts';
+import type { Scope } from '../domain/stores.ts';
+import type { KeyRing } from './keys.ts';
+/** Where a sealed value belongs: its store kind, record id and field. */
+export type Place = {
+    readonly kind: 'run' | 'approval' | 'conversation';
+    readonly id: string;
+    readonly field: string;
+};
+/** Seals the JSON of `value` with the ring's current key for `scope`, bound to `place`. */
+export declare function seal(value: unknown, keys: KeyRing, scope: Scope | undefined, place: Place): Promise<Envelope>;
+/**
+ * The JSON text sealed in `sealed`, an envelope or its JSON text, once authenticated against
+ * `place`. Rejects with `store_key_unavailable` when the ring has no key for its id, and with
+ * `store_decrypt_failed` for anything that does not open: never a plaintext.
+ */
+export declare function open(sealed: unknown, keys: KeyRing, scope: Scope | undefined, place: Place): Promise<string>;
+// runtime/encrypted.d.ts
+import type { JsonValue } from '@lugos/core';
+import type { KeyRing } from './keys.ts';
+import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } from './managed.ts';
+/** The caller's key ring, read at every operation. */
+export type EncryptOptions = {
+    readonly keys: KeyRing;
+};
+/** A wrapper of `store` whose state and ask slots hold sealed values; see `EncryptOptions`. */
+export declare function encrypted(store: ManagedRunStore<JsonValue>, options: EncryptOptions): ManagedRunStore;
+export declare function encrypted(store: ManagedApprovalStore<JsonValue, JsonValue>, options: EncryptOptions): ManagedApprovalStore;
+export declare function encrypted(store: ManagedConversationStore, options: EncryptOptions): ManagedConversationStore;
 // runtime/forget.d.ts
 import type { RecordLabels, Scope } from '../domain/stores.ts';
 import type { Lifecycle } from './managed.ts';

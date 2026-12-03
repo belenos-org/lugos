@@ -1,10 +1,10 @@
 # @lugos/governance
 
-> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`) and the audited desk (`auditedDesk`). `encrypted` comes with the next task of the milestone.
+> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`), the audited desk (`auditedDesk`) and encrypting stores (`encrypted`).
 
 **Guide:** [Governing what lugos stores and decides](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring, seal stored content with your keys), each run offline in CI.
 
 ## Purpose
 
@@ -92,9 +92,19 @@ if (JSON.parse(lines[0] ?? '').id !== 'run-1') throw new Error('entry not writte
 - **Not covered, by design.** Refusals in your own hooks before the desk (an HTTP plugin's 403 and 404); expiry, which is computed when read (an expired request is audited when an answer to it is refused, `expired`, and when a resume applies it as `denied`); a resume whose answers do not fit its requests, which `agent.run` refuses synchronously before any entry; and the tool call a tool hook decided about: a `decision` event does not name its tool call, so `hook.decision` has no `callId` (the denied call's later `tool.result` carries it).
 - **Export.** One JSON line per entry is `JSON.stringify(entry) + '\n'`, which escapes line breaks.
 
-### Keys
+### Keys and encryption
 
 `KeyRing` (`current(scope)` gives the AES-GCM 256-bit key that seals and its id, `byId(id, scope)` the key that opens) and `Envelope` (`{ v: 1, kid, iv, ct }`, the form of a sealed value). Keys are yours, read at every operation: choose them by tenant or key id, never by record labels.
+
+| Function | What it does |
+|---|---|
+| `encrypted(store, { keys })` | The same managed store over an inner store whose state and ask slots are `JsonValue` (`memoryRunStore<JsonValue>`, `memoryApprovalStore<JsonValue, JsonValue>`, a conversation store), returning a store of the default types (`EncryptOptions` is `{ keys }`). It seals on the way in and opens on the way out: a run's state, its journal outcomes (value or message) and its end (output or error message); a request's `input`, `editedInput`, `content`, `reason`, `requestReason` and `elicitation`, and the stored run's state; an exchange's input and output. Ids, statuses, versions, times, leases, assignees, labels and tenants stay clear, so the inner store still compares, filters and orders. Lifecycle methods pass through |
+
+- **The cipher.** AES-GCM with a 256-bit key through WebCrypto, a random 96-bit IV per sealed value and the full 128-bit tag. The associated data binds each ciphertext to its key id, store kind, tenant, record id and field: a sealed value moved to another record, field, tenant or store kind does not open. A sealed value is an `Envelope`, or its JSON text in a string slot.
+- **Refusals.** A value that does not open (changed, moved, clear where a sealed one is expected, an IV that is not 12 bytes) rejects with `LugosError` code `store_decrypt_failed`, never a plaintext; a key id `byId` does not know rejects with `store_key_unavailable`. A key that is not AES-GCM 256-bit with the usage needed rejects with `LugosConfigError`. A ring that rejects at a durable run's save point ends the run with `run_store_failed`.
+- **Rotation.** Each write seals the fields it writes with `current(scope)`; reads open each value with `byId(kid, scope)`, so older values open as long as their key does, and a decrypt-only key is enough to read. Nothing is cached: deleting a tenant's keys makes its records unreadable.
+- **Order.** Wrap as `scoped(audited(encrypted(store)))`: views bind the scope, the audit sees the clear ids, and only the inner store holds sealed values.
+- **Not covered.** What the store compares stays clear (ids, labels, times); your logs, traces, model cache and vector store are outside it.
 
 ## Non-goals
 

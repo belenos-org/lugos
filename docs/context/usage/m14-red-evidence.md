@@ -25,6 +25,9 @@ capability is built.
 | Audited agent | FR-GOV13 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedAgent` | `toEqual` on the sink's entries of the first run: none, from the stub that returned the agent |
 | Audited desk | FR-GOV14 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedDesk` | `toEqual` on the entry list of the desk session: none, from the stub that returned the desk |
 | Fail-closed audit | FR-GOV15 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedAgent` | `toEqual` on the outer stream of a resume whose `approval.applied` the sink refuses: the stub ran the resume to its end |
+| Encryption | FR-GOV19 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `encrypted` | `toEqual` on the refusals of tampered, moved, unkeyed and clear values: every read succeeded through the stub cipher, which authenticated nothing |
+| Encryption | FR-GOV17 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `EncryptOptions` | passed against the stub cipher (the wrappers' contracts and the recovered run); its capability's red is FR-GOV19's, FR-GOV18's `not.toContain('CANARY')` and FR-GOV20's `not.toBe` of two seals of one value |
+| Encryption | FR-GOV20 | `packages/governance/test/acceptance/encrypted.test.ts` | `api/governance.d.ts` | `encrypted` | `not.toBe` on the inner states of two records sealed from one value: identical, as the stub drew no IV |
 
 Notes:
 
@@ -50,3 +53,9 @@ Notes:
 - T6's tests ran at `36e46fe` (T5's commit) with `auditedAgent` and `auditedDesk` stubbed to their
   final signatures (each returned what it wrapped): FR-GOV13 to FR-GOV15 failed as recorded above,
   and FR-GOV16 on `toEqual` of the set of entry types (only `store.deleted` and `store.pruned`).
+- T7's tests ran at `d55fe86` (T6's fix-forward commit) with `encrypted` written and
+  `runtime/cipher.ts` stubbed to its final signatures (`seal` kept the value's JSON in clear, with
+  no IV and no key check; `open` returned it unauthenticated): FR-GOV18 failed on
+  `not.toContain('CANARY')` of the serialized inner stores, FR-GOV19 and FR-GOV20 as recorded
+  above, and FR-GOV28 (`examples/governed-run/governed-run.test.ts`) on `not.toContain` of its
+  input's canary in the inner stores.

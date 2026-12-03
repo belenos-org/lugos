@@ -11,6 +11,7 @@ import {
   defineAgent,
   type ModelStreamPart,
   type RunStore,
+  type SavePort,
   type Tool,
 } from '@lugos/core'
 import { createApprovals } from '@lugos/hitl'
@@ -133,4 +134,75 @@ export async function approvedRun(stores: {
     conversation: { store: conversations },
   }).result
   return { desk, runId: interrupt.state.runId, requestId, result }
+}
+
+/** `port`, in a process that dies after the save `point`: every later save never answers. */
+export function killedAfter(port: SavePort, point: string) {
+  let kill = () => {}
+  const killed = new Promise<void>((resolve) => {
+    kill = resolve
+  })
+  let dead = false
+  const dying: SavePort = {
+    journal: port.journal,
+    save(save) {
+      if (dead) {
+        kill()
+        return new Promise(() => {})
+      }
+      dead = save.point === point
+      return port.save(save)
+    },
+  }
+  return { port: dying, killed }
+}
+
+/**
+ * A durable run of `send` through a desk on `stores` that is killed after its `reply` save point,
+ * recovered once its lease expired, interrupted, approved by `ana` and resumed to its end, with
+ * one exchange appended to conversation `conversationId`. Returns the final result.
+ */
+export async function recoveredRun(stores: {
+  readonly runs: RunStore
+  readonly approvals: ApprovalStore
+  readonly conversations: ConversationStore
+  readonly clock: Clock & { set(time: number): void }
+  readonly input: string
+}) {
+  const { runs, approvals, conversations, clock } = stores
+  const desk = createApprovals({
+    store: approvals,
+    clock,
+    runs: { store: runs, ids: sequentialIds('lease-'), leaseMs: LEASE_MS },
+  })
+  const tools = [writeTool('send')]
+  const { port, killed } = killedAfter(desk.durableRun(), 'reply')
+  const dying = scripted(tools, [callTurn(['send'])], clock, 'run-')
+  const conversation = { store: conversations, id: 'c1' }
+  void collect(dying.run(stores.input, { durable: port, conversation }))
+  await killed
+  const stranded = await runs.load('run-1')
+  clock.set(stranded?.lease?.expiresAt ?? Number.NaN)
+  const recovering = await desk.resumeOptions('run-1')
+  if (!recovering.ready) throw new Error(`not recovered: ${JSON.stringify(recovering)}`)
+  const asked = interruptsIn(
+    await collect(
+      scripted(tools, [], clock, 'p2-').run(undefined, {
+        resume: recovering.resume,
+        approvals: recovering.approvals,
+        durable: recovering.durable,
+        conversation: { store: conversations },
+      }),
+    ),
+  )
+  await desk.record(asked, { assignees: ['ana'], ttlMs: DAY })
+  await desk.answer(String(asked[0]?.request.requestId), { actor: 'ana', answer: 'approved' })
+  const ready = await desk.resumeOptions('run-1')
+  if (!ready.ready) throw new Error(`not ready: ${JSON.stringify(ready)}`)
+  return scripted(tools, [textTurn('Sent.')], clock, 'p3-').run(undefined, {
+    resume: ready.resume,
+    approvals: ready.approvals,
+    durable: ready.durable,
+    conversation: { store: conversations },
+  }).result
 }

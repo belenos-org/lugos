@@ -9,3 +9,22 @@ export type Envelope = {
   readonly iv: string
   readonly ct: string
 }
+
+/** The envelope `sealed` holds, as an object or as its JSON text; undefined for anything else. */
+export function envelopeOf(sealed: unknown): Envelope | undefined {
+  let value = sealed
+  if (typeof sealed === 'string') {
+    try {
+      value = JSON.parse(sealed)
+    } catch {
+      return undefined
+    }
+  }
+  if (typeof value !== 'object' || value === null) return undefined
+  if (!('v' in value && 'kid' in value && 'iv' in value && 'ct' in value)) return undefined
+  const { v, kid, iv, ct } = value
+  if (v !== 1 || typeof kid !== 'string' || typeof iv !== 'string' || typeof ct !== 'string') {
+    return undefined
+  }
+  return { v, kid, iv, ct }
+}

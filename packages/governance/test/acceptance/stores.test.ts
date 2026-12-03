@@ -6,6 +6,7 @@ import {
   type ApprovalStore,
   type Clock,
   type ConversationStore,
+  type JsonValue,
   LugosConfigError,
   type RunStore,
   type SerializedRunState,
@@ -24,7 +25,9 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   type AuditEntry,
   audited,
+  encrypted,
   forget,
+  type KeyRing,
   type Lifecycle,
   type ManagedApprovalStore,
   type ManagedConversationStore,
@@ -85,9 +88,22 @@ describe('managed store types, scoped views and forget', () => {
     expect(approvalStoreLifecycleContract(managedApprovals).length).toBeGreaterThan(0)
     expect(conversationStoreLifecycleContract(managedConversations).length).toBeGreaterThan(0)
 
+    const keys: KeyRing = {
+      current: () => Promise.reject(new Error('unused')),
+      byId: () => undefined,
+    }
+    expectTypeOf(
+      encrypted(memoryRunStore<JsonValue>({ clock }), { keys }),
+    ).toEqualTypeOf<ManagedRunStore>()
+    expectTypeOf(
+      encrypted(memoryApprovalStore<JsonValue, JsonValue>({ clock }), { keys }),
+    ).toEqualTypeOf<ManagedApprovalStore>()
+
     const view = scoped(runs, { tenant: 'A' })
     expectTypeOf(view).toExtend<RunStore>()
     const misuse = [
+      // @ts-expect-error a view has no kind: it cannot be encrypted
+      () => encrypted(view, { keys }),
       // @ts-expect-error a view is bound to its scope: it takes none
       () => view.load('r', { tenant: 'B' }),
       // @ts-expect-error a view has no kind: it cannot be scoped again
@@ -95,7 +111,7 @@ describe('managed store types, scoped views and forget', () => {
       // @ts-expect-error a view of approvals has no kind either
       () => scoped(scoped(approvals, {}), { tenant: 'B' }),
     ]
-    expect(misuse).toHaveLength(3)
+    expect(misuse).toHaveLength(4)
   })
 
   it('FR-GOV10: given scoped views of tenant A with labels subject u1 over a memory store of each kind, and 200 seeded interleavings over views of A, B, C and the unscoped store, when the store contracts run against the views, a durable run with an approval goes through them, and the interleavings run, then every case passes, the run, its approvals and its exchange are in tenant A with the labels, and each tenant matches its own model', async () => {
@@ -305,9 +321,13 @@ describe('managed store types, scoped views and forget', () => {
     })
   })
 
-  it('FR-GOV29: given the memory stores, the audited wrappers and forget, when prune is called with no before, NaN or Infinity, and forget with empty labels, then each rejects with LugosConfigError and deletes nothing', async () => {
+  it('FR-GOV29: given the memory stores, the audited and encrypted wrappers and forget, when prune is called with no before, NaN or Infinity, and forget with empty labels, then each rejects with LugosConfigError and deletes nothing', async () => {
     const entries: AuditEntry[] = []
     const options = { sink: (entry: AuditEntry) => void entries.push(entry), clock: fixedClock(0) }
+    const unusedKeys: KeyRing = {
+      current: () => Promise.reject(new Error('unused')),
+      byId: () => undefined,
+    }
     const plain = memoryStores(fixedClock(0))
     const stores = [
       plain.runs,
@@ -316,6 +336,11 @@ describe('managed store types, scoped views and forget', () => {
       audited(memoryRunStore({ clock: fixedClock(0) }), options),
       audited(memoryApprovalStore({ clock: fixedClock(0) }), options),
       audited(memoryConversationStore({ clock: fixedClock(0) }), options),
+      encrypted(memoryRunStore<JsonValue>({ clock: fixedClock(0) }), { keys: unusedKeys }),
+      encrypted(memoryApprovalStore<JsonValue, JsonValue>({ clock: fixedClock(0) }), {
+        keys: unusedKeys,
+      }),
+      encrypted(memoryConversationStore({ clock: fixedClock(0) }), { keys: unusedKeys }),
     ]
     await plain.conversations.append('c', { runId: 'r', input: 'i', output: 'o' })
     for (const store of stores) {

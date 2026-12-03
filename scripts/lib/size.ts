@@ -34,7 +34,7 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   a2a: 350,
   models: 400,
   context: 350,
-  governance: 900,
+  governance: 1100,
 }
 
 const SOURCE = /\.[cm]?tsx?$/
