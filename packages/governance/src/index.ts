@@ -19,6 +19,8 @@ export type {
   StoreSummary,
 } from './domain/stores.ts'
 export type { AuditOptions, AuditSink } from './runtime/audit.ts'
+export { auditedAgent } from './runtime/audited-agent.ts'
+export { auditedDesk } from './runtime/audited-desk.ts'
 export { audited } from './runtime/audited-store.ts'
 export { type ForgetStores, type Forgotten, forget } from './runtime/forget.ts'
 export type { KeyRing } from './runtime/keys.ts'

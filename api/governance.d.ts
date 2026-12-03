@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/audit.d.ts
-import type { Effect, HookName } from '@lugos/core';
+import type { AgentEvent, ApprovalRecord, Approvals, Effect, HookName, SerializedRunState } from '@lugos/core';
 /** One audit entry: strings, numbers and booleans only, absent fields omitted. */
 export type AuditEntry = {
     readonly type: 'run.started' | 'approval.applied' | 'hook.decision' | 'approval.raised' | 'run.ended' | 'approval.requested' | 'approval.answered' | 'run.claimed' | 'resume.refused' | 'run.released' | 'store.deleted' | 'store.pruned';
@@ -31,6 +31,32 @@ export type AuditEntry = {
     /** Free text, only with `content: 'entry'`. */
     readonly reason?: string;
 };
+/** What an entry says before the wrapper adds its time, actor and tenant. */
+export type AuditFields = Omit<AuditEntry, 'at'>;
+/** A free-text reason, kept only when the caller asked for content in entries. */
+export declare const reasonOf: (content: boolean, text: string | undefined) => {
+    reason: string;
+} | {
+    reason?: never;
+};
+/** The ids and the effect of an approval record. */
+export declare const recordIds: ({ runId, requestId, callId, toolName, effect }: ApprovalRecord) => {
+    runId: string;
+    requestId: string;
+    callId?: string;
+    toolName?: string;
+    effect?: Effect;
+};
+/**
+ * The entry an event of `run` gives, or none. A resumed run's `run.started` gives none: its
+ * entries were written before its first pull (`resumeEntries`).
+ */
+export declare function eventEntry(event: AgentEvent, run: {
+    readonly runId: string;
+    readonly agent: string;
+}, content: boolean, resumed: boolean): AuditFields | undefined;
+/** The entries of a resume: its start, then each request of `state` with the answer applied. */
+export declare function resumeEntries(state: SerializedRunState, approvals: Approvals, content: boolean): AuditFields[];
 // domain/keys.d.ts
 /** A sealed value: the key id in clear, the IV and the ciphertext with its tag in base64url. */
 export type Envelope = {
@@ -122,6 +148,8 @@ export type { AuditEntry } from './domain/audit.ts';
 export type { Envelope } from './domain/keys.ts';
 export type { ApprovalRecordOf, ApprovalWriteOf, ListPage, ListQuery, PruneQuery, RecordLabels, RunClaimOf, RunRecordOf, RunWriteOf, Scope, StoredRunOf, StoreSummary, } from './domain/stores.ts';
 export type { AuditOptions, AuditSink } from './runtime/audit.ts';
+export { auditedAgent } from './runtime/audited-agent.ts';
+export { auditedDesk } from './runtime/audited-desk.ts';
 export { audited } from './runtime/audited-store.ts';
 export { type ForgetStores, type Forgotten, forget } from './runtime/forget.ts';
 export type { KeyRing } from './runtime/keys.ts';
@@ -150,6 +178,28 @@ export declare function auditFailed(cause: unknown): LugosError;
  * wrapper's), and awaits it; a sink failure rejects with `audit_failed`.
  */
 export declare function send(options: AuditOptions, fields: Omit<AuditEntry, 'at'>, tenant?: string | undefined): Promise<void>;
+// runtime/audited-agent.d.ts
+import { type Agent } from '@lugos/core';
+import { type AuditOptions } from './audit.ts';
+/**
+ * An agent whose runs give audit entries. A resume's `run.started` and `approval.applied` entries
+ * are written before its first pull; a new run's `run.started` when its event arrives; then
+ * `hook.decision`, `approval.raised` and `run.ended`. Each entry is accepted before its event is
+ * yielded and before the next pull.
+ */
+export declare function auditedAgent<Context, Output>(agent: Agent<Context, Output>, options: AuditOptions): Agent<Context, Output>;
+// runtime/audited-desk.d.ts
+import type { ApprovalDesk, DurableDesk } from '@lugos/hitl';
+import { type AuditOptions } from './audit.ts';
+/**
+ * `desk`, auditing each request it records (`approval.requested`, the asker as actor), each
+ * answer it receives (`approval.answered`, the answering actor), each claim (`run.claimed`) or
+ * refusal (`resume.refused`) of `resumeOptions`, and each `release`. A durable desk stays durable.
+ * When the sink refuses `run.claimed`, the claim is released and `resumeOptions` rejects with
+ * `audit_failed`; the other methods reject with it after their operation took effect.
+ */
+export declare function auditedDesk(desk: DurableDesk, options: AuditOptions): DurableDesk;
+export declare function auditedDesk(desk: ApprovalDesk, options: AuditOptions): ApprovalDesk;
 // runtime/audited-store.d.ts
 import { type AuditOptions } from './audit.ts';
 import type { ManagedApprovalStore, ManagedConversationStore, ManagedRunStore } from './managed.ts';

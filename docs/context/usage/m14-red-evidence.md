@@ -22,6 +22,9 @@ capability is built.
 | `forget` | FR-GOV11 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `forget` | `toEqual` on the ids `forget` returned: empty lists from the stub, which deleted nothing |
 | Audited stores | FR-GOV12 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `audited` | `toEqual` of the view's `load` with the backing store's tenant `A`: the stub view read the unscoped record |
 | Deletion order | FR-GOV24 | `packages/governance/test/acceptance/stores.test.ts` | `api/governance.d.ts` | `ScopedLifecycle` | `toEqual` on the ids of the sweep's run `prune` in tenant `A`: none, as the stub views wrote unscoped |
+| Audited agent | FR-GOV13 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedAgent` | `toEqual` on the sink's entries of the first run: none, from the stub that returned the agent |
+| Audited desk | FR-GOV14 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedDesk` | `toEqual` on the entry list of the desk session: none, from the stub that returned the desk |
+| Fail-closed audit | FR-GOV15 | `packages/governance/test/acceptance/audit.test.ts` | `api/governance.d.ts` | `auditedAgent` | `toEqual` on the outer stream of a resume whose `approval.applied` the sink refuses: the stub ran the resume to its end |
 
 Notes:
 
@@ -44,3 +47,6 @@ Notes:
   `audited` that returned its store): FR-GOV10, FR-GOV11, FR-GOV12 and FR-GOV24 failed as recorded
   above, and FR-GOV29's rejections on `rejects` (`forget` with empty labels resolved). FR-GOV9 is a
   type test, not a capability of FR-GOV31: it compiled against the stubs.
+- T6's tests ran at `36e46fe` (T5's commit) with `auditedAgent` and `auditedDesk` stubbed to their
+  final signatures (each returned what it wrapped): FR-GOV13 to FR-GOV15 failed as recorded above,
+  and FR-GOV16 on `toEqual` of the set of entry types (only `store.deleted` and `store.pruned`).

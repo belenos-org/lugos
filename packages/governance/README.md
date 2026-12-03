@@ -1,10 +1,10 @@
 # @lugos/governance
 
-> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`) and audited stores (`audited`). `auditedAgent`, `auditedDesk` and `encrypted` come with the next tasks of the milestone.
+> **Status: pre-alpha, not published.** Milestone M14, in progress: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`) and the audited desk (`auditedDesk`). `encrypted` comes with the next task of the milestone.
 
 **Guide:** [Governing what lugos stores and decides](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, write audit entries as JSON lines, keep your keys in a key ring), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/governance/test/usage), one complete, runnable program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring), each run offline in CI.
 
 ## Purpose
 
@@ -80,7 +80,17 @@ if (JSON.parse(lines[0] ?? '').id !== 'run-1') throw new Error('entry not writte
 
 ### Audit
 
-`AuditEntry` (one JSON-safe shape, with `type`, `at`, `actor`, `tenant` and the run, request and tool call ids), `AuditSink` (`(entry) => void | Promise<void>`) and `AuditOptions` (`sink`, `clock`, required, `actor`, `tenant`, `content`). Entries hold no tool input, message, output, key or credential; free-text reasons only with `content: 'entry'`.
+`AuditEntry` (one JSON-safe shape, with `type`, `at`, `actor`, `tenant` and the run, request and tool call ids), `AuditSink` (`(entry) => void | Promise<void>`) and `AuditOptions` (`sink`, `clock`, required, `actor`, `tenant`, `content`). Entries hold no tool input, message, output, key or credential; free-text reasons (an answer's, a request's, a hook's reason or feedback) only with `content: 'entry'`, in `reason`.
+
+| Function | Entries |
+|---|---|
+| `auditedAgent(agent, options)` | `run.started` (`resumed`), one `approval.applied` per request a resume answers (`approved`, `edited` or `denied`, `code` `decline` or `cancel`), `hook.decision` per hook decision other than `proceed` (`hook`, `outcome` its kind), `approval.raised` per interrupt (`code: 'outcome_unknown'` for an unknown outcome), `run.ended` (`outcome` the stop reason, or `error` with `code`). It owns the iteration, as `tracedAgent` does, so a consumer that breaks out or reads only `result` is still audited. Build it per request: `actor` is who starts or resumes the run |
+| `auditedDesk(desk, options)` | `approval.requested` per record `record` writes (`outcome` `ok` or `conflict`, `actor` the asker), `approval.answered` for every answer, refused ones included (`outcome` the status written, or `expired`, `forbidden`, `invalid`, `missing`, `conflict`; `actor` the answering actor), `run.claimed` when `resumeOptions` is ready, `resume.refused` otherwise (`code` `pending`, `claimed`, `missing`, `unrecorded` or `ended`), `run.released` per `release`. A durable desk stays durable; `get`, `queue` and `runAgent` pass through |
+
+- **Ordering.** Each wrapper awaits the sink before going on: `auditedAgent` accepts an entry before it yields the event that caused it and before it pulls again. A resume's `run.started` and `approval.applied` entries are written before the inner run is first pulled, as a run is lazy. Across wrappers there is no total order: correlate entries by run, request and tool call ids, and by `at`.
+- **Fail-closed.** A sink that throws or rejects stops what it audits. Before a resume's first pull, the inner run is never pulled: the outer stream is `run.started` then `run.error` coded `audit_failed`, and the run stays claimed or leased, as the desk left it: release it (`desk.release`) and resume again. During a run, the inner run is aborted and drained, so it saves its end (`aborted`; a durable run so aborted ends for good), and the outer stream ends with `run.error` coded `audit_failed` instead of the events after the refused entry. `auditedDesk.resumeOptions` releases the claim it just made, then rejects with `LugosError` code `audit_failed` (its `cause` the sink's error); if the sink also fails on that release, nothing records it. `answer` and `record` reject with `audit_failed` after the operation took effect: the approval record (`answeredBy`, `answeredAt`) remains the durable trail. To fail open instead, wrap your sink in a `try`/`catch`.
+- **Not covered, by design.** Refusals in your own hooks before the desk (an HTTP plugin's 403 and 404); expiry, which is computed when read (an expired request is audited when an answer to it is refused, `expired`, and when a resume applies it as `denied`); a resume whose answers do not fit its requests, which `agent.run` refuses synchronously before any entry; and the tool call a tool hook decided about: a `decision` event does not name its tool call, so `hook.decision` has no `callId` (the denied call's later `tool.result` carries it).
+- **Export.** One JSON line per entry is `JSON.stringify(entry) + '\n'`, which escapes line breaks.
 
 ### Keys
 
