@@ -183,12 +183,6 @@ def text(value: JsonValue) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def without_input(value: JsonValue) -> JsonValue:
-    """Return a tool result's JSON without the `input` key the generator copied into it."""
-    assert isinstance(value, dict)
-    return {key: item for key, item in value.items() if key != "input"}
-
-
 def present(value: JsonValue, field: str) -> JsonValue:
     """Return the value of an absent-or-null field in a case's JSON, read by its path."""
     keys = ["endOutput", "value"] if field == "endOutput.value" else [field.rsplit(".", 1)[1]]
@@ -196,11 +190,6 @@ def present(value: JsonValue, field: str) -> JsonValue:
         assert isinstance(value, dict)
         value = value[key]
     return value
-
-
-def is_tool_result(value: JsonValue) -> bool:
-    """Tell a tool result, or a tool-result part, that carries an `input` key."""
-    return isinstance(value, dict) and "kind" in value and "input" in value
 
 
 class WireTest(OfflineTestCase):
@@ -218,12 +207,7 @@ class WireTest(OfflineTestCase):
             with self.subTest(f"{fixture}: {name}"):
                 value: JsonValue = json.loads(canonical)
                 written = round_trip(fixture, name)(value)
-                if is_tool_result(value):
-                    # Pinned: the generator spreads a ToolCall into four tool results; the
-                    # reference's ToolResult has no `input` (decisions, 4 Dec, "M15 T6a").
-                    self.assertEqual(text(written), text(without_input(value)))
-                else:
-                    self.assertEqual(text(written), canonical)
+                self.assertEqual(text(written), canonical)
 
         seen: set[str] = set()
         for _, name, canonical in found:

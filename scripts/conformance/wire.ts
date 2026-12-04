@@ -318,6 +318,8 @@ async function eventCases(): Promise<{ cases: WireCase[]; state: SerializedRunSt
 
 const usage = (value: Usage) => value
 const call: ToolCall = { callId: 'call-1', name: 'lookup', input: '{"id":"A-1"}' }
+/** The tool result of `call`, without its `input`: a `ToolResult` has none. */
+const answer = { callId: call.callId, name: call.name }
 
 function messageCases(): WireCase[] {
   const assistant: AssistantMessage = {
@@ -343,7 +345,7 @@ function messageCases(): WireCase[] {
     ...messages.map((message) => json(`${message.role} message`, message)),
     json('text part', { type: 'text', text: 'Hi' }),
     json('tool-call part', { type: 'tool-call', ...call }),
-    json('tool-result part', { type: 'tool-result', ...call, kind: 'error', output: null }),
+    json('tool-result part', { type: 'tool-result', ...answer, kind: 'error', output: null }),
     json('provider-data part', assistant.content[0]),
   ]
 }
@@ -370,9 +372,9 @@ function streamPartCases(): WireCase[] {
 
 function toolResultCases(): WireCase[] {
   const results: ToolResult[] = [
-    { ...call, kind: 'value', output: { status: 'shipped', count: 2, ratio: 0.5 } },
-    { ...call, kind: 'error', output: { code: 'tool_failed', message: 'no such order' } },
-    { ...call, kind: 'denied', output: { code: 'denied', message: 'not on Sundays' } },
+    { ...answer, kind: 'value', output: { status: 'shipped', count: 2, ratio: 0.5 } },
+    { ...answer, kind: 'error', output: { code: 'tool_failed', message: 'no such order' } },
+    { ...answer, kind: 'denied', output: { code: 'denied', message: 'not on Sundays' } },
   ]
   return results.map((result) => json(result.kind, result))
 }

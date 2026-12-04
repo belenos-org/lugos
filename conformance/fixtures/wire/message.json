@@ -27,7 +27,7 @@
     },
     {
       "name": "tool-result part",
-      "json": "{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"kind\":\"error\",\"name\":\"lookup\",\"output\":null,\"type\":\"tool-result\"}"
+      "json": "{\"callId\":\"call-1\",\"kind\":\"error\",\"name\":\"lookup\",\"output\":null,\"type\":\"tool-result\"}"
     },
     {
       "name": "provider-data part",
