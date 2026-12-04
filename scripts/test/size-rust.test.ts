@@ -115,7 +115,7 @@ describe('Rust size report', () => {
 
   it('FR-LANG38: the Rust targets are the maintainer’s D5 numbers for wave 1, with the core row of the D1-yes branch', () => {
     expect(SIZE_TARGETS_RS).toEqual({
-      core: 3650,
+      core: 3950,
       testing: 1500,
       'provider-http': 2800,
       tools: 850,

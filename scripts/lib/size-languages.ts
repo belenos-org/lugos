@@ -31,11 +31,11 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
 
 /**
  * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04):
- * non-test line targets of the Rust crates, by directory under `rust/`. The tripwires (core 3,450,
+ * non-test line targets of the Rust crates, by directory under `rust/`. The tripwires (core 3,750,
  * testing 1,430, provider-http 2,650, tools 780) stop the work for a decision (ADR 0009).
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
-  core: 3650,
+  core: 3950,
   testing: 1500,
   'provider-http': 2800,
   tools: 850,

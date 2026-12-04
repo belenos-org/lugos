@@ -1668,7 +1668,7 @@ Non-test lines, reported by `bun run size` with the counting rules of ADR 0018 ย
 
 | Package | Reference at `d93b935` | Python estimate | Python target / tripwire | Rust estimate | Rust target / tripwire | Checked |
 |---|---|---|---|---|---|---|
-| core | 2,201 (unchanged, cap **0**) | 2,940 to 3,280 (re-derived in T6a) | **3,300** / **3,150** (maintainer, 4 Dec; was 2,900 / 2,700) | D1 yes: 2,800 to 3,400; D1 no: 3,200 to 3,800 | D1 yes: **3,650** / **3,450**; D1 no: **4,050** / **3,850** | once T8b and T15b are closed |
+| core | 2,201 (unchanged, cap **0**) | 2,940 to 3,280 (re-derived in T6a) | **3,300** / **3,150** (maintainer, 4 Dec; was 2,900 / 2,700) | D1 yes: 3,089 to 3,689 (re-derived in T13a); D1 no: 3,200 to 3,800 | D1 yes: **3,950** / **3,750** (maintainer, 4 Dec; was 3,650 / 3,450); D1 no: **4,050** / **3,850** | once T8b and T15b are closed |
 | testing, wave-1 subset | 847 of 2,214 (measured with `countCodeLines`, ADR 0018 ยง9) | 910 to 1,040 | **1,150** / **1,080** | 1,210 to 1,380 | **1,500** / **1,430** | once T7 and T14 are closed |
 | provider-http | 1,605 | 1,700 to 2,000 | **2,200** / **2,050** | 2,250 to 2,600 | **2,800** / **2,650** | once T9b and T16b are closed |
 | tools | 500 | 480 to 580 | **650** / **600** | 650 to 760 | **850** / **780** | once T10 and T17 are closed |

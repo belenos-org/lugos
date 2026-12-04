@@ -228,7 +228,7 @@ The estimates apply ratios to the reference's non-test lines (an assumption, to 
 
 | Package | Reference | Python estimate | Python target / tripwire | Rust estimate | Rust target / tripwire |
 |---|---|---|---|---|---|
-| core | 2,201 | 3,110 (2,940 to 3,280; re-derived in T6a with a generic converter, maintainer 4 Dec) | 3,300 / 3,150 | D1 yes: 3,100 (2,800 to 3,400); D1 no: 3,500 (3,200 to 3,800) | D1 yes: 3,650 / 3,450; D1 no: 4,050 / 3,850 |
+| core | 2,201 | 3,110 (2,940 to 3,280; re-derived in T6a with a generic converter, maintainer 4 Dec) | 3,300 / 3,150 | D1 yes: 3,390 (3,089 to 3,689; re-derived in T13a, maintainer 4 Dec); D1 no: 3,500 (3,200 to 3,800) | D1 yes: 3,950 / 3,750; D1 no: 4,050 / 3,850 |
 | testing (wave 1) | 847 of 2,214 | 970 (910 to 1,040) | 1,150 / 1,080 | 1,295 (1,210 to 1,380) | 1,500 / 1,430 |
 | provider-http | 1,605 | 1,850 (1,700 to 2,000) | 2,200 / 2,050 | 2,400 (2,250 to 2,600) | 2,800 / 2,650 |
 | tools | 500 | 520 (480 to 580) | 650 / 600 | 700 (650 to 760) | 850 / 780 |
