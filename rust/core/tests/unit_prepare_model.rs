@@ -24,27 +24,17 @@ use support::shell::{Shell, kinds};
 use support::{text_turn, tool_turn};
 
 fn system() -> Message {
-    Message::System {
-        content: "Answer.".to_owned(),
-    }
+    Message::System { content: "Answer.".to_owned() }
 }
 
 fn user(text: &str) -> Message {
-    Message::User {
-        content: vec![UserPart::Text {
-            text: text.to_owned(),
-        }],
-    }
+    Message::User { content: vec![UserPart::Text { text: text.to_owned() }] }
 }
 
 fn look() -> ToolSpec {
     let mut schema = Map::new();
     schema.insert("type".to_owned(), json!("object"));
-    ToolSpec {
-        name: "look".to_owned(),
-        description: "Looks.".to_owned(),
-        input_schema: schema,
-    }
+    ToolSpec { name: "look".to_owned(), description: "Looks.".to_owned(), input_schema: schema }
 }
 
 fn start() -> LoopInput {
@@ -53,10 +43,7 @@ fn start() -> LoopInput {
 
 fn proceed() -> LoopInput {
     LoopInput::Decided {
-        consult: Consult {
-            step: 1,
-            hook: Consulted::BeforeModel,
-        },
+        consult: Consult { step: 1, hook: Consulted::BeforeModel },
         decision: Decision::Proceed,
         request_id: None,
         effect: None,
@@ -71,10 +58,7 @@ fn settle(state: &RunState, input: LoopInput) -> Transition {
         next = transition(&next.state, LoopInput::Saved);
         commands.extend(next.commands.iter().cloned());
     }
-    Transition {
-        state: next.state,
-        commands,
-    }
+    Transition { state: next.state, commands }
 }
 
 fn request(messages: Vec<Message>, max_output_tokens: u64) -> ModelRequest {
@@ -100,23 +84,14 @@ fn decision_hooks_only() {
         HookName::BeforeTool,
         HookName::AfterTool,
     ];
-    let decided = settle(
-        &initial_run_state("a", vec![system(), user("Hi")], setup.clone()),
-        start(),
-    );
+    let decided =
+        settle(&initial_run_state("a", vec![system(), user("Hi")], setup.clone()), start());
     let next = settle(&decided.state, proceed());
     let mut all = decided.commands;
     all.extend(next.commands);
     assert_eq!(
         kinds(&all),
-        [
-            "save",
-            "run.started",
-            "consult",
-            "save",
-            "step.started",
-            "call-model"
-        ]
+        ["save", "run.started", "consult", "save", "step.started", "call-model"]
     );
 
     // The run of the reference's `defineAgent`, through the shell: every middleware hook
@@ -126,10 +101,7 @@ fn decision_hooks_only() {
     let first = vec![system(), user("Look.")];
     let mut shell = Shell::new(
         initial_run_state("decider", first.clone(), setup),
-        vec![
-            tool_turn(&[("c1", "look", "{}")]),
-            text_turn(&["Done."], 10, 5),
-        ],
+        vec![tool_turn(&[("c1", "look", "{}")]), text_turn(&["Done."], 10, 5)],
     );
     shell.run(LoopInput::Start(Start::new("id-1", 0, "test:scripted")));
 
@@ -152,12 +124,7 @@ fn decision_hooks_only() {
     let mut second = first.clone();
     second.extend([reply, results]);
     assert_eq!(shell.requests, [request(first, 100), request(second, 95)]);
-    assert!(
-        !shell
-            .commands
-            .iter()
-            .any(|command| matches!(command, Command::PrepareModel { .. }))
-    );
+    assert!(!shell.commands.iter().any(|command| matches!(command, Command::PrepareModel { .. })));
     assert_eq!(
         shell.events.last(),
         Some(&AgentEvent::RunFinished {
@@ -186,10 +153,7 @@ fn prepared_input_is_pure() {
         at_step.commands,
         [Command::PrepareModel {
             step: 1,
-            request: PreparedRequest {
-                messages: vec![system(), user("Hi")],
-                tools: vec![look()]
-            },
+            request: PreparedRequest { messages: vec![system(), user("Hi")], tools: vec![look()] },
         }]
     );
     assert_eq!(at_step.state.step, 0);
@@ -213,10 +177,7 @@ fn prepared_input_is_pure() {
     sent.response_format = ResponseFormat::Text;
     assert_eq!(
         applied.commands,
-        [
-            Command::Emit(AgentEvent::StepStarted { step: 1 }),
-            Command::CallModel(sent),
-        ]
+        [Command::Emit(AgentEvent::StepStarted { step: 1 }), Command::CallModel(sent),]
     );
     assert_eq!(applied.state.messages, [system(), user("Hi")]);
 }

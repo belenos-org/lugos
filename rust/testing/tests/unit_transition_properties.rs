@@ -19,11 +19,7 @@ use serde_json::{Map, json};
 use std::collections::VecDeque;
 
 fn spec(name: &str) -> ToolSpec {
-    ToolSpec {
-        name: name.to_owned(),
-        description: "Does.".to_owned(),
-        input_schema: Map::new(),
-    }
+    ToolSpec { name: name.to_owned(), description: "Does.".to_owned(), input_schema: Map::new() }
 }
 
 fn chance(random: &mut SeededRandom) -> bool {
@@ -36,12 +32,8 @@ fn setup(random: &mut SeededRandom) -> Setup {
     if chance(random) {
         setup.budget.max_output_tokens = Some(u64::try_from(random.int(1, 30)).unwrap_or(1));
     }
-    let hooks = [
-        HookName::BeforeModel,
-        HookName::AfterModel,
-        HookName::BeforeTool,
-        HookName::AfterTool,
-    ];
+    let hooks =
+        [HookName::BeforeModel, HookName::AfterModel, HookName::BeforeTool, HookName::AfterTool];
     setup.hooks = hooks.into_iter().filter(|_| chance(random)).collect();
     setup.prepares = chance(random);
     setup.stream_text = *random
@@ -56,10 +48,7 @@ fn setup(random: &mut SeededRandom) -> Setup {
 fn turn(random: &mut SeededRandom) -> Vec<ModelStreamPart> {
     let mut parts = Vec::new();
     for at in 0..random.int(0, 3) {
-        let name = random
-            .pick(&["look", "answer", "nope"])
-            .copied()
-            .unwrap_or("look");
+        let name = random.pick(&["look", "answer", "nope"]).copied().unwrap_or("look");
         let input = if random.int(0, 5) == 0 { "x" } else { "{}" };
         parts.push(json!({ "type": "tool-call", "callId": format!("c{at}"), "name": name, "input": input }));
     }
@@ -82,25 +71,16 @@ fn turn(random: &mut SeededRandom) -> Vec<ModelStreamPart> {
 
 fn decision(random: &mut SeededRandom) -> Decision {
     match random.int(0, 5) {
-        0 => Decision::Deny {
-            reason: "no".to_owned(),
-        },
-        1 => Decision::Guide {
-            feedback: "try".to_owned(),
-        },
-        2 => Decision::Interrupt {
-            reason: "ask".to_owned(),
-        },
+        0 => Decision::Deny { reason: "no".to_owned() },
+        1 => Decision::Guide { feedback: "try".to_owned() },
+        2 => Decision::Interrupt { reason: "ask".to_owned() },
         _ => Decision::Proceed,
     }
 }
 
 fn outcome(random: &mut SeededRandom) -> ToolOutcome {
     match random.int(0, 4) {
-        0 => ToolOutcome::Invalid {
-            issues: vec!["bad".to_owned()],
-            usage: None,
-        },
+        0 => ToolOutcome::Invalid { issues: vec!["bad".to_owned()], usage: None },
         1 => ToolOutcome::Approval {
             request_id: "q".to_owned(),
             effect: Effect::Write,
@@ -127,9 +107,7 @@ fn feed(state: &RunState, input: LoopInput) -> (RunState, Vec<Command>) {
 fn run_case(random: &mut SeededRandom) -> (RunState, Vec<AgentEvent>) {
     let mut state = initial_run_state(
         "a",
-        vec![Message::System {
-            content: "Answer.".to_owned(),
-        }],
+        vec![Message::System { content: "Answer.".to_owned() }],
         setup(random),
     );
     let mut queue: VecDeque<Command> = VecDeque::new();
@@ -168,10 +146,7 @@ fn run_case(random: &mut SeededRandom) -> (RunState, Vec<AgentEvent>) {
             Command::CallModel(_) => {
                 let mut fed = Vec::new();
                 for part in turn(random) {
-                    fed.push(LoopInput::ModelPart {
-                        message_id: "m".to_owned(),
-                        part,
-                    });
+                    fed.push(LoopInput::ModelPart { message_id: "m".to_owned(), part });
                 }
                 fed.push(LoopInput::ModelEnded);
                 for part in fed {
@@ -199,25 +174,17 @@ fn run_case(random: &mut SeededRandom) -> (RunState, Vec<AgentEvent>) {
                 parsed: value,
                 issues: Vec::new(),
             }),
-            Command::LoadConversation { .. } => Some(LoopInput::Loaded {
-                exchanges: Vec::new(),
-            }),
-            Command::AppendConversation {
-                output, exchange, ..
-            } => Some(LoopInput::Appended {
-                output,
-                parsed: exchange.output,
-            }),
+            Command::LoadConversation { .. } => Some(LoopInput::Loaded { exchanges: Vec::new() }),
+            Command::AppendConversation { output, exchange, .. } => {
+                Some(LoopInput::Appended { output, parsed: exchange.output })
+            }
         };
     }
     (state, events)
 }
 
 fn terminal(event: &AgentEvent) -> bool {
-    matches!(
-        event,
-        AgentEvent::RunFinished { .. } | AgentEvent::RunError { .. }
-    )
+    matches!(event, AgentEvent::RunFinished { .. } | AgentEvent::RunError { .. })
 }
 
 /// Given 200 runs generated with seeded_random(1414) over random setups, replies, decisions and
@@ -234,14 +201,8 @@ fn generated_runs() {
             matches!(events.first(), Some(AgentEvent::RunStarted { .. })),
             "case {case}: run.started first"
         );
-        let ends: Vec<usize> = (0..events.len())
-            .filter(|&at| terminal(&events[at]))
-            .collect();
-        assert_eq!(
-            ends.len(),
-            1,
-            "case {case}: one terminal event in {events:?}"
-        );
+        let ends: Vec<usize> = (0..events.len()).filter(|&at| terminal(&events[at])).collect();
+        assert_eq!(ends.len(), 1, "case {case}: one terminal event in {events:?}");
         for late in [
             LoopInput::ModelEnded,
             LoopInput::Aborted,
@@ -249,10 +210,7 @@ fn generated_runs() {
             LoopInput::Start(Start::new("r", 0, "m")),
         ] {
             let after = transition(&state, late);
-            assert!(
-                after.commands.is_empty(),
-                "case {case}: an input after the end"
-            );
+            assert!(after.commands.is_empty(), "case {case}: an input after the end");
             assert_eq!(after.state, state, "case {case}: an input after the end");
         }
     }

@@ -18,11 +18,7 @@ use support::{ScriptedModel, SequentialIds, text_turn};
 /// concatenated text
 #[test]
 fn events_and_result() {
-    let model = Arc::new(ScriptedModel::new(vec![text_turn(
-        &["Hello", ", ", "world"],
-        12,
-        3,
-    )]));
+    let model = Arc::new(ScriptedModel::new(vec![text_turn(&["Hello", ", ", "world"], 12, 3)]));
     let mut options = AgentOptions::default();
     options.name = "greeter".to_owned();
     options.instructions = Some("Greet the user.".to_owned());
@@ -36,11 +32,7 @@ fn events_and_result() {
         message_id: "id-2".to_owned(),
         delta: text.to_owned(),
     };
-    let usage = Usage {
-        input_tokens: 12,
-        output_tokens: 3,
-        ..Usage::default()
-    };
+    let usage = Usage { input_tokens: 12, output_tokens: 3, ..Usage::default() };
     assert_eq!(
         events,
         [
@@ -68,14 +60,8 @@ fn events_and_result() {
     assert_eq!(
         requests[0].messages,
         [
-            Message::System {
-                content: "Greet the user.".to_owned()
-            },
-            Message::User {
-                content: vec![UserPart::Text {
-                    text: "Hi".to_owned()
-                }]
-            },
+            Message::System { content: "Greet the user.".to_owned() },
+            Message::User { content: vec![UserPart::Text { text: "Hi".to_owned() }] },
         ]
     );
 }

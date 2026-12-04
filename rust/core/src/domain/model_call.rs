@@ -136,11 +136,7 @@ pub struct FinishReason {
 
 /// One part of a model stream. A completed stream ends with exactly one `finish` or `error`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(
-    tag = "type",
-    rename_all = "kebab-case",
-    rename_all_fields = "camelCase"
-)]
+#[serde(tag = "type", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 #[non_exhaustive]
 pub enum ModelStreamPart {
     /// `provider-data`: state for the next model call.

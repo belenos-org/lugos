@@ -37,13 +37,7 @@ impl<C> StepContext<C> {
         usage: Usage,
         context: Arc<C>,
     ) -> Self {
-        Self {
-            run_id,
-            step,
-            messages,
-            usage,
-            context,
-        }
+        Self { run_id, step, messages, usage, context }
     }
 }
 

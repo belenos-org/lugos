@@ -58,11 +58,7 @@ pub struct ApprovalRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub elicitation: Option<Elicitation>,
     /// A returned ask's opaque state; `Some(Value::Null)` for JSON `null`, never for a client.
-    #[serde(
-        default,
-        deserialize_with = "present",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub carry: Option<Value>,
     /// Set when the call may have run: approving it runs it again with the same key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -87,18 +83,10 @@ pub enum ApprovalAnswer {
     /// Approved, possibly with an edited tool input, or an elicitation's content.
     Approved {
         /// The edited input of the tool call.
-        #[serde(
-            default,
-            deserialize_with = "present",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         input: Option<Value>,
         /// The answer to an elicitation.
-        #[serde(
-            default,
-            deserialize_with = "present",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         content: Option<Value>,
     },
     /// Denied, possibly with a reason sent back to the model, or an elicitation's action.

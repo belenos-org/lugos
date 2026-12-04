@@ -42,11 +42,7 @@ pub struct Agent {
 impl Agent {
     /// Starts a run on `input`; nothing happens until its handle is polled.
     pub fn run(&self, input: impl Into<String>) -> RunHandle {
-        let run = Run {
-            agent: self.clone(),
-            input: input.into(),
-            phase: Phase::Start,
-        };
+        let run = Run { agent: self.clone(), input: input.into(), phase: Phase::Start };
         RunHandle::new(
             stream::unfold(run, |mut run| async move {
                 let event = run.advance().await?;
@@ -63,9 +59,7 @@ pub fn define_agent(model: Arc<dyn ModelPort>, options: AgentOptions) -> Agent {
         name: options.name,
         instructions: options.instructions,
         model,
-        ids: options
-            .ids
-            .unwrap_or_else(|| Arc::new(RandomIds::default())),
+        ids: options.ids.unwrap_or_else(|| Arc::new(RandomIds::default())),
     }
 }
 
@@ -107,69 +101,43 @@ impl Run {
                 Phase::Step => {
                     let mut messages = Vec::new();
                     if let Some(instructions) = &self.agent.instructions {
-                        messages.push(Message::System {
-                            content: instructions.clone(),
-                        });
+                        messages.push(Message::System { content: instructions.clone() });
                     }
                     let text = std::mem::take(&mut self.input);
-                    messages.push(Message::User {
-                        content: vec![UserPart::Text { text }],
-                    });
+                    messages.push(Message::User { content: vec![UserPart::Text { text }] });
                     self.phase = Phase::Streaming {
-                        parts: self.agent.model.stream(ModelRequest {
-                            messages,
-                            ..ModelRequest::default()
-                        }),
+                        parts: self
+                            .agent
+                            .model
+                            .stream(ModelRequest { messages, ..ModelRequest::default() }),
                         message_id: self.agent.ids.next_id(),
                         reply: String::new(),
                         reported: ReportedUsage::default(),
                     };
                     return Some(AgentEvent::StepStarted { step: 1 });
                 }
-                Phase::Streaming {
-                    mut parts,
-                    message_id,
-                    mut reply,
-                    mut reported,
-                } => match parts.next().await {
-                    Some(ModelStreamPart::TextDelta { delta }) => {
-                        reply.push_str(&delta);
-                        let event = AgentEvent::TextDelta {
-                            message_id: message_id.clone(),
-                            delta,
-                        };
-                        self.phase = Phase::Streaming {
-                            parts,
-                            message_id,
-                            reply,
-                            reported,
-                        };
-                        return Some(event);
+                Phase::Streaming { mut parts, message_id, mut reply, mut reported } => {
+                    match parts.next().await {
+                        Some(ModelStreamPart::TextDelta { delta }) => {
+                            reply.push_str(&delta);
+                            let event =
+                                AgentEvent::TextDelta { message_id: message_id.clone(), delta };
+                            self.phase = Phase::Streaming { parts, message_id, reply, reported };
+                            return Some(event);
+                        }
+                        Some(ModelStreamPart::Finish { usage, .. }) => {
+                            reported = usage.unwrap_or_default();
+                            self.phase = Phase::Streaming { parts, message_id, reply, reported };
+                        }
+                        Some(_) => {
+                            self.phase = Phase::Streaming { parts, message_id, reply, reported };
+                        }
+                        None => {
+                            self.phase = Phase::Finish { reply };
+                            return Some(AgentEvent::Usage { usage: charged(reported) });
+                        }
                     }
-                    Some(ModelStreamPart::Finish { usage, .. }) => {
-                        reported = usage.unwrap_or_default();
-                        self.phase = Phase::Streaming {
-                            parts,
-                            message_id,
-                            reply,
-                            reported,
-                        };
-                    }
-                    Some(_) => {
-                        self.phase = Phase::Streaming {
-                            parts,
-                            message_id,
-                            reply,
-                            reported,
-                        };
-                    }
-                    None => {
-                        self.phase = Phase::Finish { reply };
-                        return Some(AgentEvent::Usage {
-                            usage: charged(reported),
-                        });
-                    }
-                },
+                }
                 Phase::Finish { reply } => {
                     return Some(AgentEvent::RunFinished {
                         stop_reason: StopReason::End,

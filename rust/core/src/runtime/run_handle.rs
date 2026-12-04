@@ -17,10 +17,7 @@ pub struct RunHandle {
 
 impl RunHandle {
     pub(crate) fn new(events: BoxStream<'static, AgentEvent>) -> Self {
-        Self {
-            events: events.fuse(),
-            seen: Vec::new(),
-        }
+        Self { events: events.fuse(), seen: Vec::new() }
     }
 
     /// The run's result, folded from its events; awaiting it runs the rest of the run.

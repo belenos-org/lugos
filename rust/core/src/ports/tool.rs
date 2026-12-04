@@ -34,14 +34,7 @@ pub struct ToolContext<C = ()> {
 impl<C> ToolContext<C> {
     /// The context of a tool call, with no answer and no carry.
     pub fn new(context: Arc<C>, step: u64, call_id: String, idempotency_key: String) -> Self {
-        Self {
-            context,
-            step,
-            call_id,
-            idempotency_key,
-            answer: None,
-            carry: None,
-        }
+        Self { context, step, call_id, idempotency_key, answer: None, carry: None }
     }
 }
 

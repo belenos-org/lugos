@@ -110,11 +110,7 @@ pub enum AgentEvent {
         /// Why the run finished.
         stop_reason: StopReason,
         /// The run's output, if any.
-        #[serde(
-            default,
-            deserialize_with = "present",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         output: Option<Value>,
     },
     /// `run.error`: the run failed.

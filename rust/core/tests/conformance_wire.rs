@@ -17,10 +17,7 @@ use std::collections::BTreeSet;
 
 /// The directory of the reference's wire fixtures.
 fn wire_dir() -> String {
-    format!(
-        "{}/../../conformance/fixtures/wire",
-        env!("CARGO_MANIFEST_DIR")
-    )
+    format!("{}/../../conformance/fixtures/wire", env!("CARGO_MANIFEST_DIR"))
 }
 
 /// The cases of one wire fixture, by name.
@@ -106,13 +103,7 @@ const CORE_FILES: [&str; 11] = [
 fn every_core_wire_case_round_trips() {
     let mut files: BTreeSet<String> = std::fs::read_dir(wire_dir())
         .expect("the wire folder is readable")
-        .map(|entry| {
-            entry
-                .expect("an entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
+        .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
         .collect();
     assert!(files.remove("cassette.json"), "lugos-testing reads it");
     assert_eq!(files, CORE_FILES.map(str::to_owned).into());
@@ -120,11 +111,7 @@ fn every_core_wire_case_round_trips() {
     for file in CORE_FILES {
         for (name, value) in cases(file) {
             count += 1;
-            assert_eq!(
-                round_trip_case(file, &name, &value),
-                Ok(value.clone()),
-                "{file}: {name}"
-            );
+            assert_eq!(round_trip_case(file, &name, &value), Ok(value.clone()), "{file}: {name}");
         }
     }
     assert_eq!(count, 86);
@@ -144,11 +131,7 @@ fn present_null_is_some_null_and_absent_is_none() {
             AgentEvent::RunFinished { output, .. } => output,
             _ => panic!("a run.finished event"),
         };
-    let presence = [
-        Some(json!("Shipped, arriving Thursday.")),
-        Some(Value::Null),
-        None,
-    ];
+    let presence = [Some(json!("Shipped, arriving Thursday.")), Some(Value::Null), None];
     assert_eq!(["present", "null", "absent"].map(finished), presence);
 
     let carry = |kind: &str| {
@@ -201,12 +184,9 @@ fn present_null_is_some_null_and_absent_is_none() {
     );
 
     let end_output = |kind: &str| {
-        read::<SerializedRunState>(
-            "serialized-run-state.json",
-            &format!("endOutput.value: {kind}"),
-        )
-        .end_output
-        .map(|end| end.value)
+        read::<SerializedRunState>("serialized-run-state.json", &format!("endOutput.value: {kind}"))
+            .end_output
+            .map(|end| end.value)
     };
     assert_eq!(
         ["present", "null", "absent"].map(end_output),
@@ -240,20 +220,14 @@ fn malformed_values_are_errors() {
         json!({ "type": "tool.result", "result": { "callId": "c", "name": "n", "kind": "value" } }),
         json!({ "type": "decision", "hook": "beforeRun", "decision": { "kind": "proceed" } }),
     ] {
-        assert!(
-            serde_json::from_value::<AgentEvent>(value.clone()).is_err(),
-            "{value}"
-        );
+        assert!(serde_json::from_value::<AgentEvent>(value.clone()).is_err(), "{value}");
     }
     for value in [
         json!({ "type": "finish", "finishReason": { "unified": "done" } }),
         json!({ "type": "tool-call" }),
         json!({ "type": "error" }),
     ] {
-        assert!(
-            serde_json::from_value::<ModelStreamPart>(value.clone()).is_err(),
-            "{value}"
-        );
+        assert!(serde_json::from_value::<ModelStreamPart>(value.clone()).is_err(), "{value}");
     }
     assert!(serde_json::from_value::<RunEnd>(json!({ "output": 1 })).is_err());
     assert!(

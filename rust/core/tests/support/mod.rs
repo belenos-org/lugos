@@ -21,10 +21,7 @@ pub struct ScriptedModel {
 impl ScriptedModel {
     /// A model whose model calls stream `turns` in order.
     pub fn new(turns: Vec<Vec<ModelStreamPart>>) -> Self {
-        Self {
-            turns,
-            requests: Mutex::new(Vec::new()),
-        }
+        Self { turns, requests: Mutex::new(Vec::new()) }
     }
 }
 
@@ -35,11 +32,7 @@ impl ModelPort for ScriptedModel {
 
     fn stream(&self, request: ModelRequest) -> BoxStream<'static, ModelStreamPart> {
         let mut requests = self.requests.lock().expect("the lock is not poisoned");
-        let turn = self
-            .turns
-            .get(requests.len())
-            .cloned()
-            .expect("a scripted turn is left");
+        let turn = self.turns.get(requests.len()).cloned().expect("a scripted turn is left");
         requests.push(request);
         stream::iter(turn).boxed()
     }
@@ -54,15 +47,10 @@ pub fn text_turn(deltas: &[&str], input_tokens: u64, output_tokens: u64) -> Vec<
     };
     let mut parts: Vec<ModelStreamPart> = deltas
         .iter()
-        .map(|delta| ModelStreamPart::TextDelta {
-            delta: (*delta).to_owned(),
-        })
+        .map(|delta| ModelStreamPart::TextDelta { delta: (*delta).to_owned() })
         .collect();
     parts.push(ModelStreamPart::Finish {
-        finish_reason: FinishReason {
-            unified: UnifiedFinishReason::Stop,
-            raw: None,
-        },
+        finish_reason: FinishReason { unified: UnifiedFinishReason::Stop, raw: None },
         usage: Some(usage),
     });
     parts
@@ -92,10 +80,7 @@ pub fn tool_turn(calls: &[(&str, &str, &str)]) -> Vec<ModelStreamPart> {
         })
         .collect();
     parts.push(ModelStreamPart::Finish {
-        finish_reason: FinishReason {
-            unified: UnifiedFinishReason::ToolCalls,
-            raw: None,
-        },
+        finish_reason: FinishReason { unified: UnifiedFinishReason::ToolCalls, raw: None },
         usage: Some(ReportedUsage {
             input_tokens: Some(10),
             output_tokens: Some(5),

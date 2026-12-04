@@ -22,11 +22,7 @@ impl Budget {
     /// A budget of `max_steps` steps and no token limit.
     #[must_use]
     pub fn new(max_steps: u64) -> Self {
-        Self {
-            max_steps,
-            max_input_tokens: None,
-            max_output_tokens: None,
-        }
+        Self { max_steps, max_input_tokens: None, max_output_tokens: None }
     }
 }
 
@@ -39,7 +35,5 @@ pub(crate) fn output_allowance(budget: &Budget, used: &Usage, input_bound: u64) 
             return Some(0);
         }
     }
-    budget
-        .max_output_tokens
-        .map(|max| max.saturating_sub(used.output_tokens))
+    budget.max_output_tokens.map(|max| max.saturating_sub(used.output_tokens))
 }

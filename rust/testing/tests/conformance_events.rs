@@ -58,9 +58,7 @@ fn data_fixtures() -> BTreeMap<String, PathBuf> {
         let folder = folder.expect("an entry").path();
         for file in std::fs::read_dir(&folder).expect("a fixture folder is readable") {
             let path = file.expect("an entry").path();
-            if path
-                .extension()
-                .is_some_and(|extension| extension == "jsonl")
+            if path.extension().is_some_and(|extension| extension == "jsonl")
                 && read_fixture(&path).0["driver"] == "data"
             {
                 let name = path.strip_prefix(events_folder()).expect("under events");
@@ -86,15 +84,8 @@ impl ScriptedTurns {
             .iter()
             .map(|turn| serde_json::from_value(turn.clone()).expect("a turn is a list of parts"))
             .collect();
-        let id = model["id"]
-            .as_str()
-            .expect("the model has an id")
-            .to_owned();
-        Self {
-            id,
-            turns,
-            calls: AtomicUsize::new(0),
-        }
+        let id = model["id"].as_str().expect("the model has an id").to_owned();
+        Self { id, turns, calls: AtomicUsize::new(0) }
     }
 }
 
@@ -105,11 +96,7 @@ impl ModelPort for ScriptedTurns {
 
     fn stream(&self, _request: ModelRequest) -> BoxStream<'static, ModelStreamPart> {
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
-        let turn = self
-            .turns
-            .get(call)
-            .cloned()
-            .expect("a scripted turn is left");
+        let turn = self.turns.get(call).cloned().expect("a scripted turn is left");
         stream::iter(turn).boxed()
     }
 }
@@ -126,11 +113,7 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
         assert!(!unread, "the runner does not read {key} yet");
     }
     let agent_setup = &setup["agent"];
-    assert_eq!(
-        agent_setup["budget"],
-        json!({ "maxSteps": 1 }),
-        "the tracer runs one step"
-    );
+    assert_eq!(agent_setup["budget"], json!({ "maxSteps": 1 }), "the tracer runs one step");
     let mut options = AgentOptions::default();
     options.name = agent_setup["name"].as_str().expect("a name").to_owned();
     options.instructions = agent_setup["instructions"].as_str().map(str::to_owned);
@@ -156,15 +139,9 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
 #[test]
 fn data_fixtures_reproduce() {
     let fixtures = data_fixtures();
-    let listed: BTreeSet<&str> = RUNNABLE
-        .iter()
-        .copied()
-        .chain(PENDING.iter().map(|(name, _)| *name))
-        .collect();
-    assert_eq!(
-        listed,
-        fixtures.keys().map(String::as_str).collect::<BTreeSet<_>>()
-    );
+    let listed: BTreeSet<&str> =
+        RUNNABLE.iter().copied().chain(PENDING.iter().map(|(name, _)| *name)).collect();
+    assert_eq!(listed, fixtures.keys().map(String::as_str).collect::<BTreeSet<_>>());
     for name in RUNNABLE {
         let (header, expected) = read_fixture(&fixtures[name]);
         assert_eq!(header["order"], "exact", "{name}");

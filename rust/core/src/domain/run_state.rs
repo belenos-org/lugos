@@ -287,9 +287,7 @@ pub fn serialize_run_state(state: &RunState, point: Option<CheckpointPoint>) -> 
             .collect(),
         tool_results: state.results.iter().flatten().cloned().collect(),
         approvals: state.requests.clone(),
-        end_output: state.end_output.as_ref().map(|end| EndOutput {
-            value: end.value.clone(),
-        }),
+        end_output: state.end_output.as_ref().map(|end| EndOutput { value: end.value.clone() }),
         conversation: state.conversation.clone(),
         saved: point.map(|point| Saved { point }),
     }
@@ -312,17 +310,10 @@ pub fn restore_run_state(agent: &str, saved: &SerializedRunState, setup: Setup) 
     let results: Vec<Option<ToolResult>> = batch
         .iter()
         .map(|call| {
-            saved
-                .tool_results
-                .iter()
-                .find(|result| result.call_id == call.call_id)
-                .cloned()
+            saved.tool_results.iter().find(|result| result.call_id == call.call_id).cloned()
         })
         .collect();
-    let emitted = results
-        .iter()
-        .position(Option::is_none)
-        .unwrap_or(results.len());
+    let emitted = results.iter().position(Option::is_none).unwrap_or(results.len());
     // The recorded end value came from the last end tool call that settled with that value: a
     // later one with another value was guided. A resume settles no edited call before it.
     let end_output = saved.end_output.as_ref().map(|end| EndValue {

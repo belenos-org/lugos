@@ -77,11 +77,7 @@ pub struct LugosError {
 impl LugosError {
     /// An error with `code` and `message`, and no source.
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-            source: None,
-        }
+        Self { code, message: message.into(), source: None }
     }
 
     /// A configuration or programming mistake: the code `config_invalid`.
@@ -100,11 +96,7 @@ impl LugosError {
     /// `LugosError`.
     #[must_use]
     pub fn name(&self) -> &'static str {
-        if self.code == ErrorCode::ConfigInvalid {
-            "LugosConfigError"
-        } else {
-            "LugosError"
-        }
+        if self.code == ErrorCode::ConfigInvalid { "LugosConfigError" } else { "LugosError" }
     }
 }
 
@@ -116,9 +108,7 @@ impl fmt::Display for LugosError {
 
 impl Error for LugosError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        self.source
-            .as_deref()
-            .map(|source| source as &(dyn Error + 'static))
+        self.source.as_deref().map(|source| source as &(dyn Error + 'static))
     }
 }
 

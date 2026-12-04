@@ -18,10 +18,7 @@ fn a_lugos_error_has_the_reference_names_and_a_source() {
     let error = LugosError::new(ErrorCode::ToolUnknown, "no tool named x").with_source(cause);
     assert_eq!(error.to_string(), "tool_unknown: no tool named x");
     assert_eq!(error.name(), "LugosError");
-    assert_eq!(
-        error.source().map(ToString::to_string),
-        Some(cause.to_string())
-    );
+    assert_eq!(error.source().map(ToString::to_string), Some(cause.to_string()));
     let config = LugosError::config("maxSteps must be a positive integer, not 0");
     assert_eq!(config.name(), "LugosConfigError");
     assert_eq!(config.code, ErrorCode::ConfigInvalid);
@@ -55,10 +52,7 @@ fn error_codes_are_the_reference_strings() {
     for (code, text) in codes {
         assert_eq!(code.as_str(), text);
         assert_eq!(serde_json::to_value(code).ok(), Some(json!(text)));
-        assert_eq!(
-            serde_json::from_value::<ErrorCode>(json!(text)).ok(),
-            Some(code)
-        );
+        assert_eq!(serde_json::from_value::<ErrorCode>(json!(text)).ok(), Some(code));
     }
 }
 
@@ -74,30 +68,17 @@ fn a_model_request_has_the_reference_form() {
             "responseFormat": { "type": "text" }
         }))
     );
-    request.tool_choice = ToolChoice::Tool(NamedTool {
-        name: "answer".to_owned(),
-    });
-    request.response_format = ResponseFormat::Json {
-        schema: serde_json::Map::new(),
-    };
+    request.tool_choice = ToolChoice::Tool(NamedTool { name: "answer".to_owned() });
+    request.response_format = ResponseFormat::Json { schema: serde_json::Map::new() };
     request.max_output_tokens = Some(40);
     let written = json!({
         "messages": [], "tools": [], "toolChoice": { "type": "tool", "name": "answer" },
         "responseFormat": { "type": "json", "schema": {} }, "maxOutputTokens": 40
     });
     assert_eq!(serde_json::to_value(&request).ok(), Some(written.clone()));
-    assert_eq!(
-        serde_json::from_value::<ModelRequest>(written).ok(),
-        Some(request)
-    );
-    for (text, choice) in [
-        ("none", ToolChoice::None),
-        ("required", ToolChoice::Required),
-    ] {
-        assert_eq!(
-            serde_json::from_value::<ToolChoice>(json!(text)).ok(),
-            Some(choice)
-        );
+    assert_eq!(serde_json::from_value::<ModelRequest>(written).ok(), Some(request));
+    for (text, choice) in [("none", ToolChoice::None), ("required", ToolChoice::Required)] {
+        assert_eq!(serde_json::from_value::<ToolChoice>(json!(text)).ok(), Some(choice));
     }
     assert!(serde_json::from_value::<ToolChoice>(json!("any")).is_err());
     assert!(serde_json::from_value::<ToolChoice>(json!({ "type": "auto", "name": "x" })).is_err());

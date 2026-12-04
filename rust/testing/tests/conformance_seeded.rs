@@ -9,10 +9,7 @@ use lugos_testing::seeded_random;
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/fixtures/seeded.json"
-    );
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/seeded.json");
     let text = std::fs::read_to_string(path).expect("conformance/fixtures/seeded.json is readable");
     serde_json::from_str(&text).expect("seeded.json is JSON")
 }
@@ -28,11 +25,7 @@ fn every_seeded_draw() {
     let mut random = seeded_random(u32::try_from(seed).expect("the seed fits in 32 bits"));
     for (index, draw) in draws.iter().enumerate() {
         let expected = draw.as_f64().expect("a draw is a number");
-        assert_eq!(
-            random.next_float().to_bits(),
-            expected.to_bits(),
-            "draw {index}"
-        );
+        assert_eq!(random.next_float().to_bits(), expected.to_bits(), "draw {index}");
     }
 }
 
@@ -48,9 +41,6 @@ fn integers_and_picks() {
     let mut again = seeded_random(7);
     let first = again.int(0, 2);
     let mut picker = seeded_random(7);
-    assert_eq!(
-        picker.pick(&items),
-        items.get(usize::try_from(first).expect("in bounds"))
-    );
+    assert_eq!(picker.pick(&items), items.get(usize::try_from(first).expect("in bounds")));
     assert_eq!(picker.pick::<&str>(&[]), None);
 }

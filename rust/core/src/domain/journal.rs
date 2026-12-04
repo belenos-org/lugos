@@ -67,11 +67,7 @@ pub enum RunEnd {
         /// Why it finished.
         stop_reason: StopReason,
         /// Its output.
-        #[serde(
-            default,
-            deserialize_with = "present",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         output: Option<Value>,
     },
     /// It failed.

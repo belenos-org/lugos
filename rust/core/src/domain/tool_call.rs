@@ -94,10 +94,7 @@ pub struct ToolError {
 impl ToolError {
     /// A coded error.
     pub fn new(code: ToolErrorCode, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-        }
+        Self { code, message: message.into() }
     }
 }
 
@@ -116,10 +113,7 @@ impl ToolElicitation {
     /// A question with no state to carry.
     #[must_use]
     pub fn new(elicitation: Elicitation) -> Self {
-        Self {
-            elicitation,
-            carry: None,
-        }
+        Self { elicitation, carry: None }
     }
 
     /// The same question, carrying `carry` to the resumed call.

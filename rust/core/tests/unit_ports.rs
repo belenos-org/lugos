@@ -32,13 +32,8 @@ fn object(value: Value) -> Map<String, Value> {
 fn the_filter_predicate() {
     let metadata = object(json!({ "tenant": "a", "n": 1, "ok": true, "none": null, "list": [1] }));
     let holds = |filter: Value| {
-        let clauses: Vec<Map<String, Value>> = filter
-            .as_array()
-            .into_iter()
-            .flatten()
-            .cloned()
-            .map(object)
-            .collect();
+        let clauses: Vec<Map<String, Value>> =
+            filter.as_array().into_iter().flatten().cloned().map(object).collect();
         matches_filter(&metadata, &clauses)
     };
     assert!(holds(json!([])));
@@ -56,23 +51,14 @@ fn the_filter_predicate() {
 #[test]
 fn coded_errors_and_questions() {
     let error = ToolError::new(ToolErrorCode::ToolTimeout, "slow");
-    assert_eq!(
-        (error.code, error.message.as_str()),
-        (ToolErrorCode::ToolTimeout, "slow")
-    );
-    let question = Elicitation {
-        message: "Which?".to_owned(),
-        requested_schema: Map::new(),
-    };
+    assert_eq!((error.code, error.message.as_str()), (ToolErrorCode::ToolTimeout, "slow"));
+    let question = Elicitation { message: "Which?".to_owned(), requested_schema: Map::new() };
     let asked = ToolElicitation::new(question.clone());
     assert_eq!(asked.carry, None);
     let carried = asked.with_carry(Value::Null);
     assert_eq!(carried.carry, Some(Value::Null));
     assert_eq!(ToolOutput::from(error.clone()), ToolOutput::Error(error));
-    assert_eq!(
-        ToolOutput::from(carried.clone()),
-        ToolOutput::Elicitation(carried)
-    );
+    assert_eq!(ToolOutput::from(carried.clone()), ToolOutput::Elicitation(carried));
     assert_eq!(ToolOutput::from(json!(1)), ToolOutput::Value(json!(1)));
 }
 
@@ -109,16 +95,10 @@ fn a_tool_s_absent_options() {
     let ctx = ToolContext::new(Arc::new(()), 1, "c1".to_owned(), "r:1:0".to_owned());
     assert!(!tool.idempotent());
     assert_eq!(tool.validate(json!({ "q": 1 })), Ok(json!({ "q": 1 })));
-    assert!(matches!(
-        block_on(tool.needs_approval(&json!({}), &ctx)),
-        Ok(false)
-    ));
+    assert!(matches!(block_on(tool.needs_approval(&json!({}), &ctx)), Ok(false)));
     assert_eq!(tool.elicitation(&json!({})), None);
     let output = block_on(tool.execute(json!(2), ctx)).ok();
-    assert_eq!(
-        output,
-        Some(ToolOutput::Value(json!({ "input": 2, "key": "r:1:0" })))
-    );
+    assert_eq!(output, Some(ToolOutput::Value(json!({ "input": 2, "key": "r:1:0" }))));
 }
 
 /// Given middleware with some hooks set, when its hooks are listed, then they are the decision
@@ -130,10 +110,7 @@ fn the_hooks_a_middleware_implements() {
     middleware.after_tool = Some(Arc::new(|_, _, _| async { Ok(Decision::Proceed) }.boxed()));
     middleware.before_model = Some(Arc::new(|_| async { Ok(Decision::Proceed) }.boxed()));
     middleware.prepare_model = Some(Arc::new(|_, request| async { Ok(request) }.boxed()));
-    assert_eq!(
-        middleware.hooks(),
-        [HookName::BeforeModel, HookName::AfterTool]
-    );
+    assert_eq!(middleware.hooks(), [HookName::BeforeModel, HookName::AfterTool]);
     let mut all = middleware.clone();
     all.after_model = Some(Arc::new(|_, _| async { Ok(Decision::Proceed) }.boxed()));
     all.before_tool = Some(Arc::new(|_, _| async { Ok(Decision::Proceed) }.boxed()));

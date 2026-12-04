@@ -17,11 +17,7 @@ use std::sync::Arc;
 use support::{ScriptedModel, SequentialIds, text_turn};
 
 fn usage(input: u64, output: u64) -> Usage {
-    Usage {
-        input_tokens: input,
-        output_tokens: output,
-        ..Usage::default()
-    }
+    Usage { input_tokens: input, output_tokens: output, ..Usage::default() }
 }
 
 /// Awaiting the result alone runs the run and folds its events.
@@ -40,10 +36,8 @@ fn result_alone_runs_the_run() {
 /// Without an id generator, a run's ids are distinct version-4 UUIDs.
 #[test]
 fn default_ids_are_uuids() {
-    let model = Arc::new(ScriptedModel::new(vec![
-        text_turn(&["a"], 1, 1),
-        text_turn(&["b"], 1, 1),
-    ]));
+    let model =
+        Arc::new(ScriptedModel::new(vec![text_turn(&["a"], 1, 1), text_turn(&["b"], 1, 1)]));
     let agent = define_agent(model, AgentOptions::default());
     let mut ids = Vec::new();
     for _ in 0..2 {
@@ -59,21 +53,12 @@ fn default_ids_are_uuids() {
     assert_eq!(ids.len(), 4, "{ids:?}");
     for id in &ids {
         let groups: Vec<&str> = id.split('-').collect();
-        assert_eq!(
-            groups.iter().map(|group| group.len()).collect::<Vec<_>>(),
-            [8, 4, 4, 4, 12]
-        );
-        assert!(
-            id.chars()
-                .all(|c| c == '-' || c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-        );
+        assert_eq!(groups.iter().map(|group| group.len()).collect::<Vec<_>>(), [8, 4, 4, 4, 12]);
+        assert!(id.chars().all(|c| c == '-' || c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
         assert!(groups[2].starts_with('4'), "version 4: {id}");
         assert!("89ab".contains(&groups[3][..1]), "variant 10: {id}");
     }
-    assert_eq!(
-        ids.iter().collect::<std::collections::BTreeSet<_>>().len(),
-        4
-    );
+    assert_eq!(ids.iter().collect::<std::collections::BTreeSet<_>>().len(), 4);
 }
 
 /// Until the worst-case estimate is ported (T15a), a count the model did not report is charged
@@ -81,26 +66,14 @@ fn default_ids_are_uuids() {
 #[test]
 fn unreported_usage_is_marked_estimated() {
     let finish = ModelStreamPart::Finish {
-        finish_reason: FinishReason {
-            unified: UnifiedFinishReason::Stop,
-            raw: None,
-        },
+        finish_reason: FinishReason { unified: UnifiedFinishReason::Stop, raw: None },
         usage: None,
     };
     let model = Arc::new(ScriptedModel::new(vec![vec![finish]]));
-    let events = block_on(
-        define_agent(model, AgentOptions::default())
-            .run("Hi")
-            .collect::<Vec<_>>(),
-    );
-    let expected = Usage {
-        estimated: true,
-        ..usage(0, 0)
-    };
-    assert!(
-        events.contains(&AgentEvent::Usage { usage: expected }),
-        "{events:?}"
-    );
+    let events =
+        block_on(define_agent(model, AgentOptions::default()).run("Hi").collect::<Vec<_>>());
+    let expected = Usage { estimated: true, ..usage(0, 0) };
+    assert!(events.contains(&AgentEvent::Usage { usage: expected }), "{events:?}");
     assert!(events.contains(&AgentEvent::RunFinished {
         stop_reason: StopReason::End,
         output: Some(json!("")),
@@ -111,25 +84,13 @@ fn unreported_usage_is_marked_estimated() {
 /// and keeps the last output a run.finished carried, JSON null included.
 #[test]
 fn result_folds_usage_and_output() {
-    let detailed = Usage {
-        cached_input_tokens: Some(4),
-        estimated: true,
-        ..usage(10, 2)
-    };
-    let with_reasoning = Usage {
-        reasoning_tokens: Some(1),
-        ..usage(1, 1)
-    };
+    let detailed = Usage { cached_input_tokens: Some(4), estimated: true, ..usage(10, 2) };
+    let with_reasoning = Usage { reasoning_tokens: Some(1), ..usage(1, 1) };
     let result = RunResult::from_events(&[
         AgentEvent::StepStarted { step: 1 },
         AgentEvent::Usage { usage: detailed },
-        AgentEvent::Usage {
-            usage: with_reasoning,
-        },
-        AgentEvent::RunFinished {
-            stop_reason: StopReason::End,
-            output: Some(Value::Null),
-        },
+        AgentEvent::Usage { usage: with_reasoning },
+        AgentEvent::RunFinished { stop_reason: StopReason::End, output: Some(Value::Null) },
     ]);
     assert_eq!(
         serde_json::to_value(result).expect("a result has a JSON form"),

@@ -24,36 +24,23 @@ fn transition(state: &RunState, input: LoopInput) -> Transition {
     loop {
         let held = matches!(next.commands.last(), Some(Command::Save(_)));
         commands.extend(
-            next.commands
-                .into_iter()
-                .filter(|command| !matches!(command, Command::Save(_))),
+            next.commands.into_iter().filter(|command| !matches!(command, Command::Save(_))),
         );
         if !held {
-            return Transition {
-                state: next.state,
-                commands,
-            };
+            return Transition { state: next.state, commands };
         }
         next = decide(&next.state, LoopInput::Saved);
     }
 }
 
 fn user() -> Message {
-    Message::User {
-        content: vec![UserPart::Text {
-            text: "Hi".to_owned(),
-        }],
-    }
+    Message::User { content: vec![UserPart::Text { text: "Hi".to_owned() }] }
 }
 
 fn look() -> ToolSpec {
     let mut schema = Map::new();
     schema.insert("type".to_owned(), json!("object"));
-    ToolSpec {
-        name: "look".to_owned(),
-        description: "Looks.".to_owned(),
-        input_schema: schema,
-    }
+    ToolSpec { name: "look".to_owned(), description: "Looks.".to_owned(), input_schema: schema }
 }
 
 fn started() -> Transition {
@@ -86,12 +73,8 @@ fn run_error(error: SerializableError) -> Command {
 #[test]
 fn charges_a_failed_model_call() {
     // requestByteLength(request) in the reference, for the request of `started`: 204.
-    let worst_case = Usage {
-        input_tokens: 204,
-        output_tokens: 0,
-        estimated: true,
-        ..Usage::default()
-    };
+    let worst_case =
+        Usage { input_tokens: 204, output_tokens: 0, estimated: true, ..Usage::default() };
     let from_part = feed(
         started().state,
         vec![LoopInput::ModelPart {
@@ -102,15 +85,9 @@ fn charges_a_failed_model_call() {
             },
         }],
     );
-    let type_error = SerializableError {
-        name: "TypeError".to_owned(),
-        message: "bad".to_owned(),
-        code: None,
-    };
-    assert_eq!(
-        from_part.commands,
-        [usage(worst_case), run_error(type_error)]
-    );
+    let type_error =
+        SerializableError { name: "TypeError".to_owned(), message: "bad".to_owned(), code: None };
+    assert_eq!(from_part.commands, [usage(worst_case), run_error(type_error)]);
     assert_eq!(from_part.state.usage, worst_case);
 
     let error = SerializableError {
@@ -120,18 +97,9 @@ fn charges_a_failed_model_call() {
     };
     let failed = feed(
         started().state,
-        vec![
-            LoopInput::Failed {
-                error: error.clone(),
-                request_sent: true,
-            },
-            LoopInput::ModelEnded,
-        ],
+        vec![LoopInput::Failed { error: error.clone(), request_sent: true }, LoopInput::ModelEnded],
     );
-    assert_eq!(
-        failed.commands,
-        [usage(worst_case), run_error(error.clone())]
-    );
+    assert_eq!(failed.commands, [usage(worst_case), run_error(error.clone())]);
     assert_eq!(failed.state.status, lugos_core::machine::Status::Finished);
 
     // Usage reported before the failure is charged as reported.
@@ -141,10 +109,7 @@ fn charges_a_failed_model_call() {
             LoopInput::ModelPart {
                 message_id: "m".to_owned(),
                 part: ModelStreamPart::Finish {
-                    finish_reason: FinishReason {
-                        unified: UnifiedFinishReason::Stop,
-                        raw: None,
-                    },
+                    finish_reason: FinishReason { unified: UnifiedFinishReason::Stop, raw: None },
                     usage: Some(ReportedUsage {
                         input_tokens: Some(4),
                         output_tokens: Some(2),
@@ -152,19 +117,12 @@ fn charges_a_failed_model_call() {
                     }),
                 },
             },
-            LoopInput::Failed {
-                error,
-                request_sent: true,
-            },
+            LoopInput::Failed { error, request_sent: true },
         ],
     );
     assert_eq!(kinds(&reported.commands), ["usage", "run.error"]);
     assert_eq!(
         reported.state.usage,
-        Usage {
-            input_tokens: 4,
-            output_tokens: 2,
-            ..Usage::default()
-        }
+        Usage { input_tokens: 4, output_tokens: 2, ..Usage::default() }
     );
 }

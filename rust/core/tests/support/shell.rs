@@ -132,12 +132,7 @@ impl Shell {
                     matches!(decision, Decision::Interrupt { .. }).then(|| self.next_id());
                 let effect =
                     matches!(consult.hook, Consulted::BeforeTool { .. }).then_some(Effect::Write);
-                self.feed(LoopInput::Decided {
-                    consult,
-                    decision,
-                    request_id,
-                    effect,
-                });
+                self.feed(LoopInput::Decided { consult, decision, request_id, effect });
             }
             Command::CallModel(request) => {
                 self.requests.push(request);
@@ -160,19 +155,13 @@ impl Shell {
             }
             Command::CheckOutput { value } => {
                 let issues = (self.check)(&value);
-                self.feed(LoopInput::OutputChecked {
-                    value: value.clone(),
-                    parsed: value,
-                    issues,
-                });
+                self.feed(LoopInput::OutputChecked { value: value.clone(), parsed: value, issues });
             }
             Command::LoadConversation { .. } => {
                 let exchanges = self.history.clone();
                 self.feed(LoopInput::Loaded { exchanges });
             }
-            Command::AppendConversation {
-                exchange, output, ..
-            } => {
+            Command::AppendConversation { exchange, output, .. } => {
                 let parsed = exchange.output.clone();
                 self.appended.push(exchange);
                 self.feed(LoopInput::Appended { output, parsed });

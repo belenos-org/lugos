@@ -307,27 +307,17 @@ fn emit(event: AgentEvent) -> Command {
 }
 
 fn stay(state: RunState) -> Transition {
-    Transition {
-        state,
-        commands: Vec::new(),
-    }
+    Transition { state, commands: Vec::new() }
 }
 
 /// `first`, then the commands of `next`.
 fn after(mut first: Vec<Command>, next: Transition) -> Transition {
     first.extend(next.commands);
-    Transition {
-        state: next.state,
-        commands: first,
-    }
+    Transition { state: next.state, commands: first }
 }
 
 fn lugos(code: &str, message: String) -> SerializableError {
-    SerializableError {
-        name: "LugosError".to_owned(),
-        message,
-        code: Some(code.to_owned()),
-    }
+    SerializableError { name: "LugosError".to_owned(), message, code: Some(code.to_owned()) }
 }
 
 /// The pure agent loop: the next state and commands, given a state and what happened.
@@ -360,15 +350,8 @@ pub fn transition(state: &RunState, input: LoopInput) -> Transition {
         LoopInput::Start(start_input) => start(state, start_input),
         LoopInput::ModelPart { message_id, part } => receive_part(state, message_id, part),
         LoopInput::ModelEnded => end_model_call(state),
-        LoopInput::Failed {
-            error,
-            request_sent,
-        } => fail(state, error, request_sent),
-        LoopInput::OutputChecked {
-            value,
-            parsed,
-            issues,
-        } => {
+        LoopInput::Failed { error, request_sent } => fail(state, error, request_sent),
+        LoopInput::OutputChecked { value, parsed, issues } => {
             if issues.is_empty() {
                 end(state, value, parsed)
             } else {
@@ -378,10 +361,7 @@ pub fn transition(state: &RunState, input: LoopInput) -> Transition {
         LoopInput::ModelAborted => {
             // The model call was sent, so it is charged like a completed one; its reply is dropped.
             let charged = charge(state);
-            after(
-                charged.commands,
-                finish(charged.state, StopReason::Aborted, None, None),
-            )
+            after(charged.commands, finish(charged.state, StopReason::Aborted, None, None))
         }
         LoopInput::Aborted => finish(state, StopReason::Aborted, None, None),
         LoopInput::Loaded { exchanges } => next_step(with_history(state, &exchanges)),
@@ -390,16 +370,11 @@ pub fn transition(state: &RunState, input: LoopInput) -> Transition {
             finish(state, StopReason::End, Some(output), Some(parsed))
         }
         LoopInput::ToolChecked { call } => begin(state, call),
-        LoopInput::ToolSettled {
-            index,
-            outcome,
-            begun,
-        } => {
+        LoopInput::ToolSettled { index, outcome, begun } => {
             let journaled = match (&outcome, begun) {
-                (ToolOutcome::Settled(settled), Some(begun)) => Some(JournalEntry {
-                    outcome: Some(settled.clone()),
-                    ..begun
-                }),
+                (ToolOutcome::Settled(settled), Some(begun)) => {
+                    Some(JournalEntry { outcome: Some(settled.clone()), ..begun })
+                }
                 _ => None,
             };
             let settled = settle_tool(state, index, outcome);
@@ -409,25 +384,11 @@ pub fn transition(state: &RunState, input: LoopInput) -> Transition {
                 None => settled,
             }
         }
-        LoopInput::Decided {
-            consult,
-            decision,
-            request_id,
-            effect,
-        } => {
+        LoopInput::Decided { consult, decision, request_id, effect } => {
             let noted = (decision != Decision::Proceed).then(|| {
-                emit(AgentEvent::Decision {
-                    hook: consult.hook.name(),
-                    decision: decision.clone(),
-                })
+                emit(AgentEvent::Decision { hook: consult.hook.name(), decision: decision.clone() })
             });
-            let then = decide(
-                state,
-                consult,
-                decision,
-                request_id.unwrap_or_default(),
-                effect,
-            );
+            let then = decide(state, consult, decision, request_id.unwrap_or_default(), effect);
             after(noted.into_iter().collect(), then)
         }
         LoopInput::Saved | LoopInput::LeaseLost | LoopInput::StoreFailed { .. } => stay(state),
@@ -436,30 +397,12 @@ pub fn transition(state: &RunState, input: LoopInput) -> Transition {
 
 /// Starts a run; a new one is created at its first save point, before `run.started`.
 fn start(state: RunState, input: Start) -> Transition {
-    let Start {
-        run_id,
-        at,
-        aborted,
-        approvals,
-        model,
-        recovering,
-    } = input;
-    let started = RunState {
-        run_id: run_id.clone(),
-        started_at: at,
-        ..state
-    };
-    let began = AgentEvent::RunStarted {
-        run_id,
-        agent: started.agent.clone(),
-        model: Some(model),
-    };
+    let Start { run_id, at, aborted, approvals, model, recovering } = input;
+    let started = RunState { run_id: run_id.clone(), started_at: at, ..state };
+    let began = AgentEvent::RunStarted { run_id, agent: started.agent.clone(), model: Some(model) };
     // A run aborted before it starts saves nothing.
     if aborted {
-        let finished = AgentEvent::RunFinished {
-            stop_reason: StopReason::Aborted,
-            output: None,
-        };
+        let finished = AgentEvent::RunFinished { stop_reason: StopReason::Aborted, output: None };
         return ended(started, vec![began, finished]);
     }
     let resumes = approvals.is_some();
@@ -469,25 +412,14 @@ fn start(state: RunState, input: Start) -> Transition {
         (None, None) => first_step(started.clone()),
     };
     let then = after(vec![emit(began)], next);
-    if resumes {
-        then
-    } else {
-        checkpoint(CheckpointPoint::Created, &started, then)
-    }
+    if resumes { then } else { checkpoint(CheckpointPoint::Created, &started, then) }
 }
 
 /// A new run's first step: a conversation run loads its history first.
 fn first_step(state: RunState) -> Transition {
-    match state
-        .conversation
-        .as_ref()
-        .map(|conversation| conversation.id.clone())
-    {
+    match state.conversation.as_ref().map(|conversation| conversation.id.clone()) {
         None => next_step(state),
-        Some(id) => Transition {
-            state,
-            commands: vec![Command::LoadConversation { id }],
-        },
+        Some(id) => Transition { state, commands: vec![Command::LoadConversation { id }] },
     }
 }
 
@@ -506,27 +438,15 @@ fn recover(state: RunState, Recovering { point, message_id }: Recovering) -> Tra
             let worst_case =
                 next_call(&state, &budget, None).map_or(state.worst_case, |call| call.worst_case);
             let step = state.step.saturating_sub(1);
-            let charged = charge(RunState {
-                worst_case,
-                ..state
-            });
-            after(
-                charged.commands,
-                next_step(RunState {
-                    step,
-                    ..charged.state
-                }),
-            )
+            let charged = charge(RunState { worst_case, ..state });
+            after(charged.commands, next_step(RunState { step, ..charged.state }))
         }
         CheckpointPoint::Reply => {
             let parts: &[AssistantPart] = match state.messages.last() {
                 Some(Message::Assistant { content }) => content,
                 _ => &[],
             };
-            let mut reply = Reply {
-                message_id: Some(message_id),
-                ..Reply::default()
-            };
+            let mut reply = Reply { message_id: Some(message_id), ..Reply::default() };
             for part in parts {
                 match part {
                     AssistantPart::Text { text } => reply.text.push_str(text),
@@ -548,24 +468,15 @@ fn checkpoint(point: CheckpointPoint, state: &RunState, then: Transition) -> Tra
 /// Finishes the run with these last events.
 fn ended(mut state: RunState, events: Vec<AgentEvent>) -> Transition {
     state.status = Status::Finished;
-    Transition {
-        state,
-        commands: events.into_iter().map(emit).collect(),
-    }
+    Transition { state, commands: events.into_iter().map(emit).collect() }
 }
 
 /// Issues a save; the commands of `then` wait in the state until it is applied.
 fn saving(save: Save, then: Transition) -> Transition {
-    let Transition {
-        mut state,
-        mut commands,
-    } = then;
+    let Transition { mut state, mut commands } = then;
     commands.append(&mut state.after);
     state.after = commands;
-    Transition {
-        state,
-        commands: vec![Command::Save(save)],
-    }
+    Transition { state, commands: vec![Command::Save(save)] }
 }
 
 /// Ends an execution whose save was fenced out or failed, without saving again; `run.started`
@@ -586,12 +497,8 @@ fn unsaved(mut state: RunState, error: SerializableError) -> Transition {
 /// edited input replaces the model's for the tool call only; the transcript keeps the original.
 fn resume(state: RunState, approvals: &Approvals) -> Transition {
     let requests = state.requests.clone();
-    let mut next = RunState {
-        status: Status::Deciding,
-        requests: Vec::new(),
-        cleared: Vec::new(),
-        ..state
-    };
+    let mut next =
+        RunState { status: Status::Deciding, requests: Vec::new(), cleared: Vec::new(), ..state };
     if let Some(first) = requests.first().filter(|first| first.call.is_none()) {
         return match approvals.get(&first.request_id) {
             Some(ApprovalAnswer::Approved { .. }) => call_model(next),
@@ -616,20 +523,14 @@ fn resume(state: RunState, approvals: &Approvals) -> Transition {
                 if let Some(input) = input {
                     next.edits.insert(call.call_id.clone(), input.clone());
                 }
-                let asked = Asked {
-                    answer: content.clone(),
-                    carry: request.carry.clone(),
-                };
+                let asked = Asked { answer: content.clone(), carry: request.carry.clone() };
                 answers.insert(call.call_id.clone(), asked);
                 next.cleared.push(index);
             }
             answer => {
                 // A denied retry tells the model that the call may have run (ADR 0008, section 4).
                 let reason = match answer {
-                    Some(ApprovalAnswer::Denied {
-                        reason: Some(reason),
-                        ..
-                    }) => reason.clone(),
+                    Some(ApprovalAnswer::Denied { reason: Some(reason), .. }) => reason.clone(),
                     _ => "The approver denied this call.".to_owned(),
                 };
                 let result = if request.outcome_unknown.is_some() {
@@ -652,15 +553,9 @@ fn next_step(state: RunState) -> Transition {
     if !state.setup.hooks.contains(&HookName::BeforeModel) {
         return call_model(state);
     }
-    let consult = Consult {
-        step: state.step + 1,
-        hook: Consulted::BeforeModel,
-    };
+    let consult = Consult { step: state.step + 1, hook: Consulted::BeforeModel };
     Transition {
-        state: RunState {
-            status: Status::Deciding,
-            ..state
-        },
+        state: RunState { status: Status::Deciding, ..state },
         commands: vec![Command::Consult(consult)],
     }
 }
@@ -692,15 +587,9 @@ fn next_call(
         return None;
     }
     request.max_output_tokens = allowed;
-    let worst_case = Usage {
-        input_tokens,
-        output_tokens: allowed.unwrap_or_default(),
-        ..Usage::default()
-    };
-    Some(Planned {
-        request,
-        worst_case,
-    })
+    let worst_case =
+        Usage { input_tokens, output_tokens: allowed.unwrap_or_default(), ..Usage::default() };
+    Some(Planned { request, worst_case })
 }
 
 /// Calls the model, unless the call's worst case does not fit the remaining budget. With a
@@ -721,13 +610,7 @@ fn call_model(state: RunState) -> Transition {
             tools: state.setup.tools.clone(),
         },
     };
-    Transition {
-        state: RunState {
-            status: Status::Deciding,
-            ..state
-        },
-        commands: vec![prepare],
-    }
+    Transition { state: RunState { status: Status::Deciding, ..state }, commands: vec![prepare] }
 }
 
 /// System messages, with their indexes.
@@ -742,10 +625,7 @@ fn system_of(messages: &[Message]) -> Vec<(usize, &Message)> {
 /// Checks a prepared request (ADR 0016, section 3), then calls the model with it: its system
 /// messages unchanged, each of its tools one of the agent's specs, its worst case within budget.
 fn prepared(state: RunState, request: PreparedRequest) -> Transition {
-    let invented = request
-        .tools
-        .iter()
-        .find(|spec| !state.setup.tools.contains(spec));
+    let invented = request.tools.iter().find(|spec| !state.setup.tools.contains(spec));
     let check = if system_of(&request.messages) != system_of(&state.messages) {
         "its system messages changed".to_owned()
     } else if let Some(spec) = invented {
@@ -753,13 +633,7 @@ fn prepared(state: RunState, request: PreparedRequest) -> Transition {
     } else {
         let planned = next_call(&state, &state.setup.budget, Some(&request));
         let offered = request.tools.iter().map(|spec| spec.name.clone()).collect();
-        return send(
-            RunState {
-                offered: Some(offered),
-                ..state
-            },
-            planned,
-        );
+        return send(RunState { offered: Some(offered), ..state }, planned);
     };
     let message = format!("the prepared request is invalid: {check}");
     fail(state, lugos("request_invalid", message), true)
@@ -767,32 +641,14 @@ fn prepared(state: RunState, request: PreparedRequest) -> Transition {
 
 /// Sends a planned model call, the next step, or finishes with `budget` when it does not fit.
 fn send(state: RunState, planned: Option<Planned>) -> Transition {
-    let Some(Planned {
-        request,
-        worst_case,
-    }) = planned
-    else {
+    let Some(Planned { request, worst_case }) = planned else {
         return finish(state, StopReason::Budget, None, None);
     };
-    let next = RunState {
-        status: Status::Model,
-        step: state.step + 1,
-        worst_case,
-        ..state
-    };
-    let commands = vec![
-        emit(AgentEvent::StepStarted { step: next.step }),
-        Command::CallModel(request),
-    ];
+    let next = RunState { status: Status::Model, step: state.step + 1, worst_case, ..state };
+    let commands =
+        vec![emit(AgentEvent::StepStarted { step: next.step }), Command::CallModel(request)];
     let saved = next.clone();
-    checkpoint(
-        CheckpointPoint::Model,
-        &saved,
-        Transition {
-            state: next,
-            commands,
-        },
-    )
+    checkpoint(CheckpointPoint::Model, &saved, Transition { state: next, commands })
 }
 
 fn receive_part(mut state: RunState, message_id: String, part: ModelStreamPart) -> Transition {
@@ -804,31 +660,19 @@ fn receive_part(mut state: RunState, message_id: String, part: ModelStreamPart) 
             // event.
             state.reply.text.push_str(&delta);
             if state.setup.stream_text == StreamText::Live {
-                commands.push(emit(AgentEvent::TextDelta {
-                    message_id: message_id.clone(),
-                    delta,
-                }));
+                commands
+                    .push(emit(AgentEvent::TextDelta { message_id: message_id.clone(), delta }));
             }
         }
         ModelStreamPart::ToolCall(call) => state.reply.tool_calls.push(call),
-        ModelStreamPart::Finish {
-            finish_reason,
-            usage,
-        } => {
+        ModelStreamPart::Finish { finish_reason, usage } => {
             state.reply.finish_reason = Some(finish_reason);
             if usage.is_some() {
                 state.reply.usage = usage;
             }
         }
-        ModelStreamPart::Error {
-            error,
-            request_sent,
-        } => {
-            return fail(
-                state,
-                to_serializable_error(&error),
-                request_sent != Some(false),
-            );
+        ModelStreamPart::Error { error, request_sent } => {
+            return fail(state, to_serializable_error(&error), request_sent != Some(false));
         }
     }
     state.reply.message_id = Some(message_id);
@@ -847,9 +691,7 @@ fn to_serializable_error(error: &Value) -> SerializableError {
         },
         _ => SerializableError {
             name: "Error".to_owned(),
-            message: error
-                .as_str()
-                .map_or_else(|| error.to_string(), str::to_owned),
+            message: error.as_str().map_or_else(|| error.to_string(), str::to_owned),
             code: None,
         },
     }
@@ -861,11 +703,7 @@ fn charge(state: RunState) -> Transition {
     let worst_case = state.worst_case;
     let charged = charging(state, reported.unwrap_or_default(), &worst_case);
     Transition {
-        state: RunState {
-            status: Status::Deciding,
-            reply: Reply::default(),
-            ..charged.state
-        },
+        state: RunState { status: Status::Deciding, reply: Reply::default(), ..charged.state },
         commands: charged.commands,
     }
 }
@@ -898,10 +736,7 @@ fn charging(mut state: RunState, reported: PartialUsage, worst_case: &Usage) -> 
             || reported.estimated == Some(true),
     };
     state.usage = state.usage.add(&usage);
-    Transition {
-        state,
-        commands: vec![emit(AgentEvent::Usage { usage })],
-    }
+    Transition { state, commands: vec![emit(AgentEvent::Usage { usage })] }
 }
 
 /// A reported token count, unless it is not a safe integer: a provider is not trusted.
@@ -912,22 +747,14 @@ fn counted(tokens: Option<u64>) -> Option<u64> {
 /// Ends a model call. An incomplete reply is charged, then fails the run with `model_incomplete`:
 /// its text is not an answer and its tool calls do not run. A stream without `finish` is one.
 fn end_model_call(state: RunState) -> Transition {
-    let detail = match state
-        .reply
-        .finish_reason
-        .as_ref()
-        .map(|reason| reason.unified)
-    {
+    let detail = match state.reply.finish_reason.as_ref().map(|reason| reason.unified) {
         None => Some("no finish part".to_owned()),
         Some(
             reason @ (UnifiedFinishReason::Length
             | UnifiedFinishReason::ContentFilter
             | UnifiedFinishReason::Error
             | UnifiedFinishReason::Interrupted),
-        ) => Some(format!(
-            "finish reason: {}",
-            json!(reason).as_str().unwrap_or_default()
-        )),
+        ) => Some(format!("finish reason: {}", json!(reason).as_str().unwrap_or_default())),
         Some(_) => None,
     };
     if let Some(detail) = detail {
@@ -939,18 +766,10 @@ fn end_model_call(state: RunState) -> Transition {
     let consults = state.setup.hooks.contains(&HookName::AfterModel);
     let charged = charge(state);
     let then = if consults {
-        let consult = Consult {
-            step,
-            hook: Consulted::AfterModel {
-                reply: assistant_message(&reply),
-            },
-        };
+        let consult =
+            Consult { step, hook: Consulted::AfterModel { reply: assistant_message(&reply) } };
         Transition {
-            state: RunState {
-                status: Status::Deciding,
-                reply,
-                ..charged.state
-            },
+            state: RunState { status: Status::Deciding, reply, ..charged.state },
             commands: vec![Command::Consult(consult)],
         }
     } else {
@@ -960,22 +779,10 @@ fn end_model_call(state: RunState) -> Transition {
 }
 
 fn assistant_message(reply: &Reply) -> Message {
-    let data = reply
-        .provider_data
-        .iter()
-        .cloned()
-        .map(AssistantPart::ProviderData);
-    let text = (!reply.text.is_empty()).then(|| AssistantPart::Text {
-        text: reply.text.clone(),
-    });
-    let calls = reply
-        .tool_calls
-        .iter()
-        .cloned()
-        .map(AssistantPart::ToolCall);
-    Message::Assistant {
-        content: data.chain(text).chain(calls).collect(),
-    }
+    let data = reply.provider_data.iter().cloned().map(AssistantPart::ProviderData);
+    let text = (!reply.text.is_empty()).then(|| AssistantPart::Text { text: reply.text.clone() });
+    let calls = reply.tool_calls.iter().cloned().map(AssistantPart::ToolCall);
+    Message::Assistant { content: data.chain(text).chain(calls).collect() }
 }
 
 /// Keeps the reply, saved before its held text: its tool calls start, or the run ends with its
@@ -1013,10 +820,7 @@ fn keep_reply(next: RunState, reply: Reply) -> Transition {
         return end(next, text.clone(), text);
     }
     match serde_json::from_str::<Value>(&reply.text) {
-        Ok(value) => Transition {
-            state: next,
-            commands: vec![Command::CheckOutput { value }],
-        },
+        Ok(value) => Transition { state: next, commands: vec![Command::CheckOutput { value }] },
         Err(_) => fail(next, invalid_output("not valid JSON"), true),
     }
 }
@@ -1039,10 +843,7 @@ fn decide(
         && matches!(hook, HookName::AfterModel | HookName::AfterTool)
     {
         let name = json!(hook);
-        let message = format!(
-            "{} cannot interrupt a run",
-            name.as_str().unwrap_or_default()
-        );
+        let message = format!("{} cannot interrupt a run", name.as_str().unwrap_or_default());
         let error = SerializableError {
             name: "LugosConfigError".to_owned(),
             message,
@@ -1065,10 +866,7 @@ fn decide(
                     carry: None,
                     outcome_unknown: None,
                 };
-                interrupt(RunState {
-                    requests: vec![request],
-                    ..state
-                })
+                interrupt(RunState { requests: vec![request], ..state })
             }
         },
         Consulted::AfterModel { .. } => {
@@ -1104,18 +902,9 @@ fn decide(
                 gate(with_result(state, index, result), None, None)
             }
         },
-        Consulted::AfterTool {
-            index,
-            call,
-            result,
-            end,
-        } => {
+        Consulted::AfterTool { index, call, result, end } => {
             let proceed = decision == Decision::Proceed;
-            let result = if proceed {
-                result
-            } else {
-                decided_result(&call, &decision)
-            };
+            let result = if proceed { result } else { decided_result(&call, &decision) };
             let next = kept(state, index, end.filter(|_| proceed));
             flush_results(with_result(next, index, result))
         }
@@ -1175,11 +964,7 @@ fn start_tools(state: RunState, batch: Vec<ToolCall>) -> Transition {
                 let message = format!("Unknown tool: {}", call.name);
                 return Some(error_result(call, ToolErrorCode::UnknownTool, message));
             }
-            if state
-                .offered
-                .as_ref()
-                .is_some_and(|offered| !offered.contains(&call.name))
-            {
+            if state.offered.as_ref().is_some_and(|offered| !offered.contains(&call.name)) {
                 let message = format!("Tool not offered at this step: {}", call.name);
                 return Some(error_result(call, ToolErrorCode::ToolNotOffered, message));
             }
@@ -1191,10 +976,8 @@ fn start_tools(state: RunState, batch: Vec<ToolCall>) -> Transition {
             None
         })
         .collect();
-    let calls: Vec<Command> = batch
-        .iter()
-        .map(|call| emit(AgentEvent::ToolCall { call: call.clone() }))
-        .collect();
+    let calls: Vec<Command> =
+        batch.iter().map(|call| emit(AgentEvent::ToolCall { call: call.clone() })).collect();
     let step = state.step;
     let consults = state.setup.hooks.contains(&HookName::BeforeTool);
     let next = RunState {
@@ -1202,11 +985,7 @@ fn start_tools(state: RunState, batch: Vec<ToolCall>) -> Transition {
         batch,
         results,
         emitted: 0,
-        cleared: if consults {
-            Vec::new()
-        } else {
-            cleared.clone()
-        },
+        cleared: if consults { Vec::new() } else { cleared.clone() },
         ..state
     };
     if !consults {
@@ -1217,10 +996,7 @@ fn start_tools(state: RunState, batch: Vec<ToolCall>) -> Transition {
         .map(|&index| {
             Command::Consult(Consult {
                 step,
-                hook: Consulted::BeforeTool {
-                    index,
-                    call: next.batch[index].clone(),
-                },
+                hook: Consulted::BeforeTool { index, call: next.batch[index].clone() },
             })
         })
         .collect();
@@ -1270,11 +1046,7 @@ fn gate(
         });
     }
     let step = state.step;
-    let mut next = flush_results(RunState {
-        status: Status::Tools,
-        cleared: Vec::new(),
-        ..state
-    });
+    let mut next = flush_results(RunState { status: Status::Tools, cleared: Vec::new(), ..state });
     for (index, outcome) in journaled {
         let settled = settle_tool(next.state, index, outcome);
         next = after(next.commands, settled);
@@ -1309,35 +1081,19 @@ fn runnable(state: &RunState, index: usize, call: &ToolCall) -> RunnableToolCall
 
 /// Saves the begin of a checked `write` or `external` tool call, then has the shell execute it.
 fn begin(state: RunState, call: RunnableToolCall) -> Transition {
-    let entry = JournalEntry {
-        key: call.key.clone(),
-        attempt: call.attempt.clone(),
-        outcome: None,
-    };
+    let entry =
+        JournalEntry { key: call.key.clone(), attempt: call.attempt.clone(), outcome: None };
     let execute = Command::RunTools {
         step: state.step,
-        calls: vec![RunnableToolCall {
-            begun: Some(entry.clone()),
-            ..call
-        }],
+        calls: vec![RunnableToolCall { begun: Some(entry.clone()), ..call }],
     };
-    saving(
-        Save::Begin { entry },
-        Transition {
-            state,
-            commands: vec![execute],
-        },
-    )
+    saving(Save::Begin { entry }, Transition { state, commands: vec![execute] })
 }
 
 /// Settles a tool call, after charging its reported usage: a missing count is zero, its worst
 /// case.
 fn settle_tool(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
-    let Some(usage) = outcome
-        .usage()
-        .copied()
-        .filter(|_| state.status == Status::Tools)
-    else {
+    let Some(usage) = outcome.usage().copied().filter(|_| state.status == Status::Tools) else {
         return settle(state, index, outcome);
     };
     let reported = PartialUsage {
@@ -1350,27 +1106,13 @@ fn settle_tool(state: RunState, index: usize, outcome: ToolOutcome) -> Transitio
 }
 
 fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
-    let Some(call) = state
-        .batch
-        .get(index)
-        .cloned()
-        .filter(|_| state.status == Status::Tools)
+    let Some(call) = state.batch.get(index).cloned().filter(|_| state.status == Status::Tools)
     else {
         return stay(state);
     };
     let result = match outcome {
-        ToolOutcome::Approval {
-            request_id,
-            effect,
-            elicitation,
-            carry,
-            ..
-        } => {
-            let asks = if elicitation.is_some() {
-                "an answer"
-            } else {
-                "approval"
-            };
+        ToolOutcome::Approval { request_id, effect, elicitation, carry, .. } => {
+            let asks = if elicitation.is_some() { "an answer" } else { "approval" };
             let request = ApprovalRequest {
                 request_id,
                 reason: format!("{} needs {asks}", call.name),
@@ -1384,12 +1126,7 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
             next.requests.push(request);
             return flush_results(next);
         }
-        ToolOutcome::Unknown {
-            request_id,
-            effect,
-            idempotent,
-            ..
-        } => {
+        ToolOutcome::Unknown { request_id, effect, idempotent, .. } => {
             // An idempotent tool runs again with the same key; any other call waits for a human.
             if idempotent {
                 let again = runnable(&state, index, &call);
@@ -1435,10 +1172,7 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
         SettledOutcome::Coded { code, message, .. } => (error_result(&call, code, message), None),
         SettledOutcome::Threw { error, .. } => {
             let message = format!("{}: {}", error.name, error.message);
-            (
-                error_result(&call, ToolErrorCode::ToolFailed, message),
-                None,
-            )
+            (error_result(&call, ToolErrorCode::ToolFailed, message), None)
         }
     };
     settled_result(state, index, call, result, end)
@@ -1455,33 +1189,16 @@ fn settled_result(
     if !state.setup.hooks.contains(&HookName::AfterTool) {
         return flush_results(with_result(kept(state, index, end), index, result));
     }
-    let consult = Consult {
-        step: state.step,
-        hook: Consulted::AfterTool {
-            index,
-            call,
-            result,
-            end,
-        },
-    };
-    Transition {
-        state,
-        commands: vec![Command::Consult(consult)],
-    }
+    let consult =
+        Consult { step: state.step, hook: Consulted::AfterTool { index, call, result, end } };
+    Transition { state, commands: vec![Command::Consult(consult)] }
 }
 
 /// Records an end value, unless a later call of the batch, in reply order, already did.
 fn kept(mut state: RunState, index: usize, end: Option<Value>) -> RunState {
-    let later = state
-        .end_output
-        .as_ref()
-        .and_then(|kept| kept.index)
-        .is_some_and(|at| at > index);
+    let later = state.end_output.as_ref().and_then(|kept| kept.index).is_some_and(|at| at > index);
     if let (Some(value), false) = (end, later) {
-        state.end_output = Some(EndValue {
-            value,
-            index: Some(index),
-        });
+        state.end_output = Some(EndValue { value, index: Some(index) });
     }
     state
 }
@@ -1490,21 +1207,13 @@ fn kept(mut state: RunState, index: usize, end: Option<Value>) -> RunState {
 fn flush_results(mut state: RunState) -> Transition {
     let mut commands = Vec::new();
     while let Some(Some(result)) = state.results.get(state.emitted) {
-        commands.push(emit(AgentEvent::ToolResult {
-            result: result.clone(),
-        }));
+        commands.push(emit(AgentEvent::ToolResult { result: result.clone() }));
         state.emitted += 1;
     }
     if (0..state.results.len()).any(|at| open(&state, at)) {
         return Transition { state, commands };
     }
-    let content = state
-        .results
-        .iter()
-        .flatten()
-        .cloned()
-        .map(ToolPart::ToolResult)
-        .collect();
+    let content = state.results.iter().flatten().cloned().map(ToolPart::ToolResult).collect();
     let next = if !state.requests.is_empty() {
         interrupt(state)
     } else if let Some(EndValue { value, .. }) = state.end_output.clone() {
@@ -1545,10 +1254,7 @@ fn interrupt(state: RunState) -> Transition {
             state: Box::new(saved.clone()),
         })
         .collect();
-    events.push(AgentEvent::RunFinished {
-        stop_reason: StopReason::Interrupted,
-        output: None,
-    });
+    events.push(AgentEvent::RunFinished { stop_reason: StopReason::Interrupted, output: None });
     saving(Save::Interrupt { state: saved }, ended(state, events))
 }
 
@@ -1576,19 +1282,11 @@ fn with_history(mut state: RunState, exchanges: &[ConversationExchange]) -> RunS
     let history: Vec<Message> = exchanges
         .iter()
         .flat_map(|exchange| {
-            let answer = exchange
-                .output
-                .as_str()
-                .map_or_else(|| exchange.output.to_string(), str::to_owned);
+            let answer =
+                exchange.output.as_str().map_or_else(|| exchange.output.to_string(), str::to_owned);
             [
-                Message::User {
-                    content: vec![UserPart::Text {
-                        text: exchange.input.clone(),
-                    }],
-                },
-                Message::Assistant {
-                    content: vec![AssistantPart::Text { text: answer }],
-                },
+                Message::User { content: vec![UserPart::Text { text: exchange.input.clone() }] },
+                Message::Assistant { content: vec![AssistantPart::Text { text: answer }] },
             ]
         })
         .collect();
@@ -1608,15 +1306,8 @@ fn end(state: RunState, output: Value, stored: Value) -> Transition {
         input: conversation.input,
         output: stored,
     };
-    let append = Command::AppendConversation {
-        id: conversation.id,
-        exchange,
-        output,
-    };
-    Transition {
-        state,
-        commands: vec![append],
-    }
+    let append = Command::AppendConversation { id: conversation.id, exchange, output };
+    Transition { state, commands: vec![append] }
 }
 
 /// Saves the end, with the output as JSON data (`parsed`), then emits `run.finished`.
@@ -1626,37 +1317,19 @@ fn finish(
     output: Option<Value>,
     parsed: Option<Value>,
 ) -> Transition {
-    let event = AgentEvent::RunFinished {
-        stop_reason,
-        output,
-    };
-    let end = RunEnd::Stopped {
-        stop_reason,
-        output: parsed,
-    };
+    let event = AgentEvent::RunFinished { stop_reason, output };
+    let end = RunEnd::Stopped { stop_reason, output: parsed };
     let state_saved = serialize_run_state(&state, None);
-    saving(
-        Save::End {
-            state: state_saved,
-            end,
-        },
-        ended(state, vec![event]),
-    )
+    saving(Save::End { state: state_saved, end }, ended(state, vec![event]))
 }
 
 /// Ends the run with `run.error`; a model call still in progress is charged first, unless its
 /// request was never sent.
 fn fail(state: RunState, error: SerializableError, sent: bool) -> Transition {
-    let charged = if state.status == Status::Model && sent {
-        charge(state)
-    } else {
-        stay(state)
-    };
+    let charged = if state.status == Status::Model && sent { charge(state) } else { stay(state) };
     let end = Save::End {
         state: serialize_run_state(&charged.state, None),
-        end: RunEnd::Failed {
-            error: error.clone(),
-        },
+        end: RunEnd::Failed { error: error.clone() },
     };
     let failed = ended(charged.state, vec![AgentEvent::RunError { error }]);
     after(charged.commands, saving(end, failed))

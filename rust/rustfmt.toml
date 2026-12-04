@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# Maintainer decision, 2026-12-04 (decisions.md, "Rust formatting"): the compact layout keeps
+# the Rust core within its size target.
+use_small_heuristics = "Max"

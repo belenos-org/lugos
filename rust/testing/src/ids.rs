@@ -20,18 +20,11 @@ pub struct SequentialIds {
 /// assert_eq!([ids.next_id(), ids.next_id()], ["id-1", "id-2"]);
 /// ```
 pub fn sequential_ids(prefix: &str) -> SequentialIds {
-    SequentialIds {
-        prefix: prefix.to_owned(),
-        drawn: AtomicU64::new(0),
-    }
+    SequentialIds { prefix: prefix.to_owned(), drawn: AtomicU64::new(0) }
 }
 
 impl IdGen for SequentialIds {
     fn next_id(&self) -> String {
-        format!(
-            "{}{}",
-            self.prefix,
-            self.drawn.fetch_add(1, Ordering::SeqCst) + 1
-        )
+        format!("{}{}", self.prefix, self.drawn.fetch_add(1, Ordering::SeqCst) + 1)
     }
 }

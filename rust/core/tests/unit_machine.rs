@@ -39,11 +39,7 @@ fn system() -> Message {
 fn spec(name: &str) -> ToolSpec {
     let mut schema = Map::new();
     schema.insert("type".to_owned(), json!("object"));
-    ToolSpec {
-        name: name.to_owned(),
-        description: "Does.".to_owned(),
-        input_schema: schema,
-    }
+    ToolSpec { name: name.to_owned(), description: "Does.".to_owned(), input_schema: schema }
 }
 
 fn parts(parts: Value) -> Vec<ModelStreamPart> {
@@ -75,11 +71,7 @@ fn run(shell: &mut Shell, start: Start) {
 }
 
 fn settled(call: &RunnableToolCall, outcome: ToolOutcome) -> LoopInput {
-    LoopInput::ToolSettled {
-        index: call.index,
-        outcome,
-        begun: call.begun.clone(),
-    }
+    LoopInput::ToolSettled { index: call.index, outcome, begun: call.begun.clone() }
 }
 
 fn returned(value: Value) -> ToolOutcome {
@@ -123,29 +115,20 @@ fn in_order(decisions: Vec<Decision>) -> Box<dyn FnMut(&lugos_core::machine::Con
 }
 
 fn deny(reason: &str) -> Decision {
-    Decision::Deny {
-        reason: reason.to_owned(),
-    }
+    Decision::Deny { reason: reason.to_owned() }
 }
 
 fn guide(feedback: &str) -> Decision {
-    Decision::Guide {
-        feedback: feedback.to_owned(),
-    }
+    Decision::Guide { feedback: feedback.to_owned() }
 }
 
 fn interrupt(reason: &str) -> Decision {
-    Decision::Interrupt {
-        reason: reason.to_owned(),
-    }
+    Decision::Interrupt { reason: reason.to_owned() }
 }
 
 fn recovering(point: CheckpointPoint, message_id: &str) -> Start {
     let mut start = start();
-    start.recovering = Some(Recovering {
-        point,
-        message_id: message_id.to_owned(),
-    });
+    start.recovering = Some(Recovering { point, message_id: message_id.to_owned() });
     start
 }
 
@@ -195,11 +178,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     let mut s = Shell::new(
         state(setup()),
         vec![
-            tool_turn(&[
-                ("c1", "look", "{}"),
-                ("c2", "nope", "{}"),
-                ("c3", "look", "x"),
-            ]),
+            tool_turn(&[("c1", "look", "{}"), ("c2", "nope", "{}"), ("c3", "look", "x")]),
             text_turn(&["Done."], 10, 5),
         ],
     );
@@ -210,33 +189,19 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     let hooked = || with(|setup| setup.hooks = vec![HookName::BeforeTool]);
     let mut s = Shell::new(
         state(hooked()),
-        vec![tool_turn(&[
-            ("c1", "look", "{}"),
-            ("c2", "look", "{}"),
-            ("c3", "look", "{}"),
-        ])],
+        vec![tool_turn(&[("c1", "look", "{}"), ("c2", "look", "{}"), ("c3", "look", "{}")])],
     );
     s.decide = by_index(vec![deny("no"), guide("try"), interrupt("ask")]);
     run(&mut s, start());
     record("before-tool", &s, json!({}));
     let saved = interrupt_state(&s);
-    let mut r = Shell::new(
-        restore_run_state("a", &saved, hooked()),
-        vec![text_turn(&["Done."], 10, 5)],
-    );
-    run(
-        &mut r,
-        resumed(json!({ "id-2": { "answer": "approved", "input": { "x": 1 } } })),
-    );
+    let mut r =
+        Shell::new(restore_run_state("a", &saved, hooked()), vec![text_turn(&["Done."], 10, 5)]);
+    run(&mut r, resumed(json!({ "id-2": { "answer": "approved", "input": { "x": 1 } } })));
     record("before-tool-resumed", &r, json!({}));
-    let mut d = Shell::new(
-        restore_run_state("a", &saved, hooked()),
-        vec![text_turn(&["Done."], 10, 5)],
-    );
-    run(
-        &mut d,
-        resumed(json!({ "id-2": { "answer": "denied", "reason": "nope" } })),
-    );
+    let mut d =
+        Shell::new(restore_run_state("a", &saved, hooked()), vec![text_turn(&["Done."], 10, 5)]);
+    run(&mut d, resumed(json!({ "id-2": { "answer": "denied", "reason": "nope" } })));
     record("before-tool-denied", &d, json!({}));
 
     // `after_tool` guide and deny; then an `after_tool` interrupt, which fails the run.
@@ -267,10 +232,8 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     run(&mut i, start());
     record("before-model-interrupt", &i, json!({}));
     let saved = interrupt_state(&i);
-    let mut a = Shell::new(
-        restore_run_state("a", &saved, hooked()),
-        vec![text_turn(&["Paid."], 10, 5)],
-    );
+    let mut a =
+        Shell::new(restore_run_state("a", &saved, hooked()), vec![text_turn(&["Paid."], 10, 5)]);
     run(&mut a, resumed(json!({ "id-1": { "answer": "approved" } })));
     record("before-model-approved", &a, json!({}));
     let mut d = Shell::new(restore_run_state("a", &saved, hooked()), Vec::new());
@@ -310,11 +273,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     s.tool = Box::new(|call| {
         settled(
             call,
-            returned(if call.name == "answer" {
-                json!({ "ok": true })
-            } else {
-                json!("seen")
-            }),
+            returned(if call.name == "answer" { json!({ "ok": true }) } else { json!("seen") }),
         )
     });
     run(&mut s, start());
@@ -344,10 +303,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
 
     // A conversation run: history loaded before the input, the exchange appended.
     let mut conversing = initial_run_state("a", vec![system(), user("Hi")], setup());
-    conversing.conversation = Some(RunConversation {
-        id: "c".to_owned(),
-        input: "Hi".to_owned(),
-    });
+    conversing.conversation = Some(RunConversation { id: "c".to_owned(), input: "Hi".to_owned() });
     let mut s = Shell::new(conversing, vec![text_turn(&["Done."], 10, 5)]);
     s.history = vec![
         ConversationExchange {
@@ -362,17 +318,11 @@ fn scenarios() -> Vec<(&'static str, Value)> {
         },
     ];
     run(&mut s, start());
-    record(
-        "conversation",
-        &s,
-        json!({ "requests": s.requests, "appended": s.appended }),
-    );
+    record("conversation", &s, json!({ "requests": s.requests, "appended": s.appended }));
 
     // Budgets: input tokens, output tokens, steps.
-    let mut a = Shell::new(
-        state(with(|setup| setup.budget.max_input_tokens = Some(10))),
-        Vec::new(),
-    );
+    let mut a =
+        Shell::new(state(with(|setup| setup.budget.max_input_tokens = Some(10))), Vec::new());
     run(&mut a, start());
     record("budget-input", &a, json!({}));
     let mut b = Shell::new(
@@ -389,10 +339,8 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     record("max-steps", &c, json!({}));
 
     // Incomplete replies.
-    let mut a = Shell::new(
-        state(setup()),
-        vec![parts(json!([{ "type": "text-delta", "delta": "x" }]))],
-    );
+    let mut a =
+        Shell::new(state(setup()), vec![parts(json!([{ "type": "text-delta", "delta": "x" }]))]);
     run(&mut a, start());
     record("no-finish", &a, json!({}));
     let mut b = Shell::new(
@@ -420,10 +368,8 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     });
     b.run(LoopInput::ModelAborted);
     record("model-aborted", &b, json!({}));
-    let mut c = Shell::new(
-        state(with(|setup| setup.hooks = vec![HookName::BeforeModel])),
-        Vec::new(),
-    );
+    let mut c =
+        Shell::new(state(with(|setup| setup.hooks = vec![HookName::BeforeModel])), Vec::new());
     c.step(LoopInput::Start(start()), |_| true);
     c.step(LoopInput::Saved, |_| true);
     c.run(LoopInput::Aborted);
@@ -437,9 +383,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     let mut b = Shell::new(state(setup()), Vec::new());
     b.step(LoopInput::Start(start()), |_| true);
     b.step(LoopInput::Saved, |_| true);
-    b.run(LoopInput::StoreFailed {
-        message: "disk full".to_owned(),
-    });
+    b.run(LoopInput::StoreFailed { message: "disk full".to_owned() });
     record("store-failed", &b, json!({}));
 
     // A tool asks the user; the resume answers, and the call runs again with the answer.
@@ -464,18 +408,13 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     run(&mut s, start());
     record("elicitation", &s, json!({}));
     let saved = interrupt_state(&s);
-    let mut r = Shell::new(
-        restore_run_state("a", &saved, setup()),
-        vec![text_turn(&["Done."], 10, 5)],
-    );
+    let mut r =
+        Shell::new(restore_run_state("a", &saved, setup()), vec![text_turn(&["Done."], 10, 5)]);
     let seen = calls_seen();
     let into = Rc::clone(&seen);
     r.tool = Box::new(move |call| {
         into.borrow_mut().push(call_json(call));
-        let usage = PartialUsage {
-            input_tokens: Some(3),
-            ..PartialUsage::default()
-        };
+        let usage = PartialUsage { input_tokens: Some(3), ..PartialUsage::default() };
         settled(
             call,
             ToolOutcome::Settled(SettledOutcome::Returned {
@@ -484,15 +423,8 @@ fn scenarios() -> Vec<(&'static str, Value)> {
             }),
         )
     });
-    run(
-        &mut r,
-        resumed(json!({ "q1": { "answer": "approved", "content": { "pick": 2 } } })),
-    );
-    record(
-        "elicitation-resumed",
-        &r,
-        json!({ "calls": *seen.borrow() }),
-    );
+    run(&mut r, resumed(json!({ "q1": { "answer": "approved", "content": { "pick": 2 } } })));
+    record("elicitation-resumed", &r, json!({ "calls": *seen.borrow() }));
 
     // Unknown outcomes: a begun call reruns when idempotent, else asks a human; a denied retry.
     let journaled = |entry: JournalEntry| {
@@ -500,11 +432,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
         journaled.journal = vec![entry];
         journaled
     };
-    let begun = || JournalEntry {
-        key: "r:1:0".to_owned(),
-        attempt: None,
-        outcome: None,
-    };
+    let begun = || JournalEntry { key: "r:1:0".to_owned(), attempt: None, outcome: None };
     let mut s = Shell::new(journaled(begun()), vec![tool_turn(&[("c1", "look", "{}")])]);
     let seen = calls_seen();
     let into = Rc::clone(&seen);
@@ -527,10 +455,8 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     run(&mut s, start());
     record("unknown", &s, json!({ "calls": *seen.borrow() }));
     let saved = interrupt_state(&s);
-    let mut d = Shell::new(
-        restore_run_state("a", &saved, setup()),
-        vec![text_turn(&["Done."], 10, 5)],
-    );
+    let mut d =
+        Shell::new(restore_run_state("a", &saved, setup()), vec![text_turn(&["Done."], 10, 5)]);
     run(&mut d, resumed(json!({ "q2": { "answer": "denied" } })));
     record("unknown-denied", &d, json!({}));
     let mut restored = restore_run_state("a", &saved, setup());
@@ -546,10 +472,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     record("unknown-approved", &a, json!({ "calls": *again.borrow() }));
     let mut i = Shell::new(
         journaled(begun()),
-        vec![
-            tool_turn(&[("c1", "look", "{}")]),
-            text_turn(&["Done."], 10, 5),
-        ],
+        vec![tool_turn(&[("c1", "look", "{}")]), text_turn(&["Done."], 10, 5)],
     );
     let runs = calls_seen();
     let into = Rc::clone(&runs);
@@ -571,11 +494,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     });
     run(&mut i, start());
     let kinds = support::shell::kinds(&i.commands);
-    record(
-        "unknown-idempotent",
-        &i,
-        json!({ "calls": *runs.borrow(), "kinds": kinds }),
-    );
+    record("unknown-idempotent", &i, json!({ "calls": *runs.borrow(), "kinds": kinds }));
 
     // A journaled outcome settles without running; a checked write call is journaled.
     let coded = JournalEntry {
@@ -589,10 +508,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     };
     let mut s = Shell::new(
         journaled(coded),
-        vec![
-            tool_turn(&[("c1", "look", "{}")]),
-            text_turn(&["Done."], 10, 5),
-        ],
+        vec![tool_turn(&[("c1", "look", "{}")]), text_turn(&["Done."], 10, 5)],
     );
     run(&mut s, start());
     record("journaled", &s, json!({}));
@@ -618,10 +534,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
         ),
         (Some(_), _) => settled(
             call,
-            ToolOutcome::Invalid {
-                issues: vec!["a".to_owned(), "b".to_owned()],
-                usage: None,
-            },
+            ToolOutcome::Invalid { issues: vec!["a".to_owned(), "b".to_owned()], usage: None },
         ),
     });
     run(&mut c, start());
@@ -673,23 +586,17 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     record("recover-model-prepared", &e, json!({}));
 
     // Prepared requests: system changed, a tool invented, a tool not offered.
-    let preparing =
-        |prepare: Box<dyn FnMut(lugos_core::PreparedRequest) -> lugos_core::PreparedRequest>| {
-            let mut s = Shell::new(
-                initial_run_state(
-                    "a",
-                    vec![system(), user("Hi")],
-                    with(|setup| setup.prepares = true),
-                ),
-                vec![
-                    tool_turn(&[("c1", "look", "{}")]),
-                    text_turn(&["Done."], 10, 5),
-                ],
-            );
-            s.prepare = prepare;
-            run(&mut s, start());
-            s
-        };
+    let preparing = |prepare: Box<
+        dyn FnMut(lugos_core::PreparedRequest) -> lugos_core::PreparedRequest,
+    >| {
+        let mut s = Shell::new(
+            initial_run_state("a", vec![system(), user("Hi")], with(|setup| setup.prepares = true)),
+            vec![tool_turn(&[("c1", "look", "{}")]), text_turn(&["Done."], 10, 5)],
+        );
+        s.prepare = prepare;
+        run(&mut s, start());
+        s
+    };
     let s = preparing(Box::new(|mut request| {
         request.messages.remove(0);
         request
@@ -724,9 +631,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
     record("provider-data", &s, json!({ "requests": s.requests }));
     let mut e = Shell::new(
         state(setup()),
-        vec![parts(
-            json!([{ "type": "error", "error": "plain", "requestSent": false }]),
-        )],
+        vec![parts(json!([{ "type": "error", "error": "plain", "requestSent": false }]))],
     );
     run(&mut e, start());
     record("error-unsent", &e, json!({}));
@@ -766,10 +671,7 @@ fn every_path_as_the_reference() {
     for ((name, value), expected) in got.iter().zip(EXPECTED) {
         assert_eq!(value["status"], json!(expected.status), "{name}: status");
         let events = value["events"].as_array().expect("events");
-        let types: Vec<&str> = events
-            .iter()
-            .filter_map(|event| event["type"].as_str())
-            .collect();
+        let types: Vec<&str> = events.iter().filter_map(|event| event["type"].as_str()).collect();
         assert_eq!(types, expected.types, "{name}: event types");
         let decisive_events: Vec<Value> = events.iter().filter_map(decisive).collect();
         let parsed: Vec<Value> = expected
@@ -920,14 +822,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "after-tool-interrupt",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "usage",
-            "tool.call",
-            "decision",
-            "run.error",
-        ],
+        types: &["run.started", "step.started", "usage", "tool.call", "decision", "run.error"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"decision","hook":"afterTool","decision":{"kind":"interrupt","reason":"x"}}"#,
@@ -973,13 +868,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "before-model-approved",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.finished","stopReason":"end","output":"Paid."}"#,
@@ -996,13 +885,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "after-model-held",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "usage",
-            "text.delta",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "usage", "text.delta", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.finished","stopReason":"end","output":"ab"}"#,
@@ -1067,13 +950,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "json-valid",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.finished","stopReason":"end","output":{"a":1}}"#,
@@ -1083,13 +960,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "json-issues",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.error",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.error"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.error","error":{"name":"LugosError","message":"the answer is not valid output: bad; worse","code":"output_invalid"}}"#,
@@ -1099,13 +970,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "json-invalid",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.error",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.error"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.error","error":{"name":"LugosError","message":"the answer is not valid output: not valid JSON","code":"output_invalid"}}"#,
@@ -1115,13 +980,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "conversation",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.finished","stopReason":"end","output":"Done."}"#,
@@ -1178,13 +1037,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "no-finish",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.error",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.error"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":203,"outputTokens":0,"estimated":true}}"#,
             r#"{"type":"run.error","error":{"name":"LugosError","message":"the model reply is incomplete (no finish part)","code":"model_incomplete"}}"#,
@@ -1211,13 +1064,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "model-aborted",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":203,"outputTokens":0,"estimated":true}}"#,
             r#"{"type":"run.finished","stopReason":"aborted"}"#,
@@ -1252,14 +1099,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "elicitation",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "usage",
-            "tool.call",
-            "interrupt",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "usage", "tool.call", "interrupt", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"interrupt","request":{"requestId":"q1","reason":"look needs an answer","call":{"callId":"c1","name":"look","input":"{}"},"effect":"external","elicitation":{"message":"Which?","requestedSchema":{"type":"object"}},"carry":{"k":1}}}"#,
@@ -1292,14 +1132,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "unknown",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "usage",
-            "tool.call",
-            "interrupt",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "usage", "tool.call", "interrupt", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"interrupt","request":{"requestId":"q2","reason":"look may have run: its outcome is unknown","call":{"callId":"c1","name":"look","input":"{}"},"effect":"write","outcomeUnknown":{"key":"r:1:0"}}}"#,
@@ -1423,13 +1256,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "recover-created",
         status: "finished",
-        types: &[
-            "run.started",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
             r#"{"type":"run.finished","stopReason":"end","output":"Done."}"#,
@@ -1439,14 +1266,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "recover-model",
         status: "finished",
-        types: &[
-            "run.started",
-            "usage",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "usage", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":203,"outputTokens":0,"estimated":true}}"#,
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,
@@ -1483,14 +1303,7 @@ const EXPECTED: &[Expected] = &[
     Expected {
         name: "recover-model-prepared",
         status: "finished",
-        types: &[
-            "run.started",
-            "usage",
-            "step.started",
-            "text.delta",
-            "usage",
-            "run.finished",
-        ],
+        types: &["run.started", "usage", "step.started", "text.delta", "usage", "run.finished"],
         events: &[
             r#"{"type":"usage","usage":{"inputTokens":203,"outputTokens":0,"estimated":true}}"#,
             r#"{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}"#,

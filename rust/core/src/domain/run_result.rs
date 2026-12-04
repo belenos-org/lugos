@@ -39,10 +39,7 @@ impl RunResult {
                 AgentEvent::Usage { usage } => result.usage = result.usage.add(usage),
                 AgentEvent::Interrupt { state, .. } => result.state = Some(state.as_ref().clone()),
                 AgentEvent::RunError { error } => result.error = Some(error.clone()),
-                AgentEvent::RunFinished {
-                    stop_reason,
-                    output,
-                } => {
+                AgentEvent::RunFinished { stop_reason, output } => {
                     result.stop_reason = Some(*stop_reason);
                     if output.is_some() {
                         result.output.clone_from(output);
