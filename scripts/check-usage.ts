@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-usage.ts [--report <file.md>]
 // FR-USE1 and FR-USE2 (plan.md, M10): every public export is used by a usage test or excluded
-// with a reason, and usage tests import lugos only through its entry points.
+// with a reason, and usage tests import lugos only through its entry points. FR-LANG44 (Rust part):
+// every item a Rust crate re-exports is used by a Rust usage test or excluded with a reason.
 import { writeFileSync } from 'node:fs'
 import { checkUsage } from './lib/usage.ts'
 import { checkPythonUsage } from './lib/usage-python.ts'
+import { checkRustUsage } from './lib/usage-rust.ts'
 
 const result = checkUsage(process.cwd())
 const lines = [
@@ -49,4 +51,12 @@ if (excluded.length > 0) lines.push('', '## Exclusions', '', ...excluded)
 const at = process.argv.indexOf('--report')
 if (at !== -1 && process.argv[at + 1] !== undefined)
   writeFileSync(process.argv[at + 1] as string, `${lines.join('\n')}\n`)
-if (!result.ok || python.problems.length > 0) process.exit(1)
+const rust = checkRustUsage(process.cwd())
+for (const row of rust.coverage) {
+  const total = row.used.length + row.excluded.length + row.missing.length
+  console.log(
+    `usage: ${row.crate} (rust): ${row.used.length}/${total} used, ${row.excluded.length} excluded, ${row.missing.length} missing`,
+  )
+}
+for (const problem of rust.problems) console.error(`usage: ${problem}`)
+if (!result.ok || python.problems.length > 0 || !rust.ok) process.exit(1)

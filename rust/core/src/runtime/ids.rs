@@ -7,10 +7,11 @@ use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// Version-4 UUID strings from 128 bits hashed with a `RandomState` (seeded by the operating
-/// system) over a counter. Ids are not secrets.
+/// The default id generator of an agent with no `ids`: version-4 UUID strings from 128 bits
+/// hashed with a `RandomState` (seeded by the operating system) over a counter. Ids are not
+/// secrets.
 #[derive(Debug, Default)]
-pub(crate) struct RandomIds {
+pub struct RandomIds {
     state: RandomState,
     drawn: AtomicU64,
 }

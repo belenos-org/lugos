@@ -1,0 +1,11 @@
+{
+  "ChildContext": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; the context mapping of `AgentToolOptions::mapped`, which acceptance_agent_tool.rs ports (FR-CTX19); the reference's usage test shares the parent's context, as usage_delegate_a_task_to_a_subagent.rs does.",
+  "ChildFactory": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; usage_delegate_a_task_to_a_subagent.rs shows the child factory of `AgentToolOptions::new`.",
+  "ChildOutput": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; the optional `output` mapping of `AgentToolOptions`, which acceptance_agent_tool.rs ports; the reference's usage test keeps the default output.",
+  "Delay": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; usage_retry_an_idempotent_tool.rs shows `RetryPolicy::new` with its delay.",
+  "Execute": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; usage_define_a_tool_from_a_schema.rs shows `execute`.",
+  "InputCheck": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; usage_bring_your_own_json_schema.rs shows the input check of a `ToolInputSchema`.",
+  "OnEvent": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; the optional `on_event` of `AgentToolOptions`, which acceptance_agent_tool.rs ports (FR-CTX20); the reference's usage test sets none.",
+  "Sleep": "A type alias for the boxed function a field or constructor argument holds: a caller passes a closure and the compiler names the type; usage_retry_an_idempotent_tool.rs shows `RetryPolicy::new` with its sleep.",
+  "TodoTool": "The pair `todo_tool` returns, its `tool` and its `middleware`; usage_plan_a_long_run_with_a_todo_list.rs takes both fields and never names the struct."
+}

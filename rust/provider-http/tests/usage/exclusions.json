@@ -1,0 +1,4 @@
+{
+  "HeadersOption": "The type of `HttpProviderConfig::headers` and `CredentialOptions::headers`, `Supplied<Vec<(String, String)>>`; usage_run_with_a_key_per_user.rs and usage_supply_credentials_at_each_request.rs assign `Supplied` values to those fields and never name the alias.",
+  "HttpBody": "The body of an `HttpRequest` the provider hands to the caller's transport; the usage tests' transports read `request.body` without naming its type, and the transport's own tests (unit_multipart.rs, unit_retries.rs) build it."
+}

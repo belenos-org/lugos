@@ -131,6 +131,7 @@ pub use ports::vector::{VectorDocument, VectorHit, VectorPort, VectorQuery, Vect
 pub use runtime::agent::{
     Agent, AgentOptions, Conversation, OutputCheck, OutputSchema, RunOptions, define_agent,
 };
+pub use runtime::ids::RandomIds;
 pub use runtime::run_handle::RunHandle;
 
 /// The pure state machine of a run, which the runtime drives: not part of the public API, and

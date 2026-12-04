@@ -13,8 +13,8 @@ use futures::executor::block_on;
 use futures::future::{self, BoxFuture};
 use futures::{FutureExt, StreamExt};
 use lugos_core::{
-    AgentEvent, AgentOptions, AssistantPart, BoxError, Budget, Decision, Message, Middleware,
-    RunOptions, RunResult, StreamText, define_agent,
+    AgentEvent, AgentOptions, AssistantPart, BoxError, Budget, Decision, IdGen, Message,
+    Middleware, RandomIds, RunOptions, RunResult, StreamText, define_agent,
 };
 use serde_json::json;
 use std::sync::{Arc, Mutex};
@@ -187,6 +187,11 @@ fn is_uuid_v4(id: &str) -> bool {
 /// id from randomIds: a random UUID
 #[test]
 fn run_ids_are_random_uuids_by_default() {
+    // The default id generator, `RandomIds`, draws a version-4 UUID at each call.
+    let ids = RandomIds::default();
+    assert!(is_uuid_v4(&ids.next_id()));
+    assert_ne!(ids.next_id(), ids.next_id());
+
     let greeter = agent("greeter", 2);
     let mut run_ids = Vec::new();
     for input in ["Hi", "Hi again"] {

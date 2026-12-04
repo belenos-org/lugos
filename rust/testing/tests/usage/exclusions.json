@@ -1,0 +1,3 @@
+{
+  "canonical": "Not an export of the reference's @lugos/testing, so no reference usage test exists to port: the cross-language suite's RFC 8785 canonical JSON, which the conformance tests use to compare with the reference's fixtures (conformance_canonical.rs, conformance_events.rs, conformance_runs.rs)."
+}
