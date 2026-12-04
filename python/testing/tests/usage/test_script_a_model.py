@@ -3,8 +3,8 @@
 # Ports: packages/testing/test/usage/script-a-model.test.ts
 """Task: script the model of an agent with fake_model, and check what each model call was sent.
 
-This page shows the port itself: turns in order, the recorded requests, the error past the script,
-and abort. The two tests that run an agent over the script wait for the agent loop (T8a).
+This page shows the port itself (turns in order, the recorded requests, the error past the script,
+and abort), then an agent run over a script.
 """
 
 from collections.abc import AsyncIterator
@@ -13,16 +13,22 @@ from lugos.core import (
     AbortController,
     AbortError,
     AbortSignal,
+    AssistantMessage,
+    Budget,
     FinishPart,
     FinishReason,
     ModelPort,
     ModelRequest,
     ModelStreamPart,
+    ProviderDataPart,
     ReportedUsage,
+    RunFailed,
     TextDeltaPart,
     TextPart,
+    Tool,
     ToolCall,
     UserMessage,
+    define_agent,
 )
 from lugos.testing import (
     FakeModel,
@@ -135,3 +141,79 @@ class ScriptAModelTest(OfflineAsyncTestCase):
         copy.append(request("forged"))
         self.assertEqual(len(scripted.requests), 1)
         self.assertNotIsInstance(scripted.requests, list)
+
+    async def test_thinks_first(self) -> None:
+        """given a first turn that thinks before its tool call, when an agent runs the script, then
+        the next model call carries the provider-data part first in the assistant message
+        """
+        thinking = ProviderDataPart(source="f/p", data={"sig": "x"})
+        model = fake_model(
+            [
+                (
+                    thinking,
+                    TextDeltaPart(delta="Looking."),
+                    ToolCall(call_id="c1", name="look", input="{}"),
+                    FinishPart(finish_reason=FinishReason(unified="tool-calls")),
+                ),
+                (
+                    TextDeltaPart(delta="Done."),
+                    FinishPart(finish_reason=FinishReason(unified="stop")),
+                ),
+            ]
+        )
+        look = Tool[object](
+            name="look",
+            description="Looks.",
+            input_schema={"type": "object"},
+            effect="read",
+            execute=lambda _input, _ctx: "seen",
+        )
+        agent = define_agent(
+            name="reader",
+            model=model,
+            tools=[look],
+            budget=Budget(max_steps=2),
+            clock=fixed_clock(0),
+            ids=sequential_ids(),
+        )
+
+        result = await agent.run("Look.").result
+        self.assertEqual((result.stop_reason, result.output), ("end", "Done."))
+        self.assertEqual(len(model.requests), 2)
+        self.assertEqual(
+            model.requests[1].messages[1],
+            AssistantMessage(
+                content=(
+                    thinking,
+                    TextPart(text="Looking."),
+                    ToolCall(call_id="c1", name="look", input="{}"),
+                )
+            ),
+        )
+
+    async def test_script_too_short(self) -> None:
+        """given an agent whose script is too short or whose turn has no finish part, when it
+        runs, then the run ends with run.error: the fakeModel message, or the code
+        model_incomplete
+        """
+        # A run that needs more model calls than scripted is a finding, not a flaky test.
+        short = define_agent(name="short", model=fake_model([]), budget=Budget(max_steps=2))
+        run = short.run("Hi")
+        events = [event async for event in run]
+        self.assertIsInstance(events[-1], RunFailed)
+        error = (await run.result).error
+        assert error is not None
+        # The name is Python's (divergence D-1); the message is the reference's.
+        self.assertEqual(
+            error.message, "fakeModel: model call 1 has no scripted turn (the script has 0)"
+        )
+
+        # fake_model plays a faulty model on purpose: a reply without a finish part is incomplete.
+        faulty = define_agent(
+            name="faulty",
+            model=fake_model([(TextDeltaPart(delta="Half an ans"),)]),
+            budget=Budget(max_steps=2),
+        )
+        failed = (await faulty.run("Hi").result).error
+        assert failed is not None
+        self.assertEqual((failed.name, failed.code), ("LugosError", "model_incomplete"))

@@ -79,7 +79,7 @@ from ._domain.outcomes import (
     ApprovalNeeded,
     Coded,
     ErrorEnd,
-    Invalid,
+    InvalidInput,
     JournaledOutcome,
     JournalEntry,
     Returned,
@@ -115,6 +115,7 @@ from ._domain.serializable_error import (
 from ._domain.tool_call import (
     Effect,
     ToolCall,
+    ToolError,
     ToolErrorCode,
     ToolResult,
     ToolResultKind,
@@ -149,6 +150,7 @@ from ._ports.approval_store import (
 from ._ports.clock import Clock, IdGen
 from ._ports.conversation_store import ConversationStore
 from ._ports.http import HttpRequest, HttpResponse, HttpTransport
+from ._ports.middleware import Middleware, PrepareContext, StepContext
 from ._ports.model import ModelPort
 from ._ports.run_store import (
     Lease,
@@ -160,6 +162,7 @@ from ._ports.run_store import (
     run_record_from_json,
     run_record_to_json,
 )
+from ._ports.tool import Invalid, Issue, Tool, ToolContext, Valid, Validator
 from ._runtime.agent import Agent, define_agent
 from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
@@ -210,6 +213,8 @@ __all__ = [
     "Interrupt",
     "Interrupted",
     "Invalid",
+    "InvalidInput",
+    "Issue",
     "JournalEntry",
     "JournaledOutcome",
     "JsonFormat",
@@ -220,6 +225,7 @@ __all__ = [
     "LugosError",
     "Message",
     "MessagePart",
+    "Middleware",
     "ModelPort",
     "ModelRequest",
     "ModelStreamPart",
@@ -227,6 +233,7 @@ __all__ = [
     "ObjectDelta",
     "OutcomeUnknown",
     "PartialUsage",
+    "PrepareContext",
     "PreparedRequest",
     "Proceed",
     "ProviderDataPart",
@@ -251,6 +258,7 @@ __all__ = [
     "SaveState",
     "SerializableError",
     "SerializedRunState",
+    "StepContext",
     "StepStarted",
     "StopEnd",
     "StopReason",
@@ -261,10 +269,13 @@ __all__ = [
     "TextFormat",
     "TextPart",
     "Threw",
+    "Tool",
     "ToolCall",
     "ToolCallPart",
     "ToolCalled",
     "ToolChoice",
+    "ToolContext",
+    "ToolError",
     "ToolErrorCode",
     "ToolMessage",
     "ToolOutcome",
@@ -278,6 +289,8 @@ __all__ = [
     "Usage",
     "UsageReported",
     "UserMessage",
+    "Valid",
+    "Validator",
     "add_usage",
     "approval_answer_from_json",
     "approval_answer_to_json",

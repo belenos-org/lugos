@@ -25,7 +25,7 @@ from lugos.core import (
     HookName,
     Interrupt,
     Interrupted,
-    Invalid,
+    InvalidInput,
     JournalEntry,
     JsonFormat,
     PartialUsage,
@@ -303,7 +303,7 @@ class Shell:
             Returned(value={"done": True}, usage=usage),
             Coded(code="tool_timeout", message="slow", usage=usage),
             Threw(error=SerializableError(name="TypeError", message="bad"), usage=usage),
-            Invalid(issues=("x is required",), usage=usage),
+            InvalidInput(issues=("x is required",), usage=usage),
             ApprovalNeeded(request_id=self.next_id("q"), effect="write", usage=usage),
             ApprovalNeeded(request_id=self.next_id("q"), effect="read", carry=None, usage=usage),
         )

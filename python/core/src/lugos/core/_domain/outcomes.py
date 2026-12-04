@@ -47,7 +47,7 @@ JournaledOutcome: TypeAlias = Returned | Coded | Threw
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Invalid:
+class InvalidInput:
     """The tool call's input failed the tool's validation, with these issues."""
 
     issues: tuple[str, ...]
@@ -78,7 +78,7 @@ class UnknownOutcome:
     usage: PartialUsage | None = None
 
 
-ToolOutcome: TypeAlias = Returned | Threw | Coded | Invalid | ApprovalNeeded | UnknownOutcome
+ToolOutcome: TypeAlias = Returned | Threw | Coded | InvalidInput | ApprovalNeeded | UnknownOutcome
 """How the shell's run of one tool call ended: validation, then execution, with the usage the
 tool reported, if any."""
 

@@ -5,8 +5,8 @@
 
 The cases are runner-agnostic `ContractCase` values: register each with your runner (here, one
 test per case and one that runs them all); `run` raises with the rule the port broke. A provider
-over HTTP records its cassettes for exactly the requests of `model_port_scenarios`. The test that
-then runs an agent with one tool call through the port waits for the agent loop (T8a).
+over HTTP records its cassettes for exactly the requests of `model_port_scenarios`; a port that
+passes them runs an agent's tool calls.
 """
 
 import json
@@ -15,6 +15,7 @@ from dataclasses import fields, replace
 
 from lugos.core import (
     AbortSignal,
+    Budget,
     FinishPart,
     FinishReason,
     ModelRequest,
@@ -23,8 +24,11 @@ from lugos.core import (
     ProviderDataPart,
     ReportedUsage,
     TextDeltaPart,
+    Tool,
     ToolCall,
+    ToolContext,
     ToolMessage,
+    define_agent,
     stream_part_to_json,
 )
 from lugos.testing import (
@@ -32,8 +36,10 @@ from lugos.testing import (
     ModelPortScenario,
     OfflineAsyncTestCase,
     fake_model,
+    fixed_clock,
     model_port_contract,
     model_port_scenarios,
+    sequential_ids,
 )
 
 
@@ -126,6 +132,40 @@ class HandWrittenPortTest(OfflineAsyncTestCase):
 
 class CheckAModelPortTest(OfflineAsyncTestCase):
     """Check a model port with the contract."""
+
+    async def test_hand_written_port(self) -> None:
+        """FR-EP3: given a ModelPort written in the test in about 20 lines, importing nothing from
+        a provider package, when modelPortContract runs on it and then an agent runs one tool call
+        with it, then every case passes and the run ends end
+        """
+        cases = model_port_contract(lambda _scenario: HandWritten())
+        self.assertGreaterEqual(len(cases), 4)
+        self.assertEqual(await failing(cases), [])
+
+        asked: list[object] = []
+
+        def execute(input: object, _ctx: ToolContext) -> str:
+            asked.append(input)
+            return "sunny"
+
+        weather = Tool[object](
+            name="get_weather",
+            description="Returns the current weather in a city.",
+            input_schema={"type": "object", "properties": {"city": {"type": "string"}}},
+            effect="read",
+            execute=execute,
+        )
+        agent = define_agent(
+            name="a",
+            model=HandWritten(),
+            tools=[weather],
+            budget=Budget(max_steps=3),
+            clock=fixed_clock(0),
+            ids=sequential_ids(),
+        )
+        result = await agent.run("Weather in Paris?").result
+        self.assertEqual(asked, [{"city": "Paris"}])
+        self.assertEqual((result.stop_reason, result.output), ("end", "pong"))
 
     async def test_fake_model_and_planted_port(self) -> None:
         """FR-A4: given modelPortContract and its fixed scenarios, when it runs against fakeModel

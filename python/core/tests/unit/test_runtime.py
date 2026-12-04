@@ -8,14 +8,11 @@ import uuid
 from lugos.core import (
     UNSET,
     Budget,
-    FinishPart,
-    FinishReason,
     RunFinished,
     RunResult,
     RunStarted,
     StepStarted,
     TextDelta,
-    TextDeltaPart,
     Usage,
     UsageReported,
     UserMessage,
@@ -89,14 +86,3 @@ class RunHandleTest(OfflineAsyncTestCase):
         started = events[0]
         assert isinstance(started, RunStarted)
         self.assertEqual(uuid.UUID(started.run_id).version, 4)
-
-    async def test_unreported_usage_waits_for_its_estimate(self) -> None:
-        """A reply whose usage is not reported is not charged by the tracer: its worst-case
-        estimate comes with the runtime of T8a
-        """
-        unreported = ScriptedModel(
-            [[TextDeltaPart(delta="x"), FinishPart(finish_reason=FinishReason(unified="stop"))]]
-        )
-        agent = define_agent(name="a", model=unreported, budget=Budget(max_steps=1))
-        with self.assertRaises(NotImplementedError):
-            await agent.run("Hello").result

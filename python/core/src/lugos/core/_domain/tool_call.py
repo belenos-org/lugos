@@ -54,6 +54,17 @@ class ToolResult:
     output: JsonValue
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ToolError:
+    """What a tool returns to produce a coded error result `{code, message}` without raising.
+
+    Only an instance of this class is one: a plain mapping with the same keys is a value.
+    """
+
+    code: ToolErrorCode
+    message: str
+
+
 def tool_call_to_json(call: ToolCall) -> JsonObject:
     """Return the reference's JSON form of a tool call."""
     return write(ToolCall, call)

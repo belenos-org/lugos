@@ -95,7 +95,7 @@ describe('check-parity', () => {
     const promise = guarded.find((entry) => entry.file === TOOL_LOOP)?.title ?? ''
     const extra = '| `packages/core/test/acceptance/no-such.test.ts` | 0 / 0 | — |'
     // Each file planted as not yet ported passes as such, before one of its gaps is omitted.
-    for (const file of [MODEL_PORT_CASES, RUN_STORE_USAGE]) {
+    for (const file of [MODEL_PORT_CASES, RUN_STORE_USAGE, TOOL_LOOP, CANCELLATION]) {
       const pending = replacePendingRow(file, (row) => row)
       expect(check({ map: pending, base: unportedModules(file) }), file).toEqual([])
     }
@@ -117,28 +117,34 @@ describe('check-parity', () => {
       ],
       [
         'wrong ported',
-        replaceRow(TOOL_LOOP, (row) => row.replace('| 0 / 5 |', '| 1 / 5 |')),
+        replacePendingRow(TOOL_LOOP, (row) => row.replace('| 0 / 5 |', '| 1 / 5 |')),
         /tool-loop\.test\.ts: ported reads 1, the tests carry 0/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'wrong total',
-        replaceRow(TOOL_LOOP, (row) => row.replace('| 0 / 5 |', '| 0 / 4 |')),
+        replacePendingRow(TOOL_LOOP, (row) => row.replace('| 0 / 5 |', '| 0 / 4 |')),
         /tool-loop\.test\.ts: total reads 4, the spec suite lists 5/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'unported entry missing from the gaps',
-        replaceRow(TOOL_LOOP, (row) => row.replace(`${gap(firstLoop, 'pending T11')}<br>`, '')),
+        replacePendingRow(TOOL_LOOP, (row) =>
+          row.replace(`${gap(firstLoop, 'pending T11')}<br>`, ''),
+        ),
         /tool-loop\.test\.ts: ".*" is not ported and missing from the gaps/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'unported entry listed twice',
-        replaceRow(TOOL_LOOP, (row) =>
+        replacePendingRow(TOOL_LOOP, (row) =>
           row.replace(
             gap(firstLoop, 'pending T11'),
             `${gap(firstLoop, 'pending T11')}<br>${gap(firstLoop, 'pending T11')}`,
           ),
         ),
         /tool-loop\.test\.ts: ".*" is listed in the gaps more than it is unported/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'an each entry omitted',
@@ -158,29 +164,33 @@ describe('check-parity', () => {
       ],
       [
         'a gap reason outside the closed set',
-        replaceRow(TOOL_LOOP, (row) => row.replace('pending T11', 'later')),
+        replacePendingRow(TOOL_LOOP, (row) => row.replace('pending T11', 'later')),
         /tool-loop\.test\.ts: gap reason "later" is not ts-only/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'a divergence naming no row',
-        replaceRow(TOOL_LOOP, (row) =>
+        replacePendingRow(TOOL_LOOP, (row) =>
           row.replace(`${gap(firstLoop, 'pending T11')}`, gap(firstLoop, 'divergence D-9')),
         ),
         /tool-loop\.test\.ts: D-9 names no row of conformance\/divergences\.md/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'a ts-only gap on a guarded entry',
-        replaceRow(TOOL_LOOP, (row) =>
+        replacePendingRow(TOOL_LOOP, (row) =>
           row.replace(gap(promise, 'pending T11'), gap(promise, 'ts-only: a type-level test')),
         ),
         /tool-loop\.test\.ts: "FR-T4: .*" is a guarded entry/,
+        unportedModules(TOOL_LOOP),
       ],
       [
         'a divergence on an FR-X1 entry',
-        replaceRow(CANCELLATION, (row) =>
+        replacePendingRow(CANCELLATION, (row) =>
           row.replace(gap(x1, 'pending T11'), gap(x1, 'divergence D-1')),
         ),
         /cancellation\.test\.ts: "FR-X1: .*" is a guarded entry/,
+        unportedModules(CANCELLATION),
       ],
     ]
     for (const [name, text, rule, base] of planted) {

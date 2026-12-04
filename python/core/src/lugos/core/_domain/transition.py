@@ -72,7 +72,7 @@ from .outcomes import (
     ApprovalNeeded,
     Coded,
     ErrorEnd,
-    Invalid,
+    InvalidInput,
     JournaledOutcome,
     JournalEntry,
     Returned,
@@ -1230,7 +1230,7 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
             result = _error_result(call, code, message)
         case Threw(error=error):
             result = _error_result(call, "tool_failed", f"{error.name}: {error.message}")
-        case Invalid(issues=issues):
+        case InvalidInput(issues=issues):
             result = _error_result(call, "input_invalid", f"Invalid input: {'; '.join(issues)}")
     if "afterTool" not in state.setup.hooks:
         return _flush_results(_with_result(_kept(state, index, end), index, result))

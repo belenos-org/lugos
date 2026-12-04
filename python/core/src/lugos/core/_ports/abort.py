@@ -3,6 +3,7 @@
 """Cooperative abort: a controller, and the signal it fires once (ADR 0018, section 6)."""
 
 import asyncio
+from collections.abc import Callable, Iterable
 
 
 class AbortError(Exception):
@@ -20,6 +21,7 @@ class AbortSignal:
         """Start unfired; only an `AbortController` fires it."""
         self._event = asyncio.Event()
         self._reason: BaseException | None = None
+        self._followers: list[Callable[[BaseException], None]] = []
 
     @property
     def aborted(self) -> bool:
@@ -40,12 +42,24 @@ class AbortSignal:
         """Return once the signal has fired."""
         await self._event.wait()
 
+    @staticmethod
+    def any(signals: Iterable["AbortSignal"]) -> "AbortSignal":
+        """Return a signal that fires, with the same reason, as soon as one of `signals` fires."""
+        controller = AbortController()
+        for signal in signals:
+            if signal._reason is not None:
+                controller.abort(signal._reason)
+            signal._followers.append(controller.abort)
+        return controller.signal
+
 
 class _ControlledSignal(AbortSignal):
     def fire(self, reason: BaseException) -> None:
         if self._reason is None:
             self._reason = reason
             self._event.set()
+            for follower in self._followers:
+                follower(reason)
 
 
 class AbortController:
