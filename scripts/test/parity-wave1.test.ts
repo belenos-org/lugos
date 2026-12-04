@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-LANG13 (ADR 0018, section 4): the wave-1 thresholds of a language's parity map at the end of
-// its wave-1 closure (T11 for Python). check-parity checks the map's shape and counts; this test
+// FR-LANG13 and FR-LANG25 (ADR 0018, section 4): the wave-1 thresholds of a language's parity map
+// at the end of its wave-1 closure (T11 for Python, T18 for Rust). check-parity checks the map's shape and counts; this test
 // reads the committed map for the thresholds, which check-parity enforces only once the milestone
 // is in exit.
 import { readFileSync } from 'node:fs'
@@ -22,8 +22,11 @@ const AWAITING: Readonly<Record<string, string>> = {
     'the vector port passes the Python core tripwire: the maintainer decides',
 }
 
-/** The wave-1 problems of a parity map, each naming its row. */
-function wave1Problems(text: string): string[] {
+/** The wave-1 problems of a parity map, each naming its row; `awaiting` rows are skipped. */
+function wave1Problems(
+  text: string,
+  awaiting: Readonly<Record<string, string>> = AWAITING,
+): string[] {
   const guarded: { file: string; title: string }[] = JSON.parse(
     readFileSync(join(ROOT, 'conformance/guarded.json'), 'utf8'),
   ).entries
@@ -32,7 +35,7 @@ function wave1Problems(text: string): string[] {
   for (const row of rows) {
     const [, pkg = '', , folder = ''] = row.file.split('/')
     if (!WAVE_1.includes(pkg) || (pkg === 'testing' && row.wave !== 'wave 1')) continue
-    if (AWAITING[row.file] !== undefined) continue
+    if (awaiting[row.file] !== undefined) continue
     for (const gap of row.gaps) {
       if (gap.reason.startsWith('pending')) problems.push(`${row.file}: "${gap.title}" is pending`)
       if (STRICT.includes(folder) && !gap.reason.startsWith('divergence')) {
@@ -80,6 +83,27 @@ describe('the wave-1 parity of the Python map', () => {
       'packages/tools/test/acceptance/a.test.ts: "two" is neither ported nor a divergence',
       'packages/tools/test/usage/b.test.ts: "three" is a usage entry neither ported nor ts-only',
       'tools: 8 of 10 usage entries ported',
+    ])
+  })
+})
+
+describe('the wave-1 parity of the Rust map', () => {
+  it('FR-LANG25: given conformance/parity/rust.md at the end of T18, when check-parity runs, then no wave-1 row holds a pending gap; every entry of the acceptance/, unit/, conformance/, contracts/ and endpoints/ folders of core, tools, provider-http and the wave-1 testing rows is ported or a divergence, and every guarded entry is ported; at least 90 % of the usage/ entries of each wave-1 package are ported, the rest ts-only with a reason', () => {
+    const text = readFileSync(join(ROOT, 'conformance/parity/rust.md'), 'utf8')
+    expect(wave1Problems(text, {})).toEqual([])
+  })
+
+  it('FR-LANG25: given a planted Rust map whose tools usage entries are 23 of 26 ported, one gap a divergence, when the thresholds are read, then each fails naming its row', () => {
+    const map = [
+      '| Reference file | Ported | Gaps |',
+      '|---|---|---|',
+      '| `packages/tools/test/usage/a.test.ts` | 21 / 22 | "one": divergence D-7 |',
+      '| `packages/tools/test/usage/b.test.ts` | 2 / 4 | "two": ts-only: a Rust type refuses it<br>"three": ts-only: no counterpart |',
+      '',
+    ].join('\n')
+    expect(wave1Problems(map, {})).toEqual([
+      'packages/tools/test/usage/a.test.ts: "one" is a usage entry neither ported nor ts-only',
+      'tools: 23 of 26 usage entries ported',
     ])
   })
 })
