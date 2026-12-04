@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 //! Tool calls and their results.
 
+use super::decision::Elicitation;
 use super::json::required;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -79,4 +80,52 @@ pub enum ToolErrorCode {
     Denied,
     /// The call may have run and its outcome is unknown.
     ToolOutcomeUnknown,
+}
+
+/// A coded error, as a tool returns it to produce the result `{ code, message }` without failing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolError {
+    /// The code.
+    pub code: ToolErrorCode,
+    /// The message sent back to the model.
+    pub message: String,
+}
+
+impl ToolError {
+    /// A coded error.
+    pub fn new(code: ToolErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+}
+
+/// A question a tool returns to ask the user; an approved resume runs the call again with the
+/// answer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolElicitation {
+    /// The question.
+    pub elicitation: Elicitation,
+    /// Opaque state the tool gets back as its context's `carry` when the resumed call runs again;
+    /// `Some(Value::Null)` is a value.
+    pub carry: Option<Value>,
+}
+
+impl ToolElicitation {
+    /// A question with no state to carry.
+    #[must_use]
+    pub fn new(elicitation: Elicitation) -> Self {
+        Self {
+            elicitation,
+            carry: None,
+        }
+    }
+
+    /// The same question, carrying `carry` to the resumed call.
+    #[must_use]
+    pub fn with_carry(mut self, carry: Value) -> Self {
+        self.carry = Some(carry);
+        self
+    }
 }

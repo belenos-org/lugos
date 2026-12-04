@@ -10,9 +10,9 @@
 //! reading a value that is not one of those forms is an `Err`. Fallible functions return
 //! [`LugosError`], whose [`ErrorCode`] is stable.
 //!
-//! The run is still the tracer's (M15 T12b): one step whose model streams text and reports its
-//! usage. Tools, further steps, hooks and the pure state machine come with the tasks that port
-//! them.
+//! Every decision on run state and event order is taken by a pure state machine; the run is still
+//! the tracer's (M15 T12b): one step whose model streams text and reports its usage. The runtime
+//! that drives the state machine through the ports comes with M15 T15a and T15b.
 //!
 //! # Evolution
 //!
@@ -79,28 +79,65 @@ mod domain;
 mod ports;
 mod runtime;
 
+pub use domain::budget::Budget;
 pub use domain::decision::{
     ApprovalAnswer, ApprovalRequest, Approvals, Decision, DenialAction, Elicitation, HookName,
     OutcomeUnknown,
 };
 pub use domain::errors::{ErrorCode, LugosError, SerializableError};
 pub use domain::events::{AgentEvent, StopReason};
-pub use domain::journal::{JournalEntry, RunEnd, SettledOutcome};
+pub use domain::filter::{Filter, FilterClause, matches_filter};
+pub use domain::journal::{JournalEntry, RunEnd, Save, SettledOutcome, ToolOutcome};
 pub use domain::json::JsonSchema;
 pub use domain::messages::{AssistantPart, Message, ProviderData, ToolPart, UserPart};
 pub use domain::model_call::{
-    FinishReason, ModelRequest, ModelStreamPart, NamedTool, ResponseFormat, ToolChoice, ToolSpec,
-    UnifiedFinishReason,
+    FinishReason, ModelRequest, ModelStreamPart, NamedTool, PreparedRequest, ResponseFormat,
+    ToolChoice, ToolSpec, UnifiedFinishReason, request_byte_length,
 };
 pub use domain::run_result::RunResult;
 pub use domain::run_state::{
     CheckpointPoint, ConversationExchange, EndOutput, RunConversation, Saved, SerializedRunState,
 };
-pub use domain::tool_call::{Effect, ToolCall, ToolErrorCode, ToolResult, ToolResultKind};
+pub use domain::tool_call::{
+    Effect, ToolCall, ToolElicitation, ToolError, ToolErrorCode, ToolResult, ToolResultKind,
+};
 pub use domain::usage::{PartialUsage, ReportedUsage, Usage};
-pub use ports::approval_store::{ApprovalRecord, ApprovalStatus, ElicitationAction};
+pub use ports::BoxError;
+pub use ports::approval_store::{
+    ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite,
+    ElicitationAction, RunClaim, StoredRun,
+};
+pub use ports::clock::Clock;
+pub use ports::conversation_store::ConversationStore;
+pub use ports::embedding::{EmbeddingPort, EmbeddingRequest, EmbeddingResponse};
 pub use ports::ids::IdGen;
+pub use ports::middleware::{
+    AfterModel, AfterTool, BeforeModel, BeforeTool, Decided, Middleware, PrepareModel, StepContext,
+};
 pub use ports::model::ModelPort;
-pub use ports::run_store::{RecordLease, RunRecord, RunStatus};
+pub use ports::run_store::{
+    Acquired, Created, Lease, RecordLease, RunRecord, RunStatus, RunStore, RunWrite, SavePort,
+    Written,
+};
+pub use ports::tool::{Tool, ToolContext, ToolOutput};
+pub use ports::transcription::{
+    TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment,
+};
+pub use ports::vector::{VectorDocument, VectorHit, VectorPort, VectorQuery, VectorRecord};
 pub use runtime::agent::{Agent, AgentOptions, define_agent};
 pub use runtime::run_handle::RunHandle;
+
+/// The pure state machine of a run, which the runtime drives: not part of the public API, and
+/// free to change in any release. It is reachable for the tests shared with the reference
+/// implementation (`transition.test.ts`, `prepare-model.test.ts`) and their property cases.
+#[doc(hidden)]
+pub mod machine {
+    pub use crate::domain::run_state::{
+        EndValue, Reply, RunState, Setup, Status, StreamText, initial_run_state, restore_run_state,
+        serialize_run_state,
+    };
+    pub use crate::domain::transition::{
+        Command, Consult, Consulted, LoopInput, Recovering, RunnableToolCall, Start, Transition,
+        transition,
+    };
+}

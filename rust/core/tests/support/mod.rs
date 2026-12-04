@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+#![allow(dead_code)] // each test file uses a part of the doubles
 //! The doubles of lugos-core's own tests, as the reference's `test/support/scripted-model.ts`.
 
 use futures::stream::{self, BoxStream, StreamExt};
 use lugos_core::{
-    FinishReason, IdGen, ModelPort, ModelRequest, ModelStreamPart, ReportedUsage,
+    FinishReason, IdGen, ModelPort, ModelRequest, ModelStreamPart, ReportedUsage, ToolCall,
     UnifiedFinishReason,
 };
 use std::sync::Mutex;
@@ -76,3 +77,33 @@ impl IdGen for SequentialIds {
         format!("id-{}", self.0.fetch_add(1, Ordering::SeqCst) + 1)
     }
 }
+
+/// A turn that calls tools, `(call_id, name, input)`, then finishes with `tool-calls`, 10 input
+/// and 5 output tokens.
+pub fn tool_turn(calls: &[(&str, &str, &str)]) -> Vec<ModelStreamPart> {
+    let mut parts: Vec<ModelStreamPart> = calls
+        .iter()
+        .map(|(call_id, name, input)| {
+            ModelStreamPart::ToolCall(ToolCall {
+                call_id: (*call_id).to_owned(),
+                name: (*name).to_owned(),
+                input: (*input).to_owned(),
+            })
+        })
+        .collect();
+    parts.push(ModelStreamPart::Finish {
+        finish_reason: FinishReason {
+            unified: UnifiedFinishReason::ToolCalls,
+            raw: None,
+        },
+        usage: Some(ReportedUsage {
+            input_tokens: Some(10),
+            output_tokens: Some(5),
+            ..ReportedUsage::default()
+        }),
+    });
+    parts
+}
+
+#[allow(dead_code)] // each test file uses a part of the shell
+pub mod shell;

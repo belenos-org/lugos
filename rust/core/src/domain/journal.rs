@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! The journal of a durable run's tool calls, and how a run ended.
+//! The journal of a durable run's tool calls, tool outcomes, save points and how a run ended.
 
+use super::decision::Elicitation;
 use super::errors::SerializableError;
 use super::events::StopReason;
 use super::json::{present, required};
-use super::tool_call::ToolErrorCode;
+use super::run_state::{CheckpointPoint, SerializedRunState};
+use super::tool_call::{Effect, ToolErrorCode};
 use super::usage::PartialUsage;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -76,5 +78,105 @@ pub enum RunEnd {
     Failed {
         /// The error.
         error: SerializableError,
+    },
+}
+
+impl SettledOutcome {
+    /// The usage the tool reported.
+    #[must_use]
+    pub fn usage(&self) -> Option<&PartialUsage> {
+        match self {
+            Self::Returned { usage, .. }
+            | Self::Coded { usage, .. }
+            | Self::Threw { usage, .. } => usage.as_ref(),
+        }
+    }
+}
+
+/// How the shell's run of one tool call ended: validation, then execution, with the sum of the
+/// usage the tool reported, if any.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum ToolOutcome {
+    /// The tool returned a value or a coded error, or failed: the outcomes a journal records.
+    Settled(SettledOutcome),
+    /// The input failed validation.
+    Invalid {
+        /// The validator's issues.
+        issues: Vec<String>,
+        /// The usage the tool reported.
+        usage: Option<PartialUsage>,
+    },
+    /// The call needs an approval, or asks the user.
+    Approval {
+        /// The request's id.
+        request_id: String,
+        /// The tool's effect.
+        effect: Effect,
+        /// The question, when the tool asks the user.
+        elicitation: Option<Elicitation>,
+        /// The ask's opaque state; `Some(Value::Null)` is a value.
+        carry: Option<Value>,
+        /// The usage the tool reported.
+        usage: Option<PartialUsage>,
+    },
+    /// The call may have run: its begin was saved and no outcome was.
+    Unknown {
+        /// The request's id, for a human to decide.
+        request_id: String,
+        /// The tool's effect.
+        effect: Effect,
+        /// Whether running it again with the same key has no further effect.
+        idempotent: bool,
+        /// The usage the tool reported.
+        usage: Option<PartialUsage>,
+    },
+}
+
+impl ToolOutcome {
+    /// The usage the tool reported.
+    #[must_use]
+    pub fn usage(&self) -> Option<&PartialUsage> {
+        match self {
+            Self::Settled(settled) => settled.usage(),
+            Self::Invalid { usage, .. }
+            | Self::Approval { usage, .. }
+            | Self::Unknown { usage, .. } => usage.as_ref(),
+        }
+    }
+}
+
+/// What a save point writes (ADR 0008, section 2).
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum Save {
+    /// A checkpoint: a new run's first state, before a model call, or a kept reply.
+    Checkpoint {
+        /// Where.
+        point: CheckpointPoint,
+        /// The state, marked with its point.
+        state: SerializedRunState,
+    },
+    /// The state of an interrupted run.
+    Interrupt {
+        /// The state.
+        state: SerializedRunState,
+    },
+    /// The begin of a `write` or `external` tool call, before it executes.
+    Begin {
+        /// The entry, with no outcome.
+        entry: JournalEntry,
+    },
+    /// The outcome of a journaled tool call.
+    Settle {
+        /// The entry, with its outcome.
+        entry: JournalEntry,
+    },
+    /// The end of the run.
+    End {
+        /// The last state.
+        state: SerializedRunState,
+        /// How it ended.
+        end: RunEnd,
     },
 }

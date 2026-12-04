@@ -1,0 +1,124 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+//! The tool port.
+
+use super::BoxError;
+use crate::domain::decision::Elicitation;
+use crate::domain::model_call::ToolSpec;
+use crate::domain::tool_call::{Effect, ToolElicitation, ToolError};
+use futures::FutureExt;
+use futures::future::{self, BoxFuture};
+use serde_json::Value;
+use std::sync::Arc;
+
+/// What a tool receives besides its input. `context` is the caller's own value.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct ToolContext<C = ()> {
+    /// The caller's own value.
+    pub context: Arc<C>,
+    /// The step of the tool call.
+    pub step: u64,
+    /// The tool call's id.
+    pub call_id: String,
+    /// `runId:step:index`, stable across an interrupt, a resume and a recovery: forward it to the
+    /// service.
+    pub idempotency_key: String,
+    /// The user's answer: set only when a resumed, approved elicitation call runs;
+    /// `Some(Value::Null)` is a value.
+    pub answer: Option<Value>,
+    /// The `carry` of the [`ToolElicitation`] the call returned, when it runs again on resume.
+    pub carry: Option<Value>,
+}
+
+impl<C> ToolContext<C> {
+    /// The context of a tool call, with no answer and no carry.
+    pub fn new(context: Arc<C>, step: u64, call_id: String, idempotency_key: String) -> Self {
+        Self {
+            context,
+            step,
+            call_id,
+            idempotency_key,
+            answer: None,
+            carry: None,
+        }
+    }
+}
+
+/// What a tool's `execute` returns: a value, a coded error, or a question for the user.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum ToolOutput {
+    /// A JSON value, sent to the model as the result.
+    Value(Value),
+    /// A coded error result `{ code, message }`.
+    Error(ToolError),
+    /// A question: the run is interrupted, and an approved resume runs the call again.
+    Elicitation(ToolElicitation),
+}
+
+impl From<Value> for ToolOutput {
+    fn from(value: Value) -> Self {
+        Self::Value(value)
+    }
+}
+
+impl From<ToolError> for ToolOutput {
+    fn from(error: ToolError) -> Self {
+        Self::Error(error)
+    }
+}
+
+impl From<ToolElicitation> for ToolOutput {
+    fn from(elicitation: ToolElicitation) -> Self {
+        Self::Elicitation(elicitation)
+    }
+}
+
+/// A tool the model may call. `spec` is what the model sees; `validate` checks the parsed input.
+/// The provided methods are the reference's absent options: no validation beyond JSON, not
+/// idempotent, no approval, no question.
+pub trait Tool<C = ()>: Send + Sync {
+    /// The tool as the model sees it.
+    fn spec(&self) -> ToolSpec;
+
+    /// What it does to the world.
+    fn effect(&self) -> Effect;
+
+    /// True when executing it again with the same idempotency key has no further effect.
+    fn idempotent(&self) -> bool {
+        false
+    }
+
+    /// Checks the parsed input: the value the tool runs with, or the issues sent back to the model.
+    ///
+    /// # Errors
+    ///
+    /// The issues, when the input is not valid.
+    fn validate(&self, input: Value) -> Result<Value, Vec<String>> {
+        Ok(input)
+    }
+
+    /// Whether the validated input needs an approval before it runs.
+    fn needs_approval<'a>(
+        &'a self,
+        input: &'a Value,
+        ctx: &'a ToolContext<C>,
+    ) -> BoxFuture<'a, Result<bool, BoxError>> {
+        let _ = (input, ctx);
+        future::ready(Ok(false)).boxed()
+    }
+
+    /// What to ask the user for the validated input; a call to such a tool always interrupts.
+    fn elicitation(&self, input: &Value) -> Option<Elicitation> {
+        let _ = input;
+        None
+    }
+
+    /// Runs the tool. An error fails the tool call (`tool_failed`), not the run.
+    fn execute(
+        &self,
+        input: Value,
+        ctx: ToolContext<C>,
+    ) -> BoxFuture<'static, Result<ToolOutput, BoxError>>;
+}

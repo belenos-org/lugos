@@ -170,3 +170,40 @@ pub enum ModelStreamPart {
         request_sent: Option<bool>,
     },
 }
+
+/// The part of a model request that a `prepare_model` hook may rewrite.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct PreparedRequest {
+    /// The messages sent.
+    pub messages: Vec<Message>,
+    /// The tools offered.
+    pub tools: Vec<ToolSpec>,
+}
+
+/// The UTF-8 byte length of the request's JSON text: the input-token upper bound of a model call.
+#[must_use]
+pub fn request_byte_length(request: &ModelRequest) -> u64 {
+    let message_bytes = request.messages.iter().map(json_byte_length).sum();
+    request_bytes(request, message_bytes)
+}
+
+/// `request_byte_length(request)`, given the sum of the `json_byte_length` of its messages: they
+/// are not serialized again, so the work does not grow with the transcript.
+pub(crate) fn request_bytes(request: &ModelRequest, message_bytes: u64) -> u64 {
+    let rest = ModelRequest {
+        messages: Vec::new(),
+        tools: request.tools.clone(),
+        tool_choice: request.tool_choice.clone(),
+        response_format: request.response_format.clone(),
+        max_output_tokens: request.max_output_tokens,
+        temperature: request.temperature,
+        seed: request.seed,
+    };
+    let separators = request.messages.len().saturating_sub(1) as u64;
+    json_byte_length(&rest) + message_bytes + separators
+}
+
+/// The UTF-8 byte length of a value's JSON text.
+pub(crate) fn json_byte_length<T: Serialize>(value: &T) -> u64 {
+    serde_json::to_vec(value).map_or(0, |bytes| bytes.len() as u64)
+}

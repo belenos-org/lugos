@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! The approval store's records: one approval request and its answer.
+//! The approval store port and its records: one approval request and its answer.
 
+use super::BoxError;
 use crate::domain::decision::{Elicitation, OutcomeUnknown};
 use crate::domain::json::present;
+use crate::domain::run_state::SerializedRunState;
 use crate::domain::tool_call::Effect;
+use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -106,4 +109,124 @@ pub struct ApprovalRecord {
     pub outcome_unknown: Option<OutcomeUnknown>,
     /// Incremented by the store on each accepted answer.
     pub version: u64,
+}
+
+/// The fields an answer sets on a record: its status, and what the approver gave. Start from
+/// [`ApprovalUpdate::new`] and assign fields.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ApprovalUpdate {
+    /// The new status.
+    pub status: ApprovalStatus,
+    /// Who answered.
+    pub answered_by: Option<String>,
+    /// When.
+    pub answered_at: Option<u64>,
+    /// Why.
+    pub reason: Option<String>,
+    /// The edited input; `Some(Value::Null)` is a value.
+    pub edited_input: Option<Value>,
+    /// The elicitation's answer; `Some(Value::Null)` is a value.
+    pub content: Option<Value>,
+    /// The elicitation's action.
+    pub action: Option<ElicitationAction>,
+}
+
+impl ApprovalUpdate {
+    /// An update to `status`, setting nothing else.
+    #[must_use]
+    pub fn new(status: ApprovalStatus) -> Self {
+        Self {
+            status,
+            answered_by: None,
+            answered_at: None,
+            reason: None,
+            edited_input: None,
+            content: None,
+            action: None,
+        }
+    }
+}
+
+/// An interrupted run's state as the approval store keeps it, with its version.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredRun {
+    /// The state.
+    pub state: SerializedRunState,
+    /// Incremented by each claim.
+    pub version: u64,
+    /// Whether a resume claimed it.
+    pub claimed: bool,
+}
+
+/// The answer to a write of a record: written, or the version moved.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ApprovalWrite {
+    /// Written: the record as stored.
+    Ok(ApprovalRecord),
+    /// Not written: the current record.
+    Conflict(ApprovalRecord),
+}
+
+/// The answer to claiming a stored run: claimed, already claimed or moved, or no such run.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RunClaim {
+    /// Claimed.
+    Ok(StoredRun),
+    /// Not claimed: the current stored run.
+    Conflict(StoredRun),
+    /// No stored run has that id.
+    Missing,
+}
+
+/// Stores approval requests, their answers and the interrupted runs they belong to.
+pub trait ApprovalStore: Send + Sync {
+    /// Stores the state of an interrupted run.
+    fn save_run<'a>(
+        &'a self,
+        run_id: &'a str,
+        state: SerializedRunState,
+    ) -> BoxFuture<'a, Result<(), BoxError>>;
+
+    /// The stored state of a run, if any.
+    fn load_run<'a>(
+        &'a self,
+        run_id: &'a str,
+    ) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>;
+
+    /// Claims a stored run at `version`, so that one resume runs it.
+    fn claim_run<'a>(
+        &'a self,
+        run_id: &'a str,
+        version: u64,
+    ) -> BoxFuture<'a, Result<RunClaim, BoxError>>;
+
+    /// Stores a new record, unless one with its request id exists.
+    fn put(&self, record: ApprovalRecord) -> BoxFuture<'_, Result<ApprovalWrite, BoxError>>;
+
+    /// The record of a request, if any.
+    fn get<'a>(
+        &'a self,
+        request_id: &'a str,
+    ) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>;
+
+    /// Answers a pending record at `version`; `None` when no record has that id.
+    fn answer<'a>(
+        &'a self,
+        request_id: &'a str,
+        version: u64,
+        update: ApprovalUpdate,
+    ) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>;
+
+    /// The pending records an assignee may answer; every pending record when `None`.
+    fn pending_for<'a>(
+        &'a self,
+        assignee: Option<&'a str>,
+    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>;
+
+    /// Every record of a run.
+    fn for_run<'a>(
+        &'a self,
+        run_id: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>;
 }
