@@ -1,0 +1,157 @@
+#[must_use] pub fn lugos_hitl::MemoryApprovalStore::from_json(json: MemoryApprovalStoreJson) -> Self
+#[must_use] pub fn lugos_hitl::MemoryApprovalStore::to_json(&self) -> MemoryApprovalStoreJson
+#[must_use] pub fn lugos_hitl::a2a_task_state(status: &RunStatus) -> A2aTaskState
+#[must_use] pub fn lugos_hitl::ask_tool<C: 'static>(options: AskToolOptions) -> Arc<dyn Tool<C>>
+#[must_use] pub fn lugos_hitl::check_elicitation(schema: &JsonSchema, content: &Value) -> Vec<String>
+#[must_use] pub fn lugos_hitl::mcp_task_status(status: &RunStatus) -> McpTaskStatus
+#[must_use] pub fn lugos_hitl::memory_approval_store() -> MemoryApprovalStore
+#[must_use] pub fn lugos_hitl::memory_run_store() -> MemoryRunStore
+#[must_use] pub fn lugos_hitl::run_status(record: &RunRecord, now: u64) -> RunStatus
+#[non_exhaustive] pub enum lugos_hitl::ResumeReadiness
+#[non_exhaustive] pub struct lugos_hitl::AskToolOptions { … }
+#[non_exhaustive] pub struct lugos_hitl::DeskOptions { … }
+#[non_exhaustive] pub struct lugos_hitl::RecordOptions { … }
+impl ApprovalStore for MemoryApprovalStore
+impl Clone for A2aTaskState
+impl Clone for AnswerInput
+impl Clone for AnswerOutcome
+impl Clone for AskToolOptions
+impl Clone for DeskOptions
+impl Clone for DurableRuns
+impl Clone for FinishedStopReason
+impl Clone for McpTaskStatus
+impl Clone for MemoryApprovalStoreJson
+impl Clone for RecordOptions
+impl Clone for ResumeReadiness
+impl Clone for RunStatus
+impl Copy for A2aTaskState
+impl Copy for FinishedStopReason
+impl Copy for McpTaskStatus
+impl Debug for A2aTaskState
+impl Debug for AnswerInput
+impl Debug for AnswerOutcome
+impl Debug for AskToolOptions
+impl Debug for FinishedStopReason
+impl Debug for McpTaskStatus
+impl Debug for MemoryApprovalStore
+impl Debug for MemoryApprovalStoreJson
+impl Debug for MemoryRunStore
+impl Debug for RecordOptions
+impl Debug for RunStatus
+impl Default for AskToolOptions
+impl Default for MemoryApprovalStore
+impl Default for MemoryApprovalStoreJson
+impl Default for MemoryRunStore
+impl Eq for A2aTaskState
+impl Eq for FinishedStopReason
+impl Eq for McpTaskStatus
+impl Eq for RecordOptions
+impl Hash for A2aTaskState
+impl Hash for FinishedStopReason
+impl Hash for McpTaskStatus
+impl PartialEq for A2aTaskState
+impl PartialEq for AnswerInput
+impl PartialEq for AnswerOutcome
+impl PartialEq for FinishedStopReason
+impl PartialEq for McpTaskStatus
+impl PartialEq for MemoryApprovalStoreJson
+impl PartialEq for RecordOptions
+impl PartialEq for RunStatus
+impl RunStore for MemoryRunStore
+impl Serialize for A2aTaskState
+impl Serialize for AnswerInput
+impl Serialize for AnswerOutcome
+impl Serialize for FinishedStopReason
+impl Serialize for McpTaskStatus
+impl Serialize for MemoryApprovalStoreJson
+impl Serialize for RecordOptions
+impl Serialize for RunStatus
+impl StructuralPartialEq for A2aTaskState
+impl StructuralPartialEq for AnswerInput
+impl StructuralPartialEq for AnswerOutcome
+impl StructuralPartialEq for FinishedStopReason
+impl StructuralPartialEq for McpTaskStatus
+impl StructuralPartialEq for MemoryApprovalStoreJson
+impl StructuralPartialEq for RecordOptions
+impl StructuralPartialEq for RunStatus
+impl<'de> Deserialize<'de> for A2aTaskState
+impl<'de> Deserialize<'de> for AnswerInput
+impl<'de> Deserialize<'de> for FinishedStopReason
+impl<'de> Deserialize<'de> for McpTaskStatus
+impl<'de> Deserialize<'de> for MemoryApprovalStoreJson
+impl<'de> Deserialize<'de> for RecordOptions
+impl<'de> Deserialize<'de> for RunStatus
+pub async fn lugos_hitl::ApprovalDesk::answer(&self, request_id: &str, input: AnswerInput) -> Result<AnswerOutcome, BoxError>
+pub async fn lugos_hitl::ApprovalDesk::get(&self, request_id: &str) -> Result<Option<ApprovalRecord>, BoxError>
+pub async fn lugos_hitl::ApprovalDesk::queue(&self, assignee: &str) -> Result<Vec<ApprovalRecord>, BoxError>
+pub async fn lugos_hitl::ApprovalDesk::record(&self, events: &[AgentEvent], options: &RecordOptions) -> Result<Vec<ApprovalWrite>, BoxError>
+pub async fn lugos_hitl::ApprovalDesk::release(&self, run_id: &str, version: u64) -> Result<(), BoxError>
+pub async fn lugos_hitl::ApprovalDesk::resume_options(&self, run_id: &str, agent: Option<&str>) -> Result<ResumeReadiness, BoxError>
+pub async fn lugos_hitl::ApprovalDesk::run_agent(&self, run_id: &str) -> Result<Option<String>, BoxError>
+pub enum lugos_hitl::A2aTaskState
+pub enum lugos_hitl::AnswerOutcome
+pub enum lugos_hitl::FinishedStopReason
+pub enum lugos_hitl::McpTaskStatus
+pub enum lugos_hitl::RunStatus
+pub field lugos_hitl::AnswerInput::actor: String
+pub field lugos_hitl::AnswerInput::answer: ApprovalAnswer
+pub field lugos_hitl::AskToolOptions::description: String
+pub field lugos_hitl::AskToolOptions::name: String
+pub field lugos_hitl::DeskOptions::clock: Arc<dyn Clock>
+pub field lugos_hitl::DeskOptions::runs: Option<DurableRuns>
+pub field lugos_hitl::DeskOptions::store: Arc<dyn ApprovalStore>
+pub field lugos_hitl::DurableRuns::ids: Arc<dyn IdGen>
+pub field lugos_hitl::DurableRuns::lease_ms: u64
+pub field lugos_hitl::DurableRuns::store: Arc<dyn RunStore>
+pub field lugos_hitl::MemoryApprovalStoreJson::records: Vec<ApprovalRecordEntry>
+pub field lugos_hitl::MemoryApprovalStoreJson::runs: Vec<StoredRunEntry>
+pub field lugos_hitl::RecordOptions::asker: Option<String>
+pub field lugos_hitl::RecordOptions::assignees: Vec<String>
+pub field lugos_hitl::RecordOptions::ttl_ms: u64
+pub fn lugos_hitl::ApprovalDesk::durable_run(&self) -> Result<Arc<dyn SavePort>, LugosError>
+pub fn lugos_hitl::DeskOptions::new(store: Arc<dyn ApprovalStore>, clock: Arc<dyn Clock>) -> Self
+pub fn lugos_hitl::RecordOptions::new<S: Into<String>>(assignees: impl IntoIterator<Item = S>, ttl_ms: u64) -> Self
+pub fn lugos_hitl::create_approvals(options: DeskOptions) -> Result<ApprovalDesk, LugosError>
+pub fn lugos_hitl::parse_elicitation(input: &Value) -> Result<Elicitation, Vec<String>>
+pub struct lugos_hitl::AnswerInput { … }
+pub struct lugos_hitl::ApprovalDesk { … }
+pub struct lugos_hitl::DurableRuns { … }
+pub struct lugos_hitl::MemoryApprovalStore(…)
+pub struct lugos_hitl::MemoryApprovalStoreJson { … }
+pub struct lugos_hitl::MemoryRunStore(…)
+pub variant lugos_hitl::A2aTaskState::TaskStateAuthRequired
+pub variant lugos_hitl::A2aTaskState::TaskStateCanceled
+pub variant lugos_hitl::A2aTaskState::TaskStateCompleted
+pub variant lugos_hitl::A2aTaskState::TaskStateFailed
+pub variant lugos_hitl::A2aTaskState::TaskStateInputRequired
+pub variant lugos_hitl::A2aTaskState::TaskStateRejected
+pub variant lugos_hitl::A2aTaskState::TaskStateSubmitted
+pub variant lugos_hitl::A2aTaskState::TaskStateUnspecified
+pub variant lugos_hitl::A2aTaskState::TaskStateWorking
+pub variant lugos_hitl::AnswerOutcome::Conflict { record: ApprovalRecord }
+pub variant lugos_hitl::AnswerOutcome::Expired { record: ApprovalRecord }
+pub variant lugos_hitl::AnswerOutcome::Forbidden
+pub variant lugos_hitl::AnswerOutcome::Invalid
+pub variant lugos_hitl::AnswerOutcome::Missing
+pub variant lugos_hitl::AnswerOutcome::Ok { record: ApprovalRecord }
+pub variant lugos_hitl::FinishedStopReason::Aborted
+pub variant lugos_hitl::FinishedStopReason::Budget
+pub variant lugos_hitl::FinishedStopReason::Denied
+pub variant lugos_hitl::FinishedStopReason::End
+pub variant lugos_hitl::FinishedStopReason::MaxSteps
+pub variant lugos_hitl::McpTaskStatus::Cancelled
+pub variant lugos_hitl::McpTaskStatus::Completed
+pub variant lugos_hitl::McpTaskStatus::Failed
+pub variant lugos_hitl::McpTaskStatus::InputRequired
+pub variant lugos_hitl::McpTaskStatus::Working
+pub variant lugos_hitl::ResumeReadiness::Claimed
+pub variant lugos_hitl::ResumeReadiness::Ended { end: RunEnd }
+pub variant lugos_hitl::ResumeReadiness::Missing
+pub variant lugos_hitl::ResumeReadiness::Pending { pending: Vec<ApprovalRecord> }
+pub variant lugos_hitl::ResumeReadiness::Ready { resume: SerializedRunState, approvals: Approvals, version: u64, durable: Option<Arc<dyn SavePort>> }
+pub variant lugos_hitl::ResumeReadiness::Unrecorded { requests: Vec<AgentEvent> }
+pub variant lugos_hitl::RunStatus::Failed { error: SerializableError }
+pub variant lugos_hitl::RunStatus::Finished { stop_reason: FinishedStopReason, output: Option<Value> }
+pub variant lugos_hitl::RunStatus::Interrupted
+pub variant lugos_hitl::RunStatus::Running
+pub variant lugos_hitl::RunStatus::Stranded

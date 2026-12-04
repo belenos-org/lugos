@@ -43,6 +43,7 @@
     "@lugos/hitl": {
       "lugos": ["@lugos/core"],
       "external": [],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
