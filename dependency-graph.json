@@ -27,7 +27,7 @@
     "@lugos/testing": {
       "lugos": ["@lugos/core"],
       "external": [],
-      "rust": ["serde_json", "futures"],
+      "rust": ["serde", "serde_json", "futures"],
       "test": []
     },
     "@lugos/rag": {

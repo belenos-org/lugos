@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CECILL-C
 [package]
 name = "lugos-testing"
-description = "Test helpers of lugos: canonical JSON, sequential ids."
+description = "Test helpers of lugos: cassettes, a scripted model, a fixed clock, sequential ids and the port contracts."
 version.workspace = true
 edition = "2024"
 rust-version = "1.85"
@@ -10,7 +10,9 @@ license = "CECILL-C"
 
 [dependencies]
 lugos-core = { path = "../core" }
+serde = { workspace = true }
 serde_json = { workspace = true }
+futures = { workspace = true }
 
 [dev-dependencies]
 futures = { workspace = true, features = ["executor"] }

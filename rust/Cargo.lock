@@ -103,6 +103,7 @@ version = "0.1.0"
 dependencies = [
  "futures",
  "lugos-core",
+ "serde",
  "serde_json",
 ]
 
