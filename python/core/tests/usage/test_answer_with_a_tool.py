@@ -20,15 +20,18 @@ from lugos.core import (
     AgentEvent,
     AssistantMessage,
     Budget,
+    Clock,
     Effect,
     FinishPart,
     FinishReason,
+    IdGen,
     JsonValue,
     Message,
     ModelRequest,
     ModelStreamPart,
     ReportedUsage,
     RunFinished,
+    RunHandle,
     RunResult,
     RunStarted,
     StepStarted,
@@ -157,14 +160,17 @@ INSTRUCTIONS = "Answer questions about orders. Use order_status; never guess a s
 def assistant(turns: Sequence[Sequence[ModelStreamPart]]) -> tuple[Agent, ScriptedModel]:
     """Return the order assistant on a scripted model, and that model."""
     scripted = ScriptedModel("fake:support", turns)
+    # Any object with `now()` is a Clock, and any with `next()` an IdGen.
+    clock: Clock = FixedClock()
+    ids: IdGen = SequentialIds("order-")
     agent = define_agent(
         name="order-assistant",
         instructions=INSTRUCTIONS,
         model=scripted,
         tools=[ORDER_STATUS],
         budget=Budget(max_steps=4, max_input_tokens=20_000, max_output_tokens=1_000),
-        clock=FixedClock(),
-        ids=SequentialIds("order-"),
+        clock=clock,
+        ids=ids,
     )
     return agent, scripted
 
@@ -204,7 +210,7 @@ class AnswerWithAToolTest(OfflineAsyncTestCase):
             ]
         )
 
-        run = agent.run("Where is my order A-1001?", context=Shop(customer_id="c-42"))
+        run: RunHandle = agent.run("Where is my order A-1001?", context=Shop(customer_id="c-42"))
         events: list[AgentEvent] = []
         async for event in run:
             events.append(event)
@@ -429,6 +435,7 @@ class AnswerWithAToolTest(OfflineAsyncTestCase):
             if running == 4:
                 four_running.set()
             await four_running.wait()
+            await asyncio.sleep(0)  # yield, as an await does in the reference, before leaving
             running -= 1
             return None
 

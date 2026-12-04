@@ -40,6 +40,7 @@ from lugos.core import (
     Save,
     SaveEnd,
     SaveEntry,
+    SavePort,
     SaveState,
     SerializableError,
     SerializedRunState,
@@ -214,8 +215,10 @@ class MakeARunDurableTest(OfflineAsyncTestCase):
         """
         blog = Blog([LOOKUP_AND_PUBLISH, say("Published.")])
         record = MemoryRecord()
+        # MemoryRecord has the members of the SavePort protocol: `journal` and `save`.
+        port: SavePort = record
 
-        result = await blog.agent.run("Publish my draft.", durable=record).result
+        result = await blog.agent.run("Publish my draft.", durable=port).result
         # An external tool (one that calls another service) is journaled the same way.
         external = Blog([LOOKUP_AND_PUBLISH, say("Published.")], effect="external")
         external_record = MemoryRecord()

@@ -180,7 +180,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/tools/test/usage/declare-a-tool-idempotent.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/define-a-tool-from-a-schema.test.ts` | 2 / 3 | "FR-TL6: given a tool defined from a typed schema, when its execute is written, then its input has the type the schema infers and a wrong use fails type-checking": ts-only: an input type inferred from a schema library value at compile time; a Python `ToolInputSchema[I]` takes its type from its validator, which pyright checks |
 | `packages/tools/test/usage/delegate-a-task-to-a-subagent.test.ts` | 1 / 1 | — |
-| `packages/tools/test/usage/fix-a-refused-tool-definition.test.ts` | 2 / 4 | "given a schema with a type JSON Schema cannot express, such as a date, when defineTool is called, then it throws LugosConfigError: send an ISO string instead": ts-only: a schema library value converted through Standard JSON Schema; a Python input schema is given as JSON Schema, so there is no conversion to refuse<br>"given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is called, then it throws LugosConfigError": ts-only: a Standard JSON Schema converter whose output is not a JSON object; a Python `ToolInputSchema.schema` is a `JsonSchema`, which pyright checks |
+| `packages/tools/test/usage/fix-a-refused-tool-definition.test.ts` | 4 / 4 | — |
 | `packages/tools/test/usage/plan-a-long-run-with-a-todo-list.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/report-a-tool-failure-to-the-model.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/retry-an-idempotent-tool.test.ts` | 1 / 1 | — |

@@ -13,7 +13,9 @@ from pathlib import Path
 
 from lugos.core import HttpRequest
 from lugos.testing import (
+    CassetteBody,
     CassetteFileField,
+    CassetteFormField,
     CassetteMultipart,
     CassetteTextField,
     OfflineAsyncTestCase,
@@ -111,6 +113,9 @@ class RecordHttpExchangesTest(OfflineAsyncTestCase):
         self.assertEqual(cassette.request.headers["x-tenant-secret"], "[REDACTED]")
         self.assertEqual(cassette.response.headers["x-tenant-secret"], "[REDACTED]")
         self.assertEqual(cassette.request.headers["authorization"], "[REDACTED]")
+        # A body is kept as text, or as the fields of a multipart form.
+        body: CassetteBody = cassette.request.body
+        self.assertIsInstance(body, str)
         for value in secrets.values():
             self.assertNotIn(value, written)
 
@@ -136,7 +141,7 @@ class RecordHttpExchangesTest(OfflineAsyncTestCase):
         )
 
         written = only_cassette(directory)
-        fields = (
+        fields: tuple[CassetteFormField, ...] = (
             CassetteTextField(name="model", value="m"),
             CassetteFileField(
                 name="file",

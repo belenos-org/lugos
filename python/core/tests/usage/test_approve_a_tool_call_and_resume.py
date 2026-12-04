@@ -10,6 +10,7 @@ Guide: packages/core/README.md, API surface, `Tool.needsApproval`, `RunOptions.r
 `approvals`; the hitl guide (docs/guides/hitl.md) adds stores and an approval desk.
 """
 
+import copy
 import json
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -53,6 +54,7 @@ from lugos.core import (
     ToolResult,
     ToolResultReported,
     Valid,
+    Validator,
     define_agent,
     run_state_from_json,
     run_state_to_json,
@@ -129,10 +131,13 @@ def to_transfer(value: JsonValue) -> Transfer | None:
     return Transfer(to=str(value["to"]), amount=amount)
 
 
-def validate_transfer(value: JsonValue) -> Valid[Transfer] | Invalid:
+def check_transfer(value: JsonValue) -> Valid[Transfer] | Invalid:
     """Check a transfer: the validator gives `execute` and `needs_approval` the transfer."""
     valid = to_transfer(value)
     return Valid(value=valid) if valid else Invalid(issues=(Issue(message="not a transfer"),))
+
+
+validate_transfer: Validator[Transfer] = check_transfer
 
 
 def large(input: Transfer, _ctx: ToolContext) -> bool:
@@ -371,6 +376,11 @@ class ApproveAToolCallAndResumeTest(OfflineAsyncTestCase):
                 approvals={"bank-3": Approved()},
             )
         self.assertEqual(raised.exception.code, "wire_invalid")
+        # One built in memory is refused by run itself.
+        built = copy.copy(state)
+        object.__setattr__(built, "version", 2)
+        with self.assertRaises(LugosConfigError):
+            agent.run(resume=built, approvals={"bank-3": Approved()})
         with self.assertRaises(LugosConfigError):
             agent.run("Pay again.", resume=state, approvals={"bank-3": Approved()})
         with self.assertRaises(LugosConfigError):

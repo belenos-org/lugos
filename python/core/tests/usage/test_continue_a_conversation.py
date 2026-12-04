@@ -24,6 +24,7 @@ from lugos.core import (
     Budget,
     Conversation,
     ConversationExchange,
+    ConversationStore,
     FinishPart,
     FinishReason,
     Invalid,
@@ -135,7 +136,8 @@ class ContinueAConversationTest(OfflineAsyncTestCase):
         # A second run of the same conversation sends the first exchange before its input;
         # without `last`, a run loads the last 10 exchanges.
         with self.subTest("a second run sends the first exchange"):
-            store = MemoryStore()
+            # MemoryStore has the methods of the ConversationStore protocol.
+            store: ConversationStore = MemoryStore()
             model = ScriptedModel([say("Hello Ada."), say("You are Ada.")])
             chat = define_agent(
                 name="chat", instructions="Be brief.", model=model, budget=Budget(max_steps=1)

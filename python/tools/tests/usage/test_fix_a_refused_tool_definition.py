@@ -8,12 +8,13 @@ Task: fix a tool definition that `define_tool` refuses. A broken definition rais
 """
 
 import json
+from datetime import date
 
-from lugos.core import JsonValue, LugosConfigError, Tool, ToolContext
+from lugos.core import JsonSchema, JsonValue, LugosConfigError, Tool, ToolContext
 from lugos.testing import OfflineTestCase
-from lugos.tools import define_tool
+from lugos.tools import ToolInputSchema, define_tool
 
-from ..support.agents import ANY_OBJECT
+from ..support.agents import ANY_OBJECT, accept
 
 
 def nothing(_input: JsonValue, _ctx: ToolContext) -> object:
@@ -62,3 +63,42 @@ class FixARefusedToolDefinitionTest(OfflineTestCase):
         with self.assertRaisesRegex(LugosConfigError, "find_events"):
             find_events(timeout_ms=0)
         find_events(timeout_ms=1)
+
+    def test_date_in_schema(self) -> None:
+        """given a schema with a type JSON Schema cannot express, such as a date, when defineTool
+        is called, then it throws LugosConfigError: send an ISO string instead
+        """
+        # A schema built in code can hold a value JSON cannot carry; a type checker may not see it
+        # when the schema is assembled from data, as here.
+        with_date: JsonSchema = dict(json.loads('{"type": "string"}'), default=date(2026, 1, 1))
+        with self.assertRaisesRegex(LugosConfigError, "find_events"):
+            define_tool(
+                name="find_events",
+                description="List events in a city.",
+                input=ToolInputSchema(schema=with_date, validate=accept),
+                effect="read",
+                execute=nothing,
+            )
+        iso: JsonSchema = {"type": "string", "format": "date", "default": "2026-01-01"}
+        define_tool(
+            name="find_events",
+            description="List events in a city.",
+            input=ToolInputSchema(schema=iso, validate=accept),
+            effect="read",
+            execute=nothing,
+        )
+
+    def test_schema_not_an_object(self) -> None:
+        """given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is
+        called, then it throws LugosConfigError
+        """
+        # What a caller without a type checker could pass: a schema read from a file as an array.
+        not_an_object: JsonSchema = json.loads("[]")
+        with self.assertRaises(LugosConfigError):
+            define_tool(
+                name="find_events",
+                description="List events in a city.",
+                input=ToolInputSchema(schema=not_an_object, validate=accept),
+                effect="read",
+                execute=nothing,
+            )

@@ -26,6 +26,7 @@ from lugos.core import (
     ModelStreamPart,
     OutputSchema,
     ReportedUsage,
+    ResponseFormat,
     SerializableError,
     TextDeltaPart,
     Valid,
@@ -103,7 +104,8 @@ class ReturnStructuredOutputTest(OfflineAsyncTestCase):
 
         result = await agent.run("Extract the invoice: total 129.50 EUR.").result
 
-        self.assertEqual(model.requests[0].response_format, JsonFormat(schema=INVOICE_SCHEMA))
+        response_format: ResponseFormat | None = model.requests[0].response_format
+        self.assertEqual(response_format, JsonFormat(schema=INVOICE_SCHEMA))
         self.assertEqual(result.stop_reason, "end")
         self.assertEqual(result.output, {"total": 129.5, "currency": "EUR"})
 

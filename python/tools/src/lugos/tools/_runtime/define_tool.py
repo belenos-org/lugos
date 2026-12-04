@@ -74,9 +74,12 @@ def define_tool(
     `max_result_bytes` caps the UTF-8 size of the result's JSON text: a larger result becomes a
     `TruncatedResult`. `idempotent` declares that executing the tool again with the same
     `ctx.idempotency_key` has no further effect. A `ToolError` returned by `execute` passes
-    unchanged. Raises `LugosConfigError` for a `timeout_ms` that is not a positive number or a
-    `max_result_bytes` that is not an integer of at least 64.
+    unchanged. Raises `LugosConfigError` for a `timeout_ms` that is not a positive number, a
+    `max_result_bytes` that is not an integer of at least 64, or an input schema that is not a JSON
+    object holding JSON data only (a date there is sent as an ISO string instead).
     """
+    if not is_json(input.schema) or not isinstance(input.schema, dict):
+        raise LugosConfigError(f"the input schema of {name} is not a JSON object of JSON data")
     if timeout_ms is not None and not (timeout_ms > 0 and math.isfinite(timeout_ms)):
         raise LugosConfigError(f"timeoutMs of {name} must be a positive number, not {timeout_ms}")
     if max_result_bytes is not None and not is_whole(max_result_bytes, MINIMUM_RESULT_BYTES):

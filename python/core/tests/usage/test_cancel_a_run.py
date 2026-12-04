@@ -14,6 +14,7 @@ from typing import Never
 
 from lugos.core import (
     AbortController,
+    AbortError,
     AbortSignal,
     Agent,
     AgentEvent,
@@ -122,6 +123,8 @@ class CancelARunTest(OfflineAsyncTestCase):
                 leave.abort()
 
         self.assertTrue(model.signals[0].aborted)
+        # Without a reason, abort() gives the signal an AbortError.
+        self.assertIsInstance(model.signals[0].reason, AbortError)
         charged, finished = events[-2:]
         assert isinstance(charged, UsageReported)
         self.assertTrue(charged.usage.estimated)

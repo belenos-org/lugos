@@ -1,0 +1,3 @@
+{
+  "Address": "The type of the address the socket stand-ins of deny_network receive, as Python's socket functions take it (a tuple, a text or the bytes of a Unix path). A test reads a refused attempt through NetworkAttempt.target, its address as text (test_forbid_network_access_in_tests.py), and never builds an Address."
+}
