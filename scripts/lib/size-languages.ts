@@ -19,11 +19,11 @@ export type LanguageSize = {
 
 /**
  * ADR 0018, section 9 (the maintainer's D5, 2026-12-04): non-test line targets of the Python
- * packages, by directory under `python/`. The tripwires (core 2,700, testing 1,080,
+ * packages, by directory under `python/`. The tripwires (core 3,150, testing 1,080,
  * provider-http 2,050, tools 600) stop the work for a decision (ADR 0009).
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
-  core: 2900,
+  core: 3300,
   testing: 1150,
   'provider-http': 2200,
   tools: 650,

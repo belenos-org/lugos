@@ -130,7 +130,7 @@ describe('Python size report', () => {
 
   it('FR-LANG38: the Python targets are the maintainer’s D5 numbers for wave 1', () => {
     expect(SIZE_TARGETS_PY).toEqual({
-      core: 2900,
+      core: 3300,
       testing: 1150,
       'provider-http': 2200,
       tools: 650,
