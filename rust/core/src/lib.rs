@@ -3,9 +3,75 @@
 //! The lugos core: agents, runs, events and ports, written against `futures` with no async
 //! runtime (ADR 0018, section 7).
 //!
-//! This is the tracer of the Rust implementation (M15 T12b): a run of one step whose model streams
-//! text and reports its usage, and the serde forms of the events it emits. The other events,
-//! tools, further steps, hooks and the pure state machine come with the tasks that port them.
+//! Every type that crosses a boundary has the reference's JSON form through serde: events, messages,
+//! stream parts, tool calls and results, usage, approval requests and records, run states, run
+//! records and their journals. A field the reference may write as `null` or leave out is an
+//! `Option<Value>` that reads a present `null` as `Some(Value::Null)` and an absent field as `None`;
+//! reading a value that is not one of those forms is an `Err`. Fallible functions return
+//! [`LugosError`], whose [`ErrorCode`] is stable.
+//!
+//! The run is still the tracer's (M15 T12b): one step whose model streams text and reports its
+//! usage. Tools, further steps, hooks and the pure state machine come with the tasks that port
+//! them.
+//!
+//! # Evolution
+//!
+//! Enums that will grow are `#[non_exhaustive]`, so a `match` outside this crate keeps a wildcard
+//! arm:
+//!
+//! ```
+//! use lugos_core::AgentEvent;
+//!
+//! fn label(event: &AgentEvent) -> &'static str {
+//!     match event {
+//!         AgentEvent::RunStarted { .. } => "started",
+//!         AgentEvent::RunFinished { .. } | AgentEvent::RunError { .. } => "ended",
+//!         _ => "running",
+//!     }
+//! }
+//! # assert_eq!(label(&AgentEvent::StepStarted { step: 1 }), "running");
+//! ```
+//!
+//! An exhaustive `match` on [`AgentEvent`], naming every variant of today, does not compile:
+//!
+//! ```compile_fail,E0004
+//! use lugos_core::AgentEvent;
+//!
+//! fn label(event: &AgentEvent) -> &'static str {
+//!     match event {
+//!         AgentEvent::RunStarted { .. } => "run.started",
+//!         AgentEvent::StepStarted { .. } => "step.started",
+//!         AgentEvent::TextDelta { .. } => "text.delta",
+//!         AgentEvent::ObjectDelta { .. } => "object.delta",
+//!         AgentEvent::ToolCall { .. } => "tool.call",
+//!         AgentEvent::ToolResult { .. } => "tool.result",
+//!         AgentEvent::Decision { .. } => "decision",
+//!         AgentEvent::Interrupt { .. } => "interrupt",
+//!         AgentEvent::Usage { .. } => "usage",
+//!         AgentEvent::RunFinished { .. } => "run.finished",
+//!         AgentEvent::RunError { .. } => "run.error",
+//!     }
+//! }
+//! ```
+//!
+//! Option structs are `#[non_exhaustive]` and implement `Default`: start from `default()` and
+//! assign fields.
+//!
+//! ```
+//! let mut options = lugos_core::AgentOptions::default();
+//! options.name = "support".to_owned();
+//! # assert_eq!(options.name, "support");
+//! ```
+//!
+//! A struct literal of an options struct does not compile outside this crate:
+//!
+//! ```compile_fail,E0639
+//! let options = lugos_core::AgentOptions {
+//!     name: "support".to_owned(),
+//!     instructions: None,
+//!     ids: None,
+//! };
+//! ```
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -13,12 +79,28 @@ mod domain;
 mod ports;
 mod runtime;
 
+pub use domain::decision::{
+    ApprovalAnswer, ApprovalRequest, Approvals, Decision, DenialAction, Elicitation, HookName,
+    OutcomeUnknown,
+};
+pub use domain::errors::{ErrorCode, LugosError, SerializableError};
 pub use domain::events::{AgentEvent, StopReason};
-pub use domain::messages::{Message, UserPart};
-pub use domain::model_call::{FinishReason, ModelRequest, ModelStreamPart, UnifiedFinishReason};
+pub use domain::journal::{JournalEntry, RunEnd, SettledOutcome};
+pub use domain::json::JsonSchema;
+pub use domain::messages::{AssistantPart, Message, ProviderData, ToolPart, UserPart};
+pub use domain::model_call::{
+    FinishReason, ModelRequest, ModelStreamPart, NamedTool, ResponseFormat, ToolChoice, ToolSpec,
+    UnifiedFinishReason,
+};
 pub use domain::run_result::RunResult;
-pub use domain::usage::{ReportedUsage, Usage};
+pub use domain::run_state::{
+    CheckpointPoint, ConversationExchange, EndOutput, RunConversation, Saved, SerializedRunState,
+};
+pub use domain::tool_call::{Effect, ToolCall, ToolErrorCode, ToolResult, ToolResultKind};
+pub use domain::usage::{PartialUsage, ReportedUsage, Usage};
+pub use ports::approval_store::{ApprovalRecord, ApprovalStatus, ElicitationAction};
 pub use ports::ids::IdGen;
 pub use ports::model::ModelPort;
+pub use ports::run_store::{RecordLease, RunRecord, RunStatus};
 pub use runtime::agent::{Agent, AgentOptions, define_agent};
 pub use runtime::run_handle::RunHandle;

@@ -116,7 +116,10 @@ impl Run {
                         content: vec![UserPart::Text { text }],
                     });
                     self.phase = Phase::Streaming {
-                        parts: self.agent.model.stream(ModelRequest { messages }),
+                        parts: self.agent.model.stream(ModelRequest {
+                            messages,
+                            ..ModelRequest::default()
+                        }),
                         message_id: self.agent.ids.next_id(),
                         reply: String::new(),
                         reported: ReportedUsage::default(),
@@ -145,6 +148,14 @@ impl Run {
                     }
                     Some(ModelStreamPart::Finish { usage, .. }) => {
                         reported = usage.unwrap_or_default();
+                        self.phase = Phase::Streaming {
+                            parts,
+                            message_id,
+                            reply,
+                            reported,
+                        };
+                    }
+                    Some(_) => {
                         self.phase = Phase::Streaming {
                             parts,
                             message_id,

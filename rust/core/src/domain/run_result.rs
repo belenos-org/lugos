@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: CECILL-C
 //! The outcome of a run, folded from its events.
 
+use super::errors::SerializableError;
 use super::events::{AgentEvent, StopReason};
+use super::run_state::SerializedRunState;
 use super::usage::Usage;
 use serde::Serialize;
 use serde_json::Value;
 
-/// The outcome of a run: its output, if any, its summed usage and why it stopped.
+/// The outcome of a run: its output, if any, its summed usage, and why it stopped or its error.
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -20,6 +22,12 @@ pub struct RunResult {
     /// Why the run stopped, once it has.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stop_reason: Option<StopReason>,
+    /// The error of `run.error`, if the run failed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<SerializableError>,
+    /// The state of the last `interrupt`, from which the run resumes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<SerializedRunState>,
 }
 
 impl RunResult {
@@ -29,6 +37,8 @@ impl RunResult {
         for event in events {
             match event {
                 AgentEvent::Usage { usage } => result.usage = result.usage.add(usage),
+                AgentEvent::Interrupt { state, .. } => result.state = Some(state.as_ref().clone()),
+                AgentEvent::RunError { error } => result.error = Some(error.clone()),
                 AgentEvent::RunFinished {
                     stop_reason,
                     output,
