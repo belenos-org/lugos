@@ -1,0 +1,105 @@
+{
+  "source": "api/core.d.ts ApprovalRequest, ApprovalRecord and ApprovalAnswer",
+  "cases": [
+    {
+      "name": "ApprovalRequest: a write tool call",
+      "json": "{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}"
+    },
+    {
+      "name": "ApprovalRequest: an elicitation with its carry",
+      "json": "{\"call\":{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"lookup\"},\"carry\":{\"page\":2},\"effect\":\"read\",\"elicitation\":{\"message\":\"Which address?\",\"requestedSchema\":{\"type\":\"object\"}},\"reason\":\"the tool asks the user\",\"requestId\":\"id-4\"}"
+    },
+    {
+      "name": "ApprovalRequest: an unknown outcome",
+      "json": "{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"outcomeUnknown\":{\"key\":\"id-1:1:0\"},\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}"
+    },
+    {
+      "name": "ApprovalRequest.carry: present",
+      "json": "{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"carry\":{\"cursor\":\"a\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}"
+    },
+    {
+      "name": "ApprovalRequest.carry: null",
+      "json": "{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"carry\":null,\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}"
+    },
+    {
+      "name": "ApprovalRequest.carry: absent",
+      "json": "{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}"
+    },
+    {
+      "name": "ApprovalRecord: pending, every optional field absent",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord: answered, every optional field present",
+      "json": "{\"action\":\"accept\",\"answeredAt\":1767225700000,\"answeredBy\":\"ana\",\"assignees\":[\"ops\"],\"callId\":\"call-refund\",\"content\":{\"amount\":5},\"createdAt\":1767225600000,\"editedInput\":{\"amount\":5,\"id\":\"A-1\"},\"effect\":\"write\",\"elicitation\":{\"message\":\"Amount?\",\"requestedSchema\":{\"type\":\"object\"}},\"expiresAt\":1767229200000,\"input\":{\"id\":\"A-1\"},\"outcomeUnknown\":{\"key\":\"id-1:1:0\"},\"reason\":\"partial refund\",\"requestId\":\"id-3\",\"requestReason\":\"refund needs approval\",\"runId\":\"id-1\",\"status\":\"edited\",\"toolName\":\"refund\",\"version\":1}"
+    },
+    {
+      "name": "ApprovalRecord.input: present",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"input\":{\"id\":\"A-1\"},\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.input: null",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"input\":null,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.input: absent",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.editedInput: present",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"editedInput\":[1,2],\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.editedInput: null",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"editedInput\":null,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.editedInput: absent",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.content: present",
+      "json": "{\"assignees\":[],\"content\":\"yes\",\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.content: null",
+      "json": "{\"assignees\":[],\"content\":null,\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalRecord.content: absent",
+      "json": "{\"assignees\":[],\"createdAt\":1767225600000,\"expiresAt\":1767229200000,\"requestId\":\"id-3\",\"runId\":\"id-1\",\"status\":\"pending\",\"version\":0}"
+    },
+    {
+      "name": "ApprovalAnswer: approved",
+      "json": "{\"answer\":\"approved\"}"
+    },
+    {
+      "name": "ApprovalAnswer: denied, with a reason and an action",
+      "json": "{\"action\":\"decline\",\"answer\":\"denied\",\"reason\":\"no\"}"
+    },
+    {
+      "name": "ApprovalAnswer.input: present",
+      "json": "{\"answer\":\"approved\",\"input\":{\"id\":\"A-2\"}}"
+    },
+    {
+      "name": "ApprovalAnswer.input: null",
+      "json": "{\"answer\":\"approved\",\"input\":null}"
+    },
+    {
+      "name": "ApprovalAnswer.input: absent",
+      "json": "{\"answer\":\"approved\"}"
+    },
+    {
+      "name": "ApprovalAnswer.content: present",
+      "json": "{\"answer\":\"approved\",\"content\":{\"address\":\"Paris\"}}"
+    },
+    {
+      "name": "ApprovalAnswer.content: null",
+      "json": "{\"answer\":\"approved\",\"content\":null}"
+    },
+    {
+      "name": "ApprovalAnswer.content: absent",
+      "json": "{\"answer\":\"approved\"}"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 |---|---|---|
 | `dco` | sign-off of every commit | no |
 | `install` | frozen-lockfile install | yes |
-| `check` | format, lint, build, type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, no publication, export coverage of the usage tests | no |
+| `check` | format, lint, build, the cross-language suite's data (`conformance/` regenerated and compared), type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, parity maps, no publication, export coverage of the usage tests | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
 | `pack` | builds, writes the SBOMs and packs the 16 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
@@ -34,11 +34,14 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | Archives checked and smoke-tested installed (`pack`), and a CycloneDX SBOM per package whose closure has only allowed licences | What npm installs is what was tested, on every supported runtime (ADR 0013, sections 5 and 6) |
 | Every export used by a usage test or excluded with a reason, and usage tests importing lugos only through `@lugos/*` entry points (`check-usage`) | The usage tests document the SDK: a newcomer learns each export from a program that imports it as an application does (M10, FR-USE1 and FR-USE2) |
 | Usage tests counted toward the Node coverage (`scripts/lib/aliases.ts`): Vitest resolves `@lugos/*` to `src/`, Bun loads `dist/`, the `pack` stage the archives | A test kept only to carry coverage is not documentation; the built output and the archives stay tested as an application sees them (decisions, 2 Dec 23:30) |
+| The cross-language suite's data regenerated and compared (`conformance/generate.ts --check`): the spec pin, the spec suite and the fixtures under `conformance/`, which two runs write byte for byte | The language implementations follow the reference's tests at the spec pin and reproduce its fixtures; a stale file would let them follow something the reference no longer does (ADR 0018, section 4) |
+| Parity maps (`check-parity`): one row per reference test file of the waves, counts read from the implementations' tests, one gap with a reason from a closed set for each entry not ported, none of `ts-only` or `divergence` on a guarded entry | A language implementation's coverage of the reference is counted, not claimed, and a promise of lugos never becomes an accepted gap (ADR 0018, section 4) |
 | No publication anywhere (`check-publish`): no workflow line, package script, shell line or spawn runs `npm publish`, `bun publish`, `changeset publish` or `npm dist-tag` | Only the maintainer publishes, from his machine (ADR 0013, section 7) |
 
 ## Writing scripts
 
 - Scripts are TypeScript and use only `node:*` APIs, so they run under Bun and Node alike. Shell is limited to `ci-local.sh`.
+- `scripts/conformance/` is the cross-language suite's code (ADR 0018, section 2). Unlike the other scripts, it imports the reference through its `@lugos/*` entry points, as `examples/` does, since it runs the reference to write the fixtures; it runs after `build`. `scripts/test/conformance/` holds the reference's tests of the suite.
 - Each check fails naming the file and the rule, and has tests under `test/` that plant the violation it catches.
 - Passing a key into a container goes by variable name only (`-e NAME`), never by value on a command line or on disk.
 

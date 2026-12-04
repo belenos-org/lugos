@@ -1,0 +1,69 @@
+{
+  "source": "api/core.d.ts AgentEvent",
+  "cases": [
+    {
+      "name": "run.started",
+      "json": "{\"agent\":\"wire\",\"model\":\"fake:model\",\"runId\":\"id-1\",\"type\":\"run.started\"}"
+    },
+    {
+      "name": "step.started",
+      "json": "{\"step\":1,\"type\":\"step.started\"}"
+    },
+    {
+      "name": "usage",
+      "json": "{\"type\":\"usage\",\"usage\":{\"inputTokens\":40,\"outputTokens\":9}}"
+    },
+    {
+      "name": "tool.call",
+      "json": "{\"call\":{\"callId\":\"call-lookup\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"lookup\"},\"type\":\"tool.call\"}"
+    },
+    {
+      "name": "tool.result value",
+      "json": "{\"result\":{\"callId\":\"call-lookup\",\"kind\":\"value\",\"name\":\"lookup\",\"output\":{\"items\":[1,2.5,null],\"status\":\"shipped\"}},\"type\":\"tool.result\"}"
+    },
+    {
+      "name": "tool.result error",
+      "json": "{\"result\":{\"callId\":\"call-failing\",\"kind\":\"error\",\"name\":\"failing\",\"output\":{\"code\":\"tool_failed\",\"message\":\"no such order\"}},\"type\":\"tool.result\"}"
+    },
+    {
+      "name": "text.delta",
+      "json": "{\"delta\":\"Shipped, \",\"messageId\":\"id-4\",\"type\":\"text.delta\"}"
+    },
+    {
+      "name": "run.finished",
+      "json": "{\"output\":\"Shipped, arriving Thursday.\",\"stopReason\":\"end\",\"type\":\"run.finished\"}"
+    },
+    {
+      "name": "interrupt",
+      "json": "{\"request\":{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"},\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"type\":\"interrupt\"}"
+    },
+    {
+      "name": "decision",
+      "json": "{\"decision\":{\"kind\":\"deny\",\"reason\":\"not on Sundays\"},\"hook\":\"beforeTool\",\"type\":\"decision\"}"
+    },
+    {
+      "name": "tool.result denied",
+      "json": "{\"result\":{\"callId\":\"call-lookup\",\"kind\":\"denied\",\"name\":\"lookup\",\"output\":{\"code\":\"denied\",\"message\":\"not on Sundays\"}},\"type\":\"tool.result\"}"
+    },
+    {
+      "name": "run.error",
+      "json": "{\"error\":{\"message\":\"upstream unavailable\",\"name\":\"Error\"},\"type\":\"run.error\"}"
+    },
+    {
+      "name": "object.delta",
+      "json": "{\"messageId\":\"id-9\",\"partial\":{\"items\":[1],\"status\":\"ship\"},\"type\":\"object.delta\"}"
+    },
+    {
+      "name": "run.finished.output: present",
+      "json": "{\"output\":\"Shipped, arriving Thursday.\",\"stopReason\":\"end\",\"type\":\"run.finished\"}"
+    },
+    {
+      "name": "run.finished.output: null",
+      "json": "{\"output\":null,\"stopReason\":\"end\",\"type\":\"run.finished\"}"
+    },
+    {
+      "name": "run.finished.output: absent",
+      "json": "{\"stopReason\":\"interrupted\",\"type\":\"run.finished\"}"
+    }
+  ]
+}

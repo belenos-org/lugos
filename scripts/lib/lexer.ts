@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // A small token lexer for the architecture checks (ADR 0003, section 1). It knows comments,
 // strings, template literals with nested `${}` and regular-expression literals, so that text
-// inside them is never read as code. It is not a parser: it only serves check-deps.
+// inside them is never read as code. It is not a parser: it serves check-deps and the other checks,
+// and, with spans, the title extractor of the cross-language suite (ADR 0018, section 4).
 
 export type Token = {
   kind: 'identifier' | 'string' | 'template' | 'number' | 'regex' | 'punctuator'
@@ -11,6 +12,8 @@ export type Token = {
   /** One-based line where the token starts. */
   line: number
 }
+/** A token with its source offsets: `source.slice(start, end)` is its text, delimiters included. */
+export type SpannedToken = Token & { start: number; end: number }
 export type ImportSpecifier = { specifier: string; line: number }
 
 const PUNCTUATORS = [
@@ -82,16 +85,19 @@ function regexAllowed(previous: Token | undefined): boolean {
 }
 
 class Lexer {
-  readonly tokens: Token[] = []
+  readonly tokens: (Token | SpannedToken)[] = []
   private index = 0
   private line = 1
   private braceDepth = 0
   /** Brace depth at which each open template expression `${` started. */
   private readonly templates: number[] = []
 
-  constructor(private readonly source: string) {}
+  constructor(
+    private readonly source: string,
+    private readonly spans = false,
+  ) {}
 
-  run(): Token[] {
+  run(): (Token | SpannedToken)[] {
     while (this.index < this.source.length) this.next()
     return this.tokens
   }
@@ -108,8 +114,9 @@ class Lexer {
     return text
   }
 
-  private push(kind: Token['kind'], value: string, line: number) {
-    this.tokens.push({ kind, value, line })
+  /** Adds a token; with spans, it starts at `start` and ends at `end` (by default, here). */
+  private push(kind: Token['kind'], value: string, line: number, start: number, end = this.index) {
+    this.tokens.push(this.spans ? { kind, value, line, start, end } : { kind, value, line })
   }
 
   private next() {
@@ -134,48 +141,52 @@ class Lexer {
 
   private readWord(kind: 'identifier' | 'number') {
     const line = this.line
+    const start = this.index
     const pattern = kind === 'number' ? /[\w$.]/ : IDENTIFIER_CHAR
     let value = ''
     while (this.index < this.source.length && pattern.test(this.peek())) value += this.advance()
-    this.push(kind, value, line)
+    this.push(kind, value, line, start)
   }
 
   private readString(quote: string) {
     const line = this.line
+    const start = this.index
     this.advance()
     let value = ''
     while (this.index < this.source.length && this.peek() !== quote && this.peek() !== '\n') {
       value += this.advance(this.peek() === '\\' ? 2 : 1)
     }
     this.advance()
-    this.push('string', value, line)
+    this.push('string', value, line, start)
   }
 
   /** Reads template text up to the closing backtick or the next `${`. */
   private readTemplate() {
     const line = this.line
+    const start = this.index
     this.advance()
     let value = ''
     while (this.index < this.source.length) {
       if (this.peek() === '`') {
         this.advance()
-        this.push('template', value, line)
+        this.push('template', value, line, start)
         return
       }
       if (this.peek() === '$' && this.peek(1) === '{') {
-        this.push('template', value, line)
-        this.push('punctuator', '${', this.line)
+        this.push('template', value, line, start)
+        this.push('punctuator', '${', this.line, this.index, this.index + 2)
         this.advance(2)
         this.templates.push(this.braceDepth)
         return
       }
       value += this.advance(this.peek() === '\\' ? 2 : 1)
     }
-    this.push('template', value, line)
+    this.push('template', value, line, start)
   }
 
   private readRegex() {
     const line = this.line
+    const start = this.index
     let end = this.index + 1
     let inClass = false
     for (; end < this.source.length; end += 1) {
@@ -189,11 +200,12 @@ class Lexer {
     const body = this.source.slice(this.index + 1, end)
     this.advance(end + 1 - this.index)
     while (IDENTIFIER_CHAR.test(this.peek())) this.advance()
-    this.push('regex', body, line)
+    this.push('regex', body, line, start)
   }
 
   private readPunctuator() {
     const line = this.line
+    const start = this.index
     const char = this.peek()
     if (char === '}' && this.templates.at(-1) === this.braceDepth) {
       this.templates.pop()
@@ -204,13 +216,18 @@ class Lexer {
     if (char === '}') this.braceDepth -= 1
     const operator = PUNCTUATORS.find((p) => this.source.startsWith(p, this.index)) ?? char
     this.advance(operator.length)
-    this.push('punctuator', operator, line)
+    this.push('punctuator', operator, line, start)
   }
 }
 
 /** Splits TypeScript or JavaScript source into tokens, dropping whitespace and comments. */
 export function tokenize(source: string): Token[] {
   return new Lexer(source).run()
+}
+
+/** `tokenize`, with each token's source offsets. */
+export function tokenizeWithSpans(source: string): SpannedToken[] {
+  return new Lexer(source, true).run().filter((token): token is SpannedToken => 'start' in token)
 }
 
 const isWord = (token: Token | undefined, value: string): boolean =>

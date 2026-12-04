@@ -17,7 +17,9 @@
       "!**/test/cassettes/live",
       "!.pack",
       "!node_modules",
-      "!**/sbom.cdx.json"
+      "!**/sbom.cdx.json",
+      "!conformance/fixtures",
+      "!conformance/spec-suite.json"
     ]
   },
   "formatter": {

@@ -1,0 +1,9 @@
+{
+  "source": "api/core.d.ts ToolCall",
+  "cases": [
+    {
+      "name": "a tool call",
+      "json": "{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"lookup\"}"
+    }
+  ]
+}

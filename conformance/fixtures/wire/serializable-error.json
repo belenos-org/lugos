@@ -1,0 +1,13 @@
+{
+  "source": "api/core.d.ts SerializableError",
+  "cases": [
+    {
+      "name": "with a code",
+      "json": "{\"code\":\"model_failed\",\"message\":\"the model call failed\",\"name\":\"LugosError\"}"
+    },
+    {
+      "name": "without a code",
+      "json": "{\"message\":\"x is not a function\",\"name\":\"TypeError\"}"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "source": "api/core.d.ts JournalEntry",
+  "cases": [
+    {
+      "name": "begun, outcome unknown",
+      "json": "{\"key\":\"run-1:1:0\"}"
+    },
+    {
+      "name": "attempt of an approved unknown outcome",
+      "json": "{\"attempt\":\"id-7\",\"key\":\"run-1:1:0\"}"
+    },
+    {
+      "name": "returned",
+      "json": "{\"key\":\"run-1:1:0\",\"outcome\":{\"type\":\"returned\",\"value\":{\"ok\":true}}}"
+    },
+    {
+      "name": "returned, with usage",
+      "json": "{\"key\":\"run-1:1:1\",\"outcome\":{\"type\":\"returned\",\"usage\":{\"inputTokens\":3,\"outputTokens\":1},\"value\":null}}"
+    },
+    {
+      "name": "coded",
+      "json": "{\"key\":\"run-1:1:0\",\"outcome\":{\"code\":\"tool_timeout\",\"message\":\"late\",\"type\":\"coded\"}}"
+    },
+    {
+      "name": "threw",
+      "json": "{\"key\":\"run-1:1:0\",\"outcome\":{\"error\":{\"message\":\"boom\",\"name\":\"Error\"},\"type\":\"threw\"}}"
+    }
+  ]
+}

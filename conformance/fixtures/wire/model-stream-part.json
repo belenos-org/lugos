@@ -1,0 +1,33 @@
+{
+  "source": "api/core.d.ts ModelStreamPart",
+  "cases": [
+    {
+      "name": "provider-data",
+      "json": "{\"data\":[{\"thinking\":\"x\"}],\"source\":\"messages\",\"type\":\"provider-data\"}"
+    },
+    {
+      "name": "text-delta",
+      "json": "{\"delta\":\"Hel\",\"type\":\"text-delta\"}"
+    },
+    {
+      "name": "tool-call",
+      "json": "{\"callId\":\"c1\",\"input\":\"{\\\"id\\\":\",\"name\":\"lookup\",\"type\":\"tool-call\"}"
+    },
+    {
+      "name": "finish without usage",
+      "json": "{\"finishReason\":{\"unified\":\"length\"},\"type\":\"finish\"}"
+    },
+    {
+      "name": "finish with usage",
+      "json": "{\"finishReason\":{\"raw\":\"end_turn\",\"unified\":\"stop\"},\"type\":\"finish\",\"usage\":{\"cacheWriteInputTokens\":4,\"inputTokens\":10}}"
+    },
+    {
+      "name": "error",
+      "json": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"x\",\"name\":\"LugosError\"},\"type\":\"error\"}"
+    },
+    {
+      "name": "error, request sent",
+      "json": "{\"error\":\"refused\",\"requestSent\":false,\"type\":\"error\"}"
+    }
+  ]
+}

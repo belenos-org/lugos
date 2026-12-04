@@ -1,0 +1,17 @@
+{
+  "source": "api/core.d.ts Usage",
+  "cases": [
+    {
+      "name": "without details",
+      "json": "{\"inputTokens\":12,\"outputTokens\":3}"
+    },
+    {
+      "name": "with every detail",
+      "json": "{\"cacheWriteInputTokens\":8,\"cachedInputTokens\":64,\"inputTokens\":120,\"outputTokens\":30,\"reasoningTokens\":12}"
+    },
+    {
+      "name": "estimated",
+      "json": "{\"estimated\":true,\"inputTokens\":4096,\"outputTokens\":512}"
+    }
+  ]
+}

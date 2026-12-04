@@ -1,0 +1,29 @@
+{
+  "source": "api/core.d.ts SerializedRunState",
+  "cases": [
+    {
+      "name": "an interrupt state, as the reference wrote it",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    },
+    {
+      "name": "every optional field absent",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    },
+    {
+      "name": "every optional field present",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"conversation\":{\"id\":\"conv-1\",\"input\":\"What is the status of order A-1?\"},\"endOutput\":{\"value\":{\"done\":true}},\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"saved\":{\"point\":\"reply\"},\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    },
+    {
+      "name": "endOutput.value: present",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"endOutput\":{\"value\":\"done\"},\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    },
+    {
+      "name": "endOutput.value: null",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"endOutput\":{\"value\":null},\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    },
+    {
+      "name": "endOutput.value: absent",
+      "json": "{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1}"
+    }
+  ]
+}

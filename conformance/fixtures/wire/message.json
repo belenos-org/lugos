@@ -1,0 +1,37 @@
+{
+  "source": "api/core.d.ts Message and its parts",
+  "cases": [
+    {
+      "name": "system message",
+      "json": "{\"content\":\"Answer with the tools.\",\"role\":\"system\"}"
+    },
+    {
+      "name": "user message",
+      "json": "{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"}"
+    },
+    {
+      "name": "assistant message",
+      "json": "{\"content\":[{\"data\":{\"encrypted\":\"e30=\",\"id\":\"rs_1\"},\"source\":\"responses\",\"type\":\"provider-data\"},{\"text\":\"Let me check.\",\"type\":\"text\"},{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"lookup\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}"
+    },
+    {
+      "name": "tool message",
+      "json": "{\"content\":[{\"callId\":\"call-1\",\"kind\":\"value\",\"name\":\"lookup\",\"output\":{\"s\":1},\"type\":\"tool-result\"}],\"role\":\"tool\"}"
+    },
+    {
+      "name": "text part",
+      "json": "{\"text\":\"Hi\",\"type\":\"text\"}"
+    },
+    {
+      "name": "tool-call part",
+      "json": "{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"lookup\",\"type\":\"tool-call\"}"
+    },
+    {
+      "name": "tool-result part",
+      "json": "{\"callId\":\"call-1\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"kind\":\"error\",\"name\":\"lookup\",\"output\":null,\"type\":\"tool-result\"}"
+    },
+    {
+      "name": "provider-data part",
+      "json": "{\"data\":{\"encrypted\":\"e30=\",\"id\":\"rs_1\"},\"source\":\"responses\",\"type\":\"provider-data\"}"
+    }
+  ]
+}

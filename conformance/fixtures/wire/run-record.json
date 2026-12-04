@@ -1,0 +1,41 @@
+{
+  "source": "api/core.d.ts RunRecord and RunEnd",
+  "cases": [
+    {
+      "name": "running, with a lease and a journal",
+      "json": "{\"journal\":[{\"key\":\"run-1:1:0\"},{\"attempt\":\"id-7\",\"key\":\"run-1:1:0\"},{\"key\":\"run-1:1:0\",\"outcome\":{\"type\":\"returned\",\"value\":{\"ok\":true}}}],\"lease\":{\"expiresAt\":1767225660000,\"owner\":\"worker-1\"},\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"running\",\"version\":1}"
+    },
+    {
+      "name": "interrupted",
+      "json": "{\"journal\":[],\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"interrupted\",\"version\":2}"
+    },
+    {
+      "name": "ended with end",
+      "json": "{\"end\":{\"output\":\"Shipped.\",\"stopReason\":\"end\"},\"journal\":[],\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"ended\",\"version\":3}"
+    },
+    {
+      "name": "ended, output null",
+      "json": "{\"end\":{\"output\":null,\"stopReason\":\"end\"},\"journal\":[],\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"ended\",\"version\":3}"
+    },
+    {
+      "name": "ended, output absent",
+      "json": "{\"end\":{\"stopReason\":\"max_steps\"},\"journal\":[],\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"ended\",\"version\":3}"
+    },
+    {
+      "name": "ended with an error",
+      "json": "{\"end\":{\"error\":{\"code\":\"model_failed\",\"message\":\"the model call failed\",\"name\":\"LugosError\"}},\"journal\":[],\"runId\":\"id-1\",\"state\":{\"agent\":\"wire\",\"approvals\":[{\"call\":{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"},\"effect\":\"write\",\"reason\":\"refund needs approval\",\"requestId\":\"id-3\"}],\"messages\":[{\"content\":\"Answer with the tools.\",\"role\":\"system\"},{\"content\":[{\"text\":\"What is the status of order A-1?\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"call-refund\",\"input\":\"{\\\"id\\\":\\\"A-1\\\"}\",\"name\":\"refund\"}],\"runId\":\"id-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":40,\"outputTokens\":9},\"version\":1},\"status\":\"ended\",\"version\":3}"
+    },
+    {
+      "name": "RunEnd.output: present",
+      "json": "{\"output\":{\"total\":3},\"stopReason\":\"end\"}"
+    },
+    {
+      "name": "RunEnd.output: null",
+      "json": "{\"output\":null,\"stopReason\":\"end\"}"
+    },
+    {
+      "name": "RunEnd.output: absent",
+      "json": "{\"stopReason\":\"end\"}"
+    }
+  ]
+}
