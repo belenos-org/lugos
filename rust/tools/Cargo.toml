@@ -9,6 +9,11 @@ rust-version = "1.85"
 license = "CECILL-C"
 
 [dependencies]
+lugos-core = { path = "../core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+futures = { workspace = true }
 
 [dev-dependencies]
-
+lugos-testing = { path = "../testing" }
+futures = { workspace = true, features = ["executor"] }

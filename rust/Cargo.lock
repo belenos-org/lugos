@@ -115,6 +115,13 @@ dependencies = [
 [[package]]
 name = "lugos-tools"
 version = "0.1.0"
+dependencies = [
+ "futures",
+ "lugos-core",
+ "lugos-testing",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "memchr"
