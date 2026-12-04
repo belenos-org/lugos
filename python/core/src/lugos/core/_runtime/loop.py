@@ -15,25 +15,29 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import Generic, Never, TypeAlias, TypeGuard, TypeVar
 
-from .._domain.decision import Decision, Interrupt, Proceed
+from .._domain.decision import Decision, Interrupt, Proceed, ToolElicitation
 from .._domain.errors import LugosError
 from .._domain.events import AgentEvent
-from .._domain.json import JsonValue, is_json_value
+from .._domain.json import UNSET, JsonValue, is_json_value
 from .._domain.model_call import ModelRequest, ModelStreamPart, PreparedRequest
 from .._domain.outcomes import (
     ApprovalNeeded,
     Coded,
     InvalidInput,
     Returned,
+    Save,
     Threw,
     ToolOutcome,
     UnknownOutcome,
 )
-from .._domain.serializable_error import to_serializable_error
+from .._domain.serializable_error import SerializableError, to_serializable_error
 from .._domain.tool_call import ToolError
 from .._domain.transition import (
     Aborted,
+    AppendConversation,
+    Appended,
     CallModel,
+    CheckOutput,
     Command,
     Consult,
     ConsultAfterModel,
@@ -43,10 +47,14 @@ from .._domain.transition import (
     Decided,
     Emit,
     Failed,
+    LeaseLost,
+    LoadConversation,
+    Loaded,
     LoopInput,
     ModelAborted,
     ModelEnded,
     ModelPart,
+    OutputChecked,
     Persist,
     Prepared,
     PrepareModel,
@@ -55,15 +63,19 @@ from .._domain.transition import (
     RunTools,
     Saved,
     Start,
+    StoreFailed,
+    ToolChecked,
     ToolSettled,
     transition,
 )
 from .._domain.usage import PartialUsage
 from .._ports.abort import AbortSignal
 from .._ports.clock import IdGen
+from .._ports.conversation_store import ConversationStore
 from .._ports.middleware import Middleware, PrepareContext, StepContext
 from .._ports.model import ModelPort
-from .._ports.tool import Invalid, Tool, ToolContext, Valid
+from .._ports.run_store import SavePort
+from .._ports.tool import Invalid, Tool, ToolContext, Valid, Validator
 
 _T = TypeVar("_T")
 _Input = TypeVar("_Input")
@@ -98,6 +110,9 @@ class LoopSetup:
     context: object
     ids: IdGen
     signal: AbortSignal
+    check_output: Validator[JsonValue] | None = None
+    conversation: tuple[ConversationStore, int] | None = None
+    durable: SavePort | None = None
     state: RunState
     start: Start
 
@@ -150,7 +165,7 @@ class _Shell:
                 elif isinstance(item, Emit):
                     yield item.event
                 elif isinstance(item, Persist):
-                    feed(Saved())
+                    feed(await self._save(item.save))
                 elif self.state.status == "finished":
                     continue
                 elif self.setup.signal.aborted:
@@ -171,21 +186,28 @@ class _Shell:
                 if isinstance(item, AsyncGenerator):
                     await item.aclose()
 
-    def _source(self, command: Command) -> Source:
+    def _source(
+        self,
+        command: CallModel
+        | PrepareModel
+        | CheckOutput
+        | LoadConversation
+        | AppendConversation
+        | Consult,
+    ) -> Source:
         match command:
             case CallModel(request=request):
                 return self._call_model(request)
             case PrepareModel():
                 return self._prepare(command)
-            case (
-                ConsultBeforeModel()
-                | ConsultAfterModel()
-                | ConsultBeforeTool()
-                | ConsultAfterTool()
-            ):
-                return self._consult(command)
+            case CheckOutput(value=value):
+                return self._check_output(value)
+            case LoadConversation(id=id):
+                return self._load(id)
+            case AppendConversation():
+                return self._append(command)
             case _:
-                raise NotImplementedError(f"{type(command).__name__} comes with M15 T8b")
+                return self._consult(command)
 
     def _step_context(self, step: int) -> StepContext:
         state = self.state
@@ -283,6 +305,55 @@ class _Shell:
             prepared = prepared if answer.value is None else answer.value
         yield Prepared(request=prepared) if outcome is None else outcome
 
+    async def _check_output(self, value: JsonValue) -> Source:
+        """Validate a structured answer; a validator that raises fails the run, an abort stops."""
+        check = self.setup.check_output
+        answer = await self._abortable(
+            lambda: Valid(value=value) if check is None else check(value)
+        )
+        if not isinstance(answer, _Value):
+            yield answer
+        elif isinstance(answer.value, Invalid):
+            issues = tuple(issue.message for issue in answer.value.issues)
+            yield OutputChecked(value=value, parsed=value, issues=issues)
+        else:
+            yield OutputChecked(value=answer.value.value, parsed=value)
+
+    async def _save(self, save: Save) -> LoopInput:
+        """Execute a save point: at once without a port; a port that raises fails the run."""
+        if self.setup.durable is None:
+            return Saved()
+        try:
+            kind = await self.setup.durable.save(save)
+        except Exception as error:
+            return StoreFailed(message=to_serializable_error(error).message)
+        return Saved() if kind == "ok" else LeaseLost()
+
+    async def _load(self, id: str) -> Source:
+        """Load a conversation's history; a store that raises fails the run, an abort stops it."""
+        if self.setup.conversation is None:
+            yield Loaded(exchanges=())
+            return
+        store, last = self.setup.conversation
+        loaded = await self._abortable(partial(store.load, id, last))
+        if isinstance(loaded, Failed):
+            yield _store_failed(loaded.error)
+        else:
+            yield Loaded(exchanges=tuple(loaded.value)) if isinstance(loaded, _Value) else loaded
+
+    async def _append(self, command: AppendConversation) -> Source:
+        """Append the run's exchange, awaited whatever the signal does.
+
+        A store that raises fails the run with `conversation_failed`.
+        """
+        try:
+            if self.setup.conversation is not None:
+                await self.setup.conversation[0].append(command.id, command.exchange)
+        except Exception as error:
+            yield _store_failed(to_serializable_error(error))
+            return
+        yield Appended(output=command.output, parsed=command.exchange.output)
+
     async def _call_model(self, request: ModelRequest) -> Source:
         """Stream one model call.
 
@@ -313,7 +384,10 @@ class _Shell:
                 outcome = Failed(error=to_serializable_error(error), request_sent=sent)
         finally:
             if streaming and isinstance(parts, AsyncGenerator):
+                # Closing starts now, as the consumer's `break` returns; a model whose cleanup
+                # awaits is not waited for.
                 _detach(asyncio.ensure_future(parts.aclose()))
+                await asyncio.sleep(0)
         if outcome is None:
             outcome = ModelAborted() if signal.aborted else ModelEnded()
         yield outcome
@@ -373,7 +447,8 @@ class _Shell:
             tool = self.tools.get(call.name)
             if tool is None:
                 raise LugosError("tool_unknown", f"no tool named {call.name}")
-            return settled(await self._execute(tool, call, step, report))
+            outcome = await self._execute(tool, call, step, report)
+            return ToolChecked(call=call) if outcome is None else settled(outcome)
         except Exception as error:
             return settled(Threw(error=to_serializable_error(error)))
 
@@ -383,7 +458,7 @@ class _Shell:
         call: RunnableToolCall,
         step: int,
         report: Callable[[PartialUsage], None],
-    ) -> ToolOutcome:
+    ) -> ToolOutcome | None:
         ids = self.setup.ids
         # A call that may have run is neither validated nor executed: `transition` decides.
         if call.unknown:
@@ -410,12 +485,36 @@ class _Shell:
         )
         needs = tool.needs_approval
         asks = not call.approved and call.begun is None
-        if asks and (needs if isinstance(needs, bool) else await _settled(needs(value_in, ctx))):
-            return ApprovalNeeded(request_id=ids.next(), effect=tool.effect)
+        if asks and (
+            tool.elicitation is not None
+            or (needs if isinstance(needs, bool) else await _settled(needs(value_in, ctx)))
+        ):
+            elicitation = None if tool.elicitation is None else tool.elicitation(value_in)
+            return ApprovalNeeded(
+                request_id=ids.next(), effect=tool.effect, elicitation=elicitation
+            )
+        # A durable run saves the begin of a `write` or `external` call before it executes.
+        if self.setup.durable is not None and tool.effect != "read" and call.begun is None:
+            return None
         value = await _settled(tool.execute(value_in, replace(ctx, report_usage=report)))
+        # A returned ask interrupts like a static elicitation; `after_tool` never sees it.
+        if isinstance(value, ToolElicitation):
+            form, carry = value.elicitation, value.carry
+            sent = [form.message, form.requested_schema, None if carry is UNSET else carry]
+            if not is_json_value(sent):
+                raise TypeError("the tool asked with a form or a carry JSON cannot carry")
+            return ApprovalNeeded(
+                request_id=ids.next(), effect=tool.effect, elicitation=form, carry=carry
+            )
         if isinstance(value, ToolError):
             return Coded(code=value.code, message=value.message)
         return Returned(value=_to_json(value))
+
+
+def _store_failed(error: SerializableError) -> Failed:
+    """Return a conversation store's failure, as the run's error."""
+    failed = SerializableError(name="LugosError", message=error.message, code="conversation_failed")
+    return Failed(error=failed)
 
 
 def _as_input(value: object, tool: Tool[_Input]) -> TypeGuard[_Input]:

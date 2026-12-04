@@ -17,6 +17,7 @@ from ._domain.decision import (
     Interrupt,
     OutcomeUnknown,
     Proceed,
+    ToolElicitation,
     approval_answer_from_json,
     approval_answer_to_json,
     approval_request_from_json,
@@ -163,7 +164,7 @@ from ._ports.run_store import (
     run_record_to_json,
 )
 from ._ports.tool import Invalid, Issue, Tool, ToolContext, Valid, Validator
-from ._runtime.agent import Agent, define_agent
+from ._runtime.agent import Agent, Conversation, OutputSchema, define_agent
 from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
 
@@ -191,6 +192,7 @@ __all__ = [
     "CheckpointPoint",
     "Clock",
     "Coded",
+    "Conversation",
     "ConversationExchange",
     "ConversationRef",
     "ConversationStore",
@@ -232,6 +234,7 @@ __all__ = [
     "NamedTool",
     "ObjectDelta",
     "OutcomeUnknown",
+    "OutputSchema",
     "PartialUsage",
     "PrepareContext",
     "PreparedRequest",
@@ -275,6 +278,7 @@ __all__ = [
     "ToolCalled",
     "ToolChoice",
     "ToolContext",
+    "ToolElicitation",
     "ToolError",
     "ToolErrorCode",
     "ToolMessage",

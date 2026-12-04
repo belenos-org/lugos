@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Generic, TypeAlias, TypeVar
 
+from .._domain.decision import Elicitation
 from .._domain.json import UNSET, Absent, JsonSchema, JsonValue
 from .._domain.tool_call import Effect
 from .._domain.usage import PartialUsage
@@ -84,3 +85,4 @@ class Tool(Generic[_Input]):
     validate: Validator[_Input] | None = None
     idempotent: bool = False
     needs_approval: bool | Callable[[_Input, ToolContext], bool | Awaitable[bool]] = False
+    elicitation: Callable[[_Input], Elicitation] | None = None

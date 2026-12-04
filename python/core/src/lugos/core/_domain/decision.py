@@ -22,6 +22,19 @@ class Elicitation:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ToolElicitation:
+    """What a tool returns from `execute` to ask the user; an approved resume runs the call again.
+
+    The resumed call gets the answer as `ctx.answer` and `carry`, the tool's opaque state, as
+    `ctx.carry`. Only an instance of this class is an ask: a plain mapping with the same keys is a
+    value.
+    """
+
+    elicitation: Elicitation
+    carry: JsonValue | Absent = UNSET
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class OutcomeUnknown:
     """Marks a tool call that may have run, by its idempotency key."""
 
