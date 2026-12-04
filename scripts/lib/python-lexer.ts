@@ -175,7 +175,8 @@ export function importsOf(statement: PyStatement): PyImport[] {
       module += '.'
       index++
     }
-    const dotted = dottedName(statement, index)
+    // `from .. import x` names no module after its dots: `import` is the keyword, not a name.
+    const dotted = statement[index]?.value === 'import' ? null : dottedName(statement, index)
     if (dotted) {
       module += dotted.name
       index = dotted.next

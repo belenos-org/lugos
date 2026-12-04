@@ -144,7 +144,17 @@ export async function scanPythonSources(root: string): Promise<PythonViolation[]
   return violations
 }
 
-export type PythonRules = { lugos: string[]; test: string[]; python: string[] }
+export type PythonRules = {
+  lugos: string[]
+  test: string[]
+  python: string[]
+  /** The layers of `src/`, inner to outer, from the TypeScript entry; Python folders are `_<layer>`. */
+  layers?: string[]
+  /** The layers that stay synchronous and free of ambient time, randomness and I/O. */
+  pure?: string[]
+  /** The runtime files allowed to read the clock or randomness, as TypeScript paths. */
+  ambient?: string[]
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -161,6 +171,9 @@ export function parsePythonGraph(value: unknown): Record<string, PythonRules> {
       lugos: stringList(rules.lugos),
       test: stringList(rules.test),
       python: stringList(rules.python),
+    }
+    for (const key of ['layers', 'pure', 'ambient'] as const) {
+      if (rules[key] !== undefined) graph[name][key] = stringList(rules[key])
     }
   }
   return graph
@@ -224,7 +237,9 @@ export async function scanPythonGraph(
     for (const file of files.sort()) {
       const path = relative(root, file)
       const isTest = path.startsWith(`python/${entry.name}/tests/`)
-      for (const statement of lexPython(await readFile(file, 'utf8')).statements) {
+      const content = await readFile(file, 'utf8')
+      if (!isTest) violations.push(...findPythonLayerViolations(path, content, rules))
+      for (const statement of lexPython(content).statements) {
         const line = statement[0]?.line ?? 0
         for (const { module, names } of importsOf(statement)) {
           const segment = /^lugos\.(\w+)/.exec(module)?.[1]
@@ -255,4 +270,114 @@ export async function scanPythonGraph(
     }
   }
   return violations.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+}
+
+// --- Layers, purity and ambient files (ADR 0018, section 8; the rules of deps.ts for Python) ---
+
+/** Modules a pure layer may not import: time, randomness, concurrency and I/O. */
+const PURE_MODULES = new Set([
+  'asyncio',
+  'concurrent',
+  'datetime',
+  'io',
+  'os',
+  'random',
+  'secrets',
+  'subprocess',
+  'sys',
+  'threading',
+  'time',
+  'uuid',
+])
+/** Keywords and builtins a pure layer may not use: it stays synchronous and does no I/O. */
+const PURE_KEYWORDS = new Set(['async', 'await'])
+const PURE_BUILTINS = new Set(['open', 'print', 'input'])
+/** Modules that read the clock or randomness, which the runtime reads only through its ports. */
+const AMBIENT_MODULES = new Set(['datetime', 'random', 'secrets', 'time', 'uuid'])
+const SOURCE_PATH = /^python\/[^/]+\/src\/lugos\/(\w+)\/(.+)$/
+
+/** The absolute module an import names, from the file's package for a relative one. */
+function resolveImport(module: string, filePackage: readonly string[]): string[] {
+  const dots = /^\.*/.exec(module)?.[0].length ?? 0
+  const rest = module.slice(dots).split('.').filter(Boolean)
+  if (dots === 0) return rest
+  return [...filePackage.slice(0, filePackage.length - (dots - 1)), ...rest]
+}
+
+/** The layer, purity and ambient-file rules of one Python source file (ADR 0018, section 8). */
+export function findPythonLayerViolations(
+  path: string,
+  content: string,
+  rules: PythonRules,
+): PythonViolation[] {
+  const match = SOURCE_PATH.exec(path)
+  const layers = rules.layers
+  if (!match || !layers) return []
+  const [, name = '', inPackage = ''] = match
+  const parts = inPackage.split('/')
+  const folder = parts.length > 1 ? parts[0] : undefined
+  if (folder === undefined) {
+    return inPackage === '__init__.py'
+      ? []
+      : [
+          {
+            path,
+            reason: `${path} is directly under the package but is not __init__.py (rule: layers)`,
+          },
+        ]
+  }
+  const folders = layers.map((layer) => `_${layer}`)
+  if (!folders.includes(folder)) {
+    return [
+      { path, reason: `${path} is in no layer folder (${folders.join(', ')}) (rule: layers)` },
+    ]
+  }
+  const inner = folders.slice(0, folders.indexOf(folder) + 1)
+  const pure = (rules.pure ?? []).map((layer) => `_${layer}`).includes(folder)
+  const ambient = (rules.ambient ?? []).map((file) => `_${file}`.replace(/\.ts$/, '.py'))
+  const outsideAmbient = folder === '_runtime' && !ambient.includes(inPackage)
+  const filePackage = ['lugos', name, ...parts.slice(0, -1)]
+  const found: { line: number; reason: string }[] = []
+  for (const statement of lexPython(content).statements) {
+    for (const { module } of importsOf(statement)) {
+      const line = statement[0]?.line ?? 0
+      const target = resolveImport(module, filePackage)
+      if (target[0] === 'lugos' && target[1] === name && !inner.includes(target[2] ?? '')) {
+        found.push({
+          line,
+          reason: `line ${line}: imports ${module}, but layer ${folder} may import only ${inner.join(', ')} (rule: layers)`,
+        })
+      }
+      const root = module.startsWith('.') ? '' : (module.split('.')[0] ?? '')
+      if (pure && PURE_MODULES.has(root)) {
+        found.push({
+          line,
+          reason: `line ${line}: uses ${root}, forbidden in the pure layer ${folder} (rule: purity)`,
+        })
+      }
+      if (outsideAmbient && AMBIENT_MODULES.has(root)) {
+        found.push({
+          line,
+          reason: `line ${line}: uses ${root} in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)`,
+        })
+      }
+    }
+    if (!pure) continue
+    statement.forEach((token, index) => {
+      if (token.kind !== 'name') return
+      const previous = statement[index - 1]?.value
+      const called =
+        PURE_BUILTINS.has(token.value) &&
+        statement[index + 1]?.value === '(' &&
+        previous !== '.' &&
+        previous !== 'def'
+      if (PURE_KEYWORDS.has(token.value) || called) {
+        found.push({
+          line: token.line,
+          reason: `line ${token.line}: uses ${token.value}, forbidden in the pure layer ${folder} (rule: purity)`,
+        })
+      }
+    })
+  }
+  return found.sort((a, b) => a.line - b.line).map(({ reason }) => ({ path, reason }))
 }
