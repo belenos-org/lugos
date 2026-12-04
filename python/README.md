@@ -1,0 +1,70 @@
+# lugos in Python
+
+> **Status: pre-alpha, not published.** Milestone M15, wave 1. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [packages/](../packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+
+## Packages
+
+| Package | Import | Purpose |
+|---|---|---|
+| [lugos-core](core/README.md) | `lugos.core` | The agent loop, its events, ports and JSON forms |
+| [lugos-testing](testing/README.md) | `lugos.testing` | Scripted models, fixed clocks, no network, cassettes, port contracts, canonical JSON (the wave-1 subset) |
+| [lugos-provider-http](provider-http/README.md) | `lugos.provider_http` | HTTP inference endpoints in three wire formats, embeddings and transcription |
+| [lugos-tools](tools/README.md) | `lugos.tools` | Tools from a schema, retries, a todo list, subagents |
+
+Wave 2 adds `hitl`, `rag`, `evals` and `otel`.
+
+## Install
+
+Not published yet; the distribution names (`lugos-core`, …, version 0.1.0) are working names, TBD. It needs Python 3.11 or later; no package has a runtime dependency outside lugos.
+
+```sh
+pip install lugos-core lugos-provider-http lugos-tools  # names TBD, not published
+```
+
+In this repository, `scripts/ci-local.sh install` builds `python/.venv` (3.11) and `python/.venv-3.14` from `python/uv.lock`, with every package installed editable.
+
+## Example
+
+```python runnable
+import asyncio
+
+from lugos.core import Budget, FinishPart, FinishReason, TextDeltaPart, define_agent, event_to_json
+from lugos.testing import fake_model
+
+agent = define_agent(
+    name="hello",
+    model=fake_model(
+        [[TextDeltaPart(delta="Hello."), FinishPart(finish_reason=FinishReason(unified="stop"))]]
+    ),
+    budget=Budget(max_steps=1),
+)
+
+
+async def main() -> None:
+    run = agent.run("Hi")
+    async for event in run:
+        print(event_to_json(event)["type"])  # the reference's JSON form of each event
+    assert (await run.result).output == "Hello."
+
+
+asyncio.run(main())
+```
+
+## What holds across languages
+
+- **The same JSON.** Events, states, run records and cassettes have the reference's JSON forms, compared in canonical form (RFC 8785) against the fixtures under [conformance/](../conformance). A durable run interrupted, killed or aborted in Python resumes in TypeScript, and the other way round (`scripts/ci-local.sh interop`).
+- **The same promises.** No default provider, model or endpoint; no runtime dependency; no telemetry; no network module outside `stdlib_transport()`, which opens a connection only for a model call to the base URL the caller gave.
+- **Differences are recorded.** Where Python cannot or should not follow the reference, the difference is a divergence with its reason and decision ([conformance/divergences.md](../conformance/divergences.md)).
+
+## Commands
+
+`scripts/ci-local.sh py-check` runs ruff, pyright strict, `pyright --verifytypes` and the API snapshots ([api/python/](../api/python)); `py-test` and `py-test-latest` run every package's `unittest` suite on 3.11 (with coverage) and on 3.14, and the README blocks tagged `python runnable`; `py-pack` builds the wheels offline and runs the usage tests against them. [python/AGENTS.md](AGENTS.md) holds the rules for contributors.
+
+## Non-goals
+
+- Not a binding: each language implementation is written by hand, in its own idioms.
+- No framework adapters, servers or protocol bridges in Python yet (the reference's `a2a`, `mcp`, `ag-ui`, `a2ui` and `elysia` are out of M15).
+
+## Licence
+
+CeCILL-C, as the rest of lugos.

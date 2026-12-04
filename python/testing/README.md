@@ -1,0 +1,73 @@
+# lugos-testing (Python)
+
+> **Status: pre-alpha, not published.** Milestone M15, wave 1: the subset of [`@lugos/testing`](../../packages/testing/README.md) that wave 1 needs ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9). The rest comes with wave 2.
+
+**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store or a conversation store with its contract, compare JSON across languages).
+
+## Purpose
+
+Deterministic, offline tests for applications built on lugos: a scripted model, a fixed clock and sequential ids, seeded random draws, a denial of every network access, HTTP cassettes for a provider, the port contracts an adapter must pass, and the canonical JSON that compares a value across languages.
+
+## Install
+
+Not published yet; the distribution names are working names, TBD. Once published, as a development dependency:
+
+```sh
+pip install lugos-testing  # name TBD, not published
+```
+
+It needs Python 3.11 or later and depends on `lugos-core` only.
+
+## Example
+
+```python runnable
+import asyncio
+
+from lugos.core import Budget, FinishPart, FinishReason, TextDeltaPart, define_agent, event_to_json
+from lugos.testing import canonical, deny_network, fake_model, fixed_clock, sequential_ids
+
+denial = deny_network()  # any socket access in the program is refused and recorded
+agent = define_agent(
+    name="greeter",
+    model=fake_model(
+        [[TextDeltaPart(delta="Hello."), FinishPart(finish_reason=FinishReason(unified="stop"))]]
+    ),
+    budget=Budget(max_steps=1),
+    clock=fixed_clock(1_767_225_600_000, 1),
+    ids=sequential_ids("id-"),
+)
+
+
+async def main() -> list[str]:
+    return [canonical(event_to_json(event)) async for event in agent.run("Hi")]
+
+
+lines = asyncio.run(main())
+denial.restore()
+assert lines[0] == '{"agent":"greeter","model":"fake:model","runId":"id-1","type":"run.started"}'
+assert denial.attempts == ()
+print(len(lines), "events, the same at every run")
+```
+
+In a test suite, derive every test class from `OfflineTestCase` or `OfflineAsyncTestCase`: each checks, after the test, that the suite-wide `deny_network` recorded no new attempt, so that a test that catches a refused connection still fails.
+
+## API surface
+
+Everything public is listed in `lugos.testing.__all__`; the snapshot is [api/python/testing.pyi](../../api/python/testing.pyi).
+
+- **Scripted model:** `fake_model`, `FakeModel`, `Turn`.
+- **Clock, ids and draws:** `fixed_clock`, `sequential_ids`, `seeded_random`, `SeededRandom`.
+- **No network:** `deny_network`, `NetworkDenial`, `NetworkAttempt`, `Address`, `OfflineTestCase`, `OfflineAsyncTestCase`.
+- **HTTP cassettes:** `record_replay` (an `HttpTransport` that records or replays), `find_key_like`, `Cassette`, `CassetteRequest`, `CassetteResponse`, `CassetteBody`, `CassetteMultipart`, `CassetteFormField`, `CassetteTextField`, `CassetteFileField`, `cassette_to_json`, `cassette_from_json`.
+- **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `ContractCase`.
+- **Canonical JSON:** `canonical` (RFC 8785).
+
+## Non-goals
+
+- Not a test runner: the suites run on the standard library's `unittest`; no third-party test framework is needed.
+- No live recording against a real provider from the tests: cassettes are recorded only with the maintainer's approval, outside the test stages.
+- No memory stores, prompt sources or vector ports yet: they come with wave 2.
+
+## Licence
+
+CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).

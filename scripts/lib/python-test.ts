@@ -3,10 +3,12 @@
 // py-test and py-test-latest (ADR 0018, sections 6 and 8): each Python package's `unittest` suite,
 // discovered under its `tests/`, with the interpreter of one environment (python/.venv on 3.11,
 // python/.venv-3.14 on the latest line). With coverage, each package the reference covers must
-// reach the reference's thresholds, read from coverage.py's JSON report (NFR-LANG4).
+// reach the reference's thresholds, read from coverage.py's JSON report (NFR-LANG4). Then the
+// blocks of the Python READMEs tagged `python runnable` run (FR-LANG41).
 import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { runPythonBlocks } from './readme-python.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
 
 export const PY_COVERAGE_THRESHOLDS = { lines: 90, branches: 85 } as const
@@ -127,5 +129,7 @@ export async function runPythonTests(
       ...coverageViolations(directory, coverageTotals(text === null ? null : JSON.parse(text))),
     )
   }
+  // FR-LANG41: the README blocks tagged `python runnable`, with the same interpreter.
+  failures.push(...runPythonBlocks(root, python))
   return { packages, failures }
 }
