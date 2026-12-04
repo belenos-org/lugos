@@ -4,31 +4,13 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final, Literal, TypeAlias, get_args
+from typing import Literal, TypeAlias
 
-from .json import (
-    UNSET,
-    Absent,
-    JsonObject,
-    JsonSchema,
-    JsonValue,
-    Reader,
-    invalid,
-    optional,
-    put,
-    put_some,
-    read_choice,
-    read_json,
-    read_object,
-    read_optional_str,
-    read_str,
-)
-from .tool_call import EFFECTS, Effect, ToolCall, tool_call_from_json, tool_call_to_json
+from .json import UNSET, Absent, JsonObject, JsonSchema, JsonValue, read, read_as, tag, write
+from .tool_call import Effect, ToolCall
 
 HookName: TypeAlias = Literal["beforeModel", "afterModel", "beforeTool", "afterTool"]
 """A point where middleware is consulted."""
-
-HOOK_NAMES: Final[tuple[HookName, ...]] = get_args(HookName)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,6 +46,7 @@ class ApprovalRequest:
     outcome_unknown: OutcomeUnknown | None = None
 
 
+@tag("answer", "approved")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Approved:
     """An approval: an edited `input` for the tool call, or an elicitation's `content`, if any."""
@@ -72,6 +55,7 @@ class Approved:
     content: JsonValue | Absent = UNSET
 
 
+@tag("answer", "denied")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Denied:
     """A denial, with a `reason` sent back to the model, or an elicitation's MCP `action`."""
@@ -87,11 +71,13 @@ Approvals: TypeAlias = Mapping[str, ApprovalAnswer]
 """The answers to approval requests, by `request_id`, given when a run resumes."""
 
 
+@tag("kind", "proceed")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Proceed:
     """The hook lets the run go on."""
 
 
+@tag("kind", "deny")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Deny:
     """The hook refuses, with a reason."""
@@ -99,6 +85,7 @@ class Deny:
     reason: str
 
 
+@tag("kind", "guide")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Guide:
     """The hook sends feedback to the model instead."""
@@ -106,6 +93,7 @@ class Guide:
     feedback: str
 
 
+@tag("kind", "interrupt")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Interrupt:
     """The hook asks for an outside answer; the runtime makes it an `ApprovalRequest`."""
@@ -116,123 +104,36 @@ class Interrupt:
 Decision: TypeAlias = Proceed | Deny | Guide | Interrupt
 """What a hook returns."""
 
-_DENIED_ACTIONS: Final[tuple[Literal["decline", "cancel"], ...]] = ("decline", "cancel")
-
-
-def elicitation_to_json(elicitation: Elicitation) -> JsonObject:
-    """Return the reference's JSON form of an elicitation."""
-    return {"message": elicitation.message, "requestedSchema": elicitation.requested_schema}
-
-
-def read_elicitation(value: Reader, key: str, where: str) -> Elicitation:
-    """Read the elicitation at `key`."""
-    item = read_object(value.get(key), f"{where}.{key}")
-    return Elicitation(
-        message=read_str(item, "message", f"{where}.{key}"),
-        requested_schema=dict(
-            read_object(item.get("requestedSchema"), f"{where}.{key}.requestedSchema")
-        ),
-    )
-
-
-def read_outcome_unknown(value: Reader, key: str, where: str) -> OutcomeUnknown:
-    """Read the `{key}` object of a tool call that may have run."""
-    return OutcomeUnknown(key=read_str(read_object(value.get(key), f"{where}.{key}"), "key", where))
-
-
-def read_effect(value: Reader, key: str, where: str) -> Effect:
-    """Read the effect at `key`."""
-    return read_choice(value.get(key), EFFECTS, f"{where}.{key}")
-
-
-def _read_action(value: Reader, key: str, where: str) -> Literal["decline", "cancel"]:
-    return read_choice(value.get(key), _DENIED_ACTIONS, f"{where}.{key}")
-
-
-def _read_call(value: Reader, key: str, where: str) -> ToolCall:
-    return tool_call_from_json(value.get(key), f"{where}.{key}")
-
 
 def approval_request_to_json(request: ApprovalRequest) -> JsonObject:
     """Return the reference's JSON form of an approval request."""
-    value: JsonObject = {"requestId": request.request_id, "reason": request.reason}
-    put_some(value, "call", None if request.call is None else tool_call_to_json(request.call))
-    put_some(value, "effect", request.effect)
-    elicitation = request.elicitation
-    put_some(
-        value, "elicitation", None if elicitation is None else elicitation_to_json(elicitation)
-    )
-    put(value, "carry", request.carry)
-    unknown = request.outcome_unknown
-    put_some(value, "outcomeUnknown", None if unknown is None else {"key": unknown.key})
-    return value
+    return write(ApprovalRequest, request)
 
 
 def approval_request_from_json(value: JsonValue, where: str = "request") -> ApprovalRequest:
     """Read an approval request."""
-    item = read_object(value, where)
-    return ApprovalRequest(
-        request_id=read_str(item, "requestId", where),
-        reason=read_str(item, "reason", where),
-        call=optional(item, "call", where, _read_call),
-        effect=optional(item, "effect", where, read_effect),
-        elicitation=optional(item, "elicitation", where, read_elicitation),
-        carry=read_json(item, "carry"),
-        outcome_unknown=optional(item, "outcomeUnknown", where, read_outcome_unknown),
-    )
+    return read(ApprovalRequest, value, where)
 
 
 def approval_answer_to_json(answer: ApprovalAnswer) -> JsonObject:
     """Return the reference's JSON form of an approval answer."""
-    match answer:
-        case Approved(input=input, content=content):
-            value: JsonObject = {"answer": "approved"}
-            put(value, "input", input)
-            put(value, "content", content)
-        case Denied(reason=reason, action=action):
-            value = {"answer": "denied"}
-            put_some(value, "reason", reason)
-            put_some(value, "action", action)
-    return value
+    return write(ApprovalAnswer, answer)
 
 
 def approval_answer_from_json(value: JsonValue, where: str = "answer") -> ApprovalAnswer:
     """Read an approval answer."""
-    item = read_object(value, where)
-    answer = item.get("answer")
-    if answer == "approved":
-        return Approved(input=read_json(item, "input"), content=read_json(item, "content"))
-    if answer == "denied":
-        return Denied(
-            reason=read_optional_str(item, "reason", where),
-            action=optional(item, "action", where, _read_action),
-        )
-    raise invalid(f"{where}.answer", "approved or denied")
+    answer = read_as(ApprovalAnswer, value, where)
+    assert isinstance(answer, ApprovalAnswer)
+    return answer
 
 
 def decision_to_json(decision: Decision) -> JsonObject:
     """Return the reference's JSON form of a hook decision."""
-    match decision:
-        case Proceed():
-            return {"kind": "proceed"}
-        case Deny(reason=reason):
-            return {"kind": "deny", "reason": reason}
-        case Guide(feedback=feedback):
-            return {"kind": "guide", "feedback": feedback}
-        case Interrupt(reason=reason):
-            return {"kind": "interrupt", "reason": reason}
+    return write(Decision, decision)
 
 
 def decision_from_json(value: JsonValue, where: str = "decision") -> Decision:
     """Read a hook decision."""
-    item = read_object(value, where)
-    kind = item.get("kind")
-    if kind == "proceed":
-        return Proceed()
-    if kind == "deny":
-        return Deny(reason=read_str(item, "reason", where))
-    if kind == "guide":
-        return Guide(feedback=read_str(item, "feedback", where))
-    if kind == "interrupt":
-        return Interrupt(reason=read_str(item, "reason", where))
-    raise invalid(f"{where}.kind", "proceed, deny, guide or interrupt")
+    decision = read_as(Decision, value, where)
+    assert isinstance(decision, Decision)
+    return decision

@@ -6,10 +6,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from .events import AgentEvent, Interrupted, RunFailed, RunFinished, StopReason, UsageReported
-from .json import UNSET, Absent, JsonObject, JsonValue, put, put_some
-from .run_state import SerializedRunState, run_state_to_json
-from .serializable_error import SerializableError, serializable_error_to_json
-from .usage import ZERO_USAGE, Usage, add_usage, usage_to_json
+from .json import UNSET, Absent, JsonObject, JsonValue, write
+from .run_state import SerializedRunState
+from .serializable_error import SerializableError
+from .usage import ZERO_USAGE, Usage, add_usage
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -53,10 +53,4 @@ def result_from_events(events: Iterable[AgentEvent]) -> RunResult:
 
 def result_to_json(result: RunResult) -> JsonObject:
     """Return the reference's JSON form of a run result."""
-    value: JsonObject = {"usage": usage_to_json(result.usage)}
-    put(value, "output", result.output)
-    put_some(value, "stopReason", result.stop_reason)
-    error, state = result.error, result.state
-    put_some(value, "error", None if error is None else serializable_error_to_json(error))
-    put_some(value, "state", None if state is None else run_state_to_json(state))
-    return value
+    return write(RunResult, result)

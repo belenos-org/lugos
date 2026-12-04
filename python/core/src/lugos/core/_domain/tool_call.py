@@ -3,19 +3,15 @@
 """Tool calls and their results."""
 
 from dataclasses import dataclass
-from typing import Final, Literal, TypeAlias, get_args
+from typing import Literal, TypeAlias
 
-from .json import JsonObject, JsonValue, read_choice, read_object, read_str, read_value
+from .json import JsonObject, JsonValue, read, tag, write
 
 Effect: TypeAlias = Literal["read", "write", "external"]
 """What a tool does to the world."""
 
-EFFECTS: Final[tuple[Effect, ...]] = get_args(Effect)
-
 ToolResultKind: TypeAlias = Literal["value", "error", "denied"]
 """Whether a tool result is a value, a tool error or a denial."""
-
-RESULT_KINDS: Final[tuple[ToolResultKind, ...]] = get_args(ToolResultKind)
 
 ToolErrorCode: TypeAlias = Literal[
     "input_invalid",
@@ -29,9 +25,8 @@ ToolErrorCode: TypeAlias = Literal[
 ]
 """The code of a tool error."""
 
-TOOL_ERROR_CODES: Final[tuple[ToolErrorCode, ...]] = get_args(ToolErrorCode)
 
-
+@tag("type", "tool-call")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ToolCall:
     """One request by the model to run a tool. `input` is the JSON text the model sent, unmodified.
@@ -44,6 +39,7 @@ class ToolCall:
     input: str
 
 
+@tag("type", "tool-result")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ToolResult:
     """The answer to one tool call: a value, an error or a denial. Always untrusted content.
@@ -60,35 +56,19 @@ class ToolResult:
 
 def tool_call_to_json(call: ToolCall) -> JsonObject:
     """Return the reference's JSON form of a tool call."""
-    return {"callId": call.call_id, "name": call.name, "input": call.input}
+    return write(ToolCall, call)
 
 
 def tool_call_from_json(value: JsonValue, where: str = "tool call") -> ToolCall:
     """Read a tool call."""
-    item = read_object(value, where)
-    return ToolCall(
-        call_id=read_str(item, "callId", where),
-        name=read_str(item, "name", where),
-        input=read_str(item, "input", where),
-    )
+    return read(ToolCall, value, where)
 
 
 def tool_result_to_json(result: ToolResult) -> JsonObject:
     """Return the reference's JSON form of a tool result."""
-    return {
-        "callId": result.call_id,
-        "name": result.name,
-        "kind": result.kind,
-        "output": result.output,
-    }
+    return write(ToolResult, result)
 
 
 def tool_result_from_json(value: JsonValue, where: str = "tool result") -> ToolResult:
     """Read a tool result."""
-    item = read_object(value, where)
-    return ToolResult(
-        call_id=read_str(item, "callId", where),
-        name=read_str(item, "name", where),
-        kind=read_choice(item.get("kind"), RESULT_KINDS, f"{where}.kind"),
-        output=read_value(item, "output", where),
-    )
+    return read(ToolResult, value, where)
