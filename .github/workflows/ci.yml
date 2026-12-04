@@ -76,9 +76,10 @@ jobs:
       - run: scripts/ci-local.sh install
       - run: scripts/ci-local.sh ${{ matrix.stage }}
 
-  # The Rust stages (ADR 0018, section 8), one job each: rustfmt, Clippy, the doctests and the
-  # planted gate tests (`rs-check`), the tests with coverage on 1.85.1 (`rs-test`) and the tests on
-  # the current stable toolchain (`rs-test-latest`), in the images `install` builds from
+  # The Rust stages (ADR 0018, section 8), one job each: rustfmt, Clippy, the doctests, the API
+  # snapshots and the planted gate tests (`rs-check`), the tests with coverage on 1.85.1
+  # (`rs-test`), the tests on the current stable toolchain (`rs-test-latest`) and the crates packed
+  # and their usage tests run against the archives (`rs-pack`), in the images `install` builds from
   # scripts/containers/rust.Containerfile over the bases pinned by digest in scripts/ci-local.sh.
   rust:
     runs-on: ubuntu-24.04
@@ -86,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [rs-check, rs-test, rs-test-latest]
+        stage: [rs-check, rs-test, rs-test-latest, rs-pack]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

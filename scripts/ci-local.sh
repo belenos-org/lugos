@@ -31,12 +31,12 @@
 # `cargo metadata` output the licence check reads, once rust/Cargo.toml exists; `rs-check` runs
 # rustfmt, Clippy, the doctests, the API snapshots api/rust/ (from rustdoc JSON) and its planted
 # tests, `rs-test` the tests with the coverage thresholds on 1.85.1, `rs-test-latest` the tests on
-# the stable toolchain.
+# the stable toolchain, `rs-pack` the crates packed and their usage tests run against the archives.
 # `interop` (ADR 0018, sections 5 and 8) reruns only each language's run writers, which write
 # conformance/out/<language>/runs/, then the reference resumes those records; a language with no
 # run writer yet has nothing to resume.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|interop|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|rs-pack|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -198,6 +198,15 @@ rs_test_latest() {
     'rustc --version && .cache/bin/bun scripts/rs-test.ts'
 }
 
+# rs-pack (FR-LANG29): the four crates packed and verified by `cargo package --workspace` in the
+# stable image, read back, unpacked, and their usage tests run against the packaged crates. It
+# publishes nothing.
+rs_pack() {
+  stage rs-pack
+  run "$RUST_OPTIONS --network=none" "$RUST_STABLE" sh -c \
+    'cargo --version && .cache/bin/bun scripts/rs-pack.ts'
+}
+
 # interop: the run writers in their images, then the reference reads and resumes their records.
 interop() {
   stage interop
@@ -309,15 +318,16 @@ case "${1:-all}" in
   rs-check) rs_check ;;
   rs-test) rs_test ;;
   rs-test-latest) rs_test_latest ;;
+  rs-pack) rs_pack ;;
   interop) interop ;;
   pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
     test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
-    py_pack && rs_check && rs_test && rs_test_latest && interop && pack ;;
+    py_pack && rs_check && rs_test && rs_test_latest && rs_pack && interop && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, py-pack, faults, rs-check, rs-test, rs-test-latest, interop, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, py-pack, faults, rs-check, rs-test, rs-test-latest, rs-pack, interop, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

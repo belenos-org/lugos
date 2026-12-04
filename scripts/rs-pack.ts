@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// Usage: bun scripts/rs-pack.ts — the `rs-pack` stage (FR-LANG29; ADR 0018, section 8), in the
+// stable Rust image, offline: `cargo package --workspace` packs and verifies the four crates
+// (each crate that depends on the unpublished `lugos-core` is verified against the archives of the
+// same run, which cargo serves from a local registry); each `.crate` is read back
+// (`scripts/lib/rs-pack.ts`), unpacked into `.cache/rs-pack-<crate>/` (two levels below the root, so
+// that the tests find `conformance/` and the cassettes where the workspace's tests do, and
+// `rust/clippy.toml`, copied to `.cache/clippy.toml`, where a usage test reads the workspace's
+// network rules), and its usage tests are built and run against the unpacked crates, every lugos
+// dependency patched to its archive. It prints no publish command and runs none. Exits 1 on any problem.
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { crateProblems, usageTestsOf } from './lib/rs-pack.ts'
+
+const root = process.cwd()
+const workspace = join(root, 'rust')
+const packaged = join(workspace, 'target/package')
+
+const run = (program: string, args: string[], cwd = root) => {
+  const result = spawnSync(program, args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
+}
+
+rmSync(packaged, { recursive: true, force: true })
+// The tree was checked by the stages before; the images have no git to tell clean from dirty.
+const pack = spawnSync(
+  'cargo',
+  ['package', '--workspace', '--offline', '--locked', '--allow-dirty'],
+  { cwd: workspace, stdio: 'inherit' },
+)
+if (pack.status !== 0) {
+  console.error(`rs-pack: cargo package --workspace failed (exit ${pack.status})`)
+  process.exit(1)
+}
+
+const problems: string[] = []
+const crates: { name: string; directory: string; tests: string[] }[] = []
+for (const archive of readdirSync(packaged)
+  .filter((file) => file.endsWith('.crate'))
+  .sort()) {
+  const path = join(packaged, archive)
+  const files = run('tar', ['tzf', path])
+    .stdout.split('\n')
+    .filter((line) => line !== '')
+  const top = files[0]?.split('/')[0] ?? ''
+  const manifest = run('tar', ['xzf', path, '-O', `${top}/Cargo.toml`]).stdout
+  problems.push(...crateProblems(archive, files, manifest))
+  const name = /^name\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? top
+  const directory = join(root, '.cache', `rs-pack-${name}`)
+  rmSync(directory, { recursive: true, force: true })
+  mkdirSync(directory, { recursive: true })
+  const unpack = run('tar', ['xzf', path, '-C', directory, '--strip-components=1'])
+  if (unpack.status !== 0) problems.push(`${archive}: could not be unpacked: ${unpack.stderr}`)
+  crates.push({ name, directory, tests: usageTestsOf(files) })
+  console.log(
+    `rs-pack: ${archive}: ${files.length} files, ${usageTestsOf(files).length} usage tests`,
+  )
+}
+
+copyFileSync(join(workspace, 'clippy.toml'), join(root, '.cache', 'clippy.toml'))
+const patches = crates.flatMap(({ name, directory }) => [
+  '--config',
+  `patch.crates-io.${name}.path=${JSON.stringify(directory)}`,
+])
+for (const { name, directory, tests } of crates) {
+  if (tests.length === 0) continue
+  const result = spawnSync(
+    'cargo',
+    [
+      ...['test', '--offline', '--manifest-path', join(directory, 'Cargo.toml')],
+      ...['--target-dir', join(root, '.cache', 'rs-pack-target'), ...patches],
+      ...tests.flatMap((test) => ['--test', test]),
+    ],
+    { cwd: root, stdio: 'inherit' },
+  )
+  if (result.status !== 0)
+    problems.push(
+      `${name}: the usage tests failed against the packaged crates (exit ${result.status})`,
+    )
+}
+
+for (const problem of problems) console.error(`rs-pack: ${problem}`)
+console.log(
+  problems.length === 0
+    ? `rs-pack: ${crates.length} crates packed and verified; every usage test passed against them`
+    : `rs-pack: ${problems.length} problem(s)`,
+)
+process.exitCode = problems.length === 0 ? 0 : 1
