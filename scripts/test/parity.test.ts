@@ -11,6 +11,7 @@ import {
   type ParityInput,
   readPythonModule,
   readRustModule,
+  readTestModules,
   runParityCheck,
   type SuiteFile,
   type TestModule,
@@ -27,12 +28,14 @@ const MODEL_PORT_CASES = 'packages/testing/test/contracts/model-port-cases.test.
 const RUN_STORE_USAGE = 'packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts'
 const CANCELLATION = 'packages/core/test/acceptance/cancellation.test.ts'
 
-const check = (overrides: Partial<ParityInput>) =>
+// The real map counts what the Python tests port, so the planted modules join them.
+const pythonModules = await readTestModules(root, 'python')
+const check = ({ modules = [], ...overrides }: Partial<ParityInput>) =>
   checkParity({
     mapPath: 'conformance/parity/python.md',
     map,
     suite,
-    modules: [],
+    modules: [...pythonModules, ...modules],
     guarded,
     divergences: ['D-1'],
     status: 'approved',
@@ -51,7 +54,17 @@ describe('check-parity', () => {
     expect(real.err).toEqual([])
     expect(real.exitCode).toBe(0)
     expect(check({})).toEqual([])
-    expect(check({ map: read('conformance/parity/rust.md') })).toEqual([])
+    expect(
+      checkParity({
+        mapPath: 'conformance/parity/rust.md',
+        map: read('conformance/parity/rust.md'),
+        suite,
+        modules: await readTestModules(root, 'rust'),
+        guarded,
+        divergences: ['D-1'],
+        status: 'approved',
+      }),
+    ).toEqual([])
 
     const each = entriesOf(MODEL_PORT_CASES).find((entry) => entry.kind === 'each')?.title ?? ''
     const contractCase =

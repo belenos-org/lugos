@@ -10,14 +10,29 @@ license = "CECILL-C"
 
 [dependency-groups]
 # uv_build is the build backend of every distribution: listed here so that uv.lock pins it and
-# check-licences reads its installed metadata.
-dev = ["coverage==7.18.0", "ruff==0.17.6", "uv_build==0.13.12"]
+# check-licences reads its installed metadata. The four distributions are installed editable, so the
+# tests and pyright import them as an application does.
+dev = [
+  "coverage==7.18.0",
+  "ruff==0.17.6",
+  "uv_build==0.13.12",
+  "lugos-core",
+  "lugos-testing",
+  "lugos-provider-http",
+  "lugos-tools",
+]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = []
+members = ["core", "testing", "provider-http", "tools"]
+
+[tool.uv.sources]
+lugos-core = { workspace = true }
+lugos-testing = { workspace = true }
+lugos-provider-http = { workspace = true }
+lugos-tools = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -27,6 +42,11 @@ extend-exclude = [".venv-3.14"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "N", "D", "ANN", "PGH", "RUF"]
 ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+# A test's docstring starts with the title of the reference entry or criterion it carries, verbatim
+# and wrapped over lines (ADR 0018, section 4), so its first line is not a sentence of its own.
+"*/tests/**" = ["D205", "D400", "D415"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"

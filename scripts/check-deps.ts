@@ -1,18 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-deps.ts — exits 1 and lists every violation (FR-8, FR-A1, FR-A2, FR-A5),
-// then those of the Python tree: network imports (FR-LANG37) and test-class bases (FR-LANG15), and
-// those of the Rust tree: std::net (FR-LANG37) and the crates' edges and dependencies (FR-LANG19).
+// then those of the Python tree: network imports (FR-LANG37), test-class bases (FR-LANG15) and the
+// distributions' edges and dependencies (FR-LANG7), and those of the Rust tree: std::net
+// (FR-LANG37) and the crates' edges and dependencies (FR-LANG19).
 import { readFileSync } from 'node:fs'
 import { checkGraph, parseGraph, scanWorkspace } from './lib/deps.ts'
-import { scanPythonSources } from './lib/deps-python.ts'
+import { parsePythonGraph, scanPythonGraph, scanPythonSources } from './lib/deps-python.ts'
 import { parseRustGraph, scanRust } from './lib/deps-rust.ts'
 
 const graphJson: unknown = JSON.parse(readFileSync('dependency-graph.json', 'utf8'))
 const graph = parseGraph(graphJson)
 const { packages, examples } = await scanWorkspace('.')
 const violations = checkGraph(graph, packages, examples)
-const python = await scanPythonSources('.')
+const python = [
+  ...(await scanPythonSources('.')),
+  ...(await scanPythonGraph('.', parsePythonGraph(graphJson))),
+]
 const rust = await scanRust('.', parseRustGraph(graphJson))
 
 for (const { package: name, reason } of violations) console.error(`deps: ${name}: ${reason}`)

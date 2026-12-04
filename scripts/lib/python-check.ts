@@ -181,7 +181,8 @@ export const importName = (directory: string): string => `lugos.${directory.repl
 
 /**
  * `pyright --verifytypes` for one package, which also checks that pyright resolves it from
- * python/.venv: every public symbol's type is known, every diagnostic fails.
+ * python/.venv: every public symbol's type is known; every general diagnostic, and every
+ * diagnostic of a `lugos.*` symbol, fails.
  */
 export function verifyTypesViolations(root: string, module: string): CheckViolation[] {
   const bin = join(root, 'python', '.venv', 'bin')
@@ -203,7 +204,13 @@ export function verifyTypesViolations(root: string, module: string): CheckViolat
       },
     ]
   }
-  const symbols = Array.isArray(completeness.symbols) ? completeness.symbols.filter(isRecord) : []
+  // Only lugos's own symbols are judged (maintainer, 4 Dec): a public class deriving from the
+  // standard library's (the offline test cases of lugos.testing) lists the inherited members as
+  // symbols of their own, which the typeshed stubs leave without docstrings. A diagnostic about a
+  // lugos symbol, such as an unknown external base class, stays, as do the general diagnostics.
+  const symbols = (
+    Array.isArray(completeness.symbols) ? completeness.symbols.filter(isRecord) : []
+  ).filter((symbol) => typeof symbol.name === 'string' && symbol.name.startsWith('lugos.'))
   return [
     ...diagnosticsOf(report.generalDiagnostics),
     ...symbols.flatMap((symbol) => diagnosticsOf(symbol.diagnostics)),

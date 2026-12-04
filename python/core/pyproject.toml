@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# A distribution of the Python implementation (ADR 0018, sections 2, 6 and 12): a working name and
+# a 0.y version until parity; nothing is published.
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "lugos-core"
+version = "0.1.0"
+description = "The core of lugos: agents, runs and their events."
+requires-python = ">=3.11"
+license = "CECILL-C"
+license-files = ["LICENSE", "LICENSE.fr"]
+dependencies = []
+
+[tool.uv.build-backend]
+module-name = "lugos.core"

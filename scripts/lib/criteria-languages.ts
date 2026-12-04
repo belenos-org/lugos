@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// check-criteria over the language implementations (ADR 0018, section 8; FR-LANG36): the title
+// of each test of a language implementation (a Python test's docstring, read as check-parity reads
+// it) is a test name. A milestone whose specification carries `**Implementations:** <languages>`
+// may have its criteria covered by the titles of those languages; for every other milestone a
+// title is checked for existence only: an ID no Criteria table lists fails, but a title never
+// covers a criterion, so a reference criterion whose last TypeScript test is removed is still
+// reported missing (B3). A title with no ID prefix is not checked.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { type CheckResult, ID_PREFIX, parseMilestones, runCriteriaCheck } from './criteria.ts'
+import { readTestModules } from './parity.ts'
+
+/** The languages whose test titles check-criteria reads; Rust joins with its tracer (T12b). */
+export const CRITERIA_LANGUAGES = ['python']
+
+const MILESTONE_HEADING = /^## (M\d+)\b.*\bspecification\b/
+const IMPLEMENTATIONS_LINE = /^\*\*Implementations:\*\*\s*(.*?)\s*$/
+
+/** The languages each milestone's specification names on its `**Implementations:**` line. */
+export function parseImplementations(plan: string): Map<string, string[]> {
+  const found = new Map<string, string[]>()
+  let current: string | null = null
+  for (const line of plan.split('\n')) {
+    if (line.startsWith('## ')) {
+      current = MILESTONE_HEADING.exec(line)?.[1] ?? null
+      continue
+    }
+    const languages = IMPLEMENTATIONS_LINE.exec(line)?.[1]
+    if (current !== null && languages !== undefined && !found.has(current)) {
+      found.set(
+        current,
+        languages.split(',').map((language) => language.trim()),
+      )
+    }
+  }
+  return found
+}
+
+/**
+ * The titles that check-criteria counts: those whose ID belongs to a milestone implemented in
+ * their language, and those whose ID no milestone lists (so that the check names them).
+ */
+export function countedTitles(
+  plan: string,
+  titles: readonly { readonly language: string; readonly title: string }[],
+): string[] {
+  const owner = new Map<string, string>()
+  for (const milestone of parseMilestones(plan, 0)) {
+    for (const id of milestone.ids) owner.set(id, milestone.name)
+  }
+  const implementations = parseImplementations(plan)
+  return titles.flatMap(({ language, title }) => {
+    const id = ID_PREFIX.exec(title)?.[1]
+    if (id === undefined) return []
+    const milestone = owner.get(id)
+    if (milestone === undefined) return [title]
+    return implementations.get(milestone)?.includes(language) ? [title] : []
+  })
+}
+
+/** check-criteria over the reference's tests and the language implementations' titles. */
+export async function runLanguageCriteriaCheck(root: string): Promise<CheckResult> {
+  const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
+  const titles: { language: string; title: string }[] = []
+  for (const language of CRITERIA_LANGUAGES) {
+    for (const module of await readTestModules(root, language)) {
+      for (const { title } of module.tests) if (title !== null) titles.push({ language, title })
+    }
+  }
+  return runCriteriaCheck(root, countedTitles(plan, titles))
+}

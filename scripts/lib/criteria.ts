@@ -25,7 +25,7 @@ const STATUS_LINE = /^\*\*Status:\*\*\s*(.*?)\s*$/
 const ENFORCED_STATUS = /^(?:in exit|done)\b/i
 const SEPARATOR_CELL = /^:?-+:?$/
 /** The shape of a criterion ID at the start of a test name, such as `FR-B1:` or `D-1:`. */
-const ID_PREFIX = /^([A-Z]+(?:-[A-Z0-9]+)+):/
+export const ID_PREFIX = /^([A-Z]+(?:-[A-Z0-9]+)+):/
 
 /**
  * Reads each milestone specification from `first` onward (M1 by default): its status and its
@@ -255,12 +255,19 @@ async function testFiles(root: string): Promise<string[]> {
   return files.sort()
 }
 
-/** Runs the whole check on a repository: reads `docs/context/plan.md` and the test files. */
-export async function runCriteriaCheck(root: string): Promise<CheckResult> {
+/**
+ * Runs the whole check on a repository: reads `docs/context/plan.md` and the test files.
+ * `extraNames` are test names read elsewhere, such as the language implementations' titles that
+ * `criteria-languages.ts` keeps.
+ */
+export async function runCriteriaCheck(
+  root: string,
+  extraNames: readonly string[] = [],
+): Promise<CheckResult> {
   const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
   const milestones = parseMilestones(plan)
   const known = parseMilestones(plan, 0).flatMap((milestone) => milestone.ids)
-  const names: string[] = []
+  const names: string[] = [...extraNames]
   for (const file of await testFiles(root)) {
     names.push(...collectTestNames(await readFile(file, 'utf8')))
   }

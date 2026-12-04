@@ -9,6 +9,7 @@ import {
   checkPythonLicences,
   type DistMetadata,
   lockedPythonPackages,
+  normalisePythonName,
   parseDistMetadata,
   readEnvironment,
 } from '../lib/licences-python.ts'
@@ -166,7 +167,13 @@ describe('the repository', () => {
       await readEnvironment(join(ROOT, 'python/.venv-3.14')),
     ]
     expect(locked.map(({ name }) => name)).toEqual(['coverage', 'ruff', 'uv-build'])
-    expect(environments.map(({ dists }) => dists?.length)).toEqual([3, 3])
+    // Each environment holds the locked tools and the workspace's own distributions (editable).
+    const workspace = ['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']
+    for (const { dists } of environments) {
+      expect(dists?.map(({ name }) => normalisePythonName(name)).sort()).toEqual(
+        ['coverage', 'ruff', 'uv-build', ...workspace].sort(),
+      )
+    }
     expect(checkPythonLicences(locked, environments)).toEqual([])
   })
 })

@@ -148,6 +148,96 @@ describe('py-check on planted trees', () => {
     TIMEOUT,
   )
 
+  /** Replaces the planted package's public names with `names`, defined in `_values.py`. */
+  const plantValues = (names: readonly string[], source: string) => {
+    put('python/core/src/lugos/core/_values.py', source)
+    put(
+      'python/core/src/lugos/core/__init__.py',
+      `"""The planted core."""\n\nfrom lugos.core._values import ${names.join(', ')}\n\n__all__ = [${names.map((name) => `"${name}"`).join(', ')}]\n`,
+    )
+  }
+  const OFFLINE_CASE = [
+    '"""Values."""',
+    '',
+    'import unittest',
+    '',
+    '',
+    'class OfflineTestCase(unittest.TestCase):',
+    '    """The base of a test case."""',
+    '',
+  ]
+
+  it(
+    'given a public class deriving from a standard-library class, when pyright --verifytypes runs, then it judges the lugos symbols and not the members the class inherits',
+    () => {
+      plantPackage()
+      // lugos.testing's offline test cases derive from unittest's (ADR 0018, section 6), whose
+      // typeshed stubs have no docstrings (maintainer, 4 Dec: only lugos.* symbols are counted).
+      plantValues(['OfflineTestCase'], OFFLINE_CASE.join('\n'))
+      expect(verifyTypesViolations(root, 'lugos.core')).toEqual([])
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'given that class without a docstring, when pyright --verifytypes runs, then it still fails naming the class',
+    () => {
+      plantPackage()
+      plantValues(
+        ['OfflineTestCase'],
+        OFFLINE_CASE.filter((line) => !line.includes('base of')).join('\n'),
+      )
+      const violations = verifyTypesViolations(root, 'lugos.core')
+      // pyright reports a class's docstring on the symbol, with no file: the reason names it.
+      expect(violations.map(({ reason }) => reason)).toContain(
+        'warning: No docstring found for class "lugos.core.OfflineTestCase" [lugos.core]',
+      )
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'given a public class deriving from a partly unannotated external class, when pyright --verifytypes runs, then it still fails on the base class',
+    () => {
+      plantPackage()
+      const sitePackages = join(root, 'python/.venv/lib/python3.11/site-packages')
+      // A typed external package (py.typed) whose base class has an unannotated method.
+      mkdirSync(join(sitePackages, 'extpkg'))
+      writeFileSync(join(sitePackages, 'extpkg/py.typed'), '')
+      writeFileSync(
+        join(sitePackages, 'extpkg/__init__.py'),
+        'class Base:\n    def get(self, x):\n        return x\n',
+      )
+      plantValues(
+        ['Wrapped'],
+        '"""Values."""\n\nimport extpkg\n\n\nclass Wrapped(extpkg.Base):\n    """A wrapped base."""\n',
+      )
+      const violations = verifyTypesViolations(root, 'lugos.core')
+      expect(
+        violations.some(({ reason }) =>
+          reason.includes('Type of base class "extpkg.Base" is partially unknown'),
+        ),
+        JSON.stringify(violations),
+      ).toBe(true)
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'given a public function returning a type from an unresolved import, when pyright --verifytypes runs, then it still fails naming the file',
+    () => {
+      plantPackage()
+      plantValues(
+        ['make'],
+        '"""Values."""\n\nfrom absent_module import Thing\n\n\ndef make() -> Thing:\n    """Make a thing."""\n    return Thing()\n',
+      )
+      const violations = verifyTypesViolations(root, 'lugos.core')
+      expect(violations.length, JSON.stringify(violations)).toBeGreaterThan(0)
+      expect(violations.map(({ path }) => path)).toContain('python/core/src/lugos/core/_values.py')
+    },
+    TIMEOUT,
+  )
+
   it(
     'FR-LANG14: given a package pyright cannot resolve from python/.venv, when py-check runs, then it fails',
     () => {

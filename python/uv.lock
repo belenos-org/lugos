@@ -2,6 +2,15 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
+[manifest]
+members = [
+    "lugos-core",
+    "lugos-provider-http",
+    "lugos-testing",
+    "lugos-tools",
+    "lugos-workspace",
+]
+
 [[package]]
 name = "coverage"
 version = "7.18.0"
@@ -129,6 +138,44 @@ wheels = [
 ]
 
 [[package]]
+name = "lugos-core"
+version = "0.1.0"
+source = { editable = "core" }
+
+[[package]]
+name = "lugos-provider-http"
+version = "0.1.0"
+source = { editable = "provider-http" }
+dependencies = [
+    { name = "lugos-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lugos-core", editable = "core" }]
+
+[[package]]
+name = "lugos-testing"
+version = "0.1.0"
+source = { editable = "testing" }
+dependencies = [
+    { name = "lugos-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lugos-core", editable = "core" }]
+
+[[package]]
+name = "lugos-tools"
+version = "0.1.0"
+source = { editable = "tools" }
+dependencies = [
+    { name = "lugos-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lugos-core", editable = "core" }]
+
+[[package]]
 name = "lugos-workspace"
 version = "0.0.0"
 source = { virtual = "." }
@@ -136,6 +183,10 @@ source = { virtual = "." }
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
+    { name = "lugos-core" },
+    { name = "lugos-provider-http" },
+    { name = "lugos-testing" },
+    { name = "lugos-tools" },
     { name = "ruff" },
     { name = "uv-build" },
 ]
@@ -145,6 +196,10 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = "==7.18.0" },
+    { name = "lugos-core", editable = "core" },
+    { name = "lugos-provider-http", editable = "provider-http" },
+    { name = "lugos-testing", editable = "testing" },
+    { name = "lugos-tools", editable = "tools" },
     { name = "ruff", specifier = "==0.17.6" },
     { name = "uv-build", specifier = "==0.13.12" },
 ]

@@ -1,0 +1,35 @@
+# AGENTS.md — python
+
+Rules for the Python implementation under `python/`, on top of the [root contract](../AGENTS.md). They come from [ADR 0018](../docs/decisions/0018-multi-language-ports.md) (sections 2 to 9); the TypeScript packages under `packages/` are the reference, and their tests at the spec pin are the specification.
+
+## Layout
+
+- `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 2 adds `hitl/`, `rag/`, `evals/`, `otel/`).
+- A distribution has `pyproject.toml` (`uv_build`, `requires-python = ">=3.11"`, `license = "CECILL-C"`), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lugos/<name>/` with `__init__.py` and `py.typed`, and `tests/`. `lugos` is a PEP 420 namespace: there is no `src/lugos/__init__.py`.
+- Layers keep the reference's names with a leading underscore (`_domain`, `_ports`, `_runtime`; `_mapping`, `_transport` in the provider). `__init__.py` re-exports the public API and lists it in `__all__`; nothing else is public.
+- Distribution names and versions (`lugos-core` 0.1.0, …) are working names; nothing is published or reserved.
+
+## The shared contract
+
+- **JSON forms are the reference's.** camelCase keys, the same `type` tags, optional keys omitted when absent. Names inside Python are `snake_case` (`run_id`, `RunStarted`); the `*_to_json` and `*_from_json` functions are the only place where camelCase appears.
+- **Absent is not `null`.** Where the reference tells them apart (ADR 0018, section 3), a field holds `UNSET` when absent and `None` for JSON `null`.
+- **Reading JSON** that is not one of the reference's forms (an unknown `type`, a malformed field) raises `LugosError` with the code `wire_invalid` (divergence D-2).
+- **Canonical JSON** (`lugos.testing.canonical`) is the comparison across languages; it must equal `conformance/fixtures/jcs.json` byte for byte.
+- Data is frozen, slotted, keyword-only dataclasses; `AgentEvent` is a union of one class per variant, consumed with `match`. Async is `asyncio` only.
+
+## Dependencies
+
+- **None at run time** outside lugos's own distributions, along the edges of `dependency-graph.json` (its `python` key would list a third-party one; none does). `check-deps` reads each `pyproject.toml` and every `lugos.*` import.
+- Development tools are pinned in the root `pyproject.toml` and `uv.lock`: `coverage`, `ruff`, `uv_build`; `pyright` comes from the root `package.json`. Adding any other needs the maintainer's yes.
+- Only `lugos/provider_http/_transport/stdlib.py` may import `socket`, `ssl` or `http.client` (FR-LANG37).
+
+## Tests
+
+- Standard-library `unittest`, discovered under each distribution's `tests/` (`tests/__init__.py` in every folder). Every test class derives from `lugos.testing.OfflineTestCase` or `OfflineAsyncTestCase`, never from `unittest`'s directly (`check-deps`). The tests of every distribution, `core` included, may import those bases from `lugos.testing`, and only those; `core`'s tests otherwise keep their own doubles under `tests/support/`, as the reference's do.
+- **Traceability.** A module that ports reference tests starts with `# Ports: <reference file>`, and each test's docstring starts with the reference entry's title, verbatim, wrapped over lines if needed (`check-parity` joins them). A module with no reference counterpart says `# Ports: none`; a title there starts with a criterion ID only when the test carries that criterion's *then* clause (`check-criteria` reads it for M15).
+- Fixtures are read in place from `conformance/`, never copied. Expected values come from the reference's fixtures and tests, never from the code under test.
+- Coverage: `core` and `tools` at least 90 % of lines and 85 % of branches on 3.11.
+
+## Commands
+
+`scripts/ci-local.sh install` syncs `python/.venv` (3.11) and `python/.venv-3.14`; after a change to a `pyproject.toml`, run `uv lock --project python` in the uv image (it needs the network) and commit `uv.lock`. `py-check` runs ruff, the banned constructs (`typing.Any`, `typing.cast`, `# type: ignore`, `# pyright:` other than `strict`), pyright strict and `pyright --verifytypes` per distribution; `py-test` and `py-test-latest` run the suites. Sizes are reported by `bun run size` against `SIZE_TARGETS_PY`.

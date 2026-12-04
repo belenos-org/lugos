@@ -3,7 +3,7 @@
 // The Python rules of check-deps (ADR 0018, sections 6 and 8): FR-LANG37, only the standard-library
 // transport may import a network module; FR-LANG15, every test class derives from lugos's offline
 // test cases, never from unittest's directly.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -11,6 +11,8 @@ import {
   AMBIENT_NETWORK_FILES,
   findDirectTestCases,
   findNetworkImports,
+  parsePythonGraph,
+  scanPythonGraph,
   scanPythonSources,
 } from '../lib/deps-python.ts'
 
@@ -149,5 +151,93 @@ describe('scanPythonSources', () => {
 
   it('FR-LANG37: given the repository, when the no-network check runs, then the real Python tree passes', async () => {
     expect(await scanPythonSources(ROOT)).toEqual([])
+  })
+})
+
+describe('the Python graph of check-deps', () => {
+  let root = ''
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  const graph = parsePythonGraph(
+    JSON.parse(readFileSync(join(ROOT, 'dependency-graph.json'), 'utf8')),
+  )
+  const put = (path: string, content: string) => {
+    mkdirSync(join(root, path, '..'), { recursive: true })
+    writeFileSync(join(root, path), content)
+  }
+  const manifest = (name: string, dependencies: string) =>
+    `[project]\nname = "lugos-${name}"\nrequires-python = ">=3.11"\ndependencies = [${dependencies}]\n\n[tool.uv.sources]\nlugos-core = { workspace = true }\n`
+
+  /** Two packages along the graph: tools depends on core; its tests use the offline bases. */
+  const plant = () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-graph-py-'))
+    put('python/core/pyproject.toml', manifest('core', ''))
+    put('python/core/src/lugos/core/__init__.py', 'from ._domain.events import AgentEvent\n')
+    put('python/core/tests/test_core.py', 'from lugos.testing import OfflineTestCase\n')
+    put('python/tools/pyproject.toml', manifest('tools', '\n  "lugos-core",\n'))
+    put('python/tools/src/lugos/tools/__init__.py', 'from lugos.core import AgentEvent\n')
+    put('python/tools/tests/test_tools.py', 'import lugos.testing\nfrom lugos.tools import x\n')
+  }
+
+  it('FR-LANG7: given python/ with its distributions, when the graph check runs, then the real tree passes: four distributions with the layout of ADR 0018 section 2, requires-python >=3.11 and uv_build, and no runtime dependency outside lugos along dependency-graph.json', async () => {
+    expect(await scanPythonGraph(ROOT, graph)).toEqual([])
+    for (const directory of ['core', 'testing', 'provider-http', 'tools']) {
+      const module = directory.replace('-', '_')
+      const pyproject = readFileSync(join(ROOT, 'python', directory, 'pyproject.toml'), 'utf8')
+      expect(pyproject).toContain('requires-python = ">=3.11"')
+      expect(pyproject).toContain('build-backend = "uv_build"')
+      expect(pyproject).toContain(`module-name = "lugos.${module}"`)
+      for (const file of ['LICENSE', 'LICENSE.fr', `src/lugos/${module}/__init__.py`]) {
+        expect(existsSync(join(ROOT, 'python', directory, file)), file).toBe(true)
+      }
+      expect(existsSync(join(ROOT, 'python', directory, `src/lugos/${module}/py.typed`))).toBe(true)
+      // PEP 420: lugos is a namespace shared by the four distributions.
+      expect(existsSync(join(ROOT, 'python', directory, 'src/lugos/__init__.py'))).toBe(false)
+    }
+  })
+
+  it('FR-LANG7: given an import of lugos.provider_http planted in lugos.tools and a third-party runtime dependency in a pyproject.toml, when the graph check runs, then each fails naming the file and the rule', async () => {
+    plant()
+    expect(await scanPythonGraph(root, graph)).toEqual([])
+    put(
+      'python/tools/src/lugos/tools/_runtime/agent_tool.py',
+      'from lugos.provider_http import x\n',
+    )
+    put('python/tools/pyproject.toml', manifest('tools', '"lugos-core", "httpx>=0.28"'))
+    expect(await scanPythonGraph(root, graph)).toEqual([
+      {
+        path: 'python/tools/pyproject.toml',
+        reason:
+          'depends on "httpx", which @lugos/tools does not list in "python" of dependency-graph.json',
+      },
+      {
+        path: 'python/tools/src/lugos/tools/_runtime/agent_tool.py',
+        reason:
+          'line 1: imports lugos.provider_http: @lugos/tools may not depend on @lugos/provider-http (dependency-graph.json)',
+      },
+    ])
+  })
+
+  it('refuses a lugos dependency off the graph, a package folder with no graph entry, and lugos.testing in the core tests beyond the offline test cases', async () => {
+    plant()
+    put('python/core/pyproject.toml', manifest('core', '"lugos-tools"'))
+    put('python/web/pyproject.toml', manifest('web', ''))
+    put('python/core/tests/unit/test_wire.py', 'from lugos.testing import canonical\n')
+    expect(await scanPythonGraph(root, graph)).toEqual([
+      {
+        path: 'python/core/pyproject.toml',
+        reason:
+          'depends on "lugos-tools": @lugos/core may not depend on @lugos/tools (dependency-graph.json)',
+      },
+      {
+        path: 'python/core/tests/unit/test_wire.py',
+        reason:
+          'line 1: imports canonical from lugos.testing: @lugos/core may not depend on @lugos/testing (dependency-graph.json); its tests take only the offline test cases (ADR 0018, section 6)',
+      },
+      {
+        path: 'python/web/pyproject.toml',
+        reason: 'package folder "web" has no entry @lugos/web in dependency-graph.json',
+      },
+    ])
   })
 })
