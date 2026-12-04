@@ -9,6 +9,12 @@
 //   dependency-graph.json; its `lugos-*` dependencies and `lugos_*` paths are edges of that entry
 //   (`lugos`, plus `test` in dev-dependencies and test files); its other dependencies are listed in
 //   the entry's `rust` key; the deny-list of async runtimes and network crates holds everywhere.
+// - The in-crate architecture of ADR 0003 (section 1), as for TypeScript (ADR 0018, section 8),
+//   from the entry's `layers`, `pure` and `ambient` keys: a file directly under `src/` is `lib.rs`
+//   and every other is in a layer folder; a layer file names only its own or inner layers through
+//   `crate::` and `super::` paths; a pure layer uses no async, time, randomness or I/O; in the
+//   runtime only the `ambient` files (`runtime/clock.ts` read as `runtime/clock.rs`) read the
+//   clock or randomness; no `utils` or `helpers` module. Unit-test files (`tests.rs`) are tests.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { DENIED_CRATES } from './licences-rust.ts'
@@ -16,7 +22,17 @@ import { lexRust } from './rust-lexer.ts'
 import { tomlTable } from './spdx-languages.ts'
 
 export type RustViolation = { path: string; reason: string }
-export type RustRules = { lugos: string[]; test: string[]; rust: string[] }
+export type RustRules = {
+  lugos: string[]
+  test: string[]
+  rust: string[]
+  /** `src/` folders, inner to outer; without it the layer rules are skipped. */
+  layers?: string[]
+  /** Layers that stay synchronous and free of ambient time, randomness and I/O. */
+  pure?: string[]
+  /** Runtime files allowed to read the clock or randomness, named as the reference's. */
+  ambient?: string[]
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -34,8 +50,149 @@ export function parseRustGraph(value: unknown): Record<string, RustRules> {
       test: stringList(rules.test),
       rust: stringList(rules.rust),
     }
+    for (const key of ['layers', 'pure', 'ambient'] as const) {
+      if (rules[key] !== undefined) graph[name][key] = stringList(rules[key])
+    }
   }
   return graph
+}
+
+/** Forbidden in a pure layer: names and `std` modules of async code, time, randomness and I/O. */
+const PURE_NAMES = [
+  'async',
+  'await',
+  'Future',
+  'futures',
+  'SystemTime',
+  'Instant',
+  'UNIX_EPOCH',
+  'RandomState',
+]
+const PURE_MODULES = ['time', 'fs', 'env', 'thread', 'process']
+/** Forbidden in the runtime outside the ambient files: the clock and the randomness source. */
+const AMBIENT_NAMES = ['SystemTime', 'Instant', 'UNIX_EPOCH', 'RandomState']
+const FORBIDDEN_MODULES = new Set(['utils', 'helpers'])
+
+type Use = { index: number; name: string }
+
+/** Whole identifiers from `names`, and `std::<module>` paths, in source order. */
+function forbiddenUses(code: string, names: readonly string[], modules: readonly string[]): Use[] {
+  const uses: Use[] = []
+  for (const match of code.matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)) {
+    if (names.includes(match[0])) uses.push({ index: match.index, name: match[0] })
+  }
+  for (const match of code.matchAll(/\bstd\s*::\s*([a-z_]+)\b/g)) {
+    const module = match[1] ?? ''
+    if (modules.includes(module)) uses.push({ index: match.index, name: `std::${module}` })
+  }
+  return uses.sort((a, b) => a.index - b.index)
+}
+
+/** The module path of a source file: `src/domain/events.rs` is `domain::events`, `mod.rs` its folder. */
+function modulePath(source: string): string[] {
+  const parts = source.replace(/\.rs$/, '').split('/').slice(1)
+  if (parts.at(-1) === 'mod') parts.pop()
+  return parts
+}
+
+/** The first items of a `{ a::b, c }` group starting at `open`. */
+function groupHeads(code: string, open: number): { index: number; name: string }[] {
+  const heads: { index: number; name: string }[] = []
+  let depth = 0
+  let expecting = true
+  for (let index = open; index < code.length; index++) {
+    const char = code[index] ?? ''
+    if (char === '{') {
+      depth++
+      expecting = depth === 1
+    } else if (char === '}') {
+      if (--depth === 0) break
+    } else if (char === ',' && depth === 1) expecting = true
+    else if (expecting && depth === 1 && /[A-Za-z_]/.test(char)) {
+      const name = /^[A-Za-z_][A-Za-z0-9_]*/.exec(code.slice(index))?.[0] ?? ''
+      heads.push({ index, name })
+      expecting = false
+      index += name.length - 1
+    }
+  }
+  return heads
+}
+
+/** The top-level modules a file names through `crate::` and `super::` paths, with their offsets. */
+function crateUses(code: string, path: string[]): Use[] {
+  const uses: Use[] = []
+  for (const match of code.matchAll(
+    /(?<![\w$:])(crate|(?:super\s*::\s*)*super)\s*::\s*(\{|[A-Za-z_]\w*)/g,
+  )) {
+    const supers = match[1] === 'crate' ? path.length : (match[1]?.match(/super/g) ?? []).length
+    const base = path.slice(0, Math.max(0, path.length - supers))
+    if (base.length > 0) {
+      uses.push({ index: match.index, name: base[0] ?? '' })
+      continue
+    }
+    const next = match[2] ?? ''
+    if (next !== '{') uses.push({ index: match.index, name: next })
+    else {
+      for (const head of groupHeads(code, match.index + match[0].length - 1)) {
+        uses.push({ index: match.index, name: head.name })
+      }
+    }
+  }
+  return uses
+}
+
+/** The layer, purity, ambient and module-name rules over one source file of a crate. */
+function checkArchitecture(path: string, code: string, rules: RustRules): RustViolation[] {
+  const violations: RustViolation[] = []
+  const source = path.split('/').slice(2).join('/')
+  const segments = source.split('/')
+  const stem = (segments.at(-1) ?? '').replace(/\.rs$/, '')
+  if ([stem, ...segments.slice(1, -1)].some((part) => FORBIDDEN_MODULES.has(part))) {
+    violations.push({ path, reason: 'is a utils or helpers module (rule: module names)' })
+  }
+  const layers = rules.layers
+  if (!layers) return violations
+  const folder = segments.length > 2 ? segments[1] : undefined
+  if (folder === undefined) {
+    if (source !== 'src/lib.rs') {
+      violations.push({ path, reason: 'is directly under src/ but is not lib.rs (rule: layers)' })
+    }
+    return violations
+  }
+  if (!layers.includes(folder)) {
+    violations.push({ path, reason: `is in no layer folder (${layers.join(', ')}) (rule: layers)` })
+    return violations
+  }
+  const found: Use[] = []
+  const inner = layers.slice(0, layers.indexOf(folder) + 1)
+  for (const { index, name } of crateUses(code, modulePath(source))) {
+    if (inner.includes(name)) continue
+    found.push({
+      index,
+      name: `uses crate::${name}, but layer ${folder} may use only ${inner.join(', ')} (rule: layers)`,
+    })
+  }
+  if (stem !== 'tests' && rules.pure?.includes(folder)) {
+    for (const { index, name } of forbiddenUses(code, PURE_NAMES, PURE_MODULES)) {
+      found.push({
+        index,
+        name: `uses ${name}, forbidden in the pure layer ${folder} (rule: purity)`,
+      })
+    }
+  }
+  const ambient = (rules.ambient ?? []).map((file) => `src/${file.replace(/\.ts$/, '.rs')}`)
+  if (stem !== 'tests' && folder === 'runtime' && !ambient.includes(source)) {
+    for (const { index, name } of forbiddenUses(code, AMBIENT_NAMES, [])) {
+      found.push({
+        index,
+        name: `uses ${name} in the runtime outside the Clock and IdGen implementations (rule: ambient time and randomness)`,
+      })
+    }
+  }
+  for (const { index, name } of found.sort((a, b) => a.index - b.index)) {
+    violations.push({ path, reason: `line ${lineAt(code, index)}: ${name}` })
+  }
+  return violations
 }
 
 const lineAt = (text: string, index: number): number => text.slice(0, index).split('\n').length
@@ -160,6 +317,7 @@ export async function scanRust(
     const self = graphName(crate)
     const isTest = /^rust\/[^/]+\/(?:tests|benches)\//.test(path) || path.endsWith('/tests.rs')
     const { code } = lexRust(content)
+    if (/^rust\/[^/]+\/src\//.test(path)) violations.push(...checkArchitecture(path, code, rules))
     const seen = new Set<string>()
     for (const match of code.matchAll(/\blugos_([a-z0-9_]+)\b/g)) {
       const target = graphName(`lugos_${match[1]}`)
