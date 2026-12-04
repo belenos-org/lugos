@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// FR-LANG27, run part (ADR 0018, sections 7 and 8): `rs-test` reads each covered crate's line and
+// region coverage from `llvm-cov export` and holds it to the reference's thresholds. The real
+// toolchain runs in `scripts/test/rust-tools.check.ts`; these tests read a planted report.
+import { describe, expect, it } from 'vitest'
+import {
+  crateCoverage,
+  RS_COVERAGE_THRESHOLDS,
+  RS_COVERED,
+  rustCoverageViolations,
+} from '../lib/rust-test.ts'
+
+const summary = (lines: [number, number], regions: [number, number]) => ({
+  lines: { count: lines[0], covered: lines[1], percent: 0 },
+  regions: { count: regions[0], covered: regions[1], notcovered: 0, percent: 0 },
+  functions: { count: 1, covered: 1, percent: 100 },
+})
+
+/** An `llvm-cov export --summary-only` report, with absolute paths as the container sees them. */
+const REPORT = {
+  type: 'llvm.coverage.json.export',
+  version: '2.0.1',
+  data: [
+    {
+      files: [
+        { filename: '/app/rust/core/src/lib.rs', summary: summary([60, 57], [40, 35]) },
+        { filename: '/app/rust/core/src/domain/events.rs', summary: summary([40, 38], [20, 18]) },
+        { filename: '/app/rust/core/src/domain/tests.rs', summary: summary([50, 0], [50, 0]) },
+        { filename: '/app/rust/core/tests/acceptance_run.rs', summary: summary([30, 0], [9, 0]) },
+        { filename: '/app/rust/tools/src/lib.rs', summary: summary([10, 8], [10, 8]) },
+        { filename: '/app/rust/core-extra/src/lib.rs', summary: summary([10, 0], [10, 0]) },
+      ],
+      totals: summary([200, 103], [139, 61]),
+    },
+  ],
+}
+
+describe('crate coverage', () => {
+  it('sums the files of the crate’s src/, without tests.rs, tests/ or another crate sharing its prefix', () => {
+    // core: lines 95 of 100, regions 53 of 60.
+    expect(crateCoverage(REPORT, '/app', 'core')).toEqual({ lines: 95, regions: 88.3 })
+    expect(crateCoverage(REPORT, '/app', 'tools')).toEqual({ lines: 80, regions: 80 })
+    expect(crateCoverage(REPORT, '/app', 'testing')).toBeNull()
+  })
+
+  it('refuses a report that is not an llvm-cov export', () => {
+    expect(crateCoverage({ data: 'x' }, '/app', 'core')).toBeNull()
+  })
+
+  it('FR-LANG27: holds lugos-core and lugos-tools to 90 % of lines and 85 % of regions', () => {
+    expect(RS_COVERAGE_THRESHOLDS).toEqual({ lines: 90, regions: 85 })
+    expect(RS_COVERED).toEqual(['core', 'tools'])
+  })
+
+  it('FR-LANG27: given a covered crate below either threshold, or with no coverage data, when rs-test checks it, then each miss fails naming the crate', () => {
+    expect(rustCoverageViolations('core', { lines: 95, regions: 88.3 })).toEqual([])
+    expect(rustCoverageViolations('tools', { lines: 80, regions: 80 })).toEqual([
+      'rust/tools: line coverage 80 % is below 90 %',
+      'rust/tools: region coverage 80 % is below 85 %',
+    ])
+    expect(rustCoverageViolations('core', null)).toEqual([
+      'rust/core: no coverage data: the crate has no tests, or they did not run',
+    ])
+  })
+})

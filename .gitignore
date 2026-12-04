@@ -38,3 +38,6 @@ python/.venv-3.14/
 /.cache/
 __pycache__/
 .ruff_cache/
+
+# Rust build output (ADR 0018, section 8): cargo writes it under the workspace
+/rust/target/

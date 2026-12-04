@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-LANG35 (ADR 0018, section 8): the SPDX headers of every Python file, the licence of every
-// pyproject.toml and the licence copies of every Python package. `spdx.ts` keeps the TypeScript
+// FR-LANG35 (ADR 0018, section 8): the SPDX headers of every Python and Rust file, the licence of
+// every pyproject.toml and Cargo.toml and the licence copies of every Python and Rust package. `spdx.ts` keeps the TypeScript
 // rules; the paths git ignores (environments, caches) are skipped as `scanTree` skips them.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { pythonPackageDirectories } from './size-languages.ts'
+import { pythonPackageDirectories, rustCrateDirectories } from './size-languages.ts'
 import { LICENCE_FILES, type SpdxViolation } from './spdx.ts'
 
 export const PY_COPYRIGHT_HEADER =
@@ -110,6 +110,90 @@ export async function checkPythonLicenceCopies(root: string): Promise<SpdxViolat
         path: manifest,
         reason: `license-files must list ${LICENCE_FILES.map((name) => `"${name}"`).join(' and ')}`,
       })
+    }
+  }
+  return violations
+}
+
+export const RS_COPYRIGHT_HEADER =
+  '// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors'
+export const RS_SPDX_HEADER = '// SPDX-License-Identifier: CECILL-C'
+
+/** Rust files: the copyright line, then the licence line, before anything else. */
+export function checkRustSource(path: string, content: string): SpdxViolation | null {
+  const lines = content.split('\n')
+  return lines[0]?.trimEnd() === RS_COPYRIGHT_HEADER && lines[1]?.trimEnd() === RS_SPDX_HEADER
+    ? null
+    : { path, reason: `must start with "${RS_COPYRIGHT_HEADER}" then "${RS_SPDX_HEADER}"` }
+}
+
+const LICENSE_LINE = /^\s*license\s*=\s*(["'])CECILL-C\1\s*(?:#.*)?$/
+
+/**
+ * A crate's Cargo.toml declares `license = "CECILL-C"` in `[package]`, literally (ADR 0018,
+ * FR-LANG19); a workspace's, which has no `[package]`, in `[workspace.package]`.
+ */
+export function checkCargoManifest(path: string, content: string): SpdxViolation | null {
+  const isCrate = /^\s*\[package\]\s*(?:#.*)?$/m.test(content)
+  const table = isCrate ? 'package' : 'workspace.package'
+  return tomlTable(content, table).some((line) => LICENSE_LINE.test(line))
+    ? null
+    : { path, reason: `must declare license = "CECILL-C" in [${table}]` }
+}
+
+/** Every `.rs` file and Cargo.toml under `root/rust`, outside the `ignored` paths and hidden folders. */
+export async function scanRustTree(
+  root: string,
+  ignored: readonly string[] = [],
+): Promise<SpdxViolation[]> {
+  const violations: SpdxViolation[] = []
+  const visit = async (directory: string): Promise<void> => {
+    const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    for (const entry of entries) {
+      const absolute = join(directory, entry.name)
+      const path = relative(root, absolute)
+      if (entry.isDirectory()) {
+        if (!entry.name.startsWith('.') && !isIgnored(`${path}/`, ignored)) await visit(absolute)
+        continue
+      }
+      if (isIgnored(path, ignored)) continue
+      if (entry.name.endsWith('.rs')) {
+        const violation = checkRustSource(path, await readFile(absolute, 'utf8'))
+        if (violation) violations.push(violation)
+      } else if (entry.name === 'Cargo.toml') {
+        const violation = checkCargoManifest(path, await readFile(absolute, 'utf8'))
+        if (violation) violations.push(violation)
+      }
+    }
+  }
+  await visit(join(root, 'rust'))
+  return violations
+}
+
+/**
+ * Each crate (a folder of `rust/` whose Cargo.toml has a `[package]`) holds byte-identical copies
+ * of the root licence texts; `cargo package` ships every file of the crate folder.
+ */
+export async function checkRustLicenceCopies(root: string): Promise<SpdxViolation[]> {
+  const directories = await rustCrateDirectories(root)
+  if (directories.length === 0) return []
+  const violations: SpdxViolation[] = []
+  const originals = new Map<string, Buffer>()
+  for (const name of LICENCE_FILES) {
+    const original = await readOrNull(join(root, name))
+    if (original) originals.set(name, original)
+    else violations.push({ path: name, reason: 'is missing at the root' })
+  }
+  if (violations.length > 0) return violations
+  for (const directory of directories) {
+    for (const [name, original] of originals) {
+      const path = `rust/${directory}/${name}`
+      const copy = await readOrNull(join(root, path))
+      if (!copy) violations.push({ path, reason: `is missing: copy ${name} from the root` })
+      else if (!copy.equals(original)) {
+        violations.push({ path, reason: `differs from the root ${name}: copy it again` })
+      }
     }
   }
   return violations

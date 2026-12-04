@@ -17,10 +17,47 @@ export type LicenceEntry = { name: string; license: unknown }
 export type LicenceViolation = { name: string; reason: string }
 
 /**
- * Evaluates an SPDX expression: OR needs one allowed side, AND needs both.
- * `WITH` exceptions, unknown identifiers and malformed expressions are refused.
+ * Licences allowed for one named package only, beside the allow-list (the root `AGENTS.md` and
+ * ADR 0001, section 6, as amended on 2026-12-04). `Unicode-3.0` covers the Unicode data tables
+ * of `unicode-ident`, which every procedural macro needs at build time (maintainer, 4 Dec, D1 of
+ * ADR 0018). Any other package under that licence, and this crate under any other licence
+ * outside the allow-list, still fails.
  */
-export function isLicenceAllowed(expression: unknown): boolean {
+export type LicenceException = {
+  ecosystem: 'cargo'
+  name: string
+  licence: string
+  decision: string
+}
+export const LICENCE_EXCEPTIONS: readonly LicenceException[] = [
+  {
+    ecosystem: 'cargo',
+    name: 'unicode-ident',
+    licence: 'Unicode-3.0',
+    decision: 'maintainer, 2026-12-04 (ADR 0018, D1; ADR 0001, section 6, amendment)',
+  },
+]
+
+/** The licences the exception table adds for one package of one ecosystem. */
+export const exceptionsFor = (
+  ecosystem: LicenceException['ecosystem'],
+  name: string,
+): Set<string> =>
+  new Set(
+    LICENCE_EXCEPTIONS.filter((row) => row.ecosystem === ecosystem && row.name === name).map(
+      (row) => row.licence.toUpperCase(),
+    ),
+  )
+
+/**
+ * Evaluates an SPDX expression: OR needs one allowed side, AND needs both.
+ * `WITH` exceptions, unknown identifiers and malformed expressions are refused. `extra` holds the
+ * upper-cased identifiers the exception table allows for this package only.
+ */
+export function isLicenceAllowed(
+  expression: unknown,
+  extra: ReadonlySet<string> = new Set(),
+): boolean {
   if (typeof expression !== 'string') return false
   const tokens = expression.match(/\(|\)|[^\s()]+/g) ?? []
   let position = 0
@@ -56,7 +93,7 @@ export function isLicenceAllowed(expression: unknown): boolean {
       position += 2
       return false
     }
-    return ALLOWED_LICENCES.has(token.toUpperCase())
+    return ALLOWED_LICENCES.has(token.toUpperCase()) || extra.has(token.toUpperCase())
   }
 
   const result = parseOr()

@@ -24,8 +24,15 @@
 # the banned-construct scan, pyright strict and pyright --verifytypes (which needs the venv's
 # interpreter, hence the uv image), then its planted tests; `py-test` runs the suites on 3.11 with
 # the coverage thresholds, `py-test-latest` on 3.14.
+# The Rust stages (ADR 0018, section 8) run in two images built by `install` from
+# scripts/containers/rust.Containerfile over the bases pinned below (1.85.1, the MSRV, and the
+# current stable), each with rustfmt, clippy and llvm-tools; their tag carries the base's digest.
+# `install` also runs `cargo fetch --locked` into .cache/cargo (CARGO_HOME) and writes the
+# `cargo metadata` output the licence check reads, once rust/Cargo.toml exists; `rs-check` runs
+# rustfmt, Clippy, the doctests and its planted tests, `rs-test` the tests with the coverage
+# thresholds on 1.85.1, `rs-test-latest` the tests on the stable toolchain.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|rs-check|rs-test|rs-test-latest|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -38,6 +45,12 @@ NODE26_IMAGE='docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87
 UV311_IMAGE='ghcr.io/astral-sh/uv:0.13.12-python3.11-trixie-slim@sha256:2208c0f3acb103534133e2c9371fdfcbcd885ccb62197adf7b946a2404bbcf97'
 UV314_IMAGE='ghcr.io/astral-sh/uv:0.13.12-python3.14-trixie-slim@sha256:43543ac0088cb17d2d690ee9a837bbabbdf4a7ca688789514390ef5839cb4401'
 UV_OPTIONS='-e UV_CACHE_DIR=/app/.cache/uv -e UV_PYTHON_DOWNLOADS=never'
+RUST_MSRV_IMAGE='docker.io/library/rust:1.85.1-slim@sha256:9f841bbe9e7d8e37ceb96ed907265a3a0df7f44e3737d0b100e7907a679acb36'
+RUST_STABLE_IMAGE='docker.io/library/rust:1.100.1-slim@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578'
+# The derived images, built locally by `install`; the tag names the toolchain and the base's digest.
+RUST_MSRV="localhost/lugos-rust:1.85.1-$(printf %s "$RUST_MSRV_IMAGE" | sed 's/.*@sha256://' | cut -c1-12)"
+RUST_STABLE="localhost/lugos-rust:1.100.1-$(printf %s "$RUST_STABLE_IMAGE" | sed 's/.*@sha256://' | cut -c1-12)"
+RUST_OPTIONS='-e CARGO_HOME=/app/.cache/cargo -e CARGO_TERM_COLOR=never'
 CONTAINER="${CONTAINER:-podman}"
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 
@@ -67,6 +80,18 @@ install() {
   run "$UV_OPTIONS" "$UV311_IMAGE" uv sync --locked --project python --python 3.11
   run "$UV_OPTIONS -e UV_PROJECT_ENVIRONMENT=/app/python/.venv-3.14" "$UV314_IMAGE" \
     uv sync --locked --project python --python 3.14
+  "$CONTAINER" build -q -t "$RUST_MSRV" --build-arg BASE="$RUST_MSRV_IMAGE" --build-arg TOOLCHAIN=1.85.1 \
+    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers"
+  "$CONTAINER" build -q -t "$RUST_STABLE" --build-arg BASE="$RUST_STABLE_IMAGE" --build-arg TOOLCHAIN=1.100.1 \
+    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers"
+  # Both toolchains read the same cache; the metadata is written offline, as the stages would.
+  for image in "$RUST_MSRV" "$RUST_STABLE"; do
+    run "$RUST_OPTIONS" "$image" sh -c \
+      'if [ -f rust/Cargo.toml ]; then cargo fetch --locked --manifest-path rust/Cargo.toml; fi'
+  done
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c 'rm -f .cache/rust/metadata.json
+    if [ -f rust/Cargo.toml ]; then mkdir -p .cache/rust && cargo metadata --offline --locked \
+      --format-version 1 --manifest-path rust/Cargo.toml > .cache/rust/metadata.json; fi'
 }
 
 check() {
@@ -118,6 +143,26 @@ py_test() {
 py_test_latest() {
   stage py-test-latest
   run --network=none "$UV314_IMAGE" .cache/bin/bun scripts/py-test.ts --env .venv-3.14
+}
+
+# The Rust stages (ADR 0018, section 8), with no network: the derived images, the cargo cache
+# that `install` filled, and the pinned Bun binary for the TypeScript around the tools.
+rs_check() {
+  stage rs-check
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c \
+    '.cache/bin/bun scripts/check-rust.ts && .cache/bin/bun test ./scripts/test/rust-tools.check.ts'
+}
+
+rs_test() {
+  stage rs-test
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c \
+    'rustc --version && .cache/bin/bun scripts/rs-test.ts --coverage'
+}
+
+rs_test_latest() {
+  stage rs-test-latest
+  run "$RUST_OPTIONS --network=none" "$RUST_STABLE" sh -c \
+    'rustc --version && .cache/bin/bun scripts/rs-test.ts'
 }
 
 LIVE_DIR='./packages/provider-http/test/live'
@@ -216,13 +261,17 @@ case "${1:-all}" in
   py-check) py_check ;;
   py-test) py_test ;;
   py-test-latest) py_test_latest ;;
+  rs-check) rs_check ;;
+  rs-test) rs_test ;;
+  rs-test-latest) rs_test_latest ;;
   pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
-    test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest && pack ;;
+    test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
+    rs_check && rs_test && rs_test_latest && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, rs-check, rs-test, rs-test-latest, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

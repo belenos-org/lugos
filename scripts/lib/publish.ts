@@ -4,7 +4,8 @@
 // every place the repository could invoke a publication: a workflow line, a package.json script,
 // a shell script line, or a spawn, exec or Bun shell call in a script. A command that a script
 // prints, a comment and a document are not invocations. FR-LANG40 (ADR 0018, section 8) adds the
-// Python and Rust commands and every line of the Python pyproject.toml files.
+// Python and Rust commands, every line of the Python pyproject.toml files and of the Rust
+// Cargo.toml files, and the Cargo aliases of rust/.cargo/config.toml that run `publish` or `owner`.
 import type { Dirent } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -61,12 +62,27 @@ function inManifest(file: string, text: string): PublishInvocation[] {
   })
 }
 
-/** A pyproject.toml has no comment-free command field: every line outside a comment counts. */
-function inPyproject(file: string, text: string): PublishInvocation[] {
+/** A TOML manifest has no comment-free command field: every line outside a comment counts. */
+function inTomlLines(file: string, text: string): PublishInvocation[] {
   return text.split('\n').flatMap((line, index) => {
     const command = line.trim()
     if (command.startsWith('#') || !PUBLISH.test(command)) return []
     return [{ file, line: index + 1, command }]
+  })
+}
+
+const CARGO_SUBCOMMAND = /^\s*[\w-]+\s*=\s*\[?\s*["'](?:publish|owner)\b/
+
+/** A Cargo configuration: its lines, and the aliases of `[alias]` that run `publish` or `owner`. */
+function inCargoConfig(file: string, text: string): PublishInvocation[] {
+  let table = ''
+  return text.split('\n').flatMap((line, index) => {
+    const command = line.trim()
+    const header = /^\[([^\]]+)\]/.exec(command)
+    if (header) table = header[1]?.trim() ?? ''
+    if (command.startsWith('#')) return []
+    const alias = table === 'alias' && CARGO_SUBCOMMAND.test(command)
+    return alias || PUBLISH.test(command) ? [{ file, line: index + 1, command }] : []
   })
 }
 
@@ -133,7 +149,19 @@ export async function findPublishInvocations(root: string): Promise<PublishInvoc
   }
   for (const path of pyprojects) {
     const text = await read(path).catch(() => null)
-    if (text !== null) found.push(...inPyproject(path, text))
+    if (text !== null) found.push(...inTomlLines(path, text))
+  }
+  const cargoManifests = ['rust/Cargo.toml']
+  for (const entry of await entries(join(root, 'rust'))) {
+    if (entry.isDirectory()) cargoManifests.push(`rust/${entry.name}/Cargo.toml`)
+  }
+  for (const path of cargoManifests) {
+    const text = await read(path).catch(() => null)
+    if (text !== null) found.push(...inTomlLines(path, text))
+  }
+  for (const path of ['rust/.cargo/config.toml', 'rust/.cargo/config']) {
+    const text = await read(path).catch(() => null)
+    if (text !== null) found.push(...inCargoConfig(path, text))
   }
   for (const path of await filesUnder(root, 'scripts')) {
     if (path.endsWith('.sh')) found.push(...inShell(path, await read(path)))

@@ -30,7 +30,7 @@ These need the maintainer's explicit "yes" in the current conversation, because 
 
 - creating the remote repository, pushing, reserving an npm name or scope, publishing. CI never publishes and `changeset publish` is never used. Before any publication, check the account, registry and scope: this machine also holds work identities;
 - any call to a real provider (live smoke tests, cassette recording) and any paid API;
-- adding a dependency that no approved specification or ADR names, and any licence outside MIT, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, CeCILL-B and CeCILL-C;
+- adding a dependency that no approved specification or ADR names, and any licence outside MIT, Apache-2.0, BSD-2/3-Clause, ISC, 0BSD, CeCILL-B and CeCILL-C (one exception, approved on 2026-12-04: `Unicode-3.0` for the Rust crate `unicode-ident` alone, ADR 0001 §6);
 - rewriting history, or rewriting a published version (fix forward instead);
 - accepting a milestone, product decisions, and changes to these promises or to the numbers this contract states.
 

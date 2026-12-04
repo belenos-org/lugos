@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# Clippy settings of the Rust workspace (ADR 0018, section 7). No network in lugos: every type and
+# method of `std::net` is disallowed, so a use is refused however it is imported or spelled
+# (`use std::net::…`, a use tree, `::std::net::…`, `core::net::…`); `rs-check` runs Clippy with
+# `-D warnings`, and check-deps scans the text for `std::net` as a second line. The caller brings
+# the HttpTransport.
+disallowed-types = [
+  { path = "std::net::TcpStream", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::TcpListener", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::UdpSocket", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::Incoming", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::Shutdown", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::ToSocketAddrs", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::SocketAddr", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::SocketAddrV4", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::SocketAddrV6", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::IpAddr", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::Ipv4Addr", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::Ipv6Addr", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::AddrParseError", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+]
+disallowed-methods = [
+  { path = "std::net::TcpStream::connect", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::TcpStream::connect_timeout", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::TcpListener::bind", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::UdpSocket::bind", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+  { path = "std::net::ToSocketAddrs::to_socket_addrs", reason = "no network in lugos: the caller brings the transport (ADR 0018, section 7)" },
+]

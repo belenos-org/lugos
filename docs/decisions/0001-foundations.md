@@ -206,3 +206,9 @@ The M0 specification excludes the following. Each item has its milestone:
 ## Amendment 2026-12-02: milestones renumbered
 
 *Milestones renumbered on 2026-12-02 (decisions, 12:57):* the maintainer inserted M8, an open model boundary ([ADR 0012](0012-open-model-boundary.md)), before `1.0`, which becomes **M9**. Here, "the M8 ADR" (provenance), the SBOM row and the release-provenance row now read M9.
+
+## Amendment 2026-12-04: one licence exception, for `unicode-ident`
+
+*The maintainer approved D1 of [ADR 0018](0018-multi-language-ports.md) on 2026-12-04 (decisions, 4 Dec: "Oui, pour unicode-ident seul").* Section 6 gains one exception to the allow-list. `Unicode-3.0` is allowed for the Rust crate `unicode-ident` alone, which every procedural macro (`serde_derive` among them) needs at build time and which is licensed `(MIT OR Apache-2.0) AND Unicode-3.0` for its Unicode data tables. The exception is a table keyed by ecosystem, package name and licence, `LICENCE_EXCEPTIONS` in `scripts/lib/licences.ts`, holding that one row. Any other package licensed `Unicode-3.0`, and `unicode-ident` under any licence outside the allow-list, still fails; the allow-list itself is unchanged for every other package. The licence line of the root `AGENTS.md` names the exception. A second row needs the maintainer's yes, like any licence outside the allow-list.
+
+The licence check also covers the Rust tree (ADR 0018, section 8): the `cargo metadata` output that `scripts/ci-local.sh install` writes, with a name deny-list of async runtimes and network crates (`tokio`, `async-std`, `smol`, `mio`, `hyper`, `reqwest`, `ureq`, `socket2`), independent of licences like the npm one, and the closed list of crates ADR 0018, section 11 approves.

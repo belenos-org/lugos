@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-licences.ts — exits 1 and lists every violation: over the installed tree
 // (FR-6), then over each package's runtime closure computed from bun.lock (FR-SB2), then over the
-// Python tree: python/uv.lock and both installed environments (FR-LANG34).
+// Python tree: python/uv.lock and both installed environments, and over the Rust tree: the
+// `cargo metadata` output install writes (FR-LANG34).
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import {
@@ -17,6 +18,7 @@ import {
   lockedPythonPackages,
   readEnvironment,
 } from './lib/licences-python.ts'
+import { checkRustLicences, readCargoMetadata } from './lib/licences-rust.ts'
 import { closureOf, parseLock, storeLicences, workspaceNames } from './lib/sbom.ts'
 
 const report = JSON.parse(execFileSync('bun', ['pm', 'licenses', '--json'], { encoding: 'utf8' }))
@@ -50,5 +52,21 @@ for (const { package: name, version, reason } of pythonViolations) {
 console.log(
   `licences: ${pythonLocked.length} locked Python packages checked, ${pythonViolations.length} violation(s)`,
 )
+
+const rust = await readCargoMetadata('.')
+const rustViolations = checkRustLicences(rust.packages)
+if (rust.problem !== null) console.error(`licence: rust: ${rust.problem}`)
+for (const { package: name, version, reason } of rustViolations) {
+  console.error(`licence: rust ${name}@${version}: ${reason}`)
+}
+console.log(
+  `licences: ${rust.packages.length} Rust packages checked, ${rustViolations.length} violation(s)`,
+)
 process.exitCode =
-  violations.length === 0 && closureViolations.length === 0 && pythonViolations.length === 0 ? 0 : 1
+  violations.length === 0 &&
+  closureViolations.length === 0 &&
+  pythonViolations.length === 0 &&
+  rust.problem === null &&
+  rustViolations.length === 0
+    ? 0
+    : 1
