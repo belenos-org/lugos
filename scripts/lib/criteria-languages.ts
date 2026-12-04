@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // check-criteria over the language implementations (ADR 0018, section 8; FR-LANG36): the title
-// of each test of a language implementation (a Python test's docstring, read as check-parity reads
-// it) is a test name. A milestone whose specification carries `**Implementations:** <languages>`
+// of each test of a language implementation (a Python test's docstring or a Rust test's first `///`
+// paragraph, read as check-parity reads them) is a test name. A milestone whose specification carries `**Implementations:** <languages>`
 // may have its criteria covered by the titles of those languages; for every other milestone a
 // title is checked for existence only: an ID no Criteria table lists fails, but a title never
 // covers a criterion, so a reference criterion whose last TypeScript test is removed is still
@@ -12,8 +12,8 @@ import { join } from 'node:path'
 import { type CheckResult, ID_PREFIX, parseMilestones, runCriteriaCheck } from './criteria.ts'
 import { readTestModules } from './parity.ts'
 
-/** The languages whose test titles check-criteria reads; Rust joins with its tracer (T12b). */
-export const CRITERIA_LANGUAGES = ['python']
+/** The languages whose test titles check-criteria reads. */
+export const CRITERIA_LANGUAGES = ['python', 'rust']
 
 const MILESTONE_HEADING = /^## (M\d+)\b.*\bspecification\b/
 const IMPLEMENTATIONS_LINE = /^\*\*Implementations:\*\*\s*(.*?)\s*$/

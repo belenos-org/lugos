@@ -6,8 +6,10 @@
 // `llvm-profdata merge` then `llvm-cov export --summary-only`, read here. Lines are measured;
 // branch coverage needs an unstable flag on 1.85, so regions stand in for branches (NFR-LANG4).
 import { type SpawnSyncReturns, spawnSync } from 'node:child_process'
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { listFiles } from './dist.ts'
+import { lexRust } from './rust-lexer.ts'
 import { rustCrateDirectories } from './size-languages.ts'
 
 export const RS_COVERAGE_THRESHOLDS = { lines: 90, regions: 85 } as const
@@ -65,9 +67,18 @@ export function crateCoverage(
   }
 }
 
-/** Each threshold the crate misses, naming it. */
-export function rustCoverageViolations(directory: string, coverage: RustCoverage | null): string[] {
+/**
+ * Each threshold the crate misses, naming it. A crate whose `src/` has no coverable line
+ * (`codeLines`, from `coverableLines`) has nothing to cover: llvm-cov lists no file for it, as
+ * Python's coverage counts an empty package as covered (maintainer, 4 Dec).
+ */
+export function rustCoverageViolations(
+  directory: string,
+  coverage: RustCoverage | null,
+  codeLines = Number.POSITIVE_INFINITY,
+): string[] {
   const name = `rust/${directory}`
+  if (coverage === null && codeLines === 0) return []
   if (coverage === null) {
     return [`${name}: no coverage data: the crate has no tests, or they did not run`]
   }
@@ -83,6 +94,28 @@ export function rustCoverageViolations(directory: string, coverage: RustCoverage
     )
   }
   return violations
+}
+
+/**
+ * The code lines of a source that coverage could map: the lines `bun run size` counts, without
+ * the crate attributes (`#![forbid(unsafe_code)]`, …), which compile to no function.
+ */
+export function coverableLines(source: string): number {
+  const { code, codeLines } = lexRust(source)
+  const lines = code.split('\n')
+  return [...codeLines].filter((line) => !/^\s*#!\[/.test(lines[line - 1] ?? '')).length
+}
+
+/** The coverable lines of the crate `root/rust/<directory>`: its `src/`, without `tests.rs`. */
+async function crateCoverableLines(root: string, directory: string): Promise<number> {
+  const source = join(root, 'rust', directory, 'src')
+  let lines = 0
+  for (const path of await listFiles(source).catch(() => [])) {
+    if (path.endsWith('.rs') && path.split('/').at(-1) !== 'tests.rs') {
+      lines += coverableLines(await readFile(join(source, path), 'utf8'))
+    }
+  }
+  return lines
 }
 
 const exists = (path: string): Promise<boolean> =>
@@ -201,7 +234,10 @@ export async function runRustTests(
     }
   }
   for (const directory of covered) {
-    failures.push(...rustCoverageViolations(directory, crateCoverage(report, root, directory)))
+    const lines = await crateCoverableLines(root, directory)
+    failures.push(
+      ...rustCoverageViolations(directory, crateCoverage(report, root, directory), lines),
+    )
   }
   return { crates, failures, skipped: false }
 }

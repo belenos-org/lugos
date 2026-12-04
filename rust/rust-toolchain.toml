@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# The MSRV toolchain (ADR 0018, section 7). The images of the gates set RUSTUP_TOOLCHAIN to their
+# own toolchain, which overrides this file, so no stage downloads one.
+[toolchain]
+channel = "1.85.1"
+components = ["rustfmt", "clippy", "llvm-tools"]
+profile = "minimal"

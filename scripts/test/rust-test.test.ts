@@ -5,6 +5,7 @@
 // toolchain runs in `scripts/test/rust-tools.check.ts`; these tests read a planted report.
 import { describe, expect, it } from 'vitest'
 import {
+  coverableLines,
   crateCoverage,
   RS_COVERAGE_THRESHOLDS,
   RS_COVERED,
@@ -62,5 +63,28 @@ describe('crate coverage', () => {
     expect(rustCoverageViolations('core', null)).toEqual([
       'rust/core: no coverage data: the crate has no tests, or they did not run',
     ])
+  })
+
+  it('passes a covered crate whose src/ has no code line, as Python passes an empty package (maintainer, 4 Dec), and still fails one with code and no data or under a threshold', () => {
+    expect(rustCoverageViolations('tools', null, 0)).toEqual([])
+    expect(rustCoverageViolations('tools', null, 1)).toEqual([
+      'rust/tools: no coverage data: the crate has no tests, or they did not run',
+    ])
+    expect(rustCoverageViolations('tools', { lines: 89.9, regions: 90 }, 0)).toEqual([
+      'rust/tools: line coverage 89.9 % is below 90 %',
+    ])
+  })
+
+  it('counts as coverable every code line but the crate attributes (#![…]), which llvm-cov never maps', () => {
+    const skeleton = [
+      '// SPDX-FileCopyrightText: x',
+      '//! Ready-made tools.',
+      '#![forbid(unsafe_code)]',
+      '#![deny(missing_docs)]',
+      '',
+    ].join('\n')
+    expect(coverableLines(skeleton)).toBe(0)
+    expect(coverableLines(`${skeleton}/// A function.\npub fn tool() {}\n`)).toBe(1)
+    expect(coverableLines('pub const NAME: &str = "#![x]";\n')).toBe(1)
   })
 })

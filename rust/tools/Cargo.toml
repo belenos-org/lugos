@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-tools"
+description = "Ready-made lugos tools."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+
+[dependencies]
+
+[dev-dependencies]
+

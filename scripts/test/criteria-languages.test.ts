@@ -48,6 +48,10 @@ const pyTest = (title: string, ports = 'none') =>
     '',
   ].join('\n')
 
+/** A Rust test file whose test carries `title` as its first `///` paragraph. */
+const rsTest = (title: string, ports = 'none') =>
+  [`//! Ports: ${ports}`, '', `/// ${title}`, '#[test]', 'fn it() {}', ''].join('\n')
+
 let root = ''
 afterEach(() => {
   if (root !== '') rmSync(root, { recursive: true, force: true })
@@ -118,6 +122,43 @@ describe('check-criteria over the language implementations', () => {
     )
     expect(result.err).toEqual([])
     expect(result.out).toContain('criteria: M15 (in exit): 2/2 covered')
+  })
+})
+
+describe('check-criteria over the Rust implementation', () => {
+  it('FR-LANG36: given check-criteria, M15 carrying the line **Implementations:** python, rust and M14 not, when a Rust title starting with an ID no Criteria table lists is planted, M15 is in exit with one criterion covered only by a Rust test, and an M14 criterion has only a Rust test, then the unknown ID fails, the M15 criterion counts as covered, and the M14 criterion is reported missing', async () => {
+    const unknown = await runLanguageCriteriaCheck(
+      repository(plan([M14, M15]), {
+        'packages/governance/test/a.test.ts': tsTest('FR-GOV2: given, when, then'),
+        'rust/core/tests/conformance_a.rs': rsTest('FR-LANG3: given, when, then'),
+        'rust/testing/tests/unit_b.rs': rsTest('FR-LANG98: given, when, then'),
+      }),
+    )
+    expect(unknown.exitCode).toBe(1)
+    expect(unknown.err).toEqual([
+      'criteria: test "FR-LANG98: given, when, then" names FR-LANG98, which no Criteria table lists',
+    ])
+
+    const covered = await runLanguageCriteriaCheck(
+      repository(plan([M14, M15]), {
+        'packages/governance/test/a.test.ts': tsTest('FR-GOV2: given, when, then'),
+        'rust/core/tests/conformance_a.rs': rsTest('FR-LANG3: given, when, then'),
+      }),
+    )
+    expect(covered.err).toEqual([])
+    expect(covered.exitCode).toBe(0)
+    expect(covered.out).toContain('criteria: M15 (in exit): 1/1 covered')
+
+    const reference = await runLanguageCriteriaCheck(
+      repository(plan([M14, M15]), {
+        'rust/core/tests/conformance_a.rs': rsTest('FR-LANG3: given, when, then'),
+        'rust/core/tests/unit_gov.rs': rsTest('FR-GOV2: given, when, then'),
+      }),
+    )
+    expect(reference.exitCode).toBe(1)
+    expect(reference.err).toEqual([
+      'criteria: M14 (in exit): FR-GOV2 has no test named "FR-GOV2: …"',
+    ])
   })
 })
 

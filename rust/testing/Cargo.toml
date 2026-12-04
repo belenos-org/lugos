@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-testing"
+description = "Test helpers of lugos: canonical JSON, sequential ids."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+
+[dependencies]
+lugos-core = { path = "../core" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+futures = { workspace = true, features = ["executor"] }
+
