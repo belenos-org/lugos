@@ -18,7 +18,6 @@ from .._domain.events import (
     TextDelta,
     UsageReported,
 )
-from .._domain.json import UNSET
 from .._domain.messages import Message, SystemMessage, TextPart, UserMessage
 from .._domain.model_call import FinishPart, ModelRequest, TextDeltaPart
 from .._domain.usage import ReportedUsage, Usage
@@ -61,7 +60,10 @@ class Agent:
                     reply += delta
                     yield TextDelta(message_id=message_id, delta=delta)
                 case FinishPart(usage=usage):
-                    reported = ReportedUsage() if usage is UNSET else usage
+                    reported = ReportedUsage() if usage is None else usage
+                case _:
+                    # Tool calls, provider data and error parts come with the loop (T8a).
+                    raise NotImplementedError("the tracer streams text only")
         if reported.input_tokens is None or reported.output_tokens is None:
             raise NotImplementedError("estimating unreported usage comes with T8a")
         yield UsageReported(

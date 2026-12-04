@@ -11,3 +11,11 @@ class LugosError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class LugosConfigError(LugosError):
+    """A configuration or programming mistake, raised by `define_agent` and by value objects."""
+
+    def __init__(self, message: str) -> None:
+        """Raise with the code `config_invalid`."""
+        super().__init__("config_invalid", message)

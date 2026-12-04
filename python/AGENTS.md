@@ -12,7 +12,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 ## The shared contract
 
 - **JSON forms are the reference's.** camelCase keys, the same `type` tags, optional keys omitted when absent. Names inside Python are `snake_case` (`run_id`, `RunStarted`); the `*_to_json` and `*_from_json` functions are the only place where camelCase appears.
-- **Absent is not `null`.** Where the reference tells them apart (ADR 0018, section 3), a field holds `UNSET` when absent and `None` for JSON `null`.
+- **Absent is not `null`.** Where the reference tells them apart (ADR 0018, section 3), a field holds `UNSET` when absent and `None` for JSON `null`. Every other optional field is `None` when absent, since the reference never writes `null` there.
 - **Reading JSON** that is not one of the reference's forms (an unknown `type`, a malformed field) raises `LugosError` with the code `wire_invalid` (divergence D-2).
 - **Canonical JSON** (`lugos.testing.canonical`) is the comparison across languages; it must equal `conformance/fixtures/jcs.json` byte for byte.
 - Data is frozen, slotted, keyword-only dataclasses; `AgentEvent` is a union of one class per variant, consumed with `match`. Async is `asyncio` only.

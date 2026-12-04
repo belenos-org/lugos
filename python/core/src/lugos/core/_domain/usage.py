@@ -4,7 +4,7 @@
 
 from dataclasses import dataclass
 
-from .json import JsonValue, invalid, read_object, read_optional_int
+from .json import JsonValue, invalid, optional, read_bool, read_object, read_optional_int
 
 # The camelCase key of each count, in the order the reference writes and sums them.
 _COUNTS = (
@@ -44,6 +44,21 @@ class ReportedUsage:
     reasoning_tokens: int | None = None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PartialUsage:
+    """Usage a tool reported, summed over one tool call: any count may be missing (None).
+
+    `estimated` is True when a report was estimated, and None otherwise.
+    """
+
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cached_input_tokens: int | None = None
+    cache_write_input_tokens: int | None = None
+    reasoning_tokens: int | None = None
+    estimated: bool | None = None
+
+
 ZERO_USAGE = Usage(input_tokens=0, output_tokens=0)
 
 
@@ -63,7 +78,7 @@ def add_usage(a: Usage, b: Usage) -> Usage:
     )
 
 
-def _counts(usage: Usage | ReportedUsage) -> dict[str, JsonValue]:
+def _counts(usage: Usage | ReportedUsage | PartialUsage) -> dict[str, JsonValue]:
     counts: dict[str, JsonValue] = {}
     for field, key in _COUNTS:
         count: int | None = getattr(usage, field)
@@ -99,18 +114,35 @@ def reported_usage_from_json(value: JsonValue, where: str = "usage") -> Reported
 
 def usage_from_json(value: JsonValue, where: str = "usage") -> Usage:
     """Read a usage; both totals are required."""
-    reported = reported_usage_from_json(value, where)
-    item = read_object(value, where)
-    if reported.input_tokens is None or reported.output_tokens is None:
+    read = partial_usage_from_json(value, where)
+    if read.input_tokens is None or read.output_tokens is None:
         raise invalid(where, "a usage with inputTokens and outputTokens")
-    estimated = item.get("estimated", False)
-    if not isinstance(estimated, bool):
-        raise invalid(f"{where}.estimated", "a boolean")
     return Usage(
+        input_tokens=read.input_tokens,
+        output_tokens=read.output_tokens,
+        cached_input_tokens=read.cached_input_tokens,
+        cache_write_input_tokens=read.cache_write_input_tokens,
+        reasoning_tokens=read.reasoning_tokens,
+        estimated=read.estimated is True,
+    )
+
+
+def partial_usage_to_json(usage: PartialUsage) -> dict[str, JsonValue]:
+    """Return the reference's JSON form of a partial usage."""
+    value = _counts(usage)
+    if usage.estimated is not None:
+        value["estimated"] = usage.estimated
+    return value
+
+
+def partial_usage_from_json(value: JsonValue, where: str = "usage") -> PartialUsage:
+    """Read a partial usage."""
+    reported = reported_usage_from_json(value, where)
+    return PartialUsage(
         input_tokens=reported.input_tokens,
         output_tokens=reported.output_tokens,
         cached_input_tokens=reported.cached_input_tokens,
         cache_write_input_tokens=reported.cache_write_input_tokens,
         reasoning_tokens=reported.reasoning_tokens,
-        estimated=estimated,
+        estimated=optional(read_object(value, where), "estimated", where, read_bool),
     )
