@@ -31,8 +31,11 @@
 # `cargo metadata` output the licence check reads, once rust/Cargo.toml exists; `rs-check` runs
 # rustfmt, Clippy, the doctests and its planted tests, `rs-test` the tests with the coverage
 # thresholds on 1.85.1, `rs-test-latest` the tests on the stable toolchain.
+# `interop` (ADR 0018, sections 5 and 8) reruns only each language's run writers, which write
+# conformance/out/<language>/runs/, then the reference resumes those records; a language with no
+# run writer yet has nothing to resume.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|rs-check|rs-test|rs-test-latest|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|rs-check|rs-test|rs-test-latest|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -165,6 +168,16 @@ rs_test_latest() {
     'rustc --version && .cache/bin/bun scripts/rs-test.ts'
 }
 
+# interop: the run writers in their images, then the reference reads and resumes their records.
+interop() {
+  stage interop
+  run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/interop-write.ts python
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/interop-write.ts rust
+  run --network=none "$BUN_IMAGE" sh -c 'bun scripts/build.ts &&
+    LUGOS_CONFORMANCE_FROM=python bun scripts/conformance/interop.ts &&
+    LUGOS_CONFORMANCE_FROM=rust bun scripts/conformance/interop.ts'
+}
+
 LIVE_DIR='./packages/provider-http/test/live'
 LIVE_CASES='smoke completion-tokens responses reasoning messages'
 
@@ -264,14 +277,15 @@ case "${1:-all}" in
   rs-check) rs_check ;;
   rs-test) rs_test ;;
   rs-test-latest) rs_test_latest ;;
+  interop) interop ;;
   pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
     test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
-    rs_check && rs_test && rs_test_latest && pack ;;
+    rs_check && rs_test && rs_test_latest && interop && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, rs-check, rs-test, rs-test-latest, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, rs-check, rs-test, rs-test-latest, interop, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

@@ -41,3 +41,6 @@ __pycache__/
 
 # Rust build output (ADR 0018, section 8): cargo writes it under the workspace
 /rust/target/
+
+# Records the language implementations' run writers write for the interop stage (ADR 0018, section 2)
+/conformance/out/

@@ -1,0 +1,7 @@
+{"agent":"publisher","model":"test:scripted","runId":"w-1","type":"run.started"}
+{"result":{"callId":"c2","kind":"value","name":"publish","output":{"url":"/posts/1"}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Published.","messageId":"r-1","type":"text.delta"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"output":"Published.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"Published.","stopReason":"end","usage":{"inputTokens":10,"outputTokens":5}}}

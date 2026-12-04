@@ -171,7 +171,7 @@ export function orderPairs(n: number): Orders[] {
  * then the waiter of the lowest rank. The k-th call to reach a phase's gate while others wait
  * there (or the first, once it is empty) takes rank `orders[phase][k]`, or k past the order.
  */
-function gates(orders: Orders) {
+export function gates(orders: Orders) {
   type Waiter = { readonly phase: Phase; readonly rank: number; readonly release: () => void }
   const waiting: Waiter[] = []
   const arrivals: { [phase in Phase]: number } = { check: 0, execution: 0 }
@@ -231,7 +231,7 @@ function gates(orders: Orders) {
 }
 
 /** A model that yields each turn's parts in order, ignores its signal, and throws past the turns. */
-function scripted(id: string, turns: readonly (readonly ModelStreamPart[])[]): ModelPort {
+export function scripted(id: string, turns: readonly (readonly ModelStreamPart[])[]): ModelPort {
   let calls = 0
   return {
     id,

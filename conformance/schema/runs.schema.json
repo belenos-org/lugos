@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/belenos-org/lugos/conformance/schema/runs.schema.json",
+  "title": "The resume.json of a run fixture",
+  "description": "conformance/fixtures/runs/<case>/resume.json (ADR 0018, section 5): the whole scenario of a durable run that moves between processes, in a closed vocabulary. The writing part (write) runs the agent from input as a new durable run through a save port over a run store, up to its interrupt, its kill point or its abort; record.json is the record the store then holds, and conversation.json the conversation store's exchanges. The resumed part (resume) is another process: it loads record.json (and conversation.json) into its stores, and for each round of answers acquires the record's lease at the lease clock's now, with expiresAt = now + lease.ms, and, when the store grants it, resumes the record's state with the answers and a save port over the store under that lease (owner, the acquired version, the acquired record's journal); it stops after a round that does not end interrupted, or when the store refuses the lease (then nothing runs). expected.jsonl holds the events of every resumed round, then {\"result\": …} of the last one (empty when nothing ran); final-record.json and final-conversation.json are the stores' content afterwards. Every comparison is of canonical text, line by line; every run fixture is exact.",
+  "type": "object",
+  "required": [
+    "fixture",
+    "version",
+    "pin",
+    "source",
+    "title",
+    "order",
+    "agent",
+    "model",
+    "tools",
+    "lease",
+    "write",
+    "resume"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "fixture": { "const": "run" },
+    "version": { "const": 1 },
+    "pin": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+    "source": {
+      "description": "The reference test file whose entry the case reproduces.",
+      "type": "string",
+      "pattern": "^packages/[a-z-]+/test/.+\\.test\\.ts$"
+    },
+    "title": {
+      "description": "An entry of conformance/spec-suite.json under source.",
+      "type": "string",
+      "minLength": 1
+    },
+    "order": {
+      "description": "Always exact: the generator ran the case under every pair of permutations of the calls' check and execution phases and every pair gave the same files.",
+      "const": "exact"
+    },
+    "agent": {
+      "description": "The agent's configuration, the same in both processes.",
+      "type": "object",
+      "required": ["name", "budget"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "instructions": { "type": "string" },
+        "budget": {
+          "type": "object",
+          "required": ["maxSteps"],
+          "additionalProperties": false,
+          "properties": {
+            "maxSteps": { "type": "integer" },
+            "maxInputTokens": { "type": "integer" },
+            "maxOutputTokens": { "type": "integer" }
+          }
+        },
+        "maxParallelTools": { "type": "integer" }
+      }
+    },
+    "model": {
+      "description": "The id of the scripted model of both processes.",
+      "type": "string"
+    },
+    "tools": {
+      "description": "Stub tools, as defined in the order given, the same in both processes. Each process answers each call by tool call id from its own calls; every execution is recorded with its tool call id, idempotency key and input.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "inputSchema", "effect"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "inputSchema": { "type": "object" },
+          "effect": { "enum": ["read", "write", "external"] },
+          "idempotent": { "type": "boolean" },
+          "needsApproval": { "type": "boolean" }
+        }
+      }
+    },
+    "lease": {
+      "type": "object",
+      "required": ["ms"],
+      "additionalProperties": false,
+      "properties": {
+        "ms": {
+          "description": "The lease length: each save renews the lease to the lease clock's now plus ms; an interrupt or end save releases it.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "conversation": {
+      "description": "Both processes run with a conversation store: the writing part starts a run of conversation id over a store holding history; the resumed part passes the store loaded from conversation.json.",
+      "type": "object",
+      "required": ["id", "history"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "history": { "type": "array", "items": { "$ref": "#/$defs/exchange" } }
+      }
+    },
+    "write": { "$ref": "#/$defs/writeSegment" },
+    "resume": { "$ref": "#/$defs/resumeSegment" }
+  },
+  "$defs": {
+    "exchange": {
+      "type": "object",
+      "required": ["runId", "input", "output"],
+      "additionalProperties": false,
+      "properties": {
+        "runId": { "type": "string" },
+        "input": { "type": "string" },
+        "output": {}
+      }
+    },
+    "clock": {
+      "description": "fixedClock: now() returns start, then advances by step on each call.",
+      "type": "object",
+      "required": ["start", "step"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "integer" },
+        "step": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ids": {
+      "type": "object",
+      "required": ["prefix"],
+      "additionalProperties": false,
+      "properties": { "prefix": { "type": "string", "minLength": 1 } }
+    },
+    "processLease": {
+      "description": "The lease of one process: its owner and the clock its save port and its acquire read, apart from the agent's clock.",
+      "type": "object",
+      "required": ["owner", "clock"],
+      "additionalProperties": false,
+      "properties": {
+        "owner": { "type": "string", "minLength": 1 },
+        "clock": { "$ref": "#/$defs/clock" }
+      }
+    },
+    "turns": {
+      "description": "The scripted model of the process: each model call yields the next turn's parts, as given; a model call past the turns throws.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "type": "string" } }
+        }
+      }
+    },
+    "calls": {
+      "description": "Each call's outcome in this process, by tool call id.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/runCall" }
+    },
+    "writeSegment": {
+      "description": "The first process. With kill, the process dies right after the first save at that point: every later save answers lost and writes nothing.",
+      "type": "object",
+      "required": ["turns", "calls", "clock", "ids", "lease", "input"],
+      "additionalProperties": false,
+      "properties": {
+        "turns": { "$ref": "#/$defs/turns" },
+        "calls": { "$ref": "#/$defs/calls" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "ids": { "$ref": "#/$defs/ids" },
+        "lease": { "$ref": "#/$defs/processLease" },
+        "input": { "type": "string" },
+        "kill": { "enum": ["created", "model", "reply", "begin"] }
+      }
+    },
+    "resumeSegment": {
+      "description": "The second process. answers holds one round per resume, each keyed by tool call id: an answer applies to the request of the record's state whose call has that id.",
+      "type": "object",
+      "required": ["turns", "calls", "clock", "ids", "lease", "answers"],
+      "additionalProperties": false,
+      "properties": {
+        "turns": { "$ref": "#/$defs/turns" },
+        "calls": { "$ref": "#/$defs/calls" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "ids": { "$ref": "#/$defs/ids" },
+        "lease": { "$ref": "#/$defs/processLease" },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/approvalAnswer" }
+          }
+        }
+      }
+    },
+    "runCall": {
+      "description": "One call's outcome: a value, an error result made with toolError, an error thrown with this message, or a toolElicitation with its optional carry. With abort, the call fires the run's signal when it starts executing and settles with its outcome on a later macrotask, by which the run's result must have resolved (the run ends at once); the run discards that late outcome.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {},
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "additionalProperties": false,
+          "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+        },
+        "throw": { "type": "string" },
+        "elicitation": {
+          "type": "object",
+          "required": ["message", "requestedSchema"],
+          "additionalProperties": false,
+          "properties": {
+            "message": { "type": "string" },
+            "requestedSchema": { "type": "object" }
+          }
+        },
+        "carry": {},
+        "abort": { "const": true }
+      },
+      "oneOf": [
+        { "required": ["value"] },
+        { "required": ["error"] },
+        { "required": ["throw"] },
+        { "required": ["elicitation"] }
+      ]
+    },
+    "approvalAnswer": {
+      "type": "object",
+      "required": ["answer"],
+      "additionalProperties": false,
+      "properties": {
+        "answer": { "enum": ["approved", "denied"] },
+        "input": {},
+        "content": {},
+        "reason": { "type": "string" },
+        "action": { "enum": ["decline", "cancel"] }
+      }
+    }
+  }
+}
