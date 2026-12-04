@@ -180,7 +180,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/tools/test/usage/declare-a-tool-idempotent.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/define-a-tool-from-a-schema.test.ts` | 3 / 3 | — |
 | `packages/tools/test/usage/delegate-a-task-to-a-subagent.test.ts` | 1 / 1 | — |
-| `packages/tools/test/usage/fix-a-refused-tool-definition.test.ts` | 2 / 4 | "given a schema with a type JSON Schema cannot express, such as a date, when defineTool is called, then it throws LugosConfigError: send an ISO string instead": ts-only: the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types<br>"given a Standard Schema whose JSON Schema form is not a JSON object, when defineTool is called, then it throws LugosConfigError": ts-only: a Rust `JsonSchema` is a JSON object by its type |
+| `packages/tools/test/usage/fix-a-refused-tool-definition.test.ts` | 4 / 4 | — |
 | `packages/tools/test/usage/plan-a-long-run-with-a-todo-list.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/report-a-tool-failure-to-the-model.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/retry-an-idempotent-tool.test.ts` | 1 / 1 | — |

@@ -9,11 +9,15 @@
   },
   {
     "translates": "schema-without-json-schema-throws-plain-error",
-    "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema (its schema field is a JsonSchema), so a check without a JSON Schema does not compile and define_tool has no such error path."
+    "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema, so a check without a JSON Schema does not compile and define_tool has no such error path."
   },
   {
+    "id": "schema-converter-failure-throws-plain-error",
     "translates": "schema-converter-failure-throws-plain-error",
-    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, the date case): the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types, so there is no converter whose failure define_tool reports."
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "send an ISO string instead (type string, format date-time)\"\n        );\n        return Err(LugosError::config(message));",
+    "replace": "send an ISO string instead (type string, format date-time)\"\n        );\n        return Err(LugosError::new(lugos_core::ErrorCode::OutputInvalid, message));",
+    "guarantee": "define_tool refuses with config_invalid, naming the tool, an input schema whose type JSON Schema cannot express, such as date (the Rust counterpart of a schema with no JSON Schema form)."
   },
   {
     "translates": "input-schema-uses-output-form",
@@ -284,8 +288,12 @@
     "reason": "Divergence D-7: lugos-tools has no default timer (the reference's AbortSignal.timeout), so there is no system timeout whose unit could be wrong."
   },
   {
+    "id": "ch-input-schema-not-plain-json",
     "translates": "ch-input-schema-not-plain-json",
-    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, JSON Schema form not a JSON object): a Rust JsonSchema is a serde_json JSON object by its type, so it is plain JSON and no runtime conversion exists to break."
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let Some(schema) = definition.input.schema.as_object().cloned() else {",
+    "replace": "let Some(schema) = Some(definition.input.schema.as_object().cloned().unwrap_or_default()) else {",
+    "guarantee": "An input schema that is not a JSON object (a Value read from a file as an array, say) is refused with config_invalid."
   },
   {
     "id": "ch-max-result-bytes-error-unnamed",

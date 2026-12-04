@@ -7,7 +7,7 @@ Each catalogue `scripts/faults/rust/<name>.json` translates the reference catalo
 | `lugos-core` | 105 | 105 | 0 | 0 | 12 |
 | `lugos-testing` | 40 | 40 | 0 | 0 | 24 |
 | `lugos-provider-http` | 71 | 71 | 0 | 0 | 4 |
-| `lugos-tools` | 35 | 35 | 0 | 0 | 8 |
+| `lugos-tools` | 37 | 37 | 0 | 0 | 6 |
 
 ## `lugos-core`
 
@@ -72,15 +72,13 @@ Every planted fault is caught (71).
 
 ## `lugos-tools`
 
-Every planted fault is caught (35).
+Every planted fault is caught (37).
 
 | Reference fault | Why it has no Rust counterpart |
 |---|---|
-| `schema-without-json-schema-throws-plain-error` | ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema (its schema field is a JsonSchema), so a check without a JSON Schema does not compile and define_tool has no such error path. |
-| `schema-converter-failure-throws-plain-error` | ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, the date case): the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types, so there is no converter whose failure define_tool reports. |
+| `schema-without-json-schema-throws-plain-error` | ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema, so a check without a JSON Schema does not compile and define_tool has no such error path. |
 | `input-schema-uses-output-form` | ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so there is no input or output form to choose; ToolSpec.input_schema is the caller's JsonSchema unchanged. |
 | `input-schema-wrong-draft` | ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so it targets no JSON Schema draft; the caller's JsonSchema, $schema included, is sent unchanged. |
 | `max-result-bytes-fraction-accepted` | Enforced by the Rust type system: max_result_bytes is an Option<usize>, so a non-integer value does not compile and no runtime check exists to break. |
 | `ch-timeout-applies-only-with-injected-signal` | Divergence D-7: lugos-tools has no timer, so a timeout_ms without timeout_signal is a config_invalid error and the reference's default AbortSignal.timeout path does not exist in Rust. |
 | `ch-system-timeout-in-seconds` | Divergence D-7: lugos-tools has no default timer (the reference's AbortSignal.timeout), so there is no system timeout whose unit could be wrong. |
-| `ch-input-schema-not-plain-json` | ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, JSON Schema form not a JSON object): a Rust JsonSchema is a serde_json JSON object by its type, so it is plain JSON and no runtime conversion exists to break. |

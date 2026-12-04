@@ -32,7 +32,7 @@ let schema = json!({
     "properties": { "city": { "type": "string" } },
     "required": ["city"],
 });
-let input = ToolInputSchema::new(schema.as_object().cloned().unwrap_or_default(), |value| {
+let input = ToolInputSchema::new(schema, |value| {
     match value.get("city") {
         Some(Value::String(_)) => Ok(value),
         _ => Err(vec!["city must be a string".to_owned()]),
@@ -69,7 +69,7 @@ The whole surface, one line per item, is [`api/rust/tools.txt`](../../api/rust/t
 ## Non-goals
 
 - No timer and no async runtime (divergence D-7): time limits and retry delays wait on the caller's runtime.
-- No schema library: a tool's schema is JSON Schema written as JSON, and its check is a function.
+- No schema library: a tool's schema is JSON Schema written as JSON, and its check is a function. `define_tool` refuses a schema that is not a JSON object, or whose `type` JSON Schema does not have (such as `date`: send an ISO string, `{"type": "string", "format": "date-time"}`).
 - No cancellation of a running tool when a run is aborted: see `RunHandle::residual()` in `lugos-core`.
 
 ## Licence

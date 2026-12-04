@@ -10,6 +10,13 @@
       "failures": ["usage_define_a_tool_from_a_schema::input_of_the_wrong_shape_is_input_invalid"]
     },
     {
+      "id": "schema-converter-failure-throws-plain-error",
+      "translates": "schema-converter-failure-throws-plain-error",
+      "guarantee": "define_tool refuses with config_invalid, naming the tool, an input schema whose type JSON Schema cannot express, such as date (the Rust counterpart of a schema with no JSON Schema form).",
+      "outcome": "caught",
+      "failures": ["usage_fix_a_refused_tool_definition::a_date_type_is_refused"]
+    },
+    {
       "id": "input-schema-not-validated",
       "translates": "input-schema-not-validated",
       "guarantee": "Tool::validate runs the ToolInputSchema check: input of the wrong shape is refused with the check's issues (input_invalid, as the event fixture records) and execute does not run (FR-TL1).",
@@ -29,9 +36,9 @@
       "guarantee": "A max_result_bytes of exactly 64 (the minimum) is accepted; below it define_tool returns a config_invalid error (FR-TL5).",
       "outcome": "caught",
       "failures": [
-        "usage_cap_the_size_of_a_tool_result::a_result_within_the_cap_is_unchanged",
         "usage_cap_the_size_of_a_tool_result::the_cap_counts_utf8_bytes",
         "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits",
+        "usage_cap_the_size_of_a_tool_result::a_result_within_the_cap_is_unchanged",
         "usage_fix_a_refused_tool_definition::max_result_bytes_is_at_least_64",
         "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged"
       ]
@@ -102,9 +109,9 @@
       "outcome": "caught",
       "failures": [
         "acceptance_retrying::an_abort_after_a_failure_stops_the_retries",
-        "acceptance_retrying::a_sleep_that_fails_ends_the_tool_call",
-        "acceptance_retrying::a_sleep_that_ignores_the_abort_stops_the_retries",
         "acceptance_retrying::other_outcomes_are_never_retried",
+        "acceptance_retrying::a_sleep_that_ignores_the_abort_stops_the_retries",
+        "acceptance_retrying::a_sleep_that_fails_ends_the_tool_call",
         "acceptance_retrying::the_last_outcome_is_returned",
         "acceptance_retrying::an_idempotent_tool_is_retried_with_the_same_context",
         "usage_bound_a_tool_call_in_time::a_timer_that_already_fired_times_out_at_once",
@@ -120,8 +127,8 @@
       "outcome": "caught",
       "failures": [
         "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged",
-        "usage_validate_what_a_tool_returns::a_refused_value_never_reaches_the_model",
         "usage_validate_what_a_tool_returns::nothing_is_output_invalid",
+        "usage_validate_what_a_tool_returns::a_refused_value_never_reaches_the_model",
         "usage_validate_what_a_tool_returns::the_model_receives_the_checked_value"
       ]
     },
@@ -281,6 +288,13 @@
       "failures": ["usage_bound_a_tool_call_in_time::a_tool_that_answers_in_time_is_unchanged"]
     },
     {
+      "id": "ch-input-schema-not-plain-json",
+      "translates": "ch-input-schema-not-plain-json",
+      "guarantee": "An input schema that is not a JSON object (a Value read from a file as an array, say) is refused with config_invalid.",
+      "outcome": "caught",
+      "failures": ["usage_fix_a_refused_tool_definition::a_schema_that_is_not_an_object_is_refused"]
+    },
+    {
       "id": "ch-max-result-bytes-error-unnamed",
       "translates": "ch-max-result-bytes-error-unnamed",
       "guarantee": "The config_invalid error for a bad max_result_bytes names the tool.",
@@ -311,11 +325,7 @@
   "reasons": [
     {
       "translates": "schema-without-json-schema-throws-plain-error",
-      "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema (its schema field is a JsonSchema), so a check without a JSON Schema does not compile and define_tool has no such error path."
-    },
-    {
-      "translates": "schema-converter-failure-throws-plain-error",
-      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, the date case): the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types, so there is no converter whose failure define_tool reports."
+      "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema, so a check without a JSON Schema does not compile and define_tool has no such error path."
     },
     {
       "translates": "input-schema-uses-output-form",
@@ -336,10 +346,6 @@
     {
       "translates": "ch-system-timeout-in-seconds",
       "reason": "Divergence D-7: lugos-tools has no default timer (the reference's AbortSignal.timeout), so there is no system timeout whose unit could be wrong."
-    },
-    {
-      "translates": "ch-input-schema-not-plain-json",
-      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, JSON Schema form not a JSON object): a Rust JsonSchema is a serde_json JSON object by its type, so it is plain JSON and no runtime conversion exists to break."
     }
   ]
 }

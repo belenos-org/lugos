@@ -3,13 +3,13 @@
 //! `define_tool` (ADR 0004, section 2): a core `Tool` from a schema, with output validation, a
 //! time limit and a result size cap. Expected outcomes are coded tool errors, never panics.
 
-use crate::domain::schema::{ToolInputSchema, ToolValidator};
+use crate::domain::schema::{ToolInputSchema, ToolValidator, unknown_type};
 use crate::domain::truncation::{minimum_result_bytes, truncate};
 use futures::FutureExt;
 use futures::future::{BoxFuture, Either, select};
 use lugos_core::{
-    AbortController, AbortSignal, BoxError, Effect, LugosError, Tool, ToolContext, ToolError,
-    ToolErrorCode, ToolOutput, ToolSpec,
+    AbortController, AbortSignal, BoxError, Effect, JsonSchema, LugosError, Tool, ToolContext,
+    ToolError, ToolErrorCode, ToolOutput, ToolSpec,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -91,7 +91,7 @@ impl<I, C> ToolDefinition<I, C> {
     }
 }
 
-struct Defined<I, C>(Arc<ToolDefinition<I, C>>, PhantomData<fn() -> I>);
+struct Defined<I, C>(Arc<ToolDefinition<I, C>>, JsonSchema, PhantomData<fn() -> I>);
 
 /// Returns a core `Tool` whose input schema is the definition's, unchanged. A value the output
 /// check refuses becomes `output_invalid`, a time limit reached `tool_timeout` (the tool's signal
@@ -119,8 +119,9 @@ struct Defined<I, C>(Arc<ToolDefinition<I, C>>, PhantomData<fn() -> I>);
 ///
 /// # Errors
 ///
-/// A `config_invalid` error naming the tool for a `timeout_ms` of 0 or without `timeout_signal`,
-/// or a `max_result_bytes` below 64.
+/// A `config_invalid` error naming the tool for an input schema that is not a JSON object or
+/// that has a `type` JSON Schema does not have (such as `date`), a `timeout_ms` of 0 or without
+/// `timeout_signal`, or a `max_result_bytes` below 64.
 pub fn define_tool<I, C>(definition: ToolDefinition<I, C>) -> Result<Arc<dyn Tool<C>>, LugosError>
 where
     I: DeserializeOwned + Send + 'static,
@@ -139,22 +140,32 @@ where
         }
         _ => {}
     }
+    let Some(schema) = definition.input.schema.as_object().cloned() else {
+        let message = format!("the JSON Schema of the input of {name} is not a JSON object");
+        return Err(LugosError::config(message));
+    };
+    if let Some(kind) = unknown_type(&definition.input.schema) {
+        let message = format!(
+            "the input schema of {name} has type {kind}, which JSON Schema cannot express: send an ISO string instead (type string, format date-time)"
+        );
+        return Err(LugosError::config(message));
+    }
     let minimum = minimum_result_bytes();
     if let Some(bytes) = definition.max_result_bytes.filter(|bytes| *bytes < minimum) {
         return Err(LugosError::config(format!(
             "maxResultBytes of {name} must be an integer of at least {minimum}, not {bytes}"
         )));
     }
-    Ok(Arc::new(Defined(Arc::new(definition), PhantomData)))
+    Ok(Arc::new(Defined(Arc::new(definition), schema, PhantomData)))
 }
 
 impl<I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static> Tool<C> for Defined<I, C> {
     fn spec(&self) -> ToolSpec {
-        let ToolDefinition { name, description, input, .. } = &*self.0;
+        let ToolDefinition { name, description, .. } = &*self.0;
         ToolSpec {
             name: name.clone(),
             description: description.clone(),
-            input_schema: input.schema.clone(),
+            input_schema: self.1.clone(),
         }
     }
 

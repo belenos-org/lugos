@@ -38,7 +38,7 @@ pub field lugos_tools::ToolDefinition::needs_approval: Option<NeedsApproval<C>>
 pub field lugos_tools::ToolDefinition::output: Option<ToolValidator>
 pub field lugos_tools::ToolDefinition::timeout_ms: Option<u64>
 pub field lugos_tools::ToolDefinition::timeout_signal: Option<TimeoutSignal>
-pub field lugos_tools::ToolInputSchema::schema: JsonSchema
+pub field lugos_tools::ToolInputSchema::schema: Value
 pub field lugos_tools::ToolInputSchema::validate: InputCheck
 pub field lugos_tools::TruncatedResult::original_bytes: u64
 pub field lugos_tools::TruncatedResult::preview: String
@@ -47,7 +47,7 @@ pub fn lugos_tools::AgentToolOptions::mapped<F, M>(name: impl Into<String>, desc
 pub fn lugos_tools::AgentToolOptions::new<F>(name: impl Into<String>, description: impl Into<String>, effect: Effect, child: F) -> Self where F: Fn(Arc<dyn IdGen>) -> Result<Agent<C>, LugosError> + Send + Sync + 'static
 pub fn lugos_tools::RetryPolicy::new<D, S>(max_retries: u32, delay_ms: D, sleep: S) -> Self where D: Fn(u32) -> u64 + Send + Sync + 'static, S: Fn(u64, AbortSignal) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static
 pub fn lugos_tools::ToolDefinition::new<F>(name: impl Into<String>, description: impl Into<String>, input: ToolInputSchema, effect: Effect, execute: F) -> Self where F: Fn(I, ToolContext<C>) -> BoxFuture<'static, Result<ToolOutput, BoxError>> + Send + Sync + 'static
-pub fn lugos_tools::ToolInputSchema::new<F>(schema: JsonSchema, validate: F) -> Self where F: Fn(Value) -> Result<Value, Vec<String>> + Send + Sync + 'static
+pub fn lugos_tools::ToolInputSchema::new<F>(schema: impl Into<Value>, validate: F) -> Self where F: Fn(Value) -> Result<Value, Vec<String>> + Send + Sync + 'static
 pub fn lugos_tools::agent_tool<C, CC>(options: AgentToolOptions<C, CC>) -> Arc<dyn Tool<C>> where C: Send + Sync + 'static, CC: Send + Sync + 'static
 pub fn lugos_tools::define_tool<I, C>(definition: ToolDefinition<I, C>) -> Result<Arc<dyn Tool<C>>, LugosError> where I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static
 pub fn lugos_tools::retrying<C: Send + Sync + 'static>(tool: Arc<dyn Tool<C>>, policy: RetryPolicy) -> Arc<dyn Tool<C>>
