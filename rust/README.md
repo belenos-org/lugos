@@ -1,0 +1,50 @@
+# lugos in Rust
+
+> **Status: pre-alpha, not published.** Wave 1 of the Rust implementation (milestone M15): `lugos-core`, `lugos-testing` (its wave-1 part), `lugos-provider-http` and `lugos-tools`. Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
+
+lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`packages/`](../packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
+
+## The crates
+
+| Crate | Folder | What it holds |
+|---|---|---|
+| `lugos-core` | [`core/`](core/README.md) | Agents, the tool loop, budgets, cancellation, middleware, approvals and resume, durable runs, the typed event stream and the ports |
+| `lugos-testing` | [`testing/`](testing/README.md) | A scripted model, a fixed clock, sequential ids, a seeded generator, record and replay of HTTP exchanges, a transport that refuses the network, canonical JSON and the port contracts |
+| `lugos-provider-http` | [`provider-http/`](provider-http/README.md) | The model port over HTTP: chat completions, Open Responses and Messages, embeddings and transcription; the caller brings the transport |
+| `lugos-tools` | [`tools/`](tools/README.md) | `define_tool`, `retrying`, `todo_tool` and `agent_tool` |
+
+## What is the same, and what is Rust's
+
+- **The behaviour and the JSON forms are the reference's.** Events, messages, tool calls and results, run states and run records serialize with serde to the reference's JSON, so a run interrupted, killed or aborted in Rust resumes in TypeScript or Python and the reverse (the `interop` stage checks it).
+- **No async runtime, no HTTP client.** A run is a `futures` `Stream` of `AgentEvent` with an awaitable result, which any executor polls; the tests use `futures::executor::block_on`. Waiting (a retry's sleep, a tool's time limit) and HTTP are the caller's, through `HttpTransport`, `RetryPolicy::sleep` and `timeout_signal`.
+- **An abort ends the run at once, and lugos never cancels a running tool.** The tool calls still running when a run ends are in `RunHandle::residual()`, a future the caller drives or drops: driving it lets them settle (their outcomes are discarded), and dropping it, or the handle, drops them. Take it before awaiting the result.
+- **Evolution.** Enums that will grow and option structs are `#[non_exhaustive]`; option structs implement `Default`, so a caller starts from `default()` and assigns fields.
+- **Errors are values.** Fallible functions return `Result<_, LugosError>`, whose `ErrorCode` is stable; nothing panics outside tests.
+- The differences that remain are listed with their reasons in [`conformance/divergences.md`](../conformance/divergences.md).
+
+## Install
+
+Not published yet, and the names are working names (TBD). Once published, each crate is added as usual, for example `cargo add lugos-core`. Until then, depend on the crates by path from this repository.
+
+## Example
+
+See [`core/README.md`](core/README.md#example): an agent over the caller's model, run to its result with any executor.
+
+## API surface
+
+Each crate's public API, one line per item, is in [`api/rust/`](../api/rust/), generated from rustdoc and checked by `scripts/ci-local.sh rs-check`. Each crate's usage tests (`tests/usage_*.rs`) are complete, offline programs, one per user task.
+
+## Non-goals
+
+- No async runtime, no HTTP client, no OpenTelemetry crate and no validation library: the caller brings them (ADR 0018, sections 6, 7 and 13).
+- No cancellation of a running tool on abort: the run ends at once, and the caller decides what happens to the tool calls in `RunHandle::residual()`.
+- No language binding or shared native core: this is a separate implementation of the same specification.
+- The wave-2 packages (`hitl`, `rag`, `evals`, `otel`) come later; protocols and web adapters are out.
+
+## Working on it
+
+The rules are in [`AGENTS.md`](AGENTS.md). Every gate runs in pinned containers: `scripts/ci-local.sh rs-check`, `rs-test`, `rs-test-latest`, `rs-pack` and `interop`.
+
+## Licence
+
+CeCILL-C (`LICENSE`, `LICENSE.fr`), as the rest of lugos.

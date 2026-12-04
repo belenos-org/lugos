@@ -1,0 +1,60 @@
+# lugos-testing
+
+> **Status: pre-alpha, not published.** The Rust implementation of the wave-1 part of `@lugos/testing` (milestone M15).
+
+## Purpose
+
+`lugos-testing` makes agents testable offline and deterministically: a scripted model, a fixed clock and sequential ids, a seeded generator, record and replay of HTTP exchanges as JSON cassettes (the reference's cassettes replay unchanged), a transport that refuses the network, canonical JSON (RFC 8785), and the contracts of the model port, the run store and the conversation store, which an application runs against its own adapters.
+
+## Install
+
+Not published yet, and the crate names are working names (TBD). Once published: `cargo add --dev lugos-testing`. Until then, depend on it by path from this repository.
+
+## Example
+
+```rust
+use futures::StreamExt;
+use futures::executor::block_on;
+use lugos_core::{AgentEvent, AgentOptions, Budget, ModelStreamPart, RunOptions, define_agent};
+use lugos_testing::{fake_model, fixed_clock, sequential_ids};
+use std::sync::Arc;
+
+// One scripted turn per model call, in the reference's JSON form.
+let turn: Vec<ModelStreamPart> = serde_json::from_value(serde_json::json!([
+    { "type": "text-delta", "delta": "Hello" },
+    { "type": "finish", "finishReason": { "unified": "stop" },
+      "usage": { "inputTokens": 3, "outputTokens": 1 } },
+]))?;
+let mut options = AgentOptions::<()>::default();
+options.name = "greeter".to_owned();
+options.clock = Some(Arc::new(fixed_clock(1_000, 1)));
+options.ids = Some(Arc::new(sequential_ids("run-")));
+let agent = define_agent(Arc::new(fake_model(vec![turn])), Budget::new(1), options)?;
+
+let events: Vec<AgentEvent> = block_on(agent.run("Hi", RunOptions::default())?.collect());
+assert!(matches!(&events[0], AgentEvent::RunStarted { run_id, .. } if run_id == "run-1"));
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+## API surface
+
+The whole surface, one line per item, is [`api/rust/testing.txt`](../../api/rust/testing.txt). In short:
+
+| Item | What it is |
+|---|---|
+| `fake_model(turns)`, `FakeModel`, `Turn` | A model that streams one scripted turn per model call and keeps the requests |
+| `fixed_clock(start, step)`, `sequential_ids(prefix)`, `seeded_random(seed)` | Deterministic time, ids and draws (the reference's generator, draw for draw) |
+| `record_replay(options)`, `RecordReplay`, `Mode`, `Cassette`, `find_key_like` | Record and replay HTTP exchanges as cassettes, without secrets |
+| `deny_network()`, `NetworkDenial`, `Fetch`, `HttpRequest`, `HttpResponse` | A transport that refuses every request and records the attempt |
+| `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
+| `canonical(value)` | Canonical JSON (RFC 8785), the form the cross-language fixtures are compared in |
+
+## Non-goals
+
+- No async runtime and no HTTP client: a transport is the caller's, and the tests run with `futures::executor::block_on`.
+- No network: a test that needs an endpoint replays a cassette.
+- The wave-2 helpers (approval store, vector and prompt-source contracts, memory stores) come with wave 2.
+
+## Licence
+
+CeCILL-C (`LICENSE`, `LICENSE.fr`).

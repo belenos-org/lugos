@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// FR-LANG41 (Rust part): `rust/README.md` and a README per crate. Each crate README is its crate's
+// documentation (`#![doc = include_str!("../README.md")]`), so `cargo test --doc` in rs-check runs
+// its `rust` blocks; this test reads what each one states.
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = join(import.meta.dirname, '../..')
+const CRATES = ['core', 'testing', 'provider-http', 'tools']
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+
+/** The level-2 headings of a Markdown text. */
+const headings = (text: string) =>
+  text
+    .split('\n')
+    .filter((line) => line.startsWith('## '))
+    .map((line) => line.slice(3).trim())
+
+describe('the Rust READMEs', () => {
+  it('FR-LANG41: given a README per implemented crate, when the evidence test reads them, then each states the purpose, the install line marked unpublished with names TBD, a minimal example, the API surface and the non-goals, and is its crate documentation', () => {
+    for (const crate of CRATES) {
+      const path = `rust/${crate}/README.md`
+      expect(existsSync(join(ROOT, path)), path).toBe(true)
+      const text = read(path)
+      expect(headings(text), path).toEqual(
+        expect.arrayContaining(['Purpose', 'Install', 'Example', 'API surface', 'Non-goals']),
+      )
+      const install = text.split('## Install')[1]?.split('\n## ')[0] ?? ''
+      expect(install, path).toMatch(/not published/i)
+      expect(install, path).toMatch(/names are working names/i)
+      expect(text, path).toMatch(/```rust\n/)
+      expect(read(`rust/${crate}/src/lib.rs`), path).toContain(
+        '#![doc = include_str!("../README.md")]',
+      )
+    }
+  })
+
+  it('FR-LANG41: given rust/README.md and the core README, when the evidence test reads them, then they say that tools still running after an abort are in RunHandle::residual(), which the caller drives or drops, and that dropping it or the handle drops them', () => {
+    for (const path of ['rust/README.md', 'rust/core/README.md']) {
+      const text = read(path).replace(/\s+/g, ' ')
+      expect(text, path).toContain('RunHandle::residual()')
+      expect(text, path).toMatch(/the caller drives or drops/)
+      expect(text, path).toMatch(/dropping it, or the handle, drops them/)
+    }
+  })
+})

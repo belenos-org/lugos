@@ -4,6 +4,7 @@
 //! cassettes, a scripted model, a fixed clock, sequential ids, a seeded generator, a transport that
 //! refuses the network, canonical JSON, and the contracts of the model port, the run store and the
 //! conversation store.
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

@@ -7,6 +7,7 @@
 //!
 //! lugos has no timer and no async runtime: a time limit takes the caller's `timeout_signal`, and a
 //! retry policy the caller's `sleep`, both waiting on the caller's runtime.
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

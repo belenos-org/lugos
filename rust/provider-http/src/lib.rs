@@ -6,6 +6,7 @@
 //! runtime of its choice, with `send` and `sleep`. A response's body is read as it arrives, so a
 //! stream of server-sent events is folded while the server writes it. [`http_provider`] builds the
 //! models over it: chat completions, Open Responses and Messages, embeddings and transcription.
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
