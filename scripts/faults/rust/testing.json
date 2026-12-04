@@ -1,0 +1,418 @@
+[
+  {
+    "id": "fakemodel-cycles-past-the-script",
+    "translates": "fakemodel-cycles-past-the-script",
+    "file": "rust/testing/src/model.rs",
+    "find": "self.script.get(call - 1)",
+    "replace": "self.script.get((call - 1) % self.script.len().max(1))",
+    "guarantee": "fake_model: a model call past the script yields one error part; here it replays the script from the start."
+  },
+  {
+    "id": "fakemodel-skips-the-first-turn",
+    "translates": "fakemodel-skips-the-first-turn",
+    "file": "rust/testing/src/model.rs",
+    "find": "self.script.get(call - 1)",
+    "replace": "self.script.get(call)",
+    "guarantee": "fake_model: model call n answers with turn n of the script, in order."
+  },
+  {
+    "translates": "fakemodel-ignores-an-aborted-signal",
+    "reason": "Divergence D-3: a Rust model request carries no abort signal; a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code that checks it."
+  },
+  {
+    "translates": "fakemodel-wraps-the-abort-reason",
+    "reason": "Divergence D-3: a Rust model request carries no abort signal; a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code that checks it."
+  },
+  {
+    "id": "fixedclock-advances-before-the-first-reading",
+    "translates": "fixedclock-advances-before-the-first-reading",
+    "file": "rust/testing/src/clock.rs",
+    "find": "self.next.fetch_add(self.step, Ordering::SeqCst)",
+    "replace": "self.next.fetch_add(self.step, Ordering::SeqCst) + self.step",
+    "guarantee": "fixed_clock: the first now() returns start, then each reading advances by step."
+  },
+  {
+    "id": "fixedclock-default-step-is-one",
+    "translates": "fixedclock-default-step-is-one",
+    "file": "rust/testing/src/clock.rs",
+    "find": "FixedClock { next: AtomicU64::new(start), step }",
+    "replace": "FixedClock { next: AtomicU64::new(start), step: step.max(1) }",
+    "guarantee": "fixed_clock: a step of 0 never advances, so every now() returns start (Rust has no default step; the step-0 clock is the reference's default)."
+  },
+  {
+    "id": "sequentialids-start-at-zero",
+    "translates": "sequentialids-start-at-zero",
+    "file": "rust/testing/src/ids.rs",
+    "find": "self.drawn.fetch_add(1, Ordering::SeqCst) + 1)",
+    "replace": "self.drawn.fetch_add(1, Ordering::SeqCst))",
+    "guarantee": "sequential_ids: ids are <prefix>1, <prefix>2, and so on."
+  },
+  {
+    "id": "sequentialids-default-prefix-lacks-dash",
+    "translates": "sequentialids-default-prefix-lacks-dash",
+    "file": "rust/testing/src/ids.rs",
+    "find": "SequentialIds { prefix: prefix.to_owned(), drawn: AtomicU64::new(0) }",
+    "replace": "SequentialIds { prefix: prefix.trim_end_matches('-').to_owned(), drawn: AtomicU64::new(0) }",
+    "guarantee": "sequential_ids: the ids carry the prefix as given, such as id- (Rust has no default prefix; the fault drops the dash as the reference's does)."
+  },
+  {
+    "id": "replay-ignores-the-body",
+    "translates": "replay-ignores-the-body",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "\n                    && redact(&normalize(&cassette.request.body)) == key",
+    "replace": "",
+    "guarantee": "record_replay replay: a cassette matches on its method, URL and normalized body; another body does not match."
+  },
+  {
+    "id": "replay-serves-a-cassette-twice",
+    "translates": "replay-serves-a-cassette-twice",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "                !used\n                    && cassette.request.method",
+    "replace": "                cassette.request.method",
+    "guarantee": "record_replay replay: serves the first unused matching cassette, so two identical requests get two recorded responses in order."
+  },
+  {
+    "id": "replay-json-key-order-matters",
+    "translates": "replay-json-key-order-matters",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "|value| canonical(&value))",
+    "replace": "|_| text.to_owned())",
+    "guarantee": "record_replay replay: JSON bodies compare with keys sorted, so key order does not matter."
+  },
+  {
+    "id": "replay-answers-404-instead-of-rejecting",
+    "translates": "replay-answers-404-instead-of-rejecting",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "                let (dir, method) = (options.dir.display(), &request.method);\n                return Err(format!(\"recordReplay: no cassette in {dir} matches {method} {url}\"));",
+    "replace": "                return Ok(HttpResponse { status: 404, headers: Vec::new(), body: Vec::new() });",
+    "guarantee": "record_replay replay: a request with no matching cassette rejects (FR-K3)."
+  },
+  {
+    "id": "replay-ignores-the-method",
+    "translates": "replay-ignores-the-method",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "\n                    && cassette.request.method == request.method",
+    "replace": "",
+    "guarantee": "record_replay replay: a cassette matches on its method; a GET never serves a recorded POST."
+  },
+  {
+    "id": "record-keeps-a-non-key-authorization-header",
+    "translates": "record-keeps-a-non-key-authorization-header",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "[\"authorization\", \"api-key\"",
+    "replace": "[\"api-key\"",
+    "guarantee": "record_replay record: the Authorization header is written as [REDACTED] whatever its value (FR-K4)."
+  },
+  {
+    "id": "record-redactheaders-is-case-sensitive",
+    "translates": "record-redactheaders-is-case-sensitive",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "options.redact_headers.iter().map(|name| name.to_lowercase()).collect()",
+    "replace": "options.redact_headers.clone()",
+    "guarantee": "record_replay record: redact_headers names are compared without case."
+  },
+  {
+    "id": "record-keeps-a-key-in-the-request-body",
+    "translates": "record-keeps-a-key-in-the-request-body",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "CassetteBody::Text(redact(&normalize_text(&String::from_utf8_lossy(&request.body))))",
+    "replace": "CassetteBody::Text(normalize_text(&String::from_utf8_lossy(&request.body)))",
+    "guarantee": "record_replay record: key-like values in the request body are redacted in the written cassette (FR-K4)."
+  },
+  {
+    "id": "record-ignores-the-fetch-option",
+    "translates": "record-ignores-the-fetch-option",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "let upstream = fetch.fetch(request).await",
+    "replace": "let upstream = { let _ = &fetch; crate::deny_network::deny_network().fetch(request).await }",
+    "guarantee": "record_replay record: sends each request through options.fetch, not another transport (Rust has no global fetch; the fault uses another transport instead)."
+  },
+  {
+    "id": "multipart-digest-written-ungrouped",
+    "translates": "multipart-digest-written-ungrouped",
+    "file": "rust/testing/src/sha256.rs",
+    "find": ".collect::<Vec<_>>().join(\" \")",
+    "replace": ".collect::<Vec<_>>().join(\"\")",
+    "guarantee": "record_replay multipart: a file is kept as its SHA-256 digest in hexadecimal groups of eight, and matches on that digest."
+  },
+  {
+    "id": "findkeylike-misses-short-sk-keys",
+    "translates": "findkeylike-misses-short-sk-keys",
+    "file": "rust/testing/src/secrets.rs",
+    "find": "if end >= at + 19 {",
+    "replace": "if end >= at + 43 {",
+    "guarantee": "find_key_like: finds sk- keys (16 or more characters after sk-)."
+  },
+  {
+    "id": "findkeylike-misses-uuid-keys",
+    "translates": "findkeylike-misses-uuid-keys",
+    "file": "rust/testing/src/secrets.rs",
+    "find": "uuid(text, at).filter(|_| opens)",
+    "replace": "uuid(text, at).filter(|_| false)",
+    "guarantee": "find_key_like: finds UUID-shaped keys."
+  },
+  {
+    "id": "denynetwork-records-no-attempt",
+    "translates": "denynetwork-records-no-attempt",
+    "file": "rust/testing/src/deny_network.rs",
+    "find": "        self.attempts.lock().unwrap_or_else(PoisonError::into_inner).push(attempt);\n",
+    "replace": "        let _ = attempt;\n",
+    "guarantee": "deny_network: each refused request is recorded in attempts (FR-K2)."
+  },
+  {
+    "id": "denynetwork-request-target-is-object",
+    "translates": "denynetwork-request-target-is-object",
+    "file": "rust/testing/src/deny_network.rs",
+    "find": "target: request.url }",
+    "replace": "target: format!(\"{request:?}\") }",
+    "guarantee": "deny_network: a refused request records its URL as the target, not the request's debug form."
+  },
+  {
+    "translates": "denynetwork-websocket-unrecorded",
+    "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+  },
+  {
+    "translates": "denynetwork-restore-not-idempotent",
+    "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+  },
+  {
+    "translates": "denynetwork-restore-drops-fetch",
+    "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+  },
+  {
+    "id": "seededrandom-int-excludes-max",
+    "translates": "seededrandom-int-excludes-max",
+    "file": "rust/testing/src/random.rs",
+    "find": "(max - min + 1) as f64",
+    "replace": "(max - min) as f64",
+    "guarantee": "seeded_random: int(min, max) is inclusive of max."
+  },
+  {
+    "id": "seededrandom-small-seeds-collide",
+    "translates": "seededrandom-small-seeds-collide",
+    "file": "rust/testing/src/random.rs",
+    "find": "SeededRandom { state: seed }",
+    "replace": "SeededRandom { state: seed >> 16 }",
+    "guarantee": "seeded_random: the sequence depends on the seed; different seeds give different sequences."
+  },
+  {
+    "id": "seededrandom-pick-always-first",
+    "translates": "seededrandom-pick-always-first",
+    "file": "rust/testing/src/random.rs",
+    "find": "self.int(0, last)",
+    "replace": "self.int(0, 0)",
+    "guarantee": "seeded_random: pick draws an element at random, not always the first."
+  },
+  {
+    "translates": "hashembedder-case-sensitive",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "hashembedder-not-normalised",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "hashembedder-ignores-request-dimensions",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "hashembedder-accepts-zero-dimensions",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryvector-applies-only-the-first-clause",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryvector-returns-one-hit-for-topk-zero",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryvector-sorts-ascending",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryvector-replace-appends",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryvector-delete-keeps-fingerprint",
+    "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+  },
+  {
+    "translates": "memoryconversation-loads-the-first-exchanges",
+    "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+  },
+  {
+    "translates": "memoryconversation-shares-ids",
+    "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+  },
+  {
+    "translates": "memoryconversation-duplicate-checks-only-the-last",
+    "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+  },
+  {
+    "id": "modelcontract-accepts-a-part-after-finish",
+    "translates": "modelcontract-accepts-a-part-after-finish",
+    "file": "rust/testing/src/contracts.rs",
+    "find": "\n                        || !parts.last().is_some_and(terminal)",
+    "replace": "",
+    "guarantee": "model_port_contract: the stream case fails a port that yields a part after finish (FR-A4)."
+  },
+  {
+    "translates": "modelcontract-accepts-an-object-input",
+    "reason": "Enforced by the Rust type system: lugos_core::ToolCall.input is a String, so a port cannot yield a parsed object (ts-only gap of conformance/parity/rust.md, check-a-model-port-with-the-contract row)."
+  },
+  {
+    "translates": "modelcontract-accepts-a-wrapped-abort",
+    "reason": "Divergence D-3: the Rust model port contract has no abort case, since a model request carries no abort signal and a model call is aborted by dropping its stream."
+  },
+  {
+    "id": "modelcontract-accepts-an-id-without-colon",
+    "translates": "modelcontract-accepts-an-id-without-colon",
+    "file": "rust/testing/src/contracts.rs",
+    "find": "id.split_once(':').is_some_and(|(provider, model)| no_space(provider) && no_space(model))",
+    "replace": "no_space(id)",
+    "guarantee": "model_port_contract: the id case fails a port whose id is not provider:model."
+  },
+  {
+    "id": "modelcontract-scenario-loses-provider-data",
+    "translates": "modelcontract-scenario-loses-provider-data",
+    "file": "rust/testing/src/contracts.rs",
+    "find": "            thinking,\n            ModelStreamPart::ToolCall(call),",
+    "replace": "            ModelStreamPart::ToolCall(call),",
+    "guarantee": "model_port_scenarios: the tool-call reply starts with a provider-data part."
+  },
+  {
+    "translates": "vectorcontract-accepts-a-partial-replace",
+    "reason": "Wave 2, T21: vectorPortContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-a-vector-port-with-the-contract is wave 2)."
+  },
+  {
+    "translates": "vectorcontract-ignores-topk",
+    "reason": "Wave 2, T21: vectorPortContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-a-vector-port-with-the-contract is wave 2)."
+  },
+  {
+    "translates": "approvalcontract-accepts-unordered-pending",
+    "reason": "Wave 2, T21: approvalStoreContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-an-approval-store-with-the-contract is wave 2)."
+  },
+  {
+    "translates": "approvalcontract-accepts-a-second-claim",
+    "reason": "Wave 2, T21: approvalStoreContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-an-approval-store-with-the-contract is wave 2)."
+  },
+  {
+    "id": "conversationcontract-ignores-last",
+    "translates": "conversationcontract-ignores-last",
+    "file": "rust/testing/src/store_contracts.rs",
+    "find": "    same(\"load of the last 2\", &loaded(&store, \"conv-1\", 2).await?, &exchanges[2..].to_vec())?;\n",
+    "replace": "",
+    "guarantee": "conversation_store_contract: fails a store whose load ignores last."
+  },
+  {
+    "id": "conversationcontract-accepts-a-duplicate-runid",
+    "translates": "conversationcontract-accepts-a-duplicate-runid",
+    "file": "rust/testing/src/store_contracts.rs",
+    "find": "same(\"load\", &loaded(&store, \"conv-1\", 10).await?, &first.to_vec())",
+    "replace": "same(\"load\", &loaded(&store, \"conv-1\", 10).await?.into_iter().take(2).collect::<Vec<_>>(), &first.to_vec())",
+    "guarantee": "conversation_store_contract: fails a store that appends an exchange whose run_id it already holds."
+  },
+  {
+    "id": "runcontract-accepts-strict-expiry",
+    "translates": "runcontract-accepts-strict-expiry",
+    "file": "rust/testing/src/store_contracts.rs",
+    "find": "store.acquire(\"run-1\", 4, held(\"c\", 300), 200)",
+    "replace": "store.acquire(\"run-1\", 4, held(\"c\", 300), 201)",
+    "guarantee": "run_store_contract: fails a store that refuses a lease whose expires_at equals now (expires_at <= now is expired)."
+  },
+  {
+    "id": "runcontract-writes-sequentially",
+    "translates": "runcontract-writes-sequentially",
+    "file": "rust/testing/src/store_contracts.rs",
+    "find": "join_all(writes).await.into_iter()",
+    "replace": "{\n            let mut all = Vec::new();\n            for write in writes {\n                all.push(write.await);\n            }\n            all\n        }\n        .into_iter()",
+    "guarantee": "run_store_contract: fails a store that loses one of two concurrent journal writes."
+  },
+  {
+    "id": "ch-record-keeps-cookie-headers",
+    "translates": "ch-record-keeps-cookie-headers",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "\"auth-token\", \"cookie\"]",
+    "replace": "\"auth-token\"]",
+    "guarantee": "record_replay record: cookie headers (Cookie, Set-Cookie) are written as [REDACTED]."
+  },
+  {
+    "id": "ch-record-keeps-auth-token-headers",
+    "translates": "ch-record-keeps-auth-token-headers",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "\"api-key\", \"auth-token\", ",
+    "replace": "\"api-key\", ",
+    "guarantee": "record_replay record: token headers such as x-auth-token are written as [REDACTED]."
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-the-url",
+    "translates": "ch-record-keeps-a-key-in-the-url",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "let url = redact(&request.url);",
+    "replace": "let url = request.url.clone();",
+    "guarantee": "record_replay record: a key-like value in the URL (?api_key=...) is redacted in the cassette."
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-a-form-field",
+    "translates": "ch-record-keeps-a-key-in-a-form-field",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "value: redact(&String::from_utf8_lossy(content))",
+    "replace": "value: String::from_utf8_lossy(content).into_owned()",
+    "guarantee": "record_replay record: a key-like value in a multipart text field is redacted."
+  },
+  {
+    "id": "ch-record-writes-status-200",
+    "translates": "ch-record-writes-status-200",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "            status: upstream.status,\n            headers: headers.clone(),",
+    "replace": "            status: 200,\n            headers: headers.clone(),",
+    "guarantee": "record_replay record: the cassette keeps the response status, so a recorded 429 or 500 replays as such."
+  },
+  {
+    "id": "ch-replay-drops-response-headers",
+    "translates": "ch-replay-drops-response-headers",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "headers: headers.into_iter().collect(),\n                body: body.into(),",
+    "replace": "headers: { let _ = headers; Vec::new() },\n                body: body.into(),",
+    "guarantee": "record_replay replay: the recorded response headers (content-type...) are served back."
+  },
+  {
+    "id": "ch-record-keeps-content-encoding",
+    "translates": "ch-record-keeps-content-encoding",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "[\"content-encoding\", \"content-length\", \"transfer-encoding\"]",
+    "replace": "[\"content-length\", \"transfer-encoding\"]",
+    "guarantee": "record_replay record: content-encoding is not written, so a recorded compressed response replays as the decoded text it was read as."
+  },
+  {
+    "id": "ch-record-unpadded-file-numbers",
+    "translates": "ch-record-unpadded-file-numbers",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "{count:03}-",
+    "replace": "{count}-",
+    "guarantee": "record_replay record: files are <nnn>-<method>-<path>.json, so the 10th identical request sorts after the 9th on replay."
+  },
+  {
+    "id": "ch-replay-ignores-the-query-string",
+    "translates": "ch-replay-ignores-the-query-string",
+    "file": "rust/testing/src/record_replay.rs",
+    "find": "&& redact(&cassette.request.url) == url",
+    "replace": "&& pathname(&redact(&cassette.request.url)) == pathname(&url)",
+    "guarantee": "record_replay replay: a cassette matches on the URL, query string included."
+  },
+  {
+    "id": "ch-scenario-offers-another-tool",
+    "translates": "ch-scenario-offers-another-tool",
+    "file": "rust/testing/src/contracts.rs",
+    "find": "name: \"get_weather\".to_owned(),\n        description",
+    "replace": "name: \"weather\".to_owned(),\n        description",
+    "guarantee": "model_port_scenarios: the tool-call scenario offers get_weather, the tool its tool_choice forces."
+  },
+  {
+    "translates": "ch-denynetwork-restore-keeps-an-added-global",
+    "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+  }
+]

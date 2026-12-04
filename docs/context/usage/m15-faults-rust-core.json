@@ -1,0 +1,1506 @@
+{
+  "package": "core",
+  "language": "rust",
+  "reports": [
+    {
+      "id": "max-steps-zero-accepted",
+      "translates": "max-steps-zero-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError when Budget::max_steps is 0.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_configuration::invalid_limits_are_refused",
+        "usage_handle_a_run_that_stops_early::a_configuration_that_can_never_work_is_refused"
+      ]
+    },
+    {
+      "id": "max-parallel-tools-zero-accepted",
+      "translates": "max-parallel-tools-zero-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError when AgentOptions::max_parallel_tools is 0.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_configuration::invalid_limits_are_refused",
+        "usage_handle_a_run_that_stops_early::a_configuration_that_can_never_work_is_refused"
+      ]
+    },
+    {
+      "id": "duplicate-tool-names-accepted",
+      "translates": "duplicate-tool-names-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError naming the tool when two tools share a name.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_configuration::tool_names_are_distinct",
+        "usage_handle_a_run_that_stops_early::a_configuration_that_can_never_work_is_refused"
+      ]
+    },
+    {
+      "id": "endon-unknown-tool-accepted",
+      "translates": "endon-unknown-tool-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError when end_on names a tool the agent does not have.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::answer_channel_configuration",
+        "usage_end_a_run_with_an_answer_tool::a_tool_choice_is_checked_when_the_agent_is_defined"
+      ]
+    },
+    {
+      "id": "named-tool-choice-any-tool",
+      "translates": "named-tool-choice-any-tool",
+      "guarantee": "define_agent returns a config_invalid LugosError for a ToolChoice::Tool naming another tool than the end tool.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::answer_channel_configuration",
+        "usage_end_a_run_with_an_answer_tool::a_tool_choice_is_checked_when_the_agent_is_defined"
+      ]
+    },
+    {
+      "id": "endon-default-tool-choice-auto",
+      "translates": "endon-default-tool-choice-auto",
+      "guarantee": "tool_choice defaults to ToolChoice::Required with end_on: every model request of an end_on agent carries it.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::tool_choice_of_each_request",
+        "usage_end_a_run_with_an_answer_tool::the_answer_tools_value_is_the_output"
+      ]
+    },
+    {
+      "id": "held-text-streamed-live",
+      "translates": "held-text-streamed-live",
+      "guarantee": "StreamText::Held emits a reply's text as one text.delta once after_model proceeds, never as live deltas.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::save_points_of_a_durable_run",
+        "acceptance_held_text::held_text_never_emitted_when_not_kept",
+        "acceptance_held_text::held_text_after_guide",
+        "acceptance_recovery::a_reply_checkpoint_resumes_without_a_model_call",
+        "usage_stream_a_run_to_a_client::held_text_comes_as_one_delta_after_review"
+      ]
+    },
+    {
+      "id": "user-input-sent-as-system",
+      "translates": "user-input-sent-as-system",
+      "guarantee": "User input travels in a user message, never in the system message; instructions are the system message.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::input_tokens_bound_the_request",
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_durable_runs::save_points_of_a_durable_run",
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_middleware::after_model_guide",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask",
+        "acceptance_text_run::events_and_result",
+        "acceptance_tool_loop::untrusted_content_stays_out_of_system_messages",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
+        "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read",
+        "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
+        "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request",
+        "usage_transcribe_a_voice_message::the_model_receives_the_transcript_as_user_input"
+      ]
+    },
+    {
+      "id": "per-run-model-other-id-accepted",
+      "translates": "per-run-model-other-id-accepted",
+      "guarantee": "A RunOptions::model with another id than the agent model gives a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": ["usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id"]
+    },
+    {
+      "id": "resume-new-run-id",
+      "translates": "resume-new-run-id",
+      "guarantee": "A resumed run keeps the original run_id in run.started (and in idempotency keys).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state"
+      ]
+    },
+    {
+      "id": "resume-wrong-version-accepted",
+      "translates": "resume-wrong-version-accepted",
+      "guarantee": "Agent::resume on a SerializedRunState of another version returns a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs"
+      ]
+    },
+    {
+      "id": "resume-without-answer-accepted",
+      "translates": "resume-without-answer-accepted",
+      "guarantee": "Agent::resume without an answer to every approval request returns a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs"
+      ]
+    },
+    {
+      "id": "elicitation-approved-without-content",
+      "translates": "elicitation-approved-without-content",
+      "guarantee": "An elicitation approved without content makes Agent::resume return a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_elicitation::elicitation_answers",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool"
+      ]
+    },
+    {
+      "id": "checkpoint-resumes-without-durable",
+      "translates": "checkpoint-resumes-without-durable",
+      "guarantee": "Resuming a checkpoint (a state with saved) without RunOptions::durable returns a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::a_checkpoint_needs_durable_and_an_early_abort_saves_nothing",
+        "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run"
+      ]
+    },
+    {
+      "id": "conversation-new-run-without-id-accepted",
+      "translates": "conversation-new-run-without-id-accepted",
+      "guarantee": "A new run with a conversation but no id returns a config_invalid LugosError, with no store call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::conversation_configuration",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-resume-other-id-accepted",
+      "translates": "conversation-resume-other-id-accepted",
+      "guarantee": "Resuming a conversation run with another conversation id returns a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::conversation_configuration",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "output-request-format-text",
+      "translates": "output-request-format-text",
+      "guarantee": "With output, every request carries ResponseFormat::Json { schema } and the answer is parsed and checked.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_abort_hooks::an_output_check_that_never_settles",
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_recovery::a_reply_checkpoint_resumes_without_a_model_call",
+        "acceptance_structured_output::structured_output_valid_and_invalid",
+        "usage_cancel_a_run::an_abort_while_a_hook_or_validator_waits_ends_the_run_at_once",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
+        "usage_return_structured_output::a_serde_type_checks_the_answer",
+        "usage_return_structured_output::an_invalid_answer_fails_the_run",
+        "usage_return_structured_output::valid_json_becomes_the_typed_output"
+      ]
+    },
+    {
+      "id": "max-steps-off-by-one",
+      "translates": "max-steps-off-by-one",
+      "guarantee": "The run ends with max_steps after Budget::max_steps steps: no model call beyond max_steps.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
+        "acceptance_long_run::a_long_run_ends_with_max_steps",
+        "acceptance_middleware::after_model_guide",
+        "acceptance_tool_loop::max_steps_ends_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_handle_a_run_that_stops_early::a_model_that_keeps_asking_for_tools_ends_with_max_steps"
+      ]
+    },
+    {
+      "id": "output-limit-ignores-used-tokens",
+      "translates": "output-limit-ignores-used-tokens",
+      "guarantee": "max_output_tokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_tool_usage::tool_usage_counts_against_the_budget",
+        "unit_machine::every_path_as_the_reference",
+        "unit_prepare_model::decision_hooks_only",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request"
+      ]
+    },
+    {
+      "id": "input-limit-refuses-exact-fit",
+      "translates": "input-limit-refuses-exact-fit",
+      "guarantee": "A model call starts when its input bound fits the input tokens left exactly.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::input_tokens_bound_the_request",
+        "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request"
+      ]
+    },
+    {
+      "id": "request-omits-max-output-tokens",
+      "translates": "request-omits-max-output-tokens",
+      "guarantee": "With an output limit, the ModelRequest carries the output tokens left as max_output_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_tool_usage::tool_usage_counts_against_the_budget",
+        "unit_machine::every_path_as_the_reference",
+        "unit_prepare_model::decision_hooks_only",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request"
+      ]
+    },
+    {
+      "id": "missing-usage-not-estimated",
+      "translates": "missing-usage-not-estimated",
+      "guarantee": "A missing reported count is replaced by its worst case and the usage is marked estimated.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::an_unsent_request_is_not_charged",
+        "acceptance_budgets::a_failed_model_call_is_charged_its_worst_case",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
+        "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
+        "unit_machine::every_path_as_the_reference",
+        "unit_transition::charges_a_failed_model_call",
+        "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
+        "usage_limit_the_tokens_of_a_run::a_model_call_is_charged_only_once_its_request_was_sent",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
+        "usage_make_a_run_durable::a_lost_model_call_is_charged_but_is_not_a_step"
+      ]
+    },
+    {
+      "id": "usage-event-skipped",
+      "translates": "usage-event-skipped",
+      "guarantee": "Each model call emits a usage event with the tokens counted for it, and the run usage sums them.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_abort_hooks::a_hook_that_never_settles",
+        "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "acceptance_budgets::a_failed_model_call_is_charged_its_worst_case",
+        "acceptance_budgets::an_unsent_request_is_not_charged",
+        "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::usage_events_and_their_sum",
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_cancellation::abort_ends_the_run_at_once",
+        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_held_text::held_text_after_guide",
+        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
+        "acceptance_incomplete_replies::an_incomplete_finish_reason_fails_the_run",
+        "acceptance_interrupt_resume::interrupt_on_approval",
+        "acceptance_middleware::after_model_guide",
+        "acceptance_middleware::before_tool_deny_and_guide",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask",
+        "acceptance_run_handle::result_alone_and_after_iteration",
+        "acceptance_structured_output::structured_output_valid_and_invalid",
+        "acceptance_text_run::events_and_result",
+        "acceptance_tool_loop::a_tool_call_and_its_result",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "acceptance_tool_usage::tool_usage_counts_against_the_budget",
+        "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
+        "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "acceptance_usage_details::detail_counts_are_summed",
+        "unit_machine::every_path_as_the_reference",
+        "unit_prepare_model::decision_hooks_only",
+        "unit_run::result_alone_runs_the_run",
+        "unit_transition::charges_a_failed_model_call",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_cancel_a_run::breaking_at_the_terminal_event_keeps_the_answer",
+        "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once",
+        "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read",
+        "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
+        "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error",
+        "usage_limit_the_tokens_of_a_run::a_model_call_is_charged_only_once_its_request_was_sent",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
+        "usage_make_a_run_durable::a_lost_model_call_is_charged_but_is_not_a_step",
+        "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
+        "usage_stream_a_run_to_a_client::held_text_comes_as_one_delta_after_review",
+        "usage_stream_a_run_to_a_client::a_client_rebuilds_the_result_from_json_lines"
+      ]
+    },
+    {
+      "id": "estimated-lost-in-sum",
+      "translates": "estimated-lost-in-sum",
+      "guarantee": "The run usage is estimated when any model call was estimated (Usage::add).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "unit_run::result_folds_usage_and_output",
+        "unit_transition::charges_a_failed_model_call",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
+        "usage_stream_a_run_to_a_client::the_fold_sums_usage_and_keeps_the_state_and_the_error"
+      ]
+    },
+    {
+      "id": "request-not-sent-charged",
+      "translates": "request-not-sent-charged",
+      "guarantee": "A model call whose error part says request_sent: false is not counted and emits no usage event.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::an_unsent_request_is_not_charged",
+        "unit_machine::every_path_as_the_reference",
+        "usage_limit_the_tokens_of_a_run::a_model_call_is_charged_only_once_its_request_was_sent"
+      ]
+    },
+    {
+      "id": "result-keeps-last-usage-only",
+      "translates": "result-keeps-last-usage-only",
+      "guarantee": "RunResult::from_events (and RunHandle::result) sums the usage of every usage event.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_budgets::usage_events_and_their_sum",
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_held_text::held_text_after_guide",
+        "acceptance_middleware::after_model_guide",
+        "acceptance_middleware::before_tool_deny_and_guide",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "acceptance_usage_details::detail_counts_are_summed",
+        "unit_run::result_folds_usage_and_output",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
+        "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
+        "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
+        "usage_stream_a_run_to_a_client::the_fold_sums_usage_and_keeps_the_state_and_the_error"
+      ]
+    },
+    {
+      "id": "result-drops-interrupt-state",
+      "translates": "result-drops-interrupt-state",
+      "guarantee": "An interrupted run result carries its SerializedRunState as RunResult::state.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::reply_order_across_a_resume",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "acceptance_answers_and_tool_errors::denied_with_a_reason",
+        "acceptance_conversation::conversation_configuration",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_elicitation::elicitation_answers",
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_interrupt_resume::interrupt_on_approval",
+        "acceptance_prepare_model::a_prepared_request_is_never_stored",
+        "acceptance_provider_data::provider_data_survives_a_resume",
+        "acceptance_provider_data::provider_data_is_not_taken_as_a_call",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask",
+        "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
+        "conformance_wire::the_result_folds_state_and_error",
+        "usage_approve_a_tool_call_and_resume::a_before_model_interrupt_resumes_approved_or_denied",
+        "usage_approve_a_tool_call_and_resume::a_before_tool_interrupt_carries_the_call_and_its_effect",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
+        "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id",
+        "usage_stream_a_run_to_a_client::the_fold_sums_usage_and_keeps_the_state_and_the_error"
+      ]
+    },
+    {
+      "id": "result-ignores-run-error",
+      "translates": "result-ignores-run-error",
+      "guarantee": "A failed run's RunResult carries error { name, message, code }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_cancellation::a_failed_stream_ends_with_a_serializable_error",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_structured_output::structured_output_valid_and_invalid",
+        "conformance_wire::the_result_folds_state_and_error",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
+        "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error",
+        "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run",
+        "usage_return_structured_output::an_invalid_answer_fails_the_run",
+        "usage_rewrite_a_model_request_before_it_is_sent::a_changed_system_message_is_refused",
+        "usage_stream_a_run_to_a_client::the_fold_sums_usage_and_keeps_the_state_and_the_error"
+      ]
+    },
+    {
+      "id": "length-finish-accepted",
+      "translates": "length-finish-accepted",
+      "guarantee": "A reply whose finish reason is length ends the run with run.error code model_incomplete; its text is not an answer.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
+        "acceptance_held_text::held_text_never_emitted_when_not_kept",
+        "acceptance_incomplete_replies::an_incomplete_finish_reason_fails_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error"
+      ]
+    },
+    {
+      "id": "missing-finish-accepted",
+      "translates": "missing-finish-accepted",
+      "guarantee": "A reply that ends without a finish part ends the run with run.error code model_incomplete.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case"
+      ]
+    },
+    {
+      "id": "incomplete-reply-not-charged",
+      "translates": "incomplete-reply-not-charged",
+      "guarantee": "An incomplete reply is still charged: a usage event is emitted and counted.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
+        "acceptance_incomplete_replies::an_incomplete_finish_reason_fails_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error"
+      ]
+    },
+    {
+      "id": "provider-data-after-text",
+      "translates": "provider-data-after-text",
+      "guarantee": "Provider data parts come first in the AssistantMessage, before its text and tool calls, so they are sent back in order.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_provider_data::provider_data_goes_back_to_the_model",
+        "acceptance_provider_data::hooks_see_provider_data",
+        "acceptance_provider_data::provider_data_survives_a_resume",
+        "usage_keep_provider_data_between_model_calls::provider_data_is_sent_back_first_and_kept_out_of_events"
+      ]
+    },
+    {
+      "id": "unknown-tool-wrong-code",
+      "translates": "unknown-tool-wrong-code",
+      "guarantee": "A tool call naming an unknown tool goes back to the model as an error result with code unknown_tool.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results"
+      ]
+    },
+    {
+      "id": "invalid-json-input-wrong-code",
+      "translates": "invalid-json-input-wrong-code",
+      "guarantee": "A tool call with invalid JSON input goes back as an error result with code input_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results"
+      ]
+    },
+    {
+      "id": "validate-failure-wrong-code",
+      "translates": "validate-failure-wrong-code",
+      "guarantee": "A tool call whose input fails Tool::validate goes back as an error result with code input_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::only_a_valid_answer_ends_the_run",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results"
+      ]
+    },
+    {
+      "id": "thrown-tool-wrong-code",
+      "translates": "thrown-tool-wrong-code",
+      "guarantee": "A tool whose execute returns Err produces an error result with code tool_failed; the run goes on.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "unit_machine::every_path_as_the_reference",
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results"
+      ]
+    },
+    {
+      "id": "tool-error-becomes-value",
+      "translates": "tool-error-becomes-value",
+      "guarantee": "A tool returning ToolOutput::Error produces an error result { code, message }, not a value.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "usage_answer_with_a_tool::a_tool_error_reaches_the_model_and_the_run_goes_on"
+      ]
+    },
+    {
+      "id": "tool-calls-exceed-max-parallel",
+      "translates": "tool-calls-exceed-max-parallel",
+      "guarantee": "At most max_parallel_tools tool calls of a reply run at the same time.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::write_calls_are_journaled_around_their_execute",
+        "usage_answer_with_a_tool::at_most_two_tools_run_at_once_and_results_follow_call_order",
+        "usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"
+      ]
+    },
+    {
+      "id": "idempotency-key-without-step",
+      "translates": "idempotency-key-without-step",
+      "guarantee": "ToolContext::idempotency_key is runId:step:index, unique per tool call of the run.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_recovery::write_calls_are_journaled_around_their_execute"
+      ]
+    },
+    {
+      "id": "edited-input-ignored",
+      "translates": "edited-input-ignored",
+      "guarantee": "An approval with an edited input runs the tool with that input.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both"
+      ]
+    },
+    {
+      "id": "edited-result-not-wrapped",
+      "translates": "edited-result-not-wrapped",
+      "guarantee": "The result of an edited tool call goes back to the model as { editedInput, output }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "unit_machine::every_path_as_the_reference",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both"
+      ]
+    },
+    {
+      "id": "chain-continues-after-decision",
+      "translates": "chain-continues-after-decision",
+      "guarantee": "Hooks run in declaration order and the first decision other than Proceed stops the chain.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_middleware::first_deny_short_circuits",
+        "usage_guard_steps_with_middleware::the_first_decision_other_than_proceed_ends_the_chain"
+      ]
+    },
+    {
+      "id": "decision-event-only-for-interrupt",
+      "translates": "decision-event-only-for-interrupt",
+      "guarantee": "A non-proceed decision (deny, guide, interrupt) emits a decision event { hook, decision }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_held_text::held_text_after_guide",
+        "acceptance_middleware::before_model_deny",
+        "acceptance_middleware::before_tool_deny_and_guide",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::a_before_model_deny_ends_the_run_without_a_model_call",
+        "usage_guard_steps_with_middleware::a_before_tool_hook_denies_and_guides",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model"
+      ]
+    },
+    {
+      "id": "before-model-deny-proceeds",
+      "translates": "before-model-deny-proceeds",
+      "guarantee": "before_model deny ends the run with denied without a model call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
+        "acceptance_middleware::first_deny_short_circuits",
+        "acceptance_middleware::before_model_deny",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::a_before_model_deny_ends_the_run_without_a_model_call",
+        "usage_guard_steps_with_middleware::the_first_decision_other_than_proceed_ends_the_chain",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model"
+      ]
+    },
+    {
+      "id": "before-model-guide-drops-feedback",
+      "translates": "before-model-guide-drops-feedback",
+      "guarantee": "before_model guide adds its feedback as a user message before the model call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read"
+      ]
+    },
+    {
+      "id": "after-model-guide-keeps-reply",
+      "translates": "after-model-guide-keeps-reply",
+      "guarantee": "after_model guide discards the reply, adds the feedback and starts a new step.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::a_guided_text_reply",
+        "acceptance_held_text::held_text_after_guide",
+        "acceptance_middleware::after_model_guide",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it"
+      ]
+    },
+    {
+      "id": "after-tool-interrupt-allowed",
+      "translates": "after-tool-interrupt-allowed",
+      "guarantee": "An interrupt from after_tool ends the run with run.error { name: LugosConfigError, code: config_invalid }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::an_after_tool_interrupt_or_a_failing_hook_ends_the_run_with_one_error"
+      ]
+    },
+    {
+      "id": "before-tool-deny-asks-approval",
+      "translates": "before-tool-deny-asks-approval",
+      "guarantee": "before_tool deny gives a denied result to the model without running the tool, not an approval request.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_middleware::before_tool_deny_and_guide",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "unit_machine::every_path_as_the_reference",
+        "usage_guard_steps_with_middleware::a_before_tool_hook_denies_and_guides"
+      ]
+    },
+    {
+      "id": "after-tool-deny-keeps-result",
+      "translates": "after-tool-deny-keeps-result",
+      "guarantee": "after_tool deny or guide replaces the tool result by a denied result or by the feedback.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::only_a_valid_answer_ends_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_end_a_run_with_an_answer_tool::a_denied_answer_goes_back_to_the_model",
+        "usage_guard_steps_with_middleware::an_after_tool_hook_replaces_what_the_tools_returned"
+      ]
+    },
+    {
+      "id": "needs-approval-predicate-ignored",
+      "translates": "needs-approval-predicate-ignored",
+      "guarantee": "A tool whose needs_approval holds for the input interrupts the run instead of executing.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::reply_order_across_a_resume",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "acceptance_answers_and_tool_errors::denied_with_a_reason",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "acceptance_cancellation::exactly_one_terminal_event_last",
+        "acceptance_conversation::conversation_configuration",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_durable_runs::a_lost_lease_ends_the_run",
+        "acceptance_durable_runs::save_points_of_a_durable_run",
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_elicitation::elicitation_answers",
+        "acceptance_interrupt_resume::resume_approved",
+        "acceptance_interrupt_resume::interrupt_on_approval",
+        "acceptance_interrupt_resume::resume_denied",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_prepare_model::a_prepared_request_is_never_stored",
+        "acceptance_provider_data::provider_data_survives_a_resume",
+        "acceptance_provider_data::provider_data_is_not_taken_as_a_call",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
+        "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id"
+      ]
+    },
+    {
+      "id": "approval-request-without-effect",
+      "translates": "approval-request-without-effect",
+      "guarantee": "An ApprovalRequest about a tool call carries the tool effect.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_returned_ask::a_returned_ask",
+        "unit_machine::every_path_as_the_reference",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry"
+      ]
+    },
+    {
+      "id": "denied-reason-dropped",
+      "translates": "denied-reason-dropped",
+      "guarantee": "A denied answer gives the model a denied result whose message is the answer reason.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answers_and_tool_errors::denied_with_a_reason",
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "acceptance_returned_ask::a_returned_ask_declined",
+        "unit_machine::every_path_as_the_reference",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
+        "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human"
+      ]
+    },
+    {
+      "id": "before-model-denied-calls-model",
+      "translates": "before-model-denied-calls-model",
+      "guarantee": "Resuming a before_model interrupt with denied ends the run with denied, without a model call.",
+      "outcome": "caught",
+      "failures": [
+        "usage_approve_a_tool_call_and_resume::a_before_model_interrupt_resumes_approved_or_denied"
+      ]
+    },
+    {
+      "id": "resume-forgets-steps",
+      "translates": "resume-forgets-steps",
+      "guarantee": "A resumed execution enforces max_steps from the steps the state carries: interrupting cannot bypass the step limit.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
+        "acceptance_interrupt_resume::resume_approved",
+        "acceptance_per_run_model::each_run_started_carries_the_model_id",
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
+        "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask_recovered",
+        "acceptance_returned_ask::a_durable_returned_ask",
+        "acceptance_returned_ask::a_returned_ask",
+        "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
+        "unit_machine::every_path_as_the_reference",
+        "unit_ports::restoring_an_end_value",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
+        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again",
+        "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human",
+        "usage_make_a_run_durable::an_idempotent_call_runs_again_without_asking"
+      ]
+    },
+    {
+      "id": "resume-forgets-usage",
+      "translates": "resume-forgets-usage",
+      "guarantee": "A resumed execution enforces the token limits from the usage the state carries, and hooks see that usage.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "unit_ports::restoring_an_end_value",
+        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget"
+      ]
+    },
+    {
+      "id": "elicitation-runs-execute",
+      "translates": "elicitation-runs-execute",
+      "guarantee": "A tool with an elicitation always interrupts with an ApprovalRequest carrying it; execute does not run.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_elicitation::elicitation_answers",
+        "acceptance_elicitation::elicitation_interrupts",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool"
+      ]
+    },
+    {
+      "id": "elicitation-answer-not-passed",
+      "translates": "elicitation-answer-not-passed",
+      "guarantee": "An approved elicitation runs the tool once with ToolContext::answer equal to the content.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_elicitation::elicitation_answers",
+        "acceptance_returned_ask::a_durable_returned_ask",
+        "acceptance_returned_ask::a_returned_ask",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool"
+      ]
+    },
+    {
+      "id": "returned-ask-drops-carry",
+      "translates": "returned-ask-drops-carry",
+      "guarantee": "A returned ask carries its carry in the ApprovalRequest and back as ToolContext::carry on resume.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_returned_ask::a_durable_returned_ask",
+        "acceptance_returned_ask::a_returned_ask",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry"
+      ]
+    },
+    {
+      "id": "end-first-call-wins",
+      "translates": "end-first-call-wins",
+      "guarantee": "With several end tool calls in one reply, the last kept one in reply order gives the output.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::reply_order_across_a_resume",
+        "usage_end_a_run_with_an_answer_tool::the_later_answer_in_reply_order_gives_the_output"
+      ]
+    },
+    {
+      "id": "end-value-ignores-after-tool-deny",
+      "translates": "end-value-ignores-after-tool-deny",
+      "guarantee": "A value after_tool did not let through is never an end value: it goes back to the model.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::only_a_valid_answer_ends_the_run",
+        "usage_end_a_run_with_an_answer_tool::a_denied_answer_goes_back_to_the_model"
+      ]
+    },
+    {
+      "id": "tool-only-reply-without-call-accepted",
+      "translates": "tool-only-reply-without-call-accepted",
+      "guarantee": "With end_on, a reply without tool calls ends the run with run.error code tool_call_missing.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "unit_machine::every_path_as_the_reference",
+        "usage_end_a_run_with_an_answer_tool::a_reply_without_a_tool_call_is_an_error"
+      ]
+    },
+    {
+      "id": "endon-text-streamed",
+      "translates": "endon-text-streamed",
+      "guarantee": "With end_on (tool-only answer mode) no text.delta is ever emitted.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::answer_channel_configuration",
+        "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_answer_channel::a_guided_text_reply",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "unit_machine::every_path_as_the_reference",
+        "usage_end_a_run_with_an_answer_tool::a_reply_without_a_tool_call_is_an_error",
+        "usage_end_a_run_with_an_answer_tool::the_answer_tools_value_is_the_output"
+      ]
+    },
+    {
+      "id": "output-not-validated",
+      "translates": "output-not-validated",
+      "guarantee": "A structured answer that fails its check ends the run with run.error code output_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_structured_output::structured_output_valid_and_invalid",
+        "unit_machine::every_path_as_the_reference",
+        "usage_return_structured_output::an_invalid_answer_fails_the_run"
+      ]
+    },
+    {
+      "id": "output-stored-after-transform",
+      "translates": "output-stored-after-transform",
+      "guarantee": "A conversation stores the parsed JSON answer before any transform the output check applies.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::second_run_of_a_conversation",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-last-default-one",
+      "translates": "conversation-last-default-one",
+      "guarantee": "A conversation run loads the last 10 exchanges by default (Conversation::new).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_recovery::a_created_checkpoint_loads_the_conversation",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-last-zero-accepted",
+      "translates": "conversation-last-zero-accepted",
+      "guarantee": "Conversation::last must be a positive integer, else a config_invalid LugosError.",
+      "outcome": "caught",
+      "failures": [
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-after-input",
+      "translates": "history-after-input",
+      "guarantee": "Loaded exchanges are sent after the system message and before the new input.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "unit_machine::every_path_as_the_reference",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-json-output-not-stringified",
+      "translates": "history-json-output-not-stringified",
+      "guarantee": "A non-string exchange output is sent back as its JSON text.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::second_run_of_a_conversation",
+        "unit_machine::every_path_as_the_reference",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-store-failure-wrong-code",
+      "translates": "conversation-store-failure-wrong-code",
+      "guarantee": "A store that fails a load or an append ends the run with run.error code conversation_failed.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-append-not-awaited",
+      "translates": "conversation-append-not-awaited",
+      "guarantee": "The append is the commit point: run.finished end comes only after the store accepted it, and a failed append fails the run.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_conversation::only_runs_that_end_append",
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_durable_runs::save_points_of_a_durable_run",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "lease-lost-wrong-code",
+      "translates": "lease-lost-wrong-code",
+      "guarantee": "A save answered Written::Lost ends the run with run.error code lease_lost.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::a_lost_lease_ends_the_run",
+        "acceptance_recovery::a_lost_begin_ends_the_run_while_a_call_runs",
+        "unit_machine::every_path_as_the_reference",
+        "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run"
+      ]
+    },
+    {
+      "id": "save-throw-swallowed",
+      "translates": "save-throw-swallowed",
+      "guarantee": "A save that fails ends the run with run.error code run_store_failed.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
+        "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run"
+      ]
+    },
+    {
+      "id": "write-tool-not-journaled",
+      "translates": "write-tool-not-journaled",
+      "guarantee": "A durable run saves begin and settle around each write or external tool call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::write_calls_are_journaled_around_their_execute",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome"
+      ]
+    },
+    {
+      "id": "journaled-outcome-reexecuted",
+      "translates": "journaled-outcome-reexecuted",
+      "guarantee": "A tool call whose key has an outcome in the journal is never executed again: the journaled outcome is its result.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
+        "unit_machine::every_path_as_the_reference",
+        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again"
+      ]
+    },
+    {
+      "id": "unknown-outcome-idempotent-asks",
+      "translates": "unknown-outcome-idempotent-asks",
+      "guarantee": "An unknown outcome of an idempotent tool runs again with the same key without asking a human.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "unit_machine::every_path_as_the_reference",
+        "usage_make_a_run_durable::an_idempotent_call_runs_again_without_asking"
+      ]
+    },
+    {
+      "id": "denied-unknown-outcome-wrong-code",
+      "translates": "denied-unknown-outcome-wrong-code",
+      "guarantee": "A denied unknown-outcome request gives the model an error result with code tool_outcome_unknown.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "unit_machine::every_path_as_the_reference",
+        "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human"
+      ]
+    },
+    {
+      "id": "recovery-counts-lost-call-as-step",
+      "translates": "recovery-counts-lost-call-as-step",
+      "guarantee": "Recovering from a model checkpoint charges the lost model call but does not count it as a step.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "usage_make_a_run_durable::a_lost_model_call_is_charged_but_is_not_a_step"
+      ]
+    },
+    {
+      "id": "checkpoint-missing-saved-point",
+      "translates": "checkpoint-missing-saved-point",
+      "guarantee": "A checkpoint save carries a SerializedRunState with saved: { point }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_durable_runs::save_points_of_a_durable_run",
+        "acceptance_durable_runs::a_checkpoint_needs_durable_and_an_early_abort_saves_nothing",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_provider_data::provider_data_is_not_taken_as_a_call",
+        "acceptance_recovery::a_reply_checkpoint_resumes_without_a_model_call",
+        "acceptance_recovery::a_created_checkpoint_loads_the_conversation",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
+        "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_returned_ask::a_returned_ask_recovered",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
+        "usage_make_a_run_durable::a_lost_model_call_is_charged_but_is_not_a_step",
+        "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run",
+        "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human",
+        "usage_make_a_run_durable::an_idempotent_call_runs_again_without_asking",
+        "usage_make_a_run_durable::a_durable_run_saves_checkpoints_and_journals_write_calls",
+        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again"
+      ]
+    },
+    {
+      "id": "abort-before-start-starts-step",
+      "translates": "abort-before-start-starts-step",
+      "guarantee": "A signal aborted before the run starts gives run.started then run.finished aborted, without a step, a save or a model call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cancellation::abort_ends_the_run_at_once",
+        "acceptance_durable_runs::a_checkpoint_needs_durable_and_an_early_abort_saves_nothing",
+        "usage_handle_a_run_that_stops_early::a_signal_aborted_before_the_run_starts"
+      ]
+    },
+    {
+      "id": "aborted-model-call-not-charged",
+      "translates": "aborted-model-call-not-charged",
+      "guarantee": "An aborted model call is still charged: its usage is counted.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
+        "acceptance_cancellation::abort_ends_the_run_at_once",
+        "unit_machine::every_path_as_the_reference",
+        "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once"
+      ]
+    },
+    {
+      "id": "break-does-not-abort",
+      "translates": "break-does-not-abort",
+      "guarantee": "A consumer that stops reading and drops the RunHandle drops the run with it, which closes the model stream.",
+      "outcome": "caught",
+      "failures": [
+        "usage_cancel_a_run::a_consumer_that_stops_reading_drops_the_run_and_closes_the_stream"
+      ]
+    },
+    {
+      "id": "filter-any-clause-suffices",
+      "translates": "filter-any-clause-suffices",
+      "guarantee": "matches_filter: every clause of the filter must hold; an empty filter holds.",
+      "outcome": "caught",
+      "failures": [
+        "unit_ports::the_filter_predicate",
+        "usage_search_documents_through_a_vector_port::matches_filter_is_the_one_rule"
+      ]
+    },
+    {
+      "id": "filter-missing-key-matches-null",
+      "translates": "filter-missing-key-matches-null",
+      "guarantee": "matches_filter: a missing key never matches, not even null.",
+      "outcome": "caught",
+      "failures": [
+        "unit_ports::the_filter_predicate",
+        "usage_search_documents_through_a_vector_port::matches_filter_is_the_one_rule"
+      ]
+    },
+    {
+      "id": "request-bytes-miss-separators",
+      "translates": "request-bytes-miss-separators",
+      "guarantee": "request_byte_length equals the UTF-8 byte length of the request JSON, separators included.",
+      "outcome": "caught",
+      "failures": [
+        "usage_limit_the_tokens_of_a_run::request_byte_length_is_the_utf8_length_of_its_json"
+      ]
+    },
+    {
+      "id": "json-bytes-count-utf16-units",
+      "translates": "json-bytes-count-utf16-units",
+      "guarantee": "request_byte_length counts UTF-8 bytes, not UTF-16 code units (non-ASCII text).",
+      "outcome": "caught",
+      "failures": [
+        "usage_limit_the_tokens_of_a_run::request_byte_length_is_the_utf8_length_of_its_json"
+      ]
+    },
+    {
+      "id": "config-error-wrong-code",
+      "translates": "config-error-wrong-code",
+      "guarantee": "A config LugosError has the stable code config_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "unit_errors::error_codes_are_the_reference_strings",
+        "unit_errors::a_lugos_error_has_the_reference_names_and_a_source"
+      ]
+    },
+    {
+      "id": "thrown-error-code-dropped",
+      "translates": "thrown-error-code-dropped",
+      "guarantee": "A failed model call ends the run with run.error carrying the error its error part gave, its string code included.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cancellation::a_failed_stream_ends_with_a_serializable_error",
+        "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error"
+      ]
+    },
+    {
+      "id": "thrown-error-code-dropped-hook",
+      "translates": "thrown-error-code-dropped",
+      "guarantee": "A hook or port that returns a LugosError ends the run with run.error carrying it, its code included.",
+      "outcome": "caught",
+      "failures": ["acceptance_prepare_model::a_failing_or_aborted_prepare_model"]
+    },
+    {
+      "id": "random-ids-not-uuids",
+      "translates": "random-ids-not-uuids",
+      "guarantee": "RandomIds yields random version-4 UUIDs, distinct at each call.",
+      "outcome": "caught",
+      "failures": [
+        "unit_run::default_ids_are_uuids",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
+        "usage_stream_a_run_to_a_client::run_ids_are_random_uuids_by_default"
+      ]
+    },
+    {
+      "id": "terminal-break-aborts",
+      "translates": "terminal-break-aborts",
+      "guarantee": "Breaking out of the events at the terminal event changes nothing: RunHandle::result still holds the answer.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_abort_hooks::a_hook_that_never_settles",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
+        "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
+        "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::usage_events_and_their_sum",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
+        "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_incomplete_replies::complete_finish_reasons_proceed",
+        "acceptance_incomplete_replies::an_incomplete_finish_reason_fails_the_run",
+        "acceptance_interrupt_resume::interrupt_on_approval",
+        "acceptance_interrupt_resume::resume_denied",
+        "acceptance_interrupt_resume::resume_approved",
+        "acceptance_middleware::after_model_guide",
+        "acceptance_middleware::before_tool_deny_and_guide",
+        "acceptance_prepare_model::a_failing_or_aborted_prepare_model",
+        "acceptance_prepare_model::a_prepared_request_is_never_stored",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_prepare_model::prepared_tools_are_checked",
+        "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_returned_ask::a_returned_ask",
+        "acceptance_run_handle::result_alone_and_after_iteration",
+        "acceptance_structured_output::structured_output_valid_and_invalid",
+        "acceptance_text_run::events_and_result",
+        "acceptance_tool_loop::max_steps_ends_the_run",
+        "acceptance_tool_loop::a_tool_call_and_its_result",
+        "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
+        "acceptance_tool_usage::tool_usage_counts_against_the_budget",
+        "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "acceptance_usage_details::detail_counts_are_summed",
+        "usage_answer_with_a_tool::at_most_two_tools_run_at_once_and_results_follow_call_order",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
+        "usage_answer_with_a_tool::a_tool_error_reaches_the_model_and_the_run_goes_on",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
+        "usage_ask_the_user_a_question::only_a_tool_elicitation_asks",
+        "usage_cancel_a_run::breaking_at_the_terminal_event_keeps_the_answer",
+        "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once",
+        "usage_end_a_run_with_an_answer_tool::the_answer_tools_value_is_the_output",
+        "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
+        "usage_guard_steps_with_middleware::a_before_tool_hook_denies_and_guides",
+        "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
+        "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error",
+        "usage_handle_a_run_that_stops_early::a_model_that_keeps_asking_for_tools_ends_with_max_steps",
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results",
+        "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
+        "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
+        "usage_rewrite_a_model_request_before_it_is_sent::the_model_receives_the_rewritten_request",
+        "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id",
+        "usage_stream_a_run_to_a_client::a_client_rebuilds_the_result_from_json_lines"
+      ]
+    },
+    {
+      "id": "model-stream-not-closed",
+      "translates": "model-stream-not-closed",
+      "guarantee": "Aborting a run during a model call drops (closes) the model stream.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
+        "acceptance_cancellation::abort_ends_the_run_at_once",
+        "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once"
+      ]
+    },
+    {
+      "id": "predicate-sees-raw-input",
+      "translates": "predicate-sees-raw-input",
+      "guarantee": "needs_approval is asked with the input Tool::validate returned.",
+      "outcome": "caught",
+      "failures": [
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
+        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state"
+      ]
+    },
+    {
+      "id": "default-parallel-eight",
+      "translates": "default-parallel-eight",
+      "guarantee": "Without max_parallel_tools, at most 4 tool calls of a reply run at a time (AgentOptions::default).",
+      "outcome": "caught",
+      "failures": ["usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"]
+    },
+    {
+      "id": "hook-not-abortable",
+      "translates": "hook-not-abortable",
+      "guarantee": "On abort the run ends at once without waiting for a middleware hook.",
+      "outcome": "caught",
+      "failures": []
+    },
+    {
+      "id": "external-not-journaled",
+      "translates": "external-not-journaled",
+      "guarantee": "A durable run saves begin and settle around each external tool call too.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_recovery::an_external_call_is_journaled",
+        "usage_make_a_run_durable::a_durable_run_saves_checkpoints_and_journals_write_calls"
+      ]
+    },
+    {
+      "id": "endon-with-output-accepted",
+      "translates": "endon-with-output-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError for end_on with output.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::answer_channel_configuration",
+        "usage_end_a_run_with_an_answer_tool::a_tool_choice_is_checked_when_the_agent_is_defined"
+      ]
+    },
+    {
+      "id": "hook-messages-empty",
+      "translates": "hook-messages-empty",
+      "guarantee": "Hooks see the run's messages so far in StepContext::messages.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_provider_data::hooks_see_provider_data",
+        "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read"
+      ]
+    },
+    {
+      "id": "inputs-after-end-not-ignored",
+      "translates": "inputs-after-end-not-ignored",
+      "guarantee": "Once a run has ended, no later input changes it: exactly one terminal event, and it is the last.",
+      "outcome": "caught",
+      "failures": [
+        "unit_machine::every_path_as_the_reference",
+        "unit_transition::charges_a_failed_model_call"
+      ]
+    },
+    {
+      "id": "ch-caller-signal-ignored",
+      "translates": "ch-caller-signal-ignored",
+      "guarantee": "Aborting the caller's RunOptions::signal ends the run with aborted.",
+      "outcome": "caught",
+      "failures": []
+    },
+    {
+      "id": "ch-system-after-user",
+      "translates": "ch-system-after-user",
+      "guarantee": "The instructions are the first message, the system message, before the user's input.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_conversation::second_run_of_a_conversation",
+        "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_text_run::events_and_result",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
+        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "ch-endon-live-text-accepted",
+      "translates": "ch-endon-live-text-accepted",
+      "guarantee": "define_agent returns a config_invalid LugosError for StreamText::Live with end_on.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_answer_channel::answer_channel_configuration",
+        "usage_end_a_run_with_an_answer_tool::a_tool_choice_is_checked_when_the_agent_is_defined"
+      ]
+    },
+    {
+      "id": "ch-filter-loose-equality",
+      "translates": "ch-filter-loose-equality",
+      "guarantee": "A filter clause holds only on a strictly equal value: the string \"1\" does not equal the number 1.",
+      "outcome": "caught",
+      "failures": [
+        "unit_ports::the_filter_predicate",
+        "usage_search_documents_through_a_vector_port::matches_filter_is_the_one_rule"
+      ]
+    },
+    {
+      "id": "ch-tool-step-zero",
+      "translates": "ch-tool-step-zero",
+      "guarantee": "A tool's ToolContext::step is the run's current step number.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_tool_loop::a_tool_call_and_its_result",
+        "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer"
+      ]
+    },
+    {
+      "id": "min-provider-data-reversed",
+      "translates": "min-provider-data-reversed",
+      "guarantee": "The core keeps provider data parts in arrival order, first in the AssistantMessage.",
+      "outcome": "caught",
+      "failures": [
+        "usage_keep_provider_data_between_model_calls::provider_data_is_sent_back_first_and_kept_out_of_events"
+      ]
+    },
+    {
+      "id": "min-budget-overshoot-calls-again",
+      "translates": "min-budget-overshoot-calls-again",
+      "guarantee": "A reply that reports more output tokens than its request's max_output_tokens is counted as reported, and the next model call then does not start.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_budgets::generated_budgets_hold",
+        "acceptance_tool_usage::tool_usage_counts_against_the_budget",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request"
+      ]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "token-limit-non-integer-accepted",
+      "reason": "Budget::max_input_tokens and Budget::max_output_tokens are Option<u64>: a negative or non-integer token limit cannot be built, so no runtime check exists to break."
+    },
+    {
+      "translates": "negative-usage-trusted",
+      "reason": "ReportedUsage counts are Option<u64>: a negative or non-integer count is not representable (its JSON is refused when read, D-2), so the non-negative check has no runtime code in Rust."
+    },
+    {
+      "translates": "provider-data-not-checked",
+      "reason": "ProviderData::data is a serde_json::Value, which holds only JSON, so the not-JSON check has no Rust code; the parity map lists the reference test as ts-only for this reason."
+    },
+    {
+      "translates": "hook-context-missing",
+      "reason": "StepContext::context is an Arc<C> the shell can only clone from RunOptions::context: generic code has no other C to put there, so the type system keeps hooks from losing the caller context."
+    },
+    {
+      "translates": "second-iteration-allowed",
+      "reason": "Divergence D-5: RunHandle::result takes the handle by value, so a second consumer does not compile and run_consumed has no runtime code in Rust."
+    },
+    {
+      "translates": "is-tool-error-accepts-plain-object",
+      "reason": "A tool error is the ToolOutput::Error variant of an enum, not a branded object: a plain JSON { code, message } is ToolOutput::Value by its type, so no isToolError test exists to break."
+    },
+    {
+      "translates": "is-tool-elicitation-accepts-plain-object",
+      "reason": "A returned ask is the ToolOutput::Elicitation variant of an enum, not a branded object: a plain JSON value is ToolOutput::Value by its type, so no isToolElicitation test exists to break."
+    },
+    {
+      "translates": "filter-matches-inherited-key",
+      "reason": "A serde_json::Map has no prototype: every key of the metadata is its own, so the own-key check has no Rust code to break."
+    },
+    {
+      "translates": "request-bytes-counts-signal",
+      "reason": "Divergence D-3: a Rust ModelRequest carries no abort signal, so request_byte_length has no signal to leave out."
+    },
+    {
+      "translates": "nan-max-steps-accepted",
+      "reason": "Budget::max_steps is a u64: NaN and Infinity are not representable, so the integer check has no Rust code (the zero check is max-steps-zero-accepted)."
+    },
+    {
+      "translates": "undefined-result-not-null",
+      "reason": "A tool returns ToolOutput::Value(serde_json::Value), which cannot be undefined: the undefined-to-null mapping has no Rust code."
+    },
+    {
+      "translates": "ch-tool-context-dropped",
+      "reason": "ToolContext::context is an Arc<C> the shell can only clone from RunOptions::context: generic code has no other C to put there, so the type system keeps tools from losing the caller context."
+    }
+  ]
+}

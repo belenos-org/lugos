@@ -1,0 +1,890 @@
+[
+  {
+    "id": "max-steps-zero-accepted",
+    "translates": "max-steps-zero-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if budget.max_steps < 1 {",
+    "replace": "if budget.max_steps == u64::MAX {",
+    "guarantee": "define_agent returns a config_invalid LugosError when Budget::max_steps is 0."
+  },
+  {
+    "translates": "token-limit-non-integer-accepted",
+    "reason": "Budget::max_input_tokens and Budget::max_output_tokens are Option<u64>: a negative or non-integer token limit cannot be built, so no runtime check exists to break."
+  },
+  {
+    "id": "max-parallel-tools-zero-accepted",
+    "translates": "max-parallel-tools-zero-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if max_parallel_tools < 1 {",
+    "replace": "if max_parallel_tools == usize::MAX {",
+    "guarantee": "define_agent returns a config_invalid LugosError when AgentOptions::max_parallel_tools is 0."
+  },
+  {
+    "id": "duplicate-tool-names-accepted",
+    "translates": "duplicate-tool-names-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "names[..*at].contains(name)",
+    "replace": "names[*at..*at].contains(name)",
+    "guarantee": "define_agent returns a config_invalid LugosError naming the tool when two tools share a name."
+  },
+  {
+    "id": "endon-unknown-tool-accepted",
+    "translates": "endon-unknown-tool-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": ".filter(|end| !names.contains(end))",
+    "replace": ".filter(|_| names.is_empty())",
+    "guarantee": "define_agent returns a config_invalid LugosError when end_on names a tool the agent does not have."
+  },
+  {
+    "id": "named-tool-choice-any-tool",
+    "translates": "named-tool-choice-any-tool",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if Some(&named.name) != end_on.as_ref() {",
+    "replace": "if end_on.is_none() {",
+    "guarantee": "define_agent returns a config_invalid LugosError for a ToolChoice::Tool naming another tool than the end tool."
+  },
+  {
+    "id": "endon-default-tool-choice-auto",
+    "translates": "endon-default-tool-choice-auto",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "let default_choice = if end_on.is_none() { ToolChoice::Auto } else { ToolChoice::Required };",
+    "replace": "let default_choice = ToolChoice::Auto;",
+    "guarantee": "tool_choice defaults to ToolChoice::Required with end_on: every model request of an end_on agent carries it."
+  },
+  {
+    "id": "held-text-streamed-live",
+    "translates": "held-text-streamed-live",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "(None, stream_text) => stream_text.unwrap_or_default(),",
+    "replace": "(None, _) => StreamText::Live,",
+    "guarantee": "StreamText::Held emits a reply's text as one text.delta once after_model proceeds, never as live deltas."
+  },
+  {
+    "id": "user-input-sent-as-system",
+    "translates": "user-input-sent-as-system",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });",
+    "replace": "messages.push(Message::System { content: input.clone() });",
+    "guarantee": "User input travels in a user message, never in the system message; instructions are the system message."
+  },
+  {
+    "id": "per-run-model-other-id-accepted",
+    "translates": "per-run-model-other-id-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if model.id() != definition.model.id() {",
+    "replace": "if model.id().is_empty() {",
+    "guarantee": "A RunOptions::model with another id than the agent model gives a config_invalid LugosError."
+  },
+  {
+    "id": "resume-new-run-id",
+    "translates": "resume-new-run-id",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "Some((run_id, approvals, point)) => (run_id, Some(approvals), point),",
+    "replace": "Some((_, approvals, point)) => (ids.next_id(), Some(approvals), point),",
+    "guarantee": "A resumed run keeps the original run_id in run.started (and in idempotency keys)."
+  },
+  {
+    "id": "resume-wrong-version-accepted",
+    "translates": "resume-wrong-version-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if state.version != 1 {",
+    "replace": "if state.version > 2 {",
+    "guarantee": "Agent::resume on a SerializedRunState of another version returns a config_invalid LugosError."
+  },
+  {
+    "id": "resume-without-answer-accepted",
+    "translates": "resume-without-answer-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "        None => false,\n",
+    "replace": "        None => true,\n",
+    "guarantee": "Agent::resume without an answer to every approval request returns a config_invalid LugosError."
+  },
+  {
+    "id": "elicitation-approved-without-content",
+    "translates": "elicitation-approved-without-content",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "input.is_none() && content.is_some()",
+    "replace": "input.is_none()",
+    "guarantee": "An elicitation approved without content makes Agent::resume return a config_invalid LugosError."
+  },
+  {
+    "id": "checkpoint-resumes-without-durable",
+    "translates": "checkpoint-resumes-without-durable",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if state.saved.is_some() && options.durable.is_none() {",
+    "replace": "if state.saved.is_some() && options.durable.is_none() && state.version == 0 {",
+    "guarantee": "Resuming a checkpoint (a state with saved) without RunOptions::durable returns a config_invalid LugosError."
+  },
+  {
+    "id": "conversation-new-run-without-id-accepted",
+    "translates": "conversation-new-run-without-id-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "                Some(id) if !id.is_empty() => {\n",
+    "replace": "                id if id.as_ref().is_none_or(|id| !id.is_empty()) => {\n                    let id = id.clone().unwrap_or_default();\n",
+    "guarantee": "A new run with a conversation but no id returns a config_invalid LugosError, with no store call."
+  },
+  {
+    "id": "conversation-resume-other-id-accepted",
+    "translates": "conversation-resume-other-id-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if given != Some(saved) {",
+    "replace": "if given.is_none() {",
+    "guarantee": "Resuming a conversation run with another conversation id returns a config_invalid LugosError."
+  },
+  {
+    "id": "output-request-format-text",
+    "translates": "output-request-format-text",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "setup.format = ResponseFormat::Json { schema: output.schema.clone() };",
+    "replace": "let _ = output;\n        setup.format = ResponseFormat::Text;",
+    "guarantee": "With output, every request carries ResponseFormat::Json { schema } and the answer is parsed and checked."
+  },
+  {
+    "id": "max-steps-off-by-one",
+    "translates": "max-steps-off-by-one",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "if state.step >= state.setup.budget.max_steps {",
+    "replace": "if state.step > state.setup.budget.max_steps {",
+    "guarantee": "The run ends with max_steps after Budget::max_steps steps: no model call beyond max_steps."
+  },
+  {
+    "id": "output-limit-ignores-used-tokens",
+    "translates": "output-limit-ignores-used-tokens",
+    "file": "rust/core/src/domain/budget.rs",
+    "find": "budget.max_output_tokens.map(|max| max.saturating_sub(used.output_tokens))",
+    "replace": "budget.max_output_tokens",
+    "guarantee": "max_output_tokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left."
+  },
+  {
+    "id": "input-limit-refuses-exact-fit",
+    "translates": "input-limit-refuses-exact-fit",
+    "file": "rust/core/src/domain/budget.rs",
+    "find": "used.input_tokens.saturating_add(input_bound) > max",
+    "replace": "used.input_tokens.saturating_add(input_bound) >= max",
+    "guarantee": "A model call starts when its input bound fits the input tokens left exactly."
+  },
+  {
+    "id": "request-omits-max-output-tokens",
+    "translates": "request-omits-max-output-tokens",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "request.max_output_tokens = allowed;",
+    "replace": "request.max_output_tokens = None;",
+    "guarantee": "With an output limit, the ModelRequest carries the output tokens left as max_output_tokens."
+  },
+  {
+    "id": "missing-usage-not-estimated",
+    "translates": "missing-usage-not-estimated",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "estimated: input_tokens.is_none()\n            || output_tokens.is_none()\n            || reported.estimated == Some(true),",
+    "replace": "estimated: reported.estimated == Some(true),",
+    "guarantee": "A missing reported count is replaced by its worst case and the usage is marked estimated."
+  },
+  {
+    "translates": "negative-usage-trusted",
+    "reason": "ReportedUsage counts are Option<u64>: a negative or non-integer count is not representable (its JSON is refused when read, D-2), so the non-negative check has no runtime code in Rust."
+  },
+  {
+    "id": "usage-event-skipped",
+    "translates": "usage-event-skipped",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "state.usage = state.usage.add(&usage);\n    Transition { state, commands: vec![emit(AgentEvent::Usage { usage })] }",
+    "replace": "let _ = usage;\n    Transition { state, commands: vec![] }",
+    "guarantee": "Each model call emits a usage event with the tokens counted for it, and the run usage sums them."
+  },
+  {
+    "id": "estimated-lost-in-sum",
+    "translates": "estimated-lost-in-sum",
+    "file": "rust/core/src/domain/usage.rs",
+    "find": "estimated: self.estimated || other.estimated,",
+    "replace": "estimated: self.estimated && other.estimated,",
+    "guarantee": "The run usage is estimated when any model call was estimated (Usage::add)."
+  },
+  {
+    "id": "request-not-sent-charged",
+    "translates": "request-not-sent-charged",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "request_sent != Some(false));",
+    "replace": "request_sent.is_none() || true);",
+    "guarantee": "A model call whose error part says request_sent: false is not counted and emits no usage event."
+  },
+  {
+    "id": "result-keeps-last-usage-only",
+    "translates": "result-keeps-last-usage-only",
+    "file": "rust/core/src/domain/run_result.rs",
+    "find": "result.usage = result.usage.add(usage)",
+    "replace": "result.usage = *usage",
+    "guarantee": "RunResult::from_events (and RunHandle::result) sums the usage of every usage event."
+  },
+  {
+    "id": "result-drops-interrupt-state",
+    "translates": "result-drops-interrupt-state",
+    "file": "rust/core/src/domain/run_result.rs",
+    "find": "AgentEvent::Interrupt { state, .. } => result.state = Some(state.as_ref().clone()),",
+    "replace": "AgentEvent::Interrupt { .. } => {}",
+    "guarantee": "An interrupted run result carries its SerializedRunState as RunResult::state."
+  },
+  {
+    "id": "result-ignores-run-error",
+    "translates": "result-ignores-run-error",
+    "file": "rust/core/src/domain/run_result.rs",
+    "find": "AgentEvent::RunError { error } => result.error = Some(error.clone()),",
+    "replace": "AgentEvent::RunError { .. } => {}",
+    "guarantee": "A failed run's RunResult carries error { name, message, code }."
+  },
+  {
+    "id": "length-finish-accepted",
+    "translates": "length-finish-accepted",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "(UnifiedFinishReason::Length\n            | UnifiedFinishReason::ContentFilter",
+    "replace": "(UnifiedFinishReason::ContentFilter",
+    "guarantee": "A reply whose finish reason is length ends the run with run.error code model_incomplete; its text is not an answer."
+  },
+  {
+    "id": "missing-finish-accepted",
+    "translates": "missing-finish-accepted",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "None => Some(\"no finish part\".to_owned()),",
+    "replace": "None => None,",
+    "guarantee": "A reply that ends without a finish part ends the run with run.error code model_incomplete."
+  },
+  {
+    "id": "incomplete-reply-not-charged",
+    "translates": "incomplete-reply-not-charged",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "return fail(state, lugos(\"model_incomplete\", message), true);",
+    "replace": "return fail(RunState { status: Status::Deciding, ..state }, lugos(\"model_incomplete\", message), true);",
+    "guarantee": "An incomplete reply is still charged: a usage event is emitted and counted."
+  },
+  {
+    "translates": "provider-data-not-checked",
+    "reason": "ProviderData::data is a serde_json::Value, which holds only JSON, so the not-JSON check has no Rust code; the parity map lists the reference test as ts-only for this reason."
+  },
+  {
+    "id": "provider-data-after-text",
+    "translates": "provider-data-after-text",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "content: data.chain(text).chain(calls).collect()",
+    "replace": "content: text.into_iter().chain(data).chain(calls).collect()",
+    "guarantee": "Provider data parts come first in the AssistantMessage, before its text and tool calls, so they are sent back in order."
+  },
+  {
+    "id": "unknown-tool-wrong-code",
+    "translates": "unknown-tool-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "ToolErrorCode::UnknownTool, message",
+    "replace": "ToolErrorCode::ToolFailed, message",
+    "guarantee": "A tool call naming an unknown tool goes back to the model as an error result with code unknown_tool."
+  },
+  {
+    "id": "invalid-json-input-wrong-code",
+    "translates": "invalid-json-input-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "error_result(call, ToolErrorCode::InputInvalid, message)",
+    "replace": "error_result(call, ToolErrorCode::ToolFailed, message)",
+    "guarantee": "A tool call with invalid JSON input goes back as an error result with code input_invalid."
+  },
+  {
+    "id": "validate-failure-wrong-code",
+    "translates": "validate-failure-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "error_result(&call, ToolErrorCode::InputInvalid, message)",
+    "replace": "error_result(&call, ToolErrorCode::ToolFailed, message)",
+    "guarantee": "A tool call whose input fails Tool::validate goes back as an error result with code input_invalid."
+  },
+  {
+    "id": "thrown-tool-wrong-code",
+    "translates": "thrown-tool-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "error_result(&call, ToolErrorCode::ToolFailed, message)",
+    "replace": "error_result(&call, ToolErrorCode::UnknownTool, message)",
+    "guarantee": "A tool whose execute returns Err produces an error result with code tool_failed; the run goes on."
+  },
+  {
+    "id": "tool-error-becomes-value",
+    "translates": "tool-error-becomes-value",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "ToolOutcome::Settled(SettledOutcome::Coded { code, message, usage: None })",
+    "replace": "ToolOutcome::Settled(SettledOutcome::Returned { value: serde_json::json!({ \"code\": code, \"message\": message }), usage: None })",
+    "guarantee": "A tool returning ToolOutput::Error produces an error result { code, message }, not a value."
+  },
+  {
+    "id": "tool-calls-exceed-max-parallel",
+    "translates": "tool-calls-exceed-max-parallel",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "if running.len() >= self.agent.max_parallel_tools {",
+    "replace": "if running.len() > self.agent.max_parallel_tools {",
+    "guarantee": "At most max_parallel_tools tool calls of a reply run at the same time."
+  },
+  {
+    "id": "idempotency-key-without-step",
+    "translates": "idempotency-key-without-step",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "format!(\"{}:{}:{index}\", state.run_id, state.step)",
+    "replace": "format!(\"{}:{index}\", state.run_id)",
+    "guarantee": "ToolContext::idempotency_key is runId:step:index, unique per tool call of the run."
+  },
+  {
+    "id": "edited-input-ignored",
+    "translates": "edited-input-ignored",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": ".edits\n        .get(&call.call_id)\n        .cloned()",
+    "replace": ".edits\n        .get(\"\")\n        .cloned()",
+    "guarantee": "An approval with an edited input runs the tool with that input."
+  },
+  {
+    "id": "edited-result-not-wrapped",
+    "translates": "edited-result-not-wrapped",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Some(edited) => json!({ \"editedInput\": edited, \"output\": value }),",
+    "replace": "Some(_) => value,",
+    "guarantee": "The result of an edited tool call goes back to the model as { editedInput, output }."
+  },
+  {
+    "id": "chain-continues-after-decision",
+    "translates": "chain-continues-after-decision",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "            if decision != Decision::Proceed {\n                break;\n            }\n",
+    "replace": "",
+    "guarantee": "Hooks run in declaration order and the first decision other than Proceed stops the chain."
+  },
+  {
+    "id": "decision-event-only-for-interrupt",
+    "translates": "decision-event-only-for-interrupt",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let noted = (decision != Decision::Proceed).then(",
+    "replace": "let noted = matches!(decision, Decision::Interrupt { .. }).then(",
+    "guarantee": "A non-proceed decision (deny, guide, interrupt) emits a decision event { hook, decision }."
+  },
+  {
+    "id": "before-model-deny-proceeds",
+    "translates": "before-model-deny-proceeds",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Decision::Deny { .. } => finish(state, StopReason::Denied, None, None),",
+    "replace": "Decision::Deny { .. } => call_model(state),",
+    "guarantee": "before_model deny ends the run with denied without a model call."
+  },
+  {
+    "id": "before-model-guide-drops-feedback",
+    "translates": "before-model-guide-drops-feedback",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Decision::Guide { feedback } => call_model(with_feedback(state, feedback)),",
+    "replace": "Decision::Guide { .. } => call_model(state),",
+    "guarantee": "before_model guide adds its feedback as a user message before the model call."
+  },
+  {
+    "id": "after-model-guide-keeps-reply",
+    "translates": "after-model-guide-keeps-reply",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Decision::Guide { feedback } => next_step(with_feedback(reset, feedback)),",
+    "replace": "Decision::Guide { .. } => after_reply(reset, reply),",
+    "guarantee": "after_model guide discards the reply, adds the feedback and starts a new step."
+  },
+  {
+    "id": "after-tool-interrupt-allowed",
+    "translates": "after-tool-interrupt-allowed",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "&& matches!(hook, HookName::AfterModel | HookName::AfterTool)",
+    "replace": "&& matches!(hook, HookName::AfterModel)",
+    "guarantee": "An interrupt from after_tool ends the run with run.error { name: LugosConfigError, code: config_invalid }."
+  },
+  {
+    "id": "before-tool-deny-asks-approval",
+    "translates": "before-tool-deny-asks-approval",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "            Decision::Interrupt { reason } => {\n                let mut next = state;",
+    "replace": "            Decision::Interrupt { reason } | Decision::Deny { reason } => {\n                let mut next = state;",
+    "guarantee": "before_tool deny gives a denied result to the model without running the tool, not an approval request."
+  },
+  {
+    "id": "after-tool-deny-keeps-result",
+    "translates": "after-tool-deny-keeps-result",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let result = if proceed { result } else { decided_result(&call, &decision) };",
+    "replace": "let result = if proceed || decision != Decision::Proceed { result } else { decided_result(&call, &decision) };",
+    "guarantee": "after_tool deny or guide replaces the tool result by a denied result or by the feedback."
+  },
+  {
+    "translates": "hook-context-missing",
+    "reason": "StepContext::context is an Arc<C> the shell can only clone from RunOptions::context: generic code has no other C to put there, so the type system keeps hooks from losing the caller context."
+  },
+  {
+    "id": "needs-approval-predicate-ignored",
+    "translates": "needs-approval-predicate-ignored",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "let asks = elicitation.is_some() || tool.needs_approval(&input, &ctx).await?;",
+    "replace": "let asks = elicitation.is_some();",
+    "guarantee": "A tool whose needs_approval holds for the input interrupts the run instead of executing."
+  },
+  {
+    "id": "approval-request-without-effect",
+    "translates": "approval-request-without-effect",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "call: Some(call),\n                effect: Some(effect),\n                elicitation,",
+    "replace": "call: Some(call),\n                effect: Some(effect).filter(|_| false),\n                elicitation,",
+    "guarantee": "An ApprovalRequest about a tool call carries the tool effect."
+  },
+  {
+    "id": "denied-reason-dropped",
+    "translates": "denied-reason-dropped",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Some(ApprovalAnswer::Denied { reason: Some(reason), .. }) => reason.clone(),",
+    "replace": "Some(ApprovalAnswer::Denied { reason: Some(_), .. }) => \"The approver denied this call.\".to_owned(),",
+    "guarantee": "A denied answer gives the model a denied result whose message is the answer reason."
+  },
+  {
+    "id": "before-model-denied-calls-model",
+    "translates": "before-model-denied-calls-model",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "Some(ApprovalAnswer::Approved { .. }) => call_model(next),",
+    "replace": "Some(_) => call_model(next),",
+    "guarantee": "Resuming a before_model interrupt with denied ends the run with denied, without a model call."
+  },
+  {
+    "id": "resume-forgets-steps",
+    "translates": "resume-forgets-steps",
+    "file": "rust/core/src/domain/run_state.rs",
+    "find": "        step: saved.step,\n",
+    "replace": "        step: 0,\n",
+    "guarantee": "A resumed execution enforces max_steps from the steps the state carries: interrupting cannot bypass the step limit."
+  },
+  {
+    "id": "resume-forgets-usage",
+    "translates": "resume-forgets-usage",
+    "file": "rust/core/src/domain/run_state.rs",
+    "find": "        usage: saved.usage,\n",
+    "replace": "        usage: Default::default(),\n",
+    "guarantee": "A resumed execution enforces the token limits from the usage the state carries, and hooks see that usage."
+  },
+  {
+    "id": "elicitation-runs-execute",
+    "translates": "elicitation-runs-execute",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "let asks = elicitation.is_some() || tool.needs_approval",
+    "replace": "let asks = tool.needs_approval",
+    "guarantee": "A tool with an elicitation always interrupts with an ApprovalRequest carrying it; execute does not run."
+  },
+  {
+    "id": "elicitation-answer-not-passed",
+    "translates": "elicitation-answer-not-passed",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "(ctx.answer, ctx.carry, ctx.signal) = (call.answer.clone(), call.carry.clone(), signal);",
+    "replace": "(ctx.answer, ctx.carry, ctx.signal) = (call.answer.clone().map(|_| Value::Null), call.carry.clone(), signal);",
+    "guarantee": "An approved elicitation runs the tool once with ToolContext::answer equal to the content."
+  },
+  {
+    "id": "returned-ask-drops-carry",
+    "translates": "returned-ask-drops-carry",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "carry: asked.carry,",
+    "replace": "carry: None,",
+    "guarantee": "A returned ask carries its carry in the ApprovalRequest and back as ToolContext::carry on resume."
+  },
+  {
+    "id": "end-first-call-wins",
+    "translates": "end-first-call-wins",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let later = state.end_output.as_ref().and_then(|kept| kept.index).is_some_and(|at| at > index);",
+    "replace": "let later = state.end_output.is_some();",
+    "guarantee": "With several end tool calls in one reply, the last kept one in reply order gives the output."
+  },
+  {
+    "id": "end-value-ignores-after-tool-deny",
+    "translates": "end-value-ignores-after-tool-deny",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let next = kept(state, index, end.filter(|_| proceed));",
+    "replace": "let next = kept(state, index, end);",
+    "guarantee": "A value after_tool did not let through is never an end value: it goes back to the model."
+  },
+  {
+    "id": "tool-only-reply-without-call-accepted",
+    "translates": "tool-only-reply-without-call-accepted",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "(reply.tool_calls.is_empty(), &state.setup.end_on)",
+    "replace": "(reply.tool_calls.is_empty(), &state.setup.end_on.as_ref().filter(|end| end.is_empty()))",
+    "guarantee": "With end_on, a reply without tool calls ends the run with run.error code tool_call_missing."
+  },
+  {
+    "id": "endon-text-streamed",
+    "translates": "endon-text-streamed",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "if state.setup.stream_text == StreamText::Live {",
+    "replace": "if state.setup.stream_text != StreamText::Held {",
+    "guarantee": "With end_on (tool-only answer mode) no text.delta is ever emitted."
+  },
+  {
+    "id": "output-not-validated",
+    "translates": "output-not-validated",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "if issues.is_empty() {\n                end(state, value, parsed)",
+    "replace": "if issues.len() < usize::MAX {\n                end(state, value, parsed)",
+    "guarantee": "A structured answer that fails its check ends the run with run.error code output_invalid."
+  },
+  {
+    "id": "output-stored-after-transform",
+    "translates": "output-stored-after-transform",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "LoopInput::OutputChecked { value: valid, parsed: value, issues: vec![] }",
+    "replace": "LoopInput::OutputChecked { parsed: valid.clone(), value: valid, issues: vec![] }",
+    "guarantee": "A conversation stores the parsed JSON answer before any transform the output check applies."
+  },
+  {
+    "id": "conversation-last-default-one",
+    "translates": "conversation-last-default-one",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "Self { store, id, last: 10 }",
+    "replace": "Self { store, id, last: 1 }",
+    "guarantee": "A conversation run loads the last 10 exchanges by default (Conversation::new)."
+  },
+  {
+    "id": "conversation-last-zero-accepted",
+    "translates": "conversation-last-zero-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "conversation.last < 1",
+    "replace": "conversation.last == usize::MAX",
+    "guarantee": "Conversation::last must be a positive integer, else a config_invalid LugosError."
+  },
+  {
+    "id": "history-after-input",
+    "translates": "history-after-input",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let at = state.messages.len().saturating_sub(1);",
+    "replace": "let at = state.messages.len();",
+    "guarantee": "Loaded exchanges are sent after the system message and before the new input."
+  },
+  {
+    "id": "history-json-output-not-stringified",
+    "translates": "history-json-output-not-stringified",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "exchange.output.as_str().map_or_else(|| exchange.output.to_string(), str::to_owned)",
+    "replace": "exchange.output.as_str().map_or_else(|| format!(\"{:?}\", exchange.output), str::to_owned)",
+    "guarantee": "A non-string exchange output is sent back as its JSON text."
+  },
+  {
+    "id": "conversation-store-failure-wrong-code",
+    "translates": "conversation-store-failure-wrong-code",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "LugosError::new(ErrorCode::ConversationFailed, message)",
+    "replace": "LugosError::new(ErrorCode::RunStoreFailed, message)",
+    "guarantee": "A store that fails a load or an append ends the run with run.error code conversation_failed."
+  },
+  {
+    "id": "conversation-append-not-awaited",
+    "translates": "conversation-append-not-awaited",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "match store.append(&id, exchange).await {",
+    "replace": "match { drop(store.append(&id, exchange)); Ok::<(), BoxError>(()) } {",
+    "guarantee": "The append is the commit point: run.finished end comes only after the store accepted it, and a failed append fails the run."
+  },
+  {
+    "id": "lease-lost-wrong-code",
+    "translates": "lease-lost-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "return unsaved(state, lugos(\"lease_lost\", message));",
+    "replace": "return unsaved(state, lugos(\"run_store_failed\", message));",
+    "guarantee": "A save answered Written::Lost ends the run with run.error code lease_lost."
+  },
+  {
+    "id": "save-throw-swallowed",
+    "translates": "save-throw-swallowed",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "Err(error) => LoopInput::StoreFailed { message: serializable(&*error).message },",
+    "replace": "Err(_) => LoopInput::Saved,",
+    "guarantee": "A save that fails ends the run with run.error code run_store_failed."
+  },
+  {
+    "id": "write-tool-not-journaled",
+    "translates": "write-tool-not-journaled",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "tool.effect() != Effect::Read && call.begun.is_none()",
+    "replace": "tool.effect() == Effect::External && call.begun.is_none()",
+    "guarantee": "A durable run saves begin and settle around each write or external tool call."
+  },
+  {
+    "id": "journaled-outcome-reexecuted",
+    "translates": "journaled-outcome-reexecuted",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "if let Some(outcome) = entry.and_then(|entry| entry.outcome.clone()) {",
+    "replace": "if let Some(outcome) = entry.filter(|entry| entry.attempt.is_some()).and_then(|entry| entry.outcome.clone()) {",
+    "guarantee": "A tool call whose key has an outcome in the journal is never executed again: the journaled outcome is its result."
+  },
+  {
+    "id": "unknown-outcome-idempotent-asks",
+    "translates": "unknown-outcome-idempotent-asks",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "            if idempotent {\n",
+    "replace": "            if idempotent && effect == Effect::Read {\n",
+    "guarantee": "An unknown outcome of an idempotent tool runs again with the same key without asking a human."
+  },
+  {
+    "id": "denied-unknown-outcome-wrong-code",
+    "translates": "denied-unknown-outcome-wrong-code",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "error_result(&call, ToolErrorCode::ToolOutcomeUnknown, reason)",
+    "replace": "denied(&call, reason)",
+    "guarantee": "A denied unknown-outcome request gives the model an error result with code tool_outcome_unknown."
+  },
+  {
+    "id": "recovery-counts-lost-call-as-step",
+    "translates": "recovery-counts-lost-call-as-step",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let step = state.step.saturating_sub(1);",
+    "replace": "let step = state.step;",
+    "guarantee": "Recovering from a model checkpoint charges the lost model call but does not count it as a step."
+  },
+  {
+    "id": "checkpoint-missing-saved-point",
+    "translates": "checkpoint-missing-saved-point",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "state: serialized(state, Some(point), messages)",
+    "replace": "state: serialized(state, None, messages)",
+    "guarantee": "A checkpoint save carries a SerializedRunState with saved: { point }."
+  },
+  {
+    "id": "abort-before-start-starts-step",
+    "translates": "abort-before-start-starts-step",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "start.aborted = signal.is_aborted();",
+    "replace": "start.aborted = false;",
+    "guarantee": "A signal aborted before the run starts gives run.started then run.finished aborted, without a step, a save or a model call."
+  },
+  {
+    "id": "aborted-model-call-not-charged",
+    "translates": "aborted-model-call-not-charged",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "let charged = charge(state);\n            after(charged.commands, finish(",
+    "replace": "let charged = stay(state);\n            after(charged.commands, finish(",
+    "guarantee": "An aborted model call is still charged: its usage is counted."
+  },
+  {
+    "id": "break-does-not-abort",
+    "translates": "break-does-not-abort",
+    "file": "rust/core/src/runtime/run_handle.rs",
+    "find": "impl Stream for RunHandle {",
+    "replace": "impl Drop for RunHandle {\n    fn drop(&mut self) {\n        if let Some(driver) = self.driver.take() {\n            std::mem::forget(driver);\n        }\n    }\n}\n\nimpl Stream for RunHandle {",
+    "guarantee": "A consumer that stops reading and drops the RunHandle drops the run with it, which closes the model stream."
+  },
+  {
+    "translates": "second-iteration-allowed",
+    "reason": "Divergence D-5: RunHandle::result takes the handle by value, so a second consumer does not compile and run_consumed has no runtime code in Rust."
+  },
+  {
+    "translates": "is-tool-error-accepts-plain-object",
+    "reason": "A tool error is the ToolOutput::Error variant of an enum, not a branded object: a plain JSON { code, message } is ToolOutput::Value by its type, so no isToolError test exists to break."
+  },
+  {
+    "translates": "is-tool-elicitation-accepts-plain-object",
+    "reason": "A returned ask is the ToolOutput::Elicitation variant of an enum, not a branded object: a plain JSON value is ToolOutput::Value by its type, so no isToolElicitation test exists to break."
+  },
+  {
+    "id": "filter-any-clause-suffices",
+    "translates": "filter-any-clause-suffices",
+    "file": "rust/core/src/domain/filter.rs",
+    "find": "filter.iter().all(|clause| {",
+    "replace": "filter.iter().any(|clause| {",
+    "guarantee": "matches_filter: every clause of the filter must hold; an empty filter holds."
+  },
+  {
+    "id": "filter-missing-key-matches-null",
+    "translates": "filter-missing-key-matches-null",
+    "file": "rust/core/src/domain/filter.rs",
+    "find": "metadata.get(key).is_some_and(|value| same(value, wanted))",
+    "replace": "same(metadata.get(key).unwrap_or(&Value::Null), wanted)",
+    "guarantee": "matches_filter: a missing key never matches, not even null."
+  },
+  {
+    "translates": "filter-matches-inherited-key",
+    "reason": "A serde_json::Map has no prototype: every key of the metadata is its own, so the own-key check has no Rust code to break."
+  },
+  {
+    "translates": "request-bytes-counts-signal",
+    "reason": "Divergence D-3: a Rust ModelRequest carries no abort signal, so request_byte_length has no signal to leave out."
+  },
+  {
+    "id": "request-bytes-miss-separators",
+    "translates": "request-bytes-miss-separators",
+    "file": "rust/core/src/domain/model_call.rs",
+    "find": "request.messages.len().saturating_sub(1)",
+    "replace": "request.messages.len().saturating_sub(2)",
+    "guarantee": "request_byte_length equals the UTF-8 byte length of the request JSON, separators included."
+  },
+  {
+    "id": "json-bytes-count-utf16-units",
+    "translates": "json-bytes-count-utf16-units",
+    "file": "rust/core/src/domain/model_call.rs",
+    "find": "serde_json::to_vec(value).map_or(0, |bytes| bytes.len() as u64)",
+    "replace": "serde_json::to_string(value).map_or(0, |text| text.encode_utf16().count() as u64)",
+    "guarantee": "request_byte_length counts UTF-8 bytes, not UTF-16 code units (non-ASCII text)."
+  },
+  {
+    "id": "config-error-wrong-code",
+    "translates": "config-error-wrong-code",
+    "file": "rust/core/src/domain/errors.rs",
+    "find": "Self::ConfigInvalid => \"config_invalid\",",
+    "replace": "Self::ConfigInvalid => \"config_error\",",
+    "guarantee": "A config LugosError has the stable code config_invalid."
+  },
+  {
+    "id": "thrown-error-code-dropped",
+    "translates": "thrown-error-code-dropped",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "            code: text(\"code\"),\n",
+    "replace": "            code: None,\n",
+    "guarantee": "A failed model call ends the run with run.error carrying the error its error part gave, its string code included."
+  },
+  {
+    "id": "thrown-error-code-dropped-hook",
+    "translates": "thrown-error-code-dropped",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "Some(error) => SerializableError::from(error),",
+    "replace": "Some(error) => SerializableError { code: None, ..SerializableError::from(error) },",
+    "guarantee": "A hook or port that returns a LugosError ends the run with run.error carrying it, its code included."
+  },
+  {
+    "id": "random-ids-not-uuids",
+    "translates": "random-ids-not-uuids",
+    "file": "rust/core/src/runtime/ids.rs",
+    "find": "hasher.write_u64(count);",
+    "replace": "hasher.write_u64(count.min(0));",
+    "guarantee": "RandomIds yields random version-4 UUIDs, distinct at each call."
+  },
+  {
+    "id": "terminal-break-aborts",
+    "translates": "terminal-break-aborts",
+    "file": "rust/core/src/runtime/run_handle.rs",
+    "find": "        while self.next().await.is_some() {}\n        RunResult::from_events(&self.seen)",
+    "replace": "        let taken = self.seen.len();\n        while self.next().await.is_some() {}\n        RunResult::from_events(&self.seen[taken..])",
+    "guarantee": "Breaking out of the events at the terminal event changes nothing: RunHandle::result still holds the answer."
+  },
+  {
+    "id": "model-stream-not-closed",
+    "translates": "model-stream-not-closed",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "                    work.push(Work::Model(parts, message_id));\n                }\n",
+    "replace": "                    work.push(Work::Model(parts, message_id));\n                } else if matches!(input, LoopInput::ModelAborted) {\n                    std::mem::forget(parts);\n                }\n",
+    "guarantee": "Aborting a run during a model call drops (closes) the model stream."
+  },
+  {
+    "translates": "nan-max-steps-accepted",
+    "reason": "Budget::max_steps is a u64: NaN and Infinity are not representable, so the integer check has no Rust code (the zero check is max-steps-zero-accepted)."
+  },
+  {
+    "id": "predicate-sees-raw-input",
+    "translates": "predicate-sees-raw-input",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "tool.needs_approval(&input, &ctx)",
+    "replace": "tool.needs_approval(&call.input, &ctx)",
+    "guarantee": "needs_approval is asked with the input Tool::validate returned."
+  },
+  {
+    "id": "default-parallel-eight",
+    "translates": "default-parallel-eight",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "max_parallel_tools: 4,",
+    "replace": "max_parallel_tools: 8,",
+    "guarantee": "Without max_parallel_tools, at most 4 tool calls of a reply run at a time (AgentOptions::default)."
+  },
+  {
+    "translates": "undefined-result-not-null",
+    "reason": "A tool returns ToolOutput::Value(serde_json::Value), which cannot be undefined: the undefined-to-null mapping has no Rust code."
+  },
+  {
+    "id": "hook-not-abortable",
+    "translates": "hook-not-abortable",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "match self.abortable(asked).await {",
+    "replace": "match asked.await.map_err(|error| LoopInput::Failed { error: serializable(&*error), request_sent: true }) {",
+    "guarantee": "On abort the run ends at once without waiting for a middleware hook."
+  },
+  {
+    "id": "external-not-journaled",
+    "translates": "external-not-journaled",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "tool.effect() != Effect::Read && call.begun.is_none()",
+    "replace": "tool.effect() == Effect::Write && call.begun.is_none()",
+    "guarantee": "A durable run saves begin and settle around each external tool call too."
+  },
+  {
+    "id": "endon-with-output-accepted",
+    "translates": "endon-with-output-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "if end_on.is_some() && output.is_some() {",
+    "replace": "if end_on.is_some() && output.is_some() && end_on.is_none() {",
+    "guarantee": "define_agent returns a config_invalid LugosError for end_on with output."
+  },
+  {
+    "id": "hook-messages-empty",
+    "translates": "hook-messages-empty",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "StepContext::new(run_id.clone(), step, messages.clone(), *usage, context)",
+    "replace": "StepContext::new(run_id.clone(), step, messages[..0].to_vec(), *usage, context)",
+    "guarantee": "Hooks see the run's messages so far in StepContext::messages."
+  },
+  {
+    "id": "inputs-after-end-not-ignored",
+    "translates": "inputs-after-end-not-ignored",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "_ if state.status == Status::Finished => return stay(state),",
+    "replace": "_ if state.status == Status::Finished && matches!(input, LoopInput::Start(_)) => return stay(state),",
+    "guarantee": "Once a run has ended, no later input changes it: exactly one terminal event, and it is the last."
+  },
+  {
+    "id": "ch-caller-signal-ignored",
+    "translates": "ch-caller-signal-ignored",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "let signal = options.signal.clone().unwrap_or_default();",
+    "replace": "let signal = AbortSignal::default();",
+    "guarantee": "Aborting the caller's RunOptions::signal ends the run with aborted."
+  },
+  {
+    "translates": "ch-tool-context-dropped",
+    "reason": "ToolContext::context is an Arc<C> the shell can only clone from RunOptions::context: generic code has no other C to put there, so the type system keeps tools from losing the caller context."
+  },
+  {
+    "id": "ch-system-after-user",
+    "translates": "ch-system-after-user",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }\n        messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });",
+    "replace": "        messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });\n        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }",
+    "guarantee": "The instructions are the first message, the system message, before the user's input."
+  },
+  {
+    "id": "ch-endon-live-text-accepted",
+    "translates": "ch-endon-live-text-accepted",
+    "file": "rust/core/src/runtime/agent.rs",
+    "find": "(Some(_), Some(StreamText::Live)) => {",
+    "replace": "(Some(_), Some(StreamText::Live)) if end_on.is_none() => {",
+    "guarantee": "define_agent returns a config_invalid LugosError for StreamText::Live with end_on."
+  },
+  {
+    "id": "ch-filter-loose-equality",
+    "translates": "ch-filter-loose-equality",
+    "file": "rust/core/src/domain/filter.rs",
+    "find": "        _ => left == right,\n",
+    "replace": "        _ => left.to_string().trim_matches('\"') == right.to_string().trim_matches('\"'),\n",
+    "guarantee": "A filter clause holds only on a strictly equal value: the string \"1\" does not equal the number 1."
+  },
+  {
+    "id": "ch-tool-step-zero",
+    "translates": "ch-tool-step-zero",
+    "file": "rust/core/src/runtime/run_loop.rs",
+    "find": "ToolContext::new(context, step, call.call_id.clone(), call.key.clone())",
+    "replace": "ToolContext::new(context, step.saturating_sub(1), call.call_id.clone(), call.key.clone())",
+    "guarantee": "A tool's ToolContext::step is the run's current step number."
+  },
+  {
+    "id": "min-provider-data-reversed",
+    "translates": "min-provider-data-reversed",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "ModelStreamPart::ProviderData(data) => state.reply.provider_data.push(data),",
+    "replace": "ModelStreamPart::ProviderData(data) => state.reply.provider_data.insert(0, data),",
+    "guarantee": "The core keeps provider data parts in arrival order, first in the AssistantMessage."
+  },
+  {
+    "id": "min-budget-overshoot-calls-again",
+    "translates": "min-budget-overshoot-calls-again",
+    "file": "rust/core/src/domain/budget.rs",
+    "find": "max.saturating_sub(used.output_tokens)",
+    "replace": "max.wrapping_sub(used.output_tokens)",
+    "guarantee": "A reply that reports more output tokens than its request's max_output_tokens is counted as reported, and the next model call then does not start."
+  }
+]

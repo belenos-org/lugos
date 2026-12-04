@@ -1,0 +1,854 @@
+{
+  "package": "provider-http",
+  "language": "rust",
+  "reports": [
+    {
+      "id": "base-url-query-dropped",
+      "translates": "base-url-query-dropped",
+      "guarantee": "BaseUrl::join keeps a base_url query such as ?api-version=... after each path (chat, responses, messages, embeddings, transcriptions).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_endpoint::base_url_query",
+        "unit_base_url::joins_keep_the_query",
+        "usage_configure_the_provider::paths_join_the_base_path"
+      ]
+    },
+    {
+      "id": "base-url-fragment-accepted",
+      "translates": "base-url-fragment-accepted",
+      "guarantee": "http_provider returns a config_invalid LugosError for a base_url holding a fragment.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_endpoint::base_url_query",
+        "unit_base_url::invalid_base_urls",
+        "usage_configure_the_provider::broken_configuration"
+      ]
+    },
+    {
+      "id": "messages-max-tokens-zero-accepted",
+      "translates": "messages-max-tokens-zero-accepted",
+      "guarantee": "HttpProvider::messages returns a config_invalid LugosError unless MessagesOptions::max_tokens is positive (0 is refused).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::max_tokens_is_required",
+        "usage_connect_a_messages_endpoint::max_tokens_is_required"
+      ]
+    },
+    {
+      "id": "model-credentials-lose-to-provider",
+      "translates": "model-credentials-lose-to-provider",
+      "guarantee": "A model's own api_key and headers are applied after the provider's, so a personal key per run wins over the application key.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::header_schemes_and_precedence",
+        "acceptance_auth::per_run_keys",
+        "acceptance_responses::per_model_key_and_no_io_at_construction",
+        "usage_embed_texts::values_in_order_with_the_model_key",
+        "usage_run_with_a_key_per_user::a_key_per_user",
+        "usage_supply_credentials_at_each_request::credentials_merge_in_order"
+      ]
+    },
+    {
+      "id": "model-body-loses-to-provider",
+      "translates": "model-body-loses-to-provider",
+      "guarantee": "body fields merge shallowly with the model's body applied after the provider's: a field both set takes the model's value.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_endpoint::caller_body_fields",
+        "usage_add_body_fields_to_model_calls::body_fields_on_provider_and_model",
+        "usage_run_with_a_key_per_user::identity_per_run"
+      ]
+    },
+    {
+      "id": "api-key-empty-accepted",
+      "translates": "api-key-empty-accepted",
+      "guarantee": "An api_key returning an empty string fails the model call with credentials_unavailable, and no request is sent.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::unavailable_credentials",
+        "acceptance_error_codes::earlier_codes_stay",
+        "usage_supply_credentials_at_each_request::a_key_that_disappears",
+        "usage_supply_credentials_at_each_request::unusable_keys"
+      ]
+    },
+    {
+      "id": "api-key-sent-without-bearer",
+      "translates": "api-key-sent-without-bearer",
+      "guarantee": "api_key is sent as authorization: Bearer <key>.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::key_read_at_each_attempt",
+        "acceptance_auth::header_schemes_and_precedence",
+        "acceptance_auth::per_run_keys",
+        "acceptance_chat::configuration_and_no_io_at_construction",
+        "acceptance_credentials::endpoint_whatever_its_credentials",
+        "acceptance_messages::request_body",
+        "acceptance_responses::per_model_key_and_no_io_at_construction",
+        "acceptance_responses::errors_and_retries",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_embed_texts::values_in_order_with_the_model_key",
+        "usage_run_with_a_key_per_user::a_key_per_user",
+        "usage_supply_credentials_at_each_request::a_fresh_token_at_each_attempt",
+        "usage_supply_credentials_at_each_request::credentials_merge_in_order"
+      ]
+    },
+    {
+      "id": "headers-later-source-loses",
+      "translates": "headers-later-source-loses",
+      "guarantee": "headers_for merges headers case-insensitively with a later source winning: provider api_key, provider headers, model api_key, model headers.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::header_schemes_and_precedence",
+        "usage_supply_credentials_at_each_request::credentials_merge_in_order"
+      ]
+    },
+    {
+      "id": "credentials-failure-wrong-code",
+      "translates": "credentials-failure-wrong-code",
+      "guarantee": "A credential or body resolver that fails gives a ProviderError of code CredentialsUnavailable.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::unavailable_credentials",
+        "acceptance_error_codes::earlier_codes_stay",
+        "usage_add_body_fields_to_model_calls::body_callback_that_throws",
+        "usage_embed_texts::malformed_refused_and_unreadable_key",
+        "usage_supply_credentials_at_each_request::failing_headers_callback",
+        "usage_supply_credentials_at_each_request::a_key_that_disappears",
+        "usage_supply_credentials_at_each_request::unusable_keys"
+      ]
+    },
+    {
+      "id": "body-callback-reserved-field-sent",
+      "translates": "body-callback-reserved-field-sent",
+      "guarantee": "A body resolver returning a reserved field ends the model call with an error part holding a config_invalid LugosError naming the field, with nothing sent.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_endpoint::reserved_fields_refused",
+        "acceptance_messages::a_non_object_output_config",
+        "acceptance_messages::reserved_field_from_a_body_callback",
+        "acceptance_messages::output_config_through_body",
+        "usage_add_body_fields_to_model_calls::reserved_body_fields_are_refused"
+      ]
+    },
+    {
+      "id": "output-config-effort-dropped",
+      "translates": "output-config-effort-dropped",
+      "guarantee": "Messages: body { output_config: { effort } } is kept, lugos adding format to it for a JSON response format.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::output_config_through_body",
+        "usage_add_body_fields_to_model_calls::messages_output_config_effort"
+      ]
+    },
+    {
+      "id": "credentials-error-retryable",
+      "translates": "credentials-error-retryable",
+      "guarantee": "ProviderError::retryable is never true for code CredentialsUnavailable.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::unavailable_credentials",
+        "acceptance_error_codes::earlier_codes_stay",
+        "usage_add_body_fields_to_model_calls::body_callback_that_throws",
+        "usage_supply_credentials_at_each_request::a_key_that_disappears",
+        "usage_supply_credentials_at_each_request::unusable_keys"
+      ]
+    },
+    {
+      "id": "retry-on-any-4xx",
+      "translates": "retry-on-any-4xx",
+      "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried: a 401 or a 400 is not (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::retries_and_error_envelopes",
+        "acceptance_error_codes::earlier_codes_stay",
+        "acceptance_error_codes::context_overflow",
+        "acceptance_responses::errors_and_retries",
+        "conformance_responses_live_replay::route_on_a_chat_model",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_connect_an_open_responses_endpoint::failures_end_with_one_error_part",
+        "usage_embed_texts::malformed_refused_and_unreadable_key",
+        "usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body",
+        "usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried",
+        "usage_transcribe_audio::malformed_and_refused"
+      ]
+    },
+    {
+      "id": "legacy-envelope-ignored",
+      "translates": "legacy-envelope-ignored",
+      "guarantee": "The legacy error envelope { object: 'error', message, type, code } is parsed like { error: {...} } (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::retries_and_error_envelopes",
+        "usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body"
+      ]
+    },
+    {
+      "id": "max-retries-off-by-one",
+      "translates": "max-retries-off-by-one",
+      "guarantee": "With max_retries 2 a failing endpoint gets 3 attempts in all, then the model call fails with a ProviderError (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::configuration_and_no_io_at_construction",
+        "acceptance_chat::retries_and_error_envelopes",
+        "acceptance_error_codes::rate_limited",
+        "acceptance_error_codes::overloaded",
+        "acceptance_error_codes::earlier_codes_stay",
+        "unit_retries::retries_spent",
+        "unit_retries::transport_errors",
+        "usage_branch_on_why_a_model_call_failed::each_failure_has_its_code",
+        "usage_handle_endpoint_failures_and_retries::exponential_backoff",
+        "usage_handle_endpoint_failures_and_retries::network_errors_are_retried",
+        "usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried"
+      ]
+    },
+    {
+      "id": "credentials-failure-marked-sent",
+      "translates": "credentials-failure-marked-sent",
+      "guarantee": "When credentials cannot be resolved, the error part carries request_sent: Some(false), so no usage is counted.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::unavailable_credentials",
+        "acceptance_endpoint::reserved_fields_refused",
+        "acceptance_messages::reserved_field_from_a_body_callback",
+        "unit_retries::request_built_at_each_attempt",
+        "usage_add_body_fields_to_model_calls::body_callback_that_throws",
+        "usage_add_body_fields_to_model_calls::reserved_body_fields_are_refused",
+        "usage_supply_credentials_at_each_request::unusable_keys"
+      ]
+    },
+    {
+      "id": "messages-version-header-overridable",
+      "translates": "messages-version-header-overridable",
+      "guarantee": "Messages: anthropic-version 2026-10-21 is set after the caller's headers, replacing a caller's anthropic-version.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::request_body",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place"
+      ]
+    },
+    {
+      "id": "retry-after-ignored",
+      "translates": "retry-after-ignored",
+      "guarantee": "A Retry-After in seconds (up to 60 s) sets the wait before the retry, through HttpTransport::sleep (FR-P4).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::retries_and_error_envelopes",
+        "acceptance_responses::errors_and_retries",
+        "unit_retries::retried_until_success",
+        "unit_retries::retry_after_in_seconds",
+        "usage_cancel_a_model_call::a_dropped_model_call_ends_at_once",
+        "usage_handle_endpoint_failures_and_retries::retry_after_forms"
+      ]
+    },
+    {
+      "id": "error-part-not-final",
+      "translates": "error-part-not-final",
+      "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_error_codes::overloaded",
+        "acceptance_messages::ignored_events_and_errors",
+        "acceptance_responses::errors_and_retries",
+        "usage_connect_a_messages_endpoint::unknown_events_then_an_error",
+        "usage_connect_an_open_responses_endpoint::failures_end_with_one_error_part",
+        "usage_read_a_streamed_chat_reply::error_inside_a_stream"
+      ]
+    },
+    {
+      "id": "chat-eof-not-interrupted",
+      "translates": "chat-eof-not-interrupted",
+      "guarantee": "A chat stream that ends without [DONE] and without a finish reason finishes Unified::Interrupted (FR-P6).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::eof_is_interrupted",
+        "usage_read_a_streamed_chat_reply::cut_stream_is_interrupted"
+      ]
+    },
+    {
+      "id": "chat-usage-first-not-last",
+      "translates": "chat-usage-first-not-last",
+      "guarantee": "The chat finish part carries the last usage reported in the stream (FR-P1).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::both_usage_styles",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_read_a_streamed_chat_reply::text_and_last_usage"
+      ]
+    },
+    {
+      "id": "chat-tool-arguments-not-joined",
+      "translates": "chat-tool-arguments-not-joined",
+      "guarantee": "Chat tool-call fragments keyed by index are assembled into complete tool calls with their whole JSON input (FR-P2).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::parallel_tool_calls",
+        "conformance_live_replay::live_chat_tool_agent_run",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_read_a_streamed_chat_reply::fragments_without_index",
+        "usage_read_a_streamed_chat_reply::parallel_tool_calls_by_index"
+      ]
+    },
+    {
+      "id": "chat-max-tokens-field-ignored",
+      "translates": "chat-max-tokens-field-ignored",
+      "guarantee": "MaxTokensField::MaxCompletionTokens sends max_output_tokens as max_completion_tokens instead of max_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::max_tokens_field",
+        "usage_send_a_conversation_to_a_chat_endpoint::format_limit_temperature_and_seed"
+      ]
+    },
+    {
+      "id": "chat-json-schema-dropped",
+      "translates": "chat-json-schema-dropped",
+      "guarantee": "response_format json becomes response_format { type: 'json_schema', json_schema: { name: 'output', schema } } (FR-P3).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_chat::json_response_format",
+        "conformance_live_replay::live_json_schema_request",
+        "conformance_live_replay::live_json_schema_stream",
+        "usage_send_a_conversation_to_a_chat_endpoint::format_limit_temperature_and_seed"
+      ]
+    },
+    {
+      "id": "chat-include-usage-dropped",
+      "translates": "chat-include-usage-dropped",
+      "guarantee": "A chat body asks for usage with stream_options.include_usage: true (FR-P3).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::no_key_no_authorization",
+        "acceptance_auth::key_read_at_each_attempt",
+        "acceptance_auth::header_schemes_and_precedence",
+        "acceptance_auth::per_run_keys",
+        "acceptance_cache_hints::cache_hints_through_body",
+        "acceptance_chat::both_usage_styles",
+        "acceptance_chat::retries_and_error_envelopes",
+        "acceptance_chat::eof_is_interrupted",
+        "acceptance_chat::max_tokens_field",
+        "acceptance_chat::json_response_format",
+        "acceptance_chat::usage_details",
+        "acceptance_chat::configuration_and_no_io_at_construction",
+        "acceptance_chat::parallel_tool_calls",
+        "acceptance_contract::contract_cases_pass",
+        "acceptance_error_codes::earlier_codes_stay",
+        "acceptance_error_codes::quota_exceeded",
+        "acceptance_error_codes::context_overflow",
+        "acceptance_error_codes::should_retry_false",
+        "acceptance_error_codes::rate_limited",
+        "acceptance_error_codes::overloaded",
+        "conformance_cassettes::replayed_in_place_and_a_changed_body_refused",
+        "conformance_live_replay::live_json_schema_request",
+        "conformance_live_replay::live_json_schema_stream",
+        "conformance_live_replay::live_chat_tool_agent_run",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_send_a_conversation_to_a_chat_endpoint::request_with_no_option",
+        "usage_send_a_conversation_to_a_chat_endpoint::format_limit_temperature_and_seed"
+      ]
+    },
+    {
+      "id": "responses-store-true",
+      "translates": "responses-store-true",
+      "guarantee": "Open Responses is stateless: every body sends store: false.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cache_hints::cache_hints_through_body",
+        "acceptance_endpoint::caller_body_fields",
+        "acceptance_error_codes::context_overflow",
+        "acceptance_error_codes::rate_limited",
+        "acceptance_error_codes::earlier_codes_stay",
+        "acceptance_responses::incomplete_and_interrupted_finishes",
+        "acceptance_responses::errors_and_retries",
+        "acceptance_responses::per_model_key_and_no_io_at_construction",
+        "acceptance_responses::terminal_usage_details",
+        "acceptance_responses::text_and_usage",
+        "acceptance_responses::encrypted_reasoning_goes_back",
+        "acceptance_responses::function_calls_in_output_order",
+        "acceptance_responses::unknown_events_are_ignored",
+        "acceptance_responses::an_agent_over_responses",
+        "acceptance_responses::raw_reasoning_text_on_demand",
+        "acceptance_responses::contract_cases_pass",
+        "acceptance_responses::the_whole_history_is_sent",
+        "acceptance_responses::options_map_to_the_body",
+        "conformance_responses_live_replay::route_on_a_chat_model",
+        "conformance_responses_live_replay::max_output_tokens_below_sixteen",
+        "conformance_responses_live_replay::text_with_a_system_item",
+        "conformance_responses_live_replay::named_tool_choice",
+        "conformance_responses_live_replay::tool_loop",
+        "usage_connect_an_open_responses_endpoint::reasoning_goes_back_in_its_place"
+      ]
+    },
+    {
+      "id": "responses-completed-with-calls-stays-stop",
+      "translates": "responses-completed-with-calls-stays-stop",
+      "guarantee": "Open Responses: after response.completed the finish reason is ToolCalls when a tool call came out.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_responses_live_replay::named_tool_choice",
+        "usage_connect_an_open_responses_endpoint::terminal_events_finish"
+      ]
+    },
+    {
+      "id": "responses-no-terminal-not-interrupted",
+      "translates": "responses-no-terminal-not-interrupted",
+      "guarantee": "Open Responses: a stream that ends without a terminal event finishes Interrupted, after any tool call it streamed.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_responses::incomplete_and_interrupted_finishes",
+        "usage_connect_an_open_responses_endpoint::terminal_events_finish"
+      ]
+    },
+    {
+      "id": "responses-reasoning-without-encrypted-kept",
+      "translates": "responses-reasoning-without-encrypted-kept",
+      "guarantee": "Open Responses: a reasoning item without encrypted_content (and without reasoning_text) is dropped: no provider-data part, nothing sent back.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_responses::unknown_events_are_ignored",
+        "acceptance_responses::raw_reasoning_text_on_demand",
+        "acceptance_responses::encrypted_reasoning_goes_back",
+        "conformance_responses_live_replay::tool_loop",
+        "usage_connect_an_open_responses_endpoint::raw_reasoning_text"
+      ]
+    },
+    {
+      "id": "responses-reasoning-id-sent-back",
+      "translates": "responses-reasoning-id-sent-back",
+      "guarantee": "Open Responses: a reasoning item is sent back as { type: 'reasoning', summary, encrypted_content }, without its id.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_responses::encrypted_reasoning_goes_back",
+        "acceptance_responses::raw_reasoning_text_on_demand",
+        "usage_connect_an_open_responses_endpoint::raw_reasoning_text",
+        "usage_connect_an_open_responses_endpoint::reasoning_goes_back_in_its_place"
+      ]
+    },
+    {
+      "id": "provider-data-of-other-source-sent",
+      "translates": "provider-data-of-other-source-sent",
+      "guarantee": "Only provider data whose source is this provider's (open-responses/<name>, messages/<name>) is sent back (FR-PD3).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_endpoint::provider_data_back_to_its_own_format",
+        "acceptance_messages::only_own_provider_data_goes_back",
+        "usage_connect_an_open_responses_endpoint::only_own_reasoning_goes_back"
+      ]
+    },
+    {
+      "id": "provider-data-placed-before-tool-calls",
+      "translates": "provider-data-placed-before-tool-calls",
+      "guarantee": "A reasoning item or thinking block goes back at its place among the text and the tool calls.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::thinking_blocks_across_a_tool_loop",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place",
+        "usage_connect_an_open_responses_endpoint::reasoning_goes_back_in_its_place"
+      ]
+    },
+    {
+      "id": "messages-tool-error-flag-dropped",
+      "translates": "messages-tool-error-flag-dropped",
+      "guarantee": "Messages: a tool error goes as a tool_result block with is_error: true.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::request_body",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place"
+      ]
+    },
+    {
+      "id": "messages-required-not-any",
+      "translates": "messages-required-not-any",
+      "guarantee": "Messages: tool choice required becomes tool_choice { type: 'any' }.",
+      "outcome": "caught",
+      "failures": ["usage_connect_a_messages_endpoint::system_tool_choice_and_max_tokens"]
+    },
+    {
+      "id": "messages-max-tokens-ignores-budget",
+      "translates": "messages-max-tokens-ignores-budget",
+      "guarantee": "Messages: max_tokens is MessagesOptions::max_tokens, or the request's maxOutputTokens when smaller.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::request_body",
+        "acceptance_messages::thinking_block_as_provider_data",
+        "acceptance_messages::contract_cases_pass",
+        "usage_connect_a_messages_endpoint::system_tool_choice_and_max_tokens",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place"
+      ]
+    },
+    {
+      "id": "messages-cache-tokens-not-counted",
+      "translates": "messages-cache-tokens-not-counted",
+      "guarantee": "Messages: input_tokens is input_tokens plus cache_creation_input_tokens and cache_read_input_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::usage_details",
+        "acceptance_messages::usage",
+        "usage_connect_a_messages_endpoint::thinking_blocks_go_back_in_their_place",
+        "usage_use_a_provider_prompt_cache::messages_cache_control"
+      ]
+    },
+    {
+      "id": "messages-pause-turn-taken-as-stop",
+      "translates": "messages-pause-turn-taken-as-stop",
+      "guarantee": "Messages: stop_reason pause_turn finishes Interrupted, so the run ends model_incomplete rather than taking the reply as the answer.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::stop_reasons",
+        "usage_connect_a_messages_endpoint::a_paused_reply_is_incomplete",
+        "usage_connect_a_messages_endpoint::each_stop_reason"
+      ]
+    },
+    {
+      "id": "messages-error-event-ignored",
+      "translates": "messages-error-event-ignored",
+      "guarantee": "Messages: an error event ends the stream with an error part holding a ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_error_codes::overloaded",
+        "acceptance_error_codes::earlier_codes_stay",
+        "acceptance_messages::ignored_events_and_errors",
+        "usage_connect_a_messages_endpoint::unknown_events_then_an_error"
+      ]
+    },
+    {
+      "id": "embedding-index-ignored",
+      "translates": "embedding-index-ignored",
+      "guarantee": "Embeddings come back in input order, placed by each item's index (FR-P7).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_embedding::embeddings_in_input_order",
+        "usage_embed_texts::values_in_order_with_the_model_key",
+        "usage_embed_texts::malformed_refused_and_unreadable_key"
+      ]
+    },
+    {
+      "id": "embedding-dimensions-dropped",
+      "translates": "embedding-dimensions-dropped",
+      "guarantee": "embed passes dimensions when set (FR-P7).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_embedding::embeddings_in_input_order",
+        "usage_embed_texts::values_in_order_with_the_model_key"
+      ]
+    },
+    {
+      "id": "transcription-language-not-sent",
+      "translates": "transcription-language-not-sent",
+      "guarantee": "transcribe sends language in the multipart form when set (FR-P8).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_transcription::transcription_with_segments",
+        "usage_transcribe_audio::wav_with_language_and_header"
+      ]
+    },
+    {
+      "id": "transcription-segments-dropped",
+      "translates": "transcription-segments-dropped",
+      "guarantee": "transcribe returns the start, end and text of each segment the endpoint returns (FR-P8).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_transcription::transcription_with_segments",
+        "conformance_live_replay::live_transcription",
+        "usage_transcribe_audio::malformed_and_refused",
+        "usage_transcribe_audio::wav_with_language_and_header"
+      ]
+    },
+    {
+      "id": "retry-backoff-uncapped",
+      "translates": "retry-backoff-uncapped",
+      "guarantee": "The backoff before a retry is 0.5 s doubled per retry, capped at 8 s (retry_delay).",
+      "outcome": "caught",
+      "failures": [
+        "unit_retries::backoff_with_jitter",
+        "usage_handle_endpoint_failures_and_retries::exponential_backoff"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-calls-arrival-order",
+      "translates": "ch-chat-tool-calls-arrival-order",
+      "guarantee": "Chat tool calls assembled by index come out in index order, whatever order their first fragments arrive in.",
+      "outcome": "caught",
+      "failures": ["usage_read_a_streamed_chat_reply::parallel_tool_calls_by_index"]
+    },
+    {
+      "id": "ch-chat-stops-at-finish-reason",
+      "translates": "ch-chat-stops-at-finish-reason",
+      "guarantee": "With include_usage, the usage chunk that follows the finish_reason chunk is read: usage is the last one reported.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_cache_hints::cache_hints_through_body",
+        "acceptance_chat::both_usage_styles",
+        "acceptance_chat::usage_details",
+        "acceptance_chat::parallel_tool_calls",
+        "conformance_live_replay::live_json_schema_stream",
+        "conformance_live_replay::live_chat_tool_agent_run",
+        "usage_read_a_streamed_chat_reply::text_and_last_usage"
+      ]
+    },
+    {
+      "id": "ch-chat-assistant-content-not-null",
+      "translates": "ch-chat-assistant-content-not-null",
+      "guarantee": "An assistant message holding only tool calls is sent with content null.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::per_run_keys",
+        "conformance_live_replay::live_chat_tool_agent_run",
+        "usage_send_a_conversation_to_a_chat_endpoint::messages_map_to_chat_roles"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-result-string-quoted",
+      "translates": "ch-chat-tool-result-string-quoted",
+      "guarantee": "A string tool result is sent as is, not as a JSON-quoted string (output_text).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::per_run_keys",
+        "acceptance_endpoint::provider_data_back_to_its_own_format",
+        "acceptance_messages::request_body",
+        "acceptance_responses::the_whole_history_is_sent",
+        "conformance_responses_live_replay::tool_loop",
+        "usage_connect_a_messages_endpoint::input_that_is_not_an_object",
+        "usage_send_a_conversation_to_a_chat_endpoint::messages_map_to_chat_roles"
+      ]
+    },
+    {
+      "id": "ch-sse-utf8-split-across-chunks",
+      "translates": "ch-sse-utf8-split-across-chunks",
+      "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact (text deltas come out as sent).",
+      "outcome": "caught",
+      "failures": [
+        "unit_sse::byte_order_mark",
+        "unit_sse::events_of_a_body",
+        "usage_read_a_streamed_chat_reply::chunks_split_inside_a_character"
+      ]
+    },
+    {
+      "id": "ch-embedding-index-out-of-range-accepted",
+      "translates": "ch-embedding-index-out-of-range-accepted",
+      "guarantee": "embed returns a ProviderError unless there is exactly one vector per value: an index past the values is refused.",
+      "outcome": "caught",
+      "failures": ["usage_embed_texts::malformed_refused_and_unreadable_key"]
+    },
+    {
+      "id": "ch-transcription-mpeg-not-mp3",
+      "translates": "ch-transcription-mpeg-not-mp3",
+      "guarantee": "audio/mpeg is sent as audio.mp3, since endpoints read the format from the extension (file_name_of).",
+      "outcome": "caught",
+      "failures": ["usage_transcribe_audio::file_name_from_the_media_type"]
+    },
+    {
+      "id": "ch-transcription-plain-json-format",
+      "translates": "ch-transcription-plain-json-format",
+      "guarantee": "transcribe always asks for verbose_json so that segments come back.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_transcription::transcription_with_segments",
+        "conformance_live_replay::live_transcription",
+        "usage_transcribe_audio::wav_with_language_and_header"
+      ]
+    },
+    {
+      "id": "ch-messages-non-object-input-sent",
+      "translates": "ch-messages-non-object-input-sent",
+      "guarantee": "A Messages tool_use input that is not a JSON object is sent as {}.",
+      "outcome": "caught",
+      "failures": ["usage_connect_a_messages_endpoint::input_that_is_not_an_object"]
+    },
+    {
+      "id": "ch-messages-empty-tool-input-not-braces",
+      "translates": "ch-messages-empty-tool-input-not-braces",
+      "guarantee": "A Messages tool call with no partial_json delta comes out with input {}.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_messages::thinking_blocks_across_a_tool_loop",
+        "usage_connect_a_messages_endpoint::input_that_is_not_an_object"
+      ]
+    },
+    {
+      "id": "ch-credentials-message-leaks-cause",
+      "translates": "ch-credentials-message-leaks-cause",
+      "guarantee": "A CredentialsUnavailable error message holds no header value or key.",
+      "outcome": "caught",
+      "failures": ["usage_supply_credentials_at_each_request::failing_headers_callback"]
+    },
+    {
+      "id": "ch-content-type-overridable",
+      "translates": "ch-content-type-overridable",
+      "guarantee": "content-type stays the adapter's whatever headers the caller sets.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::header_schemes_and_precedence",
+        "usage_embed_texts::values_in_order_with_the_model_key",
+        "usage_supply_credentials_at_each_request::credentials_merge_in_order",
+        "usage_transcribe_audio::wav_with_language_and_header"
+      ]
+    },
+    {
+      "id": "min-provider-error-name",
+      "translates": "min-provider-error-name",
+      "guarantee": "A failed exchange is a ProviderError: the error part's JSON form (ProviderError::to_value) has name ProviderError, and the run ends with run.error { name: 'ProviderError', ... }.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_auth::unavailable_credentials",
+        "acceptance_chat::configuration_and_no_io_at_construction",
+        "acceptance_chat::retries_and_error_envelopes",
+        "acceptance_error_codes::should_retry_false",
+        "acceptance_error_codes::context_overflow",
+        "acceptance_error_codes::quota_exceeded",
+        "acceptance_error_codes::earlier_codes_stay",
+        "acceptance_error_codes::rate_limited",
+        "acceptance_error_codes::overloaded",
+        "acceptance_messages::ignored_events_and_errors",
+        "acceptance_responses::errors_and_retries",
+        "conformance_cassettes::replayed_in_place_and_a_changed_body_refused",
+        "conformance_responses_live_replay::route_on_a_chat_model",
+        "usage_add_body_fields_to_model_calls::body_callback_that_throws",
+        "usage_branch_on_why_a_model_call_failed::each_failure_has_its_code",
+        "usage_branch_on_why_a_model_call_failed::neither_is_retryable",
+        "usage_connect_a_messages_endpoint::unknown_events_then_an_error",
+        "usage_connect_an_agent_to_a_chat_endpoint::agent_over_a_chat_endpoint",
+        "usage_connect_an_open_responses_endpoint::failures_end_with_one_error_part",
+        "usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body",
+        "usage_handle_endpoint_failures_and_retries::network_errors_are_retried",
+        "usage_handle_endpoint_failures_and_retries::exponential_backoff",
+        "usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried",
+        "usage_read_a_streamed_chat_reply::error_inside_a_stream",
+        "usage_supply_credentials_at_each_request::failing_headers_callback",
+        "usage_supply_credentials_at_each_request::a_key_that_disappears",
+        "usage_supply_credentials_at_each_request::unusable_keys"
+      ]
+    },
+    {
+      "id": "min-retry-after-over-60s-honoured",
+      "translates": "min-retry-after-over-60s-honoured",
+      "guarantee": "Retries wait after Retry-After in seconds, up to 60 s, else after an exponential backoff (retry_delay).",
+      "outcome": "caught",
+      "failures": [
+        "unit_retries::retry_after_in_seconds",
+        "usage_handle_endpoint_failures_and_retries::retry_after_forms"
+      ]
+    },
+    {
+      "id": "min-409-not-retried",
+      "translates": "min-409-not-retried",
+      "guarantee": "Network errors, 408, 409, 429 and 5xx are retried (is_retryable_status).",
+      "outcome": "caught",
+      "failures": ["usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried"]
+    },
+    {
+      "id": "min-plain-body-message",
+      "translates": "min-plain-body-message",
+      "guarantee": "The final failure is a ProviderError parsed from either error envelope; anything else gives the HTTP status as its message (error_from_response).",
+      "outcome": "caught",
+      "failures": ["usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body"]
+    },
+    {
+      "id": "min-network-error-status",
+      "translates": "min-network-error-status",
+      "guarantee": "An HTTP error has status the HTTP status, 0 when no response arrived (classify).",
+      "outcome": "caught",
+      "failures": [
+        "conformance_cassettes::replayed_in_place_and_a_changed_body_refused",
+        "usage_handle_endpoint_failures_and_retries::network_errors_are_retried"
+      ]
+    },
+    {
+      "id": "min-chat-empty-delta-emitted",
+      "translates": "min-chat-empty-delta-emitted",
+      "guarantee": "Text deltas come out as they arrive: an empty chat delta is no text.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_live_replay::live_chat_tool_agent_run",
+        "usage_read_a_streamed_chat_reply::text_and_last_usage"
+      ]
+    },
+    {
+      "id": "min-chat-new-id-continues-last",
+      "translates": "min-chat-new-id-continues-last",
+      "guarantee": "A server that sends no index starts a new call with each new id, and a fragment with neither continues the last call (ChatFold::continued).",
+      "outcome": "caught",
+      "failures": ["usage_read_a_streamed_chat_reply::fragments_without_index"]
+    },
+    {
+      "id": "min-chat-function-call-not-tool-calls",
+      "translates": "min-chat-function-call-not-tool-calls",
+      "guarantee": "The chat finish reason is mapped: function_call is ToolCalls.",
+      "outcome": "caught",
+      "failures": ["usage_read_a_streamed_chat_reply::each_finish_reason"]
+    },
+    {
+      "id": "min-chat-done-without-finish-stop",
+      "translates": "min-chat-done-without-finish-stop",
+      "guarantee": "Without a finish reason, the chat reason is Other after [DONE], Interrupted without (ChatFold::end).",
+      "outcome": "caught",
+      "failures": ["usage_read_a_streamed_chat_reply::cut_stream_is_interrupted"]
+    },
+    {
+      "id": "min-chat-envelope-in-stream-ignored",
+      "translates": "min-chat-envelope-in-stream-ignored",
+      "guarantee": "A failed exchange is a value: the model call ends with an error part holding a ProviderError, also for an error envelope inside a 200 chat stream.",
+      "outcome": "caught",
+      "failures": ["usage_read_a_streamed_chat_reply::error_inside_a_stream"]
+    },
+    {
+      "id": "min-embedding-usage-total-tokens",
+      "translates": "min-embedding-usage-total-tokens",
+      "guarantee": "EmbeddingResponse::input_tokens is the reported prompt_tokens.",
+      "outcome": "caught",
+      "failures": ["usage_embed_texts::values_in_order_with_the_model_key"]
+    },
+    {
+      "id": "min-embedding-usage-invented",
+      "translates": "min-embedding-usage-invented",
+      "guarantee": "EmbeddingResponse::input_tokens is None when no usage is reported.",
+      "outcome": "caught",
+      "failures": ["usage_embed_texts::no_dimension_and_list_order"]
+    },
+    {
+      "id": "min-transcription-wave-not-wav",
+      "translates": "min-transcription-wave-not-wav",
+      "guarantee": "The file is named audio.<extension> after media_type; the extension is the subtype without x-, except mpeg (mp3) and wave (wav) (file_name_of).",
+      "outcome": "caught",
+      "failures": ["usage_transcribe_audio::file_name_from_the_media_type"]
+    },
+    {
+      "id": "min-transcription-caller-content-type-kept",
+      "translates": "min-transcription-caller-content-type-kept",
+      "guarantee": "Headers merge with content-type and accept set last by the adapter: a multipart form keeps its own content type.",
+      "outcome": "caught",
+      "failures": ["usage_transcribe_audio::wav_with_language_and_header"]
+    },
+    {
+      "id": "min-transcription-malformed-segment-dropped",
+      "translates": "min-transcription-malformed-segment-dropped",
+      "guarantee": "A malformed segment gives a ProviderError rather than a transcript missing that segment (transcription_response_of).",
+      "outcome": "caught",
+      "failures": ["usage_transcribe_audio::malformed_and_refused"]
+    },
+    {
+      "id": "min-transcription-segments-invented",
+      "translates": "min-transcription-segments-invented",
+      "guarantee": "segments is empty when none are returned (transcription_response_of).",
+      "outcome": "caught",
+      "failures": ["usage_transcribe_audio::no_language_and_no_segments"]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "fetch-read-at-construction",
+      "reason": "Enforced by the Rust type system: HttpProviderConfig::transport is a required Arc<dyn HttpTransport> the caller passes in, so there is no ambient globalThis.fetch to read at construction or at each request."
+    },
+    {
+      "translates": "abort-while-credentials-pending-becomes-error",
+      "reason": "Divergence D-3: Rust resolvers (Resolvable) get no abort signal and a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code path that could turn an abort into a credentials_unavailable error part."
+    },
+    {
+      "translates": "abort-mid-stream-keeps-yielding",
+      "reason": "Divergence D-3: a Rust model call is aborted by dropping its stream, which ends it at once; there is no abort signal checked between parts, so no code path can keep yielding after an abort."
+    },
+    {
+      "translates": "ch-abortable-sleep-ignores-abort",
+      "reason": "No Rust counterpart: lugos-provider-http ships no default sleep (HttpTransport::sleep is the caller's, a required trait method), and by divergence D-3 a model call waiting before a retry is aborted by dropping its future, so there is no abort listener to break."
+    }
+  ]
+}

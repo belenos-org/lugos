@@ -1,0 +1,314 @@
+[
+  {
+    "id": "schema-pair-validator-dropped",
+    "translates": "schema-pair-validator-dropped",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let checked = (self.0.input.validate)(input)?;",
+    "replace": "let checked = input;",
+    "guarantee": "A ToolInputSchema's validate check decides the input: input it refuses becomes an input_invalid error result and execute does not run."
+  },
+  {
+    "translates": "schema-without-json-schema-throws-plain-error",
+    "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema (its schema field is a JsonSchema), so a check without a JSON Schema does not compile and define_tool has no such error path."
+  },
+  {
+    "translates": "schema-converter-failure-throws-plain-error",
+    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, the date case): the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types, so there is no converter whose failure define_tool reports."
+  },
+  {
+    "translates": "input-schema-uses-output-form",
+    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so there is no input or output form to choose; ToolSpec.input_schema is the caller's JsonSchema unchanged."
+  },
+  {
+    "translates": "input-schema-wrong-draft",
+    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so it targets no JSON Schema draft; the caller's JsonSchema, $schema included, is sent unchanged."
+  },
+  {
+    "id": "input-schema-not-validated",
+    "translates": "input-schema-not-validated",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let checked = (self.0.input.validate)(input)?;",
+    "replace": "let checked = { let _ = &self.0.input.validate; input };",
+    "guarantee": "Tool::validate runs the ToolInputSchema check: input of the wrong shape is refused with the check's issues (input_invalid, as the event fixture records) and execute does not run (FR-TL1)."
+  },
+  {
+    "id": "timeout-zero-accepted",
+    "translates": "timeout-zero-accepted",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "(Some(0), _) => {",
+    "replace": "(Some(u64::MAX), _) => {",
+    "guarantee": "define_tool returns a config_invalid error for a timeout_ms of 0."
+  },
+  {
+    "translates": "max-result-bytes-fraction-accepted",
+    "reason": "Enforced by the Rust type system: max_result_bytes is an Option<usize>, so a non-integer value does not compile and no runtime check exists to break."
+  },
+  {
+    "id": "max-result-bytes-minimum-off-by-one",
+    "translates": "max-result-bytes-minimum-off-by-one",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "*bytes < minimum)",
+    "replace": "*bytes <= minimum)",
+    "guarantee": "A max_result_bytes of exactly 64 (the minimum) is accepted; below it define_tool returns a config_invalid error (FR-TL5)."
+  },
+  {
+    "id": "minimum-result-bytes-too-small",
+    "translates": "minimum-result-bytes-too-small",
+    "file": "rust/tools/src/domain/truncation.rs",
+    "find": "replacement(MAX_SAFE_INTEGER, \"\")",
+    "replace": "replacement(0, \"\")",
+    "guarantee": "minimum_result_bytes is 64, the size of a replacement with the longest original_bytes, so a max_result_bytes of 63 is refused (FR-TL5)."
+  },
+  {
+    "id": "injected-timeout-signal-ignored",
+    "translates": "injected-timeout-signal-ignored",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let timer = timeout_signal(ms);",
+    "replace": "let timer = { let _ = timeout_signal; AbortSignal::default() };",
+    "guarantee": "The caller's timeout_signal, called with timeout_ms, decides when the tool call times out (FR-TL3)."
+  },
+  {
+    "id": "already-fired-timeout-hangs",
+    "translates": "already-fired-timeout-hangs",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let timer = timeout_signal(ms);",
+    "replace": "let timer = Some(timeout_signal(ms)).filter(|timer| !timer.is_aborted()).unwrap_or_default();",
+    "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once."
+  },
+  {
+    "id": "timeout-waits-for-execute",
+    "translates": "timeout-waits-for-execute",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "        Either::Left(_) => {\n            controller.abort();",
+    "replace": "        Either::Left((_, work)) => {\n            let _ = work.await;\n            controller.abort();",
+    "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3)."
+  },
+  {
+    "id": "timeout-does-not-abort-tool-signal",
+    "translates": "timeout-does-not-abort-tool-signal",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "            controller.abort();\n            let message",
+    "replace": "            let message",
+    "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3)."
+  },
+  {
+    "id": "run-abort-not-forwarded-to-timed-tool",
+    "translates": "run-abort-not-forwarded-to-timed-tool",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "relay.abort();",
+    "replace": "let _ = &relay;",
+    "guarantee": "For a tool with timeout_ms, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3)."
+  },
+  {
+    "id": "timeout-wrong-error-code",
+    "translates": "timeout-wrong-error-code",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "ToolError::new(ToolErrorCode::ToolTimeout, message)",
+    "replace": "ToolError::new(ToolErrorCode::ToolFailed, message)",
+    "guarantee": "A timed-out tool call returns an error result with code tool_timeout (FR-TL3)."
+  },
+  {
+    "id": "timed-tool-context-dropped",
+    "translates": "timed-tool-context-dropped",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let work = (definition.execute)(input, ctx);",
+    "replace": "let work = (definition.execute)(input, { ctx.idempotency_key.clear(); ctx });",
+    "guarantee": "With timeout_ms set, execute still receives the whole ToolContext, context and idempotency_key included."
+  },
+  {
+    "id": "tool-error-checked-by-output-schema",
+    "translates": "tool-error-checked-by-output-schema",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "                other => return Ok(other),",
+    "replace": "                ToolOutput::Error(error) => serde_json::json!({ \"code\": error.code, \"message\": error.message }),\n                other => return Ok(other),",
+    "guarantee": "A ToolOutput::Error returned by execute passes through unchanged, past the output check (FR-RV1)."
+  },
+  {
+    "id": "output-invalid-wrong-code",
+    "translates": "output-invalid-wrong-code",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "ToolErrorCode::OutputInvalid",
+    "replace": "ToolErrorCode::ToolFailed",
+    "guarantee": "A value the output check refuses becomes an error result with code output_invalid (FR-TL2)."
+  },
+  {
+    "id": "output-validated-value-dropped",
+    "translates": "output-validated-value-dropped",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "Some(check) => match check(value).await? {\n                    Ok(valid) => valid,",
+    "replace": "Some(check) => match check(value.clone()).await? {\n                    Ok(_) => value,",
+    "guarantee": "A value the output check accepts is replaced by the value the check gives."
+  },
+  {
+    "id": "output-invalid-leaks-value",
+    "translates": "output-invalid-leaks-value",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "Some(check) => match check(value).await? {\n                    Ok(valid) => valid,\n                    Err(issues) => {\n                        let message =\n                            format!(\"{name} returned an invalid value: {}\", issues.join(\"; \"));",
+    "replace": "Some(check) => match check(value.clone()).await? {\n                    Ok(valid) => valid,\n                    Err(issues) => {\n                        let message =\n                            format!(\"{name} returned an invalid value {value}: {}\", issues.join(\"; \"));",
+    "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it."
+  },
+  {
+    "id": "truncation-counts-utf16-units",
+    "translates": "truncation-counts-utf16-units",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "Some(max) if json.len() > max =>",
+    "replace": "Some(max) if json.encode_utf16().count() > max =>",
+    "guarantee": "The cap compares the UTF-8 byte size of the result JSON text: multi-byte text over the cap in bytes is truncated (FR-TL4)."
+  },
+  {
+    "id": "truncation-at-exact-cap",
+    "translates": "truncation-at-exact-cap",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "Some(max) if json.len() > max =>",
+    "replace": "Some(max) if json.len() >= max =>",
+    "guarantee": "A result whose JSON text is exactly max_result_bytes is returned unchanged; only a larger one is truncated."
+  },
+  {
+    "id": "original-bytes-counts-utf16-units",
+    "translates": "original-bytes-counts-utf16-units",
+    "file": "rust/tools/src/domain/truncation.rs",
+    "find": "let original = json.len() as u64;",
+    "replace": "let original = json.encode_utf16().count() as u64;",
+    "guarantee": "TruncatedResult.original_bytes is the UTF-8 byte length of the result JSON text (FR-TL4)."
+  },
+  {
+    "id": "preview-splits-surrogate-pair",
+    "translates": "preview-splits-surrogate-pair",
+    "file": "rust/tools/src/domain/truncation.rs",
+    "find": ".char_indices()\n        .map(|(at, _)| at)",
+    "replace": ".bytes()\n        .enumerate()\n        .map(|(at, _)| at)",
+    "guarantee": "The truncated preview ends on a character boundary, never inside a multi-byte character (FR-TL4)."
+  },
+  {
+    "id": "truncation-ignores-escape-cost",
+    "translates": "truncation-ignores-escape-cost",
+    "file": "rust/tools/src/domain/truncation.rs",
+    "find": "let fits = |end: &usize| serialized_length(&replacement(original, &json[..*end])) <= max_bytes;\n    // A preview costs at least its raw bytes: the room an empty preview leaves bounds the search.\n    let room = max_bytes.saturating_sub(serialized_length(&replacement(original, \"\")));",
+    "replace": "let room = max_bytes.saturating_sub(serialized_length(&replacement(original, \"\")));\n    let fits = |end: &usize| *end <= room;",
+    "guarantee": "The serialized TruncatedResult stays within max_result_bytes, even for quote- and backslash-heavy text (FR-TL4)."
+  },
+  {
+    "id": "preview-not-longest",
+    "translates": "preview-not-longest",
+    "file": "rust/tools/src/domain/truncation.rs",
+    "find": ".checked_sub(1)",
+    "replace": ".checked_sub(2)",
+    "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap."
+  },
+  {
+    "id": "idempotent-true-dropped",
+    "translates": "idempotent-true-dropped",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "        self.0.idempotent\n",
+    "replace": "        false\n",
+    "guarantee": "idempotent: true passes through to the Tool's idempotent() (FR-IK2)."
+  },
+  {
+    "id": "needs-approval-true-dropped",
+    "translates": "needs-approval-true-dropped",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": ".is_some_and(|needs| needs(input, ctx))",
+    "replace": ".is_some_and(|_| false)",
+    "guarantee": "needs_approval passes through: a tool whose predicate says yes interrupts the run for approval."
+  },
+  {
+    "id": "ch-description-replaced-by-name",
+    "translates": "ch-description-replaced-by-name",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "description: description.clone(),",
+    "replace": "description: name.clone(),",
+    "guarantee": "The model sees the tool's description as written in the definition."
+  },
+  {
+    "id": "ch-effect-forced-read",
+    "translates": "ch-effect-forced-read",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "        self.0.effect\n",
+    "replace": "        Effect::Read\n",
+    "guarantee": "effect passes through unchanged, so a write tool's approval request carries effect write."
+  },
+  {
+    "id": "ch-approval-predicate-becomes-true",
+    "translates": "ch-approval-predicate-becomes-true",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": ".is_some_and(|needs| needs(input, ctx))",
+    "replace": ".is_some_and(|_| true)",
+    "guarantee": "needs_approval is a predicate that asks only when the input calls for it."
+  },
+  {
+    "id": "ch-async-output-validator-not-awaited",
+    "translates": "ch-async-output-validator-not-awaited",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "match check(value).await? {",
+    "replace": "match check(value).now_or_never().ok_or(\"the output check is pending\")?? {",
+    "guarantee": "The output check may be asynchronous: define_tool awaits it until it settles."
+  },
+  {
+    "id": "ch-output-schema-skipped-for-nothing",
+    "translates": "ch-output-schema-skipped-for-nothing",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "                None => value,\n",
+    "replace": "                None => value,\n                Some(_) if value.is_null() => value,\n",
+    "guarantee": "A value the output check refuses, null (nothing) included, becomes output_invalid (FR-TL2)."
+  },
+  {
+    "id": "ch-thrown-error-reported-as-timeout",
+    "translates": "ch-thrown-error-reported-as-timeout",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "\n        Either::Right((done, _)) => done,\n    }\n}",
+    "replace": "\n        Either::Right((done, _)) => done.or_else(|_| Ok(ToolError::new(ToolErrorCode::ToolTimeout, \"timed out\").into())),\n    }\n}",
+    "guarantee": "A timed tool whose execute fails before its time limit gives tool_failed, not tool_timeout."
+  },
+  {
+    "id": "ch-run-abort-reported-as-timeout",
+    "translates": "ch-run-abort-reported-as-timeout",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "relay.abort();\n                work.await",
+    "replace": "relay.abort();\n                work.await.or_else(|_| Ok(ToolError::new(ToolErrorCode::ToolTimeout, \"timed out\").into()))",
+    "guarantee": "A run abort is not a tool timeout: a timed tool that fails on the run's abort fails with its own error, not tool_timeout (FR-TL3)."
+  },
+  {
+    "id": "ch-timeout-signal-given-seconds",
+    "translates": "ch-timeout-signal-given-seconds",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "let timer = timeout_signal(ms);",
+    "replace": "let timer = timeout_signal(ms / 1000);",
+    "guarantee": "timeout_signal receives timeout_ms in milliseconds."
+  },
+  {
+    "translates": "ch-timeout-applies-only-with-injected-signal",
+    "reason": "Divergence D-7: lugos-tools has no timer, so a timeout_ms without timeout_signal is a config_invalid error and the reference's default AbortSignal.timeout path does not exist in Rust."
+  },
+  {
+    "translates": "ch-system-timeout-in-seconds",
+    "reason": "Divergence D-7: lugos-tools has no default timer (the reference's AbortSignal.timeout), so there is no system timeout whose unit could be wrong."
+  },
+  {
+    "translates": "ch-input-schema-not-plain-json",
+    "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, JSON Schema form not a JSON object): a Rust JsonSchema is a serde_json JSON object by its type, so it is plain JSON and no runtime conversion exists to break."
+  },
+  {
+    "id": "ch-max-result-bytes-error-unnamed",
+    "translates": "ch-max-result-bytes-error-unnamed",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "\"maxResultBytes of {name} must be",
+    "replace": "\"maxResultBytes must be",
+    "guarantee": "The config_invalid error for a bad max_result_bytes names the tool."
+  },
+  {
+    "id": "ch-idempotent-false-becomes-true",
+    "translates": "ch-idempotent-false-becomes-true",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "        self.0.idempotent\n",
+    "replace": "        true\n",
+    "guarantee": "idempotent passes through unchanged: a tool not declared idempotent is not idempotent (FR-IK2)."
+  },
+  {
+    "id": "ch-tool-error-truncated-by-cap",
+    "translates": "ch-tool-error-truncated-by-cap",
+    "file": "rust/tools/src/runtime/define_tool.rs",
+    "find": "                other => return Ok(other),",
+    "replace": "                ToolOutput::Error(error) if definition.max_result_bytes.is_some_and(|max| error.message.len() > max) => {\n                    let json = serde_json::json!({ \"code\": error.code, \"message\": error.message }).to_string();\n                    return Ok(ToolOutput::Value(truncate(&json, definition.max_result_bytes.unwrap_or(usize::MAX))));\n                }\n                other => return Ok(other),",
+    "guarantee": "A ToolOutput::Error from execute passes unchanged past the size cap (FR-RV1): a long coded error is not truncated."
+  }
+]

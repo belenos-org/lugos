@@ -154,7 +154,8 @@ py_test_latest() {
 # faults <language> <name> (FR-LANG39; ADR 0018, section 10): plants each fault of
 # scripts/faults/<language>/<name>.json alone, runs the package's tests in the language's image and
 # writes docs/context/usage/m15-faults-<language>-<name>.json. The Python runner plants in a copy
-# of the package source under .cache/, never in the tree. It is not part of `all`.
+# of the package source under .cache/, never in the tree; the Rust runner edits the tree in place and
+# restores the source, so run it alone. It is not part of `all`.
 faults() {
   stage "faults ${1:-} ${2:-}"
   case "${1:-}" in
@@ -162,8 +163,12 @@ faults() {
       run "$UV_OPTIONS --network=none" "$UV311_IMAGE" .cache/bin/bun scripts/faults-python.ts "${2:?name a package}" \
         --out "docs/context/usage/m15-faults-python-$2.json"
       ;;
+    rust)
+      run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/faults-rust.ts "${2:?name a crate}" \
+        --out "docs/context/usage/m15-faults-rust-$2.json"
+      ;;
     *)
-      echo "faults: name a language and a package, for example: faults python core" >&2
+      echo "faults: name a language and a package, for example: faults python core or faults rust core" >&2
       exit 2
       ;;
   esac

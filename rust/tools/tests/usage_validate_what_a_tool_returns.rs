@@ -125,10 +125,20 @@ fn the_model_receives_the_checked_value() {
         (ToolResultKind::Value, &json!({ "shelf": "B12", "floor": 0 }))
     );
 
-    // A check that answers asynchronously, as one that consults a service would.
+    // A check that answers asynchronously, as one that consults a service would: it is pending
+    // at its first poll and wakes itself, so it settles only when awaited.
     let known_shelf: ToolValidator = Arc::new(|value| {
         async move {
-            futures::future::ready(()).await;
+            let mut answered = false;
+            futures::future::poll_fn(move |cx| {
+                if answered {
+                    return std::task::Poll::Ready(());
+                }
+                answered = true;
+                cx.waker().wake_by_ref();
+                std::task::Poll::Pending
+            })
+            .await;
             let shelf = value.as_str().map(str::trim).unwrap_or_default().to_owned();
             let known = shelf.len() > 1
                 && shelf.starts_with(|c: char| c.is_ascii_uppercase())

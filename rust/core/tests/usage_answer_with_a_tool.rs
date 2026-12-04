@@ -479,13 +479,26 @@ fn at_most_four_tools_run_at_once_by_default() {
         simple("notify", move || {
             let now = running.fetch_add(1, Ordering::SeqCst) + 1;
             most.fetch_max(now, Ordering::SeqCst);
-            if now == 4 {
-                if let Some(release) = release.lock().expect("unpoisoned").take() {
-                    release.send(()).ok();
-                }
-            }
             let (running, four_running) = (Arc::clone(&running), four_running.clone());
+            let release = Arc::clone(&release);
             async move {
+                if now == 4 {
+                    // Pending once first, so that a fifth tool call would start now if the
+                    // default allowed it.
+                    let mut yielded = false;
+                    futures::future::poll_fn(|cx| {
+                        if yielded {
+                            return std::task::Poll::Ready(());
+                        }
+                        yielded = true;
+                        cx.waker().wake_by_ref();
+                        std::task::Poll::Pending
+                    })
+                    .await;
+                    if let Some(release) = release.lock().expect("unpoisoned").take() {
+                        release.send(()).ok();
+                    }
+                }
                 four_running.await.ok();
                 running.fetch_sub(1, Ordering::SeqCst);
                 // A tool with nothing to return sends JSON null back.

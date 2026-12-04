@@ -1,0 +1,345 @@
+{
+  "package": "tools",
+  "language": "rust",
+  "reports": [
+    {
+      "id": "schema-pair-validator-dropped",
+      "translates": "schema-pair-validator-dropped",
+      "guarantee": "A ToolInputSchema's validate check decides the input: input it refuses becomes an input_invalid error result and execute does not run.",
+      "outcome": "caught",
+      "failures": ["usage_define_a_tool_from_a_schema::input_of_the_wrong_shape_is_input_invalid"]
+    },
+    {
+      "id": "input-schema-not-validated",
+      "translates": "input-schema-not-validated",
+      "guarantee": "Tool::validate runs the ToolInputSchema check: input of the wrong shape is refused with the check's issues (input_invalid, as the event fixture records) and execute does not run (FR-TL1).",
+      "outcome": "caught",
+      "failures": ["usage_define_a_tool_from_a_schema::input_of_the_wrong_shape_is_input_invalid"]
+    },
+    {
+      "id": "timeout-zero-accepted",
+      "translates": "timeout-zero-accepted",
+      "guarantee": "define_tool returns a config_invalid error for a timeout_ms of 0.",
+      "outcome": "caught",
+      "failures": ["usage_fix_a_refused_tool_definition::timeout_ms_is_positive"]
+    },
+    {
+      "id": "max-result-bytes-minimum-off-by-one",
+      "translates": "max-result-bytes-minimum-off-by-one",
+      "guarantee": "A max_result_bytes of exactly 64 (the minimum) is accepted; below it define_tool returns a config_invalid error (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "usage_cap_the_size_of_a_tool_result::a_result_within_the_cap_is_unchanged",
+        "usage_cap_the_size_of_a_tool_result::the_cap_counts_utf8_bytes",
+        "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits",
+        "usage_fix_a_refused_tool_definition::max_result_bytes_is_at_least_64",
+        "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged"
+      ]
+    },
+    {
+      "id": "minimum-result-bytes-too-small",
+      "translates": "minimum-result-bytes-too-small",
+      "guarantee": "minimum_result_bytes is 64, the size of a replacement with the longest original_bytes, so a max_result_bytes of 63 is refused (FR-TL5).",
+      "outcome": "caught",
+      "failures": ["usage_fix_a_refused_tool_definition::max_result_bytes_is_at_least_64"]
+    },
+    {
+      "id": "injected-timeout-signal-ignored",
+      "translates": "injected-timeout-signal-ignored",
+      "guarantee": "The caller's timeout_signal, called with timeout_ms, decides when the tool call times out (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::a_tool_that_answers_in_time_is_unchanged"]
+    },
+    {
+      "id": "already-fired-timeout-hangs",
+      "translates": "already-fired-timeout-hangs",
+      "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once.",
+      "outcome": "caught",
+      "failures": []
+    },
+    {
+      "id": "timeout-waits-for-execute",
+      "translates": "timeout-waits-for-execute",
+      "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3).",
+      "outcome": "caught",
+      "failures": []
+    },
+    {
+      "id": "timeout-does-not-abort-tool-signal",
+      "translates": "timeout-does-not-abort-tool-signal",
+      "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::a_timeout_ends_the_tool_call"]
+    },
+    {
+      "id": "run-abort-not-forwarded-to-timed-tool",
+      "translates": "run-abort-not-forwarded-to-timed-tool",
+      "guarantee": "For a tool with timeout_ms, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::a_timeout_ends_the_tool_call"]
+    },
+    {
+      "id": "timeout-wrong-error-code",
+      "translates": "timeout-wrong-error-code",
+      "guarantee": "A timed-out tool call returns an error result with code tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "usage_bound_a_tool_call_in_time::a_timer_that_already_fired_times_out_at_once",
+        "usage_bound_a_tool_call_in_time::a_timeout_ends_the_tool_call"
+      ]
+    },
+    {
+      "id": "timed-tool-context-dropped",
+      "translates": "timed-tool-context-dropped",
+      "guarantee": "With timeout_ms set, execute still receives the whole ToolContext, context and idempotency_key included.",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::a_tool_that_answers_in_time_is_unchanged"]
+    },
+    {
+      "id": "tool-error-checked-by-output-schema",
+      "translates": "tool-error-checked-by-output-schema",
+      "guarantee": "A ToolOutput::Error returned by execute passes through unchanged, past the output check (FR-RV1).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_retrying::an_abort_after_a_failure_stops_the_retries",
+        "acceptance_retrying::a_sleep_that_fails_ends_the_tool_call",
+        "acceptance_retrying::a_sleep_that_ignores_the_abort_stops_the_retries",
+        "acceptance_retrying::other_outcomes_are_never_retried",
+        "acceptance_retrying::the_last_outcome_is_returned",
+        "acceptance_retrying::an_idempotent_tool_is_retried_with_the_same_context",
+        "usage_bound_a_tool_call_in_time::a_timer_that_already_fired_times_out_at_once",
+        "usage_bound_a_tool_call_in_time::a_timeout_ends_the_tool_call",
+        "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged",
+        "usage_retry_an_idempotent_tool::an_idempotent_tool_is_retried_with_its_key"
+      ]
+    },
+    {
+      "id": "output-invalid-wrong-code",
+      "translates": "output-invalid-wrong-code",
+      "guarantee": "A value the output check refuses becomes an error result with code output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": [
+        "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged",
+        "usage_validate_what_a_tool_returns::a_refused_value_never_reaches_the_model",
+        "usage_validate_what_a_tool_returns::nothing_is_output_invalid",
+        "usage_validate_what_a_tool_returns::the_model_receives_the_checked_value"
+      ]
+    },
+    {
+      "id": "output-validated-value-dropped",
+      "translates": "output-validated-value-dropped",
+      "guarantee": "A value the output check accepts is replaced by the value the check gives.",
+      "outcome": "caught",
+      "failures": ["usage_validate_what_a_tool_returns::the_model_receives_the_checked_value"]
+    },
+    {
+      "id": "output-invalid-leaks-value",
+      "translates": "output-invalid-leaks-value",
+      "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it.",
+      "outcome": "caught",
+      "failures": ["usage_validate_what_a_tool_returns::a_refused_value_never_reaches_the_model"]
+    },
+    {
+      "id": "truncation-counts-utf16-units",
+      "translates": "truncation-counts-utf16-units",
+      "guarantee": "The cap compares the UTF-8 byte size of the result JSON text: multi-byte text over the cap in bytes is truncated (FR-TL4).",
+      "outcome": "caught",
+      "failures": ["usage_cap_the_size_of_a_tool_result::the_cap_counts_utf8_bytes"]
+    },
+    {
+      "id": "truncation-at-exact-cap",
+      "translates": "truncation-at-exact-cap",
+      "guarantee": "A result whose JSON text is exactly max_result_bytes is returned unchanged; only a larger one is truncated.",
+      "outcome": "caught",
+      "failures": ["usage_cap_the_size_of_a_tool_result::a_result_within_the_cap_is_unchanged"]
+    },
+    {
+      "id": "original-bytes-counts-utf16-units",
+      "translates": "original-bytes-counts-utf16-units",
+      "guarantee": "TruncatedResult.original_bytes is the UTF-8 byte length of the result JSON text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "usage_cap_the_size_of_a_tool_result::the_cap_counts_utf8_bytes",
+        "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits"
+      ]
+    },
+    {
+      "id": "preview-splits-surrogate-pair",
+      "translates": "preview-splits-surrogate-pair",
+      "guarantee": "The truncated preview ends on a character boundary, never inside a multi-byte character (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits",
+        "usage_cap_the_size_of_a_tool_result::the_cap_counts_utf8_bytes"
+      ]
+    },
+    {
+      "id": "truncation-ignores-escape-cost",
+      "translates": "truncation-ignores-escape-cost",
+      "guarantee": "The serialized TruncatedResult stays within max_result_bytes, even for quote- and backslash-heavy text (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits"
+      ]
+    },
+    {
+      "id": "preview-not-longest",
+      "translates": "preview-not-longest",
+      "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap.",
+      "outcome": "caught",
+      "failures": [
+        "usage_cap_the_size_of_a_tool_result::a_larger_result_becomes_the_longest_preview_that_fits"
+      ]
+    },
+    {
+      "id": "idempotent-true-dropped",
+      "translates": "idempotent-true-dropped",
+      "guarantee": "idempotent: true passes through to the Tool's idempotent() (FR-IK2).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_retrying::a_sleep_that_fails_ends_the_tool_call",
+        "acceptance_retrying::the_last_outcome_is_returned",
+        "acceptance_retrying::an_idempotent_tool_is_retried_with_the_same_context",
+        "usage_declare_a_tool_idempotent::idempotent_is_declared",
+        "usage_retry_an_idempotent_tool::an_idempotent_tool_is_retried_with_its_key"
+      ]
+    },
+    {
+      "id": "needs-approval-true-dropped",
+      "translates": "needs-approval-true-dropped",
+      "guarantee": "needs_approval passes through: a tool whose predicate says yes interrupts the run for approval.",
+      "outcome": "caught",
+      "failures": [
+        "usage_ask_approval_before_a_tool_call::approval_is_asked_only_when_the_predicate_says_so"
+      ]
+    },
+    {
+      "id": "ch-description-replaced-by-name",
+      "translates": "ch-description-replaced-by-name",
+      "guarantee": "The model sees the tool's description as written in the definition.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_retrying::an_idempotent_tool_is_retried_with_the_same_context",
+        "usage_define_a_tool_from_a_schema::input_of_the_wrong_shape_is_input_invalid",
+        "usage_define_a_tool_from_a_schema::the_model_sees_the_schema_and_execute_the_default"
+      ]
+    },
+    {
+      "id": "ch-effect-forced-read",
+      "translates": "ch-effect-forced-read",
+      "guarantee": "effect passes through unchanged, so a write tool's approval request carries effect write.",
+      "outcome": "caught",
+      "failures": [
+        "usage_ask_approval_before_a_tool_call::approval_is_asked_only_when_the_predicate_says_so"
+      ]
+    },
+    {
+      "id": "ch-approval-predicate-becomes-true",
+      "translates": "ch-approval-predicate-becomes-true",
+      "guarantee": "needs_approval is a predicate that asks only when the input calls for it.",
+      "outcome": "caught",
+      "failures": [
+        "usage_ask_approval_before_a_tool_call::approval_is_asked_only_when_the_predicate_says_so"
+      ]
+    },
+    {
+      "id": "ch-async-output-validator-not-awaited",
+      "translates": "ch-async-output-validator-not-awaited",
+      "guarantee": "The output check may be asynchronous: define_tool awaits it until it settles.",
+      "outcome": "caught",
+      "failures": ["usage_validate_what_a_tool_returns::the_model_receives_the_checked_value"]
+    },
+    {
+      "id": "ch-output-schema-skipped-for-nothing",
+      "translates": "ch-output-schema-skipped-for-nothing",
+      "guarantee": "A value the output check refuses, null (nothing) included, becomes output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": ["usage_validate_what_a_tool_returns::nothing_is_output_invalid"]
+    },
+    {
+      "id": "ch-thrown-error-reported-as-timeout",
+      "translates": "ch-thrown-error-reported-as-timeout",
+      "guarantee": "A timed tool whose execute fails before its time limit gives tool_failed, not tool_timeout.",
+      "outcome": "caught",
+      "failures": [
+        "usage_bound_a_tool_call_in_time::an_abort_is_not_a_timeout",
+        "usage_bound_a_tool_call_in_time::a_tool_that_answers_in_time_is_unchanged"
+      ]
+    },
+    {
+      "id": "ch-run-abort-reported-as-timeout",
+      "translates": "ch-run-abort-reported-as-timeout",
+      "guarantee": "A run abort is not a tool timeout: a timed tool that fails on the run's abort fails with its own error, not tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::an_abort_is_not_a_timeout"]
+    },
+    {
+      "id": "ch-timeout-signal-given-seconds",
+      "translates": "ch-timeout-signal-given-seconds",
+      "guarantee": "timeout_signal receives timeout_ms in milliseconds.",
+      "outcome": "caught",
+      "failures": ["usage_bound_a_tool_call_in_time::a_tool_that_answers_in_time_is_unchanged"]
+    },
+    {
+      "id": "ch-max-result-bytes-error-unnamed",
+      "translates": "ch-max-result-bytes-error-unnamed",
+      "guarantee": "The config_invalid error for a bad max_result_bytes names the tool.",
+      "outcome": "caught",
+      "failures": ["usage_fix_a_refused_tool_definition::max_result_bytes_is_at_least_64"]
+    },
+    {
+      "id": "ch-idempotent-false-becomes-true",
+      "translates": "ch-idempotent-false-becomes-true",
+      "guarantee": "idempotent passes through unchanged: a tool not declared idempotent is not idempotent (FR-IK2).",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_retrying::a_tool_that_is_not_idempotent_is_never_retried",
+        "usage_declare_a_tool_idempotent::idempotent_is_declared",
+        "usage_retry_an_idempotent_tool::an_idempotent_tool_is_retried_with_its_key"
+      ]
+    },
+    {
+      "id": "ch-tool-error-truncated-by-cap",
+      "translates": "ch-tool-error-truncated-by-cap",
+      "guarantee": "A ToolOutput::Error from execute passes unchanged past the size cap (FR-RV1): a long coded error is not truncated.",
+      "outcome": "caught",
+      "failures": [
+        "usage_report_a_tool_failure_to_the_model::a_coded_error_reaches_the_model_unchanged"
+      ]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "schema-without-json-schema-throws-plain-error",
+      "reason": "ts-only gap of conformance/parity/rust.md (bring-your-own-json-schema FR-TL5): a Rust ToolInputSchema always holds its JSON Schema (its schema field is a JsonSchema), so a check without a JSON Schema does not compile and define_tool has no such error path."
+    },
+    {
+      "translates": "schema-converter-failure-throws-plain-error",
+      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, the date case): the Rust tool takes the caller's JSON Schema as JSON and converts no schema library's types, so there is no converter whose failure define_tool reports."
+    },
+    {
+      "translates": "input-schema-uses-output-form",
+      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so there is no input or output form to choose; ToolSpec.input_schema is the caller's JsonSchema unchanged."
+    },
+    {
+      "translates": "input-schema-wrong-draft",
+      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition): Rust converts no schema library's schema, so it targets no JSON Schema draft; the caller's JsonSchema, $schema included, is sent unchanged."
+    },
+    {
+      "translates": "max-result-bytes-fraction-accepted",
+      "reason": "Enforced by the Rust type system: max_result_bytes is an Option<usize>, so a non-integer value does not compile and no runtime check exists to break."
+    },
+    {
+      "translates": "ch-timeout-applies-only-with-injected-signal",
+      "reason": "Divergence D-7: lugos-tools has no timer, so a timeout_ms without timeout_signal is a config_invalid error and the reference's default AbortSignal.timeout path does not exist in Rust."
+    },
+    {
+      "translates": "ch-system-timeout-in-seconds",
+      "reason": "Divergence D-7: lugos-tools has no default timer (the reference's AbortSignal.timeout), so there is no system timeout whose unit could be wrong."
+    },
+    {
+      "translates": "ch-input-schema-not-plain-json",
+      "reason": "ts-only gap of conformance/parity/rust.md (fix-a-refused-tool-definition, JSON Schema form not a JSON object): a Rust JsonSchema is a serde_json JSON object by its type, so it is plain JSON and no runtime conversion exists to break."
+    }
+  ]
+}

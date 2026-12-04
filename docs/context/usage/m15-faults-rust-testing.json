@@ -1,0 +1,488 @@
+{
+  "package": "testing",
+  "language": "rust",
+  "reports": [
+    {
+      "id": "fakemodel-cycles-past-the-script",
+      "translates": "fakemodel-cycles-past-the-script",
+      "guarantee": "fake_model: a model call past the script yields one error part; here it replays the script from the start.",
+      "outcome": "caught",
+      "failures": ["usage_script_a_model::scripted_turns_times_and_ids_are_deterministic"]
+    },
+    {
+      "id": "fakemodel-skips-the-first-turn",
+      "translates": "fakemodel-skips-the-first-turn",
+      "guarantee": "fake_model: model call n answers with turn n of the script, in order.",
+      "outcome": "caught",
+      "failures": [
+        "unit_model_port_cases::fails_the_ordering_case",
+        "usage_check_a_model_port_with_the_contract::fake_model_passes_and_a_part_after_finish_fails",
+        "usage_pin_the_clock_and_ids::pinned_runs_are_repeatable",
+        "usage_script_a_model::scripted_turns_times_and_ids_are_deterministic",
+        "usage_script_a_model::a_short_or_faulty_script_ends_with_run_error",
+        "usage_script_a_model::provider_data_comes_first_in_the_history"
+      ]
+    },
+    {
+      "id": "fixedclock-advances-before-the-first-reading",
+      "translates": "fixedclock-advances-before-the-first-reading",
+      "guarantee": "fixed_clock: the first now() returns start, then each reading advances by step.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_write_runs::each_run_case_writes_the_reference_record",
+        "usage_pin_the_clock_and_ids::a_fixed_clock_starts_at_start_and_advances_by_step",
+        "usage_script_a_model::scripted_turns_times_and_ids_are_deterministic"
+      ]
+    },
+    {
+      "id": "fixedclock-default-step-is-one",
+      "translates": "fixedclock-default-step-is-one",
+      "guarantee": "fixed_clock: a step of 0 never advances, so every now() returns start (Rust has no default step; the step-0 clock is the reference's default).",
+      "outcome": "caught",
+      "failures": [
+        "usage_pin_the_clock_and_ids::a_fixed_clock_starts_at_start_and_advances_by_step"
+      ]
+    },
+    {
+      "id": "sequentialids-start-at-zero",
+      "translates": "sequentialids-start-at-zero",
+      "guarantee": "sequential_ids: ids are <prefix>1, <prefix>2, and so on.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_events::data_fixtures_reproduce",
+        "conformance_runs::dropping_residual_drops_the_running_tool",
+        "conformance_runs::the_abort_case_hands_the_running_tool_to_residual",
+        "conformance_runs::each_run_fixture_resumes_in_rust",
+        "conformance_write_runs::each_run_case_writes_the_reference_record",
+        "usage_pin_the_clock_and_ids::pinned_runs_are_repeatable",
+        "usage_script_a_model::scripted_turns_times_and_ids_are_deterministic"
+      ]
+    },
+    {
+      "id": "sequentialids-default-prefix-lacks-dash",
+      "translates": "sequentialids-default-prefix-lacks-dash",
+      "guarantee": "sequential_ids: the ids carry the prefix as given, such as id- (Rust has no default prefix; the fault drops the dash as the reference's does).",
+      "outcome": "caught",
+      "failures": [
+        "conformance_events::data_fixtures_reproduce",
+        "conformance_runs::the_abort_case_hands_the_running_tool_to_residual",
+        "conformance_runs::dropping_residual_drops_the_running_tool",
+        "conformance_runs::each_run_fixture_resumes_in_rust",
+        "conformance_write_runs::each_run_case_writes_the_reference_record",
+        "usage_pin_the_clock_and_ids::pinned_runs_are_repeatable",
+        "usage_script_a_model::scripted_turns_times_and_ids_are_deterministic"
+      ]
+    },
+    {
+      "id": "replay-ignores-the-body",
+      "translates": "replay-ignores-the-body",
+      "guarantee": "record_replay replay: a cassette matches on its method, URL and normalized body; another body does not match.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_cassettes::every_text_cassette_replays_in_place_and_a_changed_body_fails",
+        "usage_replay_recorded_http_exchanges::multipart_uploads_match_field_by_field"
+      ]
+    },
+    {
+      "id": "replay-serves-a-cassette-twice",
+      "translates": "replay-serves-a-cassette-twice",
+      "guarantee": "record_replay replay: serves the first unused matching cassette, so two identical requests get two recorded responses in order.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_cassettes::every_text_cassette_replays_in_place_and_a_changed_body_fails",
+        "usage_replay_recorded_http_exchanges::method_and_body_are_part_of_the_match",
+        "usage_replay_recorded_http_exchanges::identical_requests_get_their_responses_in_order",
+        "usage_replay_recorded_http_exchanges::multipart_uploads_match_field_by_field"
+      ]
+    },
+    {
+      "id": "replay-json-key-order-matters",
+      "translates": "replay-json-key-order-matters",
+      "guarantee": "record_replay replay: JSON bodies compare with keys sorted, so key order does not matter.",
+      "outcome": "caught",
+      "failures": [
+        "usage_replay_recorded_http_exchanges::replay_serves_the_matching_cassette_and_refuses_another_request"
+      ]
+    },
+    {
+      "id": "replay-answers-404-instead-of-rejecting",
+      "translates": "replay-answers-404-instead-of-rejecting",
+      "guarantee": "record_replay replay: a request with no matching cassette rejects (FR-K3).",
+      "outcome": "caught",
+      "failures": [
+        "conformance_cassettes::every_text_cassette_replays_in_place_and_a_changed_body_fails",
+        "usage_replay_recorded_http_exchanges::missing_folders_bad_files_and_dropped_requests",
+        "usage_replay_recorded_http_exchanges::replay_serves_the_matching_cassette_and_refuses_another_request",
+        "usage_replay_recorded_http_exchanges::status_headers_and_query_are_replayed",
+        "usage_replay_recorded_http_exchanges::method_and_body_are_part_of_the_match",
+        "usage_replay_recorded_http_exchanges::identical_requests_get_their_responses_in_order",
+        "usage_replay_recorded_http_exchanges::multipart_uploads_match_field_by_field"
+      ]
+    },
+    {
+      "id": "replay-ignores-the-method",
+      "translates": "replay-ignores-the-method",
+      "guarantee": "record_replay replay: a cassette matches on its method; a GET never serves a recorded POST.",
+      "outcome": "caught",
+      "failures": ["usage_replay_recorded_http_exchanges::method_and_body_are_part_of_the_match"]
+    },
+    {
+      "id": "record-keeps-a-non-key-authorization-header",
+      "translates": "record-keeps-a-non-key-authorization-header",
+      "guarantee": "record_replay record: the Authorization header is written as [REDACTED] whatever its value (FR-K4).",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::secret_and_listed_headers_are_redacted"
+      ]
+    },
+    {
+      "id": "record-redactheaders-is-case-sensitive",
+      "translates": "record-redactheaders-is-case-sensitive",
+      "guarantee": "record_replay record: redact_headers names are compared without case.",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::secret_and_listed_headers_are_redacted"
+      ]
+    },
+    {
+      "id": "record-keeps-a-key-in-the-request-body",
+      "translates": "record-keeps-a-key-in-the-request-body",
+      "guarantee": "record_replay record: key-like values in the request body are redacted in the written cassette (FR-K4).",
+      "outcome": "caught",
+      "failures": ["usage_record_http_exchanges_without_secrets::record_mode_writes_no_secret"]
+    },
+    {
+      "id": "record-ignores-the-fetch-option",
+      "translates": "record-ignores-the-fetch-option",
+      "guarantee": "record_replay record: sends each request through options.fetch, not another transport (Rust has no global fetch; the fault uses another transport instead).",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted",
+        "usage_record_http_exchanges_without_secrets::secret_and_listed_headers_are_redacted",
+        "usage_record_http_exchanges_without_secrets::a_multipart_file_is_recorded_as_its_size_and_digest",
+        "usage_record_http_exchanges_without_secrets::record_mode_writes_no_secret",
+        "usage_replay_recorded_http_exchanges::empty_and_decoded_bodies_are_replayed_as_recorded",
+        "usage_replay_recorded_http_exchanges::method_and_body_are_part_of_the_match",
+        "usage_replay_recorded_http_exchanges::a_malformed_multipart_body_matches_as_text",
+        "usage_replay_recorded_http_exchanges::identical_requests_get_their_responses_in_order",
+        "usage_replay_recorded_http_exchanges::status_headers_and_query_are_replayed",
+        "usage_replay_recorded_http_exchanges::multipart_uploads_match_field_by_field"
+      ]
+    },
+    {
+      "id": "multipart-digest-written-ungrouped",
+      "translates": "multipart-digest-written-ungrouped",
+      "guarantee": "record_replay multipart: a file is kept as its SHA-256 digest in hexadecimal groups of eight, and matches on that digest.",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::a_multipart_file_is_recorded_as_its_size_and_digest"
+      ]
+    },
+    {
+      "id": "findkeylike-misses-short-sk-keys",
+      "translates": "findkeylike-misses-short-sk-keys",
+      "guarantee": "find_key_like: finds sk- keys (16 or more characters after sk-).",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::find_key_like_finds_keys_and_ignores_text",
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted"
+      ]
+    },
+    {
+      "id": "findkeylike-misses-uuid-keys",
+      "translates": "findkeylike-misses-uuid-keys",
+      "guarantee": "find_key_like: finds UUID-shaped keys.",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::find_key_like_finds_keys_and_ignores_text",
+        "usage_record_http_exchanges_without_secrets::record_mode_writes_no_secret"
+      ]
+    },
+    {
+      "id": "denynetwork-records-no-attempt",
+      "translates": "denynetwork-records-no-attempt",
+      "guarantee": "deny_network: each refused request is recorded in attempts (FR-K2).",
+      "outcome": "caught",
+      "failures": [
+        "usage_forbid_network_access_in_tests::a_denial_refuses_and_records_each_attempt",
+        "usage_forbid_network_access_in_tests::each_denial_records_only_its_own_attempts",
+        "usage_forbid_network_access_in_tests::the_attempt_is_recorded_even_when_caught",
+        "usage_forbid_network_access_in_tests::the_attempt_records_the_url_as_text"
+      ]
+    },
+    {
+      "id": "denynetwork-request-target-is-object",
+      "translates": "denynetwork-request-target-is-object",
+      "guarantee": "deny_network: a refused request records its URL as the target, not the request's debug form.",
+      "outcome": "caught",
+      "failures": [
+        "usage_forbid_network_access_in_tests::a_denial_refuses_and_records_each_attempt",
+        "usage_forbid_network_access_in_tests::the_attempt_is_recorded_even_when_caught",
+        "usage_forbid_network_access_in_tests::the_attempt_records_the_url_as_text"
+      ]
+    },
+    {
+      "id": "seededrandom-int-excludes-max",
+      "translates": "seededrandom-int-excludes-max",
+      "guarantee": "seeded_random: int(min, max) is inclusive of max.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_seeded::integers_and_picks",
+        "usage_draw_repeatable_random_values::draws_stay_in_range_and_reach_every_value"
+      ]
+    },
+    {
+      "id": "seededrandom-small-seeds-collide",
+      "translates": "seededrandom-small-seeds-collide",
+      "guarantee": "seeded_random: the sequence depends on the seed; different seeds give different sequences.",
+      "outcome": "caught",
+      "failures": [
+        "conformance_seeded::every_seeded_draw",
+        "usage_draw_repeatable_random_values::the_same_seed_gives_the_same_sequence"
+      ]
+    },
+    {
+      "id": "seededrandom-pick-always-first",
+      "translates": "seededrandom-pick-always-first",
+      "guarantee": "seeded_random: pick draws an element at random, not always the first.",
+      "outcome": "caught",
+      "failures": ["usage_draw_repeatable_random_values::draws_stay_in_range_and_reach_every_value"]
+    },
+    {
+      "id": "modelcontract-accepts-a-part-after-finish",
+      "translates": "modelcontract-accepts-a-part-after-finish",
+      "guarantee": "model_port_contract: the stream case fails a port that yields a part after finish (FR-A4).",
+      "outcome": "caught",
+      "failures": [
+        "usage_check_a_model_port_with_the_contract::fake_model_passes_and_a_part_after_finish_fails"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-an-id-without-colon",
+      "translates": "modelcontract-accepts-an-id-without-colon",
+      "guarantee": "model_port_contract: the id case fails a port whose id is not provider:model.",
+      "outcome": "caught",
+      "failures": ["unit_model_port_cases::fails_the_id_case_for_a_malformed_id"]
+    },
+    {
+      "id": "modelcontract-scenario-loses-provider-data",
+      "translates": "modelcontract-scenario-loses-provider-data",
+      "guarantee": "model_port_scenarios: the tool-call reply starts with a provider-data part.",
+      "outcome": "caught",
+      "failures": ["usage_check_a_model_port_with_the_contract::the_scenarios_requests_and_replies"]
+    },
+    {
+      "id": "conversationcontract-ignores-last",
+      "translates": "conversationcontract-ignores-last",
+      "guarantee": "conversation_store_contract: fails a store whose load ignores last.",
+      "outcome": "caught",
+      "failures": [
+        "usage_check_a_conversation_store_with_the_contract::the_store_passes_and_planted_stores_fail"
+      ]
+    },
+    {
+      "id": "conversationcontract-accepts-a-duplicate-runid",
+      "translates": "conversationcontract-accepts-a-duplicate-runid",
+      "guarantee": "conversation_store_contract: fails a store that appends an exchange whose run_id it already holds.",
+      "outcome": "caught",
+      "failures": ["usage_check_a_conversation_store_with_the_contract::one_exchange_per_run_id"]
+    },
+    {
+      "id": "runcontract-accepts-strict-expiry",
+      "translates": "runcontract-accepts-strict-expiry",
+      "guarantee": "run_store_contract: fails a store that refuses a lease whose expires_at equals now (expires_at <= now is expired).",
+      "outcome": "caught",
+      "failures": ["usage_check_a_run_store_with_the_contract::a_lease_expiring_now_is_expired"]
+    },
+    {
+      "id": "runcontract-writes-sequentially",
+      "translates": "runcontract-writes-sequentially",
+      "guarantee": "run_store_contract: fails a store that loses one of two concurrent journal writes.",
+      "outcome": "caught",
+      "failures": [
+        "unit_run_store_contract::the_reference_store_passes_and_each_planted_store_fails"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-cookie-headers",
+      "translates": "ch-record-keeps-cookie-headers",
+      "guarantee": "record_replay record: cookie headers (Cookie, Set-Cookie) are written as [REDACTED].",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-auth-token-headers",
+      "translates": "ch-record-keeps-auth-token-headers",
+      "guarantee": "record_replay record: token headers such as x-auth-token are written as [REDACTED].",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-the-url",
+      "translates": "ch-record-keeps-a-key-in-the-url",
+      "guarantee": "record_replay record: a key-like value in the URL (?api_key=...) is redacted in the cassette.",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-a-form-field",
+      "translates": "ch-record-keeps-a-key-in-a-form-field",
+      "guarantee": "record_replay record: a key-like value in a multipart text field is redacted.",
+      "outcome": "caught",
+      "failures": [
+        "usage_record_http_exchanges_without_secrets::cookies_tokens_and_keys_in_urls_and_forms_are_redacted"
+      ]
+    },
+    {
+      "id": "ch-record-writes-status-200",
+      "translates": "ch-record-writes-status-200",
+      "guarantee": "record_replay record: the cassette keeps the response status, so a recorded 429 or 500 replays as such.",
+      "outcome": "caught",
+      "failures": [
+        "usage_replay_recorded_http_exchanges::empty_and_decoded_bodies_are_replayed_as_recorded",
+        "usage_replay_recorded_http_exchanges::status_headers_and_query_are_replayed"
+      ]
+    },
+    {
+      "id": "ch-replay-drops-response-headers",
+      "translates": "ch-replay-drops-response-headers",
+      "guarantee": "record_replay replay: the recorded response headers (content-type...) are served back.",
+      "outcome": "caught",
+      "failures": ["usage_replay_recorded_http_exchanges::status_headers_and_query_are_replayed"]
+    },
+    {
+      "id": "ch-record-keeps-content-encoding",
+      "translates": "ch-record-keeps-content-encoding",
+      "guarantee": "record_replay record: content-encoding is not written, so a recorded compressed response replays as the decoded text it was read as.",
+      "outcome": "caught",
+      "failures": [
+        "usage_replay_recorded_http_exchanges::empty_and_decoded_bodies_are_replayed_as_recorded"
+      ]
+    },
+    {
+      "id": "ch-record-unpadded-file-numbers",
+      "translates": "ch-record-unpadded-file-numbers",
+      "guarantee": "record_replay record: files are <nnn>-<method>-<path>.json, so the 10th identical request sorts after the 9th on replay.",
+      "outcome": "caught",
+      "failures": ["usage_record_http_exchanges_without_secrets::record_mode_writes_no_secret"]
+    },
+    {
+      "id": "ch-replay-ignores-the-query-string",
+      "translates": "ch-replay-ignores-the-query-string",
+      "guarantee": "record_replay replay: a cassette matches on the URL, query string included.",
+      "outcome": "caught",
+      "failures": ["usage_replay_recorded_http_exchanges::status_headers_and_query_are_replayed"]
+    },
+    {
+      "id": "ch-scenario-offers-another-tool",
+      "translates": "ch-scenario-offers-another-tool",
+      "guarantee": "model_port_scenarios: the tool-call scenario offers get_weather, the tool its tool_choice forces.",
+      "outcome": "caught",
+      "failures": ["usage_check_a_model_port_with_the_contract::the_scenarios_requests_and_replies"]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "fakemodel-ignores-an-aborted-signal",
+      "reason": "Divergence D-3: a Rust model request carries no abort signal; a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code that checks it."
+    },
+    {
+      "translates": "fakemodel-wraps-the-abort-reason",
+      "reason": "Divergence D-3: a Rust model request carries no abort signal; a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code that checks it."
+    },
+    {
+      "translates": "denynetwork-websocket-unrecorded",
+      "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+    },
+    {
+      "translates": "denynetwork-restore-not-idempotent",
+      "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+    },
+    {
+      "translates": "denynetwork-restore-drops-fetch",
+      "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+    },
+    {
+      "translates": "hashembedder-case-sensitive",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "hashembedder-not-normalised",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "hashembedder-ignores-request-dimensions",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "hashembedder-accepts-zero-dimensions",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryvector-applies-only-the-first-clause",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryvector-returns-one-hit-for-topk-zero",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryvector-sorts-ascending",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryvector-replace-appends",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryvector-delete-keeps-fingerprint",
+      "reason": "Wave 2, T21: hashEmbedder and memoryVectorPort (vectors.ts) are not implemented in lugos-testing yet (conformance/parity/rust.md: search-documents-without-an-embedding-model is wave 2)."
+    },
+    {
+      "translates": "memoryconversation-loads-the-first-exchanges",
+      "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+    },
+    {
+      "translates": "memoryconversation-shares-ids",
+      "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+    },
+    {
+      "translates": "memoryconversation-duplicate-checks-only-the-last",
+      "reason": "Wave 2, T21: memoryConversationStore (conversations.ts) is not implemented in lugos-testing yet (conformance/parity/rust.md: keep-conversations-per-tenant-in-memory is wave 2; the Rust contract tests use a support MapConversationStore)."
+    },
+    {
+      "translates": "modelcontract-accepts-an-object-input",
+      "reason": "Enforced by the Rust type system: lugos_core::ToolCall.input is a String, so a port cannot yield a parsed object (ts-only gap of conformance/parity/rust.md, check-a-model-port-with-the-contract row)."
+    },
+    {
+      "translates": "modelcontract-accepts-a-wrapped-abort",
+      "reason": "Divergence D-3: the Rust model port contract has no abort case, since a model request carries no abort signal and a model call is aborted by dropping its stream."
+    },
+    {
+      "translates": "vectorcontract-accepts-a-partial-replace",
+      "reason": "Wave 2, T21: vectorPortContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-a-vector-port-with-the-contract is wave 2)."
+    },
+    {
+      "translates": "vectorcontract-ignores-topk",
+      "reason": "Wave 2, T21: vectorPortContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-a-vector-port-with-the-contract is wave 2)."
+    },
+    {
+      "translates": "approvalcontract-accepts-unordered-pending",
+      "reason": "Wave 2, T21: approvalStoreContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-an-approval-store-with-the-contract is wave 2)."
+    },
+    {
+      "translates": "approvalcontract-accepts-a-second-claim",
+      "reason": "Wave 2, T21: approvalStoreContract is not implemented in lugos-testing yet (conformance/parity/rust.md: check-an-approval-store-with-the-contract is wave 2)."
+    },
+    {
+      "translates": "ch-denynetwork-restore-keeps-an-added-global",
+      "reason": "ts-only gap of conformance/parity/rust.md (forbid-network-access-in-tests row): Rust has no ambient network global (fetch, EventSource, WebSocket) to patch or restore; deny_network() returns a NetworkDenial transport the caller passes, and it has no restore()."
+    }
+  ]
+}

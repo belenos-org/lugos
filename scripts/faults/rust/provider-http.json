@@ -1,0 +1,586 @@
+[
+  {
+    "id": "base-url-query-dropped",
+    "translates": "base-url-query-dropped",
+    "file": "rust/provider-http/src/transport/base_url.rs",
+    "find": "query: query.to_owned()",
+    "replace": "query: String::new()",
+    "guarantee": "BaseUrl::join keeps a base_url query such as ?api-version=... after each path (chat, responses, messages, embeddings, transcriptions)."
+  },
+  {
+    "id": "base-url-fragment-accepted",
+    "translates": "base-url-fragment-accepted",
+    "file": "rust/provider-http/src/transport/base_url.rs",
+    "find": "if text.contains('#') {",
+    "replace": "if text.contains(\"##\") {",
+    "guarantee": "http_provider returns a config_invalid LugosError for a base_url holding a fragment."
+  },
+  {
+    "id": "messages-max-tokens-zero-accepted",
+    "translates": "messages-max-tokens-zero-accepted",
+    "file": "rust/provider-http/src/transport/provider.rs",
+    "find": "if options.max_tokens == 0 {",
+    "replace": "if options.max_tokens == 0 && options.max_tokens > 0 {",
+    "guarantee": "HttpProvider::messages returns a config_invalid LugosError unless MessagesOptions::max_tokens is positive (0 is refused)."
+  },
+  {
+    "id": "model-credentials-lose-to-provider",
+    "translates": "model-credentials-lose-to-provider",
+    "file": "rust/provider-http/src/transport/provider.rs",
+    "find": "credentials: vec![own, credentials],",
+    "replace": "credentials: vec![credentials, own],",
+    "guarantee": "A model's own api_key and headers are applied after the provider's, so a personal key per run wins over the application key."
+  },
+  {
+    "id": "model-body-loses-to-provider",
+    "translates": "model-body-loses-to-provider",
+    "file": "rust/provider-http/src/transport/provider.rs",
+    "find": "self.config.body.iter().chain(&options.body)",
+    "replace": "options.body.iter().chain(&self.config.body)",
+    "guarantee": "body fields merge shallowly with the model's body applied after the provider's: a field both set takes the model's value."
+  },
+  {
+    "translates": "fetch-read-at-construction",
+    "reason": "Enforced by the Rust type system: HttpProviderConfig::transport is a required Arc<dyn HttpTransport> the caller passes in, so there is no ambient globalThis.fetch to read at construction or at each request."
+  },
+  {
+    "id": "api-key-empty-accepted",
+    "translates": "api-key-empty-accepted",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "if key.is_empty() || !valid(",
+    "replace": "if !valid(",
+    "guarantee": "An api_key returning an empty string fails the model call with credentials_unavailable, and no request is sent."
+  },
+  {
+    "id": "api-key-sent-without-bearer",
+    "translates": "api-key-sent-without-bearer",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "let bearer = format!(\"Bearer {key}\");",
+    "replace": "let bearer = key.clone();",
+    "guarantee": "api_key is sent as authorization: Bearer <key>."
+  },
+  {
+    "id": "headers-later-source-loses",
+    "translates": "headers-later-source-loses",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "set_header(&mut headers, &name, &value);",
+    "replace": "if !headers.iter().any(|(key, _)| key.eq_ignore_ascii_case(&name)) {\n                    set_header(&mut headers, &name, &value);\n                }",
+    "guarantee": "headers_for merges headers case-insensitively with a later source winning: provider api_key, provider headers, model api_key, model headers."
+  },
+  {
+    "id": "credentials-failure-wrong-code",
+    "translates": "credentials-failure-wrong-code",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "ProviderError::new(ProviderErrorCode::CredentialsUnavailable, 0, message)",
+    "replace": "ProviderError::new(ProviderErrorCode::ProviderError, 0, message)",
+    "guarantee": "A credential or body resolver that fails gives a ProviderError of code CredentialsUnavailable."
+  },
+  {
+    "id": "body-callback-reserved-field-sent",
+    "translates": "body-callback-reserved-field-sent",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "if let Some(field) = reserved_in(&added, reserved) {",
+    "replace": "if let Some(field) = reserved_in(&added, reserved).filter(|field| field == \"never.reserved\") {",
+    "guarantee": "A body resolver returning a reserved field ends the model call with an error part holding a config_invalid LugosError naming the field, with nothing sent."
+  },
+  {
+    "id": "output-config-effort-dropped",
+    "translates": "output-config-effort-dropped",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "value.extend(own.clone());",
+    "replace": "value = own.clone();",
+    "guarantee": "Messages: body { output_config: { effort } } is kept, lugos adding format to it for a JSON response format."
+  },
+  {
+    "translates": "abort-while-credentials-pending-becomes-error",
+    "reason": "Divergence D-3: Rust resolvers (Resolvable) get no abort signal and a model call is aborted by dropping its stream, so there is no signal reason to reject with and no code path that could turn an abort into a credentials_unavailable error part."
+  },
+  {
+    "id": "credentials-error-retryable",
+    "translates": "credentials-error-retryable",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "ProviderErrorCode::ProviderError => is_retryable_status(status),",
+    "replace": "ProviderErrorCode::ProviderError | ProviderErrorCode::CredentialsUnavailable => {\n                is_retryable_status(status)\n            }",
+    "guarantee": "ProviderError::retryable is never true for code CredentialsUnavailable."
+  },
+  {
+    "id": "retry-on-any-4xx",
+    "translates": "retry-on-any-4xx",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "status >= 500",
+    "replace": "status >= 400",
+    "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried: a 401 or a 400 is not (FR-P4)."
+  },
+  {
+    "id": "legacy-envelope-ignored",
+    "translates": "legacy-envelope-ignored",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "Some(&json!(\"error\"))",
+    "replace": "Some(&json!(\"error.legacy\"))",
+    "guarantee": "The legacy error envelope { object: 'error', message, type, code } is parsed like { error: {...} } (FR-P4)."
+  },
+  {
+    "id": "max-retries-off-by-one",
+    "translates": "max-retries-off-by-one",
+    "file": "rust/provider-http/src/transport/http.rs",
+    "find": "retries >= max_retries",
+    "replace": "retries > max_retries",
+    "guarantee": "With max_retries 2 a failing endpoint gets 3 attempts in all, then the model call fails with a ProviderError (FR-P4)."
+  },
+  {
+    "id": "credentials-failure-marked-sent",
+    "translates": "credentials-failure-marked-sent",
+    "file": "rust/provider-http/src/transport/http.rs",
+    "find": "request_sent: retries > 0",
+    "replace": "request_sent: true",
+    "guarantee": "When credentials cannot be resolved, the error part carries request_sent: Some(false), so no usage is counted."
+  },
+  {
+    "id": "messages-version-header-overridable",
+    "translates": "messages-version-header-overridable",
+    "file": "rust/provider-http/src/transport/models.rs",
+    "find": "set_header(&mut headers, name, value);",
+    "replace": "if !headers.iter().any(|(key, _)| key.eq_ignore_ascii_case(name)) {\n                    set_header(&mut headers, name, value);\n                }",
+    "guarantee": "Messages: anthropic-version 2026-10-21 is set after the caller's headers, replacing a caller's anthropic-version."
+  },
+  {
+    "id": "retry-after-ignored",
+    "translates": "retry-after-ignored",
+    "file": "rust/provider-http/src/mapping/retry.rs",
+    "find": "if milliseconds <= MAX_RETRY_AFTER_MS {",
+    "replace": "if milliseconds < 0.0 {",
+    "guarantee": "A Retry-After in seconds (up to 60 s) sets the wait before the retry, through HttpTransport::sleep (FR-P4)."
+  },
+  {
+    "translates": "abort-mid-stream-keeps-yielding",
+    "reason": "Divergence D-3: a Rust model call is aborted by dropping its stream, which ends it at once; there is no abort signal checked between parts, so no code path can keep yielding after an abort."
+  },
+  {
+    "id": "error-part-not-final",
+    "translates": "error-part-not-final",
+    "file": "rust/provider-http/src/transport/models.rs",
+    "find": "matches!(part, ModelStreamPart::Error { .. })",
+    "replace": "matches!(part, ModelStreamPart::Error { .. }) && parts.is_empty()",
+    "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it."
+  },
+  {
+    "id": "chat-eof-not-interrupted",
+    "translates": "chat-eof-not-interrupted",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "None => (Unified::Interrupted, None),",
+    "replace": "None => (Unified::Stop, None),",
+    "guarantee": "A chat stream that ends without [DONE] and without a finish reason finishes Unified::Interrupted (FR-P6)."
+  },
+  {
+    "id": "chat-usage-first-not-last",
+    "translates": "chat-usage-first-not-last",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "self.usage = Some(usage);",
+    "replace": "self.usage = self.usage.or(Some(usage));",
+    "guarantee": "The chat finish part carries the last usage reported in the stream (FR-P1)."
+  },
+  {
+    "id": "chat-tool-arguments-not-joined",
+    "translates": "chat-tool-arguments-not-joined",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "call.input.push_str(&text(&function[\"arguments\"]));",
+    "replace": "call.input = text(&function[\"arguments\"]);",
+    "guarantee": "Chat tool-call fragments keyed by index are assembled into complete tool calls with their whole JSON input (FR-P2)."
+  },
+  {
+    "id": "chat-max-tokens-field-ignored",
+    "translates": "chat-max-tokens-field-ignored",
+    "file": "rust/provider-http/src/mapping/request.rs",
+    "find": "copy(&mut body, request, \"maxOutputTokens\", field);",
+    "replace": "copy(&mut body, request, \"maxOutputTokens\", \"max_tokens\");\n    let _ = field;",
+    "guarantee": "MaxTokensField::MaxCompletionTokens sends max_output_tokens as max_completion_tokens instead of max_tokens."
+  },
+  {
+    "id": "chat-json-schema-dropped",
+    "translates": "chat-json-schema-dropped",
+    "file": "rust/provider-http/src/mapping/request.rs",
+    "find": "json!({ \"name\": \"output\", \"schema\": request[\"responseFormat\"][\"schema\"] })",
+    "replace": "json!({ \"name\": \"output\" })",
+    "guarantee": "response_format json becomes response_format { type: 'json_schema', json_schema: { name: 'output', schema } } (FR-P3)."
+  },
+  {
+    "id": "chat-include-usage-dropped",
+    "translates": "chat-include-usage-dropped",
+    "file": "rust/provider-http/src/mapping/request.rs",
+    "find": "json!({ \"include_usage\": true })",
+    "replace": "json!({ \"include_usage\": false })",
+    "guarantee": "A chat body asks for usage with stream_options.include_usage: true (FR-P3)."
+  },
+  {
+    "id": "responses-store-true",
+    "translates": "responses-store-true",
+    "file": "rust/provider-http/src/mapping/responses_request.rs",
+    "find": "body.insert(\"store\".to_owned(), json!(false));",
+    "replace": "body.insert(\"store\".to_owned(), json!(true));",
+    "guarantee": "Open Responses is stateless: every body sends store: false."
+  },
+  {
+    "id": "responses-completed-with-calls-stays-stop",
+    "translates": "responses-completed-with-calls-stays-stop",
+    "file": "rust/provider-http/src/mapping/responses_stream.rs",
+    "find": "let any = !calls.is_empty();",
+    "replace": "let any = calls.len() > 1;",
+    "guarantee": "Open Responses: after response.completed the finish reason is ToolCalls when a tool call came out."
+  },
+  {
+    "id": "responses-no-terminal-not-interrupted",
+    "translates": "responses-no-terminal-not-interrupted",
+    "file": "rust/provider-http/src/mapping/responses_stream.rs",
+    "find": "None => finish(Unified::Interrupted, None, None),",
+    "replace": "None => finish(Unified::Stop, None, None),",
+    "guarantee": "Open Responses: a stream that ends without a terminal event finishes Interrupted, after any tool call it streamed."
+  },
+  {
+    "id": "responses-reasoning-without-encrypted-kept",
+    "translates": "responses-reasoning-without-encrypted-kept",
+    "file": "rust/provider-http/src/mapping/responses_stream.rs",
+    "find": "if encrypted.is_none() && content.is_empty() {",
+    "replace": "if encrypted.is_none() && content.is_empty() && reasoning_text && !reasoning_text {",
+    "guarantee": "Open Responses: a reasoning item without encrypted_content (and without reasoning_text) is dropped: no provider-data part, nothing sent back."
+  },
+  {
+    "id": "responses-reasoning-id-sent-back",
+    "translates": "responses-reasoning-id-sent-back",
+    "file": "rust/provider-http/src/mapping/responses_stream.rs",
+    "find": "let mut kept = json!({ \"type\": \"reasoning\", \"summary\": summary });",
+    "replace": "let mut kept = json!({ \"type\": \"reasoning\", \"summary\": summary });\n    if let Some(id) = item.get(\"id\").filter(|id| id.is_string()) {\n        kept[\"id\"] = id.clone();\n    }",
+    "guarantee": "Open Responses: a reasoning item is sent back as { type: 'reasoning', summary, encrypted_content }, without its id."
+  },
+  {
+    "id": "provider-data-of-other-source-sent",
+    "translates": "provider-data-of-other-source-sent",
+    "file": "rust/provider-http/src/mapping/placement.rs",
+    "find": "part[\"source\"] == source",
+    "replace": "!source.is_empty()",
+    "guarantee": "Only provider data whose source is this provider's (open-responses/<name>, messages/<name>) is sent back (FR-PD3)."
+  },
+  {
+    "id": "provider-data-placed-before-tool-calls",
+    "translates": "provider-data-placed-before-tool-calls",
+    "file": "rust/provider-http/src/mapping/placement.rs",
+    "find": "calls.min(count)",
+    "replace": "calls.min(0)",
+    "guarantee": "A reasoning item or thinking block goes back at its place among the text and the tool calls."
+  },
+  {
+    "id": "messages-tool-error-flag-dropped",
+    "translates": "messages-tool-error-flag-dropped",
+    "file": "rust/provider-http/src/mapping/messages_request.rs",
+    "find": "block[\"is_error\"] = json!(true);",
+    "replace": "block[\"is_error\"] = json!(false);",
+    "guarantee": "Messages: a tool error goes as a tool_result block with is_error: true."
+  },
+  {
+    "id": "messages-required-not-any",
+    "translates": "messages-required-not-any",
+    "file": "rust/provider-http/src/mapping/messages_request.rs",
+    "find": "(None, Some(\"required\")) => json!({ \"type\": \"any\" }),\n",
+    "replace": "",
+    "guarantee": "Messages: tool choice required becomes tool_choice { type: 'any' }."
+  },
+  {
+    "id": "messages-max-tokens-ignores-budget",
+    "translates": "messages-max-tokens-ignores-budget",
+    "file": "rust/provider-http/src/mapping/messages_request.rs",
+    "find": "json!(max_tokens.min(limit))",
+    "replace": "json!(max_tokens.max(limit))",
+    "guarantee": "Messages: max_tokens is MessagesOptions::max_tokens, or the request's maxOutputTokens when smaller."
+  },
+  {
+    "id": "messages-cache-tokens-not-counted",
+    "translates": "messages-cache-tokens-not-counted",
+    "file": "rust/provider-http/src/mapping/messages_stream.rs",
+    "find": "+ count(written) + count(read)",
+    "replace": "+ count(written)",
+    "guarantee": "Messages: input_tokens is input_tokens plus cache_creation_input_tokens and cache_read_input_tokens."
+  },
+  {
+    "id": "messages-pause-turn-taken-as-stop",
+    "translates": "messages-pause-turn-taken-as-stop",
+    "file": "rust/provider-http/src/mapping/messages_stream.rs",
+    "find": "\"pause_turn\" => Unified::Interrupted,",
+    "replace": "\"pause_turn\" => Unified::Stop,",
+    "guarantee": "Messages: stop_reason pause_turn finishes Interrupted, so the run ends model_incomplete rather than taking the reply as the answer."
+  },
+  {
+    "id": "messages-error-event-ignored",
+    "translates": "messages-error-event-ignored",
+    "file": "rust/provider-http/src/mapping/messages_stream.rs",
+    "find": "\"error\" => {",
+    "replace": "\"error-event\" => {",
+    "guarantee": "Messages: an error event ends the stream with an error part holding a ProviderError."
+  },
+  {
+    "id": "embedding-index-ignored",
+    "translates": "embedding-index-ignored",
+    "file": "rust/provider-http/src/mapping/embedding.rs",
+    "find": "item.get(\"index\").filter(|index| index.is_number()).cloned().unwrap_or(json!(position))",
+    "replace": "json!(position)",
+    "guarantee": "Embeddings come back in input order, placed by each item's index (FR-P7)."
+  },
+  {
+    "id": "embedding-dimensions-dropped",
+    "translates": "embedding-dimensions-dropped",
+    "file": "rust/provider-http/src/mapping/embedding.rs",
+    "find": "body[\"dimensions\"] = json!(dimensions);",
+    "replace": "let _ = dimensions;",
+    "guarantee": "embed passes dimensions when set (FR-P7)."
+  },
+  {
+    "id": "transcription-language-not-sent",
+    "translates": "transcription-language-not-sent",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "if let Some(language) = &request.language {",
+    "replace": "if let Some(language) = request.language.as_ref().filter(|language| language.is_empty()) {",
+    "guarantee": "transcribe sends language in the multipart form when set (FR-P8)."
+  },
+  {
+    "id": "transcription-segments-dropped",
+    "translates": "transcription-segments-dropped",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "let raw = value[\"segments\"].as_array().map_or(&[][..], Vec::as_slice);",
+    "replace": "let raw: &[Value] = &[];",
+    "guarantee": "transcribe returns the start, end and text of each segment the endpoint returns (FR-P8)."
+  },
+  {
+    "id": "retry-backoff-uncapped",
+    "translates": "retry-backoff-uncapped",
+    "file": "rust/provider-http/src/mapping/retry.rs",
+    "find": ".min(MAX_BACKOFF_MS)",
+    "replace": ".min(MAX_BACKOFF_MS * 1e9)",
+    "guarantee": "The backoff before a retry is 0.5 s doubled per retry, capped at 8 s (retry_delay)."
+  },
+  {
+    "id": "ch-chat-tool-calls-arrival-order",
+    "translates": "ch-chat-tool-calls-arrival-order",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "calls.sort_by_key(|call| call.index);",
+    "replace": "",
+    "guarantee": "Chat tool calls assembled by index come out in index order, whatever order their first fragments arrive in."
+  },
+  {
+    "id": "ch-chat-stops-at-finish-reason",
+    "translates": "ch-chat-stops-at-finish-reason",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "fn finished(&self) -> bool {\n        self.done\n    }",
+    "replace": "fn finished(&self) -> bool {\n        self.done || self.finish_reason.is_some()\n    }",
+    "guarantee": "With include_usage, the usage chunk that follows the finish_reason chunk is read: usage is the last one reported."
+  },
+  {
+    "id": "ch-chat-assistant-content-not-null",
+    "translates": "ch-chat-assistant-content-not-null",
+    "file": "rust/provider-http/src/mapping/request.rs",
+    "find": "if text.is_empty() && !calls.is_empty() { Value::Null } else { json!(text) }",
+    "replace": "json!(text)",
+    "guarantee": "An assistant message holding only tool calls is sent with content null."
+  },
+  {
+    "id": "ch-chat-tool-result-string-quoted",
+    "translates": "ch-chat-tool-result-string-quoted",
+    "file": "rust/provider-http/src/mapping/request.rs",
+    "find": "json!(output.as_str().map_or_else(|| output.to_string(), str::to_owned))",
+    "replace": "json!(output.to_string())",
+    "guarantee": "A string tool result is sent as is, not as a JSON-quoted string (output_text)."
+  },
+  {
+    "translates": "ch-abortable-sleep-ignores-abort",
+    "reason": "No Rust counterpart: lugos-provider-http ships no default sleep (HttpTransport::sleep is the caller's, a required trait method), and by divergence D-3 a model call waiting before a retry is aborted by dropping its future, so there is no abort listener to break."
+  },
+  {
+    "id": "ch-sse-utf8-split-across-chunks",
+    "translates": "ch-sse-utf8-split-across-chunks",
+    "file": "rust/provider-http/src/transport/sse.rs",
+    "find": "self.pending.extend_from_slice(chunk);",
+    "replace": "self.pending.extend_from_slice(String::from_utf8_lossy(chunk).as_bytes());",
+    "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact (text deltas come out as sent)."
+  },
+  {
+    "id": "ch-embedding-index-out-of-range-accepted",
+    "translates": "ch-embedding-index-out-of-range-accepted",
+    "file": "rust/provider-http/src/mapping/embedding.rs",
+    "find": "embeddings.get_mut(usize::try_from(at).ok()?)",
+    "replace": "embeddings.get_mut(usize::try_from(at).ok()?.min(count - 1))",
+    "guarantee": "embed returns a ProviderError unless there is exactly one vector per value: an index past the values is refused."
+  },
+  {
+    "id": "ch-transcription-mpeg-not-mp3",
+    "translates": "ch-transcription-mpeg-not-mp3",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "Some(\"mpeg\") => \"audio.mp3\".to_owned(),",
+    "replace": "Some(\"mpeg\") => \"audio.mpeg\".to_owned(),",
+    "guarantee": "audio/mpeg is sent as audio.mp3, since endpoints read the format from the extension (file_name_of)."
+  },
+  {
+    "id": "ch-transcription-plain-json-format",
+    "translates": "ch-transcription-plain-json-format",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "Some(\"verbose_json\".to_owned())",
+    "replace": "Some(\"json\".to_owned())",
+    "guarantee": "transcribe always asks for verbose_json so that segments come back."
+  },
+  {
+    "id": "ch-messages-non-object-input-sent",
+    "translates": "ch-messages-non-object-input-sent",
+    "file": "rust/provider-http/src/mapping/messages_request.rs",
+    "find": "Ok(Value::Object(input)) => Value::Object(input),",
+    "replace": "Ok(input @ (Value::Array(_) | Value::String(_) | Value::Number(_) | Value::Bool(_) | Value::Object(_))) => input,",
+    "guarantee": "A Messages tool_use input that is not a JSON object is sent as {}."
+  },
+  {
+    "id": "ch-messages-empty-tool-input-not-braces",
+    "translates": "ch-messages-empty-tool-input-not-braces",
+    "file": "rust/provider-http/src/mapping/messages_stream.rs",
+    "find": "let input = if json.is_empty() { \"{}\".to_owned() } else { json };",
+    "replace": "let input = json;",
+    "guarantee": "A Messages tool call with no partial_json delta comes out with input {}."
+  },
+  {
+    "id": "ch-credentials-message-leaks-cause",
+    "translates": "ch-credentials-message-leaks-cause",
+    "file": "rust/provider-http/src/transport/credentials.rs",
+    "find": "let message = \"The credentials could not be resolved: apiKey, headers or body failed\";",
+    "replace": "let message = format!(\n        \"The credentials could not be resolved: {}\",\n        cause.as_ref().map(ToString::to_string).unwrap_or_default()\n    );",
+    "guarantee": "A CredentialsUnavailable error message holds no header value or key."
+  },
+  {
+    "id": "ch-content-type-overridable",
+    "translates": "ch-content-type-overridable",
+    "file": "rust/provider-http/src/transport/models.rs",
+    "find": "set_header(&mut headers, \"content-type\", &kind);",
+    "replace": "if !headers.iter().any(|(key, _)| key == \"content-type\") {\n                set_header(&mut headers, \"content-type\", &kind);\n            }",
+    "guarantee": "content-type stays the adapter's whatever headers the caller sets."
+  },
+  {
+    "id": "min-provider-error-name",
+    "translates": "min-provider-error-name",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "\"name\": \"ProviderError\",",
+    "replace": "\"name\": \"LugosError\",",
+    "guarantee": "A failed exchange is a ProviderError: the error part's JSON form (ProviderError::to_value) has name ProviderError, and the run ends with run.error { name: 'ProviderError', ... }."
+  },
+  {
+    "id": "min-retry-after-over-60s-honoured",
+    "translates": "min-retry-after-over-60s-honoured",
+    "file": "rust/provider-http/src/mapping/retry.rs",
+    "find": "const MAX_RETRY_AFTER_MS: f64 = 60_000.0;",
+    "replace": "const MAX_RETRY_AFTER_MS: f64 = 3_600_000.0;",
+    "guarantee": "Retries wait after Retry-After in seconds, up to 60 s, else after an exponential backoff (retry_delay)."
+  },
+  {
+    "id": "min-409-not-retried",
+    "translates": "min-409-not-retried",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "0 | 408 | 409 | 429",
+    "replace": "0 | 408 | 429",
+    "guarantee": "Network errors, 408, 409, 429 and 5xx are retried (is_retryable_status)."
+  },
+  {
+    "id": "min-plain-body-message",
+    "translates": "min-plain-body-message",
+    "file": "rust/provider-http/src/mapping/errors.rs",
+    "find": "envelope_of(&value).unwrap_or(&Map::new())",
+    "replace": "envelope_of(&value).unwrap_or(&Map::from_iter([(\"message\".to_owned(), Value::String(body.to_owned()))]))",
+    "guarantee": "The final failure is a ProviderError parsed from either error envelope; anything else gives the HTTP status as its message (error_from_response)."
+  },
+  {
+    "id": "min-network-error-status",
+    "translates": "min-network-error-status",
+    "file": "rust/provider-http/src/transport/models.rs",
+    "find": "=\n                ProviderError::new(ProviderErrorCode::ProviderError, 0,",
+    "replace": "=\n                ProviderError::new(ProviderErrorCode::ProviderError, 503,",
+    "guarantee": "An HTTP error has status the HTTP status, 0 when no response arrived (classify)."
+  },
+  {
+    "id": "min-chat-empty-delta-emitted",
+    "translates": "min-chat-empty-delta-emitted",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "delta[\"content\"].as_str().filter(|text| !text.is_empty())",
+    "replace": "delta[\"content\"].as_str()",
+    "guarantee": "Text deltas come out as they arrive: an empty chat delta is no text."
+  },
+  {
+    "id": "min-chat-new-id-continues-last",
+    "translates": "min-chat-new-id-continues-last",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "(id.is_empty() || id == self.calls[last].id).then_some(last)",
+    "replace": "Some(last)",
+    "guarantee": "A server that sends no index starts a new call with each new id, and a fragment with neither continues the last call (ChatFold::continued)."
+  },
+  {
+    "id": "min-chat-function-call-not-tool-calls",
+    "translates": "min-chat-function-call-not-tool-calls",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "\"tool_calls\" | \"function_call\" => Unified::ToolCalls,",
+    "replace": "\"tool_calls\" => Unified::ToolCalls,",
+    "guarantee": "The chat finish reason is mapped: function_call is ToolCalls."
+  },
+  {
+    "id": "min-chat-done-without-finish-stop",
+    "translates": "min-chat-done-without-finish-stop",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "None if self.done => (Unified::Other, None),",
+    "replace": "None if self.done => (Unified::Stop, None),",
+    "guarantee": "Without a finish reason, the chat reason is Other after [DONE], Interrupted without (ChatFold::end)."
+  },
+  {
+    "id": "min-chat-envelope-in-stream-ignored",
+    "translates": "min-chat-envelope-in-stream-ignored",
+    "file": "rust/provider-http/src/mapping/stream.rs",
+    "find": "if let Some(failure) = error_from_envelope(status, &value) {",
+    "replace": "if let Some(failure) = error_from_envelope(status, &value).filter(|_| status != 200) {",
+    "guarantee": "A failed exchange is a value: the model call ends with an error part holding a ProviderError, also for an error envelope inside a 200 chat stream."
+  },
+  {
+    "id": "min-embedding-usage-total-tokens",
+    "translates": "min-embedding-usage-total-tokens",
+    "file": "rust/provider-http/src/mapping/embedding.rs",
+    "find": "value[\"usage\"][\"prompt_tokens\"]",
+    "replace": "value[\"usage\"][\"total_tokens\"]",
+    "guarantee": "EmbeddingResponse::input_tokens is the reported prompt_tokens."
+  },
+  {
+    "id": "min-embedding-usage-invented",
+    "translates": "min-embedding-usage-invented",
+    "file": "rust/provider-http/src/mapping/embedding.rs",
+    "find": "value[\"usage\"][\"prompt_tokens\"].as_u64();",
+    "replace": "value[\"usage\"][\"prompt_tokens\"].as_u64().or(Some(0));",
+    "guarantee": "EmbeddingResponse::input_tokens is None when no usage is reported."
+  },
+  {
+    "id": "min-transcription-wave-not-wav",
+    "translates": "min-transcription-wave-not-wav",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "        Some(\"wave\") => \"audio.wav\".to_owned(),\n",
+    "replace": "",
+    "guarantee": "The file is named audio.<extension> after media_type; the extension is the subtype without x-, except mpeg (mp3) and wave (wav) (file_name_of)."
+  },
+  {
+    "id": "min-transcription-caller-content-type-kept",
+    "translates": "min-transcription-caller-content-type-kept",
+    "file": "rust/provider-http/src/transport/models.rs",
+    "find": "set_header(&mut headers, \"content-type\", &kind);",
+    "replace": "if !(kind.starts_with(\"multipart/\") && headers.iter().any(|(key, _)| key == \"content-type\")) {\n                set_header(&mut headers, \"content-type\", &kind);\n            }",
+    "guarantee": "Headers merge with content-type and accept set last by the adapter: a multipart form keeps its own content type."
+  },
+  {
+    "id": "min-transcription-malformed-segment-dropped",
+    "translates": "min-transcription-malformed-segment-dropped",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "raw.iter().map(segment_of).collect();",
+    "replace": "Some(raw.iter().filter_map(segment_of).collect());",
+    "guarantee": "A malformed segment gives a ProviderError rather than a transcript missing that segment (transcription_response_of)."
+  },
+  {
+    "id": "min-transcription-segments-invented",
+    "translates": "min-transcription-segments-invented",
+    "file": "rust/provider-http/src/mapping/transcription.rs",
+    "find": "let raw = value[\"segments\"].as_array().map_or(&[][..], Vec::as_slice);",
+    "replace": "let invented = [serde_json::json!({ \"start\": 0, \"end\": 0, \"text\": \"\" })];\n    let raw = value[\"segments\"].as_array().map_or(&invented[..], Vec::as_slice);",
+    "guarantee": "segments is empty when none are returned (transcription_response_of)."
+  }
+]
