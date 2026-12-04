@@ -47,6 +47,7 @@ describe('check-usage over Python', () => {
     expect(problems).toEqual([])
     expect(rows.map((row) => row.package)).toEqual([
       'python/core',
+      'python/evals',
       'python/provider-http',
       'python/testing',
       'python/tools',

@@ -168,7 +168,13 @@ describe('the repository', () => {
     ]
     expect(locked.map(({ name }) => name)).toEqual(['coverage', 'ruff', 'uv-build'])
     // Each environment holds the locked tools and the workspace's own distributions (editable).
-    const workspace = ['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']
+    const workspace = [
+      'lugos-core',
+      'lugos-evals',
+      'lugos-provider-http',
+      'lugos-testing',
+      'lugos-tools',
+    ]
     for (const { dists } of environments) {
       expect(dists?.map(({ name }) => normalisePythonName(name)).sort()).toEqual(
         ['coverage', 'ruff', 'uv-build', ...workspace].sort(),

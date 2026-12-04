@@ -10,7 +10,7 @@ license = "CECILL-C"
 
 [dependency-groups]
 # uv_build is the build backend of every distribution: listed here so that uv.lock pins it and
-# check-licences reads its installed metadata. The four distributions are installed editable, so the
+# check-licences reads its installed metadata. The distributions are installed editable, so the
 # tests and pyright import them as an application does.
 dev = [
   "coverage==7.18.0",
@@ -20,19 +20,21 @@ dev = [
   "lugos-testing",
   "lugos-provider-http",
   "lugos-tools",
+  "lugos-evals",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["core", "testing", "provider-http", "tools"]
+members = ["core", "testing", "provider-http", "tools", "evals"]
 
 [tool.uv.sources]
 lugos-core = { workspace = true }
 lugos-testing = { workspace = true }
 lugos-provider-http = { workspace = true }
 lugos-tools = { workspace = true }
+lugos-evals = { workspace = true }
 
 [tool.ruff]
 line-length = 100

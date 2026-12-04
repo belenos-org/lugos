@@ -10,8 +10,9 @@
 | [lugos-testing](testing/README.md) | `lugos.testing` | Scripted models, fixed clocks, no network, cassettes, port contracts, canonical JSON (the wave-1 subset) |
 | [lugos-provider-http](provider-http/README.md) | `lugos.provider_http` | HTTP inference endpoints in three wire formats, embeddings and transcription |
 | [lugos-tools](tools/README.md) | `lugos.tools` | Tools from a schema, retries, a todo list, subagents |
+| [lugos-evals](evals/README.md) | `lugos.evals` | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers (wave 2, in progress) |
 
-Wave 2 adds `hitl`, `rag`, `evals` and `otel`.
+Wave 2 adds `hitl`, `rag`, `evals` (started) and `otel`.
 
 ## Install
 

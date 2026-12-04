@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 [manifest]
 members = [
     "lugos-core",
+    "lugos-evals",
     "lugos-provider-http",
     "lugos-testing",
     "lugos-tools",
@@ -143,6 +144,17 @@ version = "0.1.0"
 source = { editable = "core" }
 
 [[package]]
+name = "lugos-evals"
+version = "0.1.0"
+source = { editable = "evals" }
+dependencies = [
+    { name = "lugos-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lugos-core", editable = "core" }]
+
+[[package]]
 name = "lugos-provider-http"
 version = "0.1.0"
 source = { editable = "provider-http" }
@@ -184,6 +196,7 @@ source = { virtual = "." }
 dev = [
     { name = "coverage" },
     { name = "lugos-core" },
+    { name = "lugos-evals" },
     { name = "lugos-provider-http" },
     { name = "lugos-testing" },
     { name = "lugos-tools" },
@@ -197,6 +210,7 @@ dev = [
 dev = [
     { name = "coverage", specifier = "==7.18.0" },
     { name = "lugos-core", editable = "core" },
+    { name = "lugos-evals", editable = "evals" },
     { name = "lugos-provider-http", editable = "provider-http" },
     { name = "lugos-testing", editable = "testing" },
     { name = "lugos-tools", editable = "tools" },
