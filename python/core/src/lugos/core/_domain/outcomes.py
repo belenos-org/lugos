@@ -3,12 +3,14 @@
 """How tool calls and runs end, as a durable run's journal and record keep them."""
 
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
+from .decision import Elicitation
 from .events import StopReason
 from .json import UNSET, Absent, JsonObject, JsonValue, read, read_as, tag, write
+from .run_state import CheckpointPoint, SerializedRunState
 from .serializable_error import SerializableError
-from .tool_call import ToolErrorCode
+from .tool_call import Effect, ToolErrorCode
 from .usage import PartialUsage
 
 
@@ -45,6 +47,43 @@ JournaledOutcome: TypeAlias = Returned | Coded | Threw
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Invalid:
+    """The tool call's input failed the tool's validation, with these issues."""
+
+    issues: tuple[str, ...]
+    usage: PartialUsage | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ApprovalNeeded:
+    """The tool call waits for an approval, or for the user's answer to `elicitation`.
+
+    `carry` is the opaque state the tool gave with its question: absent (`UNSET`) or any JSON value.
+    """
+
+    request_id: str
+    effect: Effect
+    elicitation: Elicitation | None = None
+    carry: JsonValue | Absent = UNSET
+    usage: PartialUsage | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UnknownOutcome:
+    """The tool call may have run: its begin is journaled and its settle is not."""
+
+    request_id: str
+    effect: Effect
+    idempotent: bool
+    usage: PartialUsage | None = None
+
+
+ToolOutcome: TypeAlias = Returned | Threw | Coded | Invalid | ApprovalNeeded | UnknownOutcome
+"""How the shell's run of one tool call ended: validation, then execution, with the usage the
+tool reported, if any."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class JournalEntry:
     """A journal entry of a `write` or `external` tool call, by idempotency key.
 
@@ -74,6 +113,35 @@ class ErrorEnd:
 
 RunEnd: TypeAlias = ErrorEnd | StopEnd
 """How a run ended."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveState:
+    """A save point that writes the run's state: a checkpoint, or the state of an interrupt."""
+
+    point: CheckpointPoint | Literal["interrupt"]
+    state: SerializedRunState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveEntry:
+    """A save point that writes a journal entry: before a tool call executes, or once it settled."""
+
+    point: Literal["begin", "settle"]
+    entry: JournalEntry
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SaveEnd:
+    """The save point that writes how the run ended, with its last state."""
+
+    point: ClassVar[Literal["end"]] = "end"
+    state: SerializedRunState
+    end: RunEnd
+
+
+Save: TypeAlias = SaveState | SaveEntry | SaveEnd
+"""What a save point writes (ADR 0008, section 2)."""
 
 
 def journal_entry_to_json(entry: JournalEntry) -> JsonObject:

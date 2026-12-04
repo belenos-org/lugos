@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: CECILL-C
 """What one model call sends and what its stream yields."""
 
+import json
+import re
 from dataclasses import dataclass, replace
 from typing import Literal, TypeAlias
 
-from .json import JsonObject, JsonValue, read_as, tag, write
+from .json import JsonObject, JsonSchema, JsonValue, read_as, tag, write
 from .messages import Message, ProviderDataPart
 from .serializable_error import serializable_error_to_json, to_serializable_error
 from .tool_call import ToolCall
@@ -18,10 +20,63 @@ UnifiedFinishReason: TypeAlias = Literal[
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ToolSpec:
+    """A tool as the model sees it."""
+
+    name: str
+    description: str
+    input_schema: JsonSchema
+
+
+@tag("type", "tool")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NamedTool:
+    """A tool choice that makes the model call the tool `name`."""
+
+    name: str
+
+
+ToolChoice: TypeAlias = Literal["auto", "none", "required"] | NamedTool
+"""Whether the model may, must not or must call a tool, or must call one tool."""
+
+
+@tag("type", "text")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TextFormat:
+    """The reply is text."""
+
+
+@tag("type", "json")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JsonFormat:
+    """The reply is JSON matching `schema`."""
+
+    schema: JsonSchema
+
+
+ResponseFormat: TypeAlias = TextFormat | JsonFormat
+"""The form of the reply."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ModelRequest:
     """What one model call sends to a `ModelPort`."""
 
     messages: tuple[Message, ...]
+    tools: tuple[ToolSpec, ...] = ()
+    tool_choice: ToolChoice = "auto"
+    response_format: ResponseFormat = TextFormat()
+    max_output_tokens: int | None = None
+    temperature: float | None = None
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PreparedRequest:
+    """The part of a model request that a `prepareModel` hook may rewrite."""
+
+    messages: tuple[Message, ...]
+    tools: tuple[ToolSpec, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -78,3 +133,29 @@ def stream_part_from_json(value: JsonValue) -> ModelStreamPart:
     part = read_as(ModelStreamPart, value, "stream part")
     assert isinstance(part, ModelStreamPart)
     return part
+
+
+def json_text(value: JsonValue) -> str:
+    """Return the text of `JSON.stringify(value)`.
+
+    It is compact, keeps non-ASCII characters as they are and escapes lone surrogates.
+    """
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return re.sub("[\ud800-\udfff]", lambda found: f"\\u{ord(found[0]):04x}", text)
+
+
+def json_byte_length(value: JsonValue) -> int:
+    """Return the UTF-8 byte length of `value`'s JSON text."""
+    return len(json_text(value).encode("utf-8"))
+
+
+def request_byte_length(request: ModelRequest) -> int:
+    """Return the UTF-8 byte length of the request's JSON text: its input-token upper bound."""
+    messages = sum(json_byte_length(write(Message, message)) for message in request.messages)
+    return request_bytes(request, messages)
+
+
+def request_bytes(request: ModelRequest, message_bytes: int) -> int:
+    """Return `request_byte_length(request)`, given the byte length of its messages' JSON texts."""
+    rest = write(ModelRequest, replace(request, messages=()))
+    return json_byte_length(rest) + message_bytes + max(0, len(request.messages) - 1)

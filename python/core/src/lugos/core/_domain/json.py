@@ -5,8 +5,8 @@
 A frozen dataclass is written as a JSON object whose keys are its field names in camelCase. A
 field is left out when it holds `UNSET`, or holds `None` or `False` when that is its default; a
 field whose metadata names a `wrap` key is written inside an object under that key. A value whose
-declared type is a union of several dataclasses carries its class's tag (`@tag`), and so does each
-value of a field whose metadata is `TAGGED`. Reading checks every field against its declared
+declared type is a union carries its class's tag (`@tag`), and so does each value of a field
+whose metadata is `TAGGED`. Reading checks every field against its declared
 type: any other form raises `LugosError` `wire_invalid` (divergence D-2).
 """
 
@@ -104,17 +104,11 @@ def _camel(name: str) -> str:
     return head + "".join(word.capitalize() for word in rest)
 
 
-def _members(kind: object) -> tuple[object, ...]:
+def _members(kind: object) -> list[object]:
     """Return the members of a union, without `None` and `UNSET`; any other type alone."""
     if origin(kind) not in (Union, types.UnionType):
-        return (kind,)
-    return tuple(each for each in get_args(kind) if each is not type(None) and each != Absent)
-
-
-def _classes(kind: object) -> list[type]:
-    return [
-        each for each in _members(kind) if isinstance(each, type) and dataclasses.is_dataclass(each)
-    ]
+        return [kind]
+    return [each for each in get_args(kind) if each is not type(None) and each != Absent]
 
 
 def _optional(field: dataclasses.Field[object]) -> bool:
@@ -127,7 +121,7 @@ def write(kind: object, value: object, tagged: bool = False) -> JsonObject:
         raise invalid(type(value).__name__, "a dataclass")
     out: JsonObject = {}
     found = _TAGS.get(type(value))
-    if found is not None and (tagged or len(_classes(kind)) > 1):
+    if found is not None and (tagged or len(_members(kind)) > 1):
         out[found[0]] = found[1]
     for field in dataclasses.fields(value):
         item: object = getattr(value, field.name)
@@ -180,29 +174,29 @@ def read_as(kind: object, value: JsonValue, where: str, tagged: bool = False) ->
             raise invalid(where, "an array")
         item = get_args(kind)[0]
         return tuple(read_as(item, each, f"{where}[{at}]", tagged) for at, each in enumerate(value))
-    members, classes = _members(kind), _classes(kind)
-    if len(classes) > 1:
-        return _read_union(classes, value, where)
-    if members != (kind,):
+    members = _members(kind)
+    if len(members) > 1:
+        return _read_union(members, value, where)
+    if members[0] is not kind:
         return read_as(members[0], value, where, tagged)
-    if not classes:
+    if not isinstance(kind, type) or not dataclasses.is_dataclass(kind):
         raise invalid(where, f"a {kind}")
-    return _read_class(classes[0], value, where, tagged)
+    return _read_class(kind, value, where, tagged)
 
 
-def _read_union(classes: list[type], value: JsonValue, where: str) -> object:
-    item = read_object(value, where)
-    for cls in classes:
-        key, name = _TAGS.get(cls, ("", ""))
-        if key and item.get(key) == name:
-            return _read_class(cls, value, where, tagged=False)
-    for cls in classes:
-        if cls not in _TAGS:
+def _read_union(members: list[object], value: JsonValue, where: str) -> object:
+    """Read the member whose tag the value holds, else the first untagged member that reads it."""
+    tags = {each: _TAGS[each] for each in members if isinstance(each, type) and each in _TAGS}
+    for each, (key, name) in tags.items():
+        if isinstance(value, dict) and value.get(key) == name:
+            return _read_class(each, value, where, tagged=False)
+    for each in members:
+        if not (isinstance(each, type) and each in tags):
             try:
-                return _read_class(cls, value, where, tagged=False)
+                return read_as(each, value, where)
             except LugosError:
                 continue
-    raise invalid(where, f"one of {', '.join(cls.__name__ for cls in classes)}")
+    raise invalid(where, "one of " + ", ".join(name for _, name in tags.values()))
 
 
 def _read_class(cls: type, value: JsonValue, where: str, tagged: bool) -> object:
