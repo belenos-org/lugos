@@ -100,16 +100,6 @@ const CORE_FILES: [&str; 11] = [
     "usage.json",
 ];
 
-/// The cases whose fixture wrongly carries a ToolCall's `input` on a ToolResult, which the
-/// generator spread into them; the fix of the generator and fixtures is on branch m15/wirefix.
-/// TODO(m15/wirefix): empty this list once that fix is merged.
-const WIREFIX: [(&str, &str); 4] = [
-    ("tool-result.json", "value"),
-    ("tool-result.json", "error"),
-    ("tool-result.json", "denied"),
-    ("message.json", "tool-result part"),
-];
-
 /// FR-LANG20: given every case of the wire fixtures of lugos-core's types, when each is
 /// deserialized with serde_json into its type and serialized back, then its JSON is unchanged
 #[test]
@@ -130,9 +120,6 @@ fn every_core_wire_case_round_trips() {
     for file in CORE_FILES {
         for (name, value) in cases(file) {
             count += 1;
-            if WIREFIX.contains(&(file, name.as_str())) {
-                continue;
-            }
             assert_eq!(
                 round_trip_case(file, &name, &value),
                 Ok(value.clone()),
