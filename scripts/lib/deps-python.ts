@@ -17,9 +17,16 @@ import { tomlTable } from './spdx-languages.ts'
 
 export type PythonViolation = { path: string; reason: string }
 
-/** The only Python files allowed to import a network module (ADR 0018, section 6). */
+/**
+ * The only Python files allowed to import a network module (ADR 0018, section 6): the
+ * standard-library transport; the module that implements deny_network(), which patches `socket`,
+ * as `deny-network.ts` patches the globals in TypeScript; and the support module of its tests,
+ * which makes the network attempts they refuse (decisions, 4 Dec, "T5a merged" and "M15 T7").
+ */
 export const AMBIENT_NETWORK_FILES: readonly string[] = [
   'python/provider-http/src/lugos/provider_http/_transport/stdlib.py',
+  'python/testing/src/lugos/testing/_deny_network.py',
+  'python/testing/tests/support/network.py',
 ]
 
 /** Standard-library modules that open connections or listen on sockets. */

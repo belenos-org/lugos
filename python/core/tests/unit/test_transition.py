@@ -87,7 +87,7 @@ class TransitionTest(OfflineTestCase):
     def test_failed_model_call(self) -> None:
         """charges a model call that fails after it was sent, then ends with run.error and ignores
         later inputs
-        """  # noqa: D403 - the reference title, verbatim, starts in lower case
+        """
         # Guards an invariant no public seam shows: once a run has ended, a later input (here a
         # model-ended after a failure) changes nothing.
         worst_case = Usage(input_tokens=REQUEST_BYTES, output_tokens=0, estimated=True)

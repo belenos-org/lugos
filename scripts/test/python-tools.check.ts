@@ -148,6 +148,53 @@ describe('py-check on planted trees', () => {
     TIMEOUT,
   )
 
+  // A ported test's docstring starts with the reference title, verbatim (ADR 0018, section 4), and
+  // some reference titles start in lower case; ruff's D403 stays on for every source file.
+  it(
+    'given a test docstring that starts in lower case, as a verbatim reference title may, when ruff runs, then it passes',
+    () => {
+      plantPackage()
+      put(
+        'python/core/tests/test_values.py',
+        [
+          '"""Tests of double."""',
+          '',
+          'import unittest',
+          '',
+          'from lugos.core import double',
+          '',
+          '',
+          'class DoubleTest(unittest.TestCase):',
+          '    """double."""',
+          '',
+          '    def test_doubles(self) -> None:',
+          '        """given a value, when it is doubled, then it is twice the value"""',
+          '        self.assertEqual(double(2), 4)',
+          '',
+        ].join('\n'),
+      )
+      expect(ruffViolations(root)).toEqual([])
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'given a source docstring that starts in lower case, when ruff runs, then D403 still fails naming the file',
+    () => {
+      plantPackage()
+      put(
+        'python/core/src/lugos/core/_values.py',
+        '"""Values."""\n\n\ndef double(value: int) -> int:\n    """return twice the value."""\n    return value * 2\n',
+      )
+      const violations = ruffViolations(root)
+      expect(new Set(violations.map(({ path }) => path))).toEqual(
+        new Set(['python/core/src/lugos/core/_values.py']),
+      )
+      expect(violations.some(({ reason }) => reason.includes('D403'))).toBe(true)
+    },
+    TIMEOUT,
+  )
+
   /** Replaces the planted package's public names with `names`, defined in `_values.py`. */
   const plantValues = (names: readonly string[], source: string) => {
     put('python/core/src/lugos/core/_values.py', source)

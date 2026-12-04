@@ -18,6 +18,8 @@ import {
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const TRANSPORT = 'python/provider-http/src/lugos/provider_http/_transport/stdlib.py'
+const DENY_NETWORK = 'python/testing/src/lugos/testing/_deny_network.py'
+const DENY_NETWORK_SUPPORT = 'python/testing/tests/support/network.py'
 
 describe('network imports', () => {
   const lines = (path: string, source: string) =>
@@ -60,10 +62,25 @@ describe('network imports', () => {
     expect(findNetworkImports('python/core/src/lugos/core/x.py', source)).toEqual([])
   })
 
-  it('allows the standard-library transport, and only it', () => {
-    expect(AMBIENT_NETWORK_FILES).toEqual([TRANSPORT])
+  it('allows the standard-library transport, the deny_network module and the support module of its tests, and only them', () => {
+    expect(AMBIENT_NETWORK_FILES).toEqual([TRANSPORT, DENY_NETWORK, DENY_NETWORK_SUPPORT])
     const source = 'import socket\nimport ssl\nimport http.client\n'
-    expect(findNetworkImports(TRANSPORT, source)).toEqual([])
+    for (const path of AMBIENT_NETWORK_FILES) expect(findNetworkImports(path, source)).toEqual([])
+  })
+
+  it('given the files beside the allowed ones, in lugos.testing and its tests, when they import socket, then each is refused', () => {
+    const source = 'import socket\n'
+    for (const path of [
+      'python/testing/src/lugos/testing/__init__.py',
+      'python/testing/src/lugos/testing/_offline.py',
+      'python/testing/src/lugos/testing/_cassettes.py',
+      'python/testing/tests/support/stores.py',
+      'python/testing/tests/usage/test_forbid_network_access_in_tests.py',
+      'python/testing/tests/unit/test_deny_network.py',
+      'python/core/tests/support/network.py',
+    ]) {
+      expect(lines(path, source), path).toEqual(['line 1'])
+    }
   })
 })
 
@@ -132,7 +149,7 @@ describe('scanPythonSources', () => {
       'python/core/tests/test_fetch.py',
     ])
     expect(violations[0]?.reason).toBe(
-      `line 1: imports the network module "socket": only ${TRANSPORT} may (ADR 0018, section 8)`,
+      `line 1: imports the network module "socket": only ${TRANSPORT}, ${DENY_NETWORK}, ${DENY_NETWORK_SUPPORT} may (ADR 0018, section 8)`,
     )
   })
 
