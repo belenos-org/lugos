@@ -34,12 +34,16 @@ const CANCELLATION = 'packages/core/test/acceptance/cancellation.test.ts'
 
 // The real map counts what the Python tests port, so the planted modules join them.
 const pythonModules = await readTestModules(root, 'python')
-const check = ({ modules = [], ...overrides }: Partial<ParityInput>) =>
+const check = ({
+  modules = [],
+  base = pythonModules,
+  ...overrides
+}: Partial<ParityInput> & { base?: readonly TestModule[] }) =>
   checkParity({
     mapPath: 'conformance/parity/python.md',
     map,
     suite,
-    modules: [...pythonModules, ...modules],
+    modules: [...base, ...modules],
     guarded,
     divergences,
     status: 'approved',
@@ -51,6 +55,19 @@ const replaceRow = (file: string, change: (row: string) => string) =>
   map.replace(rowOf(map, file), change(rowOf(map, file)))
 const entriesOf = (file: string) => suite.find((item) => item.path === file)?.entries ?? []
 const gap = (title: string, reason: string) => `${JSON.stringify(title)}: ${reason}`
+// A file the Python tests port is planted as not yet ported: its modules are left out and its
+// row lists every entry as pending, so that a planted map can then omit one of its gaps.
+const unportedModules = (file: string) =>
+  pythonModules.filter((module) => !module.ports.includes(file))
+const pendingRow = (file: string, row: string) => {
+  const entries = entriesOf(file)
+  const gaps = entries
+    .map((entry) => gap(entry.title ?? entry.source ?? '', 'pending T11'))
+    .join('<br>')
+  return `${row.slice(0, row.indexOf(' | '))} | 0 / ${entries.length} | ${gaps} |`
+}
+const replacePendingRow = (file: string, change: (row: string) => string) =>
+  replaceRow(file, (row) => change(pendingRow(file, row)))
 
 describe('check-parity', () => {
   it('FR-LANG2: given conformance/parity/python.md and rust.md, conformance/guarded.json and planted maps, when check-parity runs, then the real maps pass, each planted map fails naming the file and the rule, and neither implementation test of a Ports: none module is counted or fails', async () => {
@@ -77,7 +94,12 @@ describe('check-parity', () => {
     const x1 = guarded.find((entry) => entry.file === CANCELLATION)?.title ?? ''
     const promise = guarded.find((entry) => entry.file === TOOL_LOOP)?.title ?? ''
     const extra = '| `packages/core/test/acceptance/no-such.test.ts` | 0 / 0 | — |'
-    const planted: [string, string, RegExp][] = [
+    // Each file planted as not yet ported passes as such, before one of its gaps is omitted.
+    for (const file of [MODEL_PORT_CASES, RUN_STORE_USAGE]) {
+      const pending = replacePendingRow(file, (row) => row)
+      expect(check({ map: pending, base: unportedModules(file) }), file).toEqual([])
+    }
+    const planted: [string, string, RegExp, (readonly TestModule[])?][] = [
       [
         'missing row',
         map.replace(`${rowOf(map, TOOL_LOOP)}\n`, ''),
@@ -120,15 +142,19 @@ describe('check-parity', () => {
       ],
       [
         'an each entry omitted',
-        replaceRow(MODEL_PORT_CASES, (row) => row.replace(`<br>${gap(each, 'pending T11')}`, '')),
+        replacePendingRow(MODEL_PORT_CASES, (row) =>
+          row.replace(`<br>${gap(each, 'pending T11')}`, ''),
+        ),
         /model-port-cases\.test\.ts: "fails the ordering case on %s" is not ported/,
+        unportedModules(MODEL_PORT_CASES),
       ],
       [
         'one case of the run-store contract omitted',
-        replaceRow(RUN_STORE_USAGE, (row) =>
+        replacePendingRow(RUN_STORE_USAGE, (row) =>
           row.replace(`<br>${gap(contractCase, 'pending T11')}`, ''),
         ),
         /check-a-run-store-with-the-contract\.test\.ts: "create: .*" is not ported/,
+        unportedModules(RUN_STORE_USAGE),
       ],
       [
         'a gap reason outside the closed set',
@@ -157,9 +183,9 @@ describe('check-parity', () => {
         /cancellation\.test\.ts: "FR-X1: .*" is a guarded entry/,
       ],
     ]
-    for (const [name, text, rule] of planted) {
+    for (const [name, text, rule, base] of planted) {
       expect(text, name).not.toBe(map)
-      const problems = check({ map: text })
+      const problems = check({ map: text, ...(base ? { base } : {}) })
       expect(
         problems.some((problem) => problem.startsWith('conformance/parity/python.md')),
         name,

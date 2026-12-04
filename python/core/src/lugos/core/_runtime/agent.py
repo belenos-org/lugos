@@ -21,6 +21,7 @@ from .._domain.events import (
 from .._domain.messages import Message, SystemMessage, TextPart, UserMessage
 from .._domain.model_call import FinishPart, ModelRequest, TextDeltaPart
 from .._domain.usage import ReportedUsage, Usage
+from .._ports.abort import AbortController
 from .._ports.clock import IdGen
 from .._ports.model import ModelPort
 from .ids import random_ids
@@ -54,7 +55,9 @@ class Agent:
         message_id = self._ids.next()
         reply = ""
         reported = ReportedUsage()
-        async for part in self._model.stream(ModelRequest(messages=tuple(messages))):
+        async for part in self._model.stream(
+            ModelRequest(messages=tuple(messages)), AbortController().signal
+        ):
             match part:
                 case TextDeltaPart(delta=delta):
                     reply += delta

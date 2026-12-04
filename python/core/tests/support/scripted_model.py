@@ -5,6 +5,7 @@
 from collections.abc import AsyncIterator, Sequence
 
 from lugos.core import (
+    AbortSignal,
     FinishPart,
     FinishReason,
     IdGen,
@@ -24,7 +25,9 @@ class ScriptedModel:
         self.requests: list[ModelRequest] = []
         self._turns = turns
 
-    async def stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamPart]:
+    async def stream(
+        self, request: ModelRequest, signal: AbortSignal
+    ) -> AsyncIterator[ModelStreamPart]:
         """Yield the next turn's parts."""
         self.requests.append(request)
         if len(self.requests) > len(self._turns):

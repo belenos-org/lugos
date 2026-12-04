@@ -133,6 +133,7 @@ from ._domain.usage import (
     usage_from_json,
     usage_to_json,
 )
+from ._ports.abort import AbortController, AbortError, AbortSignal
 from ._ports.approval_store import (
     ApprovalAction,
     ApprovalRecord,
@@ -147,6 +148,7 @@ from ._ports.approval_store import (
 )
 from ._ports.clock import Clock, IdGen
 from ._ports.conversation_store import ConversationStore
+from ._ports.http import HttpRequest, HttpResponse, HttpTransport
 from ._ports.model import ModelPort
 from ._ports.run_store import (
     Lease,
@@ -164,6 +166,9 @@ from ._runtime.run_handle import RunHandle
 
 __all__ = [
     "UNSET",
+    "AbortController",
+    "AbortError",
+    "AbortSignal",
     "Absent",
     "Agent",
     "AgentEvent",
@@ -198,6 +203,9 @@ __all__ = [
     "FinishReason",
     "Guide",
     "HookName",
+    "HttpRequest",
+    "HttpResponse",
+    "HttpTransport",
     "IdGen",
     "Interrupt",
     "Interrupted",

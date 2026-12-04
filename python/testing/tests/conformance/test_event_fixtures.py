@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from pathlib import Path
 
 from lugos.core import (
+    AbortSignal,
     AgentEvent,
     Budget,
     JsonValue,
@@ -100,7 +101,9 @@ class ScriptedTurns:
         ]
         self._calls = 0
 
-    async def stream(self, request: ModelRequest) -> AsyncIterator[ModelStreamPart]:
+    async def stream(
+        self, request: ModelRequest, signal: AbortSignal
+    ) -> AsyncIterator[ModelStreamPart]:
         """Yield the next turn; a model call past the turns raises."""
         self._calls += 1
         if self._calls > len(self._turns):
