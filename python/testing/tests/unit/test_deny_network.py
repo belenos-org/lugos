@@ -6,7 +6,7 @@
 import unittest
 from collections.abc import Callable
 
-from lugos.testing import OfflineAsyncTestCase, OfflineTestCase
+from lugos.testing import NetworkAttempt, OfflineAsyncTestCase, OfflineTestCase, deny_network
 
 from ..support import network
 from ..support.network import TARGET
@@ -88,3 +88,31 @@ class OfflineTestCasesTest(OfflineTestCase):
             f"connect to {TARGET}"
         )
         self.assertEqual(_messages(result.failures), [message, message])
+
+
+class AllowanceTest(OfflineTestCase):
+    """A nested denial that lets one loopback target through, as the transport's tests need."""
+
+    def test_nested_allowance(self) -> None:
+        """FR-LANG43: given a nested deny_network instance stacked on the suite's that allows
+        127.0.0.1 and one port, when a connection to that port, a lookup of it and a connection to
+        another port are made, then the first two reach the socket functions, the third is
+        refused and recorded in the nested instance's attempts only, and restore puts back the
+        suite's functions
+        """
+        before = network.socket_functions()
+        with network.listener() as server:
+            port = server.getsockname()[1]
+            other = f"127.0.0.1:{port + 1 if port < 65535 else port - 1}"
+            nested = deny_network(allow=[f"127.0.0.1:{port}"])
+            try:
+                network.loopback_connect(port)
+                network.resolve("127.0.0.1", port)
+                with self.assertRaisesRegex(
+                    ConnectionRefusedError, f"denyNetwork: connect to {other} refused"
+                ):
+                    network.loopback_connect(int(other.split(":")[1]))
+            finally:
+                nested.restore()
+        self.assertEqual(nested.attempts, (NetworkAttempt(api="connect", target=other),))
+        self.assertEqual(network.socket_functions(), before)

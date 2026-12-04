@@ -21,7 +21,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 
 - **None at run time** outside lugos's own distributions, along the edges of `dependency-graph.json` (its `python` key would list a third-party one; none does). `check-deps` reads each `pyproject.toml` and every `lugos.*` import.
 - Development tools are pinned in the root `pyproject.toml` and `uv.lock`: `coverage`, `ruff`, `uv_build`; `pyright` comes from the root `package.json`. Adding any other needs the maintainer's yes.
-- Only `lugos/provider_http/_transport/stdlib.py`, `lugos/testing/_deny_network.py` and `testing/tests/support/network.py` may import `socket`, `ssl` or `http.client` (FR-LANG37; decisions, 4 Dec, "T5a merged" and "M15 T7").
+- Only `lugos/provider_http/_transport/stdlib.py`, `lugos/testing/_deny_network.py`, `testing/tests/support/network.py` and `provider-http/tests/support/loopback.py` (the loopback server of FR-LANG43) may import a network module such as `socket`, `ssl`, `http.client` or `http.server` (FR-LANG37; decisions, 4 Dec, "T5a merged", "M15 T7" and "M15 T9a").
 
 ## Tests
 

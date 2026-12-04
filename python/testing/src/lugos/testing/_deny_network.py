@@ -13,7 +13,9 @@ from dataclasses import dataclass
 # The functions every connection, datagram and name lookup goes through; asyncio's included.
 _METHODS = ("connect", "connect_ex", "sendto", "sendmsg")
 _FUNCTIONS = ("create_connection", "getaddrinfo")
-_SENDMSG = socket.socket.sendmsg
+# The functions as they stand before any denial, which an allowed target reaches.
+_REAL: dict[str, Callable[..., object]] = {name: getattr(socket.socket, name) for name in _METHODS}
+_REAL.update((name, getattr(socket, name)) for name in _FUNCTIONS)
 _MISSING = object()
 
 Address = tuple[object, ...] | str | bytes
@@ -37,23 +39,27 @@ def _target(address: Address) -> str:
 class NetworkDenial:
     """An installed denial: the attempts it refused, and `restore` to undo it."""
 
-    def __init__(self) -> None:
+    def __init__(self, allow: Sequence[str] = ()) -> None:
         """Install the refusals; use `deny_network`."""
+        self._allow = frozenset(allow)
         self._attempts: list[NetworkAttempt] = []
         self._restored = False
         self._saved = [(name, socket.socket.__dict__.get(name, _MISSING)) for name in _METHODS]
         self._saved_functions = [(name, getattr(socket, name)) for name in _FUNCTIONS]
         refuse = self._refuse
 
-        def connect(_socket: socket.socket, address: Address) -> None:
-            raise refuse("connect", address)
+        def connect(sock: socket.socket, address: Address) -> object:
+            refuse("connect", address)
+            return _REAL["connect"](sock, address)
 
-        def connect_ex(_socket: socket.socket, address: Address) -> int:
-            raise refuse("connect_ex", address)
+        def connect_ex(sock: socket.socket, address: Address) -> object:
+            refuse("connect_ex", address)
+            return _REAL["connect_ex"](sock, address)
 
-        def sendto(_socket: socket.socket, _data: bytes, *rest: Address | int) -> int:
+        def sendto(sock: socket.socket, data: bytes, *rest: Address | int) -> object:
             address = rest[-1]  # sendto(data, address) or sendto(data, flags, address)
-            raise refuse("sendto", str(address) if isinstance(address, int) else address)
+            refuse("sendto", str(address) if isinstance(address, int) else address)
+            return _REAL["sendto"](sock, data, *rest)
 
         def sendmsg(
             sock: socket.socket,
@@ -61,17 +67,20 @@ class NetworkDenial:
             ancdata: Sequence[tuple[int, int, bytes]] = (),
             flags: int = 0,
             address: Address | None = None,
-        ) -> int:
+        ) -> object:
             if address is None:
-                # A connected socket: its connection was refused already, or it is local.
-                return _SENDMSG(sock, buffers, ancdata, flags)
-            raise refuse("sendmsg", address)
+                # A connected socket: its connection was refused already, or allowed.
+                return _REAL["sendmsg"](sock, buffers, ancdata, flags)
+            refuse("sendmsg", address)
+            return _REAL["sendmsg"](sock, buffers, ancdata, flags, address)
 
-        def create_connection(address: tuple[str, int], *_rest: object, **_named: object) -> None:
-            raise refuse("create_connection", address)
+        def create_connection(address: tuple[str, int], *rest: object, **named: object) -> object:
+            refuse("create_connection", address)
+            return _REAL["create_connection"](address, *rest, **named)
 
-        def getaddrinfo(host: object, port: object, *_rest: object, **_named: object) -> None:
-            raise refuse("getaddrinfo", (host, port))
+        def getaddrinfo(host: object, port: object, *rest: object, **named: object) -> object:
+            refuse("getaddrinfo", (host, port))
+            return _REAL["getaddrinfo"](host, port, *rest, **named)
 
         methods: dict[str, Callable[..., object]] = {
             "connect": connect,
@@ -94,10 +103,13 @@ class NetworkDenial:
         """The attempts this denial refused, in order; a copy."""
         return tuple(self._attempts)
 
-    def _refuse(self, api: str, address: Address) -> ConnectionRefusedError:
+    def _refuse(self, api: str, address: Address) -> None:
+        """Record and refuse an attempt, unless its target is allowed."""
         attempt = NetworkAttempt(api=api, target=_target(address))
+        if attempt.target in self._allow:
+            return
         self._attempts.append(attempt)
-        return ConnectionRefusedError(
+        raise ConnectionRefusedError(
             f"denyNetwork: {attempt.api} to {attempt.target} refused (tests run offline)"
         )
 
@@ -119,15 +131,17 @@ class NetworkDenial:
 _installed: list[NetworkDenial] = []
 
 
-def deny_network() -> NetworkDenial:
+def deny_network(allow: Sequence[str] = ()) -> NetworkDenial:
     """Replace the socket functions with stand-ins that record each attempt and refuse it.
 
     `socket.socket.connect`, `connect_ex`, `sendto` and `sendmsg` (with an address),
     `socket.create_connection` and `socket.getaddrinfo` are replaced, so that `asyncio` connections
     are refused too. Denials stack: `restore()` puts back whatever was installed before, so
-    restore them in reverse order.
+    restore them in reverse order. An attempt whose target (`host:port`, as `NetworkAttempt`
+    writes it) is in `allow` is neither refused nor recorded: it reaches the functions as they
+    stood before any denial, as a loopback server started by a test needs (ADR 0018, section 6).
     """
-    return NetworkDenial()
+    return NetworkDenial(allow)
 
 
 def suite_denial() -> NetworkDenial:

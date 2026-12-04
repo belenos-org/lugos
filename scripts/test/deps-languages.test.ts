@@ -20,6 +20,7 @@ const ROOT = join(import.meta.dirname, '..', '..')
 const TRANSPORT = 'python/provider-http/src/lugos/provider_http/_transport/stdlib.py'
 const DENY_NETWORK = 'python/testing/src/lugos/testing/_deny_network.py'
 const DENY_NETWORK_SUPPORT = 'python/testing/tests/support/network.py'
+const LOOPBACK = 'python/provider-http/tests/support/loopback.py'
 
 describe('network imports', () => {
   const lines = (path: string, source: string) =>
@@ -62,13 +63,13 @@ describe('network imports', () => {
     expect(findNetworkImports('python/core/src/lugos/core/x.py', source)).toEqual([])
   })
 
-  it('allows the standard-library transport, the deny_network module and the support module of its tests, and only them', () => {
-    expect(AMBIENT_NETWORK_FILES).toEqual([TRANSPORT, DENY_NETWORK, DENY_NETWORK_SUPPORT])
+  it('allows the standard-library transport, the deny_network module, the support module of its tests and the loopback server of the transport tests, and only them', () => {
+    expect(AMBIENT_NETWORK_FILES).toEqual([TRANSPORT, DENY_NETWORK, DENY_NETWORK_SUPPORT, LOOPBACK])
     const source = 'import socket\nimport ssl\nimport http.client\n'
     for (const path of AMBIENT_NETWORK_FILES) expect(findNetworkImports(path, source)).toEqual([])
   })
 
-  it('given the files beside the allowed ones, in lugos.testing and its tests, when they import socket, then each is refused', () => {
+  it('given the files beside the allowed ones, in lugos.testing, provider-http and their tests, when they import socket, then each is refused', () => {
     const source = 'import socket\n'
     for (const path of [
       'python/testing/src/lugos/testing/__init__.py',
@@ -78,6 +79,11 @@ describe('network imports', () => {
       'python/testing/tests/usage/test_forbid_network_access_in_tests.py',
       'python/testing/tests/unit/test_deny_network.py',
       'python/core/tests/support/network.py',
+      'python/provider-http/tests/support/__init__.py',
+      'python/provider-http/tests/support/cassettes.py',
+      'python/provider-http/tests/transport/test_stdlib.py',
+      'python/provider-http/src/lugos/provider_http/_transport/http.py',
+      'python/testing/tests/support/loopback.py',
     ]) {
       expect(lines(path, source), path).toEqual(['line 1'])
     }
@@ -149,7 +155,7 @@ describe('scanPythonSources', () => {
       'python/core/tests/test_fetch.py',
     ])
     expect(violations[0]?.reason).toBe(
-      `line 1: imports the network module "socket": only ${TRANSPORT}, ${DENY_NETWORK}, ${DENY_NETWORK_SUPPORT} may (ADR 0018, section 8)`,
+      `line 1: imports the network module "socket": only ${TRANSPORT}, ${DENY_NETWORK}, ${DENY_NETWORK_SUPPORT}, ${LOOPBACK} may (ADR 0018, section 8)`,
     )
   })
 

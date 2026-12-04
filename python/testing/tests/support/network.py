@@ -44,9 +44,23 @@ def create_connection() -> None:
     socket.create_connection((HOST, PORT), timeout=1).close()
 
 
-def resolve(host: str = "example.invalid") -> None:
+def resolve(host: str = "example.invalid", port: int = 443) -> None:
     """Look a name up."""
-    socket.getaddrinfo(host, 443)
+    socket.getaddrinfo(host, port)
+
+
+def listener() -> socket.socket:
+    """Return a TCP socket listening on 127.0.0.1, on a port the system chose."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen()
+    return sock
+
+
+def loopback_connect(port: int) -> None:
+    """Open a TCP connection to `port` on 127.0.0.1, then close it."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.connect(("127.0.0.1", port))
 
 
 def unix_connect(path: bytes) -> None:

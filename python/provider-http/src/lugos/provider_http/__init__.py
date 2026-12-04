@@ -1,5 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-"""A lugos model port over HTTP. Its features come with M15 T9a and T9b."""
+"""A lugos model port over HTTP (M15 T9a: the transport; T9b: the provider)."""
 
-__all__: list[str] = []
+from ._mapping.errors import ProviderError
+from ._transport.stdlib import stdlib_transport
+
+__all__ = ["ProviderError", "stdlib_transport"]
