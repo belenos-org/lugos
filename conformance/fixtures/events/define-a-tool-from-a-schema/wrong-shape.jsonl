@@ -1,0 +1,11 @@
+{"driver":"code","fixture":"events","order":"exact","pin":"d93b935","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/tools/test/usage/define-a-tool-from-a-schema.test.ts","title":"FR-TL1: given a tool defined from a schema, when the model sends input of the wrong shape, then the tool call returns an input_invalid error result to the model and execute never runs","version":1}
+{"agent":"planner","model":"fake:model","runId":"id-1","type":"run.started"}
+{"step":1,"type":"step.started"}
+{"type":"usage","usage":{"estimated":true,"inputTokens":341,"outputTokens":0}}
+{"call":{"callId":"call-1","input":"{\"city\":3}","name":"plan_trip"},"type":"tool.call"}
+{"result":{"callId":"call-1","kind":"error","name":"plan_trip","output":{"code":"input_invalid","message":"Invalid input: city must be a string"}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Here is your plan.","messageId":"id-3","type":"text.delta"}
+{"type":"usage","usage":{"estimated":true,"inputTokens":641,"outputTokens":0}}
+{"output":"Here is your plan.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"Here is your plan.","stopReason":"end","usage":{"estimated":true,"inputTokens":982,"outputTokens":0}}}

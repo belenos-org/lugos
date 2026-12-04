@@ -1,0 +1,11 @@
+{"driver":"code","fixture":"events","order":"exact","pin":"d93b935","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/tools/test/acceptance/retrying.test.ts","title":"FR-RES21: given an idempotent tool that returns tool_failed, throws, then returns a value, maxRetries 3 and a recording delayMs and sleep, when one tool call runs, then the result is the value, execute ran 3 times with equal idempotencyKey and callId, delayMs received 1 then 2, and sleep received their values and ctx.signal","version":1}
+{"agent":"library","model":"fake:model","runId":"id-1","type":"run.started"}
+{"step":1,"type":"step.started"}
+{"type":"usage","usage":{"estimated":true,"inputTokens":290,"outputTokens":0}}
+{"call":{"callId":"call-1","input":"{\"bookId\":\"b-7\"}","name":"reserve"},"type":"tool.call"}
+{"result":{"callId":"call-1","kind":"value","name":"reserve","output":{"attempts":3,"reserved":true}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Reserved.","messageId":"id-3","type":"text.delta"}
+{"type":"usage","usage":{"estimated":true,"inputTokens":551,"outputTokens":0}}
+{"output":"Reserved.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"Reserved.","stopReason":"end","usage":{"estimated":true,"inputTokens":841,"outputTokens":0}}}

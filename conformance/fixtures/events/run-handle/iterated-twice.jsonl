@@ -1,0 +1,7 @@
+{"driver":"code","fixture":"events","order":"exact","pin":"d93b935","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/run-handle.test.ts","title":"FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw","version":1}
+{"agent":"echo","model":"test:scripted","runId":"id-1","type":"run.started"}
+{"step":1,"type":"step.started"}
+{"delta":"ok","messageId":"id-2","type":"text.delta"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"output":"ok","stopReason":"end","type":"run.finished"}
+{"thrown":{"code":"run_consumed","message":"the run's events were already consumed by iterator","name":"LugosError"}}

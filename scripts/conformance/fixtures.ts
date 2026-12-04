@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The data of the cross-language suite under `conformance/` (ADR 0018, section 4): the pin, the
-// spec suite and the fixtures, as the reference generates them. `generate.ts` writes them or
-// compares them.
+// spec suite and the fixtures (canonical JSON, seeded draws, wire types and event sequences), as
+// the reference generates them. `generate.ts` writes them or compares them.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { seededRandom } from '@lugos/testing'
+import { eventFixtures } from './events.ts'
 import { JCS_CASES } from './jcs.ts'
+import { SCENARIOS } from './scenarios/index.ts'
 import { buildSpecSuite } from './spec-suite.ts'
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
@@ -41,6 +43,10 @@ export async function generateFiles(root: string): Promise<Map<string, string>> 
   for (const [name, wire] of await wireFixtures(root)) {
     files.set(`conformance/fixtures/wire/${name}`, jsonFile(wire))
   }
+  const schema = JSON.parse(
+    await readFile(join(root, 'conformance/schema/events.schema.json'), 'utf8'),
+  )
+  for (const [path, text] of await eventFixtures(SCENARIOS, PIN, schema)) files.set(path, text)
   return files
 }
 

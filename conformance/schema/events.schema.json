@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/belenos-org/lugos/conformance/schema/events.schema.json",
+  "title": "The header of an event fixture",
+  "description": "Line 1 of conformance/fixtures/events/<reference file stem>/<case>.jsonl (ADR 0018, section 4). The lines after it are the run's events in canonical JSON, then one final line: {\"result\": …}, the run's result as the reference folds it, or {\"thrown\": {\"name\", \"code\", \"message\"}}, the LugosError the scenario raised. With driver \"data\", setup describes the whole scenario in a closed vocabulary that each implementation's data-driven runner reads; with driver \"code\", the implementation's ported test builds the scenario itself and setup only names what the comparison needs.",
+  "oneOf": [{ "$ref": "#/$defs/dataHeader" }, { "$ref": "#/$defs/codeHeader" }],
+  "$defs": {
+    "dataHeader": {
+      "type": "object",
+      "required": ["fixture", "version", "pin", "source", "title", "driver", "order", "setup"],
+      "additionalProperties": false,
+      "properties": {
+        "fixture": { "const": "events" },
+        "version": { "const": 1 },
+        "pin": { "$ref": "#/$defs/pin" },
+        "source": { "$ref": "#/$defs/source" },
+        "title": { "$ref": "#/$defs/title" },
+        "driver": { "const": "data" },
+        "order": { "$ref": "#/$defs/order" },
+        "setup": { "$ref": "#/$defs/dataSetup" },
+        "hostSpecific": { "$ref": "#/$defs/hostSpecific" }
+      }
+    },
+    "codeHeader": {
+      "type": "object",
+      "required": ["fixture", "version", "pin", "source", "title", "driver", "order", "setup"],
+      "additionalProperties": false,
+      "properties": {
+        "fixture": { "const": "events" },
+        "version": { "const": 1 },
+        "pin": { "$ref": "#/$defs/pin" },
+        "source": { "$ref": "#/$defs/source" },
+        "title": { "$ref": "#/$defs/title" },
+        "driver": { "const": "code" },
+        "order": { "$ref": "#/$defs/order" },
+        "setup": { "$ref": "#/$defs/codeSetup" },
+        "hostSpecific": { "$ref": "#/$defs/hostSpecific" }
+      }
+    },
+    "pin": {
+      "description": "The reference commit of conformance/pin.json.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "source": {
+      "description": "The reference test file whose entry the scenario reproduces.",
+      "type": "string",
+      "pattern": "^packages/[a-z-]+/test/.+\\.test\\.ts$"
+    },
+    "title": {
+      "description": "An entry of conformance/spec-suite.json under source: a plain title, an each pattern, a template's source text, a dynamic call's source text or a contract case's name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "order": {
+      "description": "exact: the output did not depend on the order in which the calls' checks or executions completed, and an implementation reproduces it line for line. per-step-multiset: within each step (from step.started to the next line outside it) the events compare as a multiset; run.started, run.finished, run.error and the final line compare in place. In both modes the drawn ids (setup.ids.prefix followed by digits, also inside longer strings) compare through one renaming over the whole fixture, which must be the identity in exact mode.",
+      "enum": ["exact", "per-step-multiset"]
+    },
+    "ids": {
+      "type": "object",
+      "required": ["prefix"],
+      "additionalProperties": false,
+      "properties": {
+        "prefix": {
+          "description": "The prefix of sequentialIds: ids are <prefix>1, <prefix>2, …",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "clock": {
+      "description": "fixedClock: now() returns start, then advances by step on each call.",
+      "type": "object",
+      "required": ["start", "step"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "integer" },
+        "step": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "hostSpecific": {
+      "description": "Fields that hold the name or message of an error raised by caller code (divergence D-1), skipped by the comparison: in each line whose type is `type` (or the final line, for \"result\" and \"thrown\") and whose values at the pointers of `match` are equal to it, the values at `pointers` are not compared.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "pointers"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string" },
+          "match": { "type": "object" },
+          "pointers": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^(/[^/]*)+$" }
+          }
+        }
+      }
+    },
+    "codeSetup": {
+      "description": "What the comparison needs from a scenario the implementation's ported test builds as code. cassette and format name the reference's cassette folder and wire format of a provider run.",
+      "type": "object",
+      "required": ["ids"],
+      "additionalProperties": false,
+      "properties": {
+        "ids": { "$ref": "#/$defs/ids" },
+        "clock": { "$ref": "#/$defs/clock" },
+        "cassette": { "type": "string", "pattern": "^packages/provider-http/test/cassettes/.+$" },
+        "format": { "enum": ["chat", "responses", "messages"] }
+      }
+    },
+    "dataSetup": {
+      "type": "object",
+      "required": ["agent", "model", "tools", "clock", "ids", "input"],
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "description": "The agent's configuration.",
+          "type": "object",
+          "required": ["name", "budget"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "instructions": { "type": "string" },
+            "budget": {
+              "type": "object",
+              "required": ["maxSteps"],
+              "additionalProperties": false,
+              "properties": {
+                "maxSteps": { "type": "integer" },
+                "maxInputTokens": { "type": "integer" },
+                "maxOutputTokens": { "type": "integer" }
+              }
+            },
+            "maxParallelTools": { "type": "integer" },
+            "toolChoice": {},
+            "streamText": { "enum": ["live", "held"] },
+            "endOn": { "type": "string" }
+          }
+        },
+        "model": {
+          "description": "A scripted model: each model call yields the next turn's parts, as given, and a model call past the turns throws.",
+          "type": "object",
+          "required": ["id", "turns"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string" },
+            "turns": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["type"],
+                  "properties": { "type": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "tools": {
+          "description": "Stub tools, as defined in the order given. A stub has no validate and a boolean needsApproval; its execute answers each call by tool call id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "description", "inputSchema", "effect", "calls"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "description": { "type": "string" },
+              "inputSchema": { "type": "object" },
+              "effect": { "enum": ["read", "write", "external"] },
+              "idempotent": { "type": "boolean" },
+              "needsApproval": { "type": "boolean" },
+              "calls": {
+                "type": "object",
+                "additionalProperties": { "$ref": "#/$defs/stubCall" }
+              }
+            }
+          }
+        },
+        "clock": { "$ref": "#/$defs/clock" },
+        "ids": { "$ref": "#/$defs/ids" },
+        "input": { "type": "string" },
+        "abortAfter": {
+          "description": "The run's signal fires once the consumer has received this many events.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "resume": {
+          "description": "When the run ends interrupted, the same agent resumes it (its ids continue) with these answers, keyed by tool call id: each answers the approval request whose call has that id.",
+          "type": "object",
+          "required": ["answers"],
+          "additionalProperties": false,
+          "properties": {
+            "answers": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/approvalAnswer" }
+            }
+          }
+        }
+      }
+    },
+    "stubCall": {
+      "description": "One call's outcome: a value, an error result made with toolError, or an error thrown with this message. A completion rank r lets the call settle only after every call of its batch (the tool calls of one model turn) with a lower rank has settled; calls without a rank settle in call-index order. A rank is an order, never a time.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {},
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "additionalProperties": false,
+          "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+        },
+        "throw": { "type": "string" },
+        "rank": { "type": "integer", "minimum": 1 }
+      },
+      "oneOf": [{ "required": ["value"] }, { "required": ["error"] }, { "required": ["throw"] }]
+    },
+    "approvalAnswer": {
+      "type": "object",
+      "required": ["answer"],
+      "properties": {
+        "answer": { "enum": ["approved", "denied"] },
+        "input": {},
+        "content": {},
+        "reason": { "type": "string" },
+        "action": { "enum": ["decline", "cancel"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

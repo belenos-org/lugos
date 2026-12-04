@@ -1,0 +1,16 @@
+{"driver":"data","fixture":"events","order":"exact","pin":"d93b935","setup":{"agent":{"budget":{"maxSteps":3},"name":"mailer"},"clock":{"start":0,"step":1},"ids":{"prefix":"run-"},"input":"Mail ops.","model":{"id":"test:scripted","turns":[[{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send","type":"tool-call"},{"callId":"c2","input":"{}","name":"look","type":"tool-call"},{"finishReason":{"unified":"tool-calls"},"type":"finish","usage":{"inputTokens":10,"outputTokens":5}}],[{"delta":"Sent.","type":"text-delta"},{"finishReason":{"unified":"stop"},"type":"finish","usage":{"inputTokens":10,"outputTokens":5}}]]},"resume":{"answers":{"c1":{"answer":"approved"}}},"tools":[{"calls":{"c1":{"value":"send done"}},"description":"The send tool.","effect":"external","inputSchema":{"type":"object"},"name":"send","needsApproval":true},{"calls":{"c2":{"value":"look done"}},"description":"The look tool.","effect":"read","inputSchema":{"type":"object"},"name":"look","needsApproval":false}]},"source":"packages/core/test/acceptance/interrupt-resume.test.ts","title":"FR-I2: given the state is serialized to JSON, then resume runs with approved on a new agent instance, when the run resumes, then run.started has the original runId. From the approved tool call tool.result onward, the events equal those of a run approved without interruption (ids compared after normalisation)","version":1}
+{"agent":"mailer","model":"test:scripted","runId":"run-1","type":"run.started"}
+{"step":1,"type":"step.started"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"call":{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send"},"type":"tool.call"}
+{"call":{"callId":"c2","input":"{}","name":"look"},"type":"tool.call"}
+{"request":{"call":{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send"},"effect":"external","reason":"send needs approval","requestId":"run-3"},"state":{"agent":"mailer","approvals":[{"call":{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send"},"effect":"external","reason":"send needs approval","requestId":"run-3"}],"messages":[{"content":[{"text":"Mail ops.","type":"text"}],"role":"user"},{"content":[{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send","type":"tool-call"},{"callId":"c2","input":"{}","name":"look","type":"tool-call"}],"role":"assistant"}],"pendingToolCalls":[{"callId":"c1","input":"{\"to\":\"ops\"}","name":"send"}],"runId":"run-1","step":1,"toolResults":[{"callId":"c2","kind":"value","name":"look","output":"look done"}],"usage":{"inputTokens":10,"outputTokens":5},"version":1},"type":"interrupt"}
+{"stopReason":"interrupted","type":"run.finished"}
+{"agent":"mailer","model":"test:scripted","runId":"run-1","type":"run.started"}
+{"result":{"callId":"c1","kind":"value","name":"send","output":"send done"},"type":"tool.result"}
+{"result":{"callId":"c2","kind":"value","name":"look","output":"look done"},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Sent.","messageId":"run-4","type":"text.delta"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"output":"Sent.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"Sent.","stopReason":"end","usage":{"inputTokens":10,"outputTokens":5}}}

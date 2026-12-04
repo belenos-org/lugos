@@ -1,0 +1,12 @@
+{"driver":"code","fixture":"events","order":"exact","pin":"d93b935","setup":{"cassette":"packages/provider-http/test/cassettes/responses-agent","clock":{"start":0,"step":0},"format":"responses","ids":{"prefix":"id-"}},"source":"packages/provider-http/test/acceptance/responses.test.ts","title":"FR-OR10: given an agent with the responses model over cassettes, one tool get_weather, a system instruction and a script of two model calls, when it runs, then it ends end with the second text, the second request holds the system item, the user message, the function_call item and its function_call_output in order with store: false, and denyNetwork records 0 attempts","version":1}
+{"agent":"weather","model":"openai-compatible:m","runId":"id-1","type":"run.started"}
+{"step":1,"type":"step.started"}
+{"type":"usage","usage":{"cachedInputTokens":3,"inputTokens":40,"outputTokens":8,"reasoningTokens":2}}
+{"call":{"callId":"call_1","input":"{\"city\":\"Paris\"}","name":"get_weather"},"type":"tool.call"}
+{"result":{"callId":"call_1","kind":"value","name":"get_weather","output":{"sky":"clear","temp":18}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"It is clear ","messageId":"id-3","type":"text.delta"}
+{"delta":"in Paris.","messageId":"id-3","type":"text.delta"}
+{"type":"usage","usage":{"cachedInputTokens":3,"inputTokens":60,"outputTokens":6,"reasoningTokens":2}}
+{"output":"It is clear in Paris.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"It is clear in Paris.","stopReason":"end","usage":{"cachedInputTokens":6,"inputTokens":100,"outputTokens":14,"reasoningTokens":4}}}
