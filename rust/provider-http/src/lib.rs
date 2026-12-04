@@ -4,15 +4,23 @@
 //!
 //! lugos ships no HTTP client: the caller implements [`HttpTransport`] over the client and the
 //! runtime of its choice, with `send` and `sleep`. A response's body is read as it arrives, so a
-//! stream of server-sent events is folded while the server writes it. The models over this
-//! transport come with M15 T16b.
+//! stream of server-sent events is folded while the server writes it. [`http_provider`] builds the
+//! models over it: chat completions, Open Responses and Messages, embeddings and transcription.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod mapping;
 mod transport;
 
+pub use mapping::errors::{ProviderError, ProviderErrorCode};
+pub use mapping::request::{JsonObject, MaxTokensField};
+pub use transport::credentials::{
+    BodyOption, CredentialOptions, HeadersOption, ModelOptions, Resolvable, Supplied, resolvable,
+};
 pub use transport::http::{HttpBody, HttpRequest, HttpResponse, HttpTransport};
+pub use transport::provider::{
+    HttpProvider, HttpProviderConfig, MessagesOptions, ResponsesOptions, http_provider,
+};
 
 /// The hand-written pieces of the transport: not part of the public API, and free to change in any
 /// release. They are reachable for their implementation tests (server-sent events, base64,

@@ -13,7 +13,7 @@
     "@lugos/provider-http": {
       "lugos": ["@lugos/core"],
       "external": ["eventsource-parser"],
-      "rust": ["futures"],
+      "rust": ["futures", "serde_json"],
       "test": ["@lugos/testing"],
       "layers": ["mapping", "transport"],
       "pure": ["mapping"]

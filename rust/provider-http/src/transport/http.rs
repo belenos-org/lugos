@@ -7,6 +7,7 @@ use futures::TryStreamExt;
 use futures::future::BoxFuture;
 use futures::stream::BoxStream;
 use lugos_core::BoxError;
+use std::future::Future;
 
 /// An HTTP request: its method, URL, headers in order, and body.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -99,22 +100,23 @@ async fn attempt_of(response: HttpResponse) -> Attempt {
     }
 }
 
-/// Sends the request `request` builds at each attempt, so that credentials are read each time,
+/// Sends the request `request` builds at each attempt, so that credentials are resolved each time,
 /// and resolves to the first 2xx response. A failed attempt becomes the caller's failure through
 /// `failure`, which also tells whether it is retryable: it is retried after the transport's
 /// `sleep` for [`retry_delay`] while fewer than `max_retries` retries were made, `random` giving
 /// the jitter. A request that cannot be built ends the post; `request_sent` then tells whether an
 /// earlier attempt was sent. Dropping the future abandons the post.
-pub async fn post<E>(
+pub async fn post<E, B: Future<Output = Result<HttpRequest, E>> + Send>(
     transport: &dyn HttpTransport,
     max_retries: u32,
     random: &(dyn Fn() -> f64 + Sync),
-    mut request: impl FnMut() -> Result<HttpRequest, E> + Send,
+    mut request: impl FnMut() -> B + Send,
     mut failure: impl FnMut(Attempt) -> (E, bool) + Send,
 ) -> Result<HttpResponse, Failed<E>> {
     let mut retries = 0;
     loop {
-        let built = request().map_err(|failure| Failed { failure, request_sent: retries > 0 })?;
+        let built =
+            request().await.map_err(|failure| Failed { failure, request_sent: retries > 0 })?;
         let attempt = match transport.send(built).await {
             Ok(response) if (200..300).contains(&response.status) => return Ok(response),
             Ok(response) => attempt_of(response).await,

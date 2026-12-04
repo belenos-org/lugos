@@ -5,6 +5,9 @@
 
 pub(crate) mod base64;
 pub(crate) mod base_url;
+pub(crate) mod credentials;
 pub(crate) mod http;
+pub(crate) mod models;
 pub(crate) mod multipart;
+pub(crate) mod provider;
 pub(crate) mod sse;

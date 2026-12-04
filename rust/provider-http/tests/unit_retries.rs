@@ -10,6 +10,7 @@
 mod support;
 
 use futures::executor::block_on;
+use futures::future;
 use lugos_provider_http::internal::{Attempt, Failed, post, retry_delay};
 use lugos_provider_http::{HttpRequest, HttpResponse};
 use support::{Answer, Scripted, chunked, reply};
@@ -25,6 +26,11 @@ fn classify(attempt: Attempt) -> (Attempt, bool) {
     (attempt, again)
 }
 
+/// A synchronous build as the asynchronous one `post` takes.
+fn ready<T>(mut build: impl FnMut() -> T) -> impl FnMut() -> future::Ready<T> {
+    move || future::ready(build())
+}
+
 fn request() -> Result<HttpRequest, Attempt> {
     Ok(HttpRequest {
         method: "POST".into(),
@@ -35,7 +41,7 @@ fn request() -> Result<HttpRequest, Attempt> {
 
 /// Posts through `transport` with two retries and no jitter.
 fn posted(transport: &Scripted) -> Result<HttpResponse, Failed<Attempt>> {
-    block_on(post(transport, 2, &|| 0.0, request, classify))
+    block_on(post(transport, 2, &|| 0.0, ready(request), classify))
 }
 
 /// Retries wait 0.5 s doubled per attempt, capped at 8 s, minus up to a quarter of jitter
@@ -136,7 +142,7 @@ fn request_built_at_each_attempt() {
         built += 1;
         request()
     };
-    assert!(block_on(post(&transport, 2, &|| 0.0, counted, classify)).is_ok());
+    assert!(block_on(post(&transport, 2, &|| 0.0, ready(counted), classify)).is_ok());
     assert_eq!(built, 2);
     let refused = || {
         Err::<HttpRequest, _>(Attempt {
@@ -147,7 +153,8 @@ fn request_built_at_each_attempt() {
             cause: None,
         })
     };
-    let failed = block_on(post(&transport, 2, &|| 0.0, refused, classify)).expect_err("not built");
+    let failed =
+        block_on(post(&transport, 2, &|| 0.0, ready(refused), classify)).expect_err("not built");
     assert_eq!((failed.failure.status, failed.request_sent), (1, false));
     let transport = Scripted::new(vec![reply(503, &[], "")]);
     let mut attempts = 0;
@@ -165,7 +172,7 @@ fn request_built_at_each_attempt() {
             })
         }
     };
-    let failed =
-        block_on(post(&transport, 2, &|| 0.0, second_refused, classify)).expect_err("not built");
+    let failed = block_on(post(&transport, 2, &|| 0.0, ready(second_refused), classify))
+        .expect_err("not built");
     assert_eq!((failed.failure.status, failed.request_sent), (2, true));
 }

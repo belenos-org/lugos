@@ -8,8 +8,8 @@
 
 mod support;
 
-use futures::StreamExt;
 use futures::executor::block_on;
+use futures::{StreamExt, future};
 use lugos_provider_http::internal::post;
 use lugos_provider_http::{HttpRequest, HttpTransport};
 use support::{Scripted, reply};
@@ -31,7 +31,12 @@ fn transport_futures_are_send() {
     assert_eq!(chunks.len(), 1);
     block_on(send(transport.sleep(5)));
     assert_eq!(transport.sleeps(), vec![5]);
-    let posted =
-        send(post(&transport, 0, &|| 0.0, || Ok::<_, ()>(HttpRequest::default()), |_| ((), false)));
+    let posted = send(post(
+        &transport,
+        0,
+        &|| 0.0,
+        || future::ready(Ok::<_, ()>(HttpRequest::default())),
+        |_| ((), false),
+    ));
     assert!(block_on(posted).expect_err("no answer left").request_sent);
 }

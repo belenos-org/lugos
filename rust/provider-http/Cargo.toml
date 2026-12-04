@@ -11,6 +11,7 @@ license = "CECILL-C"
 [dependencies]
 lugos-core = { path = "../core" }
 futures = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 lugos-testing = { path = "../testing" }
