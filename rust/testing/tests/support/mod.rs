@@ -3,6 +3,8 @@
 //! Shared doubles of lugos-testing's tests.
 #![allow(dead_code)]
 
+pub mod runs;
+
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use lugos_core::BoxError;
