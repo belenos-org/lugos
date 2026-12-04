@@ -7,33 +7,39 @@
 //! lugos-core's public API, runs it, and compares each event and the folded result with the
 //! fixture's lines in canonical form.
 
-use futures::StreamExt;
 use futures::executor::block_on;
+use futures::future::{BoxFuture, poll_fn};
 use futures::stream::{self, BoxStream};
+use futures::{FutureExt, StreamExt};
 use lugos_core::{
-    AgentEvent, AgentOptions, ModelPort, ModelRequest, ModelStreamPart, define_agent,
+    AbortController, AgentEvent, AgentOptions, BoxError, Budget, Effect, ModelPort, ModelRequest,
+    ModelStreamPart, RunOptions, SerializableError, Tool, ToolContext, ToolError, ToolOutput,
+    ToolSpec, define_agent,
 };
-use lugos_testing::{canonical, sequential_ids};
+use lugos_testing::{canonical, fixed_clock, sequential_ids};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::task::{Poll, Waker};
 
 /// The data fixtures this runner reproduces, by path under fixtures/events.
-const RUNNABLE: [&str; 1] = ["text-run/streamed-text.jsonl"];
+const RUNNABLE: [&str; 9] = [
+    "budgets/usage-summed.jsonl",
+    "cancellation/abort-during-stream.jsonl",
+    "configuration/duplicate-tool-names.jsonl",
+    "incomplete-replies/finish-length.jsonl",
+    "long-run/max-steps.jsonl",
+    "provider-data/kept-out-of-events.jsonl",
+    "text-run/streamed-text.jsonl",
+    "tool-loop/parallel-ranked.jsonl",
+    "usage-details/cached-input-summed.jsonl",
+];
 /// The data fixtures that need what a later task builds, with that task.
-const PENDING: [(&str, &str); 10] = [
+const PENDING: [(&str, &str); 2] = [
     ("answers-and-tool-errors/denied-with-reason.jsonl", "T15b"),
-    ("budgets/usage-summed.jsonl", "T15a"),
-    ("cancellation/abort-during-stream.jsonl", "T15a"),
-    ("configuration/duplicate-tool-names.jsonl", "T15a"),
-    ("incomplete-replies/finish-length.jsonl", "T15a"),
     ("interrupt-resume/approved.jsonl", "T15b"),
-    ("long-run/max-steps.jsonl", "T15a"),
-    ("provider-data/kept-out-of-events.jsonl", "T15a"),
-    ("tool-loop/parallel-ranked.jsonl", "T15a"),
-    ("usage-details/cached-input-summed.jsonl", "T15a"),
 ];
 
 fn events_folder() -> PathBuf {
@@ -101,28 +107,165 @@ impl ModelPort for ScriptedTurns {
     }
 }
 
-/// Runs a data scenario; returns its events and its result line as JSON values. The vocabulary
-/// read so far is the text run's: stub tools, an abort, a resume and budgets past one step come
-/// with the runtime that runs them (T15a, T15b). lugos-core takes no clock yet, and no event of a
-/// text run carries a time.
+/// The runner's scheduler of completion ranks: a call with rank r settles only after every call
+/// of its batch (the tool calls of one model turn) with a lower rank has settled.
+#[derive(Default)]
+struct Ranks {
+    /// For each ranked call id, the call ids of its batch with a lower rank.
+    lower: HashMap<String, Vec<String>>,
+    settled: Mutex<(HashSet<String>, Vec<Waker>)>,
+}
+
+impl Ranks {
+    fn new(setup: &Value) -> Self {
+        let mut ranks = HashMap::new();
+        for tool in setup["tools"].as_array().into_iter().flatten() {
+            for (call_id, call) in tool["calls"].as_object().into_iter().flatten() {
+                if let Some(rank) = call["rank"].as_u64() {
+                    ranks.insert(call_id.clone(), rank);
+                }
+            }
+        }
+        let mut lower = HashMap::new();
+        for turn in setup["model"]["turns"].as_array().into_iter().flatten() {
+            let batch: Vec<&str> = turn
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|part| part["callId"].as_str())
+                .collect();
+            for id in &batch {
+                let Some(rank) = ranks.get(*id) else { continue };
+                let before =
+                    batch.iter().filter(|other| ranks.get(**other).is_some_and(|r| r < rank));
+                lower.insert((*id).to_owned(), before.map(|other| (*other).to_owned()).collect());
+            }
+        }
+        Self { lower, settled: Mutex::default() }
+    }
+
+    async fn wait(&self, call_id: &str) {
+        let lower = self.lower.get(call_id).cloned().unwrap_or_default();
+        poll_fn(|context| {
+            let mut settled = self.settled.lock().expect("unpoisoned");
+            if lower.iter().all(|id| settled.0.contains(id)) {
+                return Poll::Ready(());
+            }
+            settled.1.push(context.waker().clone());
+            Poll::Pending
+        })
+        .await;
+    }
+
+    fn settle(&self, call_id: &str) {
+        let mut settled = self.settled.lock().expect("unpoisoned");
+        settled.0.insert(call_id.to_owned());
+        settled.1.drain(..).for_each(Waker::wake);
+    }
+}
+
+/// A stub tool of the data vocabulary: it answers each call by tool call id.
+struct StubTool {
+    stub: Value,
+    ranks: Arc<Ranks>,
+}
+
+impl Tool for StubTool {
+    fn spec(&self) -> ToolSpec {
+        serde_json::from_value(self.stub.clone()).expect("a tool spec")
+    }
+
+    fn effect(&self) -> Effect {
+        serde_json::from_value(self.stub["effect"].clone()).expect("an effect")
+    }
+
+    fn idempotent(&self) -> bool {
+        self.stub["idempotent"].as_bool().unwrap_or(false)
+    }
+
+    fn needs_approval<'a>(
+        &'a self,
+        _: &'a Value,
+        _: &'a ToolContext,
+    ) -> BoxFuture<'a, Result<bool, BoxError>> {
+        futures::future::ready(Ok(self.stub["needsApproval"].as_bool().unwrap_or(false))).boxed()
+    }
+
+    fn execute(
+        &self,
+        _: Value,
+        ctx: ToolContext,
+    ) -> BoxFuture<'static, Result<ToolOutput, BoxError>> {
+        let call = self.stub["calls"][&ctx.call_id].clone();
+        let ranks = Arc::clone(&self.ranks);
+        async move {
+            ranks.wait(&ctx.call_id).await;
+            ranks.settle(&ctx.call_id);
+            if let Some(message) = call["throw"].as_str() {
+                return Err(message.into());
+            }
+            if call.get("error").is_some() {
+                let code = serde_json::from_value(call["error"]["code"].clone())?;
+                let message = call["error"]["message"].as_str().unwrap_or_default();
+                return Ok(ToolOutput::Error(ToolError::new(code, message)));
+            }
+            Ok(ToolOutput::Value(call.get("value").cloned().ok_or("no scripted call")?))
+        }
+        .boxed()
+    }
+}
+
+/// Runs a data scenario; returns its events and its result line (or the error that defining the
+/// agent raised) as JSON values.
 fn run_fixture(setup: &Value) -> Vec<Value> {
-    for key in ["tools", "abortAfter", "resume"] {
-        let unread = setup
-            .get(key)
-            .is_some_and(|value| !(value.is_null() || value == &json!([]) || value == &json!({})));
-        assert!(!unread, "the runner does not read {key} yet");
+    for key in ["resume", "toolChoice", "streamText", "endOn"] {
+        let unread = setup.get(key).or(setup["agent"].get(key)).is_some();
+        assert!(!unread, "the runner does not read {key} yet (T15b)");
     }
     let agent_setup = &setup["agent"];
-    assert_eq!(agent_setup["budget"], json!({ "maxSteps": 1 }), "the tracer runs one step");
+    let mut budget = Budget::new(agent_setup["budget"]["maxSteps"].as_u64().expect("maxSteps"));
+    budget.max_input_tokens = agent_setup["budget"]["maxInputTokens"].as_u64();
+    budget.max_output_tokens = agent_setup["budget"]["maxOutputTokens"].as_u64();
     let mut options = AgentOptions::default();
     options.name = agent_setup["name"].as_str().expect("a name").to_owned();
     options.instructions = agent_setup["instructions"].as_str().map(str::to_owned);
+    if let Some(most) = agent_setup["maxParallelTools"].as_u64() {
+        options.max_parallel_tools = usize::try_from(most).expect("a small number");
+    }
     let prefix = setup["ids"]["prefix"].as_str().expect("an id prefix");
     options.ids = Some(Arc::new(sequential_ids(prefix)));
-    let agent = define_agent(Arc::new(ScriptedTurns::new(&setup["model"])), options);
+    let clock = &setup["clock"];
+    let start = clock["start"].as_u64().expect("a start");
+    options.clock = Some(Arc::new(fixed_clock(start, clock["step"].as_u64().expect("a step"))));
+    let ranks = Arc::new(Ranks::new(setup));
+    let tools = setup["tools"].as_array().expect("tools is an array");
+    options.tools = tools
+        .iter()
+        .map(|stub| {
+            Arc::new(StubTool { stub: stub.clone(), ranks: Arc::clone(&ranks) }) as Arc<dyn Tool>
+        })
+        .collect();
+    let model = Arc::new(ScriptedTurns::new(&setup["model"]));
+    let agent = match define_agent(model, budget, options) {
+        Ok(agent) => agent,
+        Err(error) => return vec![json!({ "thrown": SerializableError::from(&error) })],
+    };
 
-    let mut run = agent.run(setup["input"].as_str().expect("a text input"));
-    let events: Vec<AgentEvent> = block_on((&mut run).collect());
+    let controller = AbortController::new();
+    let mut run_options = RunOptions::default();
+    run_options.signal = Some(controller.signal());
+    let abort_after =
+        setup["abortAfter"].as_u64().map(|after| usize::try_from(after).expect("small"));
+    let mut run = agent.run(setup["input"].as_str().expect("a text input"), run_options);
+    let mut events: Vec<AgentEvent> = Vec::new();
+    block_on(async {
+        while let Some(event) = run.next().await {
+            events.push(event);
+            if Some(events.len()) == abort_after {
+                controller.abort();
+            }
+        }
+    });
     let mut lines: Vec<Value> = events
         .iter()
         .map(|event| serde_json::to_value(event).expect("an event has a JSON form"))

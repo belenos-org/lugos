@@ -387,3 +387,47 @@ impl ConversationStore for MapConversationStore {
         .boxed()
     }
 }
+
+/// A `read` tool that records each input it runs with and returns `output`.
+pub struct RecordingTool {
+    spec: lugos_core::ToolSpec,
+    output: serde_json::Value,
+    /// The inputs it ran with, in order.
+    pub inputs: Mutex<Vec<serde_json::Value>>,
+}
+
+impl RecordingTool {
+    pub fn new(
+        name: &str,
+        description: &str,
+        schema: serde_json::Value,
+        output: serde_json::Value,
+    ) -> Self {
+        let input_schema = schema.as_object().cloned().expect("an object schema");
+        let spec = lugos_core::ToolSpec {
+            name: name.to_owned(),
+            description: description.to_owned(),
+            input_schema,
+        };
+        Self { spec, output, inputs: Mutex::default() }
+    }
+}
+
+impl lugos_core::Tool for RecordingTool {
+    fn spec(&self) -> lugos_core::ToolSpec {
+        self.spec.clone()
+    }
+
+    fn effect(&self) -> lugos_core::Effect {
+        lugos_core::Effect::Read
+    }
+
+    fn execute(
+        &self,
+        input: serde_json::Value,
+        _: lugos_core::ToolContext,
+    ) -> BoxFuture<'static, Result<lugos_core::ToolOutput, BoxError>> {
+        self.inputs.lock().expect("unpoisoned").push(input);
+        futures::future::ready(Ok(lugos_core::ToolOutput::Value(self.output.clone()))).boxed()
+    }
+}

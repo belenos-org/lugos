@@ -10,9 +10,11 @@
 //! reading a value that is not one of those forms is an `Err`. Fallible functions return
 //! [`LugosError`], whose [`ErrorCode`] is stable.
 //!
-//! Every decision on run state and event order is taken by a pure state machine; the run is still
-//! the tracer's (M15 T12b): one step whose model streams text and reports its usage. The runtime
-//! that drives the state machine through the ports comes with M15 T15a and T15b.
+//! Every decision on run state and event order is taken by a pure state machine; the runtime
+//! drives it through the ports: a run is a [`RunHandle`], a `Stream` of [`AgentEvent`] with an
+//! awaitable result, which any executor can poll. Tool calls run concurrently, at most
+//! `max_parallel_tools` at a time. An abort ends the run at once; lugos never cancels a running
+//! tool, and the tool calls still running are handed over by [`RunHandle::residual`].
 //!
 //! # Evolution
 //!
@@ -58,7 +60,7 @@
 //! assign fields.
 //!
 //! ```
-//! let mut options = lugos_core::AgentOptions::default();
+//! let mut options = lugos_core::AgentOptions::<()>::default();
 //! options.name = "support".to_owned();
 //! # assert_eq!(options.name, "support");
 //! ```
@@ -119,12 +121,13 @@ pub use ports::run_store::{
     Acquired, Created, Lease, RecordLease, RunRecord, RunStatus, RunStore, RunWrite, SavePort,
     Written,
 };
+pub use ports::signal::{AbortController, AbortSignal};
 pub use ports::tool::{Tool, ToolContext, ToolOutput};
 pub use ports::transcription::{
     TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment,
 };
 pub use ports::vector::{VectorDocument, VectorHit, VectorPort, VectorQuery, VectorRecord};
-pub use runtime::agent::{Agent, AgentOptions, define_agent};
+pub use runtime::agent::{Agent, AgentOptions, RunOptions, define_agent};
 pub use runtime::run_handle::RunHandle;
 
 /// The pure state machine of a run, which the runtime drives: not part of the public API, and

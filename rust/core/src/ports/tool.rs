@@ -3,6 +3,7 @@
 //! The tool port.
 
 use super::BoxError;
+use super::signal::AbortSignal;
 use crate::domain::decision::Elicitation;
 use crate::domain::model_call::ToolSpec;
 use crate::domain::tool_call::{Effect, ToolElicitation, ToolError};
@@ -29,12 +30,16 @@ pub struct ToolContext<C = ()> {
     pub answer: Option<Value>,
     /// The `carry` of the [`ToolElicitation`] the call returned, when it runs again on resume.
     pub carry: Option<Value>,
+    /// The run's abort signal. lugos never cancels a running tool: a tool that should stop on
+    /// abort watches this signal.
+    pub signal: AbortSignal,
 }
 
 impl<C> ToolContext<C> {
-    /// The context of a tool call, with no answer and no carry.
+    /// The context of a tool call, with no answer, no carry and a signal that never fires.
     pub fn new(context: Arc<C>, step: u64, call_id: String, idempotency_key: String) -> Self {
-        Self { context, step, call_id, idempotency_key, answer: None, carry: None }
+        let signal = AbortSignal::default();
+        Self { context, step, call_id, idempotency_key, answer: None, carry: None, signal }
     }
 }
 

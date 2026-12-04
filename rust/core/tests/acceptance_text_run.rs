@@ -8,7 +8,10 @@ mod support;
 
 use futures::StreamExt;
 use futures::executor::block_on;
-use lugos_core::{AgentEvent, AgentOptions, Message, StopReason, Usage, UserPart, define_agent};
+use lugos_core::{
+    AgentEvent, AgentOptions, Budget, Message, RunOptions, StopReason, Usage, UserPart,
+    define_agent,
+};
 use serde_json::json;
 use std::sync::Arc;
 use support::{ScriptedModel, SequentialIds, text_turn};
@@ -19,13 +22,13 @@ use support::{ScriptedModel, SequentialIds, text_turn};
 #[test]
 fn events_and_result() {
     let model = Arc::new(ScriptedModel::new(vec![text_turn(&["Hello", ", ", "world"], 12, 3)]));
-    let mut options = AgentOptions::default();
+    let mut options = AgentOptions::<()>::default();
     options.name = "greeter".to_owned();
     options.instructions = Some("Greet the user.".to_owned());
     options.ids = Some(Arc::new(SequentialIds::default()));
-    let agent = define_agent(model.clone(), options);
+    let agent = define_agent(model.clone(), Budget::new(1), options).expect("a valid agent");
 
-    let mut run = agent.run("Hi");
+    let mut run = agent.run("Hi", RunOptions::default());
     let events: Vec<AgentEvent> = block_on((&mut run).collect());
 
     let delta = |text: &str| AgentEvent::TextDelta {

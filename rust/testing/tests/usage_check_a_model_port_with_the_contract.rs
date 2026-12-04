@@ -6,21 +6,24 @@
 //! `model_port_contract`. The cases are runner-agnostic values with a name and `run()`: register
 //! each with your runner; `run()` fails with the rule the port broke. A provider over HTTP
 //! records its cassettes for exactly the requests of `model_port_scenarios()`. Rust aborts a model
-//! call by dropping its stream, so the contract has no abort case (divergence D-3); an agent run
-//! on the hand-written port comes with the runtime (M15 T15a).
+//! call by dropping its stream, so the contract has no abort case (divergence D-3).
 
 mod support;
 
+use futures::executor::block_on;
 use futures::stream::{self, BoxStream, StreamExt};
 use lugos_core::{
-    FinishReason, Message, ModelPort, ModelRequest, ModelStreamPart, NamedTool, ProviderData,
-    ReportedUsage, ToolCall, ToolChoice, UnifiedFinishReason,
+    AgentOptions, Budget, FinishReason, Message, ModelPort, ModelRequest, ModelStreamPart,
+    NamedTool, ProviderData, ReportedUsage, RunOptions, StopReason, ToolCall, ToolChoice,
+    UnifiedFinishReason, define_agent,
 };
 use lugos_testing::{
-    ContractCase, ModelPortScenario, fake_model, model_port_contract, model_port_scenarios,
+    ContractCase, ModelPortScenario, fake_model, fixed_clock, model_port_contract,
+    model_port_scenarios, sequential_ids,
 };
 use serde_json::json;
-use support::{failing, run_case};
+use std::sync::Arc;
+use support::{RecordingTool, failing, run_case};
 
 /// Calls the first tool once, with the city it is asked about, then answers in text.
 struct HandWritten;
@@ -72,6 +75,32 @@ fn every_case_registered_as_a_test_passes() {
     // Each case is registered as a test of its own below; here, every case the contract lists.
     assert_eq!(cases().len(), 4);
     assert_eq!(failing(&cases()), Vec::<String>::new());
+}
+
+/// FR-EP3: given a ModelPort written in the test in about 20 lines, importing nothing from a
+/// provider package, when modelPortContract runs on it and then an agent runs one tool call with
+/// it, then every case passes and the run ends end
+#[test]
+fn a_hand_written_port_passes_and_runs_an_agent() {
+    let cases = cases();
+    assert!(cases.len() >= 4);
+    assert_eq!(failing(&cases), Vec::<String>::new());
+
+    let weather = Arc::new(RecordingTool::new(
+        "get_weather",
+        "Returns the current weather in a city.",
+        json!({ "type": "object", "properties": { "city": { "type": "string" } } }),
+        json!("sunny"),
+    ));
+    let mut options = AgentOptions::default();
+    options.name = "a".to_owned();
+    options.tools = vec![weather.clone()];
+    options.clock = Some(Arc::new(fixed_clock(0, 0)));
+    options.ids = Some(Arc::new(sequential_ids("id-")));
+    let agent = define_agent(Arc::new(HandWritten), Budget::new(3), options).expect("valid");
+    let result = block_on(agent.run("Weather in Paris?", RunOptions::default()).result());
+    assert_eq!(*weather.inputs.lock().expect("unpoisoned"), [json!({ "city": "Paris" })]);
+    assert_eq!((result.stop_reason, result.output), (Some(StopReason::End), Some(json!("pong"))));
 }
 
 /// text reply: when the stream completes, its last part is its only finish or error part

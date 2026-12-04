@@ -14,6 +14,7 @@ pub(crate) mod ids;
 pub(crate) mod middleware;
 pub(crate) mod model;
 pub(crate) mod run_store;
+pub(crate) mod signal;
 pub(crate) mod tool;
 pub(crate) mod transcription;
 pub(crate) mod vector;
