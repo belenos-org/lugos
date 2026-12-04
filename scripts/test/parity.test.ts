@@ -22,6 +22,10 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 const suite: SuiteFile[] = JSON.parse(read('conformance/spec-suite.json')).files
 const guarded: GuardedEntry[] = JSON.parse(read('conformance/guarded.json')).entries
 const map = read('conformance/parity/python.md')
+// The real rows of conformance/divergences.md, as check-parity reads them.
+const divergences = [...read('conformance/divergences.md').matchAll(/^\| (D-\d+) \|/gm)].map(
+  (match) => match[1] ?? '',
+)
 
 const TOOL_LOOP = 'packages/core/test/acceptance/tool-loop.test.ts'
 const MODEL_PORT_CASES = 'packages/testing/test/contracts/model-port-cases.test.ts'
@@ -37,7 +41,7 @@ const check = ({ modules = [], ...overrides }: Partial<ParityInput>) =>
     suite,
     modules: [...pythonModules, ...modules],
     guarded,
-    divergences: ['D-1'],
+    divergences,
     status: 'approved',
     ...overrides,
   })
@@ -61,7 +65,7 @@ describe('check-parity', () => {
         suite,
         modules: await readTestModules(root, 'rust'),
         guarded,
-        divergences: ['D-1'],
+        divergences,
         status: 'approved',
       }),
     ).toEqual([])
