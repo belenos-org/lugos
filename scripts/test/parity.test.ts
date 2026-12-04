@@ -171,9 +171,9 @@ describe('check-parity', () => {
       [
         'a divergence naming no row',
         replacePendingRow(TOOL_LOOP, (row) =>
-          row.replace(`${gap(firstLoop, 'pending T11')}`, gap(firstLoop, 'divergence D-9')),
+          row.replace(`${gap(firstLoop, 'pending T11')}`, gap(firstLoop, 'divergence D-999')),
         ),
-        /tool-loop\.test\.ts: D-9 names no row of conformance\/divergences\.md/,
+        /tool-loop\.test\.ts: D-999 names no row of conformance\/divergences\.md/,
         unportedModules(TOOL_LOOP),
       ],
       [
