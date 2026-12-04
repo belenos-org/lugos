@@ -141,7 +141,11 @@ pub struct RunOptions<C = ()> {
 impl<C> RunOptions<C> {
     /// The options of a run with `context` and no signal.
     pub fn new(context: C) -> Self {
-        let context = Arc::new(context);
+        Self::shared(Arc::new(context))
+    }
+
+    /// The options of a run with a `context` shared with its caller, and no signal.
+    pub fn shared(context: Arc<C>) -> Self {
         Self { context, signal: None, model: None, conversation: None, durable: None }
     }
 }

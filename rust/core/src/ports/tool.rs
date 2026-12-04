@@ -65,6 +65,23 @@ impl<C> ToolContext<C> {
     }
 }
 
+/// A copy that shares the caller's value, the signal and the usage reports of the same tool call,
+/// so that a wrapper can execute a tool again with the very same context.
+impl<C> Clone for ToolContext<C> {
+    fn clone(&self) -> Self {
+        Self {
+            context: Arc::clone(&self.context),
+            step: self.step,
+            call_id: self.call_id.clone(),
+            idempotency_key: self.idempotency_key.clone(),
+            answer: self.answer.clone(),
+            carry: self.carry.clone(),
+            signal: self.signal.clone(),
+            reported: Arc::clone(&self.reported),
+        }
+    }
+}
+
 /// What a tool's `execute` returns: a value, a coded error, or a question for the user.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
