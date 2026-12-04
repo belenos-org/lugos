@@ -43,7 +43,7 @@ Anything else, decide yourself. Before asking a clarifying question:
 
 Record each decision in [decisions.md](docs/context/decisions.md).
 
-Code starts only from an approved specification and its ADRs. The agent may approve those of milestones M2 to M8 and M12 to M14 under the conditions of the delegated-approval entry in [decisions.md](docs/context/decisions.md).
+Code starts only from an approved specification and its ADRs. The agent may approve those of milestones M2 to M8, M12 to M14 and M16 under the conditions of the delegated-approval entry in [decisions.md](docs/context/decisions.md).
 
 Before adding a server, a dashboard, a storage engine, a default provider, a new package, or a dependency heavier than the feature it serves, write an ADR: lugos must stay a library. If a package costs more to maintain than it brings, dropping it is a valid answer.
 
