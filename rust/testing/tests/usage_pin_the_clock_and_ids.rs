@@ -34,7 +34,12 @@ fn pinned_runs_are_repeatable() {
         options.clock = Some(Arc::new(fixed_clock(1_767_225_600_000, 1_000)));
         options.ids = Some(Arc::new(sequential_ids("run-")));
         let agent = define_agent(Arc::new(model), Budget::new(1), options).expect("a valid agent");
-        block_on(agent.run("Hello", RunOptions::default()).collect::<Vec<AgentEvent>>())
+        block_on(
+            agent
+                .run("Hello", RunOptions::default())
+                .expect("the run starts")
+                .collect::<Vec<AgentEvent>>(),
+        )
     };
 
     let first = run_once();

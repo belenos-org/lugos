@@ -172,6 +172,9 @@ pub struct Setup {
     pub end_on: Option<String>,
     /// When text reaches `text.delta`.
     pub stream_text: StreamText,
+    /// Whether a store writes the save points; without one, a checkpoint carries no history,
+    /// which a long run would otherwise copy at each step.
+    pub durable: bool,
 }
 
 impl Setup {
@@ -187,6 +190,7 @@ impl Setup {
             tool_choice: ToolChoice::Auto,
             end_on: None,
             stream_text: StreamText::Live,
+            durable: true,
         }
     }
 }
@@ -273,11 +277,20 @@ pub fn initial_run_state(agent: &str, messages: Vec<Message>, setup: Setup) -> R
 /// checkpoint.
 #[must_use]
 pub fn serialize_run_state(state: &RunState, point: Option<CheckpointPoint>) -> SerializedRunState {
+    serialized(state, point, state.messages.clone())
+}
+
+/// [`serialize_run_state`] with these messages.
+pub(crate) fn serialized(
+    state: &RunState,
+    point: Option<CheckpointPoint>,
+    messages: Vec<Message>,
+) -> SerializedRunState {
     SerializedRunState {
         version: 1,
         run_id: state.run_id.clone(),
         agent: state.agent.clone(),
-        messages: state.messages.clone(),
+        messages,
         step: state.step,
         usage: state.usage,
         pending_tool_calls: state

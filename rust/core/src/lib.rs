@@ -97,6 +97,7 @@ pub use domain::model_call::{
     ToolChoice, ToolSpec, UnifiedFinishReason, request_byte_length,
 };
 pub use domain::run_result::RunResult;
+pub use domain::run_state::StreamText;
 pub use domain::run_state::{
     CheckpointPoint, ConversationExchange, EndOutput, RunConversation, Saved, SerializedRunState,
 };
@@ -127,7 +128,9 @@ pub use ports::transcription::{
     TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment,
 };
 pub use ports::vector::{VectorDocument, VectorHit, VectorPort, VectorQuery, VectorRecord};
-pub use runtime::agent::{Agent, AgentOptions, RunOptions, define_agent};
+pub use runtime::agent::{
+    Agent, AgentOptions, Conversation, OutputCheck, OutputSchema, RunOptions, define_agent,
+};
 pub use runtime::run_handle::RunHandle;
 
 /// The pure state machine of a run, which the runtime drives: not part of the public API, and

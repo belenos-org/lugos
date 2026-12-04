@@ -123,7 +123,8 @@ fn provider_data_comes_first_in_the_history() {
     options.ids = Some(Arc::new(sequential_ids("id-")));
     let agent = define_agent(model.clone(), Budget::new(2), options).expect("a valid agent");
 
-    let result = block_on(agent.run("Look.", RunOptions::default()).result());
+    let result =
+        block_on(agent.run("Look.", RunOptions::default()).expect("the run starts").result());
     assert_eq!((result.stop_reason, result.output), (Some(StopReason::End), Some(json!("Done."))));
     let requests = model.requests();
     assert_eq!(requests.len(), 2);
@@ -148,7 +149,8 @@ fn a_short_or_faulty_script_ends_with_run_error() {
     let mut options = AgentOptions::<()>::default();
     options.name = "short".to_owned();
     let short = define_agent(Arc::new(fake_model(vec![])), Budget::new(2), options).expect("valid");
-    let events: Vec<AgentEvent> = block_on(short.run("Hi", RunOptions::default()).collect());
+    let events: Vec<AgentEvent> =
+        block_on(short.run("Hi", RunOptions::default()).expect("the run starts").collect());
     assert!(matches!(events.last(), Some(AgentEvent::RunError { .. })), "{events:?}");
     let message = "fakeModel: model call 1 has no scripted turn (the script has 0)";
     let error =
@@ -160,7 +162,9 @@ fn a_short_or_faulty_script_ends_with_run_error() {
     options.name = "faulty".to_owned();
     let half = vec![vec![ModelStreamPart::TextDelta { delta: "Half an ans".to_owned() }]];
     let faulty = define_agent(Arc::new(fake_model(half)), Budget::new(2), options).expect("valid");
-    let error = block_on(faulty.run("Hi", RunOptions::default()).result()).error.expect("an error");
+    let error = block_on(faulty.run("Hi", RunOptions::default()).expect("the run starts").result())
+        .error
+        .expect("an error");
     assert_eq!(
         (error.name.as_str(), error.code.as_deref()),
         ("LugosError", Some("model_incomplete"))

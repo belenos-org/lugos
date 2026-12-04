@@ -75,7 +75,7 @@ fn abort_during_stream(model: Arc<dyn ModelPort>) -> Vec<AgentEvent> {
     let agent = define_agent(model, Budget::new(1), settings::<()>("a")).expect("a valid agent");
     let mut options = RunOptions::default();
     options.signal = Some(controller.signal());
-    let mut run = agent.run("Go", options);
+    let mut run = agent.run("Go", options).expect("the run starts");
     let mut events = Vec::new();
     block_on(async {
         while let Some(event) = run.next().await {
@@ -114,7 +114,7 @@ fn abort_during_tool(
     let agent = define_agent(model.clone(), Budget::new(2), options).expect("a valid agent");
     let mut run_options = RunOptions::default();
     run_options.signal = Some(controller.signal());
-    let run = agent.run("Go", run_options);
+    let run = agent.run("Go", run_options).expect("the run starts");
     let (events, signal) = block_on(async {
         let abort = async {
             let signal = signal.await.expect("the tool started");
@@ -207,7 +207,8 @@ fn abort_ends_the_run_at_once() {
         define_agent(unused.clone(), Budget::new(1), settings::<()>("a")).expect("a valid agent");
     let mut options = RunOptions::default();
     options.signal = Some(before.signal());
-    let events: Vec<AgentEvent> = block_on(agent.run("Go", options).collect());
+    let events: Vec<AgentEvent> =
+        block_on(agent.run("Go", options).expect("the run starts").collect());
     assert_eq!(unused.sent().len(), 0);
     assert_eq!(
         events,
@@ -259,7 +260,7 @@ fn abort_does_not_wait_for_a_deaf_model() {
     let agent = define_agent(deaf, Budget::new(1), settings::<()>("a")).expect("a valid agent");
     let mut options = RunOptions::default();
     options.signal = Some(controller.signal());
-    let mut run = agent.run("Go", options);
+    let mut run = agent.run("Go", options).expect("the run starts");
     let mut events = Vec::new();
     // At once: the run ends without waiting for anything, so one poll drains it.
     let drained = async {
@@ -288,7 +289,7 @@ fn failing_model(parts: Vec<ModelStreamPart>) -> Arc<ScriptedModel> {
 
 fn run_events(model: Arc<dyn ModelPort>) -> Vec<AgentEvent> {
     let agent = define_agent(model, Budget::new(1), settings::<()>("a")).expect("a valid agent");
-    block_on(agent.run("Go", RunOptions::default()).collect())
+    block_on(agent.run("Go", RunOptions::default()).expect("the run starts").collect())
 }
 
 /// FR-X2: given the model stream fails, when the run handles it, then run.error is emitted with a
@@ -352,7 +353,9 @@ fn exactly_one_terminal_event_last() {
             budget.max_output_tokens = max_output;
             let agent = define_agent(Arc::new(ScriptedModel::new(turns)), budget, options)
                 .expect("a valid agent");
-            block_on(agent.run("Go", RunOptions::default()).collect::<Vec<_>>())
+            block_on(
+                agent.run("Go", RunOptions::default()).expect("the run starts").collect::<Vec<_>>(),
+            )
         };
     let with_middleware =
         |turns: Vec<Vec<ModelStreamPart>>, middleware: Middleware, approval: bool| {
@@ -363,7 +366,9 @@ fn exactly_one_terminal_event_last() {
             options.middleware = vec![middleware];
             let agent = define_agent(Arc::new(ScriptedModel::new(turns)), Budget::new(2), options)
                 .expect("a valid agent");
-            block_on(agent.run("Go", RunOptions::default()).collect::<Vec<_>>())
+            block_on(
+                agent.run("Go", RunOptions::default()).expect("the run starts").collect::<Vec<_>>(),
+            )
         };
     let decided = |decision: Decision| -> BoxFuture<'static, Result<Decision, BoxError>> {
         future::ready(Ok(decision)).boxed()
@@ -394,7 +399,7 @@ fn exactly_one_terminal_event_last() {
         .expect("a valid agent");
         let mut options = RunOptions::default();
         options.signal = Some(before.signal());
-        block_on(agent.run("Go", options).collect::<Vec<_>>())
+        block_on(agent.run("Go", options).expect("the run starts").collect::<Vec<_>>())
     };
 
     let scenarios: Vec<(&str, Vec<AgentEvent>, &str)> = vec![

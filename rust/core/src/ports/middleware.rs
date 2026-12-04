@@ -3,6 +3,7 @@
 //! The middleware port: hooks consulted at fixed points of a run.
 
 use super::BoxError;
+use super::signal::AbortSignal;
 use crate::domain::decision::{Decision, HookName};
 use crate::domain::messages::Message;
 use crate::domain::model_call::PreparedRequest;
@@ -26,6 +27,8 @@ pub struct StepContext<C = ()> {
     pub usage: Usage,
     /// The caller's own value.
     pub context: Arc<C>,
+    /// The run's abort signal, which a slow `prepare_model` hook watches.
+    pub signal: AbortSignal,
 }
 
 impl<C> StepContext<C> {
@@ -37,7 +40,7 @@ impl<C> StepContext<C> {
         usage: Usage,
         context: Arc<C>,
     ) -> Self {
-        Self { run_id, step, messages, usage, context }
+        Self { run_id, step, messages, usage, context, signal: AbortSignal::default() }
     }
 }
 

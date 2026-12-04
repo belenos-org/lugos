@@ -7,10 +7,11 @@ use super::signal::AbortSignal;
 use crate::domain::decision::Elicitation;
 use crate::domain::model_call::ToolSpec;
 use crate::domain::tool_call::{Effect, ToolElicitation, ToolError};
+use crate::domain::usage::PartialUsage;
 use futures::FutureExt;
 use futures::future::{self, BoxFuture};
 use serde_json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// What a tool receives besides its input. `context` is the caller's own value.
 #[derive(Debug)]
@@ -33,13 +34,34 @@ pub struct ToolContext<C = ()> {
     /// The run's abort signal. lugos never cancels a running tool: a tool that should stop on
     /// abort watches this signal.
     pub signal: AbortSignal,
+    /// Whether the call is still open to reports, and the usage reported so far.
+    pub(crate) reported: Arc<Mutex<(bool, Option<PartialUsage>)>>,
 }
 
 impl<C> ToolContext<C> {
     /// The context of a tool call, with no answer, no carry and a signal that never fires.
     pub fn new(context: Arc<C>, step: u64, call_id: String, idempotency_key: String) -> Self {
-        let signal = AbortSignal::default();
-        Self { context, step, call_id, idempotency_key, answer: None, carry: None, signal }
+        let (signal, reported) = (AbortSignal::default(), Arc::new(Mutex::new((true, None))));
+        Self {
+            context,
+            step,
+            call_id,
+            idempotency_key,
+            answer: None,
+            carry: None,
+            signal,
+            reported,
+        }
+    }
+
+    /// Reports usage the tool spent, such as a subagent's model calls. The reports of one call
+    /// are summed and charged when it settles; a report after that is ignored. A missing count
+    /// is zero; `estimated`, as a child run's usage may hold, marks the charge.
+    pub fn report_usage(&self, usage: PartialUsage) {
+        let mut reported = self.reported.lock().unwrap_or_else(PoisonError::into_inner);
+        if reported.0 {
+            reported.1 = Some(reported.1.unwrap_or_default().add(&usage));
+        }
     }
 }
 

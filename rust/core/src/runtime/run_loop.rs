@@ -6,27 +6,33 @@
 //! `emit` and `save`. It never cancels a running tool: on abort it stops waiting, and the tool
 //! calls still running are handed back to the run's handle.
 
-use super::agent::Definition;
+use super::agent::{Definition, RunOptions};
 use super::run_handle::Emitter;
 use crate::domain::decision::Decision;
 use crate::domain::errors::{ErrorCode, LugosError, SerializableError};
-use crate::domain::journal::{SettledOutcome, ToolOutcome};
+use crate::domain::journal::{Save, SettledOutcome, ToolOutcome};
 use crate::domain::model_call::{ModelStreamPart, PreparedRequest};
-use crate::domain::run_state::{RunState, Status};
+use crate::domain::run_state::{RunState, Status, initial_run_state};
+use crate::domain::tool_call::Effect;
 use crate::domain::transition::{
-    Command, Consult, Consulted, LoopInput, RunnableToolCall, Start, transition,
+    Command, Consult, Consulted, LoopInput, RunnableToolCall, Start, step,
 };
+use crate::domain::usage::PartialUsage;
 use crate::ports::BoxError;
+use crate::ports::conversation_store::ConversationStore;
 use crate::ports::ids::IdGen;
 use crate::ports::middleware::StepContext;
+use crate::ports::model::ModelPort;
+use crate::ports::run_store::{SavePort, Written};
 use crate::ports::signal::AbortSignal;
 use crate::ports::tool::{Tool, ToolContext, ToolOutput};
 use futures::future::{BoxFuture, Either, select};
 use futures::stream::{BoxStream, FuturesUnordered, StreamExt};
 use futures::{Future, FutureExt};
+use serde_json::Value;
 use std::collections::VecDeque;
 use std::error::Error;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// What is left to do: a command, or a source of inputs still open.
 enum Work {
@@ -44,8 +50,11 @@ type Running = FuturesUnordered<BoxFuture<'static, LoopInput>>;
 /// waiting for a slot.
 pub(crate) struct Loop<C> {
     agent: Arc<Definition<C>>,
+    model: Arc<dyn ModelPort>,
     state: RunState,
     context: Arc<C>,
+    conversation: Option<(Arc<dyn ConversationStore>, usize)>,
+    durable: Option<Arc<dyn SavePort>>,
     signal: AbortSignal,
     waiting: VecDeque<(RunnableToolCall, u64)>,
     pumping: bool,
@@ -54,16 +63,21 @@ pub(crate) struct Loop<C> {
 impl<C: Send + Sync + 'static> Loop<C> {
     pub(crate) fn new(
         agent: Arc<Definition<C>>,
+        model: Arc<dyn ModelPort>,
         state: RunState,
-        context: Arc<C>,
+        options: RunOptions<C>,
         signal: AbortSignal,
     ) -> Self {
-        Self { agent, state, context, signal, waiting: VecDeque::new(), pumping: false }
+        let RunOptions { context, conversation, durable, .. } = options;
+        let conversation = conversation.map(|conversation| (conversation.store, conversation.last));
+        let (waiting, pumping) = (VecDeque::new(), false);
+        Self { agent, model, state, context, conversation, durable, signal, waiting, pumping }
     }
 
     /// Feeds `input` to the state machine; its commands run before the work left.
     fn feed(&mut self, input: LoopInput, work: &mut Vec<Work>) {
-        let next = transition(&self.state, input);
+        let empty = initial_run_state("", Vec::new(), self.state.setup.clone());
+        let next = step(std::mem::replace(&mut self.state, empty), input);
         self.state = next.state;
         work.extend(next.commands.into_iter().rev().map(Work::Command));
     }
@@ -85,7 +99,63 @@ impl<C: Send + Sync + 'static> Loop<C> {
 
     fn step_context(&self, step: u64) -> StepContext<C> {
         let RunState { run_id, messages, usage, .. } = &self.state;
-        StepContext::new(run_id.clone(), step, messages.clone(), *usage, Arc::clone(&self.context))
+        let context = Arc::clone(&self.context);
+        let mut ctx = StepContext::new(run_id.clone(), step, messages.clone(), *usage, context);
+        ctx.signal = self.signal.clone();
+        ctx
+    }
+
+    /// Checks a structured answer; a check that fails fails the run, an abort stops it.
+    async fn check_output(&self, value: Value) -> LoopInput {
+        let Some(check) = &self.agent.check else {
+            return LoopInput::OutputChecked { parsed: value.clone(), value, issues: Vec::new() };
+        };
+        match self.abortable(check(value.clone())).await {
+            Ok(Ok(valid)) => {
+                LoopInput::OutputChecked { value: valid, parsed: value, issues: vec![] }
+            }
+            Ok(Err(issues)) => {
+                LoopInput::OutputChecked { value: value.clone(), parsed: value, issues }
+            }
+            Err(input) => input,
+        }
+    }
+
+    /// Executes a save point: at once without a port; a port that fails fails the run.
+    async fn save(&self, save: Save) -> LoopInput {
+        let Some(durable) = &self.durable else { return LoopInput::Saved };
+        match durable.save(save).await {
+            Ok(Written::Ok) => LoopInput::Saved,
+            Ok(Written::Lost) => LoopInput::LeaseLost,
+            Err(error) => LoopInput::StoreFailed { message: serializable(&*error).message },
+        }
+    }
+
+    /// Loads or appends a conversation; a store that fails fails the run with
+    /// `conversation_failed`. An append that started is awaited whatever the signal does.
+    async fn converse(&self, command: Command) -> LoopInput {
+        let Some((store, last)) = &self.conversation else { return LoopInput::Aborted };
+        let failed = |message: String| {
+            let error = LugosError::new(ErrorCode::ConversationFailed, message);
+            LoopInput::Failed { error: SerializableError::from(&error), request_sent: true }
+        };
+        match command {
+            Command::AppendConversation { id, exchange, output } => {
+                let parsed = exchange.output.clone();
+                match store.append(&id, exchange).await {
+                    Ok(()) => LoopInput::Appended { output, parsed },
+                    Err(error) => failed(serializable(&*error).message),
+                }
+            }
+            Command::LoadConversation { id } => {
+                match self.abortable(store.load(&id, *last)).await {
+                    Ok(exchanges) => LoopInput::Loaded { exchanges },
+                    Err(LoopInput::Failed { error, .. }) => failed(error.message),
+                    Err(input) => input,
+                }
+            }
+            _ => LoopInput::Aborted,
+        }
     }
 
     /// Runs a hook through the middleware in declaration order, up to the first decision other
@@ -164,7 +234,8 @@ impl<C: Send + Sync + 'static> Loop<C> {
             let tool = self.tool(&call.name).cloned();
             let (ids, context) = (Arc::clone(&self.agent.ids), Arc::clone(&self.context));
             let ctx = ToolContext::new(context, step, call.call_id.clone(), call.key.clone());
-            running.push(run_tool(tool, call, ctx, self.signal.clone(), ids).boxed());
+            let durable = self.durable.is_some();
+            running.push(run_tool(tool, call, ctx, self.signal.clone(), ids, durable).boxed());
             if running.len() >= self.agent.max_parallel_tools {
                 break;
             }
@@ -199,8 +270,7 @@ pub(crate) async fn run_loop<C: Send + Sync + 'static>(
                 out.emit(event).await;
                 continue;
             }
-            // Without a run store, a save point writes nothing.
-            Work::Command(Command::Save(_)) => LoopInput::Saved,
+            Work::Command(Command::Save(save)) => shell.save(save).await,
             _ if finished => continue,
             Work::Model(mut parts, message_id) => {
                 let input = shell.next_part(&mut parts, &message_id).await;
@@ -234,15 +304,15 @@ pub(crate) async fn run_loop<C: Send + Sync + 'static>(
             }
             Work::Command(Command::CallModel(request)) => {
                 let message_id = shell.agent.ids.next_id();
-                work.push(Work::Model(shell.agent.model.stream(request), message_id));
+                work.push(Work::Model(shell.model.stream(request), message_id));
                 continue;
             }
             Work::Command(Command::Consult(consult)) => shell.consult(consult).await,
             Work::Command(Command::PrepareModel { step, request }) => {
                 shell.prepare(step, request).await
             }
-            // An output check and a conversation need options a run does not take yet.
-            Work::Command(_) => continue,
+            Work::Command(Command::CheckOutput { value }) => shell.check_output(value).await,
+            Work::Command(command) => shell.converse(command).await,
         };
         shell.feed(input, &mut work);
     }
@@ -256,19 +326,43 @@ async fn run_tool<C>(
     ctx: ToolContext<C>,
     signal: AbortSignal,
     ids: Arc<dyn IdGen>,
+    durable: bool,
 ) -> LoopInput {
     let (index, begun) = (call.index, call.begun.clone());
+    let reported = Arc::clone(&ctx.reported);
     let outcome = match tool {
-        Some(tool) => outcome(&*tool, call, ctx, signal, &*ids).await,
+        Some(tool) => outcome(&*tool, call, ctx, signal, &*ids, durable).await,
         None => {
             let message = format!("no tool named {}", call.name);
             Err(LugosError::new(ErrorCode::ToolUnknown, message).into())
         }
     };
-    let outcome = outcome.unwrap_or_else(|error| {
-        ToolOutcome::Settled(SettledOutcome::Threw { error: serializable(&*error), usage: None })
-    });
+    let mut outcome = match outcome {
+        Ok(Ok(outcome)) => outcome,
+        // A durable run saves the begin of a `write` or `external` call before it executes.
+        Ok(Err(call)) => return LoopInput::ToolChecked { call },
+        Err(error) => {
+            let error = serializable(&*error);
+            ToolOutcome::Settled(SettledOutcome::Threw { error, usage: None })
+        }
+    };
+    let used = std::mem::take(&mut *reported.lock().unwrap_or_else(PoisonError::into_inner)).1;
+    *usage_of(&mut outcome) = used;
     LoopInput::ToolSettled { index, outcome, begun }
+}
+
+/// The usage slot of an outcome.
+fn usage_of(outcome: &mut ToolOutcome) -> &mut Option<PartialUsage> {
+    match outcome {
+        ToolOutcome::Settled(
+            SettledOutcome::Returned { usage, .. }
+            | SettledOutcome::Coded { usage, .. }
+            | SettledOutcome::Threw { usage, .. },
+        )
+        | ToolOutcome::Invalid { usage, .. }
+        | ToolOutcome::Approval { usage, .. }
+        | ToolOutcome::Unknown { usage, .. } => usage,
+    }
 }
 
 async fn outcome<C>(
@@ -277,36 +371,44 @@ async fn outcome<C>(
     mut ctx: ToolContext<C>,
     signal: AbortSignal,
     ids: &dyn IdGen,
-) -> Result<ToolOutcome, BoxError> {
+    durable: bool,
+) -> Result<Result<ToolOutcome, RunnableToolCall>, BoxError> {
     // A call that may have run is neither validated nor executed: `transition` decides.
     if call.unknown {
         let (effect, idempotent) = (tool.effect(), tool.idempotent());
-        return Ok(ToolOutcome::Unknown {
+        return Ok(Ok(ToolOutcome::Unknown {
             request_id: ids.next_id(),
             effect,
             idempotent,
             usage: None,
-        });
+        }));
     }
-    let input = match tool.validate(call.input) {
+    let input = match tool.validate(call.input.clone()) {
         Ok(input) => input,
-        Err(issues) => return Ok(ToolOutcome::Invalid { issues, usage: None }),
+        Err(issues) => return Ok(Ok(ToolOutcome::Invalid { issues, usage: None })),
     };
-    (ctx.answer, ctx.carry, ctx.signal) = (call.answer, call.carry, signal);
+    (ctx.answer, ctx.carry, ctx.signal) = (call.answer.clone(), call.carry.clone(), signal);
     if !call.approved && call.begun.is_none() {
         let elicitation = tool.elicitation(&input);
-        if elicitation.is_some() || tool.needs_approval(&input, &ctx).await? {
+        // Only `execute` may report usage: the approval predicate's reports are ignored.
+        let open = std::mem::replace(&mut ctx.reported, Arc::new(Mutex::new((false, None))));
+        let asks = elicitation.is_some() || tool.needs_approval(&input, &ctx).await?;
+        ctx.reported = open;
+        if asks {
             let (request_id, effect) = (ids.next_id(), tool.effect());
-            return Ok(ToolOutcome::Approval {
+            return Ok(Ok(ToolOutcome::Approval {
                 request_id,
                 effect,
                 elicitation,
                 carry: None,
                 usage: None,
-            });
+            }));
         }
     }
-    Ok(match tool.execute(input, ctx).await? {
+    if durable && tool.effect() != Effect::Read && call.begun.is_none() {
+        return Ok(Err(call));
+    }
+    Ok(Ok(match tool.execute(input, ctx).await? {
         ToolOutput::Value(value) => {
             ToolOutcome::Settled(SettledOutcome::Returned { value, usage: None })
         }
@@ -322,7 +424,7 @@ async fn outcome<C>(
             carry: asked.carry,
             usage: None,
         },
-    })
+    }))
 }
 
 /// An error as an event carries it: a [`LugosError`] keeps its name and code; any other error is

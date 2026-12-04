@@ -12,9 +12,9 @@ use futures::future::{BoxFuture, poll_fn};
 use futures::stream::{self, BoxStream};
 use futures::{FutureExt, StreamExt};
 use lugos_core::{
-    AbortController, AgentEvent, AgentOptions, BoxError, Budget, Effect, ModelPort, ModelRequest,
-    ModelStreamPart, RunOptions, SerializableError, Tool, ToolContext, ToolError, ToolOutput,
-    ToolSpec, define_agent,
+    AbortController, AgentEvent, AgentOptions, Approvals, BoxError, Budget, Effect, ModelPort,
+    ModelRequest, ModelStreamPart, RunHandle, RunOptions, RunResult, SerializableError, StreamText,
+    Tool, ToolContext, ToolError, ToolOutput, ToolSpec, define_agent,
 };
 use lugos_testing::{canonical, fixed_clock, sequential_ids};
 use serde_json::{Value, json};
@@ -25,21 +25,18 @@ use std::sync::{Arc, Mutex};
 use std::task::{Poll, Waker};
 
 /// The data fixtures this runner reproduces, by path under fixtures/events.
-const RUNNABLE: [&str; 9] = [
+const RUNNABLE: [&str; 11] = [
+    "answers-and-tool-errors/denied-with-reason.jsonl",
     "budgets/usage-summed.jsonl",
     "cancellation/abort-during-stream.jsonl",
     "configuration/duplicate-tool-names.jsonl",
     "incomplete-replies/finish-length.jsonl",
+    "interrupt-resume/approved.jsonl",
     "long-run/max-steps.jsonl",
     "provider-data/kept-out-of-events.jsonl",
     "text-run/streamed-text.jsonl",
     "tool-loop/parallel-ranked.jsonl",
     "usage-details/cached-input-summed.jsonl",
-];
-/// The data fixtures that need what a later task builds, with that task.
-const PENDING: [(&str, &str); 2] = [
-    ("answers-and-tool-errors/denied-with-reason.jsonl", "T15b"),
-    ("interrupt-resume/approved.jsonl", "T15b"),
 ];
 
 fn events_folder() -> PathBuf {
@@ -218,10 +215,6 @@ impl Tool for StubTool {
 /// Runs a data scenario; returns its events and its result line (or the error that defining the
 /// agent raised) as JSON values.
 fn run_fixture(setup: &Value) -> Vec<Value> {
-    for key in ["resume", "toolChoice", "streamText", "endOn"] {
-        let unread = setup.get(key).or(setup["agent"].get(key)).is_some();
-        assert!(!unread, "the runner does not read {key} yet (T15b)");
-    }
     let agent_setup = &setup["agent"];
     let mut budget = Budget::new(agent_setup["budget"]["maxSteps"].as_u64().expect("maxSteps"));
     budget.max_input_tokens = agent_setup["budget"]["maxInputTokens"].as_u64();
@@ -232,6 +225,14 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
     if let Some(most) = agent_setup["maxParallelTools"].as_u64() {
         options.max_parallel_tools = usize::try_from(most).expect("a small number");
     }
+    options.tool_choice = agent_setup
+        .get("toolChoice")
+        .map(|choice| serde_json::from_value(choice.clone()).expect("a tool choice"));
+    options.end_on = agent_setup["endOn"].as_str().map(str::to_owned);
+    options.stream_text = agent_setup["streamText"].as_str().map(|text| match text {
+        "held" => StreamText::Held,
+        _ => StreamText::Live,
+    });
     let prefix = setup["ids"]["prefix"].as_str().expect("an id prefix");
     options.ids = Some(Arc::new(sequential_ids(prefix)));
     let clock = &setup["clock"];
@@ -252,12 +253,45 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
     };
 
     let controller = AbortController::new();
-    let mut run_options = RunOptions::default();
-    run_options.signal = Some(controller.signal());
     let abort_after =
         setup["abortAfter"].as_u64().map(|after| usize::try_from(after).expect("small"));
-    let mut run = agent.run(setup["input"].as_str().expect("a text input"), run_options);
+    let mut run_options = RunOptions::default();
+    run_options.signal = Some(controller.signal());
+    let run = agent.run(setup["input"].as_str().expect("a text input"), run_options);
     let mut events: Vec<AgentEvent> = Vec::new();
+    let mut result = record(run.expect("the run starts"), &mut events, abort_after, &controller);
+    // A resume answers each request of the interrupted run by its tool call id.
+    if let (Some(answers), Some(state)) = (setup["resume"].get("answers"), result.state.take()) {
+        let approvals: Approvals = state
+            .approvals
+            .iter()
+            .filter_map(|request| {
+                let answer = answers.get(&request.call.as_ref()?.call_id)?;
+                Some((request.request_id.clone(), serde_json::from_value(answer.clone()).ok()?))
+            })
+            .collect();
+        let mut run_options = RunOptions::default();
+        run_options.signal = Some(controller.signal());
+        let run = agent.resume(&state, approvals, run_options).expect("the run resumes");
+        result = record(run, &mut events, abort_after, &controller);
+    }
+    let mut lines: Vec<Value> = events
+        .iter()
+        .map(|event| serde_json::to_value(event).expect("an event has a JSON form"))
+        .collect();
+    lines
+        .push(json!({ "result": serde_json::to_value(result).expect("a result has a JSON form") }));
+    lines
+}
+
+/// Takes a run's events into `events`, aborting after the `abort_after`th event of all runs, and
+/// returns its result.
+fn record(
+    mut run: RunHandle,
+    events: &mut Vec<AgentEvent>,
+    abort_after: Option<usize>,
+    controller: &AbortController,
+) -> RunResult {
     block_on(async {
         while let Some(event) = run.next().await {
             events.push(event);
@@ -266,14 +300,7 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
             }
         }
     });
-    let mut lines: Vec<Value> = events
-        .iter()
-        .map(|event| serde_json::to_value(event).expect("an event has a JSON form"))
-        .collect();
-    let result = block_on(run.result());
-    lines
-        .push(json!({ "result": serde_json::to_value(result).expect("a result has a JSON form") }));
-    lines
+    block_on(run.result())
 }
 
 /// FR-LANG21: given every event fixture this runner reproduces so far, when the Rust data-driven
@@ -282,8 +309,7 @@ fn run_fixture(setup: &Value) -> Vec<Value> {
 #[test]
 fn data_fixtures_reproduce() {
     let fixtures = data_fixtures();
-    let listed: BTreeSet<&str> =
-        RUNNABLE.iter().copied().chain(PENDING.iter().map(|(name, _)| *name)).collect();
+    let listed: BTreeSet<&str> = RUNNABLE.iter().copied().collect();
     assert_eq!(listed, fixtures.keys().map(String::as_str).collect::<BTreeSet<_>>());
     for name in RUNNABLE {
         let (header, expected) = read_fixture(&fixtures[name]);

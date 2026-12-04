@@ -98,3 +98,26 @@ pub struct PartialUsage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimated: Option<bool>,
 }
+
+impl PartialUsage {
+    /// The sum of two reports: a count present in either is summed, a missing one counting zero;
+    /// a count past what a JSON number holds exactly stays invalid. Estimated if either is.
+    #[must_use]
+    pub fn add(&self, other: &Self) -> Self {
+        let sum = |a: Option<u64>, b: Option<u64>| match (a, b) {
+            (None, None) => None,
+            _ => Some(a.unwrap_or_default().saturating_add(b.unwrap_or_default())),
+        };
+        Self {
+            input_tokens: sum(self.input_tokens, other.input_tokens),
+            output_tokens: sum(self.output_tokens, other.output_tokens),
+            cached_input_tokens: sum(self.cached_input_tokens, other.cached_input_tokens),
+            cache_write_input_tokens: sum(
+                self.cache_write_input_tokens,
+                other.cache_write_input_tokens,
+            ),
+            reasoning_tokens: sum(self.reasoning_tokens, other.reasoning_tokens),
+            estimated: if other.estimated == Some(true) { Some(true) } else { self.estimated },
+        }
+    }
+}

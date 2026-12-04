@@ -32,7 +32,7 @@ fn result_alone_runs_the_run() {
     let mut options = AgentOptions::<()>::default();
     options.ids = Some(Arc::new(SequentialIds::default()));
     let agent = define_agent(model, Budget::new(1), options).expect("a valid agent");
-    let result = block_on(agent.run("Hi", RunOptions::default()).result());
+    let result = block_on(agent.run("Hi", RunOptions::default()).expect("the run starts").result());
     assert_eq!(
         serde_json::to_value(result).expect("a result has a JSON form"),
         json!({ "output": "ab", "stopReason": "end", "usage": { "inputTokens": 2, "outputTokens": 1 } })
@@ -47,7 +47,9 @@ fn default_ids_are_uuids() {
     let agent = define_agent(model, Budget::new(1), AgentOptions::<()>::default()).expect("valid");
     let mut ids = Vec::new();
     for _ in 0..2 {
-        for event in block_on(agent.run("Hi", RunOptions::default()).collect::<Vec<_>>()) {
+        for event in block_on(
+            agent.run("Hi", RunOptions::default()).expect("the run starts").collect::<Vec<_>>(),
+        ) {
             match event {
                 AgentEvent::RunStarted { run_id, .. } => ids.push(run_id),
                 AgentEvent::TextDelta { message_id, .. } => ids.push(message_id),
@@ -162,7 +164,7 @@ fn aborted_with_a_running_tool(
     let agent = define_agent(model, Budget::new(2), options).expect("a valid agent");
     let mut run_options = RunOptions::default();
     run_options.signal = Some(controller.signal());
-    let mut run = agent.run("Go", run_options);
+    let mut run = agent.run("Go", run_options).expect("the run starts");
     let residual = run.residual();
     let result = block_on(async {
         let abort = async {

@@ -7,9 +7,9 @@ use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::stream::{self, BoxStream, StreamExt};
 use lugos_core::{
-    AgentOptions, BoxError, Clock, Effect, FinishReason, IdGen, ModelPort, ModelRequest,
-    ModelStreamPart, ReportedUsage, Tool, ToolCall, ToolContext, ToolOutput, ToolSpec,
-    UnifiedFinishReason,
+    AgentOptions, BoxError, Clock, Effect, Elicitation, FinishReason, IdGen, ModelPort,
+    ModelRequest, ModelStreamPart, ReportedUsage, Tool, ToolCall, ToolContext, ToolOutput,
+    ToolSpec, UnifiedFinishReason,
 };
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -92,10 +92,20 @@ pub type Validate = Box<dyn Fn(Value) -> Result<Value, Vec<String>> + Send + Syn
 pub struct TestTool<C = ()> {
     pub spec: ToolSpec,
     pub effect: Effect,
+    pub idempotent: bool,
     pub needs_approval: bool,
+    /// Decides the approval from the input and context; overrides `needs_approval` when set.
+    pub approval: Option<Approval<C>>,
+    /// What to ask the user for the input; a call to such a tool always interrupts.
+    pub elicitation: Option<Ask>,
     pub validate: Option<Validate>,
     pub execute: Execute<C>,
 }
+
+/// How a test tool decides its approval.
+pub type Approval<C> = Box<dyn Fn(&Value, &ToolContext<C>) -> bool + Send + Sync>;
+/// How a test tool asks the user.
+pub type Ask = Box<dyn Fn(&Value) -> Elicitation + Send + Sync>;
 
 /// A test tool whose execute is `execute`.
 pub fn tool<C, F>(name: &str, execute: F) -> TestTool<C>
@@ -113,7 +123,10 @@ where
     TestTool {
         spec,
         effect: Effect::Read,
+        idempotent: false,
         needs_approval: false,
+        approval: None,
+        elicitation: None,
         validate: None,
         execute: Box::new(execute),
     }
@@ -148,6 +161,14 @@ impl<C> Tool<C> for TestTool<C> {
         self.effect
     }
 
+    fn idempotent(&self) -> bool {
+        self.idempotent
+    }
+
+    fn elicitation(&self, input: &Value) -> Option<Elicitation> {
+        self.elicitation.as_ref().map(|ask| ask(input))
+    }
+
     fn validate(&self, input: Value) -> Result<Value, Vec<String>> {
         match &self.validate {
             Some(validate) => validate(input),
@@ -157,10 +178,12 @@ impl<C> Tool<C> for TestTool<C> {
 
     fn needs_approval<'a>(
         &'a self,
-        _: &'a Value,
-        _: &'a ToolContext<C>,
+        input: &'a Value,
+        ctx: &'a ToolContext<C>,
     ) -> BoxFuture<'a, Result<bool, BoxError>> {
-        futures::future::ready(Ok(self.needs_approval)).boxed()
+        let needs =
+            self.approval.as_ref().map_or(self.needs_approval, |approve| approve(input, ctx));
+        futures::future::ready(Ok(needs)).boxed()
     }
 
     fn execute(
@@ -231,6 +254,12 @@ pub fn tool_turn(calls: &[(&str, &str, &str)]) -> Vec<ModelStreamPart> {
 
 #[allow(dead_code)] // each test file uses a part of the shell
 pub mod shell;
+
+#[allow(dead_code)] // each test file uses a part of the doubles
+pub mod save_port;
+
+#[allow(dead_code)] // each test file uses a part of the doubles
+pub mod conversation_store;
 
 /// The reference's `seeded` (mulberry32), as core's tests keep their own copy.
 pub struct Seeded(u32);

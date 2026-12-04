@@ -28,7 +28,7 @@ fn events_and_result() {
     options.ids = Some(Arc::new(SequentialIds::default()));
     let agent = define_agent(model.clone(), Budget::new(1), options).expect("a valid agent");
 
-    let mut run = agent.run("Hi", RunOptions::default());
+    let mut run = agent.run("Hi", RunOptions::default()).expect("the run starts");
     let events: Vec<AgentEvent> = block_on((&mut run).collect());
 
     let delta = |text: &str| AgentEvent::TextDelta {

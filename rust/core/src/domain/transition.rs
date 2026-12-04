@@ -17,7 +17,7 @@ use super::model_call::{
 };
 use super::run_state::{
     CheckpointPoint, ConversationExchange, EndValue, Reply, RunState, Status, StreamText,
-    serialize_run_state,
+    serialize_run_state, serialized,
 };
 use super::tool_call::{Effect, ToolCall, ToolErrorCode, ToolResult, ToolResultKind};
 use super::usage::{PartialUsage, ReportedUsage, Usage};
@@ -323,7 +323,12 @@ fn lugos(code: &str, message: String) -> SerializableError {
 /// The pure agent loop: the next state and commands, given a state and what happened.
 #[must_use]
 pub fn transition(state: &RunState, input: LoopInput) -> Transition {
-    let mut state = state.clone();
+    step(state.clone(), input)
+}
+
+/// [`transition`] on a state the caller gives up, so that a long run does not copy its history
+/// at each input.
+pub(crate) fn step(mut state: RunState, input: LoopInput) -> Transition {
     match input {
         LoopInput::Saved => {
             // The held commands run up to the next save, which holds the rest in turn.
@@ -461,8 +466,13 @@ fn recover(state: RunState, Recovering { point, message_id }: Recovering) -> Tra
 
 /// Saves a checkpoint of `state` at `point`; the commands of `then` wait until it is applied.
 fn checkpoint(point: CheckpointPoint, state: &RunState, then: Transition) -> Transition {
-    let state = serialize_run_state(state, Some(point));
-    saving(Save::Checkpoint { point, state }, then)
+    saving(checkpoint_of(point, state), then)
+}
+
+/// The checkpoint of `state` at `point`.
+fn checkpoint_of(point: CheckpointPoint, state: &RunState) -> Save {
+    let messages = if state.setup.durable { state.messages.clone() } else { Vec::new() };
+    Save::Checkpoint { point, state: serialized(state, Some(point), messages) }
 }
 
 /// Finishes the run with these last events.
@@ -647,8 +657,8 @@ fn send(state: RunState, planned: Option<Planned>) -> Transition {
     let next = RunState { status: Status::Model, step: state.step + 1, worst_case, ..state };
     let commands =
         vec![emit(AgentEvent::StepStarted { step: next.step }), Command::CallModel(request)];
-    let saved = next.clone();
-    checkpoint(CheckpointPoint::Model, &saved, Transition { state: next, commands })
+    let save = checkpoint_of(CheckpointPoint::Model, &next);
+    saving(save, Transition { state: next, commands })
 }
 
 fn receive_part(mut state: RunState, message_id: String, part: ModelStreamPart) -> Transition {
@@ -795,8 +805,8 @@ fn after_reply(state: RunState, reply: Reply) -> Transition {
         return fail(state, lugos("tool_call_missing", message), true);
     }
     let next = with_message(state, assistant_message(&reply));
-    let saved = next.clone();
-    checkpoint(CheckpointPoint::Reply, &saved, continue_reply(next, reply))
+    let save = checkpoint_of(CheckpointPoint::Reply, &next);
+    saving(save, continue_reply(next, reply))
 }
 
 /// Continues from a kept reply: its held text, then its tool calls or its output.

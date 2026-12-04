@@ -98,7 +98,9 @@ fn a_hand_written_port_passes_and_runs_an_agent() {
     options.clock = Some(Arc::new(fixed_clock(0, 0)));
     options.ids = Some(Arc::new(sequential_ids("id-")));
     let agent = define_agent(Arc::new(HandWritten), Budget::new(3), options).expect("valid");
-    let result = block_on(agent.run("Weather in Paris?", RunOptions::default()).result());
+    let result = block_on(
+        agent.run("Weather in Paris?", RunOptions::default()).expect("the run starts").result(),
+    );
     assert_eq!(*weather.inputs.lock().expect("unpoisoned"), [json!({ "city": "Paris" })]);
     assert_eq!((result.stop_reason, result.output), (Some(StopReason::End), Some(json!("pong"))));
 }

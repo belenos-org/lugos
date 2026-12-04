@@ -77,7 +77,7 @@ fn run_look(
     options.tools = vec![returning("look", json!("seen")).arc()];
     options.middleware = middleware;
     let agent = define_agent(model, budget, options).expect("a valid agent");
-    let mut run = agent.run("Go", RunOptions::default());
+    let mut run = agent.run("Go", RunOptions::default()).expect("the run starts");
     let events: Vec<AgentEvent> = block_on((&mut run).collect());
     (events, block_on(run.result()))
 }
@@ -126,7 +126,8 @@ fn input_tokens_bound_the_request() {
         let agent =
             define_agent(model.clone(), budget(1, Some(max_input), None), settings::<()>("a"))
                 .expect("a valid agent");
-        let events: Vec<AgentEvent> = block_on(agent.run("Go", RunOptions::default()).collect());
+        let events: Vec<AgentEvent> =
+            block_on(agent.run("Go", RunOptions::default()).expect("the run starts").collect());
         (model, events)
     };
 
@@ -247,7 +248,12 @@ fn a_failed_model_call_is_charged_its_worst_case() {
     let run_with = |model: Arc<dyn ModelPort>| {
         let agent = define_agent(model, budget(1, None, Some(50)), settings::<()>("a"))
             .expect("a valid agent");
-        block_on(agent.run("Go", RunOptions::default()).collect::<Vec<AgentEvent>>())
+        block_on(
+            agent
+                .run("Go", RunOptions::default())
+                .expect("the run starts")
+                .collect::<Vec<AgentEvent>>(),
+        )
     };
     let first = run_with(failing.clone());
     let second = run_with(part.clone());
@@ -268,7 +274,8 @@ fn a_failed_model_call_is_charged_its_worst_case() {
     let mut options = settings::<()>("a");
     options.middleware = vec![throwing];
     let agent = define_agent(unused.clone(), Budget::new(1), options).expect("a valid agent");
-    let refused: Vec<AgentEvent> = block_on(agent.run("Go", RunOptions::default()).collect());
+    let refused: Vec<AgentEvent> =
+        block_on(agent.run("Go", RunOptions::default()).expect("the run starts").collect());
     assert_eq!(unused.sent().len(), 0);
     assert!(usages(&refused).is_empty());
     assert!(matches!(refused.last(), Some(AgentEvent::RunError { .. })));
@@ -282,7 +289,7 @@ fn an_unsent_request_is_not_charged() {
     let run_with = |model: Arc<ScriptedModel>| {
         let agent = define_agent(model, budget(1, None, Some(50)), settings::<()>("a"))
             .expect("a valid agent");
-        let mut run = agent.run("Go", RunOptions::default());
+        let mut run = agent.run("Go", RunOptions::default()).expect("the run starts");
         let events: Vec<AgentEvent> = block_on((&mut run).collect());
         (events, block_on(run.result()))
     };
