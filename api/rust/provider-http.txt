@@ -1,0 +1,112 @@
+#[must_use] pub fn lugos_provider_http::ProviderError::from_value(value: &Value) -> Option<Self>
+#[must_use] pub fn lugos_provider_http::ProviderError::to_value(&self) -> Value
+#[must_use] pub fn lugos_provider_http::ProviderErrorCode::as_str(self) -> &'static str
+#[must_use] pub fn lugos_provider_http::ProviderErrorCode::parse(text: &str) -> Option<Self>
+#[non_exhaustive] pub enum lugos_provider_http::MaxTokensField
+#[non_exhaustive] pub enum lugos_provider_http::ProviderErrorCode
+#[non_exhaustive] pub struct lugos_provider_http::CredentialOptions { … }
+#[non_exhaustive] pub struct lugos_provider_http::HttpProviderConfig { … }
+#[non_exhaustive] pub struct lugos_provider_http::MessagesOptions { … }
+#[non_exhaustive] pub struct lugos_provider_http::ModelOptions { … }
+#[non_exhaustive] pub struct lugos_provider_http::ProviderError { … }
+#[non_exhaustive] pub struct lugos_provider_http::ResponsesOptions { … }
+impl Clone for CredentialOptions
+impl Clone for HttpProvider
+impl Clone for HttpProviderConfig
+impl Clone for HttpRequest
+impl Clone for MaxTokensField
+impl Clone for MessagesOptions
+impl Clone for ModelOptions
+impl Clone for ProviderErrorCode
+impl Clone for ResponsesOptions
+impl Copy for MaxTokensField
+impl Copy for ProviderErrorCode
+impl Debug for HttpProvider
+impl Debug for HttpRequest
+impl Debug for HttpResponse
+impl Debug for MaxTokensField
+impl Debug for ProviderError
+impl Debug for ProviderErrorCode
+impl Default for CredentialOptions
+impl Default for HttpRequest
+impl Default for MaxTokensField
+impl Default for MessagesOptions
+impl Default for ModelOptions
+impl Default for ProviderErrorCode
+impl Default for ResponsesOptions
+impl Display for ProviderError
+impl Eq for HttpRequest
+impl Eq for MaxTokensField
+impl Eq for ProviderErrorCode
+impl Error for ProviderError
+impl Hash for ProviderErrorCode
+impl PartialEq for HttpRequest
+impl PartialEq for MaxTokensField
+impl PartialEq for ProviderErrorCode
+impl StructuralPartialEq for HttpRequest
+impl StructuralPartialEq for MaxTokensField
+impl StructuralPartialEq for ProviderErrorCode
+impl<T: Clone> Clone for Supplied<T>
+impl<T: Debug> Debug for Supplied<T>
+pub enum lugos_provider_http::Supplied<T>
+pub field lugos_provider_http::CredentialOptions::api_key: Option<Resolvable<String>>
+pub field lugos_provider_http::CredentialOptions::headers: Option<HeadersOption>
+pub field lugos_provider_http::HttpProviderConfig::api_key: Option<Resolvable<String>>
+pub field lugos_provider_http::HttpProviderConfig::base_url: String
+pub field lugos_provider_http::HttpProviderConfig::body: Option<BodyOption>
+pub field lugos_provider_http::HttpProviderConfig::headers: Option<HeadersOption>
+pub field lugos_provider_http::HttpProviderConfig::max_retries: u32
+pub field lugos_provider_http::HttpProviderConfig::max_tokens_field: MaxTokensField
+pub field lugos_provider_http::HttpProviderConfig::name: String
+pub field lugos_provider_http::HttpProviderConfig::random: Option<Arc<dyn Fn() -> f64 + Send + Sync>>
+pub field lugos_provider_http::HttpProviderConfig::transport: Arc<dyn HttpTransport>
+pub field lugos_provider_http::HttpRequest::body: Vec<u8>
+pub field lugos_provider_http::HttpRequest::headers: Vec<(String, String)>
+pub field lugos_provider_http::HttpRequest::method: String
+pub field lugos_provider_http::HttpRequest::url: String
+pub field lugos_provider_http::HttpResponse::body: HttpBody
+pub field lugos_provider_http::HttpResponse::headers: Vec<(String, String)>
+pub field lugos_provider_http::HttpResponse::status: u16
+pub field lugos_provider_http::MessagesOptions::max_tokens: u64
+pub field lugos_provider_http::MessagesOptions::model: ModelOptions
+pub field lugos_provider_http::ModelOptions::api_key: Option<Resolvable<String>>
+pub field lugos_provider_http::ModelOptions::body: Option<BodyOption>
+pub field lugos_provider_http::ModelOptions::headers: Option<HeadersOption>
+pub field lugos_provider_http::ProviderError::code: ProviderErrorCode
+pub field lugos_provider_http::ProviderError::message: String
+pub field lugos_provider_http::ProviderError::provider_code: Option<String>
+pub field lugos_provider_http::ProviderError::retryable: bool
+pub field lugos_provider_http::ProviderError::source: Option<BoxError>
+pub field lugos_provider_http::ProviderError::status: u16
+pub field lugos_provider_http::ResponsesOptions::model: ModelOptions
+pub field lugos_provider_http::ResponsesOptions::reasoning_text: bool
+pub fn lugos_provider_http::HttpProvider::chat(&self, model_id: &str, options: ModelOptions) -> Result<Arc<dyn ModelPort>, LugosError>
+pub fn lugos_provider_http::HttpProvider::embedding(&self, model_id: &str, credentials: CredentialOptions) -> Result<Arc<dyn EmbeddingPort>, LugosError>
+pub fn lugos_provider_http::HttpProvider::messages(&self, model_id: &str, options: MessagesOptions) -> Result<Arc<dyn ModelPort>, LugosError>
+pub fn lugos_provider_http::HttpProvider::responses(&self, model_id: &str, options: ResponsesOptions) -> Result<Arc<dyn ModelPort>, LugosError>
+pub fn lugos_provider_http::HttpProvider::transcription(&self, model_id: &str, credentials: CredentialOptions) -> Result<Arc<dyn TranscriptionPort>, LugosError>
+pub fn lugos_provider_http::HttpProviderConfig::new(base_url: impl Into<String>, transport: Arc<dyn HttpTransport>) -> Self
+pub fn lugos_provider_http::HttpTransport::send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>>
+pub fn lugos_provider_http::HttpTransport::sleep(&self, ms: u64) -> BoxFuture<'static, ()>
+pub fn lugos_provider_http::ProviderError::new(code: ProviderErrorCode, status: u16, message: impl Into<String>) -> Self
+pub fn lugos_provider_http::http_provider(config: HttpProviderConfig) -> Result<HttpProvider, LugosError>
+pub fn lugos_provider_http::resolvable<T, F, Fut>(resolve: F) -> Resolvable<T> where F: Fn() -> Fut + Send + Sync + 'static, Fut: Future<Output = Result<T, BoxError>> + Send + 'static
+pub struct lugos_provider_http::HttpProvider { … }
+pub struct lugos_provider_http::HttpRequest { … }
+pub struct lugos_provider_http::HttpResponse { … }
+pub trait lugos_provider_http::HttpTransport: Send + Sync
+pub type lugos_provider_http::BodyOption = Supplied<JsonObject>
+pub type lugos_provider_http::HeadersOption = Supplied<Vec<(String, String)>>
+pub type lugos_provider_http::HttpBody = BoxStream<'static, Result<Vec<u8>, BoxError>>
+pub type lugos_provider_http::JsonObject = Map<String, Value>
+pub type lugos_provider_http::Resolvable<T> = Arc<dyn Fn() -> BoxFuture<'static, Result<T, BoxError>> + Send + Sync>
+pub variant lugos_provider_http::MaxTokensField::MaxCompletionTokens
+pub variant lugos_provider_http::MaxTokensField::MaxTokens
+pub variant lugos_provider_http::ProviderErrorCode::ContextOverflow
+pub variant lugos_provider_http::ProviderErrorCode::CredentialsUnavailable
+pub variant lugos_provider_http::ProviderErrorCode::Overloaded
+pub variant lugos_provider_http::ProviderErrorCode::ProviderError
+pub variant lugos_provider_http::ProviderErrorCode::QuotaExceeded
+pub variant lugos_provider_http::ProviderErrorCode::RateLimited
+pub variant lugos_provider_http::Supplied::Resolve(Resolvable<T>)
+pub variant lugos_provider_http::Supplied::Value(T)

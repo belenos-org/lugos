@@ -1,0 +1,1015 @@
+#[must_use] pub fn lugos_core::AbortController::new() -> Self
+#[must_use] pub fn lugos_core::AbortController::signal(&self) -> AbortSignal
+#[must_use] pub fn lugos_core::AbortSignal::is_aborted(&self) -> bool
+#[must_use] pub fn lugos_core::Agent::name(&self) -> &str
+#[must_use] pub fn lugos_core::ApprovalUpdate::new(status: ApprovalStatus) -> Self
+#[must_use] pub fn lugos_core::Budget::new(max_steps: u64) -> Self
+#[must_use] pub fn lugos_core::ErrorCode::as_str(self) -> &'static str
+#[must_use] pub fn lugos_core::LugosError::name(&self) -> &'static str
+#[must_use] pub fn lugos_core::LugosError::with_source(self, source: impl Into<Box<dyn Error + Send + Sync>>) -> Self
+#[must_use] pub fn lugos_core::Middleware::hooks(&self) -> Vec<HookName>
+#[must_use] pub fn lugos_core::OutputSchema::of<T: DeserializeOwned>(schema: JsonSchema) -> Self
+#[must_use] pub fn lugos_core::PartialUsage::add(&self, other: &Self) -> Self
+#[must_use] pub fn lugos_core::SettledOutcome::usage(&self) -> Option<&PartialUsage>
+#[must_use] pub fn lugos_core::ToolElicitation::new(elicitation: Elicitation) -> Self
+#[must_use] pub fn lugos_core::ToolElicitation::with_carry(self, carry: Value) -> Self
+#[must_use] pub fn lugos_core::ToolOutcome::usage(&self) -> Option<&PartialUsage>
+#[must_use] pub fn lugos_core::Usage::add(&self, other: &Self) -> Self
+#[must_use] pub fn lugos_core::matches_filter(metadata: &Map<String, Value>, filter: &[FilterClause]) -> bool
+#[must_use] pub fn lugos_core::request_byte_length(request: &ModelRequest) -> u64
+#[non_exhaustive] pub enum lugos_core::AgentEvent
+#[non_exhaustive] pub enum lugos_core::AssistantPart
+#[non_exhaustive] pub enum lugos_core::Effect
+#[non_exhaustive] pub enum lugos_core::ErrorCode
+#[non_exhaustive] pub enum lugos_core::HookName
+#[non_exhaustive] pub enum lugos_core::Message
+#[non_exhaustive] pub enum lugos_core::ModelStreamPart
+#[non_exhaustive] pub enum lugos_core::Save
+#[non_exhaustive] pub enum lugos_core::StopReason
+#[non_exhaustive] pub enum lugos_core::ToolErrorCode
+#[non_exhaustive] pub enum lugos_core::ToolOutcome
+#[non_exhaustive] pub enum lugos_core::ToolOutput
+#[non_exhaustive] pub enum lugos_core::ToolPart
+#[non_exhaustive] pub enum lugos_core::UnifiedFinishReason
+#[non_exhaustive] pub enum lugos_core::UserPart
+#[non_exhaustive] pub struct lugos_core::AgentOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_core::ApprovalUpdate { … }
+#[non_exhaustive] pub struct lugos_core::Budget { … }
+#[non_exhaustive] pub struct lugos_core::Conversation { … }
+#[non_exhaustive] pub struct lugos_core::EmbeddingRequest { … }
+#[non_exhaustive] pub struct lugos_core::LugosError { … }
+#[non_exhaustive] pub struct lugos_core::Middleware<C = ()> { … }
+#[non_exhaustive] pub struct lugos_core::ModelRequest { … }
+#[non_exhaustive] pub struct lugos_core::RunOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_core::RunResult { … }
+#[non_exhaustive] pub struct lugos_core::RunWrite { … }
+#[non_exhaustive] pub struct lugos_core::StepContext<C = ()> { … }
+#[non_exhaustive] pub struct lugos_core::ToolContext<C = ()> { … }
+#[non_exhaustive] pub struct lugos_core::TranscriptionRequest { … }
+impl Clone for AbortController
+impl Clone for AbortSignal
+impl Clone for Acquired
+impl Clone for AgentEvent
+impl Clone for ApprovalAnswer
+impl Clone for ApprovalRecord
+impl Clone for ApprovalRequest
+impl Clone for ApprovalStatus
+impl Clone for ApprovalUpdate
+impl Clone for ApprovalWrite
+impl Clone for AssistantPart
+impl Clone for Budget
+impl Clone for CheckpointPoint
+impl Clone for ConversationExchange
+impl Clone for Created
+impl Clone for Decision
+impl Clone for DenialAction
+impl Clone for Effect
+impl Clone for Elicitation
+impl Clone for ElicitationAction
+impl Clone for EmbeddingRequest
+impl Clone for EmbeddingResponse
+impl Clone for EndOutput
+impl Clone for ErrorCode
+impl Clone for FinishReason
+impl Clone for HookName
+impl Clone for JournalEntry
+impl Clone for Lease
+impl Clone for Message
+impl Clone for ModelRequest
+impl Clone for ModelStreamPart
+impl Clone for NamedTool
+impl Clone for OutcomeUnknown
+impl Clone for OutputSchema
+impl Clone for PartialUsage
+impl Clone for PreparedRequest
+impl Clone for ProviderData
+impl Clone for RecordLease
+impl Clone for ReportedUsage
+impl Clone for ResponseFormat
+impl Clone for RunClaim
+impl Clone for RunConversation
+impl Clone for RunEnd
+impl Clone for RunRecord
+impl Clone for RunResult
+impl Clone for RunStatus
+impl Clone for RunWrite
+impl Clone for Save
+impl Clone for Saved
+impl Clone for SerializableError
+impl Clone for SerializedRunState
+impl Clone for SettledOutcome
+impl Clone for StopReason
+impl Clone for StoredRun
+impl Clone for StreamText
+impl Clone for ToolCall
+impl Clone for ToolChoice
+impl Clone for ToolElicitation
+impl Clone for ToolError
+impl Clone for ToolErrorCode
+impl Clone for ToolOutcome
+impl Clone for ToolOutput
+impl Clone for ToolPart
+impl Clone for ToolResult
+impl Clone for ToolResultKind
+impl Clone for ToolSpec
+impl Clone for TranscriptionRequest
+impl Clone for TranscriptionResponse
+impl Clone for TranscriptionSegment
+impl Clone for UnifiedFinishReason
+impl Clone for Usage
+impl Clone for UserPart
+impl Clone for VectorDocument
+impl Clone for VectorHit
+impl Clone for VectorQuery
+impl Clone for VectorRecord
+impl Clone for Written
+impl Copy for ApprovalStatus
+impl Copy for Budget
+impl Copy for CheckpointPoint
+impl Copy for Created
+impl Copy for DenialAction
+impl Copy for Effect
+impl Copy for ElicitationAction
+impl Copy for ErrorCode
+impl Copy for HookName
+impl Copy for PartialUsage
+impl Copy for ReportedUsage
+impl Copy for RunStatus
+impl Copy for Saved
+impl Copy for StopReason
+impl Copy for StreamText
+impl Copy for ToolErrorCode
+impl Copy for ToolResultKind
+impl Copy for UnifiedFinishReason
+impl Copy for Usage
+impl Copy for Written
+impl Debug for AbortController
+impl Debug for AbortSignal
+impl Debug for Acquired
+impl Debug for AgentEvent
+impl Debug for ApprovalAnswer
+impl Debug for ApprovalRecord
+impl Debug for ApprovalRequest
+impl Debug for ApprovalStatus
+impl Debug for ApprovalUpdate
+impl Debug for ApprovalWrite
+impl Debug for AssistantPart
+impl Debug for Budget
+impl Debug for CheckpointPoint
+impl Debug for ConversationExchange
+impl Debug for Created
+impl Debug for Decision
+impl Debug for DenialAction
+impl Debug for Effect
+impl Debug for Elicitation
+impl Debug for ElicitationAction
+impl Debug for EmbeddingRequest
+impl Debug for EmbeddingResponse
+impl Debug for EndOutput
+impl Debug for ErrorCode
+impl Debug for FinishReason
+impl Debug for HookName
+impl Debug for JournalEntry
+impl Debug for Lease
+impl Debug for LugosError
+impl Debug for Message
+impl Debug for ModelRequest
+impl Debug for ModelStreamPart
+impl Debug for NamedTool
+impl Debug for OutcomeUnknown
+impl Debug for PartialUsage
+impl Debug for PreparedRequest
+impl Debug for ProviderData
+impl Debug for RandomIds
+impl Debug for RecordLease
+impl Debug for ReportedUsage
+impl Debug for ResponseFormat
+impl Debug for RunClaim
+impl Debug for RunConversation
+impl Debug for RunEnd
+impl Debug for RunRecord
+impl Debug for RunResult
+impl Debug for RunStatus
+impl Debug for RunWrite
+impl Debug for Save
+impl Debug for Saved
+impl Debug for SerializableError
+impl Debug for SerializedRunState
+impl Debug for SettledOutcome
+impl Debug for StopReason
+impl Debug for StoredRun
+impl Debug for StreamText
+impl Debug for ToolCall
+impl Debug for ToolChoice
+impl Debug for ToolElicitation
+impl Debug for ToolError
+impl Debug for ToolErrorCode
+impl Debug for ToolOutcome
+impl Debug for ToolOutput
+impl Debug for ToolPart
+impl Debug for ToolResult
+impl Debug for ToolResultKind
+impl Debug for ToolSpec
+impl Debug for TranscriptionRequest
+impl Debug for TranscriptionResponse
+impl Debug for TranscriptionSegment
+impl Debug for UnifiedFinishReason
+impl Debug for Usage
+impl Debug for UserPart
+impl Debug for VectorDocument
+impl Debug for VectorHit
+impl Debug for VectorQuery
+impl Debug for VectorRecord
+impl Debug for Written
+impl Default for AbortController
+impl Default for AbortSignal
+impl Default for EmbeddingRequest
+impl Default for EmbeddingResponse
+impl Default for ModelRequest
+impl Default for PartialUsage
+impl Default for PreparedRequest
+impl Default for RandomIds
+impl Default for ReportedUsage
+impl Default for ResponseFormat
+impl Default for RunResult
+impl Default for RunWrite
+impl Default for StreamText
+impl Default for ToolChoice
+impl Default for TranscriptionRequest
+impl Default for TranscriptionResponse
+impl Default for Usage
+impl Display for ErrorCode
+impl Display for LugosError
+impl Eq for ApprovalStatus
+impl Eq for Budget
+impl Eq for CheckpointPoint
+impl Eq for Created
+impl Eq for Decision
+impl Eq for DenialAction
+impl Eq for Effect
+impl Eq for ElicitationAction
+impl Eq for EmbeddingRequest
+impl Eq for ErrorCode
+impl Eq for FinishReason
+impl Eq for HookName
+impl Eq for Lease
+impl Eq for NamedTool
+impl Eq for OutcomeUnknown
+impl Eq for PartialUsage
+impl Eq for RecordLease
+impl Eq for ReportedUsage
+impl Eq for RunConversation
+impl Eq for RunStatus
+impl Eq for Saved
+impl Eq for SerializableError
+impl Eq for StopReason
+impl Eq for StreamText
+impl Eq for ToolCall
+impl Eq for ToolChoice
+impl Eq for ToolError
+impl Eq for ToolErrorCode
+impl Eq for ToolResultKind
+impl Eq for TranscriptionRequest
+impl Eq for UnifiedFinishReason
+impl Eq for Usage
+impl Eq for UserPart
+impl Eq for Written
+impl Error for LugosError
+impl From<&LugosError> for SerializableError
+impl From<ToolElicitation> for ToolOutput
+impl From<ToolError> for ToolOutput
+impl From<Value> for ToolOutput
+impl Hash for ApprovalStatus
+impl Hash for CheckpointPoint
+impl Hash for DenialAction
+impl Hash for Effect
+impl Hash for ElicitationAction
+impl Hash for ErrorCode
+impl Hash for HookName
+impl Hash for RunStatus
+impl Hash for StopReason
+impl Hash for ToolErrorCode
+impl Hash for ToolResultKind
+impl Hash for UnifiedFinishReason
+impl IdGen for RandomIds
+impl PartialEq for Acquired
+impl PartialEq for AgentEvent
+impl PartialEq for ApprovalAnswer
+impl PartialEq for ApprovalRecord
+impl PartialEq for ApprovalRequest
+impl PartialEq for ApprovalStatus
+impl PartialEq for ApprovalUpdate
+impl PartialEq for ApprovalWrite
+impl PartialEq for AssistantPart
+impl PartialEq for Budget
+impl PartialEq for CheckpointPoint
+impl PartialEq for ConversationExchange
+impl PartialEq for Created
+impl PartialEq for Decision
+impl PartialEq for DenialAction
+impl PartialEq for Effect
+impl PartialEq for Elicitation
+impl PartialEq for ElicitationAction
+impl PartialEq for EmbeddingRequest
+impl PartialEq for EmbeddingResponse
+impl PartialEq for EndOutput
+impl PartialEq for ErrorCode
+impl PartialEq for FinishReason
+impl PartialEq for HookName
+impl PartialEq for JournalEntry
+impl PartialEq for Lease
+impl PartialEq for Message
+impl PartialEq for ModelRequest
+impl PartialEq for ModelStreamPart
+impl PartialEq for NamedTool
+impl PartialEq for OutcomeUnknown
+impl PartialEq for PartialUsage
+impl PartialEq for PreparedRequest
+impl PartialEq for ProviderData
+impl PartialEq for RecordLease
+impl PartialEq for ReportedUsage
+impl PartialEq for ResponseFormat
+impl PartialEq for RunClaim
+impl PartialEq for RunConversation
+impl PartialEq for RunEnd
+impl PartialEq for RunRecord
+impl PartialEq for RunResult
+impl PartialEq for RunStatus
+impl PartialEq for RunWrite
+impl PartialEq for Save
+impl PartialEq for Saved
+impl PartialEq for SerializableError
+impl PartialEq for SerializedRunState
+impl PartialEq for SettledOutcome
+impl PartialEq for StopReason
+impl PartialEq for StoredRun
+impl PartialEq for StreamText
+impl PartialEq for ToolCall
+impl PartialEq for ToolChoice
+impl PartialEq for ToolElicitation
+impl PartialEq for ToolError
+impl PartialEq for ToolErrorCode
+impl PartialEq for ToolOutcome
+impl PartialEq for ToolOutput
+impl PartialEq for ToolPart
+impl PartialEq for ToolResult
+impl PartialEq for ToolResultKind
+impl PartialEq for ToolSpec
+impl PartialEq for TranscriptionRequest
+impl PartialEq for TranscriptionResponse
+impl PartialEq for TranscriptionSegment
+impl PartialEq for UnifiedFinishReason
+impl PartialEq for Usage
+impl PartialEq for UserPart
+impl PartialEq for VectorDocument
+impl PartialEq for VectorHit
+impl PartialEq for VectorQuery
+impl PartialEq for VectorRecord
+impl PartialEq for Written
+impl Serialize for AgentEvent
+impl Serialize for ApprovalAnswer
+impl Serialize for ApprovalRecord
+impl Serialize for ApprovalRequest
+impl Serialize for ApprovalStatus
+impl Serialize for AssistantPart
+impl Serialize for CheckpointPoint
+impl Serialize for ConversationExchange
+impl Serialize for Decision
+impl Serialize for DenialAction
+impl Serialize for Effect
+impl Serialize for Elicitation
+impl Serialize for ElicitationAction
+impl Serialize for EndOutput
+impl Serialize for ErrorCode
+impl Serialize for FinishReason
+impl Serialize for HookName
+impl Serialize for JournalEntry
+impl Serialize for Message
+impl Serialize for ModelRequest
+impl Serialize for ModelStreamPart
+impl Serialize for NamedTool
+impl Serialize for OutcomeUnknown
+impl Serialize for PartialUsage
+impl Serialize for PreparedRequest
+impl Serialize for ProviderData
+impl Serialize for RecordLease
+impl Serialize for ReportedUsage
+impl Serialize for ResponseFormat
+impl Serialize for RunConversation
+impl Serialize for RunEnd
+impl Serialize for RunRecord
+impl Serialize for RunResult
+impl Serialize for RunStatus
+impl Serialize for Saved
+impl Serialize for SerializableError
+impl Serialize for SerializedRunState
+impl Serialize for SettledOutcome
+impl Serialize for StopReason
+impl Serialize for ToolCall
+impl Serialize for ToolChoice
+impl Serialize for ToolErrorCode
+impl Serialize for ToolPart
+impl Serialize for ToolResult
+impl Serialize for ToolResultKind
+impl Serialize for ToolSpec
+impl Serialize for UnifiedFinishReason
+impl Serialize for Usage
+impl Serialize for UserPart
+impl Stream for RunHandle
+impl StructuralPartialEq for Acquired
+impl StructuralPartialEq for AgentEvent
+impl StructuralPartialEq for ApprovalAnswer
+impl StructuralPartialEq for ApprovalRecord
+impl StructuralPartialEq for ApprovalRequest
+impl StructuralPartialEq for ApprovalStatus
+impl StructuralPartialEq for ApprovalUpdate
+impl StructuralPartialEq for ApprovalWrite
+impl StructuralPartialEq for AssistantPart
+impl StructuralPartialEq for Budget
+impl StructuralPartialEq for CheckpointPoint
+impl StructuralPartialEq for ConversationExchange
+impl StructuralPartialEq for Created
+impl StructuralPartialEq for Decision
+impl StructuralPartialEq for DenialAction
+impl StructuralPartialEq for Effect
+impl StructuralPartialEq for Elicitation
+impl StructuralPartialEq for ElicitationAction
+impl StructuralPartialEq for EmbeddingRequest
+impl StructuralPartialEq for EmbeddingResponse
+impl StructuralPartialEq for EndOutput
+impl StructuralPartialEq for ErrorCode
+impl StructuralPartialEq for FinishReason
+impl StructuralPartialEq for HookName
+impl StructuralPartialEq for JournalEntry
+impl StructuralPartialEq for Lease
+impl StructuralPartialEq for Message
+impl StructuralPartialEq for ModelRequest
+impl StructuralPartialEq for ModelStreamPart
+impl StructuralPartialEq for NamedTool
+impl StructuralPartialEq for OutcomeUnknown
+impl StructuralPartialEq for PartialUsage
+impl StructuralPartialEq for PreparedRequest
+impl StructuralPartialEq for ProviderData
+impl StructuralPartialEq for RecordLease
+impl StructuralPartialEq for ReportedUsage
+impl StructuralPartialEq for ResponseFormat
+impl StructuralPartialEq for RunClaim
+impl StructuralPartialEq for RunConversation
+impl StructuralPartialEq for RunEnd
+impl StructuralPartialEq for RunRecord
+impl StructuralPartialEq for RunResult
+impl StructuralPartialEq for RunStatus
+impl StructuralPartialEq for RunWrite
+impl StructuralPartialEq for Save
+impl StructuralPartialEq for Saved
+impl StructuralPartialEq for SerializableError
+impl StructuralPartialEq for SerializedRunState
+impl StructuralPartialEq for SettledOutcome
+impl StructuralPartialEq for StopReason
+impl StructuralPartialEq for StoredRun
+impl StructuralPartialEq for StreamText
+impl StructuralPartialEq for ToolCall
+impl StructuralPartialEq for ToolChoice
+impl StructuralPartialEq for ToolElicitation
+impl StructuralPartialEq for ToolError
+impl StructuralPartialEq for ToolErrorCode
+impl StructuralPartialEq for ToolOutcome
+impl StructuralPartialEq for ToolOutput
+impl StructuralPartialEq for ToolPart
+impl StructuralPartialEq for ToolResult
+impl StructuralPartialEq for ToolResultKind
+impl StructuralPartialEq for ToolSpec
+impl StructuralPartialEq for TranscriptionRequest
+impl StructuralPartialEq for TranscriptionResponse
+impl StructuralPartialEq for TranscriptionSegment
+impl StructuralPartialEq for UnifiedFinishReason
+impl StructuralPartialEq for Usage
+impl StructuralPartialEq for UserPart
+impl StructuralPartialEq for VectorDocument
+impl StructuralPartialEq for VectorHit
+impl StructuralPartialEq for VectorQuery
+impl StructuralPartialEq for VectorRecord
+impl StructuralPartialEq for Written
+impl<'de> Deserialize<'de> for AgentEvent
+impl<'de> Deserialize<'de> for ApprovalAnswer
+impl<'de> Deserialize<'de> for ApprovalRecord
+impl<'de> Deserialize<'de> for ApprovalRequest
+impl<'de> Deserialize<'de> for ApprovalStatus
+impl<'de> Deserialize<'de> for AssistantPart
+impl<'de> Deserialize<'de> for CheckpointPoint
+impl<'de> Deserialize<'de> for ConversationExchange
+impl<'de> Deserialize<'de> for Decision
+impl<'de> Deserialize<'de> for DenialAction
+impl<'de> Deserialize<'de> for Effect
+impl<'de> Deserialize<'de> for Elicitation
+impl<'de> Deserialize<'de> for ElicitationAction
+impl<'de> Deserialize<'de> for EndOutput
+impl<'de> Deserialize<'de> for ErrorCode
+impl<'de> Deserialize<'de> for FinishReason
+impl<'de> Deserialize<'de> for HookName
+impl<'de> Deserialize<'de> for JournalEntry
+impl<'de> Deserialize<'de> for Message
+impl<'de> Deserialize<'de> for ModelRequest
+impl<'de> Deserialize<'de> for ModelStreamPart
+impl<'de> Deserialize<'de> for NamedTool
+impl<'de> Deserialize<'de> for OutcomeUnknown
+impl<'de> Deserialize<'de> for PartialUsage
+impl<'de> Deserialize<'de> for PreparedRequest
+impl<'de> Deserialize<'de> for ProviderData
+impl<'de> Deserialize<'de> for RecordLease
+impl<'de> Deserialize<'de> for ReportedUsage
+impl<'de> Deserialize<'de> for ResponseFormat
+impl<'de> Deserialize<'de> for RunConversation
+impl<'de> Deserialize<'de> for RunEnd
+impl<'de> Deserialize<'de> for RunRecord
+impl<'de> Deserialize<'de> for RunStatus
+impl<'de> Deserialize<'de> for Saved
+impl<'de> Deserialize<'de> for SerializableError
+impl<'de> Deserialize<'de> for SerializedRunState
+impl<'de> Deserialize<'de> for SettledOutcome
+impl<'de> Deserialize<'de> for StopReason
+impl<'de> Deserialize<'de> for ToolCall
+impl<'de> Deserialize<'de> for ToolChoice
+impl<'de> Deserialize<'de> for ToolErrorCode
+impl<'de> Deserialize<'de> for ToolPart
+impl<'de> Deserialize<'de> for ToolResult
+impl<'de> Deserialize<'de> for ToolResultKind
+impl<'de> Deserialize<'de> for ToolSpec
+impl<'de> Deserialize<'de> for UnifiedFinishReason
+impl<'de> Deserialize<'de> for Usage
+impl<'de> Deserialize<'de> for UserPart
+impl<C: Debug> Debug for StepContext<C>
+impl<C: Debug> Debug for ToolContext<C>
+impl<C: Default> Default for RunOptions<C>
+impl<C> Clone for Agent<C>
+impl<C> Clone for Middleware<C>
+impl<C> Clone for ToolContext<C>
+impl<C> Default for AgentOptions<C>
+impl<C> Default for Middleware<C>
+pub async fn lugos_core::RunHandle::result(self) -> RunResult
+pub enum lugos_core::Acquired
+pub enum lugos_core::ApprovalAnswer
+pub enum lugos_core::ApprovalStatus
+pub enum lugos_core::ApprovalWrite
+pub enum lugos_core::CheckpointPoint
+pub enum lugos_core::Created
+pub enum lugos_core::Decision
+pub enum lugos_core::DenialAction
+pub enum lugos_core::ElicitationAction
+pub enum lugos_core::ResponseFormat
+pub enum lugos_core::RunClaim
+pub enum lugos_core::RunEnd
+pub enum lugos_core::RunStatus
+pub enum lugos_core::SettledOutcome
+pub enum lugos_core::StreamText
+pub enum lugos_core::ToolChoice
+pub enum lugos_core::ToolResultKind
+pub enum lugos_core::Written
+pub field lugos_core::AgentOptions::clock: Option<Arc<dyn Clock>>
+pub field lugos_core::AgentOptions::end_on: Option<String>
+pub field lugos_core::AgentOptions::ids: Option<Arc<dyn IdGen>>
+pub field lugos_core::AgentOptions::instructions: Option<String>
+pub field lugos_core::AgentOptions::max_parallel_tools: usize
+pub field lugos_core::AgentOptions::middleware: Vec<Middleware<C>>
+pub field lugos_core::AgentOptions::name: String
+pub field lugos_core::AgentOptions::output: Option<OutputSchema>
+pub field lugos_core::AgentOptions::stream_text: Option<StreamText>
+pub field lugos_core::AgentOptions::tool_choice: Option<ToolChoice>
+pub field lugos_core::AgentOptions::tools: Vec<Arc<dyn Tool<C>>>
+pub field lugos_core::ApprovalRecord::action: Option<ElicitationAction>
+pub field lugos_core::ApprovalRecord::answered_at: Option<u64>
+pub field lugos_core::ApprovalRecord::answered_by: Option<String>
+pub field lugos_core::ApprovalRecord::assignees: Vec<String>
+pub field lugos_core::ApprovalRecord::call_id: Option<String>
+pub field lugos_core::ApprovalRecord::content: Option<Value>
+pub field lugos_core::ApprovalRecord::created_at: u64
+pub field lugos_core::ApprovalRecord::edited_input: Option<Value>
+pub field lugos_core::ApprovalRecord::effect: Option<Effect>
+pub field lugos_core::ApprovalRecord::elicitation: Option<Elicitation>
+pub field lugos_core::ApprovalRecord::expires_at: u64
+pub field lugos_core::ApprovalRecord::input: Option<Value>
+pub field lugos_core::ApprovalRecord::outcome_unknown: Option<OutcomeUnknown>
+pub field lugos_core::ApprovalRecord::reason: Option<String>
+pub field lugos_core::ApprovalRecord::request_id: String
+pub field lugos_core::ApprovalRecord::request_reason: Option<String>
+pub field lugos_core::ApprovalRecord::run_id: String
+pub field lugos_core::ApprovalRecord::status: ApprovalStatus
+pub field lugos_core::ApprovalRecord::tool_name: Option<String>
+pub field lugos_core::ApprovalRecord::version: u64
+pub field lugos_core::ApprovalRequest::call: Option<ToolCall>
+pub field lugos_core::ApprovalRequest::carry: Option<Value>
+pub field lugos_core::ApprovalRequest::effect: Option<Effect>
+pub field lugos_core::ApprovalRequest::elicitation: Option<Elicitation>
+pub field lugos_core::ApprovalRequest::outcome_unknown: Option<OutcomeUnknown>
+pub field lugos_core::ApprovalRequest::reason: String
+pub field lugos_core::ApprovalRequest::request_id: String
+pub field lugos_core::ApprovalUpdate::action: Option<ElicitationAction>
+pub field lugos_core::ApprovalUpdate::answered_at: Option<u64>
+pub field lugos_core::ApprovalUpdate::answered_by: Option<String>
+pub field lugos_core::ApprovalUpdate::content: Option<Value>
+pub field lugos_core::ApprovalUpdate::edited_input: Option<Value>
+pub field lugos_core::ApprovalUpdate::reason: Option<String>
+pub field lugos_core::ApprovalUpdate::status: ApprovalStatus
+pub field lugos_core::Budget::max_input_tokens: Option<u64>
+pub field lugos_core::Budget::max_output_tokens: Option<u64>
+pub field lugos_core::Budget::max_steps: u64
+pub field lugos_core::Conversation::id: Option<String>
+pub field lugos_core::Conversation::last: usize
+pub field lugos_core::Conversation::store: Arc<dyn ConversationStore>
+pub field lugos_core::ConversationExchange::input: String
+pub field lugos_core::ConversationExchange::output: Value
+pub field lugos_core::ConversationExchange::run_id: String
+pub field lugos_core::Elicitation::message: String
+pub field lugos_core::Elicitation::requested_schema: JsonSchema
+pub field lugos_core::EmbeddingRequest::dimensions: Option<u64>
+pub field lugos_core::EmbeddingRequest::values: Vec<String>
+pub field lugos_core::EmbeddingResponse::embeddings: Vec<Vec<f64>>
+pub field lugos_core::EmbeddingResponse::input_tokens: Option<u64>
+pub field lugos_core::EndOutput::value: Value
+pub field lugos_core::FinishReason::raw: Option<String>
+pub field lugos_core::FinishReason::unified: UnifiedFinishReason
+pub field lugos_core::JournalEntry::attempt: Option<String>
+pub field lugos_core::JournalEntry::key: String
+pub field lugos_core::JournalEntry::outcome: Option<SettledOutcome>
+pub field lugos_core::Lease::expires_at: u64
+pub field lugos_core::Lease::owner: String
+pub field lugos_core::Lease::version: u64
+pub field lugos_core::LugosError::code: ErrorCode
+pub field lugos_core::LugosError::message: String
+pub field lugos_core::LugosError::source: Option<Box<dyn Error + Send + Sync>>
+pub field lugos_core::Middleware::after_model: Option<AfterModel<C>>
+pub field lugos_core::Middleware::after_tool: Option<AfterTool<C>>
+pub field lugos_core::Middleware::before_model: Option<BeforeModel<C>>
+pub field lugos_core::Middleware::before_tool: Option<BeforeTool<C>>
+pub field lugos_core::Middleware::prepare_model: Option<PrepareModel<C>>
+pub field lugos_core::ModelRequest::max_output_tokens: Option<u64>
+pub field lugos_core::ModelRequest::messages: Vec<Message>
+pub field lugos_core::ModelRequest::response_format: ResponseFormat
+pub field lugos_core::ModelRequest::seed: Option<i64>
+pub field lugos_core::ModelRequest::temperature: Option<f64>
+pub field lugos_core::ModelRequest::tool_choice: ToolChoice
+pub field lugos_core::ModelRequest::tools: Vec<ToolSpec>
+pub field lugos_core::NamedTool::name: String
+pub field lugos_core::OutcomeUnknown::key: String
+pub field lugos_core::OutputSchema::check: OutputCheck
+pub field lugos_core::OutputSchema::schema: JsonSchema
+pub field lugos_core::PartialUsage::cache_write_input_tokens: Option<u64>
+pub field lugos_core::PartialUsage::cached_input_tokens: Option<u64>
+pub field lugos_core::PartialUsage::estimated: Option<bool>
+pub field lugos_core::PartialUsage::input_tokens: Option<u64>
+pub field lugos_core::PartialUsage::output_tokens: Option<u64>
+pub field lugos_core::PartialUsage::reasoning_tokens: Option<u64>
+pub field lugos_core::PreparedRequest::messages: Vec<Message>
+pub field lugos_core::PreparedRequest::tools: Vec<ToolSpec>
+pub field lugos_core::ProviderData::data: Value
+pub field lugos_core::ProviderData::source: String
+pub field lugos_core::RecordLease::expires_at: u64
+pub field lugos_core::RecordLease::owner: String
+pub field lugos_core::ReportedUsage::cache_write_input_tokens: Option<u64>
+pub field lugos_core::ReportedUsage::cached_input_tokens: Option<u64>
+pub field lugos_core::ReportedUsage::input_tokens: Option<u64>
+pub field lugos_core::ReportedUsage::output_tokens: Option<u64>
+pub field lugos_core::ReportedUsage::reasoning_tokens: Option<u64>
+pub field lugos_core::RunConversation::id: String
+pub field lugos_core::RunConversation::input: String
+pub field lugos_core::RunOptions::context: Arc<C>
+pub field lugos_core::RunOptions::conversation: Option<Conversation>
+pub field lugos_core::RunOptions::durable: Option<Arc<dyn SavePort>>
+pub field lugos_core::RunOptions::model: Option<Arc<dyn ModelPort>>
+pub field lugos_core::RunOptions::signal: Option<AbortSignal>
+pub field lugos_core::RunRecord::end: Option<RunEnd>
+pub field lugos_core::RunRecord::journal: Vec<JournalEntry>
+pub field lugos_core::RunRecord::lease: Option<RecordLease>
+pub field lugos_core::RunRecord::run_id: String
+pub field lugos_core::RunRecord::state: SerializedRunState
+pub field lugos_core::RunRecord::status: RunStatus
+pub field lugos_core::RunRecord::version: u64
+pub field lugos_core::RunResult::error: Option<SerializableError>
+pub field lugos_core::RunResult::output: Option<Value>
+pub field lugos_core::RunResult::state: Option<SerializedRunState>
+pub field lugos_core::RunResult::stop_reason: Option<StopReason>
+pub field lugos_core::RunResult::usage: Usage
+pub field lugos_core::RunWrite::end: Option<RunEnd>
+pub field lugos_core::RunWrite::entry: Option<JournalEntry>
+pub field lugos_core::RunWrite::expires_at: Option<u64>
+pub field lugos_core::RunWrite::state: Option<SerializedRunState>
+pub field lugos_core::RunWrite::status: Option<RunStatus>
+pub field lugos_core::Saved::point: CheckpointPoint
+pub field lugos_core::SerializableError::code: Option<String>
+pub field lugos_core::SerializableError::message: String
+pub field lugos_core::SerializableError::name: String
+pub field lugos_core::SerializedRunState::agent: String
+pub field lugos_core::SerializedRunState::approvals: Vec<ApprovalRequest>
+pub field lugos_core::SerializedRunState::conversation: Option<RunConversation>
+pub field lugos_core::SerializedRunState::end_output: Option<EndOutput>
+pub field lugos_core::SerializedRunState::messages: Vec<Message>
+pub field lugos_core::SerializedRunState::pending_tool_calls: Vec<ToolCall>
+pub field lugos_core::SerializedRunState::run_id: String
+pub field lugos_core::SerializedRunState::saved: Option<Saved>
+pub field lugos_core::SerializedRunState::step: u64
+pub field lugos_core::SerializedRunState::tool_results: Vec<ToolResult>
+pub field lugos_core::SerializedRunState::usage: Usage
+pub field lugos_core::SerializedRunState::version: u64
+pub field lugos_core::StepContext::context: Arc<C>
+pub field lugos_core::StepContext::messages: Vec<Message>
+pub field lugos_core::StepContext::run_id: String
+pub field lugos_core::StepContext::signal: AbortSignal
+pub field lugos_core::StepContext::step: u64
+pub field lugos_core::StepContext::usage: Usage
+pub field lugos_core::StoredRun::claimed: bool
+pub field lugos_core::StoredRun::state: SerializedRunState
+pub field lugos_core::StoredRun::version: u64
+pub field lugos_core::ToolCall::call_id: String
+pub field lugos_core::ToolCall::input: String
+pub field lugos_core::ToolCall::name: String
+pub field lugos_core::ToolContext::answer: Option<Value>
+pub field lugos_core::ToolContext::call_id: String
+pub field lugos_core::ToolContext::carry: Option<Value>
+pub field lugos_core::ToolContext::context: Arc<C>
+pub field lugos_core::ToolContext::idempotency_key: String
+pub field lugos_core::ToolContext::signal: AbortSignal
+pub field lugos_core::ToolContext::step: u64
+pub field lugos_core::ToolElicitation::carry: Option<Value>
+pub field lugos_core::ToolElicitation::elicitation: Elicitation
+pub field lugos_core::ToolError::code: ToolErrorCode
+pub field lugos_core::ToolError::message: String
+pub field lugos_core::ToolResult::call_id: String
+pub field lugos_core::ToolResult::kind: ToolResultKind
+pub field lugos_core::ToolResult::name: String
+pub field lugos_core::ToolResult::output: Value
+pub field lugos_core::ToolSpec::description: String
+pub field lugos_core::ToolSpec::input_schema: JsonSchema
+pub field lugos_core::ToolSpec::name: String
+pub field lugos_core::TranscriptionRequest::audio: Vec<u8>
+pub field lugos_core::TranscriptionRequest::language: Option<String>
+pub field lugos_core::TranscriptionRequest::media_type: String
+pub field lugos_core::TranscriptionResponse::language: Option<String>
+pub field lugos_core::TranscriptionResponse::segments: Vec<TranscriptionSegment>
+pub field lugos_core::TranscriptionResponse::text: String
+pub field lugos_core::TranscriptionSegment::end: f64
+pub field lugos_core::TranscriptionSegment::start: f64
+pub field lugos_core::TranscriptionSegment::text: String
+pub field lugos_core::Usage::cache_write_input_tokens: Option<u64>
+pub field lugos_core::Usage::cached_input_tokens: Option<u64>
+pub field lugos_core::Usage::estimated: bool
+pub field lugos_core::Usage::input_tokens: u64
+pub field lugos_core::Usage::output_tokens: u64
+pub field lugos_core::Usage::reasoning_tokens: Option<u64>
+pub field lugos_core::VectorDocument::chunks: Vec<VectorRecord>
+pub field lugos_core::VectorDocument::document_id: String
+pub field lugos_core::VectorDocument::fingerprint: String
+pub field lugos_core::VectorHit::content: String
+pub field lugos_core::VectorHit::document_id: String
+pub field lugos_core::VectorHit::id: String
+pub field lugos_core::VectorHit::metadata: Map<String, Value>
+pub field lugos_core::VectorHit::similarity: f64
+pub field lugos_core::VectorQuery::filter: Filter
+pub field lugos_core::VectorQuery::top_k: usize
+pub field lugos_core::VectorQuery::vector: Vec<f64>
+pub field lugos_core::VectorRecord::content: String
+pub field lugos_core::VectorRecord::document_id: String
+pub field lugos_core::VectorRecord::id: String
+pub field lugos_core::VectorRecord::metadata: Map<String, Value>
+pub field lugos_core::VectorRecord::vector: Vec<f64>
+pub fn lugos_core::AbortController::abort(&self)
+pub fn lugos_core::AbortSignal::fired(&self) -> BoxFuture<'static, ()>
+pub fn lugos_core::Agent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<RunHandle, LugosError>
+pub fn lugos_core::Agent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<RunHandle, LugosError>
+pub fn lugos_core::ApprovalStore::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
+pub fn lugos_core::ApprovalStore::claim_run<'a>(&'a self, run_id: &'a str, version: u64) -> BoxFuture<'a, Result<RunClaim, BoxError>>
+pub fn lugos_core::ApprovalStore::for_run<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
+pub fn lugos_core::ApprovalStore::get<'a>(&'a self, request_id: &'a str) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>
+pub fn lugos_core::ApprovalStore::load_run<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>
+pub fn lugos_core::ApprovalStore::pending_for<'a>(&'a self, assignee: Option<&'a str>) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
+pub fn lugos_core::ApprovalStore::put(&self, record: ApprovalRecord) -> BoxFuture<'_, Result<ApprovalWrite, BoxError>>
+pub fn lugos_core::ApprovalStore::save_run<'a>(&'a self, run_id: &'a str, state: SerializedRunState) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_core::Clock::now(&self) -> u64
+pub fn lugos_core::Conversation::new(store: Arc<dyn ConversationStore>, id: Option<String>) -> Self
+pub fn lugos_core::ConversationStore::append<'a>(&'a self, conversation_id: &'a str, exchange: ConversationExchange) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_core::ConversationStore::load<'a>(&'a self, conversation_id: &'a str, last: usize) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
+pub fn lugos_core::EmbeddingPort::embed(&self, request: EmbeddingRequest) -> BoxFuture<'_, Result<EmbeddingResponse, BoxError>>
+pub fn lugos_core::EmbeddingPort::id(&self) -> &str
+pub fn lugos_core::IdGen::next_id(&self) -> String
+pub fn lugos_core::LugosError::config(message: impl Into<String>) -> Self
+pub fn lugos_core::LugosError::new(code: ErrorCode, message: impl Into<String>) -> Self
+pub fn lugos_core::ModelPort::id(&self) -> &str
+pub fn lugos_core::ModelPort::stream(&self, request: ModelRequest) -> BoxStream<'static, ModelStreamPart>
+pub fn lugos_core::OutputSchema::new<F>(schema: JsonSchema, check: F) -> Self where F: Fn(Value) -> Result<Value, Vec<String>> + Send + Sync + 'static
+pub fn lugos_core::RunHandle::residual(&mut self) -> impl Future<Output = ()> + Send + use<>
+pub fn lugos_core::RunOptions::new(context: C) -> Self
+pub fn lugos_core::RunOptions::shared(context: Arc<C>) -> Self
+pub fn lugos_core::RunResult::from_events<'a>(events: impl IntoIterator<Item = &'a AgentEvent>) -> Self
+pub fn lugos_core::RunStore::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64) -> BoxFuture<'a, Result<Acquired, BoxError>>
+pub fn lugos_core::RunStore::create(&self, record: RunRecord) -> BoxFuture<'_, Result<Created, BoxError>>
+pub fn lugos_core::RunStore::load<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a, Result<Option<RunRecord>, BoxError>>
+pub fn lugos_core::RunStore::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: RunWrite) -> BoxFuture<'a, Result<Written, BoxError>>
+pub fn lugos_core::SavePort::journal(&self) -> &[JournalEntry]
+pub fn lugos_core::SavePort::save(&self, save: Save) -> BoxFuture<'_, Result<Written, BoxError>>
+pub fn lugos_core::StepContext::new(run_id: String, step: u64, messages: Vec<Message>, usage: Usage, context: Arc<C>) -> Self
+pub fn lugos_core::Tool::effect(&self) -> Effect
+pub fn lugos_core::Tool::elicitation(&self, input: &Value) -> Option<Elicitation> (provided)
+pub fn lugos_core::Tool::execute(&self, input: Value, ctx: ToolContext<C>) -> BoxFuture<'static, Result<ToolOutput, BoxError>>
+pub fn lugos_core::Tool::idempotent(&self) -> bool (provided)
+pub fn lugos_core::Tool::needs_approval<'a>(&'a self, input: &'a Value, ctx: &'a ToolContext<C>) -> BoxFuture<'a, Result<bool, BoxError>> (provided)
+pub fn lugos_core::Tool::spec(&self) -> ToolSpec
+pub fn lugos_core::Tool::validate(&self, input: Value) -> Result<Value, Vec<String>> (provided)
+pub fn lugos_core::ToolContext::new(context: Arc<C>, step: u64, call_id: String, idempotency_key: String) -> Self
+pub fn lugos_core::ToolContext::report_usage(&self, usage: PartialUsage)
+pub fn lugos_core::ToolError::new(code: ToolErrorCode, message: impl Into<String>) -> Self
+pub fn lugos_core::TranscriptionPort::id(&self) -> &str
+pub fn lugos_core::TranscriptionPort::transcribe(&self, request: TranscriptionRequest) -> BoxFuture<'_, Result<TranscriptionResponse, BoxError>>
+pub fn lugos_core::VectorPort::delete_document<'a>(&'a self, document_id: &'a str) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_core::VectorPort::fingerprint<'a>(&'a self, document_id: &'a str) -> BoxFuture<'a, Result<Option<String>, BoxError>>
+pub fn lugos_core::VectorPort::query(&self, query: VectorQuery) -> BoxFuture<'_, Result<Vec<VectorHit>, BoxError>>
+pub fn lugos_core::VectorPort::replace_document(&self, document: VectorDocument) -> BoxFuture<'_, Result<(), BoxError>>
+pub fn lugos_core::define_agent<C>(model: Arc<dyn ModelPort>, budget: Budget, options: AgentOptions<C>) -> Result<Agent<C>, LugosError>
+pub struct lugos_core::AbortController { … }
+pub struct lugos_core::AbortSignal(…)
+pub struct lugos_core::Agent<C = ()>(…)
+pub struct lugos_core::ApprovalRecord { … }
+pub struct lugos_core::ApprovalRequest { … }
+pub struct lugos_core::ConversationExchange { … }
+pub struct lugos_core::Elicitation { … }
+pub struct lugos_core::EmbeddingResponse { … }
+pub struct lugos_core::EndOutput { … }
+pub struct lugos_core::FinishReason { … }
+pub struct lugos_core::JournalEntry { … }
+pub struct lugos_core::Lease { … }
+pub struct lugos_core::NamedTool { … }
+pub struct lugos_core::OutcomeUnknown { … }
+pub struct lugos_core::OutputSchema { … }
+pub struct lugos_core::PartialUsage { … }
+pub struct lugos_core::PreparedRequest { … }
+pub struct lugos_core::ProviderData { … }
+pub struct lugos_core::RandomIds { … }
+pub struct lugos_core::RecordLease { … }
+pub struct lugos_core::ReportedUsage { … }
+pub struct lugos_core::RunConversation { … }
+pub struct lugos_core::RunHandle { … }
+pub struct lugos_core::RunRecord { … }
+pub struct lugos_core::Saved { … }
+pub struct lugos_core::SerializableError { … }
+pub struct lugos_core::SerializedRunState { … }
+pub struct lugos_core::StoredRun { … }
+pub struct lugos_core::ToolCall { … }
+pub struct lugos_core::ToolElicitation { … }
+pub struct lugos_core::ToolError { … }
+pub struct lugos_core::ToolResult { … }
+pub struct lugos_core::ToolSpec { … }
+pub struct lugos_core::TranscriptionResponse { … }
+pub struct lugos_core::TranscriptionSegment { … }
+pub struct lugos_core::Usage { … }
+pub struct lugos_core::VectorDocument { … }
+pub struct lugos_core::VectorHit { … }
+pub struct lugos_core::VectorQuery { … }
+pub struct lugos_core::VectorRecord { … }
+pub trait lugos_core::ApprovalStore: Send + Sync
+pub trait lugos_core::Clock: Send + Sync
+pub trait lugos_core::ConversationStore: Send + Sync
+pub trait lugos_core::EmbeddingPort: Send + Sync
+pub trait lugos_core::IdGen: Send + Sync
+pub trait lugos_core::ModelPort: Send + Sync
+pub trait lugos_core::RunStore: Send + Sync
+pub trait lugos_core::SavePort: Send + Sync
+pub trait lugos_core::Tool<C = ()>: Send + Sync
+pub trait lugos_core::TranscriptionPort: Send + Sync
+pub trait lugos_core::VectorPort: Send + Sync
+pub type lugos_core::AfterModel<C> = Arc<dyn Fn(StepContext<C>, Message) -> Decided + Send + Sync>
+pub type lugos_core::AfterTool<C> = Arc<dyn Fn(StepContext<C>, ToolCall, ToolResult) -> Decided + Send + Sync>
+pub type lugos_core::Approvals = BTreeMap<String, ApprovalAnswer>
+pub type lugos_core::BeforeModel<C> = Arc<dyn Fn(StepContext<C>) -> Decided + Send + Sync>
+pub type lugos_core::BeforeTool<C> = Arc<dyn Fn(StepContext<C>, ToolCall) -> Decided + Send + Sync>
+pub type lugos_core::BoxError = Box<dyn Error + Send + Sync>
+pub type lugos_core::Decided = BoxFuture<'static, Result<Decision, BoxError>>
+pub type lugos_core::Filter = Vec<FilterClause>
+pub type lugos_core::FilterClause = Map<String, Value>
+pub type lugos_core::JsonSchema = Map<String, Value>
+pub type lugos_core::OutputCheck = Arc<dyn Fn(Value) -> BoxFuture<'static, Result<Result<Value, Vec<String>>, BoxError>> + Send + Sync>
+pub type lugos_core::PrepareModel<C> = Arc<dyn Fn(StepContext<C>, PreparedRequest) -> BoxFuture<'static, Result<PreparedRequest, BoxError>> + Send + Sync>
+pub variant lugos_core::Acquired::Conflict(RunRecord)
+pub variant lugos_core::Acquired::Missing
+pub variant lugos_core::Acquired::Ok(RunRecord)
+pub variant lugos_core::AgentEvent::Decision { hook: HookName, decision: Decision }
+pub variant lugos_core::AgentEvent::Interrupt { request: ApprovalRequest, state: Box<SerializedRunState> }
+pub variant lugos_core::AgentEvent::ObjectDelta { message_id: String, partial: Value }
+pub variant lugos_core::AgentEvent::RunError { error: SerializableError }
+pub variant lugos_core::AgentEvent::RunFinished { stop_reason: StopReason, output: Option<Value> }
+pub variant lugos_core::AgentEvent::RunStarted { run_id: String, agent: String, model: Option<String> }
+pub variant lugos_core::AgentEvent::StepStarted { step: u64 }
+pub variant lugos_core::AgentEvent::TextDelta { message_id: String, delta: String }
+pub variant lugos_core::AgentEvent::ToolCall { call: ToolCall }
+pub variant lugos_core::AgentEvent::ToolResult { result: ToolResult }
+pub variant lugos_core::AgentEvent::Usage { usage: Usage }
+pub variant lugos_core::ApprovalAnswer::Approved { input: Option<Value>, content: Option<Value> }
+pub variant lugos_core::ApprovalAnswer::Denied { reason: Option<String>, action: Option<DenialAction> }
+pub variant lugos_core::ApprovalStatus::Approved
+pub variant lugos_core::ApprovalStatus::Denied
+pub variant lugos_core::ApprovalStatus::Edited
+pub variant lugos_core::ApprovalStatus::Expired
+pub variant lugos_core::ApprovalStatus::Pending
+pub variant lugos_core::ApprovalWrite::Conflict(ApprovalRecord)
+pub variant lugos_core::ApprovalWrite::Ok(ApprovalRecord)
+pub variant lugos_core::AssistantPart::ProviderData(ProviderData)
+pub variant lugos_core::AssistantPart::Text { text: String }
+pub variant lugos_core::AssistantPart::ToolCall(ToolCall)
+pub variant lugos_core::CheckpointPoint::Created
+pub variant lugos_core::CheckpointPoint::Model
+pub variant lugos_core::CheckpointPoint::Reply
+pub variant lugos_core::Created::Conflict
+pub variant lugos_core::Created::Ok
+pub variant lugos_core::Decision::Deny { reason: String }
+pub variant lugos_core::Decision::Guide { feedback: String }
+pub variant lugos_core::Decision::Interrupt { reason: String }
+pub variant lugos_core::Decision::Proceed
+pub variant lugos_core::DenialAction::Cancel
+pub variant lugos_core::DenialAction::Decline
+pub variant lugos_core::Effect::External
+pub variant lugos_core::Effect::Read
+pub variant lugos_core::Effect::Write
+pub variant lugos_core::ElicitationAction::Accept
+pub variant lugos_core::ElicitationAction::Cancel
+pub variant lugos_core::ElicitationAction::Decline
+pub variant lugos_core::ErrorCode::ConfigInvalid
+pub variant lugos_core::ErrorCode::ConversationFailed
+pub variant lugos_core::ErrorCode::LeaseLost
+pub variant lugos_core::ErrorCode::ModelIncomplete
+pub variant lugos_core::ErrorCode::OutputInvalid
+pub variant lugos_core::ErrorCode::ProviderDataInvalid
+pub variant lugos_core::ErrorCode::RequestInvalid
+pub variant lugos_core::ErrorCode::RunConsumed
+pub variant lugos_core::ErrorCode::RunStoreFailed
+pub variant lugos_core::ErrorCode::ToolCallMissing
+pub variant lugos_core::ErrorCode::ToolUnknown
+pub variant lugos_core::HookName::AfterModel
+pub variant lugos_core::HookName::AfterTool
+pub variant lugos_core::HookName::BeforeModel
+pub variant lugos_core::HookName::BeforeTool
+pub variant lugos_core::Message::Assistant { content: Vec<AssistantPart> }
+pub variant lugos_core::Message::System { content: String }
+pub variant lugos_core::Message::Tool { content: Vec<ToolPart> }
+pub variant lugos_core::Message::User { content: Vec<UserPart> }
+pub variant lugos_core::ModelStreamPart::Error { error: Value, request_sent: Option<bool> }
+pub variant lugos_core::ModelStreamPart::Finish { finish_reason: FinishReason, usage: Option<ReportedUsage> }
+pub variant lugos_core::ModelStreamPart::ProviderData(ProviderData)
+pub variant lugos_core::ModelStreamPart::TextDelta { delta: String }
+pub variant lugos_core::ModelStreamPart::ToolCall(ToolCall)
+pub variant lugos_core::ResponseFormat::Json { schema: JsonSchema }
+pub variant lugos_core::ResponseFormat::Text
+pub variant lugos_core::RunClaim::Conflict(StoredRun)
+pub variant lugos_core::RunClaim::Missing
+pub variant lugos_core::RunClaim::Ok(StoredRun)
+pub variant lugos_core::RunEnd::Failed { error: SerializableError }
+pub variant lugos_core::RunEnd::Stopped { stop_reason: StopReason, output: Option<Value> }
+pub variant lugos_core::RunStatus::Ended
+pub variant lugos_core::RunStatus::Interrupted
+pub variant lugos_core::RunStatus::Running
+pub variant lugos_core::Save::Begin { entry: JournalEntry }
+pub variant lugos_core::Save::Checkpoint { point: CheckpointPoint, state: SerializedRunState }
+pub variant lugos_core::Save::End { state: SerializedRunState, end: RunEnd }
+pub variant lugos_core::Save::Interrupt { state: SerializedRunState }
+pub variant lugos_core::Save::Settle { entry: JournalEntry }
+pub variant lugos_core::SettledOutcome::Coded { code: ToolErrorCode, message: String, usage: Option<PartialUsage> }
+pub variant lugos_core::SettledOutcome::Returned { value: Value, usage: Option<PartialUsage> }
+pub variant lugos_core::SettledOutcome::Threw { error: SerializableError, usage: Option<PartialUsage> }
+pub variant lugos_core::StopReason::Aborted
+pub variant lugos_core::StopReason::Budget
+pub variant lugos_core::StopReason::Denied
+pub variant lugos_core::StopReason::End
+pub variant lugos_core::StopReason::Interrupted
+pub variant lugos_core::StopReason::MaxSteps
+pub variant lugos_core::StreamText::Held
+pub variant lugos_core::StreamText::Live
+pub variant lugos_core::StreamText::None
+pub variant lugos_core::ToolChoice::Auto
+pub variant lugos_core::ToolChoice::None
+pub variant lugos_core::ToolChoice::Required
+pub variant lugos_core::ToolChoice::Tool(NamedTool)
+pub variant lugos_core::ToolErrorCode::Denied
+pub variant lugos_core::ToolErrorCode::InputInvalid
+pub variant lugos_core::ToolErrorCode::OutputInvalid
+pub variant lugos_core::ToolErrorCode::ToolFailed
+pub variant lugos_core::ToolErrorCode::ToolNotOffered
+pub variant lugos_core::ToolErrorCode::ToolOutcomeUnknown
+pub variant lugos_core::ToolErrorCode::ToolTimeout
+pub variant lugos_core::ToolErrorCode::UnknownTool
+pub variant lugos_core::ToolOutcome::Approval { request_id: String, effect: Effect, elicitation: Option<Elicitation>, carry: Option<Value>, usage: Option<PartialUsage> }
+pub variant lugos_core::ToolOutcome::Invalid { issues: Vec<String>, usage: Option<PartialUsage> }
+pub variant lugos_core::ToolOutcome::Settled(SettledOutcome)
+pub variant lugos_core::ToolOutcome::Unknown { request_id: String, effect: Effect, idempotent: bool, usage: Option<PartialUsage> }
+pub variant lugos_core::ToolOutput::Elicitation(ToolElicitation)
+pub variant lugos_core::ToolOutput::Error(ToolError)
+pub variant lugos_core::ToolOutput::Value(Value)
+pub variant lugos_core::ToolPart::ToolResult(ToolResult)
+pub variant lugos_core::ToolResultKind::Denied
+pub variant lugos_core::ToolResultKind::Error
+pub variant lugos_core::ToolResultKind::Value
+pub variant lugos_core::UnifiedFinishReason::ContentFilter
+pub variant lugos_core::UnifiedFinishReason::Error
+pub variant lugos_core::UnifiedFinishReason::Interrupted
+pub variant lugos_core::UnifiedFinishReason::Length
+pub variant lugos_core::UnifiedFinishReason::Other
+pub variant lugos_core::UnifiedFinishReason::Stop
+pub variant lugos_core::UnifiedFinishReason::ToolCalls
+pub variant lugos_core::UserPart::Text { text: String }
+pub variant lugos_core::Written::Lost
+pub variant lugos_core::Written::Ok

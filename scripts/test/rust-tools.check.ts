@@ -10,6 +10,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { checkRustApi } from '../lib/api-rust.ts'
 import { checkRust } from '../lib/rust-check.ts'
 import { runRustTests } from '../lib/rust-test.ts'
 
@@ -279,6 +280,42 @@ describe('rs-test', () => {
       expect((await runRustTests(root, { coverage: true })).failures).toEqual([
         'rust: the tests failed (exit 101)',
       ])
+    },
+    TIMEOUT,
+  )
+})
+
+describe('check-api over Rust', () => {
+  it(
+    'FR-LANG28: given api/rust/<name>.txt written from rustdoc JSON, when check-api runs, then the snapshot equals the generated one; when a public function signature is then changed, it fails naming the crate and the snapshot',
+    async () => {
+      plantWorkspace()
+      expect(await checkRustApi(root, { update: true })).toEqual([])
+      const snapshot = readFileSync(join(root, 'api/rust/core.txt'), 'utf8')
+      expect(snapshot).toContain('pub fn lugos_core::double(value: i32) -> i32')
+      expect(await checkRustApi(root)).toEqual([])
+      put('rust/core/src/lib.rs', LIB.replace('double(value: i32)', 'double(value: i64)'))
+      expect(await checkRustApi(root)).toEqual([
+        {
+          crate: 'lugos-core',
+          snapshot: 'api/rust/core.txt',
+          reason: expect.stringContaining('pub fn lugos_core::double(value: i64) -> i32'),
+        },
+      ])
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG28: given a #[doc(hidden)] module, when the snapshot is written, then none of its items is in it',
+    async () => {
+      plantWorkspace()
+      put(
+        'rust/core/src/lib.rs',
+        withItem('#[doc(hidden)]\npub mod machine {\n    /// Hidden.\n    pub fn step() {}\n}'),
+      )
+      expect(await checkRustApi(root, { update: true })).toEqual([])
+      expect(readFileSync(join(root, 'api/rust/core.txt'), 'utf8')).not.toContain('step')
     },
     TIMEOUT,
   )

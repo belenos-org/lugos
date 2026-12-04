@@ -29,8 +29,9 @@
 # current stable), each with rustfmt, clippy and llvm-tools; their tag carries the base's digest.
 # `install` also runs `cargo fetch --locked` into .cache/cargo (CARGO_HOME) and writes the
 # `cargo metadata` output the licence check reads, once rust/Cargo.toml exists; `rs-check` runs
-# rustfmt, Clippy, the doctests and its planted tests, `rs-test` the tests with the coverage
-# thresholds on 1.85.1, `rs-test-latest` the tests on the stable toolchain.
+# rustfmt, Clippy, the doctests, the API snapshots api/rust/ (from rustdoc JSON) and its planted
+# tests, `rs-test` the tests with the coverage thresholds on 1.85.1, `rs-test-latest` the tests on
+# the stable toolchain.
 # `interop` (ADR 0018, sections 5 and 8) reruns only each language's run writers, which write
 # conformance/out/<language>/runs/, then the reference resumes those records; a language with no
 # run writer yet has nothing to resume.
@@ -181,7 +182,8 @@ py_pack() {
 rs_check() {
   stage rs-check
   run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c \
-    '.cache/bin/bun scripts/check-rust.ts && .cache/bin/bun test ./scripts/test/rust-tools.check.ts'
+    '.cache/bin/bun scripts/check-rust.ts && .cache/bin/bun scripts/check-api.ts --rust &&
+      .cache/bin/bun test ./scripts/test/rust-tools.check.ts'
 }
 
 rs_test() {

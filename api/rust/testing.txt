@@ -1,0 +1,160 @@
+#[must_use] pub fn lugos_testing::FakeModel::with_id(self, id: &str) -> Self
+#[must_use] pub fn lugos_testing::HttpRequest::with_body(self, body: impl Into<Vec<u8>>) -> Self
+#[must_use] pub fn lugos_testing::HttpRequest::with_header(self, name: &str, value: &str) -> Self
+#[must_use] pub fn lugos_testing::seeded_random(seed: u32) -> SeededRandom
+#[non_exhaustive] pub struct lugos_testing::RecordReplayOptions { … }
+impl Clock for FixedClock
+impl Clone for Cassette
+impl Clone for CassetteBody
+impl Clone for CassetteFormField
+impl Clone for CassetteRequest
+impl Clone for CassetteResponse
+impl Clone for ContractCase
+impl Clone for HttpRequest
+impl Clone for HttpResponse
+impl Clone for Mode
+impl Clone for ModelPortScenario
+impl Clone for NetworkAttempt
+impl Clone for NetworkDenial
+impl Clone for RecordReplay
+impl Clone for RecordReplayOptions
+impl Clone for SeededRandom
+impl Copy for Mode
+impl Debug for Cassette
+impl Debug for CassetteBody
+impl Debug for CassetteFormField
+impl Debug for CassetteRequest
+impl Debug for CassetteResponse
+impl Debug for ContractCase
+impl Debug for FakeModel
+impl Debug for FixedClock
+impl Debug for HttpRequest
+impl Debug for HttpResponse
+impl Debug for Mode
+impl Debug for ModelPortScenario
+impl Debug for NetworkAttempt
+impl Debug for NetworkDenial
+impl Debug for SeededRandom
+impl Debug for SequentialIds
+impl Default for HttpRequest
+impl Default for HttpResponse
+impl Default for Mode
+impl Default for NetworkDenial
+impl Default for RecordReplayOptions
+impl Default for SequentialIds
+impl Eq for Cassette
+impl Eq for CassetteBody
+impl Eq for CassetteFormField
+impl Eq for CassetteRequest
+impl Eq for CassetteResponse
+impl Eq for HttpRequest
+impl Eq for HttpResponse
+impl Eq for Mode
+impl Eq for NetworkAttempt
+impl Fetch for NetworkDenial
+impl Fetch for RecordReplay
+impl IdGen for SequentialIds
+impl ModelPort for FakeModel
+impl PartialEq for Cassette
+impl PartialEq for CassetteBody
+impl PartialEq for CassetteFormField
+impl PartialEq for CassetteRequest
+impl PartialEq for CassetteResponse
+impl PartialEq for HttpRequest
+impl PartialEq for HttpResponse
+impl PartialEq for Mode
+impl PartialEq for ModelPortScenario
+impl PartialEq for NetworkAttempt
+impl Serialize for Cassette
+impl Serialize for CassetteBody
+impl Serialize for CassetteFormField
+impl Serialize for CassetteRequest
+impl Serialize for CassetteResponse
+impl StructuralPartialEq for Cassette
+impl StructuralPartialEq for CassetteBody
+impl StructuralPartialEq for CassetteFormField
+impl StructuralPartialEq for CassetteRequest
+impl StructuralPartialEq for CassetteResponse
+impl StructuralPartialEq for HttpRequest
+impl StructuralPartialEq for HttpResponse
+impl StructuralPartialEq for Mode
+impl StructuralPartialEq for ModelPortScenario
+impl StructuralPartialEq for NetworkAttempt
+impl<'de> Deserialize<'de> for Cassette
+impl<'de> Deserialize<'de> for CassetteBody
+impl<'de> Deserialize<'de> for CassetteFormField
+impl<'de> Deserialize<'de> for CassetteRequest
+impl<'de> Deserialize<'de> for CassetteResponse
+pub enum lugos_testing::CassetteBody
+pub enum lugos_testing::CassetteFormField
+pub enum lugos_testing::Mode
+pub field lugos_testing::Cassette::request: CassetteRequest
+pub field lugos_testing::Cassette::response: CassetteResponse
+pub field lugos_testing::CassetteRequest::body: CassetteBody
+pub field lugos_testing::CassetteRequest::headers: BTreeMap<String, String>
+pub field lugos_testing::CassetteRequest::method: String
+pub field lugos_testing::CassetteRequest::url: String
+pub field lugos_testing::CassetteResponse::body: String
+pub field lugos_testing::CassetteResponse::headers: BTreeMap<String, String>
+pub field lugos_testing::CassetteResponse::status: u16
+pub field lugos_testing::ContractCase::name: String
+pub field lugos_testing::HttpRequest::body: Vec<u8>
+pub field lugos_testing::HttpRequest::headers: Vec<(String, String)>
+pub field lugos_testing::HttpRequest::method: String
+pub field lugos_testing::HttpRequest::url: String
+pub field lugos_testing::HttpResponse::body: Vec<u8>
+pub field lugos_testing::HttpResponse::headers: Vec<(String, String)>
+pub field lugos_testing::HttpResponse::status: u16
+pub field lugos_testing::ModelPortScenario::name: String
+pub field lugos_testing::ModelPortScenario::reply: Vec<ModelStreamPart>
+pub field lugos_testing::ModelPortScenario::request: ModelRequest
+pub field lugos_testing::NetworkAttempt::api: String
+pub field lugos_testing::NetworkAttempt::target: String
+pub field lugos_testing::RecordReplayOptions::dir: PathBuf
+pub field lugos_testing::RecordReplayOptions::fetch: Option<Arc<dyn Fetch>>
+pub field lugos_testing::RecordReplayOptions::mode: Mode
+pub field lugos_testing::RecordReplayOptions::redact_headers: Vec<String>
+pub fn lugos_testing::ContractCase::run(&self) -> BoxFuture<'static, Result<(), String>>
+pub fn lugos_testing::FakeModel::requests(&self) -> Vec<ModelRequest>
+pub fn lugos_testing::Fetch::fetch(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>>
+pub fn lugos_testing::HttpRequest::header(&self, name: &str) -> Option<&str>
+pub fn lugos_testing::HttpRequest::new(method: &str, url: &str) -> Self
+pub fn lugos_testing::HttpResponse::header(&self, name: &str) -> Option<&str>
+pub fn lugos_testing::HttpResponse::text(&self) -> String
+pub fn lugos_testing::NetworkDenial::attempts(&self) -> Vec<NetworkAttempt>
+pub fn lugos_testing::SeededRandom::int(&mut self, min: i64, max: i64) -> i64
+pub fn lugos_testing::SeededRandom::next_float(&mut self) -> f64
+pub fn lugos_testing::SeededRandom::pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T>
+pub fn lugos_testing::canonical(value: &Value) -> String
+pub fn lugos_testing::conversation_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ConversationStore + 'static, F: Fn() -> S + Send + Sync + 'static
+pub fn lugos_testing::deny_network() -> NetworkDenial
+pub fn lugos_testing::fake_model(script: Vec<Turn>) -> FakeModel
+pub fn lugos_testing::find_key_like(text: &str) -> Vec<String>
+pub fn lugos_testing::fixed_clock(start: u64, step: u64) -> FixedClock
+pub fn lugos_testing::model_port_contract<P, F>(make_port: F) -> Vec<ContractCase> where P: ModelPort + 'static, F: Fn(&ModelPortScenario) -> P + Send + Sync + 'static
+pub fn lugos_testing::model_port_scenarios() -> Vec<ModelPortScenario>
+pub fn lugos_testing::record_replay(options: RecordReplayOptions) -> RecordReplay
+pub fn lugos_testing::run_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: RunStore + 'static, F: Fn() -> S + Send + Sync + 'static
+pub fn lugos_testing::sequential_ids(prefix: &str) -> SequentialIds
+pub struct lugos_testing::Cassette { … }
+pub struct lugos_testing::CassetteRequest { … }
+pub struct lugos_testing::CassetteResponse { … }
+pub struct lugos_testing::ContractCase { … }
+pub struct lugos_testing::FakeModel { … }
+pub struct lugos_testing::FixedClock { … }
+pub struct lugos_testing::HttpRequest { … }
+pub struct lugos_testing::HttpResponse { … }
+pub struct lugos_testing::ModelPortScenario { … }
+pub struct lugos_testing::NetworkAttempt { … }
+pub struct lugos_testing::NetworkDenial { … }
+pub struct lugos_testing::RecordReplay { … }
+pub struct lugos_testing::SeededRandom { … }
+pub struct lugos_testing::SequentialIds { … }
+pub trait lugos_testing::Fetch: Send + Sync
+pub type lugos_testing::Turn = Vec<ModelStreamPart>
+pub variant lugos_testing::CassetteBody::Multipart { multipart: Vec<CassetteFormField> }
+pub variant lugos_testing::CassetteBody::Text(String)
+pub variant lugos_testing::CassetteFormField::File { name: String, filename: String, media_type: String, size: u64, sha256: String }
+pub variant lugos_testing::CassetteFormField::Value { name: String, value: String }
+pub variant lugos_testing::Mode::Record
+pub variant lugos_testing::Mode::Replay

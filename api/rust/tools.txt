@@ -1,0 +1,68 @@
+#[non_exhaustive] pub struct lugos_tools::AgentToolOptions<C = (), CC = C> { … }
+#[non_exhaustive] pub struct lugos_tools::RetryPolicy { … }
+#[non_exhaustive] pub struct lugos_tools::TodoOptions { … }
+#[non_exhaustive] pub struct lugos_tools::ToolDefinition<I = Value, C = ()> { … }
+impl Clone for TodoOptions
+impl Clone for ToolInputSchema
+impl Clone for TruncatedResult
+impl Debug for TodoOptions
+impl Debug for TruncatedResult
+impl Default for TodoOptions
+impl Eq for TruncatedResult
+impl PartialEq for TruncatedResult
+impl Serialize for TruncatedResult
+impl StructuralPartialEq for TruncatedResult
+impl<'de> Deserialize<'de> for TruncatedResult
+pub field lugos_tools::AgentToolOptions::child: ChildFactory<CC>
+pub field lugos_tools::AgentToolOptions::context: ChildContext<C, CC>
+pub field lugos_tools::AgentToolOptions::description: String
+pub field lugos_tools::AgentToolOptions::effect: Effect
+pub field lugos_tools::AgentToolOptions::name: String
+pub field lugos_tools::AgentToolOptions::on_event: Option<OnEvent>
+pub field lugos_tools::AgentToolOptions::output: Option<ChildOutput>
+pub field lugos_tools::RetryPolicy::delay_ms: Delay
+pub field lugos_tools::RetryPolicy::max_retries: u32
+pub field lugos_tools::RetryPolicy::sleep: Sleep
+pub field lugos_tools::TodoOptions::description: Option<String>
+pub field lugos_tools::TodoOptions::name: Option<String>
+pub field lugos_tools::TodoTool::middleware: Middleware<C>
+pub field lugos_tools::TodoTool::tool: Arc<dyn Tool<C>>
+pub field lugos_tools::ToolDefinition::description: String
+pub field lugos_tools::ToolDefinition::effect: Effect
+pub field lugos_tools::ToolDefinition::execute: Execute<I, C>
+pub field lugos_tools::ToolDefinition::idempotent: bool
+pub field lugos_tools::ToolDefinition::input: ToolInputSchema
+pub field lugos_tools::ToolDefinition::max_result_bytes: Option<usize>
+pub field lugos_tools::ToolDefinition::name: String
+pub field lugos_tools::ToolDefinition::needs_approval: Option<NeedsApproval<C>>
+pub field lugos_tools::ToolDefinition::output: Option<ToolValidator>
+pub field lugos_tools::ToolDefinition::timeout_ms: Option<u64>
+pub field lugos_tools::ToolDefinition::timeout_signal: Option<TimeoutSignal>
+pub field lugos_tools::ToolInputSchema::schema: JsonSchema
+pub field lugos_tools::ToolInputSchema::validate: InputCheck
+pub field lugos_tools::TruncatedResult::original_bytes: u64
+pub field lugos_tools::TruncatedResult::preview: String
+pub field lugos_tools::TruncatedResult::truncated: bool
+pub fn lugos_tools::AgentToolOptions::mapped<F, M>(name: impl Into<String>, description: impl Into<String>, effect: Effect, child: F, context: M) -> Self where F: Fn(Arc<dyn IdGen>) -> Result<Agent<CC>, LugosError> + Send + Sync + 'static, M: Fn(&ToolContext<C>) -> CC + Send + Sync + 'static
+pub fn lugos_tools::AgentToolOptions::new<F>(name: impl Into<String>, description: impl Into<String>, effect: Effect, child: F) -> Self where F: Fn(Arc<dyn IdGen>) -> Result<Agent<C>, LugosError> + Send + Sync + 'static
+pub fn lugos_tools::RetryPolicy::new<D, S>(max_retries: u32, delay_ms: D, sleep: S) -> Self where D: Fn(u32) -> u64 + Send + Sync + 'static, S: Fn(u64, AbortSignal) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static
+pub fn lugos_tools::ToolDefinition::new<F>(name: impl Into<String>, description: impl Into<String>, input: ToolInputSchema, effect: Effect, execute: F) -> Self where F: Fn(I, ToolContext<C>) -> BoxFuture<'static, Result<ToolOutput, BoxError>> + Send + Sync + 'static
+pub fn lugos_tools::ToolInputSchema::new<F>(schema: JsonSchema, validate: F) -> Self where F: Fn(Value) -> Result<Value, Vec<String>> + Send + Sync + 'static
+pub fn lugos_tools::agent_tool<C, CC>(options: AgentToolOptions<C, CC>) -> Arc<dyn Tool<C>> where C: Send + Sync + 'static, CC: Send + Sync + 'static
+pub fn lugos_tools::define_tool<I, C>(definition: ToolDefinition<I, C>) -> Result<Arc<dyn Tool<C>>, LugosError> where I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static
+pub fn lugos_tools::retrying<C: Send + Sync + 'static>(tool: Arc<dyn Tool<C>>, policy: RetryPolicy) -> Arc<dyn Tool<C>>
+pub fn lugos_tools::todo_tool<C: 'static>(options: TodoOptions) -> TodoTool<C>
+pub struct lugos_tools::TodoTool<C = ()> { … }
+pub struct lugos_tools::ToolInputSchema { … }
+pub struct lugos_tools::TruncatedResult { … }
+pub type lugos_tools::ChildContext<C, CC> = Arc<dyn Fn(&ToolContext<C>) -> Arc<CC> + Send + Sync>
+pub type lugos_tools::ChildFactory<CC> = Arc<dyn Fn(Arc<dyn IdGen>) -> Result<Agent<CC>, LugosError> + Send + Sync>
+pub type lugos_tools::ChildOutput = Arc<dyn Fn(&RunResult) -> Value + Send + Sync>
+pub type lugos_tools::Delay = Arc<dyn Fn(u32) -> u64 + Send + Sync>
+pub type lugos_tools::Execute<I, C> = Arc<dyn Fn(I, ToolContext<C>) -> BoxFuture<'static, Result<ToolOutput, BoxError>> + Send + Sync>
+pub type lugos_tools::InputCheck = Arc<dyn Fn(Value) -> Result<Value, Vec<String>> + Send + Sync>
+pub type lugos_tools::NeedsApproval<C> = Arc<dyn Fn(&Value, &ToolContext<C>) -> bool + Send + Sync>
+pub type lugos_tools::OnEvent = Arc<dyn Fn(&AgentEvent) -> Result<(), BoxError> + Send + Sync>
+pub type lugos_tools::Sleep = Arc<dyn Fn(u64, AbortSignal) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync>
+pub type lugos_tools::TimeoutSignal = Arc<dyn Fn(u64) -> AbortSignal + Send + Sync>
+pub type lugos_tools::ToolValidator = OutputCheck
