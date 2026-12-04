@@ -8,7 +8,7 @@ reference's `memoryConversationStore`, which belongs to the second wave.
 """
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -33,7 +33,7 @@ class MapRunStore:
 
     def __init__(self) -> None:
         """Start empty."""
-        self.records: dict[str, RunRecord] = {}
+        self.records: MutableMapping[str, RunRecord] = {}
 
     async def create(self, record: RunRecord) -> Literal["ok", "conflict"]:
         """Store a new record."""
