@@ -4,8 +4,9 @@
 """The JSON converters of lugos.core against the reference's wire fixtures (ADR 0018, section 3)."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import get_args
 
 from lugos.core import (
     UNSET,
@@ -357,3 +358,13 @@ class WireTest(OfflineTestCase):
             "outcome": {"type": "returned", "value": 1, "usage": {"estimated": True}},
         }
         self.assertEqual(journal_entry_to_json(journal_entry_from_json(entry)), entry)
+
+    def test_json_value_composes_at_run_time(self) -> None:
+        """JsonValue joins another type in an annotation evaluated at run time, as on 3.11."""
+
+        def first(values: JsonValue | None) -> JsonValue | None:
+            return values[0] if isinstance(values, list) and values else None
+
+        self.assertEqual(first([1, 2]), 1)
+        self.assertIn(type(None), get_args(JsonValue | None))
+        self.assertIn(str, get_args(Mapping[str, JsonValue] | JsonValue))

@@ -20,8 +20,10 @@ from typing import get_origin as origin
 
 from .errors import LugosError
 
-JsonValue: TypeAlias = "dict[str, JsonValue] | list[JsonValue] | str | int | float | bool | None"
+JsonValue: TypeAlias = dict[str, "JsonValue"] | list["JsonValue"] | str | int | float | bool | None
 """A value that `json.loads` returns and `json.dumps` writes back."""
+
+_JSON = set(get_args(JsonValue))
 
 JsonObject: TypeAlias = dict[str, JsonValue]
 """A JSON object, as a converter writes it."""
@@ -160,7 +162,7 @@ def read_as(kind: object, value: JsonValue, where: str, tagged: bool = False) ->
         if isinstance(value, bool) or not isinstance(value, int):
             raise invalid(where, "an integer")
         return value
-    if isinstance(kind, (str, ForwardRef)) or kind is object:
+    if isinstance(kind, (str, ForwardRef)) or kind is object or _JSON <= set(get_args(kind)):
         return value
     if origin(kind) is Literal:
         choices = get_args(kind)
