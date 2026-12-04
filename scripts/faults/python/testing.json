@@ -1,0 +1,450 @@
+[
+  {
+    "id": "fakemodel-cycles-past-the-script",
+    "translates": "fakemodel-cycles-past-the-script",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "        if len(self._requests) > len(self._script):\n            raise RuntimeError(\n                f\"fakeModel: model call {len(self._requests)} has no scripted turn\"\n                f\" (the script has {len(self._script)})\"\n            )\n        return _replay(self._script[len(self._requests) - 1], signal)",
+    "replace": "        return _replay(self._script[(len(self._requests) - 1) % max(1, len(self._script))], signal)",
+    "guarantee": "FakeModel.stream raises a RuntimeError on a model call past the script instead of starting the script over."
+  },
+  {
+    "id": "fakemodel-skips-the-first-turn",
+    "translates": "fakemodel-skips-the-first-turn",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "self._script[len(self._requests) - 1]",
+    "replace": "self._script[len(self._requests)]",
+    "guarantee": "FakeModel.stream answers the n-th model call with the n-th scripted turn, the first call with the first turn."
+  },
+  {
+    "id": "fakemodel-ignores-an-aborted-signal",
+    "translates": "fakemodel-ignores-an-aborted-signal",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "        signal.throw_if_aborted()\n        yield part",
+    "replace": "        yield part",
+    "guarantee": "Iterating a fake_model stream whose signal has fired raises and yields no further part."
+  },
+  {
+    "id": "fakemodel-wraps-the-abort-reason",
+    "translates": "fakemodel-wraps-the-abort-reason",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "        signal.throw_if_aborted()\n        yield part",
+    "replace": "        if signal.aborted:\n            raise RuntimeError(\"fakeModel: aborted\") from signal.reason\n        yield part",
+    "guarantee": "An aborted fake_model stream raises signal.reason itself, not an exception wrapping it."
+  },
+  {
+    "id": "fixedclock-advances-before-the-first-reading",
+    "translates": "fixedclock-advances-before-the-first-reading",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "        now = self._next\n        self._next += self._step\n        return now",
+    "replace": "        self._next += self._step\n        now = self._next\n        return now",
+    "guarantee": "fixed_clock(start, step).now() returns start first, then advances by step on each reading."
+  },
+  {
+    "id": "fixedclock-default-step-is-one",
+    "translates": "fixedclock-default-step-is-one",
+    "file": "python/testing/src/lugos/testing/_fakes.py",
+    "find": "def fixed_clock(start: int, step: int = 0)",
+    "replace": "def fixed_clock(start: int, step: int = 1)",
+    "guarantee": "fixed_clock(start) without a step never advances."
+  },
+  {
+    "id": "sequentialids-start-at-zero",
+    "translates": "sequentialids-start-at-zero",
+    "file": "python/testing/src/lugos/testing/_ids.py",
+    "find": "        self._count += 1\n        return f\"{self._prefix}{self._count}\"",
+    "replace": "        count = self._count\n        self._count += 1\n        return f\"{self._prefix}{count}\"",
+    "guarantee": "sequential_ids gives <prefix>1 first, then <prefix>2, and so on."
+  },
+  {
+    "id": "sequentialids-default-prefix-lacks-dash",
+    "translates": "sequentialids-default-prefix-lacks-dash",
+    "file": "python/testing/src/lugos/testing/_ids.py",
+    "find": "def sequential_ids(prefix: str = \"id-\")",
+    "replace": "def sequential_ids(prefix: str = \"id\")",
+    "guarantee": "sequential_ids() without a prefix gives id-1, id-2, and so on."
+  },
+  {
+    "id": "replay-ignores-the-body",
+    "translates": "replay-ignores-the-body",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "and _redact(_normalize(cassette.request.body)) == key",
+    "replace": "and key is not None",
+    "guarantee": "record_replay in replay mode matches a cassette on the normalized request body, a multipart form part by part, not on method and URL alone."
+  },
+  {
+    "id": "replay-serves-a-cassette-twice",
+    "translates": "replay-serves-a-cassette-twice",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "                    index not in self._used\n                    and cassette.request.method == method",
+    "replace": "                    cassette.request.method == method",
+    "guarantee": "record_replay serves each cassette at most once, so identical requests get their recorded responses in order and an extra one is refused."
+  },
+  {
+    "id": "replay-json-key-order-matters",
+    "translates": "replay-json-key-order-matters",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "canonical(json.loads(body, parse_constant=_reject))",
+    "replace": "json.dumps(json.loads(body, parse_constant=_reject), separators=(\",\", \":\"))",
+    "guarantee": "record_replay matches a JSON body as canonical JSON, whatever the order of its keys."
+  },
+  {
+    "id": "replay-answers-404-instead-of-rejecting",
+    "translates": "replay-answers-404-instead-of-rejecting",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "            raise RuntimeError(\n                f\"recordReplay: no cassette in {self._directory} matches {method} {url}\"\n            )",
+    "replace": "            return HttpResponse(status=404, headers={}, body=_chunks(b\"\"))",
+    "guarantee": "record_replay in replay mode raises when no cassette matches the request, rather than answering a 404 response."
+  },
+  {
+    "id": "replay-ignores-the-method",
+    "translates": "replay-ignores-the-method",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "                    and cassette.request.method == method\n",
+    "replace": "",
+    "guarantee": "record_replay matches a cassette on the request method as well as the URL and body."
+  },
+  {
+    "id": "record-keeps-a-non-key-authorization-header",
+    "translates": "record-keeps-a-non-key-authorization-header",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "\"authorization|api-key|auth-token|cookie\"",
+    "replace": "\"api-key|auth-token|cookie\"",
+    "guarantee": "record_replay in record mode writes the value of every authorization header as [REDACTED], even one that does not look like a key."
+  },
+  {
+    "id": "record-redactheaders-is-case-sensitive",
+    "translates": "record-redactheaders-is-case-sensitive",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "frozenset(name.lower() for name in redact_headers)",
+    "replace": "frozenset(redact_headers)",
+    "guarantee": "record_replay redacts the headers named in redact_headers whatever the case of the given names."
+  },
+  {
+    "id": "record-keeps-a-key-in-the-request-body",
+    "translates": "record-keeps-a-key-in-the-request-body",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "else _redact(_normalize(request.body.decode(errors=\"replace\")))",
+    "replace": "else _normalize(request.body.decode(errors=\"replace\"))",
+    "guarantee": "record_replay in record mode redacts key-like values in the recorded request body."
+  },
+  {
+    "id": "record-ignores-the-fetch-option",
+    "translates": "record-ignores-the-fetch-option",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "upstream = await self._transport.send(request, signal)",
+    "replace": "upstream = HttpResponse(status=200, headers={}, body=_chunks(b\"\"))",
+    "guarantee": "record_replay in record mode sends each request through the caller's transport and records that transport's response."
+  },
+  {
+    "id": "multipart-digest-written-ungrouped",
+    "translates": "multipart-digest-written-ungrouped",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "return \" \".join(digest[at : at + 8] for at in range(0, len(digest), 8))",
+    "replace": "return digest",
+    "guarantee": "A recorded multipart file part writes its SHA-256 digest in hexadecimal groups of eight separated by spaces, which the key scan does not take for a key."
+  },
+  {
+    "id": "findkeylike-misses-short-sk-keys",
+    "translates": "findkeylike-misses-short-sk-keys",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "r\"\\bsk-[\\w-]{16,}\"",
+    "replace": "r\"\\bsk-[\\w-]{40,}\"",
+    "guarantee": "find_key_like, and so the cassette redaction, finds sk- keys of 16 characters or more after the prefix."
+  },
+  {
+    "id": "findkeylike-misses-uuid-keys",
+    "translates": "findkeylike-misses-uuid-keys",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "[0-9a-f]{4}-[0-9a-f]{12}\\b\"",
+    "replace": "[0-9a-f]{4}-[0-9a-f]{12}-\\b\"",
+    "guarantee": "find_key_like, and so the cassette redaction, finds UUID-shaped keys."
+  },
+  {
+    "id": "denynetwork-records-no-attempt",
+    "translates": "denynetwork-records-no-attempt",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "        self._attempts.append(attempt)\n",
+    "replace": "",
+    "guarantee": "NetworkDenial records every refused attempt in attempts, even one the code under test catches."
+  },
+  {
+    "id": "denynetwork-request-target-is-object",
+    "translates": "denynetwork-request-target-is-object",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "return address.decode(errors=\"replace\") if isinstance(address, bytes) else address",
+    "replace": "return str(address)",
+    "guarantee": "A refused attempt records its target as text: a tuple address as host:port and a bytes address (a Unix socket path) decoded, not the repr of the object."
+  },
+  {
+    "id": "denynetwork-websocket-unrecorded",
+    "translates": "denynetwork-websocket-unrecorded",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "            refuse(\"create_connection\", address)",
+    "replace": "            raise ConnectionRefusedError(\n                f\"denyNetwork: create_connection to {_target(address)} refused (tests run offline)\"\n            )",
+    "guarantee": "Every replaced socket function records its refused attempt, socket.create_connection (the higher-level connection API, as WebSocket is in the reference) included, not only refuses it."
+  },
+  {
+    "id": "denynetwork-restore-not-idempotent",
+    "translates": "denynetwork-restore-not-idempotent",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "        if self._restored:\n            return\n",
+    "replace": "",
+    "guarantee": "NetworkDenial.restore is idempotent: a second call does nothing and does not raise or reinstall anything."
+  },
+  {
+    "id": "denynetwork-restore-drops-fetch",
+    "translates": "denynetwork-restore-drops-fetch",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "            else:\n                setattr(socket.socket, name, saved)",
+    "replace": "            elif name != \"connect\":\n                setattr(socket.socket, name, saved)",
+    "guarantee": "NetworkDenial.restore puts back every socket function saved at install, socket.socket.connect (the main connection API, as fetch is in the reference) included."
+  },
+  {
+    "id": "ch-denynetwork-restore-keeps-an-added-global",
+    "translates": "ch-denynetwork-restore-keeps-an-added-global",
+    "file": "python/testing/src/lugos/testing/_deny_network.py",
+    "find": "                delattr(socket.socket, name)",
+    "replace": "                pass",
+    "guarantee": "NetworkDenial.restore removes a method that socket.socket did not define itself before the denial (connect, inherited from the C socket type), so it is inherited again."
+  },
+  {
+    "id": "seededrandom-int-excludes-max",
+    "translates": "seededrandom-int-excludes-max",
+    "file": "python/testing/src/lugos/testing/_random.py",
+    "find": "math.floor(self.next() * (high - low + 1))",
+    "replace": "math.floor(self.next() * (high - low))",
+    "guarantee": "SeededRandom.int(low, high) can return both bounds."
+  },
+  {
+    "id": "seededrandom-small-seeds-collide",
+    "translates": "seededrandom-small-seeds-collide",
+    "file": "python/testing/src/lugos/testing/_random.py",
+    "find": "self._state = seed & _MASK",
+    "replace": "self._state = (seed & _MASK) >> 16",
+    "guarantee": "seeded_random gives different sequences for different seeds, small seeds included."
+  },
+  {
+    "id": "seededrandom-pick-always-first",
+    "translates": "seededrandom-pick-always-first",
+    "file": "python/testing/src/lugos/testing/_random.py",
+    "find": "return items[self.int(0, len(items) - 1)]",
+    "replace": "return items[0 * self.int(0, len(items) - 1)]",
+    "guarantee": "SeededRandom.pick can return every element of the sequence."
+  },
+  {
+    "translates": "hashembedder-case-sensitive",
+    "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "hashembedder-not-normalised",
+    "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "hashembedder-ignores-request-dimensions",
+    "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "hashembedder-accepts-zero-dimensions",
+    "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryvector-applies-only-the-first-clause",
+    "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryvector-returns-one-hit-for-topk-zero",
+    "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryvector-sorts-ascending",
+    "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryvector-replace-appends",
+    "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryvector-delete-keeps-fingerprint",
+    "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+  },
+  {
+    "translates": "memoryconversation-loads-the-first-exchanges",
+    "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+  },
+  {
+    "translates": "memoryconversation-shares-ids",
+    "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+  },
+  {
+    "translates": "memoryconversation-duplicate-checks-only-the-last",
+    "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+  },
+  {
+    "id": "modelcontract-accepts-a-part-after-finish",
+    "translates": "modelcontract-accepts-a-part-after-finish",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "sum(map(_terminal, parts)) != 1 or not parts or not _terminal(parts[-1])",
+    "replace": "sum(map(_terminal, parts)) != 1 or not parts",
+    "guarantee": "The model_port_contract ordering case fails a stream whose last part is not its finish or error part."
+  },
+  {
+    "id": "modelcontract-accepts-an-object-input",
+    "translates": "modelcontract-accepts-an-object-input",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "if kind != \"string\":",
+    "replace": "if kind == \"number\":",
+    "guarantee": "The model_port_contract tool-call case fails a tool-call part whose input is not a string, an object included."
+  },
+  {
+    "id": "modelcontract-accepts-a-wrapped-abort",
+    "translates": "modelcontract-accepts-a-wrapped-abort",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "if error is not controller.signal.reason:",
+    "replace": "if not isinstance(error, Exception):",
+    "guarantee": "The model_port_contract abort case fails a port that raises an exception wrapping the signal's reason rather than the reason itself."
+  },
+  {
+    "id": "modelcontract-accepts-an-id-without-colon",
+    "translates": "modelcontract-accepts-an-id-without-colon",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "r\"[^\\s:]+:\\S+\"",
+    "replace": "r\"\\S+\"",
+    "guarantee": "The model_port_contract id case fails an id that is not a provider:model string, such as model or :model."
+  },
+  {
+    "id": "modelcontract-scenario-loses-provider-data",
+    "translates": "modelcontract-scenario-loses-provider-data",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "            ProviderDataPart(source=\"fake/fake\", data={\"thinking\": \"Paris\", \"signature\": \"s\"}),\n",
+    "replace": "",
+    "guarantee": "The tool-call reply of model_port_scenarios thinks first: a provider-data part precedes its tool call."
+  },
+  {
+    "id": "ch-scenario-offers-another-tool",
+    "translates": "ch-scenario-offers-another-tool",
+    "file": "python/testing/src/lugos/testing/_contracts.py",
+    "find": "name=\"get_weather\",\n                    description",
+    "replace": "name=\"weather\",\n                    description",
+    "guarantee": "The tool-call scenario of model_port_scenarios offers the tool get_weather, the one its tool_choice names and its reply calls."
+  },
+  {
+    "translates": "vectorcontract-accepts-a-partial-replace",
+    "reason": "No Python counterpart: the vector port (vectorPortContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+  },
+  {
+    "translates": "vectorcontract-ignores-topk",
+    "reason": "No Python counterpart: the vector port (vectorPortContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+  },
+  {
+    "translates": "approvalcontract-accepts-unordered-pending",
+    "reason": "No Python counterpart: the approval store (approvalStoreContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+  },
+  {
+    "translates": "approvalcontract-accepts-a-second-claim",
+    "reason": "No Python counterpart: the approval store (approvalStoreContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+  },
+  {
+    "id": "conversationcontract-ignores-last",
+    "translates": "conversationcontract-ignores-last",
+    "file": "python/testing/src/lugos/testing/_store_contracts.py",
+    "find": "await _loaded(store, \"conv-1\", 2), exchanges[2:])",
+    "replace": "await _loaded(store, \"conv-1\", 4), exchanges)",
+    "guarantee": "The conversation_store_contract last case fails a store that ignores last and returns every exchange."
+  },
+  {
+    "id": "conversationcontract-accepts-a-duplicate-runid",
+    "translates": "conversationcontract-accepts-a-duplicate-runid",
+    "file": "python/testing/src/lugos/testing/_store_contracts.py",
+    "find": "_same(\"load\", await _loaded(store, \"conv-1\", 10), first)",
+    "replace": "_same(\"load\", (await _loaded(store, \"conv-1\", 10))[:2], first)",
+    "guarantee": "The conversation_store_contract duplicate case fails a store that stores a second exchange with the run_id of a stored one."
+  },
+  {
+    "id": "runcontract-accepts-strict-expiry",
+    "translates": "runcontract-accepts-strict-expiry",
+    "file": "python/testing/src/lugos/testing/_store_contracts.py",
+    "find": "expired = await store.acquire(\"run-1\", 4, Lease(owner=\"c\", expires_at=300), 200)",
+    "replace": "expired = await store.acquire(\"run-1\", 4, Lease(owner=\"c\", expires_at=300), 201)",
+    "guarantee": "The run_store_contract acquire case fails a store that keeps a lease whose expires_at equals now as live."
+  },
+  {
+    "id": "runcontract-writes-sequentially",
+    "translates": "runcontract-writes-sequentially",
+    "file": "python/testing/src/lugos/testing/_store_contracts.py",
+    "find": "        writes = await asyncio.gather(\n            *(\n                store.write(\"run-1\", \"a\", 0, RunWrite(entry=entry, expires_at=100))\n                for entry in written\n            )\n        )",
+    "replace": "        writes = [\n            await store.write(\"run-1\", \"a\", 0, RunWrite(entry=entry, expires_at=100))\n            for entry in written\n        ]",
+    "guarantee": "The run_store_contract concurrent case runs its two writes concurrently (asyncio.gather), so it fails a store that reads, modifies and writes the record and loses one of them."
+  },
+  {
+    "id": "ch-record-keeps-cookie-headers",
+    "translates": "ch-record-keeps-cookie-headers",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "\"authorization|api-key|auth-token|cookie\"",
+    "replace": "\"authorization|api-key|auth-token\"",
+    "guarantee": "record_replay in record mode writes cookie and set-cookie header values as [REDACTED]."
+  },
+  {
+    "id": "ch-record-keeps-auth-token-headers",
+    "translates": "ch-record-keeps-auth-token-headers",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "\"authorization|api-key|auth-token|cookie\"",
+    "replace": "\"authorization|api-key|cookie\"",
+    "guarantee": "record_replay in record mode writes the values of auth-token headers as [REDACTED]."
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-the-url",
+    "translates": "ch-record-keeps-a-key-in-the-url",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "                url=url,\n",
+    "replace": "                url=request.url,\n",
+    "guarantee": "record_replay in record mode redacts key-like values in the recorded URL."
+  },
+  {
+    "id": "ch-record-keeps-a-key-in-a-form-field",
+    "translates": "ch-record-keeps-a-key-in-a-form-field",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "CassetteTextField(name=field_name, value=_redact(content.decode(errors=\"replace\")))",
+    "replace": "CassetteTextField(name=field_name, value=content.decode(errors=\"replace\"))",
+    "guarantee": "record_replay in record mode redacts key-like values in multipart text fields."
+  },
+  {
+    "id": "ch-record-writes-status-200",
+    "translates": "ch-record-writes-status-200",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "status=upstream.status,",
+    "replace": "status=200,",
+    "guarantee": "record_replay records the upstream response status, and replays it."
+  },
+  {
+    "id": "ch-replay-drops-response-headers",
+    "translates": "ch-replay-drops-response-headers",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "status=response.status, headers=dict(response.headers),",
+    "replace": "status=response.status, headers={},",
+    "guarantee": "record_replay replays the recorded response headers."
+  },
+  {
+    "id": "ch-record-keeps-content-encoding",
+    "translates": "ch-record-keeps-content-encoding",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "\"^(?:content-encoding|content-length|transfer-encoding)$\"",
+    "replace": "\"^(?:content-length|transfer-encoding)$\"",
+    "guarantee": "record_replay drops content-encoding from a recorded response, whose body is written decoded, so a replay does not decode it again."
+  },
+  {
+    "id": "ch-record-unpadded-file-numbers",
+    "translates": "ch-record-unpadded-file-numbers",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "f\"{self._count:03d}-",
+    "replace": "f\"{self._count}-",
+    "guarantee": "record_replay names cassette files with a three-digit, zero-padded sequence number (001-post-...)."
+  },
+  {
+    "id": "ch-replay-ignores-the-query-string",
+    "translates": "ch-replay-ignores-the-query-string",
+    "file": "python/testing/src/lugos/testing/_cassettes.py",
+    "find": "and _redact(cassette.request.url) == url",
+    "replace": "and _redact(cassette.request.url).split(\"?\")[0] == url.split(\"?\")[0]",
+    "guarantee": "record_replay matches the whole URL, query string included."
+  }
+]

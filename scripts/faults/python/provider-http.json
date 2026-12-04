@@ -1,0 +1,602 @@
+[
+  {
+    "id": "base-url-query-dropped",
+    "translates": "base-url-query-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/provider.py",
+    "find": "return path.rstrip(\"/\"), f\"?{query}\" if query else \"\"",
+    "replace": "return path.rstrip(\"/\"), \"\"",
+    "guarantee": "The query of base_url is kept after each request path."
+  },
+  {
+    "id": "base-url-fragment-accepted",
+    "translates": "base-url-fragment-accepted",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/provider.py",
+    "find": "if \"#\" in base_url:",
+    "replace": "if \"##\" in base_url:",
+    "guarantee": "A base_url with a fragment raises LugosConfigError."
+  },
+  {
+    "id": "messages-max-tokens-zero-accepted",
+    "translates": "messages-max-tokens-zero-accepted",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/provider.py",
+    "find": "if not _whole(max_tokens, 1):",
+    "replace": "if not _whole(max_tokens, 0):",
+    "guarantee": "messages() raises LugosConfigError unless max_tokens is a positive integer."
+  },
+  {
+    "id": "model-credentials-lose-to-provider",
+    "translates": "model-credentials-lose-to-provider",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/provider.py",
+    "find": "credentials = (*self._transport.credentials, _credentials_of(api_key, headers))",
+    "replace": "credentials = (_credentials_of(api_key, headers), *self._transport.credentials)",
+    "guarantee": "A model's api_key and headers are applied after the provider's, so they win."
+  },
+  {
+    "id": "model-body-loses-to-provider",
+    "translates": "model-body-loses-to-provider",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/provider.py",
+    "find": "for option in (self._body, body)",
+    "replace": "for option in (body, self._body)",
+    "guarantee": "A model's body fields are applied after the provider's body, so they win."
+  },
+  {
+    "id": "fetch-read-at-construction",
+    "translates": "fetch-read-at-construction",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/stdlib.py",
+    "find": "class _StdlibTransport:\n    async def send(self, request: HttpRequest, signal: AbortSignal) -> HttpResponse:\n        signal.throw_if_aborted()\n        url = urlsplit(request.url)\n        if url.scheme not in (\"http\", \"https\"):\n            raise ValueError(f\"stdlib_transport: unsupported URL scheme {url.scheme}\")\n        kind = HTTPSConnection if url.scheme == \"https\" else HTTPConnection\n        exchange = _Exchange(kind(url.hostname or \"\", url.port))\n",
+    "replace": "class _StdlibTransport:\n    def __init__(self) -> None:\n        self._connect = socket.create_connection\n\n    async def send(self, request: HttpRequest, signal: AbortSignal) -> HttpResponse:\n        signal.throw_if_aborted()\n        url = urlsplit(request.url)\n        if url.scheme not in (\"http\", \"https\"):\n            raise ValueError(f\"stdlib_transport: unsupported URL scheme {url.scheme}\")\n        kind = HTTPSConnection if url.scheme == \"https\" else HTTPConnection\n        connection = kind(url.hostname or \"\", url.port)\n        connection._create_connection = self._connect\n        exchange = _Exchange(connection)\n",
+    "guarantee": "Without a transport option, the default stdlib transport reaches the network (socket.create_connection) at each request, not through a function captured when the provider is constructed."
+  },
+  {
+    "id": "api-key-empty-accepted",
+    "translates": "api-key-empty-accepted",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "if not isinstance(key, str) or key == \"\":",
+    "replace": "if not isinstance(key, str):",
+    "guarantee": "An api_key returning an empty string is a credentials_unavailable failure; no request is sent."
+  },
+  {
+    "id": "api-key-sent-without-bearer",
+    "translates": "api-key-sent-without-bearer",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "_set(headers, \"authorization\", f\"Bearer {key}\")",
+    "replace": "_set(headers, \"authorization\", key)",
+    "guarantee": "The key is sent as Authorization: Bearer <key>."
+  },
+  {
+    "id": "headers-later-source-loses",
+    "translates": "headers-later-source-loses",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "    for name, value in values.items():\n        _set(headers, name, value)",
+    "replace": "    for name, value in values.items():\n        if name.lower() not in headers:\n            _set(headers, name, value)",
+    "guarantee": "A later credentials source (headers) overrides an earlier one, whatever the case of the names."
+  },
+  {
+    "id": "credentials-failure-wrong-code",
+    "translates": "credentials-failure-wrong-code",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "code=\"credentials_unavailable\",",
+    "replace": "code=\"provider_error\",",
+    "guarantee": "Credentials or body fields that cannot be resolved give a ProviderError with code credentials_unavailable."
+  },
+  {
+    "id": "body-callback-reserved-field-sent",
+    "translates": "body-callback-reserved-field-sent",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "    if field is not None:\n        return _reserved_error(\"httpProvider\", field)",
+    "replace": "    if field == \"never.reserved\":\n        return _reserved_error(\"httpProvider\", field)",
+    "guarantee": "A body callback returning a reserved field fails with LugosConfigError naming it; the field is never sent."
+  },
+  {
+    "id": "output-config-effort-dropped",
+    "translates": "output-config-effort-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "body[key] = {**value, **mine}",
+    "replace": "body[key] = mine",
+    "guarantee": "Messages: body {output_config: {effort}} is kept, lugos adding format to it for a JSON response format."
+  },
+  {
+    "id": "abort-while-credentials-pending-becomes-error",
+    "translates": "abort-while-credentials-pending-becomes-error",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "    except Exception as cause:\n        signal.throw_if_aborted()\n        return _unavailable(cause)\n    return {**headers",
+    "replace": "    except Exception as cause:\n        return _unavailable(cause)\n    return {**headers",
+    "guarantee": "An abort while an api_key or headers callback is pending ends the model call: iteration raises signal.reason, not a credentials_unavailable error part."
+  },
+  {
+    "id": "credentials-error-retryable",
+    "translates": "credentials-error-retryable",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "or (code == \"provider_error\" and is_retryable_status(status))",
+    "replace": "or is_retryable_status(status)",
+    "guarantee": "A credentials_unavailable ProviderError (status 0) is not retryable."
+  },
+  {
+    "id": "retry-on-any-4xx",
+    "translates": "retry-on-any-4xx",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "or status >= 500",
+    "replace": "or status >= 400",
+    "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried; other 4xx are final."
+  },
+  {
+    "id": "legacy-envelope-ignored",
+    "translates": "legacy-envelope-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "value.get(\"object\") == \"error\"",
+    "replace": "value.get(\"object\") == \"error.legacy\"",
+    "guarantee": "The legacy error envelope {\"object\": \"error\", ...} is parsed into the ProviderError."
+  },
+  {
+    "id": "max-retries-off-by-one",
+    "translates": "max-retries-off-by-one",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/http.py",
+    "find": "retries >= transport.max_retries",
+    "replace": "retries > transport.max_retries",
+    "guarantee": "A retryable failure is retried at most max_retries times."
+  },
+  {
+    "id": "credentials-failure-marked-sent",
+    "translates": "credentials-failure-marked-sent",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/http.py",
+    "find": "if isinstance(headers, ProviderError):\n            return Failure(failure=headers, request_sent=retries > 0)",
+    "replace": "if isinstance(headers, ProviderError):\n            return Failure(failure=headers, request_sent=True)",
+    "guarantee": "A credentials failure before the first request is an error part with request_sent false."
+  },
+  {
+    "id": "messages-version-header-overridable",
+    "translates": "messages-version-header-overridable",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/http.py",
+    "find": "headers.update(transport.own)",
+    "replace": "headers.update({k: v for k, v in transport.own.items() if k not in headers})",
+    "guarantee": "The anthropic-version header is the adapter's: caller headers cannot override it."
+  },
+  {
+    "id": "retry-after-ignored",
+    "translates": "retry-after-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/retry.py",
+    "find": "if seconds * 1000 <= _MAX_RETRY_AFTER_MS:",
+    "replace": "if seconds * 1000 < 0:",
+    "guarantee": "A Retry-After in seconds, up to 60 s, is the delay before the retry."
+  },
+  {
+    "id": "abort-mid-stream-keeps-yielding",
+    "translates": "abort-mid-stream-keeps-yielding",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/sse.py",
+    "find": "            for part in fold.read(data, response.status):\n                signal.throw_if_aborted()\n",
+    "replace": "            for part in fold.read(data, response.status):\n",
+    "guarantee": "Once the signal fires, iteration raises signal.reason and no further part comes out."
+  },
+  {
+    "id": "error-part-not-final",
+    "translates": "error-part-not-final",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/sse.py",
+    "find": "if isinstance(part, ErrorPart):\n                    return",
+    "replace": "if isinstance(part, ErrorPart) and len(data) < 0:\n                    return",
+    "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it."
+  },
+  {
+    "id": "chat-eof-not-interrupted",
+    "translates": "chat-eof-not-interrupted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "FinishReason(unified=\"other\" if self.finished else \"interrupted\")",
+    "replace": "FinishReason(unified=\"other\" if self.finished else \"stop\")",
+    "guarantee": "Chat: a stream that ends without [DONE] and without finish_reason finishes interrupted."
+  },
+  {
+    "id": "chat-usage-first-not-last",
+    "translates": "chat-usage-first-not-last",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "self.usage = _usage_of(value.get(\"usage\")) or self.usage",
+    "replace": "self.usage = self.usage or _usage_of(value.get(\"usage\"))",
+    "guarantee": "Chat: the usage of the finish part is the last one reported."
+  },
+  {
+    "id": "chat-tool-arguments-not-joined",
+    "translates": "chat-tool-arguments-not-joined",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "call.input += _text(function.get(\"arguments\"))",
+    "replace": "call.input = _text(function.get(\"arguments\")) or call.input",
+    "guarantee": "Chat: the argument fragments of a tool call are joined into its input."
+  },
+  {
+    "id": "chat-max-tokens-field-ignored",
+    "translates": "chat-max-tokens-field-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/request.py",
+    "find": "body[max_tokens_field] = request.max_output_tokens",
+    "replace": "body[\"max_tokens\"] = request.max_output_tokens",
+    "guarantee": "Chat: max_output_tokens goes in the field max_tokens_field names."
+  },
+  {
+    "id": "chat-json-schema-dropped",
+    "translates": "chat-json-schema-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/request.py",
+    "find": "\"json_schema\": {\"name\": \"output\", \"schema\": schema},",
+    "replace": "\"json_schema\": {\"name\": \"output\"},",
+    "guarantee": "Chat: a JSON response format sends response_format json_schema with the schema."
+  },
+  {
+    "id": "chat-include-usage-dropped",
+    "translates": "chat-include-usage-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/request.py",
+    "find": "\"stream_options\": {\"include_usage\": True}}",
+    "replace": "\"stream_options\": {\"include_usage\": False}}",
+    "guarantee": "Chat: every request asks for usage with stream_options.include_usage true."
+  },
+  {
+    "id": "responses-store-true",
+    "translates": "responses-store-true",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/responses_request.py",
+    "find": "\"store\": False}",
+    "replace": "\"store\": True}",
+    "guarantee": "Open Responses: every request is stateless, with store false."
+  },
+  {
+    "id": "responses-completed-with-calls-stays-stop",
+    "translates": "responses-completed-with-calls-stays-stop",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/responses_stream.py",
+    "find": "if reason.unified == \"stop\" and calls:",
+    "replace": "if reason.unified == \"stop\" and len(calls) > 1:",
+    "guarantee": "Open Responses: response.completed with any tool call finishes with tool-calls."
+  },
+  {
+    "id": "responses-no-terminal-not-interrupted",
+    "translates": "responses-no-terminal-not-interrupted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/responses_stream.py",
+    "find": "FinishPart(finish_reason=FinishReason(unified=\"interrupted\"))",
+    "replace": "FinishPart(finish_reason=FinishReason(unified=\"stop\"))",
+    "guarantee": "Open Responses: a stream without a terminal event finishes interrupted."
+  },
+  {
+    "id": "responses-reasoning-without-encrypted-kept",
+    "translates": "responses-reasoning-without-encrypted-kept",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/responses_stream.py",
+    "find": "if encrypted is None and not content:",
+    "replace": "if encrypted is None and len(content) < 0:",
+    "guarantee": "Open Responses: a reasoning item with neither encrypted content nor kept reasoning text gives no provider data."
+  },
+  {
+    "id": "responses-reasoning-id-sent-back",
+    "translates": "responses-reasoning-id-sent-back",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/responses_stream.py",
+    "find": "        \"type\": \"reasoning\",\n        \"summary\":",
+    "replace": "        \"type\": \"reasoning\",\n        **({\"id\": item[\"id\"]} if isinstance(item.get(\"id\"), str) else {}),\n        \"summary\":",
+    "guarantee": "Open Responses: a reasoning item is kept and sent back without its id."
+  },
+  {
+    "id": "provider-data-of-other-source-sent",
+    "translates": "provider-data-of-other-source-sent",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/placement.py",
+    "find": "if not isinstance(part, ProviderDataPart) or part.source != source:",
+    "replace": "if not isinstance(part, ProviderDataPart):",
+    "guarantee": "Only provider data of the model's own source is sent back."
+  },
+  {
+    "id": "provider-data-placed-before-tool-calls",
+    "translates": "provider-data-placed-before-tool-calls",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/placement.py",
+    "find": "before += min(count, len(calls))",
+    "replace": "before += min(count, 0)",
+    "guarantee": "Provider data goes back after the tool calls that preceded it in the reply."
+  },
+  {
+    "id": "messages-tool-error-flag-dropped",
+    "translates": "messages-tool-error-flag-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_request.py",
+    "find": "{**block, \"is_error\": True}",
+    "replace": "{**block, \"is_error\": False}",
+    "guarantee": "Messages: an error tool result is sent with is_error true."
+  },
+  {
+    "id": "messages-required-not-any",
+    "translates": "messages-required-not-any",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_request.py",
+    "find": "{\"type\": \"any\" if choice == \"required\" else choice}",
+    "replace": "{\"type\": choice}",
+    "guarantee": "Messages: tool_choice required is sent as type any."
+  },
+  {
+    "id": "messages-max-tokens-ignores-budget",
+    "translates": "messages-max-tokens-ignores-budget",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_request.py",
+    "find": "min(max_tokens, limit)",
+    "replace": "max(max_tokens, limit)",
+    "guarantee": "Messages: max_tokens is the model's max_tokens, or the request's max_output_tokens when smaller."
+  },
+  {
+    "id": "messages-cache-tokens-not-counted",
+    "translates": "messages-cache-tokens-not-counted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_stream.py",
+    "find": "_count(usage.get(\"input_tokens\")) + _count(written) + _count(read)",
+    "replace": "_count(usage.get(\"input_tokens\")) + _count(written) + 0",
+    "guarantee": "Messages: input tokens count the cache reads and writes."
+  },
+  {
+    "id": "messages-pause-turn-taken-as-stop",
+    "translates": "messages-pause-turn-taken-as-stop",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_stream.py",
+    "find": "\"pause_turn\": FinishReason(unified=\"interrupted\"),",
+    "replace": "\"pause_turn\": FinishReason(unified=\"stop\"),",
+    "guarantee": "Messages: stop_reason pause_turn finishes interrupted, never as the answer."
+  },
+  {
+    "id": "messages-error-event-ignored",
+    "translates": "messages-error-event-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_stream.py",
+    "find": "case \"error\":",
+    "replace": "case \"error-event\":",
+    "guarantee": "Messages: an error event gives one error part holding a ProviderError."
+  },
+  {
+    "id": "embedding-index-ignored",
+    "translates": "embedding-index-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/embedding.py",
+    "find": "index = _index(item.get(\"index\"), position)",
+    "replace": "index = position",
+    "guarantee": "Embeddings come back in input order, placed by their index."
+  },
+  {
+    "id": "embedding-dimensions-dropped",
+    "translates": "embedding-dimensions-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/embedding.py",
+    "find": "body[\"dimensions\"] = request.dimensions",
+    "replace": "pass",
+    "guarantee": "The embedding request sends dimensions when set."
+  },
+  {
+    "id": "transcription-language-not-sent",
+    "translates": "transcription-language-not-sent",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "language = [] if request.language is None else [(\"language\", request.language)]",
+    "replace": "language = [] if request.language != \"\" else [(\"language\", request.language)]",
+    "guarantee": "The transcription form sends language when set."
+  },
+  {
+    "id": "transcription-segments-dropped",
+    "translates": "transcription-segments-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "raw = raw if isinstance(raw, list) else []",
+    "replace": "raw = []",
+    "guarantee": "The transcription's segments come back."
+  },
+  {
+    "id": "retry-backoff-uncapped",
+    "translates": "retry-backoff-uncapped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/retry.py",
+    "find": "backoff = min(_BASE_DELAY_MS * 2**attempt, _MAX_BACKOFF_MS)",
+    "replace": "backoff = _BASE_DELAY_MS * 2**attempt",
+    "guarantee": "The exponential backoff is capped at 8 s."
+  },
+  {
+    "id": "ch-chat-tool-calls-arrival-order",
+    "translates": "ch-chat-tool-calls-arrival-order",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "calls = sorted(self.calls, key=lambda call: call.index)",
+    "replace": "calls = list(self.calls)",
+    "guarantee": "Chat: tool calls come out in index order, not arrival order."
+  },
+  {
+    "id": "ch-chat-stops-at-finish-reason",
+    "translates": "ch-chat-stops-at-finish-reason",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "                self.finish_reason = reason\n",
+    "replace": "                self.finish_reason = reason\n                self.finished = True\n",
+    "guarantee": "Chat: with include_usage, the usage chunk after the finish_reason chunk is read; usage is the last reported."
+  },
+  {
+    "id": "ch-chat-assistant-content-not-null",
+    "translates": "ch-chat-assistant-content-not-null",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/request.py",
+    "find": "\"content\": None if text == \"\" and calls else text,",
+    "replace": "\"content\": text,",
+    "guarantee": "Chat: an assistant message with tool calls and no text sends content null."
+  },
+  {
+    "id": "ch-chat-tool-result-string-quoted",
+    "translates": "ch-chat-tool-result-string-quoted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/request.py",
+    "find": "return output if isinstance(output, str) else json_text(output)",
+    "replace": "return json_text(output)",
+    "guarantee": "A string tool output is sent as is, not as quoted JSON."
+  },
+  {
+    "id": "ch-abortable-sleep-ignores-abort",
+    "translates": "ch-abortable-sleep-ignores-abort",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/http.py",
+    "find": "await asyncio.wait([waiter], timeout=ms / 1000)",
+    "replace": "await asyncio.sleep(ms / 1000)",
+    "guarantee": "The default sleep before a retry raises signal.reason as soon as the signal fires."
+  },
+  {
+    "id": "ch-sse-utf8-split-across-chunks",
+    "translates": "ch-sse-utf8-split-across-chunks",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/sse.py",
+    "find": "text = self._decoder.decode(chunk)",
+    "replace": "text = chunk.decode(errors=\"replace\")",
+    "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact."
+  },
+  {
+    "id": "ch-embedding-index-out-of-range-accepted",
+    "translates": "ch-embedding-index-out-of-range-accepted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/embedding.py",
+    "find": "not 0 <= index < count",
+    "replace": "not 0 <= index",
+    "guarantee": "An embedding index out of range is an invalid response ProviderError."
+  },
+  {
+    "id": "ch-transcription-mpeg-not-mp3",
+    "translates": "ch-transcription-mpeg-not-mp3",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "_EXTENSIONS = {\"mpeg\": \"mp3\", \"wave\": \"wav\"}",
+    "replace": "_EXTENSIONS = {\"mpeg\": \"mpeg\", \"wave\": \"wav\"}",
+    "guarantee": "audio/mpeg is sent with the file name audio.mp3."
+  },
+  {
+    "id": "ch-transcription-plain-json-format",
+    "translates": "ch-transcription-plain-json-format",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "(\"response_format\", \"verbose_json\")",
+    "replace": "(\"response_format\", \"json\")",
+    "guarantee": "The transcription form asks for response_format verbose_json."
+  },
+  {
+    "id": "ch-messages-non-object-input-sent",
+    "translates": "ch-messages-non-object-input-sent",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_request.py",
+    "find": "return value if isinstance(value, dict) else {}",
+    "replace": "return value",
+    "guarantee": "Messages: a tool call input that is not a JSON object is sent as {}."
+  },
+  {
+    "id": "ch-messages-empty-tool-input-not-braces",
+    "translates": "ch-messages-empty-tool-input-not-braces",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/messages_stream.py",
+    "find": "input=block.json or \"{}\"",
+    "replace": "input=block.json",
+    "guarantee": "Messages: a tool call with no input JSON has input {}."
+  },
+  {
+    "id": "ch-credentials-message-leaks-cause",
+    "translates": "ch-credentials-message-leaks-cause",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "message=\"The credentials could not be resolved: apiKey, headers or body failed\",",
+    "replace": "message=f\"The credentials could not be resolved: {cause}\",",
+    "guarantee": "A credentials_unavailable message holds no header value or key."
+  },
+  {
+    "id": "ch-content-type-overridable",
+    "translates": "ch-content-type-overridable",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "return {**headers, \"content-type\": content_type, \"accept\": accept}",
+    "replace": "return {**headers, \"content-type\": headers.get(\"content-type\", content_type) if content_type == \"application/json\" else content_type, \"accept\": accept}",
+    "guarantee": "content-type of a JSON request stays the adapter's whatever headers the caller sets."
+  },
+  {
+    "id": "min-provider-error-name",
+    "translates": "min-provider-error-name",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "\n\ndef _text(value: JsonValue) -> str | None:",
+    "replace": "\n\nProviderError.__name__ = \"LugosError\"\n\n\ndef _text(value: JsonValue) -> str | None:",
+    "guarantee": "A failed exchange is a ProviderError: the run ends with run.error named ProviderError."
+  },
+  {
+    "id": "min-retry-after-over-60s-honoured",
+    "translates": "min-retry-after-over-60s-honoured",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/retry.py",
+    "find": "_MAX_RETRY_AFTER_MS = 60_000",
+    "replace": "_MAX_RETRY_AFTER_MS = 3_600_000",
+    "guarantee": "A Retry-After over 60 s is not honoured; the backoff applies."
+  },
+  {
+    "id": "min-409-not-retried",
+    "translates": "min-409-not-retried",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "status in (0, 408, 409, 429)",
+    "replace": "status in (0, 408, 429)",
+    "guarantee": "A 409 is retried."
+  },
+  {
+    "id": "min-plain-body-message",
+    "translates": "min-plain-body-message",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/errors.py",
+    "find": "_envelope_of(value) or {}, retryable)",
+    "replace": "_envelope_of(value) or {\"message\": body}, retryable)",
+    "guarantee": "A non-2xx body with no error envelope gives the message HTTP <status>."
+  },
+  {
+    "id": "min-network-error-status",
+    "translates": "min-network-error-status",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/http.py",
+    "find": "error = ProviderError(status=0, message=str(cause))",
+    "replace": "error = ProviderError(status=503, message=str(cause))",
+    "guarantee": "A network error with no response has status 0."
+  },
+  {
+    "id": "min-chat-empty-delta-emitted",
+    "translates": "min-chat-empty-delta-emitted",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "if isinstance(content, str) and content:",
+    "replace": "if isinstance(content, str):",
+    "guarantee": "Chat: an empty content delta gives no text-delta part."
+  },
+  {
+    "id": "min-chat-new-id-continues-last",
+    "translates": "min-chat-new-id-continues-last",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "call = last if id in (\"\", last.id if last else \"\") else None",
+    "replace": "call = last",
+    "guarantee": "Chat: without index, a new id starts a new tool call and a fragment with neither continues the last."
+  },
+  {
+    "id": "min-chat-function-call-not-tool-calls",
+    "translates": "min-chat-function-call-not-tool-calls",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "    \"function_call\": FinishReason(unified=\"tool-calls\"),\n",
+    "replace": "",
+    "guarantee": "Chat: finish_reason function_call maps to tool-calls."
+  },
+  {
+    "id": "min-chat-done-without-finish-stop",
+    "translates": "min-chat-done-without-finish-stop",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "FinishReason(unified=\"other\" if self.finished else \"interrupted\")",
+    "replace": "FinishReason(unified=\"stop\" if self.finished else \"interrupted\")",
+    "guarantee": "Chat: [DONE] without a finish_reason finishes other, not stop."
+  },
+  {
+    "id": "min-chat-envelope-in-stream-ignored",
+    "translates": "min-chat-envelope-in-stream-ignored",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/stream.py",
+    "find": "if failure is not None:\n            return [ErrorPart(error=failure)]",
+    "replace": "if failure is not None and status != 200:\n            return [ErrorPart(error=failure)]",
+    "guarantee": "Chat: an error envelope inside a 200 stream ends it with one error part holding a ProviderError."
+  },
+  {
+    "id": "min-embedding-usage-total-tokens",
+    "translates": "min-embedding-usage-total-tokens",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/embedding.py",
+    "find": "usage.get(\"prompt_tokens\")",
+    "replace": "usage.get(\"total_tokens\")",
+    "guarantee": "Embedding usage input_tokens is prompt_tokens."
+  },
+  {
+    "id": "min-embedding-usage-invented",
+    "translates": "min-embedding-usage-invented",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/embedding.py",
+    "find": "reported_usage(input_tokens=usage.get(\"prompt_tokens\")) if isinstance(usage, dict) else None",
+    "replace": "reported_usage(input_tokens=usage.get(\"prompt_tokens\")) if isinstance(usage, dict) else reported_usage(input_tokens=0)",
+    "guarantee": "Embedding usage is absent when the endpoint reports none."
+  },
+  {
+    "id": "min-transcription-wave-not-wav",
+    "translates": "min-transcription-wave-not-wav",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "_EXTENSIONS = {\"mpeg\": \"mp3\", \"wave\": \"wav\"}",
+    "replace": "_EXTENSIONS = {\"mpeg\": \"mp3\"}",
+    "guarantee": "audio/wave is sent with the file name audio.wav."
+  },
+  {
+    "id": "min-transcription-caller-content-type-kept",
+    "translates": "min-transcription-caller-content-type-kept",
+    "file": "python/provider-http/src/lugos/provider_http/_transport/credentials.py",
+    "find": "return {**headers, \"content-type\": content_type, \"accept\": accept}",
+    "replace": "return {**headers, \"content-type\": headers.get(\"content-type\", content_type) if content_type.startswith(\"multipart/\") else content_type, \"accept\": accept}",
+    "guarantee": "A multipart form keeps its own content type whatever headers the caller sets."
+  },
+  {
+    "id": "min-transcription-malformed-segment-dropped",
+    "translates": "min-transcription-malformed-segment-dropped",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "if len(segments) != len(raw):",
+    "replace": "if len(segments) > len(raw):",
+    "guarantee": "A malformed transcription segment is an invalid response ProviderError, not dropped."
+  },
+  {
+    "id": "min-transcription-segments-invented",
+    "translates": "min-transcription-segments-invented",
+    "file": "python/provider-http/src/lugos/provider_http/_mapping/transcription.py",
+    "find": "raw = raw if isinstance(raw, list) else []",
+    "replace": "raw = raw if isinstance(raw, list) else [{\"start\": 0, \"end\": 0, \"text\": \"\"}]",
+    "guarantee": "Without segments in the reply, the transcript has none."
+  }
+]

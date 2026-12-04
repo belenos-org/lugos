@@ -35,7 +35,7 @@
 # conformance/out/<language>/runs/, then the reference resumes those records; a language with no
 # run writer yet has nothing to resume.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|rs-check|rs-test|rs-test-latest|interop|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -135,7 +135,9 @@ pack() {
 py_check() {
   stage py-check
   run --network=none "$UV311_IMAGE" sh -c \
-    '.cache/bin/bun scripts/check-python.ts && .cache/bin/bun test ./scripts/test/python-tools.check.ts'
+    '.cache/bin/bun scripts/check-python.ts && .cache/bin/bun test ./scripts/test/python-tools.check.ts &&
+      .cache/bin/bun scripts/check-api.ts --python && .cache/bin/bun test ./scripts/test/python-api.check.ts \
+      ./scripts/test/python-readme.check.ts'
 }
 
 py_test() {
@@ -146,6 +148,32 @@ py_test() {
 py_test_latest() {
   stage py-test-latest
   run --network=none "$UV314_IMAGE" .cache/bin/bun scripts/py-test.ts --env .venv-3.14
+}
+
+# faults <language> <name> (FR-LANG39; ADR 0018, section 10): plants each fault of
+# scripts/faults/<language>/<name>.json alone, runs the package's tests in the language's image and
+# writes docs/context/usage/m15-faults-<language>-<name>.json. The Python runner plants in a copy
+# of the package source under .cache/, never in the tree. It is not part of `all`.
+faults() {
+  stage "faults ${1:-} ${2:-}"
+  case "${1:-}" in
+    python)
+      run "$UV_OPTIONS --network=none" "$UV311_IMAGE" .cache/bin/bun scripts/faults-python.ts "${2:?name a package}" \
+        --out "docs/context/usage/m15-faults-python-$2.json"
+      ;;
+    *)
+      echo "faults: name a language and a package, for example: faults python core" >&2
+      exit 2
+      ;;
+  esac
+}
+
+# py-pack: the wheels built offline from the uv cache, inspected, installed into a fresh virtual
+# environment and checked by the usage tests, on 3.11 and 3.14 (FR-LANG17).
+py_pack() {
+  stage py-pack
+  run "$UV_OPTIONS --network=none" "$UV311_IMAGE" .cache/bin/bun scripts/py-pack.ts 3.11
+  run "$UV_OPTIONS --network=none" "$UV314_IMAGE" .cache/bin/bun scripts/py-pack.ts 3.14
 }
 
 # The Rust stages (ADR 0018, section 8), with no network: the derived images, the cargo cache
@@ -274,6 +302,8 @@ case "${1:-all}" in
   py-check) py_check ;;
   py-test) py_test ;;
   py-test-latest) py_test_latest ;;
+  py-pack) py_pack ;;
+  faults) faults "${2:-}" "${3:-}" ;;
   rs-check) rs_check ;;
   rs-test) rs_test ;;
   rs-test-latest) rs_test_latest ;;
@@ -281,11 +311,11 @@ case "${1:-all}" in
   pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
     test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
-    rs_check && rs_test && rs_test_latest && interop && pack ;;
+    py_pack && rs_check && rs_test && rs_test_latest && interop && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, rs-check, rs-test, rs-test-latest, interop, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, py-pack, faults, rs-check, rs-test, rs-test-latest, interop, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

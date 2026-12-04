@@ -1,0 +1,867 @@
+{
+  "package": "provider-http",
+  "language": "python",
+  "reports": [
+    {
+      "id": "base-url-query-dropped",
+      "translates": "base-url-query-dropped",
+      "guarantee": "The query of base_url is kept after each request path.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_endpoint.BaseUrlTest.test_query_kept",
+        "tests.usage.test_configure_the_provider.ConfigureTheProviderTest.test_query_kept"
+      ]
+    },
+    {
+      "id": "base-url-fragment-accepted",
+      "translates": "base-url-fragment-accepted",
+      "guarantee": "A base_url with a fragment raises LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_endpoint.BaseUrlTest.test_query_kept",
+        "tests.usage.test_configure_the_provider.ConfigureTheProviderTest.test_broken_configuration"
+      ]
+    },
+    {
+      "id": "messages-max-tokens-zero-accepted",
+      "translates": "messages-max-tokens-zero-accepted",
+      "guarantee": "messages() raises LugosConfigError unless max_tokens is a positive integer.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.MaxTokensTest.test_required",
+        "tests.usage.test_connect_a_messages_endpoint.MaxTokensTest.test_max_tokens_required"
+      ]
+    },
+    {
+      "id": "model-credentials-lose-to-provider",
+      "translates": "model-credentials-lose-to-provider",
+      "guarantee": "A model's api_key and headers are applied after the provider's, so they win.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_header_schemes",
+        "tests.acceptance.test_auth.AuthTest.test_per_run_keys",
+        "tests.acceptance.test_responses.ResponsesTest.test_abort_and_credentials",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order",
+        "tests.usage.test_run_with_a_key_per_user.RunWithAKeyPerUserTest.test_key_per_user",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_merge_order"
+      ]
+    },
+    {
+      "id": "model-body-loses-to-provider",
+      "translates": "model-body-loses-to-provider",
+      "guarantee": "A model's body fields are applied after the provider's body, so they win.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_endpoint.CallerBodyTest.test_body_fields",
+        "tests.usage.test_add_body_fields_to_model_calls.AddBodyFieldsToModelCallsTest.test_merged_at_every_attempt",
+        "tests.usage.test_run_with_a_key_per_user.RunWithAKeyPerUserTest.test_identity_per_run"
+      ]
+    },
+    {
+      "id": "fetch-read-at-construction",
+      "translates": "fetch-read-at-construction",
+      "guarantee": "Without a transport option, the default stdlib transport reaches the network (socket.create_connection) at each request, not through a function captured when the provider is constructed.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_configuration",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_network_refused"
+      ]
+    },
+    {
+      "id": "api-key-empty-accepted",
+      "translates": "api-key-empty-accepted",
+      "guarantee": "An api_key returning an empty string is a credentials_unavailable failure; no request is sent.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_failing_key",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_key_disappears",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_unusable_key"
+      ]
+    },
+    {
+      "id": "api-key-sent-without-bearer",
+      "translates": "api-key-sent-without-bearer",
+      "guarantee": "The key is sent as Authorization: Bearer <key>.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_header_schemes",
+        "tests.acceptance.test_auth.AuthTest.test_per_run_keys",
+        "tests.acceptance.test_auth.AuthTest.test_rotating_key",
+        "tests.acceptance.test_chat.ChatTest.test_configuration",
+        "tests.acceptance.test_messages.RequestBodyTest.test_body",
+        "tests.acceptance.test_responses.ResponsesTest.test_abort_and_credentials",
+        "tests.acceptance.test_responses.ResponsesTest.test_errors",
+        "tests.endpoints.test_credentials.CredentialsTest.test_any_credentials",
+        "tests.transport.test_provider_loopback.ProviderLoopbackTest.test_provider",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop",
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order",
+        "tests.usage.test_run_with_a_key_per_user.RunWithAKeyPerUserTest.test_key_per_user",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_fresh_token",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_merge_order"
+      ]
+    },
+    {
+      "id": "headers-later-source-loses",
+      "translates": "headers-later-source-loses",
+      "guarantee": "A later credentials source (headers) overrides an earlier one, whatever the case of the names.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_header_schemes",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_merge_order"
+      ]
+    },
+    {
+      "id": "credentials-failure-wrong-code",
+      "translates": "credentials-failure-wrong-code",
+      "guarantee": "Credentials or body fields that cannot be resolved give a ProviderError with code credentials_unavailable.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_failing_key",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.usage.test_add_body_fields_to_model_calls.AddBodyFieldsToModelCallsTest.test_failing_callback",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_failures",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_failing_headers",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_key_disappears",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_unusable_key"
+      ]
+    },
+    {
+      "id": "body-callback-reserved-field-sent",
+      "translates": "body-callback-reserved-field-sent",
+      "guarantee": "A body callback returning a reserved field fails with LugosConfigError naming it; the field is never sent.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_endpoint.ReservedFieldsTest.test_reserved",
+        "tests.acceptance.test_messages.NonObjectOutputConfigTest.test_non_object",
+        "tests.acceptance.test_messages.OutputConfigTest.test_output_config",
+        "tests.acceptance.test_messages.ProviderDataTest.test_reserved_body_field",
+        "tests.usage.test_add_body_fields_to_model_calls.AddBodyFieldsToModelCallsTest.test_reserved"
+      ]
+    },
+    {
+      "id": "output-config-effort-dropped",
+      "translates": "output-config-effort-dropped",
+      "guarantee": "Messages: body {output_config: {effort}} is kept, lugos adding format to it for a JSON response format.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.OutputConfigTest.test_output_config",
+        "tests.usage.test_add_body_fields_to_model_calls.AddBodyFieldsToModelCallsTest.test_output_config"
+      ]
+    },
+    {
+      "id": "abort-while-credentials-pending-becomes-error",
+      "translates": "abort-while-credentials-pending-becomes-error",
+      "guarantee": "An abort while an api_key or headers callback is pending ends the model call: iteration raises signal.reason, not a credentials_unavailable error part.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_failing_key",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_abort_while_pending"
+      ]
+    },
+    {
+      "id": "credentials-error-retryable",
+      "translates": "credentials-error-retryable",
+      "guarantee": "A credentials_unavailable ProviderError (status 0) is not retryable.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_failing_key",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_quota_exceeded",
+        "tests.transport.test_http.PostTest.test_error_codes",
+        "tests.usage.test_add_body_fields_to_model_calls.AddBodyFieldsToModelCallsTest.test_failing_callback",
+        "tests.usage.test_branch_on_why_a_model_call_failed.BranchOnWhyAModelCallFailedTest.test_codes",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_key_disappears",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_unusable_key"
+      ]
+    },
+    {
+      "id": "retry-on-any-4xx",
+      "translates": "retry-on-any-4xx",
+      "guarantee": "Only network errors, 408, 409, 429 and 5xx are retried; other 4xx are final.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_retries",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_context_overflow",
+        "tests.acceptance.test_responses.ResponsesTest.test_errors",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_route_on_a_chat_model",
+        "tests.transport.test_http.PostTest.test_error_codes",
+        "tests.transport.test_http.PostTest.test_retryable_statuses",
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_errors",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_failures",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_envelopes",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_retryable_statuses",
+        "tests.usage.test_transcribe_audio.TranscribeAudioTest.test_failures"
+      ]
+    },
+    {
+      "id": "legacy-envelope-ignored",
+      "translates": "legacy-envelope-ignored",
+      "guarantee": "The legacy error envelope {\"object\": \"error\", ...} is parsed into the ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_retries",
+        "tests.transport.test_http.PostTest.test_error_codes",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_envelopes"
+      ]
+    },
+    {
+      "id": "max-retries-off-by-one",
+      "translates": "max-retries-off-by-one",
+      "guarantee": "A retryable failure is retried at most max_retries times.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_configuration",
+        "tests.acceptance.test_chat.ChatTest.test_retries",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_overloaded",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_rate_limited",
+        "tests.transport.test_http.PostTest.test_backoff",
+        "tests.transport.test_http.PostTest.test_network_error",
+        "tests.transport.test_http.PostTest.test_retryable_statuses",
+        "tests.usage.test_branch_on_why_a_model_call_failed.BranchOnWhyAModelCallFailedTest.test_codes",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_backoff",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_network_refused",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_retryable_statuses"
+      ]
+    },
+    {
+      "id": "credentials-failure-marked-sent",
+      "translates": "credentials-failure-marked-sent",
+      "guarantee": "A credentials failure before the first request is an error part with request_sent false.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_failing_key",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_unusable_key"
+      ]
+    },
+    {
+      "id": "messages-version-header-overridable",
+      "translates": "messages-version-header-overridable",
+      "guarantee": "The anthropic-version header is the adapter's: caller headers cannot override it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.RequestBodyTest.test_body",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop"
+      ]
+    },
+    {
+      "id": "retry-after-ignored",
+      "translates": "retry-after-ignored",
+      "guarantee": "A Retry-After in seconds, up to 60 s, is the delay before the retry.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_retries",
+        "tests.acceptance.test_responses.ResponsesTest.test_errors",
+        "tests.transport.test_http.PostTest.test_retry_after",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_retry_after"
+      ]
+    },
+    {
+      "id": "abort-mid-stream-keeps-yielding",
+      "translates": "abort-mid-stream-keeps-yielding",
+      "guarantee": "Once the signal fires, iteration raises signal.reason and no further part comes out.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_responses.ResponsesTest.test_abort_and_credentials",
+        "tests.usage.test_cancel_a_model_call.CancelAModelCallTest.test_cancel"
+      ]
+    },
+    {
+      "id": "error-part-not-final",
+      "translates": "error-part-not-final",
+      "guarantee": "An error in the event stream ends the stream with one error part: no finish part follows it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_overloaded",
+        "tests.acceptance.test_messages.IgnoredEventsTest.test_ignored_events",
+        "tests.acceptance.test_responses.ResponsesTest.test_errors",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_unknown_events_and_error",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_errors",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_errors_in_stream"
+      ]
+    },
+    {
+      "id": "chat-eof-not-interrupted",
+      "translates": "chat-eof-not-interrupted",
+      "guarantee": "Chat: a stream that ends without [DONE] and without finish_reason finishes interrupted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_interrupted",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_cut_stream"
+      ]
+    },
+    {
+      "id": "chat-usage-first-not-last",
+      "translates": "chat-usage-first-not-last",
+      "guarantee": "Chat: the usage of the finish part is the last one reported.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_text_and_usage",
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_usage"
+      ]
+    },
+    {
+      "id": "chat-tool-arguments-not-joined",
+      "translates": "chat-tool-arguments-not-joined",
+      "guarantee": "Chat: the argument fragments of a tool call are joined into its input.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_tool_calls",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_chat_tool",
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_fragments_without_index",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_parallel_tool_calls"
+      ]
+    },
+    {
+      "id": "chat-max-tokens-field-ignored",
+      "translates": "chat-max-tokens-field-ignored",
+      "guarantee": "Chat: max_output_tokens goes in the field max_tokens_field names.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_max_tokens_field",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_options"
+      ]
+    },
+    {
+      "id": "chat-json-schema-dropped",
+      "translates": "chat-json-schema-dropped",
+      "guarantee": "Chat: a JSON response format sends response_format json_schema with the schema.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_json_format",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_json_schema_body",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_json_schema_usage",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_options"
+      ]
+    },
+    {
+      "id": "chat-include-usage-dropped",
+      "translates": "chat-include-usage-dropped",
+      "guarantee": "Chat: every request asks for usage with stream_options.include_usage true.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_chat.ChatTest.test_json_format",
+        "tests.acceptance.test_chat.ChatTest.test_max_tokens_field",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_json_schema_body",
+        "tests.acceptance.test_auth.AuthTest.test_header_schemes",
+        "tests.acceptance.test_auth.AuthTest.test_no_key",
+        "tests.acceptance.test_auth.AuthTest.test_per_run_keys",
+        "tests.acceptance.test_auth.AuthTest.test_rotating_key",
+        "tests.acceptance.test_cache_hints.CacheHintsTest.test_cache_hints",
+        "tests.acceptance.test_chat.ChatTest.test_configuration",
+        "tests.acceptance.test_chat.ChatTest.test_interrupted",
+        "tests.acceptance.test_chat.ChatTest.test_retries",
+        "tests.acceptance.test_chat.ChatTest.test_text_and_usage",
+        "tests.acceptance.test_chat.ChatTest.test_tool_calls",
+        "tests.acceptance.test_chat.UsageDetailsTest.test_usage_details",
+        "tests.acceptance.test_contract.ContractTest.test_contract",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_context_overflow",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_overloaded",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_quota_exceeded",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_rate_limited",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_should_retry_false",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_chat_tool",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_json_schema_usage",
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_no_option",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_options"
+      ]
+    },
+    {
+      "id": "responses-store-true",
+      "translates": "responses-store-true",
+      "guarantee": "Open Responses: every request is stateless, with store false.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_cache_hints.CacheHintsTest.test_cache_hints",
+        "tests.acceptance.test_endpoint.CallerBodyTest.test_body_fields",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_context_overflow",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_rate_limited",
+        "tests.acceptance.test_responses.ReasoningTest.test_encrypted",
+        "tests.acceptance.test_responses.ReasoningTest.test_raw_text",
+        "tests.acceptance.test_responses.ResponsesContractTest.test_contract",
+        "tests.acceptance.test_responses.ResponsesTest.test_abort_and_credentials",
+        "tests.acceptance.test_responses.ResponsesTest.test_agent",
+        "tests.acceptance.test_responses.ResponsesTest.test_errors",
+        "tests.acceptance.test_responses.ResponsesTest.test_history",
+        "tests.acceptance.test_responses.ResponsesTest.test_noisy",
+        "tests.acceptance.test_responses.ResponsesTest.test_options",
+        "tests.acceptance.test_responses.ResponsesTest.test_terminal_events",
+        "tests.acceptance.test_responses.ResponsesTest.test_text",
+        "tests.acceptance.test_responses.ResponsesTest.test_tool_calls",
+        "tests.acceptance.test_responses.ResponsesTest.test_usage",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_max_output_tokens_8",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_named_tool_choice",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_route_on_a_chat_model",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_text",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_tool_loop",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_reasoning_in_place"
+      ]
+    },
+    {
+      "id": "responses-completed-with-calls-stays-stop",
+      "translates": "responses-completed-with-calls-stays-stop",
+      "guarantee": "Open Responses: response.completed with any tool call finishes with tool-calls.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_named_tool_choice",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_terminal_events"
+      ]
+    },
+    {
+      "id": "responses-no-terminal-not-interrupted",
+      "translates": "responses-no-terminal-not-interrupted",
+      "guarantee": "Open Responses: a stream without a terminal event finishes interrupted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_responses.ResponsesTest.test_terminal_events",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_terminal_events"
+      ]
+    },
+    {
+      "id": "responses-reasoning-without-encrypted-kept",
+      "translates": "responses-reasoning-without-encrypted-kept",
+      "guarantee": "Open Responses: a reasoning item with neither encrypted content nor kept reasoning text gives no provider data.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_responses.ReasoningTest.test_encrypted",
+        "tests.acceptance.test_responses.ReasoningTest.test_raw_text",
+        "tests.acceptance.test_responses.ResponsesTest.test_noisy",
+        "tests.conformance.test_responses_live_replay.ResponsesLiveReplayTest.test_tool_loop",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_raw_reasoning_text"
+      ]
+    },
+    {
+      "id": "responses-reasoning-id-sent-back",
+      "translates": "responses-reasoning-id-sent-back",
+      "guarantee": "Open Responses: a reasoning item is kept and sent back without its id.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_responses.ReasoningTest.test_encrypted",
+        "tests.acceptance.test_responses.ReasoningTest.test_raw_text",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_raw_reasoning_text",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_reasoning_in_place"
+      ]
+    },
+    {
+      "id": "provider-data-of-other-source-sent",
+      "translates": "provider-data-of-other-source-sent",
+      "guarantee": "Only provider data of the model's own source is sent back.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_endpoint.ProviderDataTest.test_own_format_only",
+        "tests.acceptance.test_messages.ProviderDataTest.test_own_provider_data",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_own_provider_data_only"
+      ]
+    },
+    {
+      "id": "provider-data-placed-before-tool-calls",
+      "translates": "provider-data-placed-before-tool-calls",
+      "guarantee": "Provider data goes back after the tool calls that preceded it in the reply.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.ThinkingTest.test_blocks_across_a_tool_loop",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop",
+        "tests.usage.test_connect_an_open_responses_endpoint.ConnectAnOpenResponsesEndpointTest.test_reasoning_in_place"
+      ]
+    },
+    {
+      "id": "messages-tool-error-flag-dropped",
+      "translates": "messages-tool-error-flag-dropped",
+      "guarantee": "Messages: an error tool result is sent with is_error true.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.RequestBodyTest.test_body",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop"
+      ]
+    },
+    {
+      "id": "messages-required-not-any",
+      "translates": "messages-required-not-any",
+      "guarantee": "Messages: tool_choice required is sent as type any.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_system_and_tool_choices"
+      ]
+    },
+    {
+      "id": "messages-max-tokens-ignores-budget",
+      "translates": "messages-max-tokens-ignores-budget",
+      "guarantee": "Messages: max_tokens is the model's max_tokens, or the request's max_output_tokens when smaller.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.ContractTest.test_contract",
+        "tests.acceptance.test_messages.ContractTest.test_id_and_thinking",
+        "tests.acceptance.test_messages.RequestBodyTest.test_body",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_system_and_tool_choices"
+      ]
+    },
+    {
+      "id": "messages-cache-tokens-not-counted",
+      "translates": "messages-cache-tokens-not-counted",
+      "guarantee": "Messages: input tokens count the cache reads and writes.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.UsageDetailsTest.test_usage_details",
+        "tests.acceptance.test_messages.UsageTest.test_usage",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_agent_tool_loop",
+        "tests.usage.test_use_a_provider_prompt_cache.UseAProviderPromptCacheTest.test_messages_cache_control"
+      ]
+    },
+    {
+      "id": "messages-pause-turn-taken-as-stop",
+      "translates": "messages-pause-turn-taken-as-stop",
+      "guarantee": "Messages: stop_reason pause_turn finishes interrupted, never as the answer.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.StopReasonsTest.test_stop_reasons",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_pause_turn",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_stop_reasons"
+      ]
+    },
+    {
+      "id": "messages-error-event-ignored",
+      "translates": "messages-error-event-ignored",
+      "guarantee": "Messages: an error event gives one error part holding a ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_codes_kept",
+        "tests.acceptance.test_error_codes.ErrorCodesTest.test_overloaded",
+        "tests.acceptance.test_messages.IgnoredEventsTest.test_ignored_events",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_unknown_events_and_error"
+      ]
+    },
+    {
+      "id": "embedding-index-ignored",
+      "translates": "embedding-index-ignored",
+      "guarantee": "Embeddings come back in input order, placed by their index.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_failures",
+        "tests.acceptance.test_embedding.EmbeddingTest.test_embed",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order"
+      ]
+    },
+    {
+      "id": "embedding-dimensions-dropped",
+      "translates": "embedding-dimensions-dropped",
+      "guarantee": "The embedding request sends dimensions when set.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_embedding.EmbeddingTest.test_embed",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order"
+      ]
+    },
+    {
+      "id": "transcription-language-not-sent",
+      "translates": "transcription-language-not-sent",
+      "guarantee": "The transcription form sends language when set.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_transcription.TranscriptionTest.test_transcribe",
+        "tests.usage.test_transcribe_audio.TranscribeAudioTest.test_multipart_form"
+      ]
+    },
+    {
+      "id": "transcription-segments-dropped",
+      "translates": "transcription-segments-dropped",
+      "guarantee": "The transcription's segments come back.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_transcribe_audio.TranscribeAudioTest.test_failures",
+        "tests.acceptance.test_transcription.TranscriptionTest.test_transcribe",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_transcription",
+        "tests.usage.test_transcribe_audio.TranscribeAudioTest.test_multipart_form"
+      ]
+    },
+    {
+      "id": "retry-backoff-uncapped",
+      "translates": "retry-backoff-uncapped",
+      "guarantee": "The exponential backoff is capped at 8 s.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_http.PostTest.test_backoff",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_backoff"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-calls-arrival-order",
+      "translates": "ch-chat-tool-calls-arrival-order",
+      "guarantee": "Chat: tool calls come out in index order, not arrival order.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_parallel_tool_calls"
+      ]
+    },
+    {
+      "id": "ch-chat-stops-at-finish-reason",
+      "translates": "ch-chat-stops-at-finish-reason",
+      "guarantee": "Chat: with include_usage, the usage chunk after the finish_reason chunk is read; usage is the last reported.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_cache_hints.CacheHintsTest.test_cache_hints",
+        "tests.acceptance.test_chat.ChatTest.test_text_and_usage",
+        "tests.acceptance.test_chat.ChatTest.test_tool_calls",
+        "tests.acceptance.test_chat.UsageDetailsTest.test_usage_details",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_chat_tool",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_json_schema_usage",
+        "tests.transport.test_provider_loopback.ProviderLoopbackTest.test_provider",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_usage"
+      ]
+    },
+    {
+      "id": "ch-chat-assistant-content-not-null",
+      "translates": "ch-chat-assistant-content-not-null",
+      "guarantee": "Chat: an assistant message with tool calls and no text sends content null.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_per_run_keys",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_chat_tool",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_roles"
+      ]
+    },
+    {
+      "id": "ch-chat-tool-result-string-quoted",
+      "translates": "ch-chat-tool-result-string-quoted",
+      "guarantee": "A string tool output is sent as is, not as quoted JSON.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_per_run_keys",
+        "tests.acceptance.test_endpoint.ProviderDataTest.test_own_format_only",
+        "tests.acceptance.test_messages.RequestBodyTest.test_body",
+        "tests.acceptance.test_responses.ResponsesTest.test_history",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_inputs_as_objects",
+        "tests.usage.test_send_a_conversation_to_a_chat_endpoint.SendAConversationToAChatEndpointTest.test_roles"
+      ]
+    },
+    {
+      "id": "ch-abortable-sleep-ignores-abort",
+      "translates": "ch-abortable-sleep-ignores-abort",
+      "guarantee": "The default sleep before a retry raises signal.reason as soon as the signal fires.",
+      "outcome": "caught",
+      "failures": ["tests.transport.test_http.PostTest.test_abort"]
+    },
+    {
+      "id": "ch-sse-utf8-split-across-chunks",
+      "translates": "ch-sse-utf8-split-across-chunks",
+      "guarantee": "A multibyte character split across two network chunks of the event stream is decoded intact.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_sse.SseParserTest.test_whatwg_cases",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_network_chunks"
+      ]
+    },
+    {
+      "id": "ch-embedding-index-out-of-range-accepted",
+      "translates": "ch-embedding-index-out-of-range-accepted",
+      "guarantee": "An embedding index out of range is an invalid response ProviderError.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_embed_texts.EmbedTextsTest.test_failures"]
+    },
+    {
+      "id": "ch-transcription-mpeg-not-mp3",
+      "translates": "ch-transcription-mpeg-not-mp3",
+      "guarantee": "audio/mpeg is sent with the file name audio.mp3.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_transcribe_audio.TranscribeAudioTest.test_file_names"]
+    },
+    {
+      "id": "ch-transcription-plain-json-format",
+      "translates": "ch-transcription-plain-json-format",
+      "guarantee": "The transcription form asks for response_format verbose_json.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_transcription.TranscriptionTest.test_transcribe",
+        "tests.conformance.test_live_replay.LiveReplayTest.test_transcription",
+        "tests.usage.test_transcribe_audio.TranscribeAudioTest.test_multipart_form"
+      ]
+    },
+    {
+      "id": "ch-messages-non-object-input-sent",
+      "translates": "ch-messages-non-object-input-sent",
+      "guarantee": "Messages: a tool call input that is not a JSON object is sent as {}.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_inputs_as_objects"
+      ]
+    },
+    {
+      "id": "ch-messages-empty-tool-input-not-braces",
+      "translates": "ch-messages-empty-tool-input-not-braces",
+      "guarantee": "Messages: a tool call with no input JSON has input {}.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_messages.ThinkingTest.test_blocks_across_a_tool_loop",
+        "tests.usage.test_connect_a_messages_endpoint.ConnectAMessagesEndpointTest.test_inputs_as_objects"
+      ]
+    },
+    {
+      "id": "ch-credentials-message-leaks-cause",
+      "translates": "ch-credentials-message-leaks-cause",
+      "guarantee": "A credentials_unavailable message holds no header value or key.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_failing_headers"
+      ]
+    },
+    {
+      "id": "ch-content-type-overridable",
+      "translates": "ch-content-type-overridable",
+      "guarantee": "content-type of a JSON request stays the adapter's whatever headers the caller sets.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_auth.AuthTest.test_header_schemes",
+        "tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order",
+        "tests.usage.test_supply_credentials_at_each_request.SupplyCredentialsAtEachRequestTest.test_merge_order"
+      ]
+    },
+    {
+      "id": "min-provider-error-name",
+      "translates": "min-provider-error-name",
+      "guarantee": "A failed exchange is a ProviderError: the run ends with run.error named ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_connect_an_agent_to_a_chat_endpoint.ConnectAnAgentToAChatEndpointTest.test_program"
+      ]
+    },
+    {
+      "id": "min-retry-after-over-60s-honoured",
+      "translates": "min-retry-after-over-60s-honoured",
+      "guarantee": "A Retry-After over 60 s is not honoured; the backoff applies.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_http.PostTest.test_retry_after",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_retry_after"
+      ]
+    },
+    {
+      "id": "min-409-not-retried",
+      "translates": "min-409-not-retried",
+      "guarantee": "A 409 is retried.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_http.PostTest.test_retryable_statuses",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_retryable_statuses"
+      ]
+    },
+    {
+      "id": "min-plain-body-message",
+      "translates": "min-plain-body-message",
+      "guarantee": "A non-2xx body with no error envelope gives the message HTTP <status>.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_http.PostTest.test_error_codes",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_envelopes"
+      ]
+    },
+    {
+      "id": "min-network-error-status",
+      "translates": "min-network-error-status",
+      "guarantee": "A network error with no response has status 0.",
+      "outcome": "caught",
+      "failures": [
+        "tests.transport.test_http.PostTest.test_network_error",
+        "tests.usage.test_handle_endpoint_failures_and_retries.HandleEndpointFailuresAndRetriesTest.test_network_refused"
+      ]
+    },
+    {
+      "id": "min-chat-empty-delta-emitted",
+      "translates": "min-chat-empty-delta-emitted",
+      "guarantee": "Chat: an empty content delta gives no text-delta part.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_live_replay.LiveReplayTest.test_chat_tool",
+        "tests.transport.test_provider_loopback.ProviderLoopbackTest.test_provider",
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_usage"
+      ]
+    },
+    {
+      "id": "min-chat-new-id-continues-last",
+      "translates": "min-chat-new-id-continues-last",
+      "guarantee": "Chat: without index, a new id starts a new tool call and a fragment with neither continues the last.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_fragments_without_index"
+      ]
+    },
+    {
+      "id": "min-chat-function-call-not-tool-calls",
+      "translates": "min-chat-function-call-not-tool-calls",
+      "guarantee": "Chat: finish_reason function_call maps to tool-calls.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_finish_reasons"
+      ]
+    },
+    {
+      "id": "min-chat-done-without-finish-stop",
+      "translates": "min-chat-done-without-finish-stop",
+      "guarantee": "Chat: [DONE] without a finish_reason finishes other, not stop.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_cut_stream"
+      ]
+    },
+    {
+      "id": "min-chat-envelope-in-stream-ignored",
+      "translates": "min-chat-envelope-in-stream-ignored",
+      "guarantee": "Chat: an error envelope inside a 200 stream ends it with one error part holding a ProviderError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_read_a_streamed_chat_reply.ReadAStreamedChatReplyTest.test_errors_in_stream"
+      ]
+    },
+    {
+      "id": "min-embedding-usage-total-tokens",
+      "translates": "min-embedding-usage-total-tokens",
+      "guarantee": "Embedding usage input_tokens is prompt_tokens.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_embed_texts.EmbedTextsTest.test_values_in_order"]
+    },
+    {
+      "id": "min-embedding-usage-invented",
+      "translates": "min-embedding-usage-invented",
+      "guarantee": "Embedding usage is absent when the endpoint reports none.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_embed_texts.EmbedTextsTest.test_no_dimension"]
+    },
+    {
+      "id": "min-transcription-wave-not-wav",
+      "translates": "min-transcription-wave-not-wav",
+      "guarantee": "audio/wave is sent with the file name audio.wav.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_transcribe_audio.TranscribeAudioTest.test_file_names"]
+    },
+    {
+      "id": "min-transcription-caller-content-type-kept",
+      "translates": "min-transcription-caller-content-type-kept",
+      "guarantee": "A multipart form keeps its own content type whatever headers the caller sets.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_transcribe_audio.TranscribeAudioTest.test_multipart_form"]
+    },
+    {
+      "id": "min-transcription-malformed-segment-dropped",
+      "translates": "min-transcription-malformed-segment-dropped",
+      "guarantee": "A malformed transcription segment is an invalid response ProviderError, not dropped.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_transcribe_audio.TranscribeAudioTest.test_failures"]
+    },
+    {
+      "id": "min-transcription-segments-invented",
+      "translates": "min-transcription-segments-invented",
+      "guarantee": "Without segments in the reply, the transcript has none.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_transcribe_audio.TranscribeAudioTest.test_no_language"]
+    }
+  ],
+  "reasons": []
+}

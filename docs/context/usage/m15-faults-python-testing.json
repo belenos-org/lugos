@@ -1,0 +1,540 @@
+{
+  "package": "testing",
+  "language": "python",
+  "reports": [
+    {
+      "id": "fakemodel-cycles-past-the-script",
+      "translates": "fakemodel-cycles-past-the-script",
+      "guarantee": "FakeModel.stream raises a RuntimeError on a model call past the script instead of starting the script over.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_script",
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_script_too_short"
+      ]
+    },
+    {
+      "id": "fakemodel-skips-the-first-turn",
+      "translates": "fakemodel-skips-the-first-turn",
+      "guarantee": "FakeModel.stream answers the n-th model call with the n-th scripted turn, the first call with the first turn.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "fakemodel-ignores-an-aborted-signal",
+      "translates": "fakemodel-ignores-an-aborted-signal",
+      "guarantee": "Iterating a fake_model stream whose signal has fired raises and yields no further part.",
+      "outcome": "caught",
+      "failures": [
+        "tests.contracts.test_model_port_cases.ModelPortContractTest.test_abort_before_any_part",
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_fake_model_and_planted_port",
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_abort"
+      ]
+    },
+    {
+      "id": "fakemodel-wraps-the-abort-reason",
+      "translates": "fakemodel-wraps-the-abort-reason",
+      "guarantee": "An aborted fake_model stream raises signal.reason itself, not an exception wrapping it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_abort",
+        "tests.contracts.test_model_port_cases.ModelPortContractTest.test_abort_before_any_part",
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_fake_model_and_planted_port"
+      ]
+    },
+    {
+      "id": "fixedclock-advances-before-the-first-reading",
+      "translates": "fixedclock-advances-before-the-first-reading",
+      "guarantee": "fixed_clock(start, step).now() returns start first, then advances by step on each reading.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_write_runs.WriteRunsTest.test_writes_each_case",
+        "tests.usage.test_pin_the_clock_and_ids.PinTheClockTest.test_fixed_clock",
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_script"
+      ]
+    },
+    {
+      "id": "fixedclock-default-step-is-one",
+      "translates": "fixedclock-default-step-is-one",
+      "guarantee": "fixed_clock(start) without a step never advances.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_pin_the_clock_and_ids.PinTheClockTest.test_fixed_clock"]
+    },
+    {
+      "id": "sequentialids-start-at-zero",
+      "translates": "sequentialids-start-at-zero",
+      "guarantee": "sequential_ids gives <prefix>1 first, then <prefix>2, and so on.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_event_fixtures.EventFixturesTest.test_code_fixtures",
+        "tests.conformance.test_event_fixtures.EventFixturesTest.test_data_fixtures",
+        "tests.conformance.test_run_fixtures.RunFixturesTest.test_resumes_the_reference_records",
+        "tests.conformance.test_write_runs.WriteRunsTest.test_writes_each_case",
+        "tests.usage.test_pin_the_clock_and_ids.PinTheIdsTest.test_same_events_twice",
+        "tests.usage.test_script_a_model.ScriptAModelTest.test_script"
+      ]
+    },
+    {
+      "id": "sequentialids-default-prefix-lacks-dash",
+      "translates": "sequentialids-default-prefix-lacks-dash",
+      "guarantee": "sequential_ids() without a prefix gives id-1, id-2, and so on.",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_pin_the_clock_and_ids.PinTheIdsTest.test_same_events_twice"]
+    },
+    {
+      "id": "replay-ignores-the-body",
+      "translates": "replay-ignores-the-body",
+      "guarantee": "record_replay in replay mode matches a cassette on the normalized request body, a multipart form part by part, not on method and URL alone.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_cassettes.CassetteConformanceTest.test_replay_in_place",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_multipart"
+      ]
+    },
+    {
+      "id": "replay-serves-a-cassette-twice",
+      "translates": "replay-serves-a-cassette-twice",
+      "guarantee": "record_replay serves each cassette at most once, so identical requests get their recorded responses in order and an extra one is refused.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_cassettes.CassetteConformanceTest.test_replay_in_place",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_identical_requests",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_method_and_body",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_multipart"
+      ]
+    },
+    {
+      "id": "replay-json-key-order-matters",
+      "translates": "replay-json-key-order-matters",
+      "guarantee": "record_replay matches a JSON body as canonical JSON, whatever the order of its keys.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_replay"
+      ]
+    },
+    {
+      "id": "replay-answers-404-instead-of-rejecting",
+      "translates": "replay-answers-404-instead-of-rejecting",
+      "guarantee": "record_replay in replay mode raises when no cassette matches the request, rather than answering a 404 response.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_cassettes.CassetteConformanceTest.test_replay_in_place",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_identical_requests",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_method_and_body",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_multipart",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_rejections",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_replay",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_status_and_query"
+      ]
+    },
+    {
+      "id": "replay-ignores-the-method",
+      "translates": "replay-ignores-the-method",
+      "guarantee": "record_replay matches a cassette on the request method as well as the URL and body.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_method_and_body"
+      ]
+    },
+    {
+      "id": "record-keeps-a-non-key-authorization-header",
+      "translates": "record-keeps-a-non-key-authorization-header",
+      "guarantee": "record_replay in record mode writes the value of every authorization header as [REDACTED], even one that does not look like a key.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secret_headers"
+      ]
+    },
+    {
+      "id": "record-redactheaders-is-case-sensitive",
+      "translates": "record-redactheaders-is-case-sensitive",
+      "guarantee": "record_replay redacts the headers named in redact_headers whatever the case of the given names.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secret_headers"
+      ]
+    },
+    {
+      "id": "record-keeps-a-key-in-the-request-body",
+      "translates": "record-keeps-a-key-in-the-request-body",
+      "guarantee": "record_replay in record mode redacts key-like values in the recorded request body.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secrets"
+      ]
+    },
+    {
+      "id": "record-ignores-the-fetch-option",
+      "translates": "record-ignores-the-fetch-option",
+      "guarantee": "record_replay in record mode sends each request through the caller's transport and records that transport's response.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets",
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secret_headers",
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secrets",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_empty_and_decoded_bodies",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_identical_requests",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_malformed_multipart",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_method_and_body",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_multipart",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_status_and_query"
+      ]
+    },
+    {
+      "id": "multipart-digest-written-ungrouped",
+      "translates": "multipart-digest-written-ungrouped",
+      "guarantee": "A recorded multipart file part writes its SHA-256 digest in hexadecimal groups of eight separated by spaces, which the key scan does not take for a key.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_cassettes.CassetteConformanceTest.test_replay_in_place",
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_multipart"
+      ]
+    },
+    {
+      "id": "findkeylike-misses-short-sk-keys",
+      "translates": "findkeylike-misses-short-sk-keys",
+      "guarantee": "find_key_like, and so the cassette redaction, finds sk- keys of 16 characters or more after the prefix.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.FindKeyLikeTest.test_find_key_like",
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets"
+      ]
+    },
+    {
+      "id": "findkeylike-misses-uuid-keys",
+      "translates": "findkeylike-misses-uuid-keys",
+      "guarantee": "find_key_like, and so the cassette redaction, finds UUID-shaped keys.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.FindKeyLikeTest.test_find_key_like",
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secrets"
+      ]
+    },
+    {
+      "id": "denynetwork-records-no-attempt",
+      "translates": "denynetwork-records-no-attempt",
+      "guarantee": "NetworkDenial records every refused attempt in attempts, even one the code under test catches.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_deny_network.AllowanceTest.test_nested_allowance",
+        "tests.unit.test_deny_network.OfflineTestCasesTest.test_swallowed_attempt_fails",
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_scoped_denial",
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_stacked_denials",
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_target_as_text",
+        "tests.usage.test_forbid_network_access_in_tests.SuiteWideDenialTest.test_2_caught"
+      ]
+    },
+    {
+      "id": "denynetwork-request-target-is-object",
+      "translates": "denynetwork-request-target-is-object",
+      "guarantee": "A refused attempt records its target as text: a tuple address as host:port and a bytes address (a Unix socket path) decoded, not the repr of the object.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_target_as_text"
+      ]
+    },
+    {
+      "id": "denynetwork-websocket-unrecorded",
+      "translates": "denynetwork-websocket-unrecorded",
+      "guarantee": "Every replaced socket function records its refused attempt, socket.create_connection (the higher-level connection API, as WebSocket is in the reference) included, not only refuses it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_scoped_denial"
+      ]
+    },
+    {
+      "id": "denynetwork-restore-not-idempotent",
+      "translates": "denynetwork-restore-not-idempotent",
+      "guarantee": "NetworkDenial.restore is idempotent: a second call does nothing and does not raise or reinstall anything.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_stacked_denials"
+      ]
+    },
+    {
+      "id": "denynetwork-restore-drops-fetch",
+      "translates": "denynetwork-restore-drops-fetch",
+      "guarantee": "NetworkDenial.restore puts back every socket function saved at install, socket.socket.connect (the main connection API, as fetch is in the reference) included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_deny_network.AllowanceTest.test_nested_allowance",
+        "tests.unit.test_deny_network.OfflineTestCasesTest.test_swallowed_attempt_fails",
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_stacked_denials"
+      ]
+    },
+    {
+      "id": "ch-denynetwork-restore-keeps-an-added-global",
+      "translates": "ch-denynetwork-restore-keeps-an-added-global",
+      "guarantee": "NetworkDenial.restore removes a method that socket.socket did not define itself before the denial (connect, inherited from the C socket type), so it is inherited again.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_forbid_network_access_in_tests.ForbidNetworkAccessTest.test_absent_again"
+      ]
+    },
+    {
+      "id": "seededrandom-int-excludes-max",
+      "translates": "seededrandom-int-excludes-max",
+      "guarantee": "SeededRandom.int(low, high) can return both bounds.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_draw_repeatable_random_values.DrawRepeatableRandomValuesTest.test_ranges"
+      ]
+    },
+    {
+      "id": "seededrandom-small-seeds-collide",
+      "translates": "seededrandom-small-seeds-collide",
+      "guarantee": "seeded_random gives different sequences for different seeds, small seeds included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_seeded.SeededRandomTest.test_int_and_pick",
+        "tests.conformance.test_seeded.SeededRandomTest.test_reference_draws",
+        "tests.usage.test_draw_repeatable_random_values.DrawRepeatableRandomValuesTest.test_same_seed"
+      ]
+    },
+    {
+      "id": "seededrandom-pick-always-first",
+      "translates": "seededrandom-pick-always-first",
+      "guarantee": "SeededRandom.pick can return every element of the sequence.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_draw_repeatable_random_values.DrawRepeatableRandomValuesTest.test_ranges"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-a-part-after-finish",
+      "translates": "modelcontract-accepts-a-part-after-finish",
+      "guarantee": "The model_port_contract ordering case fails a stream whose last part is not its finish or error part.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_fake_model_and_planted_port"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-an-object-input",
+      "translates": "modelcontract-accepts-an-object-input",
+      "guarantee": "The model_port_contract tool-call case fails a tool-call part whose input is not a string, an object included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_parsing_adapter"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-a-wrapped-abort",
+      "translates": "modelcontract-accepts-a-wrapped-abort",
+      "guarantee": "The model_port_contract abort case fails a port that raises an exception wrapping the signal's reason rather than the reason itself.",
+      "outcome": "caught",
+      "failures": [
+        "tests.contracts.test_model_port_cases.ModelPortContractTest.test_abort_failures"
+      ]
+    },
+    {
+      "id": "modelcontract-accepts-an-id-without-colon",
+      "translates": "modelcontract-accepts-an-id-without-colon",
+      "guarantee": "The model_port_contract id case fails an id that is not a provider:model string, such as model or :model.",
+      "outcome": "caught",
+      "failures": ["tests.contracts.test_model_port_cases.ModelPortContractTest.test_id_failures"]
+    },
+    {
+      "id": "modelcontract-scenario-loses-provider-data",
+      "translates": "modelcontract-scenario-loses-provider-data",
+      "guarantee": "The tool-call reply of model_port_scenarios thinks first: a provider-data part precedes its tool call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_scenarios"
+      ]
+    },
+    {
+      "id": "ch-scenario-offers-another-tool",
+      "translates": "ch-scenario-offers-another-tool",
+      "guarantee": "The tool-call scenario of model_port_scenarios offers the tool get_weather, the one its tool_choice names and its reply calls.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_model_port_with_the_contract.CheckAModelPortTest.test_scenarios"
+      ]
+    },
+    {
+      "id": "conversationcontract-ignores-last",
+      "translates": "conversationcontract-ignores-last",
+      "guarantee": "The conversation_store_contract last case fails a store that ignores last and returns every exchange.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_conversation_store_with_the_contract.CheckAConversationStoreTest.test_planted_stores"
+      ]
+    },
+    {
+      "id": "conversationcontract-accepts-a-duplicate-runid",
+      "translates": "conversationcontract-accepts-a-duplicate-runid",
+      "guarantee": "The conversation_store_contract duplicate case fails a store that stores a second exchange with the run_id of a stored one.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_conversation_store_with_the_contract.CheckAConversationStoreTest.test_duplicate_run"
+      ]
+    },
+    {
+      "id": "runcontract-accepts-strict-expiry",
+      "translates": "runcontract-accepts-strict-expiry",
+      "guarantee": "The run_store_contract acquire case fails a store that keeps a lease whose expires_at equals now as live.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_check_a_run_store_with_the_contract.CheckARunStoreTest.test_strict_lease"
+      ]
+    },
+    {
+      "id": "runcontract-writes-sequentially",
+      "translates": "runcontract-writes-sequentially",
+      "guarantee": "The run_store_contract concurrent case runs its two writes concurrently (asyncio.gather), so it fails a store that reads, modifies and writes the record and loses one of them.",
+      "outcome": "caught",
+      "failures": [
+        "tests.contracts.test_run_store_contract.RunStoreContractTest.test_reference_and_planted_stores"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-cookie-headers",
+      "translates": "ch-record-keeps-cookie-headers",
+      "guarantee": "record_replay in record mode writes cookie and set-cookie header values as [REDACTED].",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-auth-token-headers",
+      "translates": "ch-record-keeps-auth-token-headers",
+      "guarantee": "record_replay in record mode writes the values of auth-token headers as [REDACTED].",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-the-url",
+      "translates": "ch-record-keeps-a-key-in-the-url",
+      "guarantee": "record_replay in record mode redacts key-like values in the recorded URL.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-a-key-in-a-form-field",
+      "translates": "ch-record-keeps-a-key-in-a-form-field",
+      "guarantee": "record_replay in record mode redacts key-like values in multipart text fields.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_other_secrets"
+      ]
+    },
+    {
+      "id": "ch-record-writes-status-200",
+      "translates": "ch-record-writes-status-200",
+      "guarantee": "record_replay records the upstream response status, and replays it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_empty_and_decoded_bodies",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_status_and_query"
+      ]
+    },
+    {
+      "id": "ch-replay-drops-response-headers",
+      "translates": "ch-replay-drops-response-headers",
+      "guarantee": "record_replay replays the recorded response headers.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_cassettes.CassetteConformanceTest.test_replay_in_place",
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_status_and_query"
+      ]
+    },
+    {
+      "id": "ch-record-keeps-content-encoding",
+      "translates": "ch-record-keeps-content-encoding",
+      "guarantee": "record_replay drops content-encoding from a recorded response, whose body is written decoded, so a replay does not decode it again.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_empty_and_decoded_bodies"
+      ]
+    },
+    {
+      "id": "ch-record-unpadded-file-numbers",
+      "translates": "ch-record-unpadded-file-numbers",
+      "guarantee": "record_replay names cassette files with a three-digit, zero-padded sequence number (001-post-...).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_record_http_exchanges_without_secrets.RecordHttpExchangesTest.test_secrets"
+      ]
+    },
+    {
+      "id": "ch-replay-ignores-the-query-string",
+      "translates": "ch-replay-ignores-the-query-string",
+      "guarantee": "record_replay matches the whole URL, query string included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_replay_recorded_http_exchanges.ReplayRecordedHttpExchangesTest.test_status_and_query"
+      ]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "hashembedder-case-sensitive",
+      "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "hashembedder-not-normalised",
+      "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "hashembedder-ignores-request-dimensions",
+      "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "hashembedder-accepts-zero-dimensions",
+      "reason": "No Python counterpart: hash_embedder (hashEmbedder) lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryvector-applies-only-the-first-clause",
+      "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryvector-returns-one-hit-for-topk-zero",
+      "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryvector-sorts-ascending",
+      "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryvector-replace-appends",
+      "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryvector-delete-keeps-fingerprint",
+      "reason": "No Python counterpart: memoryVectorPort lives in the reference's packages/testing/src/vectors.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2."
+    },
+    {
+      "translates": "memoryconversation-loads-the-first-exchanges",
+      "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+    },
+    {
+      "translates": "memoryconversation-shares-ids",
+      "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+    },
+    {
+      "translates": "memoryconversation-duplicate-checks-only-the-last",
+      "reason": "No Python counterpart: memoryConversationStore lives in the reference's packages/testing/src/conversations.ts, which is not in the Python wave-1 subset of testing (ADR 0018, section 9); it comes with wave 2. The wave-1 test stores that pass the conversation-store contract are test support (python/testing/tests/support), not lugos.testing."
+    },
+    {
+      "translates": "vectorcontract-accepts-a-partial-replace",
+      "reason": "No Python counterpart: the vector port (vectorPortContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+    },
+    {
+      "translates": "vectorcontract-ignores-topk",
+      "reason": "No Python counterpart: the vector port (vectorPortContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+    },
+    {
+      "translates": "approvalcontract-accepts-unordered-pending",
+      "reason": "No Python counterpart: the approval store (approvalStoreContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+    },
+    {
+      "translates": "approvalcontract-accepts-a-second-claim",
+      "reason": "No Python counterpart: the approval store (approvalStoreContract) contract lives in the reference's packages/testing/src/store-contracts.ts outside the lines ADR 0018 section 9 puts in the Python wave-1 subset of testing (which keeps only the run-store and conversation-store contracts); it comes with wave 2."
+    }
+  ]
+}

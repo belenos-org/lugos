@@ -1,0 +1,1419 @@
+{
+  "package": "core",
+  "language": "python",
+  "reports": [
+    {
+      "id": "max-steps-zero-accepted",
+      "translates": "max-steps-zero-accepted",
+      "guarantee": "define_agent raises LugosConfigError when budget.max_steps is not a positive integer (max_steps=0).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_configuration.ConfigurationTest.test_limits",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "token-limit-non-integer-accepted",
+      "translates": "token-limit-non-integer-accepted",
+      "guarantee": "define_agent raises LugosConfigError when max_input_tokens or max_output_tokens is not a non-negative integer.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_configuration.ConfigurationTest.test_limits",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "max-parallel-tools-zero-accepted",
+      "translates": "max-parallel-tools-zero-accepted",
+      "guarantee": "define_agent raises LugosConfigError for a max_parallel_tools that is not a positive integer.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_loop.RunHandleTest.test_run_configuration",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "duplicate-tool-names-accepted",
+      "translates": "duplicate-tool-names-accepted",
+      "guarantee": "define_agent raises LugosConfigError naming the tool when two tools share a name.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_configuration.ConfigurationTest.test_duplicate_tool_names",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "endon-unknown-tool-accepted",
+      "translates": "endon-unknown-tool-accepted",
+      "guarantee": "define_agent raises LugosConfigError when end_on names a tool the agent does not have.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_configurations",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_tool_choice_rules"
+      ]
+    },
+    {
+      "id": "named-tool-choice-any-tool",
+      "translates": "named-tool-choice-any-tool",
+      "guarantee": "define_agent raises LugosConfigError for a NamedTool tool_choice naming another tool than the end tool.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_configurations",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_tool_choice_rules"
+      ]
+    },
+    {
+      "id": "endon-default-tool-choice-auto",
+      "translates": "endon-default-tool-choice-auto",
+      "guarantee": "tool_choice defaults to 'required' with end_on: every model request of an end_on agent carries tool_choice 'required'.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_tool_choice",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_answer_tool_value_is_the_output"
+      ]
+    },
+    {
+      "id": "held-text-streamed-live",
+      "translates": "held-text-streamed-live",
+      "guarantee": "stream_text 'held' emits a reply's text as one TextDelta once after_model proceeds, never as live deltas.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_save_points",
+        "tests.acceptance.test_held_text.HeldTextTest.test_held_reply",
+        "tests.acceptance.test_held_text.HeldTextTest.test_nothing_held_is_emitted",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_reply_checkpoints",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_held_text"
+      ]
+    },
+    {
+      "id": "user-input-sent-as-system",
+      "translates": "user-input-sent-as-system",
+      "guarantee": "User input travels in a UserMessage, never in the SystemMessage; instructions are the system message.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_budgets.BudgetsTest.test_input_bound",
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_save_points",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_generated_system_checks",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
+        "tests.acceptance.test_text_run.TextRunTest.test_events_and_result",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_untrusted_content_stays_out_of_system",
+        "tests.unit.test_runtime.RunHandleTest.test_result_alone_runs_the_run",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_model_guides",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_guides",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_input_tokens_at_the_bound",
+        "tests.usage.test_transcribe_a_voice_message.TranscribeAVoiceMessageTest.test_transcript_as_user_input"
+      ]
+    },
+    {
+      "id": "per-run-model-other-id-accepted",
+      "translates": "per-run-model-other-id-accepted",
+      "guarantee": "Agent.run with a model= of another id than the agent's model raises LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_loop.RunHandleTest.test_run_configuration",
+        "tests.usage.test_run_with_the_users_own_model.RunWithTheUsersOwnModelTest.test_per_run_model"
+      ]
+    },
+    {
+      "id": "resume-new-run-id",
+      "translates": "resume-new-run-id",
+      "guarantee": "A resumed run keeps the original run_id in RunStarted (and in idempotency keys).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_durable_runs.IdempotencyKeysTest.test_keys",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_new_instance_resumes"
+      ]
+    },
+    {
+      "id": "resume-wrong-version-accepted",
+      "translates": "resume-wrong-version-accepted",
+      "guarantee": "Agent.run raises LugosConfigError when resuming a SerializedRunState whose version is not 1.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws"
+      ]
+    },
+    {
+      "id": "resume-without-answer-accepted",
+      "translates": "resume-without-answer-accepted",
+      "guarantee": "Resuming without an answer to every approval request raises LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws"
+      ]
+    },
+    {
+      "id": "elicitation-approved-without-content",
+      "translates": "elicitation-approved-without-content",
+      "guarantee": "An elicitation approved without content raises LugosConfigError on resume.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_elicitation.ElicitationTest.test_answers",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question"
+      ]
+    },
+    {
+      "id": "checkpoint-resumes-without-durable",
+      "translates": "checkpoint-resumes-without-durable",
+      "guarantee": "Resuming a checkpoint (a state with saved) without durable= raises LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_refused_and_aborted",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save"
+      ]
+    },
+    {
+      "id": "conversation-new-run-without-id-accepted",
+      "translates": "conversation-new-run-without-id-accepted",
+      "guarantee": "A new run with a Conversation but no id raises LugosConfigError, with no store call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_refused_options",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-resume-other-id-accepted",
+      "translates": "conversation-resume-other-id-accepted",
+      "guarantee": "Resuming a conversation run with another conversation id raises LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_refused_options",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "output-request-format-text",
+      "translates": "output-request-format-text",
+      "guarantee": "With output=, every request carries response_format JsonFormat(schema) and the answer is parsed and validated.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "conversation-last-zero-accepted",
+      "translates": "conversation-last-zero-accepted",
+      "guarantee": "Conversation.last must be a positive integer, else LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "nan-max-steps-accepted",
+      "translates": "nan-max-steps-accepted",
+      "guarantee": "define_agent raises LugosConfigError for max_steps NaN or infinity (and any value that is not an int).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "default-parallel-eight",
+      "translates": "default-parallel-eight",
+      "guarantee": "Without max_parallel_tools, at most 4 tool calls of a reply run at a time.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_four_at_once_by_default"
+      ]
+    },
+    {
+      "id": "endon-with-output-accepted",
+      "translates": "endon-with-output-accepted",
+      "guarantee": "define_agent raises LugosConfigError for end_on with output.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_configurations",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_tool_choice_rules"
+      ]
+    },
+    {
+      "id": "ch-caller-signal-ignored",
+      "translates": "ch-caller-signal-ignored",
+      "guarantee": "Aborting the caller's signal= of Agent.run ends the run with stop reason aborted.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "ch-system-after-user",
+      "translates": "ch-system-after-user",
+      "guarantee": "The instructions are the first message, the SystemMessage, before the user's input.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_generated_system_checks",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.acceptance.test_text_run.TextRunTest.test_events_and_result",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "ch-endon-live-text-accepted",
+      "translates": "ch-endon-live-text-accepted",
+      "guarantee": "define_agent raises LugosConfigError for stream_text 'live' with end_on.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_configurations",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_tool_choice_rules"
+      ]
+    },
+    {
+      "id": "ch-tool-context-dropped",
+      "translates": "ch-tool-context-dropped",
+      "guarantee": "Tools receive the caller's context= of Agent.run as ctx.context.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_call_then_result",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_tool_error_reaches_the_model"
+      ]
+    },
+    {
+      "id": "hook-context-missing",
+      "translates": "hook-context-missing",
+      "guarantee": "Hooks receive the caller context in ctx.context (StepContext).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_guides",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_tool_denies_and_guides",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model"
+      ]
+    },
+    {
+      "id": "hook-messages-empty",
+      "translates": "hook-messages-empty",
+      "guarantee": "Hooks see the run's messages so far in ctx.messages.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_hooks_see_provider_data",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_guides"
+      ]
+    },
+    {
+      "id": "tool-error-becomes-value",
+      "translates": "tool-error-becomes-value",
+      "guarantee": "A tool returning ToolError(code, message) produces an error result {code, message}, not a value.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answers_and_tool_errors.CodedToolErrorsTest.test_coded_errors",
+        "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_tool_error_reaches_the_model"
+      ]
+    },
+    {
+      "id": "tool-calls-exceed-max-parallel",
+      "translates": "tool-calls-exceed-max-parallel",
+      "guarantee": "At most max_parallel_tools tool calls of a reply run at the same time.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_begin_and_settle",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_max_parallel_tools"
+      ]
+    },
+    {
+      "id": "chain-continues-after-decision",
+      "translates": "chain-continues-after-decision",
+      "guarantee": "Hooks run in declaration order and the first decision other than Proceed stops the chain.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_middleware.MiddlewareTest.test_first_deny_short_circuits",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_first_decision_ends_the_chain"
+      ]
+    },
+    {
+      "id": "needs-approval-predicate-ignored",
+      "translates": "needs-approval-predicate-ignored",
+      "guarantee": "A tool whose needs_approval predicate holds for the input interrupts the run instead of executing.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.unit.test_loop.ToolsTest.test_approval_predicate",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_new_instance_resumes",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits"
+      ]
+    },
+    {
+      "id": "predicate-sees-raw-input",
+      "translates": "predicate-sees-raw-input",
+      "guarantee": "A needs_approval predicate is asked with the validated input.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_new_instance_resumes",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits"
+      ]
+    },
+    {
+      "id": "elicitation-runs-execute",
+      "translates": "elicitation-runs-execute",
+      "guarantee": "A tool with an elicitation always interrupts with an ApprovalRequest carrying the elicitation; execute does not run.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_elicitation.ElicitationTest.test_answers",
+        "tests.acceptance.test_elicitation.ElicitationTest.test_interrupts",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question"
+      ]
+    },
+    {
+      "id": "returned-ask-drops-carry",
+      "translates": "returned-ask-drops-carry",
+      "guarantee": "A returned ToolElicitation carries its carry in the ApprovalRequest and back as ctx.carry on resume.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_durable_rounds",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute"
+      ]
+    },
+    {
+      "id": "conversation-last-default-one",
+      "translates": "conversation-last-default-one",
+      "guarantee": "A conversation run loads the last 10 exchanges by default.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_created_checkpoint_of_a_conversation",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-store-failure-wrong-code",
+      "translates": "conversation-store-failure-wrong-code",
+      "guarantee": "A conversation store that raises on load or append ends the run with RunFailed code conversation_failed.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "conversation-append-not-awaited",
+      "translates": "conversation-append-not-awaited",
+      "guarantee": "The append is the commit point: RunFinished end comes only after the store accepted it, and a raising append fails the run.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_save_points",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_reply_checkpoints",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "save-throw-swallowed",
+      "translates": "save-throw-swallowed",
+      "guarantee": "A save port that raises ends the run with RunFailed code run_store_failed.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save"
+      ]
+    },
+    {
+      "id": "write-tool-not-journaled",
+      "translates": "write-tool-not-journaled",
+      "guarantee": "A durable run saves begin and settle around each write or external tool call.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "external-not-journaled",
+      "translates": "external-not-journaled",
+      "guarantee": "A durable run saves begin and settle around each external tool call too.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_external_call",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_save_points"
+      ]
+    },
+    {
+      "id": "abort-before-start-starts-step",
+      "translates": "abort-before-start-starts-step",
+      "guarantee": "A signal aborted before the run starts gives RunStarted then RunFinished aborted, without a step or model call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_cancellation.CancellationTest.test_abort_ends_the_run_at_once",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_refused_and_aborted",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_aborted_before_start"
+      ]
+    },
+    {
+      "id": "model-stream-not-closed",
+      "translates": "model-stream-not-closed",
+      "guarantee": "Aborting a run, or leaving the events before result, closes the model stream (aclose).",
+      "outcome": "caught",
+      "failures": ["tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"]
+    },
+    {
+      "id": "undefined-result-not-null",
+      "translates": "undefined-result-not-null",
+      "guarantee": "A tool that returns None (returns nothing) sends null back to the model as a value result.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_four_at_once_by_default"
+      ]
+    },
+    {
+      "id": "hook-not-abortable",
+      "translates": "hook-not-abortable",
+      "guarantee": "On abort the run ends at once without waiting for a middleware hook or the output validator.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "ch-tool-step-zero",
+      "translates": "ch-tool-step-zero",
+      "guarantee": "A tool's ctx.step is the run's current step number.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_call_then_result",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage"
+      ]
+    },
+    {
+      "id": "is-tool-error-accepts-plain-object",
+      "translates": "is-tool-error-accepts-plain-object",
+      "guarantee": "Only a ToolError instance is a coded error; a plain dict {code, message} a tool returns is a value.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_a_lookalike_is_a_value"
+      ]
+    },
+    {
+      "id": "is-tool-elicitation-accepts-plain-object",
+      "translates": "is-tool-elicitation-accepts-plain-object",
+      "guarantee": "Only a ToolElicitation instance is an ask; a plain dict with an elicitation key a tool returns is a value.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_denied",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_lookalike_is_a_value"
+      ]
+    },
+    {
+      "id": "break-does-not-abort",
+      "translates": "break-does-not-abort",
+      "guarantee": "Leaving the iteration (aclose) before result is read aborts the run: result ends with aborted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.unit.test_loop.HooksTest.test_prepare_model",
+        "tests.unit.test_loop.RunHandleTest.test_closed_early",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_at_the_end",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"
+      ]
+    },
+    {
+      "id": "terminal-break-aborts",
+      "translates": "terminal-break-aborts",
+      "guarantee": "Leaving the events at the terminal event aborts nothing: the model's signal stays unaborted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.unit.test_loop.HooksTest.test_prepare_model",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_at_the_end"
+      ]
+    },
+    {
+      "id": "second-iteration-allowed",
+      "translates": "second-iteration-allowed",
+      "guarantee": "A RunHandle is single-consumer: a second iteration raises LugosError run_consumed.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_run_handle.RunHandleTest.test_result_and_iteration",
+        "tests.unit.test_loop.RunHandleTest.test_consumed_once",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_run_has_one_consumer"
+      ]
+    },
+    {
+      "id": "max-steps-off-by-one",
+      "translates": "max-steps-off-by-one",
+      "guarantee": "The run ends with max_steps after budget.max_steps steps: no model call beyond max_steps.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_cancellation.CancellationTest.test_one_terminal_event",
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
+        "tests.acceptance.test_long_run.LongRunTest.test_long_run",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_max_steps",
+        "tests.unit.test_transition_properties.TransitionPropertiesTest.test_generated_runs",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_max_steps"
+      ]
+    },
+    {
+      "id": "request-omits-max-output-tokens",
+      "translates": "request-omits-max-output-tokens",
+      "guarantee": "With an output limit, the model request carries the output tokens left as max_output_tokens.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_budgets.BudgetsTest.test_output_bound",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_output_allowance",
+        "tests.unit.test_prepare_model.PrepareModelTest.test_no_preparing_middleware",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_output_tokens"
+      ]
+    },
+    {
+      "id": "missing-usage-not-estimated",
+      "translates": "missing-usage-not-estimated",
+      "guarantee": "A missing reported count is replaced by its worst case and the usage is marked estimated=True.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_failed_model_call_is_charged",
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_budgets.BudgetsTest.test_request_not_sent",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_no_finish_part",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.unit.test_transition.TransitionTest.test_failed_model_call",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_abort_during_a_model_stream",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_coded_model_error_is_a_value",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish",
+        "tests.usage.test_keep_provider_data_between_model_calls.KeepProviderDataBetweenModelCallsTest.test_provider_data_that_is_not_json",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_failure_before_and_after_the_request_was_sent",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_missing_usage_is_charged_at_its_worst_case",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_model_call_is_charged"
+      ]
+    },
+    {
+      "id": "negative-usage-trusted",
+      "translates": "negative-usage-trusted",
+      "guarantee": "A reported count that is not a non-negative integer (e.g. negative) is replaced by its worst case, estimated.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_missing_usage_is_charged_at_its_worst_case"
+      ]
+    },
+    {
+      "id": "usage-event-skipped",
+      "translates": "usage-event-skipped",
+      "guarantee": "Each model call emits a UsageReported event with the tokens counted for it, and run usage sums them.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_held_text.HeldTextTest.test_held_reply",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_text_without_tool_call",
+        "tests.acceptance.test_budgets.BudgetsTest.test_failed_model_call_is_charged",
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_budgets.BudgetsTest.test_output_bound",
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_budgets.BudgetsTest.test_request_not_sent",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_budgets.BudgetsTest.test_usage_events",
+        "tests.acceptance.test_cancellation.CancellationTest.test_abort_ends_the_run_at_once",
+        "tests.acceptance.test_cancellation.CancellationTest.test_deaf_model",
+        "tests.acceptance.test_cancellation.CancellationTest.test_one_terminal_event",
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_incomplete_finish_reason",
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_no_finish_part",
+        "tests.acceptance.test_interrupt_resume.InterruptResumeTest.test_interrupt",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_run_handle.RunHandleTest.test_result_and_iteration",
+        "tests.acceptance.test_text_run.TextRunTest.test_events_and_result",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_call_then_result",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_output_allowance",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_details_summed",
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.unit.test_prepare_model.PrepareModelTest.test_no_preparing_middleware",
+        "tests.unit.test_transition.TransitionTest.test_failed_model_call",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_at_the_end",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_abort_during_a_model_stream",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_model_guides",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_guides",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_coded_model_error_is_a_value",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_reply_cut_short",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish",
+        "tests.usage.test_keep_a_run_as_json.KeepARunAsJsonTest.test_events_and_result",
+        "tests.usage.test_keep_provider_data_between_model_calls.KeepProviderDataBetweenModelCallsTest.test_provider_data_that_is_not_json",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_failure_before_and_after_the_request_was_sent",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_output_tokens",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_missing_usage_is_charged_at_its_worst_case",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_model_call_is_charged",
+        "tests.usage.test_read_the_cache_and_reasoning_tokens_of_a_run.ReadTheCacheAndReasoningTokensOfARunTest.test_details_per_model_call_and_over_a_run",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_held_text",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_json_lines"
+      ]
+    },
+    {
+      "id": "request-not-sent-charged",
+      "translates": "request-not-sent-charged",
+      "guarantee": "A model call whose ErrorPart says request_sent=False is not counted and emits no usage event.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_request_not_sent",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_failure_before_and_after_the_request_was_sent"
+      ]
+    },
+    {
+      "id": "length-finish-accepted",
+      "translates": "length-finish-accepted",
+      "guarantee": "A reply whose finish reason is length ends the run with RunFailed code model_incomplete; its text is not an answer.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
+        "tests.acceptance.test_held_text.HeldTextTest.test_nothing_held_is_emitted",
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_incomplete_finish_reason",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_reply_cut_short"
+      ]
+    },
+    {
+      "id": "missing-finish-accepted",
+      "translates": "missing-finish-accepted",
+      "guarantee": "A reply that ends without a FinishPart ends the run with RunFailed code model_incomplete.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_no_finish_part",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish"
+      ]
+    },
+    {
+      "id": "incomplete-reply-not-charged",
+      "translates": "incomplete-reply-not-charged",
+      "guarantee": "An incomplete reply is still charged: a UsageReported event is emitted and counted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_incomplete_finish_reason",
+        "tests.acceptance.test_incomplete_replies.IncompleteRepliesTest.test_no_finish_part",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_reply_cut_short",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish"
+      ]
+    },
+    {
+      "id": "provider-data-not-checked",
+      "translates": "provider-data-not-checked",
+      "guarantee": "Provider data that is not JSON ends the run with RunFailed code provider_data_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_keep_provider_data_between_model_calls.KeepProviderDataBetweenModelCallsTest.test_provider_data_that_is_not_json"
+      ]
+    },
+    {
+      "id": "provider-data-after-text",
+      "translates": "provider-data-after-text",
+      "guarantee": "ProviderDataPart parts come first in the AssistantMessage, before its text and tool calls, so they are sent back in order.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_history_holds_provider_data",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_hooks_see_provider_data",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_resume_keeps_provider_data",
+        "tests.usage.test_keep_provider_data_between_model_calls.KeepProviderDataBetweenModelCallsTest.test_provider_data_first_in_history"
+      ]
+    },
+    {
+      "id": "unknown-tool-wrong-code",
+      "translates": "unknown-tool-wrong-code",
+      "guarantee": "A tool call naming an unknown tool goes back to the model as an error result with code unknown_tool.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answers_and_tool_errors.CodedToolErrorsTest.test_coded_errors",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_errors",
+        "tests.acceptance.test_tool_not_offered.ToolNotOfferedTest.test_tool_not_offered",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model"
+      ]
+    },
+    {
+      "id": "invalid-json-input-wrong-code",
+      "translates": "invalid-json-input-wrong-code",
+      "guarantee": "A tool call with invalid JSON input goes back as an error result with code input_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_errors",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model"
+      ]
+    },
+    {
+      "id": "validate-failure-wrong-code",
+      "translates": "validate-failure-wrong-code",
+      "guarantee": "A tool call whose input fails the tool's validate goes back as an error result with code input_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_answers",
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_edited_input",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_errors",
+        "tests.unit.test_abort_at_once.AbortAtOnceTest.test_hand_written_validator",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model"
+      ]
+    },
+    {
+      "id": "thrown-tool-wrong-code",
+      "translates": "thrown-tool-wrong-code",
+      "guarantee": "A tool that raises produces an error result with code tool_failed; the run goes on.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answers_and_tool_errors.CodedToolErrorsTest.test_coded_errors",
+        "tests.acceptance.test_returned_ask.UncarriedAskTest.test_not_json",
+        "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_errors",
+        "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model"
+      ]
+    },
+    {
+      "id": "idempotency-key-without-step",
+      "translates": "idempotency-key-without-step",
+      "guarantee": "ctx.idempotency_key is run_id:step:index, unique per tool call of the run.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_begin_and_settle",
+        "tests.acceptance.test_durable_runs.IdempotencyKeysTest.test_keys",
+        "tests.acceptance.test_recovery.JournalTest.test_external_call",
+        "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
+        "tests.acceptance.test_recovery.JournalTest.test_retry_dies",
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.acceptance.test_recovery.LostLeaseDuringToolsTest.test_lost_begin",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_durable_rounds",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_lost_process",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_idempotent_tool_runs_again",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_save_points",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_unknown_outcome_asks_a_human"
+      ]
+    },
+    {
+      "id": "edited-input-ignored",
+      "translates": "edited-input-ignored",
+      "guarantee": "An approval with an edited input runs the tool with that input.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_end_tool",
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_edited_input",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input"
+      ]
+    },
+    {
+      "id": "edited-result-not-wrapped",
+      "translates": "edited-result-not-wrapped",
+      "guarantee": "The result of an edited tool call goes back to the model as {editedInput, output}.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_edited_input",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input"
+      ]
+    },
+    {
+      "id": "decision-event-only-for-interrupt",
+      "translates": "decision-event-only-for-interrupt",
+      "guarantee": "A decision other than Proceed (Deny, Guide, Interrupt) emits a DecisionMade event {hook, decision}.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_before_model_deny",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_before_tool_deny_or_guide",
+        "tests.unit.test_loop.HooksTest.test_tool_hooks",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_denies",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_tool_denies_and_guides",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model"
+      ]
+    },
+    {
+      "id": "before-model-deny-proceeds",
+      "translates": "before-model-deny-proceeds",
+      "guarantee": "before_model Deny ends the run with denied without a model call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_cancellation.CancellationTest.test_one_terminal_event",
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_before_model_deny",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_first_deny_short_circuits",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_denies",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_first_decision_ends_the_chain",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model"
+      ]
+    },
+    {
+      "id": "before-model-guide-drops-feedback",
+      "translates": "before-model-guide-drops-feedback",
+      "guarantee": "before_model Guide adds its feedback as a UserMessage before the model call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_model_guides"
+      ]
+    },
+    {
+      "id": "after-model-guide-keeps-reply",
+      "translates": "after-model-guide-keeps-reply",
+      "guarantee": "after_model Guide discards the reply, adds the feedback and starts a new step.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_guided_prose",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
+        "tests.acceptance.test_held_text.HeldTextTest.test_held_reply",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_model_guides"
+      ]
+    },
+    {
+      "id": "after-tool-interrupt-allowed",
+      "translates": "after-tool-interrupt-allowed",
+      "guarantee": "An Interrupt from after_tool ends the run with RunFailed {name: LugosConfigError, code: config_invalid}.",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "before-tool-deny-asks-approval",
+      "translates": "before-tool-deny-asks-approval",
+      "guarantee": "before_tool Deny gives a denied result to the model without running the tool, not an approval request.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_middleware.MiddlewareTest.test_before_tool_deny_or_guide",
+        "tests.acceptance.test_tool_not_offered.ToolNotOfferedTest.test_tool_not_offered",
+        "tests.acceptance.test_answers_and_tool_errors.CodedToolErrorsTest.test_coded_errors",
+        "tests.acceptance.test_elicitation.ElicitationTest.test_interrupts",
+        "tests.unit.test_loop.HooksTest.test_tool_hooks",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_before_tool_denies_and_guides"
+      ]
+    },
+    {
+      "id": "after-tool-deny-keeps-result",
+      "translates": "after-tool-deny-keeps-result",
+      "guarantee": "after_tool Deny or Guide replaces the tool result by a denied result or by the feedback.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_answers",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_denied_answer_goes_back_to_the_model",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_tool_replaces_results"
+      ]
+    },
+    {
+      "id": "approval-request-without-effect",
+      "translates": "approval-request-without-effect",
+      "guarantee": "An ApprovalRequest about a tool call carries the tool's effect.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_elicitation.ElicitationTest.test_interrupts",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.unit.test_loop.ToolsTest.test_approval_predicate",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute"
+      ]
+    },
+    {
+      "id": "denied-reason-dropped",
+      "translates": "denied-reason-dropped",
+      "guarantee": "A Denied answer gives the model a denied result whose message is the answer's reason.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_denied_reason",
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_denied",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_unknown_outcome_asks_a_human"
+      ]
+    },
+    {
+      "id": "before-model-denied-calls-model",
+      "translates": "before-model-denied-calls-model",
+      "guarantee": "Resuming a before_model interrupt with Denied ends the run with denied, without a model call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_before_model_hook_interrupts"
+      ]
+    },
+    {
+      "id": "resume-forgets-steps",
+      "translates": "resume-forgets-steps",
+      "guarantee": "A resumed execution enforces max_steps from the steps the state carries: interrupting cannot bypass the step limit.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_external_call",
+        "tests.acceptance.test_recovery.JournalTest.test_retry_dies",
+        "tests.acceptance.test_durable_runs.IdempotencyKeysTest.test_keys",
+        "tests.acceptance.test_interrupt_resume.InterruptResumeTest.test_resume_approved",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_durable_rounds",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_lost_process",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_idempotent_tool_runs_again",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_model_call_is_charged",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_saved_outcome_is_not_run_again",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_unknown_outcome_asks_a_human"
+      ]
+    },
+    {
+      "id": "resume-forgets-usage",
+      "translates": "resume-forgets-usage",
+      "guarantee": "A resumed execution enforces the token limits from the usage the state carries, and hooks see that usage.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget"
+      ]
+    },
+    {
+      "id": "elicitation-answer-not-passed",
+      "translates": "elicitation-answer-not-passed",
+      "guarantee": "An approved elicitation runs the tool once with ctx.answer equal to the content.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_elicitation.ElicitationTest.test_answers",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_durable_rounds",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_lost_process",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute"
+      ]
+    },
+    {
+      "id": "end-first-call-wins",
+      "translates": "end-first-call-wins",
+      "guarantee": "With several end tool calls in one reply, the last kept one in reply order gives the output.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_end_tool",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_later_answer_gives_the_output"
+      ]
+    },
+    {
+      "id": "end-value-ignores-after-tool-deny",
+      "translates": "end-value-ignores-after-tool-deny",
+      "guarantee": "A value after_tool did not let through is never an end value: it goes back to the model.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_answers",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_denied_answer_goes_back_to_the_model"
+      ]
+    },
+    {
+      "id": "tool-only-reply-without-call-accepted",
+      "translates": "tool-only-reply-without-call-accepted",
+      "guarantee": "With end_on, a reply without tool calls ends the run with RunFailed code tool_call_missing.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_text_without_tool_call",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_reply_without_tool_call"
+      ]
+    },
+    {
+      "id": "endon-text-streamed",
+      "translates": "endon-text-streamed",
+      "guarantee": "With end_on (tool-only answer mode) no TextDelta is ever emitted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_end_tool",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_guided_prose",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_refused_configurations",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_text_without_tool_call",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_answer_tool_value_is_the_output",
+        "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_reply_without_tool_call"
+      ]
+    },
+    {
+      "id": "output-not-validated",
+      "translates": "output-not-validated",
+      "guarantee": "A structured answer that fails validation ends the run with RunFailed code output_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_structured_output.StructuredOutputTest.test_valid_and_invalid",
+        "tests.usage.test_return_structured_output.ReturnStructuredOutputTest.test_invalid_answer"
+      ]
+    },
+    {
+      "id": "output-stored-after-transform",
+      "translates": "output-stored-after-transform",
+      "guarantee": "A conversation stores the parsed JSON answer before any transform the validator applies.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-after-input",
+      "translates": "history-after-input",
+      "guarantee": "Loaded exchanges are sent after the SystemMessage and before the new input.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-json-output-not-stringified",
+      "translates": "history-json-output-not-stringified",
+      "guarantee": "A non-string exchange output is sent back as its JSON text.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "lease-lost-wrong-code",
+      "translates": "lease-lost-wrong-code",
+      "guarantee": "A save answered lost ends the run with RunFailed code lease_lost.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_durable_runs.LostLeasesTest.test_lost_lease",
+        "tests.acceptance.test_recovery.LostLeaseDuringToolsTest.test_lost_begin",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save"
+      ]
+    },
+    {
+      "id": "journaled-outcome-reexecuted",
+      "translates": "journaled-outcome-reexecuted",
+      "guarantee": "A tool call whose key has an outcome in the journal is never executed again: the journaled outcome is its result.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_saved_outcome_is_not_run_again"
+      ]
+    },
+    {
+      "id": "unknown-outcome-idempotent-asks",
+      "translates": "unknown-outcome-idempotent-asks",
+      "guarantee": "An unknown outcome of an idempotent tool runs again with the same key without asking a human.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_idempotent_tool_runs_again"
+      ]
+    },
+    {
+      "id": "denied-unknown-outcome-wrong-code",
+      "translates": "denied-unknown-outcome-wrong-code",
+      "guarantee": "A Denied unknown-outcome request gives the model an error result with code tool_outcome_unknown.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_unknown_outcome_asks_a_human"
+      ]
+    },
+    {
+      "id": "recovery-counts-lost-call-as-step",
+      "translates": "recovery-counts-lost-call-as-step",
+      "guarantee": "Recovering from a model checkpoint charges the lost model call but does not count it as a step.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.unit.test_transition_properties.TransitionPropertiesTest.test_generated_runs",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_model_call_is_charged"
+      ]
+    },
+    {
+      "id": "checkpoint-missing-saved-point",
+      "translates": "checkpoint-missing-saved-point",
+      "guarantee": "A checkpoint save carries a SerializedRunState with saved set to its point.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_recovery.JournalTest.test_external_call",
+        "tests.acceptance.test_recovery.JournalTest.test_retry_dies",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_refused_and_aborted",
+        "tests.acceptance.test_durable_runs.SavePointsTest.test_save_points",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_recovery_with_provider_data",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_created_checkpoint_of_a_conversation",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_reply_checkpoints",
+        "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
+        "tests.acceptance.test_recovery.JournalTest.test_unknown_outcome",
+        "tests.acceptance.test_returned_ask.ReturnedAskTest.test_lost_process",
+        "tests.acceptance.test_tool_not_offered.ToolNotOfferedTest.test_tool_not_offered",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_idempotent_tool_runs_again",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_model_call_is_charged",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_save_points",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_saved_outcome_is_not_run_again",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_unknown_outcome_asks_a_human"
+      ]
+    },
+    {
+      "id": "aborted-model-call-not-charged",
+      "translates": "aborted-model-call-not-charged",
+      "guarantee": "An aborted model call is still charged: its usage is counted.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_cancellation.CancellationTest.test_abort_ends_the_run_at_once",
+        "tests.acceptance.test_cancellation.CancellationTest.test_deaf_model",
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_abort_during_a_model_stream"
+      ]
+    },
+    {
+      "id": "inputs-after-end-not-ignored",
+      "translates": "inputs-after-end-not-ignored",
+      "guarantee": "Once a run has ended, no later input changes it: exactly one terminal event, and it is the last.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_transition.TransitionTest.test_failed_model_call",
+        "tests.unit.test_transition_properties.TransitionPropertiesTest.test_generated_runs"
+      ]
+    },
+    {
+      "id": "min-provider-data-reversed",
+      "translates": "min-provider-data-reversed",
+      "guarantee": "The core keeps ProviderDataPart parts in arrival order, first in the AssistantMessage.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_keep_provider_data_between_model_calls.KeepProviderDataBetweenModelCallsTest.test_provider_data_first_in_history"
+      ]
+    },
+    {
+      "id": "min-budget-overshoot-calls-again",
+      "translates": "min-budget-overshoot-calls-again",
+      "guarantee": "A reply that reports more output tokens than its request's max_output_tokens is counted as reported, and the next model call then does not start.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_output_allowance",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_output_tokens"
+      ]
+    },
+    {
+      "id": "output-limit-ignores-used-tokens",
+      "translates": "output-limit-ignores-used-tokens",
+      "guarantee": "max_output_tokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
+        "tests.acceptance.test_budgets.BudgetsTest.test_output_bound",
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_cancellation.CancellationTest.test_one_terminal_event",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_output_allowance",
+        "tests.unit.test_prepare_model.PrepareModelTest.test_no_preparing_middleware",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_output_tokens"
+      ]
+    },
+    {
+      "id": "input-limit-refuses-exact-fit",
+      "translates": "input-limit-refuses-exact-fit",
+      "guarantee": "A model call starts when its input bound fits the input tokens left exactly (request_byte_length <= tokens left).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_input_bound",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_input_tokens_at_the_bound"
+      ]
+    },
+    {
+      "id": "estimated-lost-in-sum",
+      "translates": "estimated-lost-in-sum",
+      "guarantee": "The run usage is estimated when any model call was estimated (add_usage).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.unit.test_runtime.RunResultTest.test_fold",
+        "tests.unit.test_transition.TransitionTest.test_failed_model_call",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_missing_usage_is_charged_at_its_worst_case",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_fold"
+      ]
+    },
+    {
+      "id": "result-keeps-last-usage-only",
+      "translates": "result-keeps-last-usage-only",
+      "guarantee": "result_from_events (and RunHandle.result) sums the usage of every UsageReported event.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_budgets.BudgetsTest.test_quota_policy",
+        "tests.acceptance.test_budgets.BudgetsTest.test_unreported_usage",
+        "tests.acceptance.test_budgets.BudgetsTest.test_usage_events",
+        "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
+        "tests.acceptance.test_recovery.CheckpointRecoveryTest.test_model_checkpoint",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_details_summed",
+        "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.unit.test_runtime.RunResultTest.test_fold",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_model_guides",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_output_tokens",
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_missing_usage_is_charged_at_its_worst_case",
+        "tests.usage.test_read_the_cache_and_reasoning_tokens_of_a_run.ReadTheCacheAndReasoningTokensOfARunTest.test_details_per_model_call_and_over_a_run",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_fold"
+      ]
+    },
+    {
+      "id": "result-drops-interrupt-state",
+      "translates": "result-drops-interrupt-state",
+      "guarantee": "An interrupted run's RunResult carries its SerializedRunState as result.state.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_end_tool",
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_denied_reason",
+        "tests.acceptance.test_answers_and_tool_errors.AnswersTest.test_edited_input",
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_conversation.ConversationTest.test_refused_options",
+        "tests.acceptance.test_durable_runs.IdempotencyKeysTest.test_keys",
+        "tests.acceptance.test_elicitation.ElicitationTest.test_answers",
+        "tests.acceptance.test_elicitation.ElicitationTest.test_interrupts",
+        "tests.acceptance.test_interrupt_resume.InterruptResumeTest.test_interrupt",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_view_never_stored",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_recovery_with_provider_data",
+        "tests.acceptance.test_provider_data.ProviderDataTest.test_resume_keeps_provider_data",
+        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
+        "tests.unit.test_events.EventDataTest.test_result_folds_errors_and_interrupts",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_before_model_hook_interrupts",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_before_tool_hook_interrupts",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_new_instance_resumes",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input",
+        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question",
+        "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store",
+        "tests.usage.test_run_with_the_users_own_model.RunWithTheUsersOwnModelTest.test_per_run_model",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_fold"
+      ]
+    },
+    {
+      "id": "result-ignores-run-error",
+      "translates": "result-ignores-run-error",
+      "guarantee": "A failed run's RunResult carries error SerializableError(name, message, code).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_text_without_tool_call",
+        "tests.acceptance.test_cancellation.CancellationTest.test_model_failure",
+        "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
+        "tests.acceptance.test_structured_output.StructuredOutputTest.test_valid_and_invalid",
+        "tests.unit.test_events.EventDataTest.test_result_folds_errors_and_interrupts",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_coded_model_error_is_a_value",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_reply_cut_short",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_stream_without_finish",
+        "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save",
+        "tests.usage.test_return_structured_output.ReturnStructuredOutputTest.test_invalid_answer",
+        "tests.usage.test_rewrite_a_model_request_before_it_is_sent.RewriteAModelRequestBeforeItIsSentTest.test_changed_system_message",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_fold"
+      ]
+    },
+    {
+      "id": "request-bytes-miss-separators",
+      "translates": "request-bytes-miss-separators",
+      "guarantee": "request_byte_length equals the UTF-8 byte length of the request's JSON text, separators between messages included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_request_byte_length"
+      ]
+    },
+    {
+      "id": "json-bytes-count-utf16-units",
+      "translates": "json-bytes-count-utf16-units",
+      "guarantee": "request_byte_length counts UTF-8 bytes, not characters (non-ASCII text).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_request_byte_length"
+      ]
+    },
+    {
+      "id": "config-error-wrong-code",
+      "translates": "config-error-wrong-code",
+      "guarantee": "LugosConfigError has the stable code config_invalid.",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_wire.WireTest.test_error_parts_hold_exceptions",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+      ]
+    },
+    {
+      "id": "thrown-error-code-dropped",
+      "translates": "thrown-error-code-dropped",
+      "guarantee": "A failed model call or a raising hook ends the run with RunFailed carrying the raised error, its string code included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_cancellation.CancellationTest.test_model_failure",
+        "tests.acceptance.test_prepare_model.PrepareModelTest.test_hook_failure_and_abort",
+        "tests.unit.test_wire.WireTest.test_error_parts_hold_exceptions",
+        "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_misused_hooks_end_with_run_error",
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_coded_model_error_is_a_value"
+      ]
+    },
+    {
+      "id": "random-ids-not-uuids",
+      "translates": "random-ids-not-uuids",
+      "guarantee": "random_ids yields random UUIDs (distinct ids).",
+      "outcome": "caught",
+      "failures": [
+        "tests.unit.test_runtime.RunHandleTest.test_random_ids_by_default",
+        "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store",
+        "tests.usage.test_stream_a_run_to_a_client.StreamARunToAClientTest.test_random_run_ids"
+      ]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "filter-any-clause-suffices",
+      "reason": "Not in Python wave 1: matches_filter and the vector port (packages/core/src/domain/filter.ts, ports/vector.ts) come with the rag package in wave 2 (ADR 0018 section 1; the vector-port usage file is 'pending T20' in conformance/parity/python.md), so python/core has no filter code."
+    },
+    {
+      "translates": "filter-missing-key-matches-null",
+      "reason": "Not in Python wave 1: matches_filter and the vector port (packages/core/src/domain/filter.ts, ports/vector.ts) come with the rag package in wave 2 (ADR 0018 section 1; the vector-port usage file is 'pending T20' in conformance/parity/python.md), so python/core has no filter code."
+    },
+    {
+      "translates": "filter-matches-inherited-key",
+      "reason": "Not in Python wave 1: matches_filter and the vector port (packages/core/src/domain/filter.ts, ports/vector.ts) come with the rag package in wave 2 (ADR 0018 section 1; the vector-port usage file is 'pending T20' in conformance/parity/python.md), so python/core has no filter code."
+    },
+    {
+      "translates": "ch-filter-loose-equality",
+      "reason": "Not in Python wave 1: matches_filter and the vector port (packages/core/src/domain/filter.ts, ports/vector.ts) come with the rag package in wave 2 (ADR 0018 section 1; the vector-port usage file is 'pending T20' in conformance/parity/python.md), so python/core has no filter code."
+    },
+    {
+      "translates": "request-bytes-counts-signal",
+      "reason": "TypeScript-only construct: the reference's ModelRequest carries the AbortSignal as a field that requestByteLength must skip; Python's ModelRequest has no signal field (ModelPort.stream takes the signal as a separate argument), so request_byte_length has nothing to exclude."
+    }
+  ]
+}

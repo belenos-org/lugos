@@ -1,0 +1,430 @@
+{
+  "package": "tools",
+  "language": "python",
+  "reports": [
+    {
+      "id": "schema-pair-validator-dropped",
+      "translates": "schema-pair-validator-dropped",
+      "guarantee": "A tool defined from ToolInputSchema(schema, validate) uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_event_fixtures.ToolsEventFixturesTest.test_code_fixtures",
+        "tests.usage.test_bring_your_own_json_schema.BringYourOwnJsonSchemaTest.test_schema_and_validator",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_valid_input",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_wrong_shape"
+      ]
+    },
+    {
+      "id": "schema-converter-failure-throws-plain-error",
+      "translates": "schema-converter-failure-throws-plain-error",
+      "guarantee": "define_tool raises LugosConfigError, naming the tool, when the input schema holds a value JSON cannot carry, such as a date (the Python counterpart of a schema with no JSON Schema form).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_date_in_schema",
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_schema_not_an_object"
+      ]
+    },
+    {
+      "id": "input-schema-wrong-draft",
+      "translates": "input-schema-wrong-draft",
+      "guarantee": "The model sees input.schema exactly as given, so a draft 2020-12 schema stays draft 2020-12 ($schema unchanged) (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_event_fixtures.ToolsEventFixturesTest.test_code_fixtures",
+        "tests.usage.test_bring_your_own_json_schema.BringYourOwnJsonSchemaTest.test_schema_and_validator",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_valid_input"
+      ]
+    },
+    {
+      "id": "input-schema-not-validated",
+      "translates": "input-schema-not-validated",
+      "guarantee": "The tool validates model input with the input schema's validator: input of the wrong shape becomes input_invalid and execute does not run; execute receives the validated value with defaults applied (FR-TL1).",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_event_fixtures.ToolsEventFixturesTest.test_code_fixtures",
+        "tests.usage.test_bring_your_own_json_schema.BringYourOwnJsonSchemaTest.test_schema_and_validator",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_valid_input",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_wrong_shape"
+      ]
+    },
+    {
+      "id": "timeout-zero-accepted",
+      "translates": "timeout-zero-accepted",
+      "guarantee": "define_tool raises LugosConfigError for a timeout_ms that is not a positive number, 0 included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_timeout_ms"
+      ]
+    },
+    {
+      "id": "max-result-bytes-fraction-accepted",
+      "translates": "max-result-bytes-fraction-accepted",
+      "guarantee": "define_tool raises LugosConfigError for a max_result_bytes that is not an integer (a float such as 100.5).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_retrying.NeverRetriedTest.test_refused_policies",
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_max_result_bytes"
+      ]
+    },
+    {
+      "id": "max-result-bytes-minimum-off-by-one",
+      "translates": "max-result-bytes-minimum-off-by-one",
+      "guarantee": "A max_result_bytes of exactly 64 (MINIMUM_RESULT_BYTES) is accepted; below it LugosConfigError is raised (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_bytes_not_characters",
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_fits",
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_longest_prefix",
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_max_result_bytes",
+        "tests.usage.test_report_a_tool_failure_to_the_model.ReportAToolFailureToTheModelTest.test_coded_and_plain"
+      ]
+    },
+    {
+      "id": "minimum-result-bytes-too-small",
+      "translates": "minimum-result-bytes-too-small",
+      "guarantee": "MINIMUM_RESULT_BYTES is 64, so every truncated replacement fits the cap; a max_result_bytes below 64 raises LugosConfigError (FR-TL5).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_max_result_bytes"
+      ]
+    },
+    {
+      "id": "injected-timeout-signal-ignored",
+      "translates": "injected-timeout-signal-ignored",
+      "guarantee": "An injected timeout_signal decides when the tool call times out, so timeouts are deterministic in tests (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_already_fired",
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_in_time_or_raising"
+      ]
+    },
+    {
+      "id": "already-fired-timeout-hangs",
+      "translates": "already-fired-timeout-hangs",
+      "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once, without waiting for execute.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_already_fired"
+      ]
+    },
+    {
+      "id": "timeout-waits-for-execute",
+      "translates": "timeout-waits-for-execute",
+      "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "timeout-does-not-abort-tool-signal",
+      "translates": "timeout-does-not-abort-tool-signal",
+      "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_timeout_fires"
+      ]
+    },
+    {
+      "id": "run-abort-not-forwarded-to-timed-tool",
+      "translates": "run-abort-not-forwarded-to-timed-tool",
+      "guarantee": "For a tool with timeout_ms, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3).",
+      "outcome": "caught",
+      "failures": ["(timeout after 600 s)"]
+    },
+    {
+      "id": "timeout-wrong-error-code",
+      "translates": "timeout-wrong-error-code",
+      "guarantee": "A timed-out tool call returns a ToolError with code tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_already_fired",
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_default_timer",
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_timeout_fires"
+      ]
+    },
+    {
+      "id": "timed-tool-context-dropped",
+      "translates": "timed-tool-context-dropped",
+      "guarantee": "With timeout_ms set, execute still receives the whole ToolContext: context and idempotency_key included.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_in_time_or_raising"
+      ]
+    },
+    {
+      "id": "tool-error-checked-by-output-schema",
+      "translates": "tool-error-checked-by-output-schema",
+      "guarantee": "A ToolError returned by execute passes through unchanged, past the output validator (FR-RV1).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_report_a_tool_failure_to_the_model.ReportAToolFailureToTheModelTest.test_coded_and_plain"
+      ]
+    },
+    {
+      "id": "output-invalid-wrong-code",
+      "translates": "output-invalid-wrong-code",
+      "guarantee": "A value the output validator refuses becomes a ToolError with code output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_report_a_tool_failure_to_the_model.ReportAToolFailureToTheModelTest.test_coded_and_plain",
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_nothing_returned",
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_refused_value",
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_transforming_validators"
+      ]
+    },
+    {
+      "id": "output-validated-value-dropped",
+      "translates": "output-validated-value-dropped",
+      "guarantee": "A value the output validator accepts is replaced by the validated value (transforms and defaults applied).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_transforming_validators"
+      ]
+    },
+    {
+      "id": "output-invalid-leaks-value",
+      "translates": "output-invalid-leaks-value",
+      "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_refused_value"
+      ]
+    },
+    {
+      "id": "truncation-counts-utf16-units",
+      "translates": "truncation-counts-utf16-units",
+      "guarantee": "The cap compares the UTF-8 byte size of the result's JSON text, not its length in characters: multi-byte text over the cap in bytes is truncated (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_bytes_not_characters"
+      ]
+    },
+    {
+      "id": "truncation-at-exact-cap",
+      "translates": "truncation-at-exact-cap",
+      "guarantee": "A result whose JSON text is exactly max_result_bytes is returned unchanged; only a larger one is truncated.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_fits"
+      ]
+    },
+    {
+      "id": "original-bytes-counts-utf16-units",
+      "translates": "original-bytes-counts-utf16-units",
+      "guarantee": "TruncatedResult originalBytes is the UTF-8 byte length of the result's JSON text, not its length in characters (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_bytes_not_characters",
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_longest_prefix"
+      ]
+    },
+    {
+      "id": "truncation-ignores-escape-cost",
+      "translates": "truncation-ignores-escape-cost",
+      "guarantee": "The serialized TruncatedResult stays within max_result_bytes, even for quote- and backslash-heavy text, since escapes count at their serialized size (FR-TL4).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_longest_prefix"
+      ]
+    },
+    {
+      "id": "preview-not-longest",
+      "translates": "preview-not-longest",
+      "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_longest_prefix"
+      ]
+    },
+    {
+      "id": "idempotent-true-dropped",
+      "translates": "idempotent-true-dropped",
+      "guarantee": "idempotent=True passes through to the Tool; without it the Tool's idempotent is the default False (FR-IK2).",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_retrying.IdempotentTest.test_failed_threw_then_value",
+        "tests.acceptance.test_retrying.IdempotentTest.test_scripted_outcomes",
+        "tests.acceptance.test_retrying.NeverRetriedTest.test_sleep_aborted",
+        "tests.conformance.test_event_fixtures.ToolsEventFixturesTest.test_code_fixtures",
+        "tests.usage.test_declare_a_tool_idempotent.DeclareAToolIdempotentTest.test_idempotent",
+        "tests.usage.test_retry_an_idempotent_tool.RetryAnIdempotentToolTest.test_retry"
+      ]
+    },
+    {
+      "id": "needs-approval-true-dropped",
+      "translates": "needs-approval-true-dropped",
+      "guarantee": "needs_approval passes through unchanged, both True and a predicate: a tool with needs_approval=True interrupts the run for approval.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_ask_approval_before_a_tool_call.AskApprovalBeforeAToolCallTest.test_predicate"
+      ]
+    },
+    {
+      "id": "ch-description-replaced-by-name",
+      "translates": "ch-description-replaced-by-name",
+      "guarantee": "The model sees the tool's description as written in the definition.",
+      "outcome": "caught",
+      "failures": [
+        "tests.conformance.test_event_fixtures.ToolsEventFixturesTest.test_code_fixtures",
+        "tests.usage.test_define_a_tool_from_a_schema.DefineAToolFromASchemaTest.test_valid_input"
+      ]
+    },
+    {
+      "id": "ch-effect-forced-read",
+      "translates": "ch-effect-forced-read",
+      "guarantee": "effect passes through unchanged, so a write tool's approval request carries effect write.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_ask_approval_before_a_tool_call.AskApprovalBeforeAToolCallTest.test_predicate"
+      ]
+    },
+    {
+      "id": "ch-approval-predicate-becomes-true",
+      "translates": "ch-approval-predicate-becomes-true",
+      "guarantee": "needs_approval may be a predicate that asks only when the input calls for it; it is not turned into True.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_ask_approval_before_a_tool_call.AskApprovalBeforeAToolCallTest.test_predicate"
+      ]
+    },
+    {
+      "id": "ch-async-output-validator-not-awaited",
+      "translates": "ch-async-output-validator-not-awaited",
+      "guarantee": "output accepts any Validator, including one whose call returns an awaitable: its result is awaited.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_transforming_validators"
+      ]
+    },
+    {
+      "id": "ch-output-schema-skipped-for-nothing",
+      "translates": "ch-output-schema-skipped-for-nothing",
+      "guarantee": "A value the output validator refuses, nothing (None) included, becomes output_invalid (FR-TL2).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_nothing_returned"
+      ]
+    },
+    {
+      "id": "ch-thrown-error-reported-as-timeout",
+      "translates": "ch-thrown-error-reported-as-timeout",
+      "guarantee": "A timed tool that raises before its time limit gives tool_failed, not tool_timeout.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_in_time_or_raising"
+      ]
+    },
+    {
+      "id": "ch-run-abort-reported-as-timeout",
+      "translates": "ch-run-abort-reported-as-timeout",
+      "guarantee": "A run abort is not a tool timeout: a tool that raises on the run's abort is not reported as tool_timeout (FR-TL3).",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_abort_is_not_a_timeout"
+      ]
+    },
+    {
+      "id": "ch-timeout-signal-given-seconds",
+      "translates": "ch-timeout-signal-given-seconds",
+      "guarantee": "timeout_signal receives timeout_ms in milliseconds.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_in_time_or_raising"
+      ]
+    },
+    {
+      "id": "ch-timeout-applies-only-with-injected-signal",
+      "translates": "ch-timeout-applies-only-with-injected-signal",
+      "guarantee": "timeout_ms alone bounds a tool call with the default timer on the running event loop.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_default_timer"
+      ]
+    },
+    {
+      "id": "ch-system-timeout-in-seconds",
+      "translates": "ch-system-timeout-in-seconds",
+      "guarantee": "The default timer fires after timeout_ms milliseconds, not seconds.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_bound_a_tool_call_in_time.BoundAToolCallInTimeTest.test_default_timer"
+      ]
+    },
+    {
+      "id": "ch-input-schema-not-plain-json",
+      "translates": "ch-input-schema-not-plain-json",
+      "guarantee": "An input schema that is not a JSON object (a list read from a file, say) is refused with LugosConfigError.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_schema_not_an_object"
+      ]
+    },
+    {
+      "id": "ch-max-result-bytes-error-unnamed",
+      "translates": "ch-max-result-bytes-error-unnamed",
+      "guarantee": "The LugosConfigError for a bad max_result_bytes names the tool, as the timeout_ms one does.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_max_result_bytes"
+      ]
+    },
+    {
+      "id": "ch-idempotent-false-becomes-true",
+      "translates": "ch-idempotent-false-becomes-true",
+      "guarantee": "idempotent passes through unchanged: a tool declared idempotent=False, or without idempotent, is not idempotent.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_retrying.NotIdempotentTest.test_returned_unchanged",
+        "tests.usage.test_declare_a_tool_idempotent.DeclareAToolIdempotentTest.test_idempotent",
+        "tests.usage.test_retry_an_idempotent_tool.RetryAnIdempotentToolTest.test_retry"
+      ]
+    },
+    {
+      "id": "ch-tool-error-truncated-by-cap",
+      "translates": "ch-tool-error-truncated-by-cap",
+      "guarantee": "A ToolError from execute passes unchanged past the output validator and the size cap (FR-RV1): a long coded error is not truncated.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_report_a_tool_failure_to_the_model.ReportAToolFailureToTheModelTest.test_coded_and_plain"
+      ]
+    },
+    {
+      "id": "py-timeout-infinite-accepted",
+      "translates": "none",
+      "guarantee": "define_tool raises LugosConfigError for a timeout_ms that is not finite (inf, nan), as the reference refuses a non-finite number.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_timeout_ms"
+      ]
+    },
+    {
+      "id": "py-max-result-bytes-bool-accepted",
+      "translates": "none",
+      "guarantee": "define_tool raises LugosConfigError for a max_result_bytes that is a bool (True is an int in Python), as the reference refuses a non-number.",
+      "outcome": "caught",
+      "failures": ["tests.acceptance.test_retrying.NeverRetriedTest.test_refused_policies"]
+    },
+    {
+      "id": "py-non-json-schema-accepted",
+      "translates": "none",
+      "guarantee": "An input schema holding a value JSON cannot carry (a date) is refused with LugosConfigError, so the model only ever sees JSON data.",
+      "outcome": "caught",
+      "failures": [
+        "tests.usage.test_fix_a_refused_tool_definition.FixARefusedToolDefinitionTest.test_date_in_schema"
+      ]
+    }
+  ],
+  "reasons": [
+    {
+      "translates": "schema-without-json-schema-throws-plain-error",
+      "reason": "TypeScript-only construct: a Standard Schema validator passed alone, with no Standard JSON Schema form. Python has no Standard Schema; ToolInputSchema takes the JSON Schema and the validator, both required, so no such input exists at run time (decisions, 4 Dec, M15 T10 (2); parity map row ts-only)."
+    },
+    {
+      "translates": "input-schema-uses-output-form",
+      "reason": "TypeScript-only construct: the choice between the input and output forms of Standard JSON Schema's conversion (jsonSchema.input versus jsonSchema.output). Python has no Standard Schema and no conversion: ToolInputSchema.schema is the caller's JSON Schema, given as is, so whether a defaulted field is optional is the caller's schema, not lugos code (decisions, 4 Dec, M15 T10 (2)). That the model sees the schema unchanged is planted as input-schema-wrong-draft."
+    },
+    {
+      "translates": "preview-splits-surrogate-pair",
+      "reason": "TypeScript-only construct: UTF-16 surrogate pairs. A JavaScript string is indexed by UTF-16 code units, so the reference guards against cutting between a high and a low surrogate; a Python str is indexed by code points, so text[:end] cannot split a character and truncate has no such guard to break (decisions, 4 Dec, M15 T10 (4)). The preview's character boundaries stay tested by FR-TL4's port."
+    }
+  ]
+}

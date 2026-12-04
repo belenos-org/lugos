@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// FR-LANG17 (ADR 0018, section 8): `py-pack` builds each Python distribution offline (`uv build`,
+// from the uv cache that `install` filled), inspects its wheel, installs the wheels into a fresh
+// virtual environment and runs each package's usage tests against them, from the package folder,
+// whose `src/` is not on the path: the tests import lugos as an application that installed it.
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pythonPackageDirectories } from './size-languages.ts'
+
+/** The problems of one wheel, from its file names and its METADATA text, each naming the wheel. */
+export function wheelProblems(
+  wheel: string,
+  module: string,
+  names: readonly string[],
+  metadata: string,
+): string[] {
+  const problems: string[] = []
+  for (const licence of ['LICENSE', 'LICENSE.fr']) {
+    if (!names.some((name) => name.endsWith(`.dist-info/licenses/${licence}`))) {
+      problems.push(`${wheel}: no ${licence} in the wheel's licenses`)
+    }
+  }
+  const typed = `${module.replaceAll('.', '/')}/py.typed`
+  if (!names.includes(typed)) problems.push(`${wheel}: no ${typed}`)
+  const fields = metadata.split('\n').map((line) => line.trim())
+  for (const field of ['License-Expression: CECILL-C', 'Requires-Python: >=3.11']) {
+    if (!fields.includes(field)) problems.push(`${wheel}: METADATA lacks ${field}`)
+  }
+  for (const line of fields) {
+    const requirement = /^Requires-Dist:\s*(.+)$/.exec(line)?.[1]
+    if (requirement === undefined || requirement.includes('extra ==')) continue
+    if (!/^lugos-[a-z-]+\b/.test(requirement)) {
+      problems.push(`${wheel}: Requires-Dist ${requirement} is outside lugos`)
+    }
+  }
+  return problems
+}
+
+/** A wheel's file names and METADATA, read with the interpreter's `zipfile`. */
+function readWheel(python: string, path: string): { names: string[]; metadata: string } {
+  const script = [
+    'import json, sys, zipfile',
+    'z = zipfile.ZipFile(sys.argv[1])',
+    'names = z.namelist()',
+    'meta = next(n for n in names if n.endswith(".dist-info/METADATA"))',
+    'print(json.dumps({"names": names, "metadata": z.read(meta).decode()}))',
+  ].join('\n')
+  const result = spawnSync(python, ['-c', script, path], { encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`cannot read ${path}: ${result.stderr}`)
+  return JSON.parse(result.stdout)
+}
+
+const run = (command: string, args: string[], cwd: string) =>
+  spawnSync(command, args, { cwd, stdio: 'inherit' }).status === 0
+
+/**
+ * Builds, inspects, installs and tests the Python wheels with the interpreter `python` (the
+ * image's), in a temporary folder outside the tree, where pyright would find a second copy of each
+ * package. Returns the failures, each naming its subject.
+ */
+export async function runPyPack(root: string, python: string, label: string): Promise<string[]> {
+  const base = mkdtempSync(join(tmpdir(), `lugos-py-pack-${label}-`))
+  try {
+    return await packIn(root, python, label, base)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+}
+
+async function packIn(root: string, python: string, label: string, base: string) {
+  const failures: string[] = []
+  const dist = join(base, 'dist')
+  const venv = join(base, 'venv')
+  mkdirSync(dist)
+  const packages = await pythonPackageDirectories(root)
+  for (const directory of packages) {
+    const name = `lugos-${directory}`
+    console.log(`py-pack: building ${name}`)
+    const built = run(
+      'uv',
+      ['build', '--offline', '--wheel', '--package', name, '--out-dir', dist],
+      join(root, 'python'),
+    )
+    if (!built) failures.push(`python/${directory}: uv build failed`)
+  }
+  const wheels = readdirSync(dist).filter((file) => file.endsWith('.whl'))
+  for (const directory of packages) {
+    const prefix = `lugos_${directory.replaceAll('-', '_')}-`
+    const wheel = wheels.find((file) => file.startsWith(prefix))
+    if (wheel === undefined) {
+      failures.push(`python/${directory}: no wheel built`)
+      continue
+    }
+    const { names, metadata } = readWheel(python, join(dist, wheel))
+    failures.push(
+      ...wheelProblems(wheel, `lugos.${directory.replaceAll('-', '_')}`, names, metadata),
+    )
+  }
+  if (failures.length > 0) return failures
+  const installed =
+    run('uv', ['venv', '--offline', '--python', python, venv], root) &&
+    run(
+      'uv',
+      [
+        ...['pip', 'install', '--offline', '--no-index', '--find-links', dist],
+        ...['--python', join(venv, 'bin', 'python')],
+        ...packages.map((directory) => `lugos-${directory}`),
+      ],
+      root,
+    )
+  if (!installed) return [`${venv}: the wheels did not install`]
+  for (const directory of packages) {
+    // The usage tests must import the installed wheel, never the source tree.
+    const module = `lugos.${directory.replaceAll('-', '_')}`
+    const found = spawnSync(
+      join(venv, 'bin', 'python'),
+      ['-c', `import ${module}; print(${module}.__file__)`],
+      { cwd: join(root, 'python', directory), encoding: 'utf8' },
+    )
+    if (!found.stdout.startsWith(venv)) {
+      failures.push(`python/${directory}: ${module} is not imported from the installed wheel`)
+    }
+  }
+  for (const directory of packages) {
+    const cwd = join(root, 'python', directory)
+    if (!existsSync(join(cwd, 'tests', 'usage'))) continue
+    console.log(`py-pack: python/${directory} usage tests against the installed wheels (${label})`)
+    const passed = run(
+      join(venv, 'bin', 'python'),
+      ['-m', 'unittest', 'discover', '-s', 'tests/usage', '-t', '.'],
+      cwd,
+    )
+    if (!passed) failures.push(`python/${directory}: the usage tests failed against the wheels`)
+  }
+  return failures
+}

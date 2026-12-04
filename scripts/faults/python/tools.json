@@ -1,0 +1,358 @@
+[
+  {
+    "id": "schema-pair-validator-dropped",
+    "translates": "schema-pair-validator-dropped",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "validate=input.validate,",
+    "replace": "validate=None,",
+    "guarantee": "A tool defined from ToolInputSchema(schema, validate) uses its validator: input the validator refuses becomes an input_invalid error result and execute does not run."
+  },
+  {
+    "translates": "schema-without-json-schema-throws-plain-error",
+    "reason": "TypeScript-only construct: a Standard Schema validator passed alone, with no Standard JSON Schema form. Python has no Standard Schema; ToolInputSchema takes the JSON Schema and the validator, both required, so no such input exists at run time (decisions, 4 Dec, M15 T10 (2); parity map row ts-only)."
+  },
+  {
+    "id": "schema-converter-failure-throws-plain-error",
+    "translates": "schema-converter-failure-throws-plain-error",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "raise LugosConfigError(f\"the input schema of {name} is not a JSON object of JSON data\")",
+    "replace": "raise TypeError(f\"the input schema of {name} is not a JSON object of JSON data\")",
+    "guarantee": "define_tool raises LugosConfigError, naming the tool, when the input schema holds a value JSON cannot carry, such as a date (the Python counterpart of a schema with no JSON Schema form)."
+  },
+  {
+    "translates": "input-schema-uses-output-form",
+    "reason": "TypeScript-only construct: the choice between the input and output forms of Standard JSON Schema's conversion (jsonSchema.input versus jsonSchema.output). Python has no Standard Schema and no conversion: ToolInputSchema.schema is the caller's JSON Schema, given as is, so whether a defaulted field is optional is the caller's schema, not lugos code (decisions, 4 Dec, M15 T10 (2)). That the model sees the schema unchanged is planted as input-schema-wrong-draft."
+  },
+  {
+    "id": "input-schema-wrong-draft",
+    "translates": "input-schema-wrong-draft",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "input_schema=input.schema,",
+    "replace": "input_schema={**input.schema, \"$schema\": \"http://json-schema.org/draft-07/schema#\"},",
+    "guarantee": "The model sees input.schema exactly as given, so a draft 2020-12 schema stays draft 2020-12 ($schema unchanged) (FR-TL1)."
+  },
+  {
+    "id": "input-schema-not-validated",
+    "translates": "input-schema-not-validated",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "validate=input.validate,",
+    "replace": "validate=None,",
+    "guarantee": "The tool validates model input with the input schema's validator: input of the wrong shape becomes input_invalid and execute does not run; execute receives the validated value with defaults applied (FR-TL1)."
+  },
+  {
+    "id": "timeout-zero-accepted",
+    "translates": "timeout-zero-accepted",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "timeout_ms > 0 and",
+    "replace": "timeout_ms >= 0 and",
+    "guarantee": "define_tool raises LugosConfigError for a timeout_ms that is not a positive number, 0 included."
+  },
+  {
+    "id": "max-result-bytes-fraction-accepted",
+    "translates": "max-result-bytes-fraction-accepted",
+    "file": "python/tools/src/lugos/tools/_domain/json.py",
+    "find": "isinstance(value, int) and not isinstance(value, bool) and value >= least",
+    "replace": "isinstance(value, (int, float)) and not isinstance(value, bool) and value >= least",
+    "guarantee": "define_tool raises LugosConfigError for a max_result_bytes that is not an integer (a float such as 100.5)."
+  },
+  {
+    "id": "max-result-bytes-minimum-off-by-one",
+    "translates": "max-result-bytes-minimum-off-by-one",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "not is_whole(max_result_bytes, MINIMUM_RESULT_BYTES)",
+    "replace": "not is_whole(max_result_bytes, MINIMUM_RESULT_BYTES + 1)",
+    "guarantee": "A max_result_bytes of exactly 64 (MINIMUM_RESULT_BYTES) is accepted; below it LugosConfigError is raised (FR-TL5)."
+  },
+  {
+    "id": "minimum-result-bytes-too-small",
+    "translates": "minimum-result-bytes-too-small",
+    "file": "python/tools/src/lugos/tools/_domain/truncation.py",
+    "find": "_replacement(2**53 - 1, \"\")",
+    "replace": "_replacement(0, \"\")",
+    "guarantee": "MINIMUM_RESULT_BYTES is 64, so every truncated replacement fits the cap; a max_result_bytes below 64 raises LugosConfigError (FR-TL5)."
+  },
+  {
+    "id": "injected-timeout-signal-ignored",
+    "translates": "injected-timeout-signal-ignored",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "timer_of = timeout_signal or _system_timeout",
+    "replace": "timer_of = _system_timeout",
+    "guarantee": "An injected timeout_signal decides when the tool call times out, so timeouts are deterministic in tests (FR-TL3)."
+  },
+  {
+    "id": "already-fired-timeout-hangs",
+    "translates": "already-fired-timeout-hangs",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "expiry = asyncio.ensure_future(timer.wait())",
+    "replace": "expiry = work if timer.aborted else asyncio.ensure_future(timer.wait())",
+    "guarantee": "A timeout signal that has already fired when the tool call starts yields tool_timeout at once, without waiting for execute."
+  },
+  {
+    "id": "timeout-waits-for-execute",
+    "translates": "timeout-waits-for-execute",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "return_when=asyncio.FIRST_COMPLETED",
+    "replace": "return_when=asyncio.ALL_COMPLETED",
+    "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3)."
+  },
+  {
+    "id": "timeout-does-not-abort-tool-signal",
+    "translates": "timeout-does-not-abort-tool-signal",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "signal = AbortSignal.any((ctx.signal, timer))",
+    "replace": "signal = ctx.signal",
+    "guarantee": "When the timeout fires, the tool's own signal (ctx.signal in execute) is aborted (FR-TL3)."
+  },
+  {
+    "id": "run-abort-not-forwarded-to-timed-tool",
+    "translates": "run-abort-not-forwarded-to-timed-tool",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "signal = AbortSignal.any((ctx.signal, timer))",
+    "replace": "signal = timer",
+    "guarantee": "For a tool with timeout_ms, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3)."
+  },
+  {
+    "id": "timeout-wrong-error-code",
+    "translates": "timeout-wrong-error-code",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "code=\"tool_timeout\"",
+    "replace": "code=\"tool_failed\"",
+    "guarantee": "A timed-out tool call returns a ToolError with code tool_timeout (FR-TL3)."
+  },
+  {
+    "id": "timed-tool-context-dropped",
+    "translates": "timed-tool-context-dropped",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "replace(ctx, signal=signal)",
+    "replace": "ToolContext(context=None, signal=signal, step=ctx.step, call_id=ctx.call_id, idempotency_key=\"\")",
+    "guarantee": "With timeout_ms set, execute still receives the whole ToolContext: context and idempotency_key included."
+  },
+  {
+    "id": "tool-error-checked-by-output-schema",
+    "translates": "tool-error-checked-by-output-schema",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "        if isinstance(result, ToolError) or not is_json(result):\n",
+    "replace": "        if (isinstance(result, ToolError) and output is None) or (\n            not isinstance(result, ToolError) and not is_json(result)\n        ):\n",
+    "guarantee": "A ToolError returned by execute passes through unchanged, past the output validator (FR-RV1)."
+  },
+  {
+    "id": "output-invalid-wrong-code",
+    "translates": "output-invalid-wrong-code",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "code=\"output_invalid\"",
+    "replace": "code=\"tool_failed\"",
+    "guarantee": "A value the output validator refuses becomes a ToolError with code output_invalid (FR-TL2)."
+  },
+  {
+    "id": "output-validated-value-dropped",
+    "translates": "output-validated-value-dropped",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "return capped(validated.value)",
+    "replace": "return capped(result)",
+    "guarantee": "A value the output validator accepts is replaced by the validated value (transforms and defaults applied)."
+  },
+  {
+    "id": "output-invalid-leaks-value",
+    "translates": "output-invalid-leaks-value",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "returned an invalid value: {reasons}",
+    "replace": "returned an invalid value {json_text(result)}: {reasons}",
+    "guarantee": "A refused output value is never sent to the model: the output_invalid message does not contain it."
+  },
+  {
+    "id": "truncation-counts-utf16-units",
+    "translates": "truncation-counts-utf16-units",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "utf8_length(text) > max_result_bytes",
+    "replace": "len(text) > max_result_bytes",
+    "guarantee": "The cap compares the UTF-8 byte size of the result's JSON text, not its length in characters: multi-byte text over the cap in bytes is truncated (FR-TL4)."
+  },
+  {
+    "id": "truncation-at-exact-cap",
+    "translates": "truncation-at-exact-cap",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "utf8_length(text) > max_result_bytes",
+    "replace": "utf8_length(text) >= max_result_bytes",
+    "guarantee": "A result whose JSON text is exactly max_result_bytes is returned unchanged; only a larger one is truncated."
+  },
+  {
+    "id": "original-bytes-counts-utf16-units",
+    "translates": "original-bytes-counts-utf16-units",
+    "file": "python/tools/src/lugos/tools/_domain/truncation.py",
+    "find": "original_bytes = utf8_length(text)",
+    "replace": "original_bytes = len(text)",
+    "guarantee": "TruncatedResult originalBytes is the UTF-8 byte length of the result's JSON text, not its length in characters (FR-TL4)."
+  },
+  {
+    "translates": "preview-splits-surrogate-pair",
+    "reason": "TypeScript-only construct: UTF-16 surrogate pairs. A JavaScript string is indexed by UTF-16 code units, so the reference guards against cutting between a high and a low surrogate; a Python str is indexed by code points, so text[:end] cannot split a character and truncate has no such guard to break (decisions, 4 Dec, M15 T10 (4)). The preview's character boundaries stay tested by FR-TL4's port."
+  },
+  {
+    "id": "truncation-ignores-escape-cost",
+    "translates": "truncation-ignores-escape-cost",
+    "file": "python/tools/src/lugos/tools/_domain/truncation.py",
+    "find": "return _serialized_length(_replacement(original_bytes, text[:end])) <= max_bytes",
+    "replace": "return utf8_length(text[:end]) <= max_bytes - _serialized_length(_replacement(original_bytes, \"\"))",
+    "guarantee": "The serialized TruncatedResult stays within max_result_bytes, even for quote- and backslash-heavy text, since escapes count at their serialized size (FR-TL4)."
+  },
+  {
+    "id": "preview-not-longest",
+    "translates": "preview-not-longest",
+    "file": "python/tools/src/lugos/tools/_domain/truncation.py",
+    "find": "return _replacement(original_bytes, text[:low])",
+    "replace": "return _replacement(original_bytes, text[: max(low - 1, 0)])",
+    "guarantee": "The preview is the longest prefix of the JSON text that keeps the serialized replacement within the cap."
+  },
+  {
+    "id": "idempotent-true-dropped",
+    "translates": "idempotent-true-dropped",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "idempotent=idempotent,",
+    "replace": "idempotent=False,",
+    "guarantee": "idempotent=True passes through to the Tool; without it the Tool's idempotent is the default False (FR-IK2)."
+  },
+  {
+    "id": "needs-approval-true-dropped",
+    "translates": "needs-approval-true-dropped",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "needs_approval=needs_approval,",
+    "replace": "needs_approval=needs_approval if callable(needs_approval) else False,",
+    "guarantee": "needs_approval passes through unchanged, both True and a predicate: a tool with needs_approval=True interrupts the run for approval."
+  },
+  {
+    "id": "ch-description-replaced-by-name",
+    "translates": "ch-description-replaced-by-name",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "description=description,",
+    "replace": "description=name,",
+    "guarantee": "The model sees the tool's description as written in the definition."
+  },
+  {
+    "id": "ch-effect-forced-read",
+    "translates": "ch-effect-forced-read",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "effect=effect,",
+    "replace": "effect=\"read\",",
+    "guarantee": "effect passes through unchanged, so a write tool's approval request carries effect write."
+  },
+  {
+    "id": "ch-approval-predicate-becomes-true",
+    "translates": "ch-approval-predicate-becomes-true",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "needs_approval=needs_approval,",
+    "replace": "needs_approval=bool(needs_approval),",
+    "guarantee": "needs_approval may be a predicate that asks only when the input calls for it; it is not turned into True."
+  },
+  {
+    "id": "ch-async-output-validator-not-awaited",
+    "translates": "ch-async-output-validator-not-awaited",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "            validated = await validated\n",
+    "replace": "            validated = validated\n",
+    "guarantee": "output accepts any Validator, including one whose call returns an awaitable: its result is awaited."
+  },
+  {
+    "id": "ch-output-schema-skipped-for-nothing",
+    "translates": "ch-output-schema-skipped-for-nothing",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "        if output is None:\n",
+    "replace": "        if output is None or result is None:\n",
+    "guarantee": "A value the output validator refuses, nothing (None) included, becomes output_invalid (FR-TL2)."
+  },
+  {
+    "id": "ch-thrown-error-reported-as-timeout",
+    "translates": "ch-thrown-error-reported-as-timeout",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "if timer.aborted and not ctx.signal.aborted:",
+    "replace": "if not ctx.signal.aborted:",
+    "guarantee": "A timed tool that raises before its time limit gives tool_failed, not tool_timeout."
+  },
+  {
+    "id": "ch-run-abort-reported-as-timeout",
+    "translates": "ch-run-abort-reported-as-timeout",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "if timer.aborted and not ctx.signal.aborted:",
+    "replace": "if timer.aborted or ctx.signal.aborted:",
+    "guarantee": "A run abort is not a tool timeout: a tool that raises on the run's abort is not reported as tool_timeout (FR-TL3)."
+  },
+  {
+    "id": "ch-timeout-signal-given-seconds",
+    "translates": "ch-timeout-signal-given-seconds",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "timer = timer_of(timeout_ms)",
+    "replace": "timer = timer_of(timeout_ms / 1000)",
+    "guarantee": "timeout_signal receives timeout_ms in milliseconds."
+  },
+  {
+    "id": "ch-timeout-applies-only-with-injected-signal",
+    "translates": "ch-timeout-applies-only-with-injected-signal",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "        if timeout_ms is None:\n",
+    "replace": "        if timeout_ms is None or timeout_signal is None:\n",
+    "guarantee": "timeout_ms alone bounds a tool call with the default timer on the running event loop."
+  },
+  {
+    "id": "ch-system-timeout-in-seconds",
+    "translates": "ch-system-timeout-in-seconds",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "call_later(ms / 1000,",
+    "replace": "call_later(ms,",
+    "guarantee": "The default timer fires after timeout_ms milliseconds, not seconds."
+  },
+  {
+    "id": "ch-input-schema-not-plain-json",
+    "translates": "ch-input-schema-not-plain-json",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "if not is_json(input.schema) or not isinstance(input.schema, dict):",
+    "replace": "if not is_json(input.schema):",
+    "guarantee": "An input schema that is not a JSON object (a list read from a file, say) is refused with LugosConfigError."
+  },
+  {
+    "id": "ch-max-result-bytes-error-unnamed",
+    "translates": "ch-max-result-bytes-error-unnamed",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "f\"maxResultBytes of {name} must be",
+    "replace": "f\"maxResultBytes must be",
+    "guarantee": "The LugosConfigError for a bad max_result_bytes names the tool, as the timeout_ms one does."
+  },
+  {
+    "id": "ch-idempotent-false-becomes-true",
+    "translates": "ch-idempotent-false-becomes-true",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "idempotent=idempotent,",
+    "replace": "idempotent=True,",
+    "guarantee": "idempotent passes through unchanged: a tool declared idempotent=False, or without idempotent, is not idempotent."
+  },
+  {
+    "id": "ch-tool-error-truncated-by-cap",
+    "translates": "ch-tool-error-truncated-by-cap",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "        if isinstance(result, ToolError) or not is_json(result):\n",
+    "replace": "        if (\n            isinstance(result, ToolError)\n            and max_result_bytes is not None\n            and utf8_length(json_text({\"code\": result.code, \"message\": result.message}))\n            > max_result_bytes\n        ):\n            return truncate(\n                json_text({\"code\": result.code, \"message\": result.message}), max_result_bytes\n            )\n        if isinstance(result, ToolError) or not is_json(result):\n",
+    "guarantee": "A ToolError from execute passes unchanged past the output validator and the size cap (FR-RV1): a long coded error is not truncated."
+  },
+  {
+    "id": "py-timeout-infinite-accepted",
+    "translates": "none",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "timeout_ms > 0 and math.isfinite(timeout_ms)",
+    "replace": "timeout_ms > 0",
+    "guarantee": "define_tool raises LugosConfigError for a timeout_ms that is not finite (inf, nan), as the reference refuses a non-finite number."
+  },
+  {
+    "id": "py-max-result-bytes-bool-accepted",
+    "translates": "none",
+    "file": "python/tools/src/lugos/tools/_domain/json.py",
+    "find": "isinstance(value, int) and not isinstance(value, bool) and value >= least",
+    "replace": "isinstance(value, int) and value >= least",
+    "guarantee": "define_tool raises LugosConfigError for a max_result_bytes that is a bool (True is an int in Python), as the reference refuses a non-number."
+  },
+  {
+    "id": "py-non-json-schema-accepted",
+    "translates": "none",
+    "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
+    "find": "if not is_json(input.schema) or not isinstance(input.schema, dict):",
+    "replace": "if not isinstance(input.schema, dict):",
+    "guarantee": "An input schema holding a value JSON cannot carry (a date) is refused with LugosConfigError, so the model only ever sees JSON data."
+  }
+]
