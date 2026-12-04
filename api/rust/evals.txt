@@ -1,0 +1,361 @@
+#[must_use] pub fn lugos_evals::CitationsOptions::new(cited: CitedAccessor) -> Self
+#[must_use] pub fn lugos_evals::EvalCase::new(id: impl Into<String>) -> Self
+#[must_use] pub fn lugos_evals::ForbiddenSourceOptions::new(forbidden: Forbidden) -> Self
+#[must_use] pub fn lugos_evals::NotScoredCode::as_str(self) -> &'static str
+#[must_use] pub fn lugos_evals::ScoreResult::not_scored(reason: impl Into<String>) -> Self
+#[must_use] pub fn lugos_evals::ScoreResult::score(&self) -> Option<f64>
+#[must_use] pub fn lugos_evals::ScoreResult::scored(score: f64) -> Self
+#[must_use] pub fn lugos_evals::ScoreResult::with_code(self, code: NotScoredCode) -> Self
+#[must_use] pub fn lugos_evals::ScorerInput::new(case: EvalCase, events: Vec<AgentEvent>) -> Self
+#[must_use] pub fn lugos_evals::ScorerInput::run(&self) -> ScoredRun<'_>
+#[must_use] pub fn lugos_evals::TrajectoryEntry::name(&self) -> &str
+#[must_use] pub fn lugos_evals::TrajectoryOptions::new(order: TrajectoryOrder) -> Self
+#[must_use] pub fn lugos_evals::abstained_correctly(abstained: AbstainedAccessor) -> Scorer
+#[must_use] pub fn lugos_evals::citations_in_context(options: CitationsOptions) -> Scorer
+#[must_use] pub fn lugos_evals::feedback_from(run_id: &str, scores: &BTreeMap<String, ScoreResult>, clock: &dyn Clock, link: Option<&FeedbackLink>) -> Vec<Feedback>
+#[must_use] pub fn lugos_evals::format_cases(cases: &[EvalCase]) -> String
+#[must_use] pub fn lugos_evals::format_comparison(comparison: &ReportComparison) -> String
+#[must_use] pub fn lugos_evals::format_feedback(records: &[Feedback]) -> String
+#[must_use] pub fn lugos_evals::format_report(report: &GoldenSetReport) -> String
+#[must_use] pub fn lugos_evals::trajectory_match(options: TrajectoryOptions) -> Scorer
+#[non_exhaustive] pub enum lugos_evals::ArgsMode
+#[non_exhaustive] pub enum lugos_evals::NotScoredCode
+#[non_exhaustive] pub enum lugos_evals::TrajectoryOrder
+#[non_exhaustive] pub struct lugos_evals::CitationsOptions { … }
+#[non_exhaustive] pub struct lugos_evals::CompareOptions { … }
+#[non_exhaustive] pub struct lugos_evals::FeedbackLink { … }
+#[non_exhaustive] pub struct lugos_evals::ForbiddenSourceOptions { … }
+#[non_exhaustive] pub struct lugos_evals::TrajectoryOptions { … }
+impl Clone for Agreement
+impl Clone for ArgsMode
+impl Clone for ArgsRule
+impl Clone for CaseScores
+impl Clone for CitationsOptions
+impl Clone for EvalCase
+impl Clone for Expected
+impl Clone for Feedback
+impl Clone for FeedbackLink
+impl Clone for Forbidden
+impl Clone for ForbiddenSourceOptions
+impl Clone for GoldenSetReport
+impl Clone for LabelPair
+impl Clone for NotScoredCode
+impl Clone for Outcome
+impl Clone for Passage
+impl Clone for ReportComparison
+impl Clone for RunCase
+impl Clone for ScoreResult
+impl Clone for Scorer
+impl Clone for ScorerComparison
+impl Clone for ScorerInput
+impl Clone for ScorerSummary
+impl Clone for SuiteStats
+impl Clone for ThresholdCheck
+impl Clone for TrajectoryEntry
+impl Clone for TrajectoryOptions
+impl Clone for TrajectoryOrder
+impl Clone for TrialScores
+impl Clone for TrialStats
+impl Clone for Unpaired
+impl Clone for UnpairedIds
+impl Copy for Agreement
+impl Copy for ArgsMode
+impl Copy for NotScoredCode
+impl Copy for TrajectoryOrder
+impl Debug for Agreement
+impl Debug for ArgsMode
+impl Debug for CaseScores
+impl Debug for EvalCase
+impl Debug for Expected
+impl Debug for Feedback
+impl Debug for FeedbackLink
+impl Debug for GoldenSetReport
+impl Debug for LabelPair
+impl Debug for NotScoredCode
+impl Debug for Outcome
+impl Debug for Passage
+impl Debug for ReportComparison
+impl Debug for RunCase
+impl Debug for ScoreResult
+impl Debug for Scorer
+impl Debug for ScorerComparison
+impl Debug for ScorerInput
+impl Debug for ScorerSummary
+impl Debug for SuiteStats
+impl Debug for ThresholdCheck
+impl Debug for TrajectoryEntry
+impl Debug for TrajectoryOrder
+impl Debug for TrialScores
+impl Debug for TrialStats
+impl Debug for Unpaired
+impl Debug for UnpairedIds
+impl Default for ArgsMode
+impl Default for CaseScores
+impl Default for CompareOptions
+impl Default for EvalCase
+impl Default for Expected
+impl Default for Feedback
+impl Default for FeedbackLink
+impl Default for GoldenSetReport
+impl Default for ReportComparison
+impl Default for RunCase
+impl Default for ScorerSummary
+impl Default for SuiteStats
+impl Default for TrialScores
+impl Default for TrialStats
+impl Default for Unpaired
+impl Default for UnpairedIds
+impl Eq for ArgsMode
+impl Eq for FeedbackLink
+impl Eq for LabelPair
+impl Eq for NotScoredCode
+impl Eq for TrajectoryOrder
+impl From<RunCase> for EvalCase
+impl Hash for NotScoredCode
+impl PartialEq for Agreement
+impl PartialEq for ArgsMode
+impl PartialEq for CaseScores
+impl PartialEq for EvalCase
+impl PartialEq for Expected
+impl PartialEq for Feedback
+impl PartialEq for FeedbackLink
+impl PartialEq for GoldenSetReport
+impl PartialEq for LabelPair
+impl PartialEq for NotScoredCode
+impl PartialEq for Outcome
+impl PartialEq for Passage
+impl PartialEq for ReportComparison
+impl PartialEq for RunCase
+impl PartialEq for ScoreResult
+impl PartialEq for ScorerComparison
+impl PartialEq for ScorerInput
+impl PartialEq for ScorerSummary
+impl PartialEq for SuiteStats
+impl PartialEq for ThresholdCheck
+impl PartialEq for TrajectoryEntry
+impl PartialEq for TrajectoryOrder
+impl PartialEq for TrialScores
+impl PartialEq for TrialStats
+impl PartialEq for Unpaired
+impl PartialEq for UnpairedIds
+impl Serialize for CaseScores
+impl Serialize for EvalCase
+impl Serialize for Expected
+impl Serialize for Feedback
+impl Serialize for GoldenSetReport
+impl Serialize for NotScoredCode
+impl Serialize for Outcome
+impl Serialize for Passage
+impl Serialize for RunCase
+impl Serialize for ScoreResult
+impl Serialize for ScorerSummary
+impl Serialize for SuiteStats
+impl Serialize for TrajectoryEntry
+impl Serialize for TrialScores
+impl Serialize for TrialStats
+impl StructuralPartialEq for Agreement
+impl StructuralPartialEq for ArgsMode
+impl StructuralPartialEq for CaseScores
+impl StructuralPartialEq for EvalCase
+impl StructuralPartialEq for Expected
+impl StructuralPartialEq for Feedback
+impl StructuralPartialEq for FeedbackLink
+impl StructuralPartialEq for GoldenSetReport
+impl StructuralPartialEq for LabelPair
+impl StructuralPartialEq for NotScoredCode
+impl StructuralPartialEq for Outcome
+impl StructuralPartialEq for Passage
+impl StructuralPartialEq for ReportComparison
+impl StructuralPartialEq for RunCase
+impl StructuralPartialEq for ScoreResult
+impl StructuralPartialEq for ScorerComparison
+impl StructuralPartialEq for ScorerInput
+impl StructuralPartialEq for ScorerSummary
+impl StructuralPartialEq for SuiteStats
+impl StructuralPartialEq for ThresholdCheck
+impl StructuralPartialEq for TrajectoryEntry
+impl StructuralPartialEq for TrajectoryOrder
+impl StructuralPartialEq for TrialScores
+impl StructuralPartialEq for TrialStats
+impl StructuralPartialEq for Unpaired
+impl StructuralPartialEq for UnpairedIds
+impl<'a> Clone for RunSource<'a>
+impl<'a> Clone for ScoredRun<'a>
+impl<'a> Copy for RunSource<'a>
+impl<'a> Copy for ScoredRun<'a>
+impl<'a> Debug for RunSource<'a>
+impl<'a> Debug for ScoredRun<'a>
+impl<'de> Deserialize<'de> for CaseScores
+impl<'de> Deserialize<'de> for EvalCase
+impl<'de> Deserialize<'de> for Expected
+impl<'de> Deserialize<'de> for Feedback
+impl<'de> Deserialize<'de> for GoldenSetReport
+impl<'de> Deserialize<'de> for NotScoredCode
+impl<'de> Deserialize<'de> for Outcome
+impl<'de> Deserialize<'de> for Passage
+impl<'de> Deserialize<'de> for RunCase
+impl<'de> Deserialize<'de> for ScoreResult
+impl<'de> Deserialize<'de> for ScorerSummary
+impl<'de> Deserialize<'de> for SuiteStats
+impl<'de> Deserialize<'de> for TrajectoryEntry
+impl<'de> Deserialize<'de> for TrialScores
+impl<'de> Deserialize<'de> for TrialStats
+pub enum lugos_evals::ArgsRule
+pub enum lugos_evals::Forbidden
+pub enum lugos_evals::Outcome
+pub enum lugos_evals::RunSource<'a>
+pub enum lugos_evals::TrajectoryEntry
+pub field lugos_evals::Agreement::agreement: f64
+pub field lugos_evals::Agreement::kappa: Option<f64>
+pub field lugos_evals::CaseScores::case_id: String
+pub field lugos_evals::CaseScores::run_id: Option<String>
+pub field lugos_evals::CaseScores::scores: BTreeMap<String, ScoreResult>
+pub field lugos_evals::CaseScores::stats: Option<BTreeMap<String, TrialStats>>
+pub field lugos_evals::CaseScores::trials: Option<Vec<TrialScores>>
+pub field lugos_evals::CitationsOptions::cited: CitedAccessor
+pub field lugos_evals::CitationsOptions::tool: Option<String>
+pub field lugos_evals::CompareOptions::level: Option<f64>
+pub field lugos_evals::CompareOptions::random: Option<RandomSource>
+pub field lugos_evals::CompareOptions::resamples: Option<u64>
+pub field lugos_evals::EvalCase::expected: Option<Expected>
+pub field lugos_evals::EvalCase::fields: Map<String, Value>
+pub field lugos_evals::EvalCase::id: String
+pub field lugos_evals::EvalCase::should_abstain: Option<bool>
+pub field lugos_evals::Expected::fields: Map<String, Value>
+pub field lugos_evals::Expected::output: Option<Value>
+pub field lugos_evals::Expected::trajectory: Option<Vec<TrajectoryEntry>>
+pub field lugos_evals::Feedback::at: u64
+pub field lugos_evals::Feedback::error: Option<NotScoredCode>
+pub field lugos_evals::Feedback::explanation: Option<String>
+pub field lugos_evals::Feedback::label: Option<String>
+pub field lugos_evals::Feedback::name: String
+pub field lugos_evals::Feedback::reason: Option<String>
+pub field lugos_evals::Feedback::response_id: Option<String>
+pub field lugos_evals::Feedback::run_id: String
+pub field lugos_evals::Feedback::span_id: Option<String>
+pub field lugos_evals::Feedback::trace_id: Option<String>
+pub field lugos_evals::Feedback::value: Option<f64>
+pub field lugos_evals::FeedbackLink::response_id: Option<String>
+pub field lugos_evals::FeedbackLink::span_id: Option<String>
+pub field lugos_evals::FeedbackLink::trace_id: Option<String>
+pub field lugos_evals::ForbiddenSourceOptions::cited: Option<CitedAccessor>
+pub field lugos_evals::ForbiddenSourceOptions::forbidden: Forbidden
+pub field lugos_evals::ForbiddenSourceOptions::tool: Option<String>
+pub field lugos_evals::GoldenSetReport::cases: u64
+pub field lugos_evals::GoldenSetReport::results: Vec<CaseScores>
+pub field lugos_evals::GoldenSetReport::scorers: BTreeMap<String, ScorerSummary>
+pub field lugos_evals::GoldenSetReport::suite: Option<BTreeMap<String, SuiteStats>>
+pub field lugos_evals::GoldenSetReport::summaries: Option<BTreeMap<String, ScoreResult>>
+pub field lugos_evals::LabelPair::human: String
+pub field lugos_evals::LabelPair::id: String
+pub field lugos_evals::LabelPair::judge: String
+pub field lugos_evals::Passage::content: String
+pub field lugos_evals::Passage::document_id: String
+pub field lugos_evals::Passage::id: String
+pub field lugos_evals::Passage::similarity: f64
+pub field lugos_evals::Passage::source: Map<String, Value>
+pub field lugos_evals::ReportComparison::scorers: BTreeMap<String, ScorerComparison>
+pub field lugos_evals::ReportComparison::unpaired: UnpairedIds
+pub field lugos_evals::RunCase::expected: Expected
+pub field lugos_evals::RunCase::id: String
+pub field lugos_evals::RunCase::input: String
+pub field lugos_evals::ScoreResult::explanation: Option<String>
+pub field lugos_evals::ScoreResult::label: Option<String>
+pub field lugos_evals::ScoreResult::outcome: Outcome
+pub field lugos_evals::ScoreResult::usage: Option<Usage>
+pub field lugos_evals::ScoredRun::events: &'a [AgentEvent]
+pub field lugos_evals::ScoredRun::result: &'a RunResult
+pub field lugos_evals::Scorer::name: String
+pub field lugos_evals::ScorerComparison::improved: Vec<String>
+pub field lugos_evals::ScorerComparison::interval: Option<[f64; 2]>
+pub field lugos_evals::ScorerComparison::mean_difference: Option<f64>
+pub field lugos_evals::ScorerComparison::pairs: u64
+pub field lugos_evals::ScorerComparison::regressed: Vec<String>
+pub field lugos_evals::ScorerComparison::sign_test_p: f64
+pub field lugos_evals::ScorerInput::case: EvalCase
+pub field lugos_evals::ScorerInput::events: Vec<AgentEvent>
+pub field lugos_evals::ScorerInput::result: RunResult
+pub field lugos_evals::ScorerSummary::mean: Option<f64>
+pub field lugos_evals::ScorerSummary::not_scored: u64
+pub field lugos_evals::ScorerSummary::scored: u64
+pub field lugos_evals::SuiteStats::mean: Option<f64>
+pub field lugos_evals::SuiteStats::pass_at_k: Vec<Option<f64>>
+pub field lugos_evals::SuiteStats::pass_hat_k: Vec<Option<f64>>
+pub field lugos_evals::SuiteStats::standard_error: Option<f64>
+pub field lugos_evals::SuiteStats::wilson: Option<[f64; 2]>
+pub field lugos_evals::ThresholdCheck::mean: Option<f64>
+pub field lugos_evals::ThresholdCheck::minimum: f64
+pub field lugos_evals::ThresholdCheck::passed: bool
+pub field lugos_evals::ThresholdCheck::reason: Option<String>
+pub field lugos_evals::ThresholdCheck::scorer: String
+pub field lugos_evals::TrajectoryOptions::args: ArgsMode
+pub field lugos_evals::TrajectoryOptions::order: TrajectoryOrder
+pub field lugos_evals::TrajectoryOptions::tools: BTreeMap<String, ArgsRule>
+pub field lugos_evals::TrialScores::run_id: Option<String>
+pub field lugos_evals::TrialScores::scores: BTreeMap<String, ScoreResult>
+pub field lugos_evals::TrialStats::flaky: bool
+pub field lugos_evals::TrialStats::mean: Option<f64>
+pub field lugos_evals::TrialStats::n: u64
+pub field lugos_evals::TrialStats::passes: u64
+pub field lugos_evals::TrialStats::variance: Option<f64>
+pub field lugos_evals::Unpaired::base: Vec<String>
+pub field lugos_evals::Unpaired::candidate: Vec<String>
+pub field lugos_evals::UnpairedIds::cases: Unpaired
+pub field lugos_evals::UnpairedIds::scorers: Unpaired
+pub fn lugos_evals::Scorer::score<'a>(&self, input: &'a ScorerInput) -> ScoreFuture<'a>
+pub fn lugos_evals::agreement(pairs: &[LabelPair]) -> Result<Agreement, LugosError>
+pub fn lugos_evals::case_from_run(source: RunSource<'_>) -> Result<RunCase, LugosError>
+pub fn lugos_evals::check_thresholds(report: &GoldenSetReport, thresholds: &BTreeMap<String, f64>) -> Result<Vec<ThresholdCheck>, LugosError>
+pub fn lugos_evals::compare_reports(base: &GoldenSetReport, candidate: &GoldenSetReport, options: CompareOptions) -> Result<ReportComparison, LugosError>
+pub fn lugos_evals::no_forbidden_source(options: ForbiddenSourceOptions) -> Result<Scorer, LugosError>
+pub fn lugos_evals::read_cases(text: &str) -> Result<Vec<EvalCase>, LugosError>
+pub struct lugos_evals::Agreement { … }
+pub struct lugos_evals::CaseScores { … }
+pub struct lugos_evals::EvalCase { … }
+pub struct lugos_evals::Expected { … }
+pub struct lugos_evals::Feedback { … }
+pub struct lugos_evals::GoldenSetReport { … }
+pub struct lugos_evals::LabelPair { … }
+pub struct lugos_evals::Passage { … }
+pub struct lugos_evals::ReportComparison { … }
+pub struct lugos_evals::RunCase { … }
+pub struct lugos_evals::ScoreResult { … }
+pub struct lugos_evals::ScoredRun<'a> { … }
+pub struct lugos_evals::Scorer { … }
+pub struct lugos_evals::ScorerComparison { … }
+pub struct lugos_evals::ScorerInput { … }
+pub struct lugos_evals::ScorerSummary { … }
+pub struct lugos_evals::SuiteStats { … }
+pub struct lugos_evals::ThresholdCheck { … }
+pub struct lugos_evals::TrialScores { … }
+pub struct lugos_evals::TrialStats { … }
+pub struct lugos_evals::Unpaired { … }
+pub struct lugos_evals::UnpairedIds { … }
+pub type lugos_evals::AbstainedAccessor = Arc<dyn Fn(ScoredRun<'_>) -> bool + Send + Sync>
+pub type lugos_evals::ArgsComparator = Arc<dyn Fn(&Value, &Value) -> bool + Send + Sync>
+pub type lugos_evals::CitedAccessor = Arc<dyn Fn(&RunResult) -> Vec<String> + Send + Sync>
+pub type lugos_evals::PassagePredicate = Arc<dyn Fn(&Passage) -> bool + Send + Sync>
+pub type lugos_evals::RandomSource = Box<dyn FnMut() -> f64 + Send>
+pub type lugos_evals::ScoreFn = Arc<dyn for<'a> Fn(&'a ScorerInput) -> ScoreFuture<'a> + Send + Sync>
+pub type lugos_evals::ScoreFuture<'a> = BoxFuture<'a, Result<ScoreResult, LugosError>>
+pub variant lugos_evals::ArgsMode::Exact
+pub variant lugos_evals::ArgsMode::Ignore
+pub variant lugos_evals::ArgsMode::Partial
+pub variant lugos_evals::ArgsRule::Compare(ArgsComparator)
+pub variant lugos_evals::ArgsRule::Mode(ArgsMode)
+pub variant lugos_evals::Forbidden::Ids(Vec<String>)
+pub variant lugos_evals::Forbidden::Predicate(PassagePredicate)
+pub variant lugos_evals::NotScoredCode::JudgeFailed
+pub variant lugos_evals::NotScoredCode::NotApplicable
+pub variant lugos_evals::NotScoredCode::OutputInvalid
+pub variant lugos_evals::NotScoredCode::ScorerFailed
+pub variant lugos_evals::Outcome::NotScored { not_scored: String, code: Option<NotScoredCode> }
+pub variant lugos_evals::Outcome::Scored { score: f64 }
+pub variant lugos_evals::RunSource::Events { id: &'a str, input: &'a str, events: &'a [AgentEvent] }
+pub variant lugos_evals::RunSource::Record { record: &'a RunRecord, id: Option<&'a str> }
+pub variant lugos_evals::TrajectoryEntry::Input { name: String, input: Value }
+pub variant lugos_evals::TrajectoryEntry::Raw { name: String, raw: String }
+pub variant lugos_evals::TrajectoryOrder::AnyOrder
+pub variant lugos_evals::TrajectoryOrder::Includes
+pub variant lugos_evals::TrajectoryOrder::OnlyExpected
+pub variant lugos_evals::TrajectoryOrder::Same
