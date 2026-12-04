@@ -1,0 +1,44 @@
+{
+  "source": "packages/rag/test/usage/retrieve-passages.test.ts",
+  "title": "given three indexed articles, when the retriever is asked about one of them, then that article comes first and up to topK passages come back with an empty source by default, or with the heading of their section through sourceKeys; with a calibrated minSimilarity, only it passes, and a question the articles cannot answer abstains",
+  "setup": "{\"chunking\":{\"overlap\":10,\"size\":60},\"dimensions\":64}",
+  "indexing": [
+    {
+      "documents": "[{\"documentId\":\"bread\",\"metadata\":{\"owner\":\"bakery\",\"status\":\"published\"},\"text\":\"# Bread\\n\\nBread rises with yeast, flour and water.\\n\\n## Crust\\n\\nA hot oven gives a dark crust.\"},{\"documentId\":\"tides\",\"metadata\":{\"owner\":\"harbour\",\"status\":\"published\"},\"text\":\"# Tides\\n\\nTides follow the Moon and the Sun.\"},{\"documentId\":\"draft\",\"metadata\":{\"owner\":\"bakery\",\"status\":\"draft\"},\"text\":\"# Draft\\n\\nBread without yeast is flat bread.\"}]",
+      "report": "{\"indexed\":[\"bread\",\"tides\",\"draft\"],\"unchanged\":[]}",
+      "writes": "[{\"chunks\":[{\"content\":\"Bread rises with yeast, flour and water.\",\"documentId\":\"bread\",\"id\":\"bread#0\",\"metadata\":{\"headingPath\":[\"Bread\"],\"owner\":\"bakery\",\"status\":\"published\"},\"vector\":[0,0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.3333333333333333,0.3333333333333333,-0.3333333333333333,0,0.6666666666666666,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{\"content\":\"A hot oven gives a dark crust.\",\"documentId\":\"bread\",\"id\":\"bread#1\",\"metadata\":{\"headingPath\":[\"Bread\",\"Crust\"],\"owner\":\"bakery\",\"status\":\"published\"},\"vector\":[-0.3333333333333333,0,0,0,0,-0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.3333333333333333,-0.6666666666666666,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.3333333333333333,0,0]}],\"documentId\":\"bread\",\"fingerprint\":\"5ead64a1d8f2179a79f1a8c96abd34a0ee6df3929025624e51fbc1144cb9fe28\"},{\"chunks\":[{\"content\":\"Tides follow the Moon and the Sun.\",\"documentId\":\"tides\",\"id\":\"tides#0\",\"metadata\":{\"headingPath\":[\"Tides\"],\"owner\":\"harbour\",\"status\":\"published\"},\"vector\":[-0.3333333333333333,0,0,0,0,0,0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.6666666666666666,0,0,0,0,-0.3333333333333333,0,0,0,0,0.3333333333333333,0,0,0,0,0,0,0,0,0,0.3333333333333333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],\"documentId\":\"tides\",\"fingerprint\":\"5637d19aa5d4cdaa7f5294e18139348b32fa441ddf60626fe4ed5765420cf263\"},{\"chunks\":[{\"content\":\"Bread without yeast is flat bread.\",\"documentId\":\"draft\",\"id\":\"draft#0\",\"metadata\":{\"headingPath\":[\"Draft\"],\"owner\":\"bakery\",\"status\":\"draft\"},\"vector\":[0,0.35355339059327373,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.35355339059327373,0,0,0,0,-0.35355339059327373,0,0,0,0,0,0,0,0,0.35355339059327373,0,-0.7071067811865475,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],\"documentId\":\"draft\",\"fingerprint\":\"2a45ac27d1dfe967587fb61735bda1d2d6ab11f13135b87cf96f01f512531e0b\"}]"
+    },
+    {
+      "documents": "[{\"documentId\":\"bread\",\"metadata\":{\"owner\":\"bakery\",\"status\":\"published\"},\"text\":\"# Bread\\n\\nBread rises with yeast, flour and water.\\n\\n## Crust\\n\\nA hot oven gives a dark crust.\"},{\"documentId\":\"tides\",\"metadata\":{\"owner\":\"harbour\",\"status\":\"published\"},\"text\":\"# Tides\\n\\nTides follow the Moon.\"},{\"documentId\":\"draft\",\"metadata\":{\"owner\":\"bakery\",\"status\":\"published\"},\"text\":\"# Draft\\n\\nBread without yeast is flat bread.\"}]",
+      "report": "{\"indexed\":[\"tides\",\"draft\"],\"unchanged\":[\"bread\"]}",
+      "writes": "[{\"chunks\":[{\"content\":\"Tides follow the Moon.\",\"documentId\":\"tides\",\"id\":\"tides#0\",\"metadata\":{\"headingPath\":[\"Tides\"],\"owner\":\"harbour\",\"status\":\"published\"},\"vector\":[-0.5,0,0,0,0,0,0.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],\"documentId\":\"tides\",\"fingerprint\":\"e1a627efe2b317722836cd997634ffe8d030d804dbe261907dff9cd75ee8f276\"},{\"chunks\":[{\"content\":\"Bread without yeast is flat bread.\",\"documentId\":\"draft\",\"id\":\"draft#0\",\"metadata\":{\"headingPath\":[\"Draft\"],\"owner\":\"bakery\",\"status\":\"published\"},\"vector\":[0,0.35355339059327373,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.35355339059327373,0,0,0,0,-0.35355339059327373,0,0,0,0,0,0,0,0,0.35355339059327373,0,-0.7071067811865475,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],\"documentId\":\"draft\",\"fingerprint\":\"ea38a5ab1b6dcfc3ae0f9290767922787adad58803222312c1f47d10412a1b65\"}]"
+    }
+  ],
+  "queries": [
+    {
+      "retriever": "{\"mandatoryFilter\":[{\"status\":\"published\"}],\"topK\":3}",
+      "query": "{\"text\":\"How does bread rise?\"}",
+      "result": "{\"abstain\":false,\"passages\":[{\"content\":\"Bread without yeast is flat bread.\",\"documentId\":\"draft\",\"id\":\"draft#0\",\"similarity\":0.3535533905932738,\"source\":{}},{\"content\":\"Tides follow the Moon.\",\"documentId\":\"tides\",\"id\":\"tides#0\",\"similarity\":0.25,\"source\":{}},{\"content\":\"Bread rises with yeast, flour and water.\",\"documentId\":\"bread\",\"id\":\"bread#0\",\"similarity\":0.16666666666666666,\"source\":{}}]}"
+    },
+    {
+      "retriever": "{\"mandatoryFilter\":[{\"status\":\"published\"}],\"sourceKeys\":[\"headingPath\",\"owner\",\"missing\"],\"topK\":2}",
+      "query": "{\"text\":\"bread crust oven\"}",
+      "result": "{\"abstain\":false,\"passages\":[{\"content\":\"Bread without yeast is flat bread.\",\"documentId\":\"draft\",\"id\":\"draft#0\",\"similarity\":0.4082482904638631,\"source\":{\"headingPath\":[\"Draft\"],\"owner\":\"bakery\"}},{\"content\":\"A hot oven gives a dark crust.\",\"documentId\":\"bread\",\"id\":\"bread#1\",\"similarity\":0.3849001794597505,\"source\":{\"headingPath\":[\"Bread\",\"Crust\"],\"owner\":\"bakery\"}}]}"
+    },
+    {
+      "retriever": "{\"mandatoryFilter\":[{\"status\":\"published\"}],\"topK\":3}",
+      "query": "{\"filter\":[{\"owner\":\"harbour\"}],\"text\":\"bread\"}",
+      "result": "{\"abstain\":false,\"passages\":[{\"content\":\"Tides follow the Moon.\",\"documentId\":\"tides\",\"id\":\"tides#0\",\"similarity\":0,\"source\":{}}]}"
+    },
+    {
+      "retriever": "{\"mandatoryFilter\":[{\"owner\":\"bakery\"}],\"minSimilarity\":0.3,\"topK\":5}",
+      "query": "{\"text\":\"flat bread without yeast\"}",
+      "result": "{\"abstain\":false,\"passages\":[{\"content\":\"Bread without yeast is flat bread.\",\"documentId\":\"draft\",\"id\":\"draft#0\",\"similarity\":0.8838834764831844,\"source\":{}},{\"content\":\"Bread rises with yeast, flour and water.\",\"documentId\":\"bread\",\"id\":\"bread#0\",\"similarity\":0.3333333333333333,\"source\":{}}]}"
+    },
+    {
+      "retriever": "{\"mandatoryFilter\":[{\"status\":\"published\"}],\"minSimilarity\":0.3,\"topK\":3}",
+      "query": "{\"text\":\"What is the capital of Peru?\"}",
+      "result": "{\"abstain\":true,\"passages\":[]}"
+    }
+  ]
+}

@@ -175,14 +175,17 @@ export function scanAbsentOrNull(snapshot: string, wireTypes: readonly string[])
     const [name = '', members] = spec.split(/[[\]]/)
     const only = members ? new Set(members.split(',')) : undefined
     const at = tokens.findIndex(
-      (token, index) =>
-        token.value === name &&
-        tokens[index - 1]?.value === 'type' &&
-        isPunctuator(tokens[index + 1], '='),
+      (token, index) => token.value === name && tokens[index - 1]?.value === 'type',
     )
-    if (at === -1) throw new Error(`wire types: ${name} is not declared in the snapshot`)
-    const end = findAtDepth(tokens, at + 2, tokens.length, ';')
-    for (let index = at + 2; index < end; index += 1) {
+    // A generic type's parameters, `<State = …, Ask = …>`, sit between its name and its `=`.
+    const equals = isPunctuator(tokens[at + 1], '<')
+      ? findAtDepth(tokens, at + 2, tokens.length, '>') + 1
+      : at + 1
+    if (at === -1 || !isPunctuator(tokens[equals], '=')) {
+      throw new Error(`wire types: ${name} is not declared in the snapshot`)
+    }
+    const end = findAtDepth(tokens, equals + 1, tokens.length, ';')
+    for (let index = equals + 1; index < end; index += 1) {
       if (!isPunctuator(tokens[index], '{')) continue
       const close = findAtDepth(tokens, index + 1, end, '}')
       const tag = discriminant(tokens, index, close)
@@ -195,13 +198,20 @@ export function scanAbsentOrNull(snapshot: string, wireTypes: readonly string[])
   return found.sort()
 }
 
-/** Fails unless the scan of the snapshots finds exactly the list of section 3. */
-export function checkAbsentOrNull(snapshots: Readonly<Record<string, string>>): void {
-  const found = Object.entries(WIRE_TYPES)
+/**
+ * Fails unless the scan of the snapshots finds exactly the list of section 3: by default the wave-1
+ * wire types and `ABSENT_OR_NULL`, or the given ones (the wave-2 types of `wave2/index.ts`).
+ */
+export function checkAbsentOrNull(
+  snapshots: Readonly<Record<string, string>>,
+  wireTypes: Readonly<Record<string, readonly string[]>> = WIRE_TYPES,
+  list: readonly string[] = ABSENT_OR_NULL,
+): void {
+  const found = Object.entries(wireTypes)
     .flatMap(([file, types]) => scanAbsentOrNull(snapshots[file] ?? '', types))
     .sort()
-  const missing = found.filter((field) => !ABSENT_OR_NULL.includes(field))
-  const extra = ABSENT_OR_NULL.filter((field) => !found.includes(field))
+  const missing = found.filter((field) => !list.includes(field))
+  const extra = list.filter((field) => !found.includes(field))
   if (missing.length > 0 || extra.length > 0) {
     throw new Error(
       `wire types: the absent-or-null list of ADR 0018 section 3 differs from the snapshots: ${[

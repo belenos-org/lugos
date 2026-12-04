@@ -1,0 +1,46 @@
+{
+  "source": "packages/testing/test/usage/search-documents-without-an-embedding-model.test.ts",
+  "title": "given hashEmbedder, when it embeds texts, then each vector has the given size and length 1, is the same on every run, and texts sharing words are close whatever their case and punctuation",
+  "cases": [
+    {
+      "name": "words",
+      "json": "{\"dimensions\":16,\"embeddings\":[[0,0.4082482904638631,0,0,0,-0.4082482904638631,0,0,0,0.8164965809277261,0,0,0,0,0,0]],\"request\":{\"values\":[\"Bread rises with yeast\"]},\"usage\":{\"inputTokens\":4}}"
+    },
+    {
+      "name": "case and punctuation",
+      "json": "{\"dimensions\":16,\"embeddings\":[[0,0.4082482904638631,0,0,0,-0.4082482904638631,0,0,0,0.8164965809277261,0,0,0,0,0,0]],\"request\":{\"values\":[\"bread, RISES! with... yeast?\"]},\"usage\":{\"inputTokens\":4}}"
+    },
+    {
+      "name": "shared and unshared words",
+      "json": "{\"dimensions\":64,\"embeddings\":[[-0.3779644730092272,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.7559289460184544,0,0,0,0,-0.3779644730092272,0,0,0,0,0.3779644730092272,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-0.7071067811865475,0,0,0,0,-0.7071067811865475,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],\"request\":{\"values\":[\"the moon and the sun\",\"the sun\",\"flour\"]},\"usage\":{\"inputTokens\":8}}"
+    },
+    {
+      "name": "digits and letters",
+      "json": "{\"dimensions\":32,\"embeddings\":[[0,0,0.35355339059327373,0,-0.35355339059327373,0,0,0,0,0,0,0,-0.35355339059327373,0,0,0.35355339059327373,0,0,0,0.35355339059327373,0,0,0,0.35355339059327373,0,0,0,0,0.35355339059327373,0,0.35355339059327373,0]],\"request\":{\"values\":[\"Order A-1 shipped in 2026, 3 items\"]},\"usage\":{\"inputTokens\":8}}"
+    },
+    {
+      "name": "accents, composed and decomposed",
+      "json": "{\"dimensions\":32,\"embeddings\":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.7071067811865475,0,-0.7071067811865475,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.7071067811865475,0,-0.7071067811865475,0]],\"request\":{\"values\":[\"café crème\",\"café crème\"]},\"usage\":{\"inputTokens\":4}}"
+    },
+    {
+      "name": "compatibility characters (NFKC)",
+      "json": "{\"dimensions\":32,\"embeddings\":[[0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],\"request\":{\"values\":[\"ﬁle Ｆｕｌｌ ①\",\"file Full 1\"]},\"usage\":{\"inputTokens\":6}}"
+    },
+    {
+      "name": "other scripts",
+      "json": "{\"dimensions\":32,\"embeddings\":[[0,0,0,0,0,0,0,0,0,-0.5,0,0,0,0,0.5,0,0,0,0,0.5,0,0,0,-0.5,0,0,0,0,0,0,0,0]],\"request\":{\"values\":[\"Ελληνικά русский 日本語 العربية\"]},\"usage\":{\"inputTokens\":4}}"
+    },
+    {
+      "name": "no token gives a zero vector",
+      "json": "{\"dimensions\":8,\"embeddings\":[[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]],\"request\":{\"values\":[\"\",\"  ...  !?\",\"🙂 🎉\"]},\"usage\":{\"inputTokens\":0}}"
+    },
+    {
+      "name": "one dimension",
+      "json": "{\"dimensions\":1,\"embeddings\":[[-1]],\"request\":{\"values\":[\"one two three\"]},\"usage\":{\"inputTokens\":3}}"
+    },
+    {
+      "name": "dimensions asked by the request",
+      "json": "{\"dimensions\":8,\"embeddings\":[[0,-0.4472135954999579,0.8944271909999159,0]],\"request\":{\"dimensions\":4,\"values\":[\"bread and tides\"]},\"usage\":{\"inputTokens\":3}}"
+    }
+  ]
+}

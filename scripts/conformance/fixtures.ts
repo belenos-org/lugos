@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The data of the cross-language suite under `conformance/` (ADR 0018, section 4): the pin, the
-// spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences and durable
-// runs), as
+// spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences, durable
+// runs and the wave-2 fixtures of `wave2/`), as
 // the reference generates them. `generate.ts` writes them or compares them.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
@@ -13,6 +13,7 @@ import { runFixtures } from './runs.ts'
 import { SCENARIOS } from './scenarios/index.ts'
 import { RUN_SCENARIOS } from './scenarios/runs.ts'
 import { buildSpecSuite } from './spec-suite.ts'
+import { WAVE2_ABSENT_OR_NULL, WAVE2_WIRE_TYPES, wave2Fixtures } from './wave2/index.ts'
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
 /** The reference commit the implementations follow (ADR 0018, section 4). */
@@ -43,6 +44,11 @@ export async function generateFiles(root: string): Promise<Map<string, string>> 
     snapshots[file] = await readFile(join(root, 'api', file), 'utf8')
   }
   checkAbsentOrNull(snapshots)
+  const wave2: Record<string, string> = {}
+  for (const file of Object.keys(WAVE2_WIRE_TYPES)) {
+    wave2[file] = await readFile(join(root, 'api', file), 'utf8')
+  }
+  checkAbsentOrNull(wave2, WAVE2_WIRE_TYPES, WAVE2_ABSENT_OR_NULL)
   for (const [name, wire] of await wireFixtures(root)) {
     files.set(`conformance/fixtures/wire/${name}`, jsonFile(wire))
   }
@@ -54,6 +60,7 @@ export async function generateFiles(root: string): Promise<Map<string, string>> 
     await readFile(join(root, 'conformance/schema/runs.schema.json'), 'utf8'),
   )
   for (const [path, text] of await runFixtures(RUN_SCENARIOS, PIN, runSchema)) files.set(path, text)
+  for (const [path, text] of await wave2Fixtures()) files.set(path, text)
   return files
 }
 

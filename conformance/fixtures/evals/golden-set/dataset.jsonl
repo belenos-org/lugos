@@ -1,0 +1,3 @@
+{"id":"capital","expected":{"output":"Paris","trajectory":[{"name":"lookup","input":{"city":"Paris"}}]}}
+{"id":"record","expected":{"output":{"city":"Lyon","country":"France","at":1}}}
+{"id":"no | expected\nanswer","shouldAbstain":true}

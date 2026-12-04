@@ -1,0 +1,8 @@
+{
+  "source": "packages/otel/test/usage/read-run-outcomes-from-spans.test.ts",
+  "title": "given a model stream cut before its finish, and an afterTool hook that throws, when each run ends with run.error, then every span still open ends with status ERROR and error.type set to the error code, else to its name",
+  "setup": "{\"run\":{\"agent\":{\"budget\":{\"maxSteps\":5},\"instructions\":\"Answer with the tools.\",\"name\":\"reader\"},\"clock\":{\"start\":0,\"step\":1},\"ids\":{\"prefix\":\"lugos-\"},\"input\":\"Find order A-1.\",\"model\":{\"id\":\"prov:mod\",\"turns\":[[{\"delta\":\"Partial\",\"type\":\"text-delta\"}]]},\"tools\":[]},\"trace\":{\"clock\":{\"start\":1000,\"step\":10},\"meter\":false}}",
+  "spans": "[{\"attributes\":{\"error.type\":\"model_incomplete\",\"gen_ai.agent.name\":\"reader\",\"gen_ai.operation.name\":\"invoke_agent\",\"gen_ai.request.model\":\"mod\",\"gen_ai.usage.input_tokens\":200,\"gen_ai.usage.output_tokens\":0,\"lugos.run.id\":\"lugos-1\"},\"end\":1040,\"id\":\"span-1\",\"kind\":\"internal\",\"name\":\"invoke_agent reader\",\"parent\":null,\"start\":1000,\"status\":\"error\"},{\"attributes\":{\"gen_ai.agent.name\":\"reader\",\"gen_ai.operation.name\":\"chat\",\"gen_ai.provider.name\":\"prov\",\"gen_ai.request.model\":\"mod\",\"gen_ai.request.stream\":true,\"gen_ai.response.time_to_first_chunk\":0.01,\"lugos.step\":1},\"end\":1030,\"id\":\"span-2\",\"kind\":\"client\",\"name\":\"chat mod\",\"parent\":\"span-1\",\"start\":1010,\"status\":\"unset\"}]",
+  "instruments": "[]",
+  "measurements": "[]"
+}

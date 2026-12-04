@@ -1,0 +1,3 @@
+{"id":"steady","expected":{"output":"yes"}}
+{"id":"flaky","expected":{"output":"yes"}}
+{"id":"wrong","expected":{"output":"yes"}}
