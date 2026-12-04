@@ -96,6 +96,11 @@ dependencies = [
 [[package]]
 name = "lugos-provider-http"
 version = "0.1.0"
+dependencies = [
+ "futures",
+ "lugos-core",
+ "lugos-testing",
+]
 
 [[package]]
 name = "lugos-testing"
