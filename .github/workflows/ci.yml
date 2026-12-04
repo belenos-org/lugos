@@ -58,6 +58,23 @@ jobs:
       - run: scripts/ci-local.sh install
       - run: scripts/ci-local.sh ${{ matrix.stage }}
 
+  # The Python stages (ADR 0018, section 8), one job each: ruff, pyright and the planted gate tests
+  # (`py-check`), the suites on CPython 3.11 with coverage (`py-test`) and on 3.14
+  # (`py-test-latest`), in the uv images pinned by digest in scripts/ci-local.sh.
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [py-check, py-test, py-test-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci-local.sh install
+      - run: scripts/ci-local.sh ${{ matrix.stage }}
+
   # The archives (ADR 0013, section 5): built, packed and checked in the Bun image, installed in a
   # scratch install and smoke-tested on Bun and Node 22, 24 and 26. The publish commands it prints
   # are for the maintainer's machine: nothing here publishes.

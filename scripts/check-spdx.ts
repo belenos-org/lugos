@@ -1,11 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// Usage: bun scripts/check-spdx.ts [root] — exits 1 and lists every violation (FR-7, lugos-8hx).
+// Usage: bun scripts/check-spdx.ts [root] — exits 1 and lists every violation (FR-7, lugos-8hx),
+// the Python tree included (FR-LANG35).
 import { checkLicenceCopies, ignoredPaths, scanTree } from './lib/spdx.ts'
+import { checkPythonLicenceCopies, scanPythonTree } from './lib/spdx-languages.ts'
 
 const root = process.argv[2] ?? '.'
 const ignored = ignoredPaths(process.env.LUGOS_GIT_IGNORED)
-const violations = [...(await scanTree(root, ignored)), ...(await checkLicenceCopies(root))]
+const violations = [
+  ...(await scanTree(root, ignored)),
+  ...(await checkLicenceCopies(root)),
+  ...(await scanPythonTree(root, ignored)),
+  ...(await checkPythonLicenceCopies(root)),
+]
 
 for (const { path, reason } of violations) console.error(`spdx: ${path}: ${reason}`)
 console.log(`spdx: ${violations.length} violation(s)`)

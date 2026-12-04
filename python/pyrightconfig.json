@@ -1,0 +1,9 @@
+{
+  "pythonVersion": "3.11",
+  "venvPath": ".",
+  "venv": ".venv",
+  "typeCheckingMode": "strict",
+  "include": ["."],
+  "exclude": [".venv", ".venv-3.14", "**/__pycache__"],
+  "reportMissingModuleSource": "error"
+}

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# The uv workspace of the Python implementation (ADR 0018, sections 2 and 6). The root is not a
+# distribution: it holds the development tools, pinned exactly in uv.lock, and the tool settings.
+[project]
+name = "lugos-workspace"
+version = "0.0.0"
+requires-python = ">=3.11"
+license = "CECILL-C"
+
+[dependency-groups]
+# uv_build is the build backend of every distribution: listed here so that uv.lock pins it and
+# check-licences reads its installed metadata.
+dev = ["coverage==7.18.0", "ruff==0.17.6", "uv_build==0.13.12"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".venv-3.14"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "N", "D", "ANN", "PGH", "RUF"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"

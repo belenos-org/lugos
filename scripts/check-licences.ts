@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-licences.ts — exits 1 and lists every violation: over the installed tree
-// (FR-6), then over each package's runtime closure computed from bun.lock (FR-SB2).
+// (FR-6), then over each package's runtime closure computed from bun.lock (FR-SB2), then over the
+// Python tree: python/uv.lock and both installed environments (FR-LANG34).
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import {
@@ -11,6 +12,11 @@ import {
   formatClosureViolation,
   namesFromBunLock,
 } from './lib/licences.ts'
+import {
+  checkPythonLicences,
+  lockedPythonPackages,
+  readEnvironment,
+} from './lib/licences-python.ts'
 import { closureOf, parseLock, storeLicences, workspaceNames } from './lib/sbom.ts'
 
 const report = JSON.parse(execFileSync('bun', ['pm', 'licenses', '--json'], { encoding: 'utf8' }))
@@ -32,4 +38,17 @@ console.log(
 console.log(
   `licences: ${closures.length} package closures checked, ${closureViolations.length} violation(s)`,
 )
-process.exitCode = violations.length === 0 && closureViolations.length === 0 ? 0 : 1
+
+const pythonLocked = lockedPythonPackages(readFileSync('python/uv.lock', 'utf8'))
+const pythonViolations = checkPythonLicences(pythonLocked, [
+  await readEnvironment('python/.venv'),
+  await readEnvironment('python/.venv-3.14'),
+])
+for (const { package: name, version, reason } of pythonViolations) {
+  console.error(`licence: python ${name}${version === '' ? '' : `@${version}`}: ${reason}`)
+}
+console.log(
+  `licences: ${pythonLocked.length} locked Python packages checked, ${pythonViolations.length} violation(s)`,
+)
+process.exitCode =
+  violations.length === 0 && closureViolations.length === 0 && pythonViolations.length === 0 ? 0 : 1

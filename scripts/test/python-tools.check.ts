@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// The planted tests of py-check and py-test that need the Python tools: ruff and the interpreter of
+// python/.venv, and pyright, whose `--verifytypes` asks that interpreter for its search paths. The
+// file name does not end in `.test.ts`, so `bun test` does not collect it in the Bun image, which
+// has no Python; `scripts/ci-local.sh py-check` runs it in the uv image, with the pinned Bun binary
+// copied there by `install` (ADR 0018, section 8).
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { pyrightViolations, ruffViolations, verifyTypesViolations } from '../lib/python-check.ts'
+import { runPythonTests } from '../lib/python-test.ts'
+
+const REPOSITORY = join(import.meta.dirname, '..', '..')
+const TIMEOUT = 60_000
+
+let root = ''
+afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+const put = (path: string, content: string) => {
+  mkdirSync(join(root, path, '..'), { recursive: true })
+  writeFileSync(join(root, path), content)
+}
+
+/**
+ * A clean package `lugos.core` with the repository's ruff and pyright settings, and a virtual
+ * environment whose `.pth` file installs it, as `uv sync` installs an editable package.
+ */
+function plantPackage(): void {
+  root = mkdtempSync(join(tmpdir(), 'lugos-py-check-'))
+  mkdirSync(join(root, 'python'))
+  for (const file of ['pyproject.toml', 'pyrightconfig.json']) {
+    copyFileSync(join(REPOSITORY, 'python', file), join(root, 'python', file))
+  }
+  put('python/core/pyproject.toml', '[project]\nname = "lugos-core"\nversion = "0.1.0"\n')
+  put(
+    'python/core/src/lugos/core/__init__.py',
+    '"""The planted core."""\n\nfrom lugos.core._values import double\n\n__all__ = ["double"]\n',
+  )
+  put(
+    'python/core/src/lugos/core/_values.py',
+    '"""Values."""\n\n\ndef double(value: int) -> int:\n    """Return twice the value."""\n    return value * 2\n',
+  )
+  put('python/core/src/lugos/core/py.typed', '')
+  put('python/core/tests/__init__.py', '"""Tests."""\n')
+  put(
+    'python/core/tests/test_values.py',
+    [
+      '"""Tests of double."""',
+      '',
+      'import unittest',
+      '',
+      'from lugos.core import double',
+      '',
+      '',
+      'class DoubleTest(unittest.TestCase):',
+      '    """double."""',
+      '',
+      '    def test_doubles(self) -> None:',
+      '        """Doubles a value."""',
+      '        self.assertEqual(double(2), 4)',
+      '',
+    ].join('\n'),
+  )
+  const venv = spawnSync('python3', ['-m', 'venv', '--without-pip', join(root, 'python/.venv')])
+  expect(venv.status, String(venv.stderr)).toBe(0)
+  const sitePackages = join(root, 'python/.venv/lib/python3.11/site-packages')
+  writeFileSync(join(sitePackages, '_lugos_core.pth'), `${join(root, 'python/core/src')}\n`)
+}
+
+const check = () => [
+  ...ruffViolations(root),
+  ...pyrightViolations(root),
+  ...verifyTypesViolations(root, 'lugos.core'),
+]
+
+describe('py-check on planted trees', () => {
+  it(
+    'FR-LANG14: given a clean planted package, when ruff, pyright strict and pyright --verifytypes run, then they pass with no diagnostic',
+    () => {
+      plantPackage()
+      expect(check()).toEqual([])
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG14: given a public name without docstring, when py-check runs, then it fails naming the file',
+    () => {
+      plantPackage()
+      put(
+        'python/core/src/lugos/core/_values.py',
+        '"""Values."""\n\n\ndef double(value: int) -> int:\n    return value * 2\n',
+      )
+      const violations = check()
+      expect(new Set(violations.map(({ path }) => path))).toEqual(
+        new Set(['python/core/src/lugos/core/_values.py']),
+      )
+      // ruff's docstring rules skip private modules (`_values`); the public name is lugos.core's,
+      // and pyright --verifytypes reports it.
+      expect(violations.map(({ reason }) => reason)).toContain(
+        'line 3: warning: No docstring found for function "lugos.core.double" [lugos.core]',
+      )
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG14: given an import pyright cannot resolve, when py-check runs, then it fails naming the file',
+    () => {
+      plantPackage()
+      put(
+        'python/core/tests/test_missing.py',
+        '"""Tests."""\n\nimport lugos.absent\n\nprint(lugos.absent)\n',
+      )
+      const violations = check()
+      expect(new Set(violations.map(({ path }) => path))).toEqual(
+        new Set(['python/core/tests/test_missing.py']),
+      )
+      expect(violations.map(({ reason }) => reason)).toContain(
+        'line 3: error: Import "lugos.absent" could not be resolved (reportMissingImports)',
+      )
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG14: given a public function whose return type is unknown, when py-check runs, then pyright --verifytypes fails naming the file',
+    () => {
+      plantPackage()
+      put(
+        'python/core/src/lugos/core/_values.py',
+        '"""Values."""\n\n\ndef double(value: int):\n    """Return twice the value."""\n    return value * 2\n',
+      )
+      const violations = check()
+      expect(new Set(violations.map(({ path }) => path))).toEqual(
+        new Set(['python/core/src/lugos/core/_values.py']),
+      )
+      expect(
+        violations.some(
+          ({ reason }) =>
+            reason.includes('Return type annotation is missing') && reason.endsWith('[lugos.core]'),
+        ),
+      ).toBe(true)
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG14: given a package pyright cannot resolve from python/.venv, when py-check runs, then it fails',
+    () => {
+      plantPackage()
+      rmSync(join(root, 'python/.venv/lib/python3.11/site-packages/_lugos_core.pth'))
+      expect(verifyTypesViolations(root, 'lugos.core')).toEqual([
+        {
+          path: 'python/.venv',
+          reason:
+            'pyright cannot resolve lugos.core: is it installed in python/.venv? Run scripts/ci-local.sh install',
+        },
+      ])
+    },
+    TIMEOUT,
+  )
+})
+
+describe('py-test on planted trees', () => {
+  /** The repository's python/.venv (it has coverage); the planted tests put src/ on sys.path. */
+  const plantTests = (directory: string, body: string) => {
+    put(`python/${directory}/pyproject.toml`, `[project]\nname = "lugos-${directory}"\n`)
+    put(
+      `python/${directory}/src/lugos_${directory}_planted.py`,
+      '"""Planted."""\n\n\ndef used() -> int:\n    """Used."""\n    return 1\n\n\ndef unused(flag: bool) -> int:\n    """Never called."""\n    if flag:\n        return 2\n    return 3\n',
+    )
+    put(
+      `python/${directory}/tests/__init__.py`,
+      '"""Tests."""\n\nimport pathlib\nimport sys\n\nsys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "src"))\n',
+    )
+    put(`python/${directory}/tests/test_planted.py`, body)
+  }
+  const passing = (directory: string) =>
+    `import unittest\n\nimport lugos_${directory}_planted\n\n\nclass T(unittest.TestCase):\n    def test_used(self) -> None:\n        self.assertEqual(lugos_${directory}_planted.used(), 1)\n`
+
+  const plantTree = () => {
+    root = mkdtempSync(join(tmpdir(), 'lugos-py-test-'))
+    mkdirSync(join(root, 'python'))
+    symlinkSync(join(REPOSITORY, 'python/.venv'), join(root, 'python/.venv'))
+  }
+
+  it(
+    'given a package whose tests pass and one whose test fails, when py-test runs, then it fails naming the second',
+    async () => {
+      plantTree()
+      plantTests('rag', passing('rag'))
+      plantTests('evals', passing('evals').replace('used(), 1', 'used(), 2'))
+      const result = await runPythonTests(root, { environment: '.venv', coverage: false })
+      expect(result).toEqual({
+        packages: ['evals', 'rag'],
+        failures: ['python/evals: the tests failed (exit 1)'],
+      })
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'given a covered package below the coverage thresholds, when py-test runs with coverage, then it fails naming the package',
+    async () => {
+      plantTree()
+      plantTests('core', passing('core'))
+      const result = await runPythonTests(root, { environment: '.venv', coverage: true })
+      expect(result.packages).toEqual(['core'])
+      expect(result.failures).toEqual([
+        'python/core: line coverage 50 % is below 90 %',
+        'python/core: branch coverage 0 % is below 85 %',
+      ])
+    },
+    TIMEOUT,
+  )
+})

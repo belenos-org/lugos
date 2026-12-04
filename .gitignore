@@ -30,3 +30,11 @@ packages/*/sbom.cdx.json
 
 # Agent worktrees (local)
 .claude/worktrees/
+
+# Python environments, written by `scripts/ci-local.sh install` (ADR 0018, section 6), the uv,
+# coverage and tool caches, and the copied pinned Bun binary (.cache/bin)
+python/.venv/
+python/.venv-3.14/
+/.cache/
+__pycache__/
+.ruff_cache/

@@ -20,7 +20,7 @@
 - **Node** for the compatibility jobs, each pinned by digest: **22** (`docker.io/library/node:22.23.5-bookworm-slim`, stage `test-node`, with the coverage thresholds), **24** (`node:24.22.3-bookworm-slim`, stage `test-node24`) and **26** (`node:26.13.1-bookworm-slim`, stage `test-node26`). The last two run the same Vitest suite without coverage. Packages declare `"engines": { "node": ">=22" }`. Move the floor when Node 22 reaches end of life on 2027-04-30.
 - **One command for every gate:** `scripts/ci-local.sh [install|check|test-bun|test-node|test-node24|test-node26|all]`. It runs the pinned images, which are listed with their digests in ADR 0001 §3 and in the script. Every stage after `install` runs with `--network=none`. The `install` stage is frozen (`--frozen-lockfile`); after an approved dependency change, refresh `bun.lock` with a plain `bun install` in the same pinned Bun image, with network, then rerun the stage.
 - **Version pins.** Pin the base images by tag in the docs and by digest in CI. Pin dependencies to exact versions, through the lockfile committed.
-- **Python is not used by lugos.**
+- **Python** (M15, ADR 0018): the Python implementation runs only in the pinned uv images (`ghcr.io/astral-sh/uv:0.13.12-python3.11-trixie-slim` and `…-python3.14-trixie-slim`, by digest in `scripts/ci-local.sh`). `scripts/ci-local.sh install` syncs `python/.venv` and `python/.venv-3.14` from `python/uv.lock`; after an approved change to `python/pyproject.toml`, refresh the lock with `uv lock` in the 3.11 image, with network, then rerun `install`. The host's Python is never used.
 
 ## Identities
 

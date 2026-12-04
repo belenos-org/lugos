@@ -9,9 +9,11 @@ Rules for `scripts/`, on top of the [root contract](../AGENTS.md). These scripts
 | Stage | What it runs | Network |
 |---|---|---|
 | `dco` | sign-off of every commit | no |
-| `install` | frozen-lockfile install | yes |
+| `install` | frozen-lockfile install; the Python environments `python/.venv` (3.11) and `python/.venv-3.14` from `python/uv.lock` (`uv sync --locked`, cache in `.cache/uv`), and the pinned Bun binary copied to `.cache/bin` for the Python stages | yes |
 | `check` | format, lint, build, the cross-language suite's data (`conformance/` regenerated and compared), type-check, API snapshots, README blocks, size, licences, SPDX headers and licence copies, cassette secret scan, dependency graph, workflow pins, criteria, parity maps, no publication, export coverage of the usage tests | no |
 | `test-bun`, `test-node`, `test-node24`, `test-node26` | the suites on Bun and Node 22 (with coverage), 24 and 26 | no |
+| `py-check` | in the uv 3.11 image: `ruff format --check`, `ruff check`, the banned constructs (`typing.Any`, `typing.cast`, `# type: ignore`, `# pyright:` other than `strict`), pyright strict and `pyright --verifytypes` per package (`scripts/check-python.ts`), then the planted tests that need those tools (`scripts/test/python-tools.check.ts`) | no |
+| `py-test`, `py-test-latest` | each Python package's `unittest` suite on CPython 3.11 with the coverage thresholds, and on 3.14 (`scripts/py-test.ts`) | no |
 | `pack` | builds, writes the SBOMs and packs the 16 archives into `.pack/` with `SHA256SUMS`, installs them in `node_modules/.cache/lugos-pack/`, then runs the smoke program on Bun and Node 22, 24 and 26 | no |
 | `all` | every stage above; run it before each commit | `install` only |
 | `live [smoke\|completion-tokens\|responses\|reasoning\|messages]`, `record-golden` | live sessions against the real provider, with the maintainer's approval and his key at a hidden prompt (Scaleway, or Anthropic for `messages`) | yes |
@@ -36,7 +38,8 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | Usage tests counted toward the Node coverage (`scripts/lib/aliases.ts`): Vitest resolves `@lugos/*` to `src/`, Bun loads `dist/`, the `pack` stage the archives | A test kept only to carry coverage is not documentation; the built output and the archives stay tested as an application sees them (decisions, 2 Dec 23:30) |
 | The cross-language suite's data regenerated and compared (`conformance/generate.ts --check`): the spec pin, the spec suite and the fixtures under `conformance/`, which two runs write byte for byte | The language implementations follow the reference's tests at the spec pin and reproduce its fixtures; a stale file would let them follow something the reference no longer does (ADR 0018, section 4) |
 | Parity maps (`check-parity`): one row per reference test file of the waves, counts read from the implementations' tests, one gap with a reason from a closed set for each entry not ported, none of `ts-only` or `divergence` on a guarded entry | A language implementation's coverage of the reference is counted, not claimed, and a promise of lugos never becomes an accepted gap (ADR 0018, section 4) |
-| No publication anywhere (`check-publish`): no workflow line, package script, shell line or spawn runs `npm publish`, `bun publish`, `changeset publish` or `npm dist-tag` | Only the maintainer publishes, from his machine (ADR 0013, section 7) |
+| No publication anywhere (`check-publish`): no workflow line, package script, shell line, spawn or line of a Python `pyproject.toml` runs `npm publish`, `bun publish`, `changeset publish`, `npm dist-tag`, `uv publish`, `twine upload`, `cargo publish` or `cargo owner` | Only the maintainer publishes, from his machine (ADR 0013, section 7; ADR 0018, section 8) |
+| The Python gates (ADR 0018, sections 6 and 8): licences over `python/uv.lock` and both environments, SPDX headers and licence copies, no network module outside the standard-library transport, test classes on `OfflineTestCase` or `OfflineAsyncTestCase`, sizes against `SIZE_TARGETS_PY`, and `py-check` | Each promise holds in every language; their planted tests are in new files (`*-languages.test.ts`, `python-*.test.ts`, `python-tools.check.ts`), so the earlier gate tests stay byte-identical (FR-LANG0) |
 
 ## Writing scripts
 

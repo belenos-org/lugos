@@ -18,8 +18,14 @@
 # `pack` builds, writes the SBOMs and packs the archives into .pack/ in the Bun image, installs
 # them in node_modules/.cache/lugos-pack/, then runs the smoke program on that install in the Bun
 # image and in each Node image (ADR 0013, section 5). It prints the publish commands, never runs them.
+# The Python stages (ADR 0018, section 8) run in the uv images: `install` also syncs python/.venv
+# (3.11) and python/.venv-3.14 from python/uv.lock, with the uv cache in .cache/uv, and copies the
+# pinned Bun binary to .cache/bin, which runs the stages' TypeScript there; `py-check` runs ruff,
+# the banned-construct scan, pyright strict and pyright --verifytypes (which needs the venv's
+# interpreter, hence the uv image), then its planted tests; `py-test` runs the suites on 3.11 with
+# the coverage thresholds, `py-test-latest` on 3.14.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -29,6 +35,9 @@ BUN_IMAGE='docker.io/oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d5222
 NODE_IMAGE='docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb'
 NODE24_IMAGE='docker.io/library/node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530'
 NODE26_IMAGE='docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9'
+UV311_IMAGE='ghcr.io/astral-sh/uv:0.13.12-python3.11-trixie-slim@sha256:2208c0f3acb103534133e2c9371fdfcbcd885ccb62197adf7b946a2404bbcf97'
+UV314_IMAGE='ghcr.io/astral-sh/uv:0.13.12-python3.14-trixie-slim@sha256:43543ac0088cb17d2d690ee9a837bbabbdf4a7ca688789514390ef5839cb4401'
+UV_OPTIONS='-e UV_CACHE_DIR=/app/.cache/uv -e UV_PYTHON_DOWNLOADS=never'
 CONTAINER="${CONTAINER:-podman}"
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 
@@ -54,6 +63,10 @@ dco() {
 install() {
   stage install
   run '' "$BUN_IMAGE" bun install --frozen-lockfile
+  run '' "$BUN_IMAGE" sh -c 'mkdir -p .cache/bin && cp /usr/local/bin/bun .cache/bin/bun'
+  run "$UV_OPTIONS" "$UV311_IMAGE" uv sync --locked --project python --python 3.11
+  run "$UV_OPTIONS -e UV_PROJECT_ENVIRONMENT=/app/python/.venv-3.14" "$UV314_IMAGE" \
+    uv sync --locked --project python --python 3.14
 }
 
 check() {
@@ -88,6 +101,23 @@ pack() {
   for image in "$NODE_IMAGE" "$NODE24_IMAGE" "$NODE26_IMAGE"; do
     run --network=none "$image" sh -c 'node scripts/test/pack/smoke.ts && node scripts/test/pack/usage.ts run'
   done
+}
+
+# The Python stages (ADR 0018, section 8), with no network.
+py_check() {
+  stage py-check
+  run --network=none "$UV311_IMAGE" sh -c \
+    '.cache/bin/bun scripts/check-python.ts && .cache/bin/bun test ./scripts/test/python-tools.check.ts'
+}
+
+py_test() {
+  stage py-test
+  run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/py-test.ts --coverage
+}
+
+py_test_latest() {
+  stage py-test-latest
+  run --network=none "$UV314_IMAGE" .cache/bin/bun scripts/py-test.ts --env .venv-3.14
 }
 
 LIVE_DIR='./packages/provider-http/test/live'
@@ -183,13 +213,16 @@ case "${1:-all}" in
   test-node) test_node ;;
   test-node24) test_node_latest test-node24 "$NODE24_IMAGE" ;;
   test-node26) test_node_latest test-node26 "$NODE26_IMAGE" ;;
+  py-check) py_check ;;
+  py-test) py_test ;;
+  py-test-latest) py_test_latest ;;
   pack) pack ;;
   all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
-    test_node_latest test-node26 "$NODE26_IMAGE" && pack ;;
+    test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

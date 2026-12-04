@@ -3,7 +3,8 @@
 // FR-RL1 (ADR 0013, section 7): only the maintainer publishes, from his machine. This check finds
 // every place the repository could invoke a publication: a workflow line, a package.json script,
 // a shell script line, or a spawn, exec or Bun shell call in a script. A command that a script
-// prints, a comment and a document are not invocations.
+// prints, a comment and a document are not invocations. FR-LANG40 (ADR 0018, section 8) adds the
+// Python and Rust commands and every line of the Python pyproject.toml files.
 import type { Dirent } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -11,7 +12,8 @@ import { type Token, tokenize } from './lexer.ts'
 
 export type PublishInvocation = { file: string; line: number; command: string }
 
-const PUBLISH = /\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bchangeset\s+publish\b|\bnpm\s+dist-tag\b/
+const PUBLISH =
+  /\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bchangeset\s+publish\b|\bnpm\s+dist-tag\b|\buv\s+publish\b|\btwine\s+upload\b|\bcargo\s+(?:publish|owner)\b/
 const SPAWNERS = new Set(['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync'])
 
 async function entries(directory: string): Promise<Dirent[]> {
@@ -56,6 +58,15 @@ function inManifest(file: string, text: string): PublishInvocation[] {
     if (typeof value !== 'string' || !PUBLISH.test(value)) return []
     const index = lines.findIndex((line) => line.includes(`${JSON.stringify(name)}:`))
     return [{ file, line: index + 1, command: value }]
+  })
+}
+
+/** A pyproject.toml has no comment-free command field: every line outside a comment counts. */
+function inPyproject(file: string, text: string): PublishInvocation[] {
+  return text.split('\n').flatMap((line, index) => {
+    const command = line.trim()
+    if (command.startsWith('#') || !PUBLISH.test(command)) return []
+    return [{ file, line: index + 1, command }]
   })
 }
 
@@ -115,6 +126,14 @@ export async function findPublishInvocations(root: string): Promise<PublishInvoc
   for (const path of manifests) {
     const text = await read(path).catch(() => null)
     if (text !== null) found.push(...inManifest(path, text))
+  }
+  const pyprojects = ['python/pyproject.toml']
+  for (const entry of await entries(join(root, 'python'))) {
+    if (entry.isDirectory()) pyprojects.push(`python/${entry.name}/pyproject.toml`)
+  }
+  for (const path of pyprojects) {
+    const text = await read(path).catch(() => null)
+    if (text !== null) found.push(...inPyproject(path, text))
   }
   for (const path of await filesUnder(root, 'scripts')) {
     if (path.endsWith('.sh')) found.push(...inShell(path, await read(path)))
