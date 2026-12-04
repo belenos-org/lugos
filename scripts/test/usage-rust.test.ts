@@ -3,7 +3,7 @@
 // FR-LANG44 (Rust part): every item a crate's `lib.rs` re-exports with `pub use` is used by a Rust
 // usage test (`tests/usage_*.rs` of any crate) or excluded with a reason in that crate's
 // `tests/usage/exclusions.json`.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -98,13 +98,18 @@ describe('checkRustUsage', () => {
   })
 
   it('FR-LANG44: given the real tree, when check-usage runs over Rust, then every re-exported item of the four crates is used by a usage test or excluded with a reason', () => {
-    const result = checkRustUsage(join(import.meta.dirname, '../..'))
+    const root = join(import.meta.dirname, '../..')
+    const result = checkRustUsage(root)
     expect(result.problems).toEqual([])
-    expect(result.coverage.map((row) => row.crate)).toEqual([
-      'lugos-core',
-      'lugos-provider-http',
-      'lugos-testing',
-      'lugos-tools',
-    ])
+    // Every crate of the workspace is checked: the four of wave 1, and those of wave 2 as they
+    // come (M15 T21c1), read from the folders holding a crate root.
+    const crates = readdirSync(join(root, 'rust'), { withFileTypes: true })
+      .filter((entry) => existsSync(join(root, 'rust', entry.name, 'src/lib.rs')))
+      .map((entry) => `lugos-${entry.name}`)
+      .sort()
+    expect(crates).toEqual(
+      expect.arrayContaining(['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']),
+    )
+    expect(result.coverage.map((row) => row.crate)).toEqual(crates)
   })
 })

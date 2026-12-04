@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-LANG19, workspace part (ADR 0018, sections 2, 7 and 11): the Rust workspace holds the four
-// crates of wave 1 with edition 2024, MSRV 1.85 and the CECILL-C licence, its toolchain file pins
+// crates of wave 1, and those of wave 2 as they come (no other crate), with edition 2024, MSRV 1.85 and the CECILL-C licence, its toolchain file pins
 // 1.85.1 with the three components, and the closure of its non-dev dependencies is exactly the
 // registry crates ADR 0018 §11 lists. Read from the `cargo metadata` output that
 // `scripts/ci-local.sh install` writes (offline, locked); T12a's planted tests cover the graph part.
@@ -37,6 +37,8 @@ const SECTION_11 = [
   'zmij',
 ]
 const CRATES = ['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']
+/** ADR 0018 §2: the crates wave 2 adds, each once its task starts (M15 T21a to T21d). */
+const WAVE_2_CRATES = ['lugos-evals', 'lugos-hitl', 'lugos-otel', 'lugos-rag']
 
 type Package = {
   id: string
@@ -55,7 +57,10 @@ function workspaceViolations(metadata: Metadata, toolchain: string): string[] {
   const byId = new Map(metadata.packages.map((item) => [item.id, item]))
   const members = metadata.workspace_members.flatMap((id) => byId.get(id) ?? [])
   const names = members.map((item) => item.name).sort()
-  if (names.join() !== CRATES.join()) violations.push(`members are ${names.join(', ')}`)
+  const known = (name: string) => CRATES.includes(name) || WAVE_2_CRATES.includes(name)
+  if (!CRATES.every((name) => names.includes(name)) || !names.every(known)) {
+    violations.push(`members are ${names.join(', ')}`)
+  }
   for (const member of members) {
     if (member.edition !== '2024') violations.push(`${member.name}: edition ${member.edition}`)
     if (member.rust_version !== '1.85') {
@@ -102,6 +107,24 @@ describe('the Rust workspace', () => {
     expect(workspaceViolations(metadata, toolchain)).toEqual([])
   })
 
+  it('given a member that is neither a wave-1 nor a wave-2 crate, when the workspace is checked, then it is named (M15 T21c1)', () => {
+    const extra: Package = {
+      id: 'lugos-extra-id',
+      name: 'lugos-extra',
+      edition: '2024',
+      rust_version: '1.85',
+      license: 'CECILL-C',
+      source: null,
+    }
+    const planted: Metadata = {
+      ...metadata,
+      packages: [...metadata.packages, extra],
+      workspace_members: [...metadata.workspace_members, extra.id],
+    }
+    const violations = workspaceViolations(planted, toolchain)
+    expect(violations.some((line) => /^members are .*\blugos-extra\b/.test(line))).toBe(true)
+  })
+
   it('names each departure: an edition, a missing crate, a crate outside §11, the toolchain pin', () => {
     const core = metadata.packages.find((item) => item.name === 'lugos-core')
     const tokio: Package = {
@@ -129,7 +152,12 @@ describe('the Rust workspace', () => {
       },
     }
     const violations = workspaceViolations(planted, toolchain.replace('1.85.1', '1.86.0'))
-    expect(violations).toContain('members are lugos-core, lugos-testing, lugos-tools')
+    const kept = metadata.workspace_members
+      .filter((id) => !id.includes('provider-http'))
+      .flatMap((id) => metadata.packages.find((item) => item.id === id)?.name ?? [])
+      .sort()
+    expect(kept).not.toContain('lugos-provider-http')
+    expect(violations).toContain(`members are ${kept.join(', ')}`)
     expect(violations).toContain('lugos-tools: edition 2021')
     expect(violations.some((line) => /non-dev closure is .*\btokio\b/.test(line))).toBe(true)
     expect(violations).toContain('rust-toolchain.toml pins 1.86.0')
