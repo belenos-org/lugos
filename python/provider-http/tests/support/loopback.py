@@ -42,6 +42,8 @@ class Loopback:
         """Set by `/stream` just before it writes its second chunk."""
         self.closed = threading.Event()
         """Set by `/slow` and `/hang` once the client has closed the connection."""
+        self.events: list[bytes] = []
+        """The chunks `/v1/chat/completions` streams, one per write."""
         self.requests: list[tuple[str, str, dict[str, str], bytes]] = []
         """Each request received: method, path, headers (names in lower case) and body."""
         self.functions_before = socket_functions()
@@ -93,10 +95,35 @@ class _Handler(BaseHTTPRequestHandler):
             pass
         self.loopback.closed.set()
 
+    def _status(self) -> None:
+        body = b'{"error":{"message":"no"}}'
+        self.send_response(int(self.path.split("/")[2]))
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Retry-After", "7")
+        self.send_header("X-Request-Id", "r-1")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_POST(self) -> None:
-        """`/echo`: answer 200 with the request's body, after recording it."""
+        """`/echo`: answer 200 with the request's body, after recording it.
+
+        `/v1/chat/completions` streams `events` in chunks; `/status/<n>/…` answers status n.
+        """
         body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         self._record(body)
+        if self.path.startswith("/status/"):
+            self._status()
+            return
+        if self.path == "/v1/chat/completions":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for event in self.loopback.events:
+                self._chunk(event)
+            self.wfile.write(b"0\r\n\r\n")
+            return
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))
@@ -110,14 +137,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._wait_for_close()
             return
         if self.path.startswith("/status/"):
-            body = b'{"error":{"message":"no"}}'
-            self.send_response(int(self.path.removeprefix("/status/")))
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Retry-After", "7")
-            self.send_header("X-Request-Id", "r-1")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            self._status()
             return
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")

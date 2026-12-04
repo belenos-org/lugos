@@ -88,13 +88,15 @@ async def send(
 ) -> HttpResponse | Failure:
     """Post one body through a transport over `endpoint`."""
     over = transport(endpoint, max_retries=max_retries, random=random, sleeps=sleeps)
-    headers = {"accept": "text/event-stream"}
-    return await post(over, "/chat/completions", b"{}", headers, AbortController().signal)
+    return await post(
+        over, "/chat/completions", b"{}", "text/event-stream", AbortController().signal
+    )
 
 
 def error_of(outcome: HttpResponse | Failure) -> ProviderError:
     """Return the ProviderError of a failed post."""
     assert isinstance(outcome, Failure), outcome
+    assert isinstance(outcome.failure, ProviderError), outcome.failure
     return outcome.failure
 
 
@@ -113,7 +115,7 @@ class PostTest(OfflineAsyncTestCase):
                 "POST",
                 f"{BASE_URL}/chat/completions?api-version=1",
                 b"{}",
-                {"accept": "text/event-stream"},
+                {"content-type": "application/json", "accept": "text/event-stream"},
             ),
         )
 
@@ -326,13 +328,13 @@ class PostTest(OfflineAsyncTestCase):
         asyncio.get_running_loop().call_later(0.05, controller.abort, reason)
         started = time.monotonic()
         with self.assertRaises(RuntimeError) as raised:
-            await post(over, "/chat/completions", b"{}", {}, controller.signal)
+            await post(over, "/chat/completions", b"{}", "text/event-stream", controller.signal)
         self.assertIs(raised.exception, reason)
         self.assertLess(time.monotonic() - started, 0.4)
         self.assertEqual(len(endpoint.requests), 1)
 
         with self.assertRaises(RuntimeError):
-            await post(over, "/chat/completions", b"{}", {}, controller.signal)
+            await post(over, "/chat/completions", b"{}", "text/event-stream", controller.signal)
         self.assertEqual(len(endpoint.requests), 1)
 
         started = time.monotonic()

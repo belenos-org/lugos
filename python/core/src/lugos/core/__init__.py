@@ -150,6 +150,7 @@ from ._ports.approval_store import (
 )
 from ._ports.clock import Clock, IdGen
 from ._ports.conversation_store import ConversationStore
+from ._ports.embedding import EmbeddingPort, EmbeddingRequest, EmbeddingResponse
 from ._ports.http import HttpRequest, HttpResponse, HttpTransport
 from ._ports.middleware import Middleware, PrepareContext, StepContext
 from ._ports.model import ModelPort
@@ -164,6 +165,12 @@ from ._ports.run_store import (
     run_record_to_json,
 )
 from ._ports.tool import Invalid, Issue, Tool, ToolContext, Valid, Validator
+from ._ports.transcription import (
+    TranscriptionPort,
+    TranscriptionRequest,
+    TranscriptionResponse,
+    TranscriptionSegment,
+)
 from ._runtime.agent import Agent, Conversation, OutputSchema, define_agent
 from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
@@ -202,6 +209,9 @@ __all__ = [
     "Deny",
     "Effect",
     "Elicitation",
+    "EmbeddingPort",
+    "EmbeddingRequest",
+    "EmbeddingResponse",
     "ErrorEnd",
     "ErrorPart",
     "FinishPart",
@@ -288,6 +298,10 @@ __all__ = [
     "ToolResultPart",
     "ToolResultReported",
     "ToolSpec",
+    "TranscriptionPort",
+    "TranscriptionRequest",
+    "TranscriptionResponse",
+    "TranscriptionSegment",
     "UnknownOutcome",
     "Unset",
     "Usage",

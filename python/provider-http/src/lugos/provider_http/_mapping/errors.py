@@ -104,6 +104,27 @@ def _envelope_of(value: JsonValue) -> dict[str, JsonValue] | None:
     return value if value.get("object") == "error" else None
 
 
+def _from_envelope(
+    status: int, envelope: dict[str, JsonValue], retryable: bool | None = None
+) -> ProviderError:
+    return ProviderError(
+        code=code_of(status, envelope),
+        status=status,
+        message=_text(envelope.get("message")) or f"HTTP {status}",
+        provider_code=_text(envelope.get("code")) or _text(envelope.get("type")),
+        retryable=retryable,
+    )
+
+
+def error_from_envelope(status: int, value: JsonValue) -> ProviderError | None:
+    """Return the ProviderError of an error envelope, coded by `code_of`; None for another value.
+
+    The provider code is the envelope's string `code`, else its `type`.
+    """
+    envelope = _envelope_of(value)
+    return None if envelope is None else _from_envelope(status, envelope)
+
+
 def error_from_response(status: int, body: str, retryable: bool | None = None) -> ProviderError:
     """Return the ProviderError of a non-2xx response with this body text.
 
@@ -114,11 +135,4 @@ def error_from_response(status: int, body: str, retryable: bool | None = None) -
         value: JsonValue = json.loads(body)
     except ValueError:
         value = None
-    envelope = _envelope_of(value) or {}
-    return ProviderError(
-        code=code_of(status, envelope),
-        status=status,
-        message=_text(envelope.get("message")) or f"HTTP {status}",
-        provider_code=_text(envelope.get("code")) or _text(envelope.get("type")),
-        retryable=retryable,
-    )
+    return _from_envelope(status, _envelope_of(value) or {}, retryable)

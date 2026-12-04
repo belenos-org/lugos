@@ -9,7 +9,15 @@ blank line after it is never dispatched, as the rules say.
 
 import codecs
 import re
+from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import dataclass
+from typing import Protocol
+
+from lugos.core import AbortSignal, ErrorPart, ModelStreamPart
+
+from .._mapping.errors import ProviderError
+from .credentials import ModelBody
+from .http import Failure, Transport, post
 
 _LINE_END = re.compile(r"\r\n|\r|\n")
 
@@ -72,3 +80,68 @@ class SseParser:
         elif field == "retry" and value.isascii() and value.isdigit():
             self.retry = int(value)
         return None
+
+
+async def _events(body: AsyncIterator[bytes]) -> AsyncGenerator[str, None]:
+    """Return the `data` field of each server-sent event of `body`, in order."""
+    parser = SseParser()
+    async for chunk in body:
+        for event in parser.feed(chunk):
+            yield event.data
+
+
+class EventFold(Protocol):
+    """A wire format's reading of one stream: a fold over each event's `data` field."""
+
+    def read(self, data: str, status: int) -> list[ModelStreamPart]:
+        """Fold one `data` field; `status` is the HTTP status of the response being read."""
+        ...
+
+    @property
+    def finished(self) -> bool:
+        """Whether the stream has said all it will: the rest of the body is not read."""
+        ...
+
+    def end(self) -> list[ModelStreamPart]:
+        """Return the parts that close the stream, `finish` last."""
+        ...
+
+
+async def stream_parts(
+    transport: Transport, path: str, body: ModelBody, signal: AbortSignal, fold: EventFold
+) -> AsyncIterator[ModelStreamPart]:
+    """Post `body` to `path` and yield the folded parts.
+
+    A failed post, a body that cannot be read and an `error` part each end the stream with one
+    `error` part. Once `signal` fires, iteration raises its reason and yields nothing more; it is
+    checked before posting.
+    """
+    signal.throw_if_aborted()
+    response = await post(transport, path, body, "text/event-stream", signal)
+    if isinstance(response, Failure):
+        yield ErrorPart(error=response.failure, request_sent=response.request_sent)
+        return
+    events = _events(response.body)
+    try:
+        async for data in events:
+            for part in fold.read(data, response.status):
+                signal.throw_if_aborted()
+                yield part
+                if isinstance(part, ErrorPart):
+                    return
+            if fold.finished:
+                break
+    except Exception as cause:
+        signal.throw_if_aborted()
+        error = ProviderError(status=0, message=str(cause))
+        error.__cause__ = cause
+        yield ErrorPart(error=error)
+        return
+    finally:
+        await events.aclose()
+        close = getattr(response.body, "aclose", None)
+        if close is not None:
+            await close()
+    for part in fold.end():
+        signal.throw_if_aborted()
+        yield part

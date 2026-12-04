@@ -8,13 +8,22 @@ injectable as the reference's `fetch` and `sleep` are.
 
 import asyncio
 import itertools
+import json
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from lugos.core import AbortSignal, HttpRequest, HttpResponse, HttpTransport
+from lugos.core import (
+    AbortSignal,
+    HttpRequest,
+    HttpResponse,
+    HttpTransport,
+    JsonValue,
+    LugosConfigError,
+)
 
 from .._mapping.errors import ProviderError, error_from_response
 from .._mapping.retry import retry_delay
+from .credentials import BodyOption, Credentials, ModelBody, body_for, headers_for
 
 
 async def abortable_sleep(ms: float, signal: AbortSignal) -> None:
@@ -43,13 +52,19 @@ class Transport:
     max_retries: int
     sleep: Callable[[float, AbortSignal], Awaitable[None]]
     random: Callable[[], float]
+    credentials: tuple[Credentials, ...] = ()
+    """The provider's credentials, then a model's overrides: later sources win."""
+    bodies: tuple[BodyOption, ...] = ()
+    """The caller's body fields of model calls: the provider's, then a model's."""
+    own: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Headers of the adapter's own, set after the caller's: a wire format's version."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Failure:
     """A failed post, and whether any request of it was sent."""
 
-    failure: ProviderError
+    failure: ProviderError | LugosConfigError
     request_sent: bool
 
 
@@ -66,7 +81,7 @@ async def _attempt(
     if 200 <= response.status < 300:
         return response
     try:
-        text = b"".join([chunk async for chunk in response.body]).decode(errors="replace")
+        text = (await _read(response)).decode(errors="replace")
     except Exception:
         text = ""
     signal.throw_if_aborted()
@@ -76,26 +91,39 @@ async def _attempt(
     return error_from_response(response.status, text, final), headers.get("retry-after")
 
 
+async def _read(response: HttpResponse) -> bytes:
+    return b"".join([chunk async for chunk in response.body])
+
+
 async def post(
     transport: Transport,
     path: str,
-    body: bytes,
-    headers: Mapping[str, str],
+    body: bytes | ModelBody | tuple[str, bytes],
+    accept: str,
     signal: AbortSignal,
 ) -> HttpResponse | Failure:
-    """Post `body` with `headers` to `base_url + path + query`.
+    """Post a JSON text, a model call's body or a multipart form (content type, bytes).
 
-    Return the first 2xx response, or the Failure of the last attempt once retries are exhausted or
-    the failure is not retryable. Raise `signal.reason`, unwrapped, once the signal fires.
+    The request goes to `base_url + path + query`, accepting `accept`. Return the first 2xx
+    response, or the Failure of the last attempt once retries are exhausted or the failure is not
+    retryable. Credentials or body fields that cannot be resolved, and a reserved body field, fail
+    at once, without a request; both are read at every attempt. Raise `signal.reason`, unwrapped,
+    once the signal fires.
     """
-    request = HttpRequest(
-        url=f"{transport.base_url}{path}{transport.query}",
-        method="POST",
-        headers=headers,
-        body=body,
-    )
+    url = f"{transport.base_url}{path}{transport.query}"
     for retries in itertools.count():
         signal.throw_if_aborted()
+        content_type, sent = body if isinstance(body, tuple) else ("application/json", body)
+        if isinstance(sent, ModelBody):
+            sent = await body_for(transport.bodies, sent, signal)
+        # Every earlier attempt was sent, so only a failure of the first one leaves nothing sent.
+        if not isinstance(sent, bytes):
+            return Failure(failure=sent, request_sent=retries > 0)
+        headers = await headers_for(transport.credentials, content_type, accept, signal)
+        if isinstance(headers, ProviderError):
+            return Failure(failure=headers, request_sent=retries > 0)
+        headers.update(transport.own)
+        request = HttpRequest(url=url, method="POST", headers=headers, body=sent)
         outcome = await _attempt(transport, request, signal)
         if isinstance(outcome, HttpResponse):
             return outcome
@@ -104,3 +132,27 @@ async def post(
             return Failure(failure=failure, request_sent=True)
         await transport.sleep(retry_delay(retries, retry_after, transport.random()), signal)
     raise AssertionError("unreachable")
+
+
+async def post_for_json(
+    transport: Transport, path: str, body: bytes | tuple[str, bytes], signal: AbortSignal
+) -> tuple[int, JsonValue]:
+    """Post like `post`, then read the 2xx body as JSON; return its status and value.
+
+    Raise the ProviderError of a failure or of a body that is not JSON, and `signal.reason`,
+    unwrapped, once the signal fires.
+    """
+    response = await post(transport, path, body, "application/json", signal)
+    if isinstance(response, Failure):
+        raise response.failure
+    try:
+        text = await _read(response)
+    except Exception as cause:
+        signal.throw_if_aborted()
+        raise ProviderError(status=0, message=str(cause)) from cause
+    signal.throw_if_aborted()
+    try:
+        value: JsonValue = json.loads(text)
+    except ValueError as cause:
+        raise ProviderError(status=response.status, message="Invalid JSON response") from cause
+    return response.status, value
