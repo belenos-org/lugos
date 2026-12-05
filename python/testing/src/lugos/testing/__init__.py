@@ -33,6 +33,8 @@ from ._store_contracts import (
     conversation_store_contract,
     run_store_contract,
 )
+from ._vector_contract import vector_port_contract
+from ._vectors import hash_embedder, memory_vector_port
 
 __all__ = [
     "Address",
@@ -62,10 +64,13 @@ __all__ = [
     "fake_model",
     "find_key_like",
     "fixed_clock",
+    "hash_embedder",
+    "memory_vector_port",
     "model_port_contract",
     "model_port_scenarios",
     "record_replay",
     "run_store_contract",
     "seeded_random",
     "sequential_ids",
+    "vector_port_contract",
 ]

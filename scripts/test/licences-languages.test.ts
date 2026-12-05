@@ -174,6 +174,7 @@ describe('the repository', () => {
       'lugos-hitl',
       'lugos-otel',
       'lugos-provider-http',
+      'lugos-rag',
       'lugos-testing',
       'lugos-tools',
     ]

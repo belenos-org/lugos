@@ -51,6 +51,7 @@ describe('check-usage over Python', () => {
       'python/hitl',
       'python/otel',
       'python/provider-http',
+      'python/rag',
       'python/testing',
       'python/tools',
     ])

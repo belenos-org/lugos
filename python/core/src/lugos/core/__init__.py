@@ -41,6 +41,7 @@ from ._domain.events import (
     event_from_json,
     event_to_json,
 )
+from ._domain.filter import Filter, FilterClause, matches_filter
 from ._domain.json import UNSET, Absent, JsonSchema, JsonValue, Unset
 from ._domain.messages import (
     AssistantMessage,
@@ -171,6 +172,7 @@ from ._ports.transcription import (
     TranscriptionResponse,
     TranscriptionSegment,
 )
+from ._ports.vector import VectorHit, VectorPort, VectorRecord
 from ._runtime.agent import Agent, Conversation, OutputSchema, define_agent
 from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
@@ -214,6 +216,8 @@ __all__ = [
     "EmbeddingResponse",
     "ErrorEnd",
     "ErrorPart",
+    "Filter",
+    "FilterClause",
     "FinishPart",
     "FinishReason",
     "Guide",
@@ -309,6 +313,9 @@ __all__ = [
     "UserMessage",
     "Valid",
     "Validator",
+    "VectorHit",
+    "VectorPort",
+    "VectorRecord",
     "add_usage",
     "approval_answer_from_json",
     "approval_answer_to_json",
@@ -321,6 +328,7 @@ __all__ = [
     "event_to_json",
     "journal_entry_from_json",
     "journal_entry_to_json",
+    "matches_filter",
     "message_from_json",
     "message_to_json",
     "part_from_json",

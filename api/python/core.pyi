@@ -391,6 +391,12 @@ class ErrorPart:
     error: JsonValue | BaseException
     request_sent: bool | None = ...
 
+# Filter (lugos.core._domain.filter)
+Filter: TypeAlias = Sequence[FilterClause]
+
+# FilterClause (lugos.core._domain.filter)
+FilterClause: TypeAlias = Mapping[str, str | int | float | bool | None]
+
 # FinishPart (lugos.core._domain.model_call)
 @tag("type", "finish")
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1221,6 +1227,52 @@ class Valid(Generic[_Value]):
 # Validator (lugos.core._ports.tool)
 Validator: TypeAlias = Callable[[JsonValue], Valid[_Value] | Invalid | Awaitable[Valid[_Value] | Invalid]]
 
+# VectorHit (lugos.core._ports.vector)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VectorHit:
+    """One query result: a stored chunk without its vector; `similarity` is higher-is-better."""
+    id: str
+    document_id: str
+    content: str
+    metadata: Mapping[str, JsonValue]
+    similarity: float
+    ...
+
+# VectorPort (lugos.core._ports.vector)
+class VectorPort(Protocol):
+    """A vector store, implemented by an adapter.
+
+    `replace_document` is atomic: the document's old chunks disappear and the new ones appear
+    together. `query` returns only hits whose metadata satisfies every clause of `filter`, as
+    `matches_filter` defines it.
+    """
+    async def replace_document(self, document_id: str, fingerprint: str, chunks: Sequence[VectorRecord]) -> None:
+        """Replace every chunk of the document, and its fingerprint, at once."""
+        ...
+    
+    async def fingerprint(self, document_id: str) -> str | None:
+        """Return the document's last stored fingerprint, or None for an unknown document."""
+        ...
+    
+    async def delete_document(self, document_id: str) -> None:
+        """Remove every chunk of the document, and its fingerprint."""
+        ...
+    
+    async def query(self, vector: Sequence[float], top_k: int, filter: Filter) -> Sequence[VectorHit]:
+        """Return at most `top_k` hits whose metadata satisfies `filter`, best first."""
+        ...
+
+# VectorRecord (lugos.core._ports.vector)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VectorRecord:
+    """One stored chunk of a document, with its embedding."""
+    id: str
+    document_id: str
+    content: str
+    metadata: Mapping[str, JsonValue]
+    vector: Sequence[float]
+    ...
+
 # add_usage (lugos.core._domain.usage)
 def add_usage(a: Usage, b: Usage) -> Usage:
     """Sum two usages; a detail count is summed when either side has it, the other counting 0."""
@@ -1285,6 +1337,16 @@ def journal_entry_from_json(value: JsonValue, where: str = ...) -> JournalEntry:
 # journal_entry_to_json (lugos.core._domain.outcomes)
 def journal_entry_to_json(entry: JournalEntry) -> JsonObject:
     """Return the reference's JSON form of a journal entry."""
+    ...
+
+# matches_filter (lugos.core._domain.filter)
+def matches_filter(metadata: Mapping[str, JsonValue], filter: Filter) -> bool:
+    """Return whether `metadata` satisfies every clause of `filter`.
+
+    A clause holds when, for each of its keys, the metadata has that key with a strictly equal
+    value: a boolean is never a number. A missing key never matches, not even `None`; an empty
+    filter or clause holds.
+    """
     ...
 
 # message_from_json (lugos.core._domain.messages)

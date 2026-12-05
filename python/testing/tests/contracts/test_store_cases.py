@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # Ports: packages/testing/test/contracts/store-cases.test.ts
-"""The cases of approval_store_contract: a planted store fails the case that names its violation.
+"""The cases of approval_store_contract and vector_port_contract: a planted store or port fails
+the case that names its violation.
 
-These guard the contract suite itself; how an adapter author uses it is in tests/usage/. The vector
-port and conversation store entries of the reference file come with later tasks.
+These guard the contract suites themselves; how an adapter author uses them is in tests/usage/. The
+conversation store entries of the reference file come with later tasks.
 """
 
+import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
@@ -15,10 +17,20 @@ from lugos.core import (
     ApprovalStore,
     ApprovalUpdate,
     ApprovalWrite,
+    Filter,
     RunClaim,
     SerializedRunState,
+    VectorHit,
+    VectorPort,
+    VectorRecord,
 )
-from lugos.testing import ContractCase, OfflineAsyncTestCase, approval_store_contract
+from lugos.testing import (
+    ContractCase,
+    OfflineAsyncTestCase,
+    approval_store_contract,
+    memory_vector_port,
+    vector_port_contract,
+)
 
 from ..support.approval_stores import MapApprovalStore
 
@@ -152,3 +164,164 @@ class ApprovalStoreContractCasesTest(OfflineAsyncTestCase):
         for name, make_store in CASES:
             with self.subTest(name):
                 self.assertIn(name, await failing(approval_store_contract(make_store)))
+
+
+class Wrapped:
+    """A port that delegates to a memory port; each planted port overrides one method."""
+
+    def __init__(self) -> None:
+        """Wrap a fresh memory port."""
+        self.inner = memory_vector_port()
+
+    async def replace_document(
+        self, document_id: str, fingerprint: str, chunks: Sequence[VectorRecord]
+    ) -> None:
+        """Delegate."""
+        await self.inner.replace_document(document_id, fingerprint, chunks)
+
+    async def fingerprint(self, document_id: str) -> str | None:
+        """Delegate."""
+        return await self.inner.fingerprint(document_id)
+
+    async def delete_document(self, document_id: str) -> None:
+        """Delegate."""
+        await self.inner.delete_document(document_id)
+
+    async def query(
+        self, vector: Sequence[float], top_k: int, filter: Filter
+    ) -> Sequence[VectorHit]:
+        """Delegate."""
+        return await self.inner.query(vector, top_k, filter)
+
+
+class FirstClauseOnly(Wrapped):
+    """Queries with the first clause only."""
+
+    async def query(
+        self, vector: Sequence[float], top_k: int, filter: Filter
+    ) -> Sequence[VectorHit]:
+        """Drop every clause but the first."""
+        return await self.inner.query(vector, top_k, filter[:1])
+
+
+class DroppingNone(Wrapped):
+    """Drops the keys whose value is None."""
+
+    async def query(
+        self, vector: Sequence[float], top_k: int, filter: Filter
+    ) -> Sequence[VectorHit]:
+        """Query without the None values."""
+        kept = [
+            {key: value for key, value in clause.items() if value is not None} for clause in filter
+        ]
+        return await self.inner.query(vector, top_k, kept)
+
+
+class ComparingLoosely(Wrapped):
+    """Compares values with Python's `==`, for which `True == 1` and `False == 0`."""
+
+    async def query(
+        self, vector: Sequence[float], top_k: int, filter: Filter
+    ) -> Sequence[VectorHit]:
+        """Query unfiltered, then keep the best hits whose values are `==` to the clauses'."""
+        return [
+            hit
+            for hit in await self.inner.query(vector, 1_000, [])
+            if all(
+                key in hit.metadata and hit.metadata[key] == value
+                for clause in filter
+                for key, value in clause.items()
+            )
+        ][:top_k]
+
+
+class DeletingThenInserting(Wrapped):
+    """Deletes, then inserts on a later turn of the event loop: a concurrent query sees neither."""
+
+    async def replace_document(
+        self, document_id: str, fingerprint: str, chunks: Sequence[VectorRecord]
+    ) -> None:
+        """Delete, yield, insert."""
+        await self.inner.delete_document(document_id)
+        await asyncio.sleep(0)
+        await self.inner.replace_document(document_id, fingerprint, chunks)
+
+
+class KeepingPrints(Wrapped):
+    """Keeps fingerprints apart, and never forgets one."""
+
+    def __init__(self) -> None:
+        """Wrap a fresh memory port."""
+        super().__init__()
+        self.prints: dict[str, str] = {}
+
+    async def replace_document(
+        self, document_id: str, fingerprint: str, chunks: Sequence[VectorRecord]
+    ) -> None:
+        """Remember the fingerprint, then delegate."""
+        self.prints[document_id] = fingerprint
+        await self.inner.replace_document(document_id, fingerprint, chunks)
+
+    async def fingerprint(self, document_id: str) -> str | None:
+        """Return the remembered fingerprint."""
+        return self.prints.get(document_id)
+
+
+class NotDeleting(Wrapped):
+    """Deletes nothing."""
+
+    async def delete_document(self, document_id: str) -> None:
+        """Do nothing."""
+
+
+class FilteringAfterTopK(Wrapped):
+    """Takes the top_k best hits first, then filters them."""
+
+    async def query(
+        self, vector: Sequence[float], top_k: int, filter: Filter
+    ) -> Sequence[VectorHit]:
+        """Query unfiltered, then filter the hits."""
+        return [
+            hit
+            for hit in await self.inner.query(vector, top_k, [])
+            if all(
+                hit.metadata.get(key) == value for clause in filter for key, value in clause.items()
+            )
+        ]
+
+
+PLANTED_PORTS: list[tuple[str, Callable[[], VectorPort]]] = [
+    ("filter: a query returns only hits whose metadata satisfies every clause", FirstClauseOnly),
+    (
+        "filter: a missing key never matches, not even null, and values compare strictly",
+        DroppingNone,
+    ),
+    (
+        "filter: a missing key never matches, not even null, and values compare strictly",
+        ComparingLoosely,
+    ),
+    (
+        "replaceDocument: the old chunks disappear and the new ones appear together",
+        DeletingThenInserting,
+    ),
+    (
+        "fingerprint: is the last one stored, and undefined for an unknown or deleted document",
+        KeepingPrints,
+    ),
+    ("deleteDocument: removes every chunk of the document, and only those", NotDeleting),
+    (
+        "query: returns at most topK hits, filtered first, by similarity descending, equal"
+        " similarities by id",
+        FilteringAfterTopK,
+    ),
+]
+
+
+class VectorPortContractTest(OfflineAsyncTestCase):
+    """vector_port_contract."""
+
+    async def test_planted_ports(self) -> None:
+        """fails "%s" for a port that breaks it"""
+        for name, make_port in PLANTED_PORTS:
+            with self.subTest(name):
+                self.assertIn(name, await failing(vector_port_contract(make_port)))

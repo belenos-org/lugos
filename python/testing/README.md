@@ -59,14 +59,15 @@ Everything public is listed in `lugos.testing.__all__`; the snapshot is [api/pyt
 - **Clock, ids and draws:** `fixed_clock`, `sequential_ids`, `seeded_random`, `SeededRandom`.
 - **No network:** `deny_network`, `NetworkDenial`, `NetworkAttempt`, `Address`, `OfflineTestCase`, `OfflineAsyncTestCase`.
 - **HTTP cassettes:** `record_replay` (an `HttpTransport` that records or replays), `find_key_like`, `Cassette`, `CassetteRequest`, `CassetteResponse`, `CassetteBody`, `CassetteMultipart`, `CassetteFormField`, `CassetteTextField`, `CassetteFileField`, `cassette_to_json`, `cassette_from_json`.
-- **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase`.
+- **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `vector_port_contract`, `ContractCase`.
+- **Vectors without a model:** `hash_embedder(dimensions)`, an `EmbeddingPort` that hashes each token into a bucket (the same text always gives the same vector), and `memory_vector_port()`, a `VectorPort` in memory scored by cosine similarity.
 - **Canonical JSON:** `canonical` (RFC 8785).
 
 ## Non-goals
 
 - Not a test runner: the suites run on the standard library's `unittest`; no third-party test framework is needed.
 - No live recording against a real provider from the tests: cassettes are recorded only with the maintainer's approval, outside the test stages.
-- No memory stores, prompt sources or vector ports yet: they come with wave 2.
+- No memory stores or prompt sources yet: they come with wave 2.
 
 ## Licence
 

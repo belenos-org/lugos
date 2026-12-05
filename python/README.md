@@ -7,14 +7,15 @@
 | Package | Import | Purpose |
 |---|---|---|
 | [lugos-core](core/README.md) | `lugos.core` | The agent loop, its events, ports and JSON forms |
-| [lugos-testing](testing/README.md) | `lugos.testing` | Scripted models, fixed clocks, no network, cassettes, port contracts, canonical JSON (the wave-1 subset) |
+| [lugos-testing](testing/README.md) | `lugos.testing` | Scripted models, fixed clocks, no network, cassettes, port contracts, canonical JSON, a hash embedder and a memory vector port |
 | [lugos-provider-http](provider-http/README.md) | `lugos.provider_http` | HTTP inference endpoints in three wire formats, embeddings and transcription |
 | [lugos-tools](tools/README.md) | `lugos.tools` | Tools from a schema, retries, a todo list, subagents |
 | [lugos-evals](evals/README.md) | `lugos.evals` | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers (wave 2, in progress) |
 | [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2, in progress) |
+| [lugos-rag](rag/README.md) | `lugos.rag` | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing (wave 2) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
 
-Wave 2 adds `hitl` (started), `rag`, `evals` (started) and `otel` (done).
+Wave 2 adds `hitl` (started), `rag` (done), `evals` (started) and `otel` (done).
 
 ## Install
 

@@ -246,6 +246,29 @@ def fixed_clock(start: int, step: int = ...) -> Clock:
     """Return a clock whose `now()` returns `start`, then advances by `step` milliseconds."""
     ...
 
+# hash_embedder (lugos.testing._vectors)
+def hash_embedder(dimensions: int, id: str | None = ...) -> EmbeddingPort:
+    """Return an `EmbeddingPort` that hashes each token of a text into one of `dimensions` buckets.
+
+    Each token adds 1 or -1, the sign taken from its hash, and the result is L2-normalised. Texts
+    sharing tokens get close vectors, whatever their case and punctuation; a text without tokens
+    gets a zero vector. No model, no network: the same text always gives the same vector. `id`
+    defaults to `hash:<dimensions>`. Raises `LugosConfigError` unless `dimensions` is a positive
+    integer.
+    """
+    ...
+
+# memory_vector_port (lugos.testing._vectors)
+def memory_vector_port() -> VectorPort:
+    """Return a `VectorPort` held in memory.
+
+    `query` keeps the records whose metadata satisfies the filter, as `matches_filter` defines it,
+    scores them by cosine similarity (0 against a zero vector), and returns at most `top_k`, by
+    similarity descending, equal similarities by `id`. A query vector of another size than a
+    stored one raises `ValueError`.
+    """
+    ...
+
 # model_port_contract (lugos.testing._contracts)
 def model_port_contract(make_port: Callable[[ModelPortScenario], ModelPort]) -> list[ContractCase]:
     """Return the `ModelPort` contract cases.
@@ -289,4 +312,14 @@ def seeded_random(seed: int) -> SeededRandom:
 # sequential_ids (lugos.testing._ids)
 def sequential_ids(prefix: str = ...) -> IdGen:
     """Ids `<prefix>1`, `<prefix>2`, … in every language."""
+    ...
+
+# vector_port_contract (lugos.testing._vector_contract)
+def vector_port_contract(make_port: Callable[[], VectorPort | Awaitable[VectorPort]]) -> list[ContractCase]:
+    """Return the `VectorPort` contract cases.
+
+    `make_port()` returns a fresh, empty port of 3-dimensional vectors; each case calls it once.
+    A case that checks atomicity starts `replace_document` as a task and lets it run up to its
+    first suspension before it queries, as the reference's call runs up to its first `await`.
+    """
     ...
