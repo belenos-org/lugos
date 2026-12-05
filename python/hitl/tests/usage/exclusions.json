@@ -1,0 +1,5 @@
+{
+  "MemoryRunStore": "The class memory_run_store() returns, as MemoryApprovalStore is memory_approval_store()'s; an application calls the function (test_recover_a_run_after_a_crash.py, test_report_a_run_as_a_task.py) and never names the class.",
+  "run_status_from_json": "The JSON form of a RunStatus, a Python addition the reference has no export for: the conformance test reads fixtures/hitl/run-status.json with it (tests/conformance/test_run_status.py); a status endpoint returns run_status, mcp_task_status and a2a_task_state as the usage test does.",
+  "run_status_to_json": "The JSON form of a RunStatus, a Python addition the reference has no export for: the conformance test writes fixtures/hitl/run-status.json with it (tests/conformance/test_run_status.py); a status endpoint returns run_status, mcp_task_status and a2a_task_state as the usage test does."
+}

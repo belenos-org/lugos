@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-"""Runner-agnostic contract suites for `ConversationStore` and `RunStore` adapters.
+"""Runner-agnostic contract suites for `ConversationStore`, `RunStore` and `ApprovalStore` adapters.
 
-They are the reference's (ADR 0007, section 3; ADR 0008, sections 1 and 6).
+They are the reference's (ADR 0007, section 3; ADR 0008, sections 1 and 6; ADR 0004, section 4).
 
 A case raises `AssertionError` naming the broken rule; the cases import no test runner.
 """
@@ -13,19 +13,27 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 
 from lugos.core import (
+    ApprovalRecord,
+    ApprovalStore,
+    ApprovalUpdate,
+    ApprovalWrite,
     Coded,
     ConversationExchange,
     ConversationStore,
+    Elicitation,
     JournalEntry,
     JsonValue,
     Lease,
+    OutcomeUnknown,
     Returned,
+    RunClaim,
     RunRecord,
     RunStore,
     RunWrite,
     SerializableError,
     SerializedRunState,
     StopEnd,
+    StoredRun,
     TextPart,
     Threw,
     Usage,
@@ -369,4 +377,323 @@ def run_store_contract(
             ),
             run=concurrent,
         ),
+    ]
+
+
+async def _store(
+    make_store: Callable[[], ApprovalStore | Awaitable[ApprovalStore]],
+) -> ApprovalStore:
+    made = make_store()
+    return await made if inspect.isawaitable(made) else made
+
+
+_REQUEST = ApprovalRecord(
+    request_id="req-1",
+    run_id="run-1",
+    call_id="call-1",
+    tool_name="send_email",
+    input={"to": "a@example.invalid"},
+    effect="external",
+    assignees=("ana",),
+    created_at=1_000,
+    expires_at=61_000,
+    status="pending",
+    version=0,
+)
+"""A pending request of a tool call; each case changes the fields it needs with `replace`."""
+
+
+def _answered(record: ApprovalRecord, update: ApprovalUpdate, version: int) -> ApprovalRecord:
+    """Return `record` with the answer fields of `update`, at `version`."""
+    return replace(
+        record,
+        status=update.status,
+        answered_by=update.answered_by,
+        answered_at=update.answered_at,
+        reason=update.reason,
+        edited_input=update.edited_input,
+        content=update.content,
+        action=update.action,
+        version=version,
+    )
+
+
+async def _put_all(store: ApprovalStore, records: Sequence[ApprovalRecord]) -> None:
+    for record in records:
+        _same(f"put {record.request_id}", (await store.put(record)).kind, "ok")
+
+
+async def _version(store: ApprovalStore, run_id: str) -> int:
+    run = await store.load_run(run_id)
+    if run is None:
+        raise AssertionError(f"load_run({run_id}) is None after save_run")
+    return run.version
+
+
+async def _for_run(store: ApprovalStore, run_id: str) -> list[ApprovalRecord]:
+    return sorted(await store.for_run(run_id), key=lambda record: record.request_id)
+
+
+def approval_store_contract(
+    make_store: Callable[[], ApprovalStore | Awaitable[ApprovalStore]],
+) -> list[ContractCase]:
+    """Return the `ApprovalStore` contract cases.
+
+    `make_store()` returns a fresh, empty store; each case calls it once. Expiry is not the
+    store's: it lists a pending record whatever its `expires_at`. The case names are the
+    reference's, port method names included, so that reports match across languages.
+    """
+
+    async def put() -> None:
+        store = await _store(make_store)
+        record = _REQUEST
+        _same("first put", await store.put(record), ApprovalWrite(kind="ok", record=record))
+        _same(
+            "second put",
+            await store.put(replace(record, tool_name="other")),
+            ApprovalWrite(kind="conflict", record=record),
+        )
+        _same("get", await store.get("req-1"), record)
+        _same("get of an unknown request_id", await store.get("unknown"), None)
+
+    async def effect_and_reason() -> None:
+        store = await _store(make_store)
+        record = replace(_REQUEST, request_reason="send_email needs approval")
+        await _put_all(store, [record])
+        _same("get", await store.get("req-1"), record)
+        _same("pending_for", list(await store.pending_for()), [record])
+        update = ApprovalUpdate(
+            status="denied", answered_by="ana", answered_at=2_000, reason="Not today."
+        )
+        answered = _answered(record, update, 1)
+        _same(
+            "answer",
+            await store.answer("req-1", 0, update),
+            ApprovalWrite(kind="ok", record=answered),
+        )
+        _same("for_run", await _for_run(store, "run-1"), [answered])
+
+    async def elicitation() -> None:
+        store = await _store(make_store)
+        asked = Elicitation(
+            message="Which Ana do you mean?",
+            requested_schema={
+                "type": "object",
+                "properties": {"person": {"type": "string", "enum": ["Ana Lima", "Ana Ruiz"]}},
+                "required": ["person"],
+            },
+        )
+        record = replace(_REQUEST, tool_name="ask", effect="read", elicitation=asked)
+        declined = replace(_REQUEST, request_id="req-2", tool_name="ask", elicitation=asked)
+        await _put_all(store, [record, declined])
+        _same("get", await store.get("req-1"), record)
+        _same("pending_for", list(await store.pending_for()), [record, declined])
+        update = ApprovalUpdate(
+            status="approved",
+            answered_by="ana",
+            answered_at=2_000,
+            content={"person": "Ana Lima"},
+            action="accept",
+        )
+        answered = _answered(record, update, 1)
+        _same(
+            "answer",
+            await store.answer("req-1", 0, update),
+            ApprovalWrite(kind="ok", record=answered),
+        )
+        decline = ApprovalUpdate(status="denied", reason="declined", action="decline")
+        await store.answer("req-2", 0, decline)
+        _same("get after answer", await store.get("req-1"), answered)
+        _same(
+            "for_run", await _for_run(store, "run-1"), [answered, _answered(declined, decline, 1)]
+        )
+
+    async def outcome_unknown() -> None:
+        store = await _store(make_store)
+        record = replace(_REQUEST, effect="write", outcome_unknown=OutcomeUnknown(key="run-1:1:0"))
+        await _put_all(store, [record])
+        _same("get", await store.get("req-1"), record)
+        _same("pending_for", list(await store.pending_for()), [record])
+        update = ApprovalUpdate(status="approved", answered_by="ana")
+        answered = _answered(record, update, 1)
+        _same(
+            "answer",
+            await store.answer("req-1", 0, update),
+            ApprovalWrite(kind="ok", record=answered),
+        )
+        _same("for_run", list(await store.for_run("run-1")), [answered])
+
+    async def answer() -> None:
+        store = await _store(make_store)
+        await _put_all(store, [replace(_REQUEST, version=3)])
+        update = ApprovalUpdate(
+            status="edited",
+            answered_by="ana",
+            answered_at=2_000,
+            edited_input={"to": "b@example.invalid"},
+        )
+        record = _answered(_REQUEST, update, 4)
+        _same(
+            "answer",
+            await store.answer("req-1", 3, update),
+            ApprovalWrite(kind="ok", record=record),
+        )
+        _same("get after answer", await store.get("req-1"), record)
+
+    async def stale_answer() -> None:
+        store = await _store(make_store)
+        await _put_all(store, [_REQUEST])
+        approve = ApprovalUpdate(status="approved", answered_by="ana", answered_at=2)
+        await store.answer("req-1", 0, approve)
+        record = await store.get("req-1")
+        if record is None:
+            raise AssertionError("get after answer is None")
+        stale = ApprovalUpdate(status="denied", answered_by="bob", reason="no")
+        _same(
+            "stale answer",
+            await store.answer("req-1", 0, stale),
+            ApprovalWrite(kind="conflict", record=record),
+        )
+        _same("get after a stale answer", await store.get("req-1"), record)
+
+    async def unknown_answer() -> None:
+        store = await _store(make_store)
+        written = await store.answer("unknown", 0, ApprovalUpdate(status="approved"))
+        _same("answer to an unknown request_id", written, None)
+
+    async def save_run() -> None:
+        store = await _store(make_store)
+        _same("load_run of an unknown run", await store.load_run("run-1"), None)
+        await store.save_run("run-1", _run_state("run-1", 1))
+        first = await _version(store, "run-1")
+        await store.save_run("run-1", _run_state("run-1", 2))
+        second = await _version(store, "run-1")
+        if second == first:
+            raise AssertionError(f"save_run kept version {first}")
+        run = StoredRun(state=_run_state("run-1", 2), version=second, claimed=False)
+        _same("load_run", await store.load_run("run-1"), run)
+
+    async def second_claim() -> None:
+        store = await _store(make_store)
+        _same("claim of an unknown run", await store.claim_run("run-1", 0), None)
+        await store.save_run("run-1", _run_state("run-1", 1))
+        current = await _version(store, "run-1")
+        run = StoredRun(state=_run_state("run-1", 1), version=current, claimed=True)
+        _same("first claim", await store.claim_run("run-1", current), RunClaim(kind="ok", run=run))
+        _same("load_run after the claim", await store.load_run("run-1"), run)
+        _same(
+            "second claim",
+            await store.claim_run("run-1", current),
+            RunClaim(kind="conflict", run=run),
+        )
+        await store.save_run("run-1", _run_state("run-1", 2))
+        claim = await store.claim_run("run-1", await _version(store, "run-1"))
+        _same("claim after a new save_run", None if claim is None else claim.kind, "ok")
+
+    async def stale_claim() -> None:
+        store = await _store(make_store)
+        await store.save_run("run-1", _run_state("run-1", 1))
+        stale = await _version(store, "run-1")
+        await store.save_run("run-1", _run_state("run-1", 2))
+        current = await _version(store, "run-1")
+        run = StoredRun(state=_run_state("run-1", 2), version=current, claimed=False)
+        _same(
+            "stale claim", await store.claim_run("run-1", stale), RunClaim(kind="conflict", run=run)
+        )
+        _same(
+            "current claim",
+            await store.claim_run("run-1", current),
+            RunClaim(kind="ok", run=replace(run, claimed=True)),
+        )
+
+    async def pending_for() -> None:
+        store = await _store(make_store)
+        await _put_all(
+            store,
+            [
+                replace(_REQUEST, request_id="r30", created_at=30),
+                replace(_REQUEST, request_id="r10", created_at=10, assignees=("bob", "ana")),
+                replace(
+                    _REQUEST, request_id="r20", created_at=20, assignees=("bob",), run_id="run-2"
+                ),
+                replace(_REQUEST, request_id="r5", created_at=5),
+                replace(_REQUEST, request_id="r15", created_at=15, expires_at=1),
+            ],
+        )
+        await store.answer("r5", 0, ApprovalUpdate(status="denied", answered_by="ana"))
+
+        async def pending(assignee: str | None = None) -> list[str]:
+            return [record.request_id for record in await store.pending_for(assignee)]
+
+        _same("pending_for ana", await pending("ana"), ["r10", "r15", "r30"])
+        _same("pending_for all", await pending(), ["r10", "r15", "r20", "r30"])
+        _same("pending_for nobody", await pending("nobody"), [])
+
+    async def for_run() -> None:
+        store = await _store(make_store)
+        await _put_all(
+            store,
+            [
+                replace(_REQUEST, request_id="b"),
+                replace(_REQUEST, request_id="c", run_id="run-2"),
+                replace(_REQUEST, request_id="a", status="approved"),
+            ],
+        )
+
+        async def ids(run_id: str) -> list[str]:
+            return [record.request_id for record in await _for_run(store, run_id)]
+
+        _same("for_run run-1", await ids("run-1"), ["a", "b"])
+        _same("for_run of an unknown run", await ids("unknown"), [])
+
+    return [
+        ContractCase(
+            name="put: stores a new record, and returns conflict with the stored record for an"
+            " existing requestId, without overwriting it",
+            run=put,
+        ),
+        ContractCase(
+            name="put: keeps the effect and the requestReason, through answer and every read,"
+            " apart from the answer reason",
+            run=effect_and_reason,
+        ),
+        ContractCase(
+            name="answer: keeps the elicitation, and the content and action of the answer, through"
+            " put, answer and every read",
+            run=elicitation,
+        ),
+        ContractCase(
+            name="put: keeps outcomeUnknown, through answer and every read", run=outcome_unknown
+        ),
+        ContractCase(
+            name="answer: with the current version, applies the update and increments the version",
+            run=answer,
+        ),
+        ContractCase(
+            name="answer: compare-and-set: a stale version returns conflict with the stored record"
+            " and changes nothing",
+            run=stale_answer,
+        ),
+        ContractCase(name="answer: an unknown requestId returns missing", run=unknown_answer),
+        ContractCase(
+            name="saveRun: loadRun returns the latest state, unclaimed, with a new version on each"
+            " save",
+            run=save_run,
+        ),
+        ContractCase(
+            name="claimRun: a second claimRun on the same version returns conflict, and an"
+            " unknown run returns missing",
+            run=second_claim,
+        ),
+        ContractCase(
+            name="claimRun: compare-and-set: a stale version returns conflict, and the current"
+            " version claims the run",
+            run=stale_claim,
+        ),
+        ContractCase(
+            name="pendingFor: lists pending records by createdAt, for one assignee or all, expired"
+            " or not",
+            run=pending_for,
+        ),
+        ContractCase(name="forRun: lists every record of the run, and only those", run=for_run),
     ]

@@ -28,7 +28,11 @@ from ._fakes import FakeModel, Turn, fake_model, fixed_clock
 from ._ids import sequential_ids
 from ._offline import OfflineAsyncTestCase, OfflineTestCase
 from ._random import SeededRandom, seeded_random
-from ._store_contracts import conversation_store_contract, run_store_contract
+from ._store_contracts import (
+    approval_store_contract,
+    conversation_store_contract,
+    run_store_contract,
+)
 
 __all__ = [
     "Address",
@@ -49,6 +53,7 @@ __all__ = [
     "OfflineTestCase",
     "SeededRandom",
     "Turn",
+    "approval_store_contract",
     "canonical",
     "cassette_from_json",
     "cassette_to_json",

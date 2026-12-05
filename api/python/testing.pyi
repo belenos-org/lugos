@@ -173,6 +173,16 @@ class SeededRandom:
 # Turn (lugos.testing._fakes)
 Turn: TypeAlias = Sequence[ModelStreamPart]
 
+# approval_store_contract (lugos.testing._store_contracts)
+def approval_store_contract(make_store: Callable[[], ApprovalStore | Awaitable[ApprovalStore]]) -> list[ContractCase]:
+    """Return the `ApprovalStore` contract cases.
+
+    `make_store()` returns a fresh, empty store; each case calls it once. Expiry is not the
+    store's: it lists a pending record whatever its `expires_at`. The case names are the
+    reference's, port method names included, so that reports match across languages.
+    """
+    ...
+
 # canonical (lugos.testing._canonical)
 def canonical(value: JsonValue) -> str:
     """Return the RFC 8785 text of a JSON value.

@@ -11,9 +11,10 @@
 | [lugos-provider-http](provider-http/README.md) | `lugos.provider_http` | HTTP inference endpoints in three wire formats, embeddings and transcription |
 | [lugos-tools](tools/README.md) | `lugos.tools` | Tools from a schema, retries, a todo list, subagents |
 | [lugos-evals](evals/README.md) | `lugos.evals` | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers (wave 2, in progress) |
+| [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2, in progress) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
 
-Wave 2 adds `hitl`, `rag`, `evals` (started) and `otel` (done).
+Wave 2 adds `hitl` (started), `rag`, `evals` (started) and `otel` (done).
 
 ## Install
 

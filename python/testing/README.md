@@ -2,7 +2,7 @@
 
 > **Status: pre-alpha, not published.** Milestone M15, wave 1: the subset of [`@lugos/testing`](../../packages/testing/README.md) that wave 1 needs ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9). The rest comes with wave 2.
 
-**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store or a conversation store with its contract, compare JSON across languages).
+**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store or an approval store with its contract, compare JSON across languages).
 
 ## Purpose
 
@@ -59,7 +59,7 @@ Everything public is listed in `lugos.testing.__all__`; the snapshot is [api/pyt
 - **Clock, ids and draws:** `fixed_clock`, `sequential_ids`, `seeded_random`, `SeededRandom`.
 - **No network:** `deny_network`, `NetworkDenial`, `NetworkAttempt`, `Address`, `OfflineTestCase`, `OfflineAsyncTestCase`.
 - **HTTP cassettes:** `record_replay` (an `HttpTransport` that records or replays), `find_key_like`, `Cassette`, `CassetteRequest`, `CassetteResponse`, `CassetteBody`, `CassetteMultipart`, `CassetteFormField`, `CassetteTextField`, `CassetteFileField`, `cassette_to_json`, `cassette_from_json`.
-- **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `ContractCase`.
+- **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase`.
 - **Canonical JSON:** `canonical` (RFC 8785).
 
 ## Non-goals

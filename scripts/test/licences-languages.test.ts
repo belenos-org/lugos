@@ -171,6 +171,7 @@ describe('the repository', () => {
     const workspace = [
       'lugos-core',
       'lugos-evals',
+      'lugos-hitl',
       'lugos-otel',
       'lugos-provider-http',
       'lugos-testing',

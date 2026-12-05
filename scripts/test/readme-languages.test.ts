@@ -55,7 +55,7 @@ const packages = readdirSync(join(ROOT, 'python'), { withFileTypes: true })
 
 describe('the Python READMEs', () => {
   it('FR-LANG41: given python/README.md and a README per implemented Python package, when the evidence test reads the documents, then every package README states the purpose, the install line (marked unpublished, names TBD), a minimal example, the API surface and the non-goals', () => {
-    expect(packages).toEqual(['core', 'evals', 'otel', 'provider-http', 'testing', 'tools'])
+    expect(packages).toEqual(['core', 'evals', 'hitl', 'otel', 'provider-http', 'testing', 'tools'])
     const problems: string[] = []
     for (const name of packages) {
       const readme = `python/${name}/README.md`
