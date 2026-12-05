@@ -1,0 +1,58 @@
+# lugos-rag
+
+> **Status: pre-alpha, not published.** The Rust implementation of `@lugos/rag` (milestone M15, wave 2).
+
+## Purpose
+
+`lugos-rag` retrieves passages that satisfy a mandatory filter nothing can bypass, returns them in a shape the model can cite, and abstains when nothing is relevant enough. It also chunks Markdown and indexes documents, skipping the ones that did not change.
+
+- **Mandatory filter.** A retriever always applies its mandatory filter. The query sent to the `VectorPort` is the mandatory clauses followed by the caller's or the model's clauses: filters are concatenated, never merged, so a key the model sets cannot replace a mandatory one. Every hit is checked against the filter again, so even an adapter that ignores filters cannot leak a passage. An empty mandatory filter, or an empty clause, is a `config_invalid` error. A computed filter (`MandatoryFilter::computed`) reads each retrieval's context.
+- **Abstention.** Passages are the hits by similarity descending (equal similarities by `id`), at most `top_k`, then those at or above `min_similarity`. When none remains, the result is `{ "abstain": true, "passages": [] }`.
+- **Search tool.** `retrieval_tool` gives the retriever to the model as a `read` tool; a failing retrieval reaches the model as a tool error.
+- **Grounding guard.** `grounded_citations` is a middleware that discards a reply citing a passage id that no earlier result of the retrieval tool returned in this run, and guides the model with feedback naming those ids.
+- **Fingerprints.** A document is embedded again only when its fingerprint changes: the SHA-256 of its text (NFC, LF line endings), its metadata, the chunk options and the embedding model id. A changed document is chunked, embedded whole and replaced atomically.
+
+## Install
+
+Not published yet, and the crate names are working names (TBD). Once published: `cargo add lugos-rag`. Until then, depend on it by path from this repository.
+
+## Example
+
+Index two articles with the deterministic embedder and the in-memory vector port of `lugos-testing`, then retrieve from the published one only:
+
+```rust
+use futures::executor::block_on;
+use lugos_core::{EmbeddingPort, VectorPort};
+use lugos_rag::{
+    ChunkOptions, IndexOptions, MandatoryFilter, RetrieveOptions, RetrieverOptions,
+    SourceDocument, index_documents, retriever,
+};
+use lugos_testing::{hash_embedder, memory_vector_port};
+use serde_json::json;
+use std::sync::Arc;
+
+let embedder: Arc<dyn EmbeddingPort> = Arc::new(hash_embedder(64)?);
+let vectors: Arc<dyn VectorPort> = Arc::new(memory_vector_port());
+let mut indexing = IndexOptions::new(embedder.clone(), vectors.clone(), ChunkOptions { size: 800, overlap: 100 });
+for (id, text, status) in [
+    ("tides", "# Tides\n\nTides follow the Moon.", "published"),
+    ("storms", "# Storms\n\nA draft about storms.", "draft"),
+] {
+    let mut document = SourceDocument::new(id, text);
+    document.metadata.insert("status".to_owned(), json!(status));
+    indexing.documents.push(document);
+}
+block_on(index_documents(indexing))?;
+
+let mut published = serde_json::Map::new();
+published.insert("status".to_owned(), json!("published"));
+let search = retriever(RetrieverOptions::<()>::new(embedder, vectors, MandatoryFilter::Fixed(vec![published]), 3))?;
+let retrieval = block_on(search.retrieve("What drives the tides?", RetrieveOptions::default()))?;
+assert!(!retrieval.abstain);
+assert!(retrieval.passages.iter().all(|passage| passage.document_id == "tides"));
+# Ok::<(), lugos_core::BoxError>(())
+```
+
+## Licence
+
+CeCILL-C, as the rest of lugos: [`LICENSE`](LICENSE) (English) and [`LICENSE.fr`](LICENSE.fr) (French).

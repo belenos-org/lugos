@@ -29,12 +29,13 @@
     "@lugos/testing": {
       "lugos": ["@lugos/core"],
       "external": [],
-      "rust": ["serde", "serde_json", "futures"],
+      "rust": ["serde", "serde_json", "futures", "regex", "unicode-normalization"],
       "test": []
     },
     "@lugos/rag": {
       "lugos": ["@lugos/core"],
       "external": [],
+      "rust": ["serde", "serde_json", "futures", "unicode-normalization"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"],

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`lugos-testing` makes agents testable offline and deterministically: a scripted model, a fixed clock and sequential ids, a seeded generator, record and replay of HTTP exchanges as JSON cassettes (the reference's cassettes replay unchanged), a transport that refuses the network, canonical JSON (RFC 8785), and the contracts of the model port, the run store, the conversation store and the approval store, which an application runs against its own adapters.
+`lugos-testing` makes agents testable offline and deterministically: a scripted model, a fixed clock and sequential ids, a seeded generator, record and replay of HTTP exchanges as JSON cassettes (the reference's cassettes replay unchanged), a transport that refuses the network, canonical JSON (RFC 8785), a deterministic embedder and an in-memory vector port, and the contracts of the model port, the run store, the conversation store, the approval store and the vector port, which an application runs against its own adapters.
 
 ## Install
 
@@ -47,13 +47,14 @@ The whole surface, one line per item, is [`api/rust/testing.txt`](../../api/rust
 | `record_replay(options)`, `RecordReplay`, `Mode`, `Cassette`, `find_key_like` | Record and replay HTTP exchanges as cassettes, without secrets |
 | `deny_network()`, `NetworkDenial`, `Fetch`, `HttpRequest`, `HttpResponse` | A transport that refuses every request and records the attempt |
 | `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
+| `hash_embedder(dimensions)`, `memory_vector_port()`, `vector_port_contract` | A deterministic embedder (lexical, not semantic), an in-memory vector port, and the vector-port contract |
 | `canonical(value)` | Canonical JSON (RFC 8785), the form the cross-language fixtures are compared in |
 
 ## Non-goals
 
 - No async runtime and no HTTP client: a transport is the caller's, and the tests run with `futures::executor::block_on`.
 - No network: a test that needs an endpoint replays a cassette.
-- The other wave-2 helpers (vector and prompt-source contracts, memory stores) come with wave 2.
+- `hash_embedder` captures no meaning: two texts are close when they share words. It makes tests deterministic; it is not a model.
 
 ## Licence
 

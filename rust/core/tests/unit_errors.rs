@@ -39,6 +39,7 @@ fn error_codes_are_the_reference_strings() {
     let codes = [
         (ErrorCode::ConfigInvalid, "config_invalid"),
         (ErrorCode::ConversationFailed, "conversation_failed"),
+        (ErrorCode::EmbeddingInvalid, "embedding_invalid"),
         (ErrorCode::LeaseLost, "lease_lost"),
         (ErrorCode::ModelIncomplete, "model_incomplete"),
         (ErrorCode::OutputInvalid, "output_invalid"),

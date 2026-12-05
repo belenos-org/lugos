@@ -1,4 +1,5 @@
 #[must_use] pub fn lugos_testing::FakeModel::with_id(self, id: &str) -> Self
+#[must_use] pub fn lugos_testing::HashEmbedder::with_id(self, id: &str) -> Self
 #[must_use] pub fn lugos_testing::HttpRequest::with_body(self, body: impl Into<Vec<u8>>) -> Self
 #[must_use] pub fn lugos_testing::HttpRequest::with_header(self, name: &str, value: &str) -> Self
 #[must_use] pub fn lugos_testing::ListQueryShape::new(limit: usize) -> Self
@@ -12,6 +13,7 @@
 #[must_use] pub fn lugos_testing::managed_memory_conversation_store(clock: Arc<dyn Clock>) -> MemoryConversationStore
 #[must_use] pub fn lugos_testing::memory_conversation_store() -> MemoryConversationStore
 #[must_use] pub fn lugos_testing::memory_prompt_source(prompts: Vec<PromptEntry>) -> MemoryPromptSource
+#[must_use] pub fn lugos_testing::memory_vector_port() -> MemoryVectorPort
 #[must_use] pub fn lugos_testing::seeded_random(seed: u32) -> SeededRandom
 #[non_exhaustive] pub struct lugos_testing::ListQueryShape { … }
 #[non_exhaustive] pub struct lugos_testing::PromptRef { … }
@@ -26,6 +28,7 @@ impl Clone for CassetteRequest
 impl Clone for CassetteResponse
 impl Clone for ContractCase
 impl Clone for Deleted
+impl Clone for HashEmbedder
 impl Clone for HttpRequest
 impl Clone for HttpResponse
 impl Clone for ListQueryShape
@@ -57,11 +60,13 @@ impl Debug for ContractCase
 impl Debug for Deleted
 impl Debug for FakeModel
 impl Debug for FixedClock
+impl Debug for HashEmbedder
 impl Debug for HttpRequest
 impl Debug for HttpResponse
 impl Debug for ListQueryShape
 impl Debug for MemoryConversationStore
 impl Debug for MemoryPromptSource
+impl Debug for MemoryVectorPort
 impl Debug for Mode
 impl Debug for ModelPortScenario
 impl Debug for NetworkAttempt
@@ -79,6 +84,7 @@ impl Debug for SummaryShape
 impl Default for HttpRequest
 impl Default for HttpResponse
 impl Default for ListQueryShape
+impl Default for MemoryVectorPort
 impl Default for Mode
 impl Default for NetworkDenial
 impl Default for Page
@@ -87,6 +93,7 @@ impl Default for RecordReplayOptions
 impl Default for ScopeShape
 impl Default for SequentialIds
 impl Display for PromptNotFound
+impl EmbeddingPort for HashEmbedder
 impl Eq for Cassette
 impl Eq for CassetteBody
 impl Eq for CassetteFormField
@@ -170,6 +177,7 @@ impl StructuralPartialEq for PromptRef
 impl StructuralPartialEq for PruneQueryShape
 impl StructuralPartialEq for ScopeShape
 impl StructuralPartialEq for SummaryShape
+impl VectorPort for MemoryVectorPort
 impl<'de> Deserialize<'de> for Cassette
 impl<'de> Deserialize<'de> for CassetteBody
 impl<'de> Deserialize<'de> for CassetteFormField
@@ -280,6 +288,7 @@ pub fn lugos_testing::deny_network() -> NetworkDenial
 pub fn lugos_testing::fake_model(script: Vec<Turn>) -> FakeModel
 pub fn lugos_testing::find_key_like(text: &str) -> Vec<String>
 pub fn lugos_testing::fixed_clock(start: u64, step: u64) -> FixedClock
+pub fn lugos_testing::hash_embedder(dimensions: usize) -> Result<HashEmbedder, LugosError>
 pub fn lugos_testing::model_port_contract<P, F>(make_port: F) -> Vec<ContractCase> where P: ModelPort + 'static, F: Fn(&ModelPortScenario) -> P + Send + Sync + 'static
 pub fn lugos_testing::model_port_scenarios() -> Vec<ModelPortScenario>
 pub fn lugos_testing::prompt_source_contract<S, F>(make_source: F) -> Vec<ContractCase> where S: PromptSourceShape + 'static, F: Fn(Vec<PromptEntry>) -> S + Send + Sync + 'static
@@ -287,16 +296,19 @@ pub fn lugos_testing::record_replay(options: RecordReplayOptions) -> RecordRepla
 pub fn lugos_testing::run_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: RunStore + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::run_store_lifecycle_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ManagedRunStoreShape + 'static, F: Fn(Arc<dyn Clock>) -> S + Send + Sync + 'static
 pub fn lugos_testing::sequential_ids(prefix: &str) -> SequentialIds
+pub fn lugos_testing::vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase> where S: VectorPort + 'static, F: Fn() -> S + Send + Sync + 'static
 pub struct lugos_testing::Cassette { … }
 pub struct lugos_testing::CassetteRequest { … }
 pub struct lugos_testing::CassetteResponse { … }
 pub struct lugos_testing::ContractCase { … }
 pub struct lugos_testing::FakeModel { … }
 pub struct lugos_testing::FixedClock { … }
+pub struct lugos_testing::HashEmbedder { … }
 pub struct lugos_testing::HttpRequest { … }
 pub struct lugos_testing::HttpResponse { … }
 pub struct lugos_testing::MemoryConversationStore { … }
 pub struct lugos_testing::MemoryPromptSource(…)
+pub struct lugos_testing::MemoryVectorPort { … }
 pub struct lugos_testing::ModelPortScenario { … }
 pub struct lugos_testing::NetworkAttempt { … }
 pub struct lugos_testing::NetworkDenial { … }

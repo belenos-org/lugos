@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # The Rust implementation's workspace (ADR 0018, sections 2, 7 and 11): the four crates of wave 1
-# and those of wave 2 as they come (`evals`, `hitl`, `otel`), edition 2024, MSRV 1.85, working names and 0.y
+# and those of wave 2 as they come (`evals`, `hitl`, `otel`, `rag`), edition 2024, MSRV 1.85, working names and 0.y
 # versions (D6). The only registry crates are those the maintainer approved (D2), at their exact
 # versions; nothing is published (ADR 0018, section 12).
 [workspace]
 resolver = "3"
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,3 +18,4 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 futures = { version = "=0.3.34", default-features = false, features = ["std"] }
 regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode"] }
+unicode-normalization = "=0.1.25"

@@ -931,6 +931,7 @@ pub variant lugos_core::ElicitationAction::Cancel
 pub variant lugos_core::ElicitationAction::Decline
 pub variant lugos_core::ErrorCode::ConfigInvalid
 pub variant lugos_core::ErrorCode::ConversationFailed
+pub variant lugos_core::ErrorCode::EmbeddingInvalid
 pub variant lugos_core::ErrorCode::LeaseLost
 pub variant lugos_core::ErrorCode::ModelIncomplete
 pub variant lugos_core::ErrorCode::OutputInvalid

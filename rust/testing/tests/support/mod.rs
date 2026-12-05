@@ -6,6 +6,7 @@
 pub mod approvals;
 pub mod managed;
 pub mod runs;
+pub mod vectors;
 
 use futures::FutureExt;
 use futures::future::BoxFuture;

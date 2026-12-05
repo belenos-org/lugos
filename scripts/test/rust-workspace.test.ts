@@ -14,7 +14,8 @@ const ROOT = join(import.meta.dirname, '..', '..')
 
 /**
  * ADR 0018 §11: serde with derive, serde_json, futures, and their own dependencies; from wave 2,
- * `regex` and its own (`regex-automata`, `regex-syntax`, `aho-corasick`; maintainer, 5 Dec).
+ * `regex` and its own (`regex-automata`, `regex-syntax`, `aho-corasick`; maintainer, 5 Dec), and
+ * `unicode-normalization` 0.1.25 and its own (`tinyvec`; maintainer, 5 Dec; M15 T21b).
  */
 const SECTION_11 = [
   'aho-corasick',
@@ -40,7 +41,9 @@ const SECTION_11 = [
   'serde_json',
   'slab',
   'syn',
+  'tinyvec',
   'unicode-ident',
+  'unicode-normalization',
   'zmij',
 ]
 const CRATES = ['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']

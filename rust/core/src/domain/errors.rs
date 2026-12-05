@@ -15,6 +15,8 @@ pub enum ErrorCode {
     ConfigInvalid,
     /// The conversation store failed.
     ConversationFailed,
+    /// An embedding model returned another number of embeddings than values.
+    EmbeddingInvalid,
     /// A durable run lost its lease.
     LeaseLost,
     /// A model reply ended without completing.
@@ -42,6 +44,7 @@ impl ErrorCode {
         match self {
             Self::ConfigInvalid => "config_invalid",
             Self::ConversationFailed => "conversation_failed",
+            Self::EmbeddingInvalid => "embedding_invalid",
             Self::LeaseLost => "lease_lost",
             Self::ModelIncomplete => "model_incomplete",
             Self::OutputInvalid => "output_invalid",

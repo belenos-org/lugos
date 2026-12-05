@@ -4,9 +4,9 @@
 //!
 //! The cases of `approval_store_contract`: a planted store fails the case that names its
 //! violation. These guard the contract suite itself (M10 G-2); how an adapter author uses it is
-//! in `usage_check_an_approval_store_with_the_contract.rs`. The vector port cases of the
-//! reference file belong to a later task; the class-instance case has no Rust counterpart (a
-//! `JournalEntry` is plain data).
+//! in `usage_check_an_approval_store_with_the_contract.rs`. The vector port cases are those of
+//! `vector_port_contract`; the class-instance case has no Rust counterpart (a `JournalEntry` is
+//! plain data).
 
 mod support;
 
@@ -15,11 +15,57 @@ use futures::future::BoxFuture;
 use lugos_core::{BoxError, ConversationExchange, ConversationStore};
 use lugos_testing::{
     MemoryConversationStore, approval_store_contract, conversation_store_contract,
-    memory_conversation_store, run_store_contract,
+    memory_conversation_store, run_store_contract, vector_port_contract,
 };
 use serde_json::Value;
 use support::approvals::{Break, MapApprovalStore};
+use support::vectors::{Plant as VectorPlant, planted};
 use support::{MapRunStore, Plant, failing};
+
+/// fails "%s" for a port that breaks it
+#[test]
+fn each_vector_port_plant_fails_its_case() {
+    let plants = [
+        (
+            "filter: a query returns only hits whose metadata satisfies every clause",
+            VectorPlant::FirstClause,
+        ),
+        (
+            "filter: a missing key never matches, not even null, and values compare strictly",
+            VectorPlant::DropsNulls,
+        ),
+        (
+            "filter: a missing key never matches, not even null, and values compare strictly",
+            VectorPlant::ComparesLoosely,
+        ),
+        (
+            "replaceDocument: the old chunks disappear and the new ones appear together",
+            VectorPlant::DeletesThenInserts,
+        ),
+        (
+            "fingerprint: is the last one stored, and undefined for an unknown or deleted document",
+            VectorPlant::KeepsFingerprints,
+        ),
+        (
+            "deleteDocument: removes every chunk of the document, and only those",
+            VectorPlant::DeletesNothing,
+        ),
+        (
+            "query: returns at most topK hits, filtered first, by similarity descending, equal similarities by id",
+            VectorPlant::FiltersAfterTopK,
+        ),
+    ];
+    for (name, plant) in plants {
+        let failed = failing(&vector_port_contract(move || planted(plant)));
+        assert!(failed.iter().any(|failed| failed == name), "{plant:?}: {failed:?}");
+    }
+    // The port that compares with `==` breaks only the strictness case.
+    let failed = failing(&vector_port_contract(|| planted(VectorPlant::ComparesLoosely)));
+    assert_eq!(
+        failed,
+        ["filter: a missing key never matches, not even null, and values compare strictly"]
+    );
+}
 
 /// fails "%s" for a store that breaks it
 #[test]

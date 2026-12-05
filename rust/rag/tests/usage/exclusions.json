@@ -1,0 +1,4 @@
+{
+  "CitedFn": "A type alias for the boxed function `GroundedCitationsOptions::cited` holds: a caller passes a closure to `GroundedCitationsOptions::new` and the compiler names the type, as usage_cite_only_retrieved_passages.rs does.",
+  "FeedbackFn": "A type alias for the boxed function `GroundedCitationsOptions::feedback` holds: a caller boxes a closure and the compiler names the type, as usage_cite_only_retrieved_passages.rs does in its feedback test."
+}
