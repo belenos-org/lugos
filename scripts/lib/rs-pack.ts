@@ -3,6 +3,8 @@
 // FR-LANG29 (ADR 0018, section 8): the `.crate` archives that `cargo package --workspace` writes,
 // read back: each holds the licence copies and its README, and its normalized `Cargo.toml` keeps
 // the fields of FR-LANG19. Nothing here publishes.
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, rmSync } from 'node:fs'
 
 /** The files every archive holds at its top folder. */
 const REQUIRED = ['LICENSE', 'LICENSE.fr', 'README.md']
@@ -37,4 +39,19 @@ export function usageTestsOf(files: string[]): string[] {
     .map((file) => /^[^/]+\/tests\/(usage_[^/]+)\.rs$/.exec(file)?.[1])
     .filter((name): name is string => name !== undefined)
     .sort()
+}
+
+/**
+ * Unpacks an archive into `directory`, emptied first; returns the problem, if any. `cargo package`
+ * dates every file 2006-07-24, so restoring those times at the same path and version would let
+ * cargo's fingerprints in the shared target folder keep a build of earlier contents: `-m` dates
+ * the files now, newer than any earlier build, and cargo rebuilds the crate.
+ */
+export function unpackCrate(archive: string, directory: string): string | undefined {
+  rmSync(directory, { recursive: true, force: true })
+  mkdirSync(directory, { recursive: true })
+  const unpack = spawnSync('tar', ['xzmf', archive, '-C', directory, '--strip-components=1'], {
+    encoding: 'utf8',
+  })
+  return unpack.status === 0 ? undefined : `could not be unpacked: ${unpack.stderr}`
 }

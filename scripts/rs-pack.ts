@@ -4,15 +4,17 @@
 // stable Rust image, offline: `cargo package --workspace` packs and verifies the four crates
 // (each crate that depends on the unpublished `lugos-core` is verified against the archives of the
 // same run, which cargo serves from a local registry); each `.crate` is read back
-// (`scripts/lib/rs-pack.ts`), unpacked into `.cache/rs-pack-<crate>/` (two levels below the root, so
-// that the tests find `conformance/` and the cassettes where the workspace's tests do, and
-// `rust/clippy.toml`, copied to `.cache/clippy.toml`, where a usage test reads the workspace's
-// network rules), and its usage tests are built and run against the unpacked crates, every lugos
-// dependency patched to its archive. It prints no publish command and runs none. Exits 1 on any problem.
+// (`scripts/lib/rs-pack.ts`), unpacked into `.cache/rs-pack-<crate>/`, dated now rather than with
+// the fixed date cargo gives every file, so that cargo never reuses a build of earlier contents
+// (two levels below the root, so that the tests find `conformance/` and the cassettes where the
+// workspace's tests do, and `rust/clippy.toml`, copied to `.cache/clippy.toml`, where a usage test
+// reads the workspace's network rules), and its usage tests are built and run against the unpacked
+// crates, every lugos dependency patched to its archive. It prints no publish command and runs
+// none. Exits 1 on any problem.
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { crateProblems, usageTestsOf } from './lib/rs-pack.ts'
+import { crateProblems, unpackCrate, usageTestsOf } from './lib/rs-pack.ts'
 
 const root = process.cwd()
 const workspace = join(root, 'rust')
@@ -49,10 +51,8 @@ for (const archive of readdirSync(packaged)
   problems.push(...crateProblems(archive, files, manifest))
   const name = /^name\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? top
   const directory = join(root, '.cache', `rs-pack-${name}`)
-  rmSync(directory, { recursive: true, force: true })
-  mkdirSync(directory, { recursive: true })
-  const unpack = run('tar', ['xzf', path, '-C', directory, '--strip-components=1'])
-  if (unpack.status !== 0) problems.push(`${archive}: could not be unpacked: ${unpack.stderr}`)
+  const unpacked = unpackCrate(path, directory)
+  if (unpacked !== undefined) problems.push(`${archive}: ${unpacked}`)
   crates.push({ name, directory, tests: usageTestsOf(files) })
   console.log(
     `rs-pack: ${archive}: ${files.length} files, ${usageTestsOf(files).length} usage tests`,
