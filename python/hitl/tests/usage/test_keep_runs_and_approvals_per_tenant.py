@@ -7,7 +7,7 @@ Pass a clock to `memory_run_store` or `memory_approval_store` to stamp each writ
 port, plus `delete`, `prune` and `list`, and an optional keyword `scope` `{ tenant, labels }` on
 every method. Your durable store runs the same lifecycle contracts from `lugos.testing` as the
 memory stores do below. The state and ask slots are typed, so the opaque-field cases have no
-Python counterpart (divergence D-17).
+Python counterpart (divergence D-19).
 """
 
 import json

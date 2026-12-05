@@ -6,7 +6,7 @@
 The managed memory run and approval stores pass the lifecycle contracts, the plain stores still
 pass the existing contracts, and the approval store's JSON form carries tenants, labels and times
 while a JSON form written before M14 still loads. The opaque-field contract has no Python
-counterpart: a store's state and ask slots are typed (divergence D-17).
+counterpart: a store's state and ask slots are typed (divergence D-19).
 """
 
 import json
@@ -229,7 +229,7 @@ class ManagedStoresTest(OfflineAsyncTestCase):
         writes in exponent form, when every unit is listed one per page, then each page accepts
         the cursor the store issued and every unit is listed once
         """
-        # A Python clock gives integers (divergence D-18): no fractional time, and an integer
+        # A Python clock gives integers (divergence D-20): no fractional time, and an integer
         # never writes in exponent form; 10**21 is where the reference's String would.
         for time in [-5, 10**21, 0]:
             clock: Clock = At(time)

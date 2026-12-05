@@ -6,7 +6,7 @@
 The managed `memory_conversation_store` and reference managed run and approval stores pass every
 case, and a planted store fails the cases of the rule it breaks. `lugos.hitl` runs the same
 contracts against its memory run and approval stores. The opaque-field contract has no Python
-counterpart: a store's state and ask slots are typed (divergence D-17).
+counterpart: a store's state and ask slots are typed (divergence D-19).
 """
 
 from collections.abc import Callable, Sequence
@@ -203,7 +203,7 @@ class LifecycleContractsTest(OfflineAsyncTestCase):
         that String writes in exponent form, when every conversation is listed one per page, then
         each page accepts the cursor the store issued and every conversation is listed once
         """
-        # A Python clock gives integers (divergence D-18): no fractional time, and an integer
+        # A Python clock gives integers (divergence D-20): no fractional time, and an integer
         # never writes in exponent form; 10**21 is where the reference's String would.
         for time in [-5, 10**21, 0]:
             store = memory_conversation_store(At(time))

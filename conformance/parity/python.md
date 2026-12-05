@@ -83,13 +83,13 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/hitl/test/acceptance/durable-config.test.ts` | 1 / 1 | — |
 | `packages/hitl/test/acceptance/durable-runs.test.ts` | 7 / 7 | — |
 | `packages/hitl/test/acceptance/kill-points.test.ts` | 4 / 4 | — |
-| `packages/hitl/test/acceptance/managed-stores.test.ts` | 7 / 8 | "FR-GOV6: given opaqueFieldContract and the memory run and approval stores with JsonValue slots, when the contract runs, then any JSON object or string in the state slot and an array in the ask slot read back deep-equal": divergence D-17 |
+| `packages/hitl/test/acceptance/managed-stores.test.ts` | 7 / 8 | "FR-GOV6: given opaqueFieldContract and the memory run and approval stores with JsonValue slots, when the contract runs, then any JSON object or string in the state slot and an array in the ask slot read back deep-equal": divergence D-19 |
 | `packages/hitl/test/acceptance/task-status.test.ts` | 3 / 3 | — |
 | `packages/hitl/test/usage/answer-an-approval-request.test.ts` | 4 / 4 | — |
 | `packages/hitl/test/usage/approve-a-tool-call-later.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/ask-the-user-a-question.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/check-a-form-and-its-answer.test.ts` | 5 / 5 | — |
-| `packages/hitl/test/usage/keep-runs-and-approvals-per-tenant.test.ts` | 25 / 27 | "opaque fields: a run store keeps any JSON in its state slot, through create, write and load": divergence D-17<br>"opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun, loadRun, claimRun, put, get and answer": divergence D-17 |
+| `packages/hitl/test/usage/keep-runs-and-approvals-per-tenant.test.ts` | 25 / 27 | "opaque fields: a run store keeps any JSON in its state slot, through create, write and load": divergence D-19<br>"opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun, loadRun, claimRun, put, get and answer": divergence D-19 |
 | `packages/hitl/test/usage/let-unanswered-requests-expire.test.ts` | 2 / 2 | — |
 | `packages/hitl/test/usage/list-a-reviewers-queue.test.ts` | 2 / 2 | — |
 | `packages/hitl/test/usage/record-approval-requests.test.ts` | 3 / 3 | — |
