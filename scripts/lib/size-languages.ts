@@ -18,27 +18,39 @@ export type LanguageSize = {
 }
 
 /**
- * ADR 0018, section 9 (the maintainer's D5, 2026-12-04): non-test line targets of the Python
- * packages, by directory under `python/`. The tripwires (core 3,150, testing 1,080,
- * provider-http 2,050, tools 600) stop the work for a decision (ADR 0009).
+ * ADR 0018, section 9 (the maintainer's D5, 2026-12-04; wave 2 and the core row, 2026-12-05):
+ * non-test line targets of the Python packages, by directory under `python/`. The tripwires
+ * (core 3,250, testing 2,900, provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,750,
+ * otel 880) stop the work for a decision (ADR 0009). A target whose package does not exist yet
+ * is not read.
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
-  core: 3300,
-  testing: 1150,
+  core: 3400,
+  testing: 3050,
   'provider-http': 2200,
   tools: 650,
+  hitl: 1900,
+  rag: 650,
+  evals: 1900,
+  otel: 950,
 }
 
 /**
- * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04):
- * non-test line targets of the Rust crates, by directory under `rust/`. The tripwires (core 3,750,
- * testing 1,430, provider-http 2,650, tools 780) stop the work for a decision (ADR 0009).
+ * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04;
+ * wave 2, 2026-12-05): non-test line targets of the Rust crates, by directory under `rust/`. The
+ * tripwires (core 3,750, testing 3,450, provider-http 2,650, tools 780, hitl 2,150, rag 800,
+ * evals 2,250, otel 1,160) stop the work for a decision (ADR 0009). A target whose crate does not
+ * exist yet is not read.
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
   core: 3950,
-  testing: 1500,
+  testing: 3650,
   'provider-http': 2800,
   tools: 850,
+  hitl: 2300,
+  rag: 900,
+  evals: 2450,
+  otel: 1250,
 }
 
 /**

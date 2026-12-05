@@ -128,12 +128,16 @@ describe('Python size report', () => {
     expect(withPython).toEqual(formatSizes(await measureWorkspace(root, SIZE_TARGETS)))
   })
 
-  it('FR-LANG38: the Python targets are the maintainer’s D5 numbers for wave 1', () => {
+  it('FR-LANG38: the Python targets are the maintainer’s D5 numbers for wave 1 and his wave-2 numbers of 5 Dec (FR-LANG30)', () => {
     expect(SIZE_TARGETS_PY).toEqual({
-      core: 3300,
-      testing: 1150,
+      core: 3400,
+      testing: 3050,
       'provider-http': 2200,
       tools: 650,
+      hitl: 1900,
+      rag: 650,
+      evals: 1900,
+      otel: 950,
     })
   })
 })

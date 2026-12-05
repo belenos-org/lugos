@@ -228,11 +228,15 @@ The estimates apply ratios to the reference's non-test lines (an assumption, to 
 
 | Package | Reference | Python estimate | Python target / tripwire | Rust estimate | Rust target / tripwire |
 |---|---|---|---|---|---|
-| core | 2,201 | 3,110 (2,940 to 3,280; re-derived in T6a with a generic converter, maintainer 4 Dec) | 3,300 / 3,150 | D1 yes: 3,390 (3,089 to 3,689; re-derived in T13a, maintainer 4 Dec); D1 no: 3,500 (3,200 to 3,800) | D1 yes: 3,950 / 3,750; D1 no: 4,050 / 3,850 |
+| core | 2,201 | 3,110 (2,940 to 3,280; re-derived in T6a with a generic converter, maintainer 4 Dec); wave 2: 3,153 to 3,208 (T19) | 3,400 / 3,250 (maintainer 5 Dec, for wave 2; was 3,300 / 3,150) | D1 yes: 3,390 (3,089 to 3,689; re-derived in T13a, maintainer 4 Dec); D1 no: 3,500 (3,200 to 3,800) | D1 yes: 3,950 / 3,750; D1 no: 4,050 / 3,850 |
 | testing (wave 1) | 847 of 2,214 | 970 (910 to 1,040) | 1,150 / 1,080 | 1,295 (1,210 to 1,380) | 1,500 / 1,430 |
+| testing (whole package, from wave 2) | 2,214 | 2,578 to 2,851 (T19) | 3,050 / 2,900 (maintainer 5 Dec) | 3,126 to 3,400 (T19) | 3,650 / 3,450 (maintainer 5 Dec) |
 | provider-http | 1,605 | 1,850 (1,700 to 2,000) | 2,200 / 2,050 | 2,400 (2,250 to 2,600) | 2,800 / 2,650 |
 | tools | 500 | 520 (480 to 580) | 650 / 600 | 700 (650 to 760) | 850 / 780 |
-| wave 2 (`hitl`, `rag`, `evals`, `otel`, the rest of `testing`) | 1,238, 446, 1,420, 643, 1,367 | set in T19 | set in T19 | set in T19 | set in T19 |
+| hitl (wave 2) | 1,238 | 1,424 to 1,733 (T19) | 1,900 / 1,780 (maintainer 5 Dec) | 1,733 to 2,105 (T19) | 2,300 / 2,150 (maintainer 5 Dec) |
+| rag (wave 2) | 446 | 446 to 558 (T19) | 650 / 580 (maintainer 5 Dec) | 640 to 771, SHA-256 included (T19) | 900 / 800 (maintainer 5 Dec) |
+| evals (wave 2) | 1,420 | 1,420 to 1,704 (T19) | 1,900 / 1,750 (maintainer 5 Dec) | 1,917 to 2,201 (T19) | 2,450 / 2,250 (maintainer 5 Dec) |
+| otel (wave 2) | 643 | 705 to 854 (T19) | 950 / 880 (maintainer 5 Dec) | 950 to 1,131 (T19) | 1,250 / 1,160 (maintainer 5 Dec) |
 
 The `testing` subset of wave 1 is `recordReplay` and the cassette types, `fakeModel`, `fixedClock`, `sequentialIds`, `denyNetwork`, `seededRandom`, the model port contract, the run-store and conversation-store contracts (the test stores of section 5 pass them), and the canonicalizer: **847** of the reference's non-test lines, measured with `countCodeLines` (the counter `bun run size` uses) over `index.ts` (321), `deny-network.ts` (49), `random.ts` (25), `contracts.ts` (164), and of `store-contracts.ts` lines 1 to 54 (the header, `canonical`, `expectSame` and helpers, 41), lines 214 to 225 (`runState`, 11) and lines 481 to the end (the conversation-store and run-store contracts with their helpers, 236). The estimates apply the ratios above and add the canonicalizer (about 40 lines in Python, 50 in Rust) and `OfflineTestCase` with `OfflineAsyncTestCase` (about 25, Python), the replaying transport's adapter to `HttpTransport` (about 60, Rust; with the canonicalizer, +110 in Rust). The rest of `testing`, 1,367 lines, is wave 2. The reference's `testing` test files that exercise these modules are the wave-1 rows of the parity map; the others are wave-2 rows.
 
@@ -253,6 +257,8 @@ Versions are the latest stable on 2026-12-04, pinned exactly in `uv.lock`, `Carg
 | Rust, runtime | `serde` with `derive` | 1.0.229 | MIT OR Apache-2.0 | the JSON forms | `serde_core`, `serde_derive` → `proc-macro2`, `quote`, `syn` (MIT OR Apache-2.0), `unicode-ident` ((MIT OR Apache-2.0) AND Unicode-3.0, D1) |
 | Rust, runtime | `serde_json` | 1.0.154 | MIT OR Apache-2.0 | JSON values and text | `itoa`, `zmij` (MIT), `memchr` (Unlicense OR MIT) |
 | Rust, runtime | `futures` (no default features; `std`, `executor` for tests) | 0.3.34 | MIT OR Apache-2.0 | streams, boxed futures, bounded concurrency, channels | `futures-core`, `-util`, `-channel`, `-task`, `-sink`, `-io`, `-executor` (MIT OR Apache-2.0), `pin-project-lite` (Apache-2.0 OR MIT), `slab` (MIT) |
+| Rust, runtime, wave 2 (maintainer 5 Dec) | `regex` | 1.13.2 | MIT OR Apache-2.0 | `evals`' `regex_match`; Unicode general categories (`\p{L}`, `\p{N}`) | `regex-automata`, `regex-syntax` (MIT OR Apache-2.0), `aho-corasick`, `memchr` (Unlicense OR MIT) |
+| Rust, runtime, wave 2 (maintainer 5 Dec) | `unicode-normalization` | open (decisions, 5 Dec) | 0.1.25 (Unicode 17.0): MIT OR Apache-2.0; 0.1.26 (Unicode 18.0): (MIT OR Apache-2.0) AND Unicode-3.0, outside the allow-list | NFC and NFKC for `rag` and `testing`'s hash embedder | `tinyvec` (Zlib OR Apache-2.0 OR MIT) |
 | Tools in images | `uv` 0.13.12 (MIT OR Apache-2.0); the Rust toolchain 1.85.1 and 1.100.1 with `rustfmt`, `clippy`, `llvm-tools` (MIT OR Apache-2.0); CPython 3.11 and 3.14 (PSF licence, the interpreter itself, as Bun and Node are today) | — | — | images, not tree dependencies | — |
 
 No other dependency: no runtime dependency in Python, no async runtime, HTTP client or error crate in Rust, no `pytest`, `mypy`, `hatchling`, `anyio`, `cargo-deny`, `thiserror` or `tokio`. Rust's transitive list is checked by `check-licences` in T12a against `Cargo.lock`; any crate not named above stops the task for the maintainer.

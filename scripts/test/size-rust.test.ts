@@ -113,12 +113,16 @@ describe('Rust size report', () => {
     expect(withRust).toEqual(formatSizes(await measureWorkspace(root, SIZE_TARGETS)))
   })
 
-  it('FR-LANG38: the Rust targets are the maintainer’s D5 numbers for wave 1, with the core row of the D1-yes branch', () => {
+  it('FR-LANG38: the Rust targets are the maintainer’s D5 numbers for wave 1, with the core row of the D1-yes branch, and his wave-2 numbers of 5 Dec (FR-LANG30)', () => {
     expect(SIZE_TARGETS_RS).toEqual({
       core: 3950,
-      testing: 1500,
+      testing: 3650,
       'provider-http': 2800,
       tools: 850,
+      hitl: 2300,
+      rag: 900,
+      evals: 2450,
+      otel: 1250,
     })
   })
 })

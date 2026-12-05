@@ -30,9 +30,11 @@ export const DENIED_CRATES: readonly string[] = [
 ]
 
 /**
- * The registry crates ADR 0018, section 11 names, approved by the maintainer on 2026-12-04 (D2):
- * the three direct dependencies at their exact versions, and their own dependencies at any
- * version. Any other registry crate stops the work for the maintainer.
+ * The registry crates ADR 0018, section 11 names, approved by the maintainer on 2026-12-04 (D2),
+ * and `regex` on 2026-12-05 (wave 2, `evals`): the direct dependencies at their exact versions,
+ * and their own dependencies at any version. Any other registry crate stops the work for the
+ * maintainer. `unicode-normalization`, approved the same day, is not listed until its licence
+ * question is settled (decisions, 5 Dec).
  */
 export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   serde: '1.0.229',
@@ -56,6 +58,10 @@ export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   'futures-executor': null,
   'pin-project-lite': null,
   slab: null,
+  regex: '1.13.2',
+  'regex-automata': null,
+  'regex-syntax': null,
+  'aho-corasick': null,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

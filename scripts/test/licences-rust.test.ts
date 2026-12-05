@@ -91,6 +91,35 @@ describe('checkRustLicences', () => {
     expect(checkRustLicences(APPROVED_TREE)).toEqual([])
   })
 
+  it('FR-LANG34: given regex at its approved version with its own dependencies (the maintainer, 5 Dec), when the licence check runs, then they pass, and regex at another version fails', () => {
+    const regexTree = [
+      crate({ name: 'regex-automata', version: '0.4.19' }),
+      crate({ name: 'regex-syntax', version: '0.8.12' }),
+      crate({ name: 'aho-corasick', version: '1.1.5', license: 'Unlicense OR MIT' }),
+    ]
+    expect(
+      checkRustLicences([
+        ...APPROVED_TREE,
+        crate({ name: 'regex', version: '1.13.2' }),
+        ...regexTree,
+      ]),
+    ).toEqual([])
+    expect(
+      checkRustLicences([
+        ...APPROVED_TREE,
+        crate({ name: 'regex', version: '1.13.1' }),
+        ...regexTree,
+      ]),
+    ).toEqual([
+      {
+        package: 'regex',
+        version: '1.13.1',
+        reason:
+          'is approved at version 1.13.2 only (ADR 0018, section 11): a change needs the maintainer',
+      },
+    ])
+  })
+
   it('FR-LANG34: given an approved crate licensed MPL-2.0, one licensed MIT AND MPL-2.0 and one with no licence field, when the licence check runs, then each fails naming the crate, its version and the rule', () => {
     const tree = [
       ...APPROVED_TREE.filter(({ name }) => !['memchr', 'itoa', 'slab'].includes(name)),
