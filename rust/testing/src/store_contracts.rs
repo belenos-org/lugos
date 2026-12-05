@@ -16,7 +16,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 /// A case named `name` that runs `body` on a fresh store from `make`.
-fn case<S, F, B, Fut>(name: &str, make: &Arc<F>, body: B) -> ContractCase
+pub(crate) fn case<S, F, B, Fut>(name: &str, make: &Arc<F>, body: B) -> ContractCase
 where
     F: Fn() -> S + Send + Sync + 'static,
     B: Fn(S) -> Fut + Send + Sync + 'static,
@@ -26,11 +26,11 @@ where
     ContractCase::new(name, move || body(make()))
 }
 
-fn text(error: impl ToString) -> String {
+pub(crate) fn text(error: impl ToString) -> String {
     error.to_string()
 }
 
-fn from_json<T: DeserializeOwned>(value: Value) -> Result<T, String> {
+pub(crate) fn from_json<T: DeserializeOwned>(value: Value) -> Result<T, String> {
     serde_json::from_value(value).map_err(text)
 }
 
@@ -141,7 +141,7 @@ where
 }
 
 /// The JSON form of a run state at `step`.
-fn run_state(run_id: &str, step: u64) -> Value {
+pub(crate) fn run_state(run_id: &str, step: u64) -> Value {
     json!({
         "version": 1, "runId": run_id, "agent": "contract",
         "messages": [{ "role": "user", "content": [{ "type": "text", "text": format!("step {step}") }] }],

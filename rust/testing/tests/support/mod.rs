@@ -3,6 +3,7 @@
 //! Shared doubles of lugos-testing's tests.
 #![allow(dead_code)]
 
+pub mod approvals;
 pub mod runs;
 
 use futures::FutureExt;

@@ -125,6 +125,7 @@ pub fn lugos_testing::NetworkDenial::attempts(&self) -> Vec<NetworkAttempt>
 pub fn lugos_testing::SeededRandom::int(&mut self, min: i64, max: i64) -> i64
 pub fn lugos_testing::SeededRandom::next_float(&mut self) -> f64
 pub fn lugos_testing::SeededRandom::pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T>
+pub fn lugos_testing::approval_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ApprovalStore + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::canonical(value: &Value) -> String
 pub fn lugos_testing::conversation_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ConversationStore + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::deny_network() -> NetworkDenial

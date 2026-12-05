@@ -220,6 +220,8 @@ pub fn ran(ran: &Ran) -> Vec<String> {
 
 /// The vendored task-state enums.
 pub mod durable;
+pub mod kill_points;
+pub mod planted;
 pub mod task_states;
 
 /// The reference's JSON form of record's writes: `{ kind, record }` each.

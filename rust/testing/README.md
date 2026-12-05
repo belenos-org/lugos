@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`lugos-testing` makes agents testable offline and deterministically: a scripted model, a fixed clock and sequential ids, a seeded generator, record and replay of HTTP exchanges as JSON cassettes (the reference's cassettes replay unchanged), a transport that refuses the network, canonical JSON (RFC 8785), and the contracts of the model port, the run store and the conversation store, which an application runs against its own adapters.
+`lugos-testing` makes agents testable offline and deterministically: a scripted model, a fixed clock and sequential ids, a seeded generator, record and replay of HTTP exchanges as JSON cassettes (the reference's cassettes replay unchanged), a transport that refuses the network, canonical JSON (RFC 8785), and the contracts of the model port, the run store, the conversation store and the approval store, which an application runs against its own adapters.
 
 ## Install
 
@@ -46,14 +46,14 @@ The whole surface, one line per item, is [`api/rust/testing.txt`](../../api/rust
 | `fixed_clock(start, step)`, `sequential_ids(prefix)`, `seeded_random(seed)` | Deterministic time, ids and draws (the reference's generator, draw for draw) |
 | `record_replay(options)`, `RecordReplay`, `Mode`, `Cassette`, `find_key_like` | Record and replay HTTP exchanges as cassettes, without secrets |
 | `deny_network()`, `NetworkDenial`, `Fetch`, `HttpRequest`, `HttpResponse` | A transport that refuses every request and records the attempt |
-| `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
+| `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
 | `canonical(value)` | Canonical JSON (RFC 8785), the form the cross-language fixtures are compared in |
 
 ## Non-goals
 
 - No async runtime and no HTTP client: a transport is the caller's, and the tests run with `futures::executor::block_on`.
 - No network: a test that needs an endpoint replays a cassette.
-- The wave-2 helpers (approval store, vector and prompt-source contracts, memory stores) come with wave 2.
+- The other wave-2 helpers (vector and prompt-source contracts, memory stores) come with wave 2.
 
 ## Licence
 
