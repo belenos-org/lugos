@@ -222,20 +222,22 @@ class _Shell:
     async def _race(self, awaitable: Awaitable[_T], close: bool = False) -> _Value[_T] | None:
         """Await `awaitable` unless the signal fires first; then stop waiting and return None.
 
-        What it awaits keeps running, unless `close` says to cancel it (a model call's stream).
+        What it awaits keeps running, unless `close` says to cancel it (a model call's stream);
+        cancelling the waiting task does the same as an abort.
         """
         task = asyncio.ensure_future(awaitable)
         waiter = asyncio.ensure_future(self.setup.signal.wait())
+        stopped = True
         try:
             await asyncio.wait((task, waiter), return_when=asyncio.FIRST_COMPLETED)
+            stopped = self.setup.signal.aborted
         finally:
             waiter.cancel()
-        if not self.setup.signal.aborted:
-            return _Value(task.result())
-        if close:
-            task.cancel()
-        _detach(task)
-        return None
+            if stopped:
+                if close:
+                    task.cancel()
+                _detach(task)
+        return None if stopped else _Value(task.result())
 
     async def _abortable(
         self, work: Callable[[], "_T | Awaitable[_T]"]

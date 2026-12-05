@@ -4,6 +4,8 @@
 """Python idioms of a run: abort without cancelling tools, task cancellation, validators."""
 
 import asyncio
+import gc
+from collections.abc import AsyncIterator
 
 from lugos.core import (
     AbortController,
@@ -14,7 +16,10 @@ from lugos.core import (
     Invalid,
     Issue,
     JsonValue,
+    ModelRequest,
+    ModelStreamPart,
     RunFinished,
+    TextDeltaPart,
     Tool,
     ToolCalled,
     ToolContext,
@@ -65,6 +70,30 @@ class Gate:
             effect="read",
             execute=self.execute,
         )
+
+
+class HungModel:
+    """A model whose stream ignores its signal and waits until its task is cancelled."""
+
+    id = "test:hung"
+
+    def __init__(self) -> None:
+        """Start before any model call."""
+        self.started: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self.outcome = "running"
+
+    async def stream(
+        self, request: ModelRequest, signal: AbortSignal
+    ) -> AsyncIterator[ModelStreamPart]:
+        """Wait forever, then fail, so that a task left running would report its exception."""
+        self.started.set_result(None)
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            self.outcome = "cancelled"
+            raise
+        raise RuntimeError("never cancelled")
+        yield TextDeltaPart(delta="")
 
 
 def agent(tools: list[Tool[object]]) -> Agent:
@@ -146,6 +175,34 @@ class AbortAtOnceTest(OfflineAsyncTestCase):
             await consumer
         self.assertTrue(signal.aborted)
         awaited.gate.set_result("late")
+
+    async def test_cancelling_the_consumer_mid_model_call(self) -> None:
+        """Given a model that ignores its signal, when the consumer's task is cancelled mid model
+        call, then the task awaiting the model's stream is cancelled, as on abort, and the loop
+        reports no exception
+        """
+        hung = HungModel()
+        run = define_agent(
+            name="a",
+            model=hung,
+            budget=Budget(max_steps=1),
+            clock=FixedClock(),
+            ids=SequentialIds(),
+        ).run("Go")
+        reported: list[dict[str, object]] = []
+        asyncio.get_running_loop().set_exception_handler(lambda _loop, ctx: reported.append(ctx))
+
+        consumer = asyncio.ensure_future(collect(run))
+        await hung.started
+        consumer.cancel()
+
+        with self.assertRaises(asyncio.CancelledError):
+            await consumer
+        for _ in range(3):
+            await asyncio.sleep(0)
+        self.assertEqual(hung.outcome, "cancelled")
+        gc.collect()
+        self.assertEqual(reported, [])
 
     async def test_hand_written_validator(self) -> None:
         """FR-LANG18: given a hand-written Validator returning Invalid, when the model calls the
