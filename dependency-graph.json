@@ -80,6 +80,7 @@
     "@lugos/otel": {
       "lugos": ["@lugos/core"],
       "external": ["@opentelemetry/api"],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing", "@lugos/ag-ui"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"],

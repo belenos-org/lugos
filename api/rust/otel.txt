@@ -1,0 +1,126 @@
+#[must_use] pub fn lugos_otel::Evaluation::new(name: impl Into<String>) -> Self
+#[must_use] pub fn lugos_otel::TraceCarrier::headers(&self) -> BTreeMap<String, String>
+#[must_use] pub fn lugos_otel::evaluation_event(record: &Evaluation, content: EvaluationContent) -> EvaluationEvent
+#[non_exhaustive] pub enum lugos_otel::Content
+#[non_exhaustive] pub enum lugos_otel::EvaluationContent
+#[non_exhaustive] pub enum lugos_otel::RedactWhere
+#[non_exhaustive] pub enum lugos_otel::SpanKind
+#[non_exhaustive] pub struct lugos_otel::Evaluation { … }
+#[non_exhaustive] pub struct lugos_otel::EvaluationEvent { … }
+#[non_exhaustive] pub struct lugos_otel::TraceOptions<C, T: Tracer> { … }
+impl Clone for Content
+impl Clone for Evaluation
+impl Clone for EvaluationContent
+impl Clone for EvaluationEvent
+impl Clone for Prompt
+impl Clone for RedactWhere
+impl Clone for SpanKind
+impl Copy for Content
+impl Copy for EvaluationContent
+impl Copy for RedactWhere
+impl Copy for SpanKind
+impl Debug for Content
+impl Debug for Evaluation
+impl Debug for EvaluationContent
+impl Debug for EvaluationEvent
+impl Debug for Prompt
+impl Debug for RedactWhere
+impl Debug for SpanKind
+impl Default for Content
+impl Default for Evaluation
+impl Default for EvaluationContent
+impl Eq for Content
+impl Eq for EvaluationContent
+impl Eq for Prompt
+impl Eq for RedactWhere
+impl Eq for SpanKind
+impl PartialEq for Content
+impl PartialEq for Evaluation
+impl PartialEq for EvaluationContent
+impl PartialEq for EvaluationEvent
+impl PartialEq for Prompt
+impl PartialEq for RedactWhere
+impl PartialEq for SpanKind
+impl Serialize for EvaluationEvent
+impl StructuralPartialEq for Content
+impl StructuralPartialEq for Evaluation
+impl StructuralPartialEq for EvaluationContent
+impl StructuralPartialEq for EvaluationEvent
+impl StructuralPartialEq for Prompt
+impl StructuralPartialEq for RedactWhere
+impl StructuralPartialEq for SpanKind
+impl<'de> Deserialize<'de> for Evaluation
+impl<C> Clone for TraceCarrier<C>
+impl<R: Stream<Item = AgentEvent> + Unpin, T: Tracer> Drop for TracedRun<R, T>
+impl<R: Stream<Item = AgentEvent> + Unpin, T: Tracer> Stream for TracedRun<R, T>
+impl<R: Stream<Item = AgentEvent> + Unpin, T: Tracer> Unpin for TracedRun<R, T>
+pub async fn lugos_otel::TracedRun::result(self) -> RunResult
+pub const lugos_otel::GEN_AI_SEMCONV: &str
+pub field lugos_otel::Evaluation::error: Option<String>
+pub field lugos_otel::Evaluation::explanation: Option<String>
+pub field lugos_otel::Evaluation::label: Option<String>
+pub field lugos_otel::Evaluation::name: String
+pub field lugos_otel::Evaluation::response_id: Option<String>
+pub field lugos_otel::Evaluation::value: Option<f64>
+pub field lugos_otel::EvaluationEvent::attributes: Map<String, Value>
+pub field lugos_otel::EvaluationEvent::name: String
+pub field lugos_otel::Prompt::name: String
+pub field lugos_otel::Prompt::version: String
+pub field lugos_otel::TraceOptions::agent_id: Option<String>
+pub field lugos_otel::TraceOptions::carrier: Option<CarrierFn<C, <T as >::Context>>
+pub field lugos_otel::TraceOptions::clock: Option<Arc<dyn Clock>>
+pub field lugos_otel::TraceOptions::content: Content
+pub field lugos_otel::TraceOptions::meter: Option<Arc<dyn Meter>>
+pub field lugos_otel::TraceOptions::parent: Option<<T as >::Context>
+pub field lugos_otel::TraceOptions::prompt: Option<Prompt>
+pub field lugos_otel::TraceOptions::redact: Option<Redact>
+pub field lugos_otel::TraceOptions::run_attributes: Option<RunAttributesFn<C>>
+pub field lugos_otel::TraceOptions::tracer: T
+pub fn lugos_otel::Counter::add(&self, value: f64, attributes: &MetricAttributes)
+pub fn lugos_otel::Histogram::record(&self, value: f64, attributes: &MetricAttributes)
+pub fn lugos_otel::Meter::create_counter(&self, name: &str, unit: &str) -> Box<dyn Counter>
+pub fn lugos_otel::Meter::create_histogram(&self, name: &str, unit: &str, buckets: &[f64]) -> Box<dyn Histogram>
+pub fn lugos_otel::Span::end(&mut self, at: u64)
+pub fn lugos_otel::Span::set_attributes(&mut self, attributes: &Attributes)
+pub fn lugos_otel::Span::set_error(&mut self)
+pub fn lugos_otel::TextMapPropagator::inject(&self, context: &C, carrier: &mut BTreeMap<String, String>)
+pub fn lugos_otel::TraceCarrier::set(&self, context: Option<C>)
+pub fn lugos_otel::TraceOptions::new(tracer: T) -> Self
+pub fn lugos_otel::Traceable::name(&self) -> &str
+pub fn lugos_otel::Traceable::run(&self, input: String, options: RunOptions<C>) -> Result<<Self as >::Run, LugosError>
+pub fn lugos_otel::TracedAgent::name(&self) -> &str
+pub fn lugos_otel::TracedAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<TracedRun<RunHandle, T>, LugosError>
+pub fn lugos_otel::TracedAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<TracedRun<<A as >::Run, T>, LugosError>
+pub fn lugos_otel::Tracer::start_span(&self, name: &str, kind: SpanKind, start: u64, attributes: &Attributes, parent: Option<&<Self as >::Context>) -> <Self as >::Span
+pub fn lugos_otel::Tracer::with_span(&self, parent: Option<&<Self as >::Context>, span: &<Self as >::Span) -> <Self as >::Context
+pub fn lugos_otel::trace_carrier<C>(propagator: Arc<dyn TextMapPropagator<C>>) -> TraceCarrier<C>
+pub fn lugos_otel::traced_agent<A, C, T: Tracer>(agent: A, options: TraceOptions<C, T>) -> TracedAgent<A, C, T>
+pub struct lugos_otel::Prompt { … }
+pub struct lugos_otel::TraceCarrier<C> { … }
+pub struct lugos_otel::TracedAgent<A, C, T: Tracer> { … }
+pub struct lugos_otel::TracedRun<R: Stream<Item = AgentEvent> + Unpin, T: Tracer> { … }
+pub trait lugos_otel::Counter: Send + Sync
+pub trait lugos_otel::Histogram: Send + Sync
+pub trait lugos_otel::Meter: Send + Sync
+pub trait lugos_otel::Span: Send
+pub trait lugos_otel::TextMapPropagator<C>: Send + Sync
+pub trait lugos_otel::Traceable<C>: Send + Sync
+pub trait lugos_otel::Tracer: Send + Sync + 'static
+pub type lugos_otel::Attributes = Map<String, Value>
+pub type lugos_otel::CarrierFn<C, X> = Arc<dyn Fn(&RunOptions<C>) -> Option<TraceCarrier<X>> + Send + Sync>
+pub type lugos_otel::MetricAttributes = BTreeMap<String, String>
+pub type lugos_otel::Redact = Arc<dyn Fn(&str, RedactWhere) -> String + Send + Sync>
+pub type lugos_otel::RunAttributesFn<C> = Arc<dyn Fn(&RunOptions<C>) -> Attributes + Send + Sync>
+pub type lugos_otel::Traceable::Run
+pub type lugos_otel::Tracer::Context
+pub type lugos_otel::Tracer::Span
+pub variant lugos_otel::Content::None
+pub variant lugos_otel::Content::Span
+pub variant lugos_otel::EvaluationContent::Event
+pub variant lugos_otel::EvaluationContent::None
+pub variant lugos_otel::RedactWhere::Assistant
+pub variant lugos_otel::RedactWhere::ToolArguments
+pub variant lugos_otel::RedactWhere::ToolResult
+pub variant lugos_otel::RedactWhere::User
+pub variant lugos_otel::SpanKind::Client
+pub variant lugos_otel::SpanKind::Internal

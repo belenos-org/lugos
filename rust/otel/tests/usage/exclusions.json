@@ -1,0 +1,12 @@
+{
+  "CarrierFn": "A type alias for the boxed function `TraceOptions::carrier` holds: a caller passes a closure and the compiler names the type, as usage_propagate_trace_context.rs does.",
+  "Counter": "A trait the application implements over its own counter, returned by its `Meter`; the recording meter of tests/support/mod.rs implements it, and acceptance_metrics.rs ports the metric tests (FR-GOV21 to FR-GOV23), as the reference has no usage test of metrics.",
+  "Histogram": "A trait the application implements over its own histogram, returned by its `Meter`; the recording meter of tests/support/mod.rs implements it, and acceptance_metrics.rs ports the metric tests (FR-GOV21 to FR-GOV23), as the reference has no usage test of metrics.",
+  "Meter": "A trait the application implements over its own meter; the recording meter of tests/support/mod.rs implements it, and acceptance_metrics.rs passes it as `TraceOptions::meter` (FR-GOV21 to FR-GOV23), as the reference has no usage test of metrics.",
+  "MetricAttributes": "The type of the attributes a `Histogram` or `Counter` records, named only by the implementation of those traits in tests/support/mod.rs.",
+  "RunAttributesFn": "A type alias for the boxed function `TraceOptions::run_attributes` holds: a caller passes a closure and the compiler names the type, as usage_attach_caller_identity.rs does.",
+  "Span": "A trait the application implements over its own span; the recording tracer of tests/support/mod.rs, which every usage test traces with, implements it, and usage_trace_agent_runs.rs ends its own request span through it.",
+  "Traceable": "The trait `traced_agent` takes, which every `Agent` implements; tests/support/mod.rs implements it for a hand-written agent, which usage_use_a_traced_agent_like_any_agent.rs traces.",
+  "TracedRun": "What `TracedAgent::run` returns, which the usage tests read as a stream and through `result` without naming its type.",
+  "Tracer": "A trait the application implements over its own tracer; the recording tracer of tests/support/mod.rs, which every usage test passes to `TraceOptions::new`, implements it."
+}
