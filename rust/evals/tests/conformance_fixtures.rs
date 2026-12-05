@@ -43,12 +43,12 @@ fn cases_of(set: &str) -> Vec<EvalCase> {
     ]
 }
 
-/// The text Rust writes for a dataset: the fixture's, but for divergence D-11, a JSON object
+/// The text Rust writes for a dataset: the fixture's, but for divergence D-12, a JSON object
 /// held in a case keeps its keys sorted where the reference keeps their insertion order.
 fn sorted_keys(set: &str, text: &str) -> String {
     if set == "golden-set" {
         let insertion = r#"{"city":"Lyon","country":"France","at":1}"#;
-        assert!(text.contains(insertion), "the fixture holds the object of D-11");
+        assert!(text.contains(insertion), "the fixture holds the object of D-12");
         return text.replace(insertion, r#"{"at":1,"city":"Lyon","country":"France"}"#);
     }
     text.to_owned()
@@ -56,7 +56,7 @@ fn sorted_keys(set: &str, text: &str) -> String {
 
 /// Given each golden set's dataset.jsonl, when read_cases reads it and format_cases writes the
 /// cases back, then the cases are the reference's and the text is the fixture's byte for byte, the
-/// keys of a JSON object held in a case sorted (divergence D-11)
+/// keys of a JSON object held in a case sorted (divergence D-12)
 #[test]
 fn datasets_are_written_and_read_back() {
     for set in SETS {

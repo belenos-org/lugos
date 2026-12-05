@@ -7,7 +7,7 @@
 //!
 //! Text this crate writes (JSONL, Markdown) is the reference's byte for byte: numbers are written
 //! as ECMAScript writes them, and decimals rounded as `toFixed` rounds them. A JSON object held in
-//! a case keeps its keys sorted, as `serde_json` keeps them (divergence D-11).
+//! a case keeps its keys sorted, as `serde_json` keeps them (divergence D-12).
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
