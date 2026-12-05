@@ -1,14 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # Ports: packages/testing/test/contracts/store-cases.test.ts
-"""The cases of approval_store_contract and vector_port_contract: a planted store or port fails
-the case that names its violation.
+"""The cases of approval_store_contract, vector_port_contract, conversation_store_contract and
+run_store_contract: a planted store or port fails the case that names its violation.
 
-These guard the contract suites themselves; how an adapter author uses them is in tests/usage/. The
-conversation store entries of the reference file come with later tasks.
+These guard the contract suites themselves; how an adapter author uses them is in tests/usage/.
 """
 
 import asyncio
+import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
@@ -17,8 +18,12 @@ from lugos.core import (
     ApprovalStore,
     ApprovalUpdate,
     ApprovalWrite,
+    ConversationExchange,
+    ConversationStore,
     Filter,
+    JournalEntry,
     RunClaim,
+    RunRecord,
     SerializedRunState,
     VectorHit,
     VectorPort,
@@ -26,13 +31,19 @@ from lugos.core import (
 )
 from lugos.testing import (
     ContractCase,
+    MemoryConversationStore,
     OfflineAsyncTestCase,
+    ScopeShape,
     approval_store_contract,
+    conversation_store_contract,
+    fixed_clock,
     memory_vector_port,
+    run_store_contract,
     vector_port_contract,
 )
 
 from ..support.approval_stores import MapApprovalStore
+from ..support.stores import PLANTED_RUN_STORES, MapRunStore
 
 
 async def failing(cases: Sequence[ContractCase]) -> list[str]:
@@ -325,3 +336,160 @@ class VectorPortContractTest(OfflineAsyncTestCase):
         for name, make_port in PLANTED_PORTS:
             with self.subTest(name):
                 self.assertIn(name, await failing(vector_port_contract(make_port)))
+
+
+class ReversedLoad(MemoryConversationStore):
+    """Loads the exchanges newest first."""
+
+    async def load(
+        self, conversation_id: str, last: int, *, scope: ScopeShape | None = None
+    ) -> Sequence[ConversationExchange]:
+        """Load in reverse."""
+        return list(reversed(await super().load(conversation_id, last, scope=scope)))
+
+
+class TextOutput(MemoryConversationStore):
+    """Stores a JSON output as its text."""
+
+    async def load(
+        self, conversation_id: str, last: int, *, scope: ScopeShape | None = None
+    ) -> Sequence[ConversationExchange]:
+        """Load each output that is not a string as JSON text."""
+        return [
+            exchange
+            if isinstance(exchange.output, str)
+            else replace(exchange, output=json.dumps(exchange.output))
+            for exchange in await super().load(conversation_id, last, scope=scope)
+        ]
+
+
+class IgnoresLast(MemoryConversationStore):
+    """Loads every exchange, whatever `last`."""
+
+    async def load(
+        self, conversation_id: str, last: int, *, scope: ScopeShape | None = None
+    ) -> Sequence[ConversationExchange]:
+        """Load the last 1,000."""
+        return await super().load(conversation_id, 1_000, scope=scope)
+
+
+class OneConversation(MemoryConversationStore):
+    """Appends every exchange to one conversation."""
+
+    async def append(
+        self,
+        conversation_id: str,
+        exchange: ConversationExchange,
+        *,
+        scope: ScopeShape | None = None,
+    ) -> None:
+        """Append to `one`."""
+        await super().append("one", exchange, scope=scope)
+
+
+class FallsBack(MemoryConversationStore):
+    """Loads `conv-1` for an unknown id."""
+
+    async def load(
+        self, conversation_id: str, last: int, *, scope: ScopeShape | None = None
+    ) -> Sequence[ConversationExchange]:
+        """Load, or `conv-1`."""
+        exchanges = await super().load(conversation_id, last, scope=scope)
+        return exchanges if exchanges else await super().load("conv-1", last, scope=scope)
+
+
+def planted(store: type[MemoryConversationStore]) -> Callable[[], ConversationStore]:
+    """Return a factory of the planted store, over a clock that reads 0."""
+
+    def make() -> ConversationStore:
+        return store(fixed_clock(0))
+
+    return make
+
+
+CONVERSATION_CASES: list[tuple[str, Callable[[], ConversationStore]]] = [
+    ("load: returns the exchanges whole, in append order", planted(ReversedLoad)),
+    ("load: returns the exchanges whole, in append order", planted(TextOutput)),
+    ("load: returns the last `last` exchanges, in append order", planted(IgnoresLast)),
+    (
+        "load: ids are isolated: each id returns only the exchanges appended to it",
+        planted(OneConversation),
+    ),
+    (
+        "load: an unknown id returns [], in an empty store and beside other conversations",
+        planted(FallsBack),
+    ),
+]
+
+
+class ConversationStoreContractCasesTest(OfflineAsyncTestCase):
+    """conversationStoreContract"""
+
+    async def test_planted_stores(self) -> None:
+        """fails "%s" for a store that breaks it"""
+        for name, make_store in CONVERSATION_CASES:
+            with self.subTest(name):
+                self.assertIn(name, await failing(conversation_store_contract(make_store)))
+
+
+RULES = {
+    "create": "create: stores a new record, which load returns whole",
+    "acquire": "acquire: with the current version and a free or expired lease",
+    "compare_and_set": "acquire: compare-and-set: a live lease or a stale version",
+    "fencing": "write: fencing: after a takeover",
+    "ended": "ended: an ended record never changes",
+    "journal": "write: a journal entry replaces the one with the same key",
+    "concurrent": "write: concurrent writes of distinct journal entries",
+}
+
+RUN_CASES = [
+    ("createOverwrites", RULES["create"]),
+    ("acquireIgnoresLiveLease", RULES["compare_and_set"]),
+    ("acquireIgnoresStaleVersion", RULES["compare_and_set"]),
+    ("acquireEnded", RULES["ended"]),
+    ("acquireKeepsVersion", RULES["acquire"]),
+    ("writeIgnoresFencing", RULES["fencing"]),
+    ("writeChangesEnded", RULES["ended"]),
+    ("appendsEntries", RULES["journal"]),
+    ("dropsOutcome", RULES["journal"]),
+    ("dropsAttempt", RULES["journal"]),
+    ("readsModifiesWrites", RULES["concurrent"]),
+]
+
+
+class Entry(JournalEntry):
+    """A journal entry of another class than the port's, which JSON data cannot carry."""
+
+
+class ClassInstances(MapRunStore):
+    """Loads a journal whose plain entries are instances of `Entry`."""
+
+    async def load(self, run_id: str) -> RunRecord | None:
+        """Load, then replace each entry with no outcome and no attempt."""
+        record = await super().load(run_id)
+        if record is None:
+            return None
+        journal = tuple(
+            Entry(key=entry.key) if entry.outcome is None and entry.attempt is None else entry
+            for entry in record.journal
+        )
+        return replace(record, journal=journal)
+
+
+class RunStoreContractCasesTest(OfflineAsyncTestCase):
+    """runStoreContract"""
+
+    async def test_planted_stores(self) -> None:
+        """fails the case for %s"""
+        for plant, prefix in RUN_CASES:
+            with self.subTest(plant):
+                failed = await failing(run_store_contract(PLANTED_RUN_STORES[plant]))
+                self.assertTrue(any(re.match(re.escape(prefix), name) for name in failed), failed)
+
+    async def test_class_instances(self) -> None:
+        """fails the create case for a store whose loaded journal holds class instances, which
+        JSON data cannot hold
+        """
+        failed = await failing(run_store_contract(ClassInstances))
+        self.assertEqual(len(failed), 1)
+        self.assertTrue(failed[0].startswith(RULES["create"]), failed)

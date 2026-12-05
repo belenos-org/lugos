@@ -3,16 +3,20 @@
 # Ports: packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts
 """Task: check the conversation store your application writes with conversation_store_contract.
 
-`make_store()` returns a fresh, empty store. The reference runs the contract on its
-`memoryConversationStore`, which comes with the second wave; here the store written in the tests
-(`MemoryConversationStore`, ADR 0018, section 5) stands in for it, and each broken store below
-fails at least one case, named after the rule it broke.
+`make_store()` returns a fresh, empty store. `memory_conversation_store` passes; each broken store
+below, built on a store written in the tests, fails at least one case, named after the rule it
+broke.
 """
 
 from collections.abc import Sequence
 
 from lugos.core import ConversationExchange
-from lugos.testing import ContractCase, OfflineAsyncTestCase, conversation_store_contract
+from lugos.testing import (
+    ContractCase,
+    OfflineAsyncTestCase,
+    conversation_store_contract,
+    memory_conversation_store,
+)
 
 from ..support.stores import MemoryConversationStore
 
@@ -83,12 +87,12 @@ class MemoryConversationStoreTest(OfflineAsyncTestCase):
 
     async def run_case(self, name: str) -> None:
         """Run the case named `name` against the memory store."""
-        cases = {case.name: case for case in conversation_store_contract(MemoryConversationStore)}
+        cases = {case.name: case for case in conversation_store_contract(memory_conversation_store)}
         await cases[name].run()
 
     async def test_all(self) -> None:
         """it(name, run)"""
-        for case in conversation_store_contract(MemoryConversationStore):
+        for case in conversation_store_contract(memory_conversation_store):
             with self.subTest(case.name):
                 await case.run()
 
@@ -132,7 +136,7 @@ class CheckAConversationStoreTest(OfflineAsyncTestCase):
         `last` exchanges returned, ids isolated, `[]` for an unknown id. Each planted store fails
         at least one case
         """
-        cases = conversation_store_contract(MemoryConversationStore)
+        cases = conversation_store_contract(memory_conversation_store)
         fragments = ["append order", "last `last` exchanges", "ids are isolated", "unknown id"]
         for case, fragment in zip(cases, [*fragments, "same runId"], strict=True):
             self.assertIn(fragment, case.name)
@@ -150,7 +154,7 @@ class CheckAConversationStoreTest(OfflineAsyncTestCase):
         the same `runId`, then the memory store passes, keeping one exchange per `runId` and the
         first one's content; the planted store fails the duplicate case
         """
-        store = MemoryConversationStore()
+        store = memory_conversation_store()
         await store.append(
             "conv-1", ConversationExchange(run_id="run-1", input="first", output="kept")
         )

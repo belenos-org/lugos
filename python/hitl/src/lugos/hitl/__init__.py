@@ -34,6 +34,17 @@ from ._runtime.approvals import (
     create_approvals,
 )
 from ._runtime.ask_tool import ask_tool
+from ._runtime.managed import (
+    LabelsShape,
+    LifecycleShape,
+    ListQueryShape,
+    ManagedApprovalStoreShape,
+    ManagedRunStoreShape,
+    PageShape,
+    PruneQueryShape,
+    ScopeShape,
+    SummaryShape,
+)
 from ._runtime.memory_run_store import MemoryRunStore, memory_run_store
 from ._runtime.memory_store import MemoryApprovalStore, memory_approval_store
 
@@ -46,9 +57,16 @@ __all__ = [
     "Failed",
     "Finished",
     "FinishedStopReason",
+    "LabelsShape",
+    "LifecycleShape",
+    "ListQueryShape",
+    "ManagedApprovalStoreShape",
+    "ManagedRunStoreShape",
     "McpTaskStatus",
     "MemoryApprovalStore",
     "MemoryRunStore",
+    "PageShape",
+    "PruneQueryShape",
     "RecordOptions",
     "ResumeEnded",
     "ResumePending",
@@ -57,6 +75,8 @@ __all__ = [
     "ResumeUnavailable",
     "ResumeUnrecorded",
     "RunStatus",
+    "ScopeShape",
+    "SummaryShape",
     "Unfinished",
     "a2a_task_state",
     "ask_tool",

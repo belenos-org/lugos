@@ -1,3 +1,9 @@
 {
-  "Address": "The type of the address the socket stand-ins of deny_network receive, as Python's socket functions take it (a tuple, a text or the bytes of a Unix path). A test reads a refused attempt through NetworkAttempt.target, its address as text (test_forbid_network_access_in_tests.py), and never builds an Address."
+  "Address": "The type of the address the socket stand-ins of deny_network receive, as Python's socket functions take it (a tuple, a text or the bytes of a Unix path). A test reads a refused attempt through NetworkAttempt.target, its address as text (test_forbid_network_access_in_tests.py), and never builds an Address.",
+  "ManagedApprovalStoreShape": "The shape approval_store_lifecycle_contract takes; lugos.hitl's usage test (test_keep_runs_and_approvals_per_tenant.py) assigns its managed memory approval store to it and runs the contract, as the reference's usage tests of lugos.testing only name it in a comment.",
+  "ManagedRunStoreShape": "The shape run_store_lifecycle_contract takes; lugos.hitl's usage test (test_keep_runs_and_approvals_per_tenant.py) assigns its managed memory run store to it and runs the contract, as the reference's usage tests of lugos.testing only name it in a comment.",
+  "MemoryConversationStore": "The class memory_conversation_store() returns, as MemoryRunStore is memory_run_store()'s; an application calls the function (test_keep_conversations_per_tenant_in_memory.py) and never names the class.",
+  "MemoryPromptSource": "The class memory_prompt_source() returns; an application calls the function (test_check_a_prompt_source_with_the_contract.py) and never names the class.",
+  "approval_store_lifecycle_contract": "Run by lugos.hitl's usage test on its memory approval store (test_keep_runs_and_approvals_per_tenant.py); the usage test here shows conversation_store_lifecycle_contract, which works the same way, as the reference's does.",
+  "run_store_lifecycle_contract": "Run by lugos.hitl's usage test on its memory run store (test_keep_runs_and_approvals_per_tenant.py); the usage test here shows conversation_store_lifecycle_contract, which works the same way, as the reference's does."
 }

@@ -1,61 +1,98 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-"""The reference in-memory RunStore (ADR 0008, section 1). Durable stores are the caller's."""
+"""The reference in-memory RunStore (ADR 0008, section 1), managed (ADR 0017, section 5).
 
+Durable stores are the caller's adapters.
+"""
+
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Literal
 
-from lugos.core import Lease, RunRecord, RunWrite
+from lugos.core import Clock, Lease, RunRecord, RunWrite
+
+from .managed import (
+    ListQueryShape,
+    PageShape,
+    PruneQueryShape,
+    ScopeShape,
+    SummaryShape,
+    Table,
+    check_prune,
+    page,
+    zero_clock,
+)
 
 
 class MemoryRunStore:
     """An in-memory `RunStore`, for tests and single-process applications.
 
     Each method reads, decides and writes without awaiting, so concurrent writes never lose one
-    another. Records are frozen, so the store hands out the records it holds.
+    another. Records are frozen, so the store hands out the records it holds. Every method takes
+    a keyword `scope` whose tenant is a partition of its own; every write stamps the record's
+    `updated_at` with the store's clock.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Clock) -> None:
         """Start empty; use `memory_run_store`."""
-        self._records: dict[str, RunRecord] = {}
+        self._records = Table[RunRecord](clock)
 
-    async def create(self, record: RunRecord) -> Literal["ok", "conflict"]:
+    def _summaries(self, scope: ScopeShape | None) -> list[SummaryShape]:
+        return [
+            {
+                "id": row.id,
+                "updated_at": row.updated_at,
+                "labels": row.labels,
+                "status": row.value.status,
+            }
+            for row in self._records.rows(scope)
+        ]
+
+    async def create(
+        self, record: RunRecord, *, scope: ScopeShape | None = None
+    ) -> Literal["ok", "conflict"]:
         """Store a new record; `conflict` when its `run_id` exists."""
-        if record.run_id in self._records:
+        if self._records.get(record.run_id, scope) is not None:
             return "conflict"
-        self._records[record.run_id] = record
+        self._records.set(record.run_id, record, scope)
         return "ok"
 
-    async def load(self, run_id: str) -> RunRecord | None:
+    async def load(self, run_id: str, *, scope: ScopeShape | None = None) -> RunRecord | None:
         """Return the run's record, or None."""
-        return self._records.get(run_id)
+        return self._records.get(run_id, scope)
 
     async def acquire(
-        self, run_id: str, version: int, lease: Lease, now: int
+        self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = None
     ) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
         """Take the run's lease at `version` when it is free and the run has not ended.
 
         The version increments, and the status becomes `running`; None for an unknown run.
         """
-        record = self._records.get(run_id)
+        record = self._records.get(run_id, scope)
         if record is None:
             return None
         held = record.lease is not None and now < record.lease.expires_at
         if record.version != version or record.status == "ended" or held:
             return ("conflict", record)
         acquired = replace(record, version=version + 1, lease=lease, status="running")
-        self._records[run_id] = acquired
+        self._records.set(run_id, acquired, scope)
         return ("ok", acquired)
 
     async def write(
-        self, run_id: str, owner: str, version: int, update: RunWrite
+        self,
+        run_id: str,
+        owner: str,
+        version: int,
+        update: RunWrite,
+        *,
+        scope: ScopeShape | None = None,
     ) -> Literal["ok", "lost"]:
         """Apply `update` under the lease of `owner` at `version`, unless the run has ended.
 
         A journal entry replaces the one with the same key, or is added; the lease is renewed,
         or released when `expires_at` is None.
         """
-        record = self._records.get(run_id)
+        record = self._records.get(run_id, scope)
         if record is None or record.status == "ended" or record.lease is None:
             return "lost"
         if record.lease.owner != owner or record.version != version:
@@ -67,7 +104,7 @@ class MemoryRunStore:
             else (*(held for held in record.journal if held.key != entry.key), entry)
         )
         expires_at = update.expires_at
-        self._records[run_id] = replace(
+        written = replace(
             record,
             state=record.state if update.state is None else update.state,
             status=record.status if update.status is None else update.status,
@@ -75,9 +112,48 @@ class MemoryRunStore:
             journal=journal,
             lease=None if expires_at is None else Lease(owner=owner, expires_at=expires_at),
         )
+        self._records.set(run_id, written, scope)
         return "ok"
 
+    async def delete(self, id: str, *, scope: ScopeShape | None = None) -> Literal["ok", "missing"]:
+        """Delete the run's record, even under a live lease; `missing` when there is none."""
+        return "ok" if self._records.delete(id, scope) else "missing"
 
-def memory_run_store() -> MemoryRunStore:
-    """Return an empty in-memory `RunStore`, for tests and single-process applications."""
-    return MemoryRunStore()
+    async def prune(
+        self, query: PruneQueryShape, *, scope: ScopeShape | None = None
+    ) -> Sequence[str]:
+        """Delete the records last written before `before` whose status is in `status`.
+
+        `status` is `ended` by default; a running record is never deleted. At most `limit`
+        records go; return their ids. Raise `LugosConfigError` for an invalid query.
+        """
+        check_prune(query)
+        kept = query.get("status", ["ended"])
+        old = [
+            item["id"]
+            for item in self._summaries(scope)
+            if item["updated_at"] < query["before"]
+            and item.get("status") != "running"
+            and item.get("status") in kept
+        ]
+        deleted = old[: query.get("limit", len(old))]
+        for id in deleted:
+            self._records.delete(id, scope)
+        return deleted
+
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = None) -> PageShape:
+        """Return one page of run summaries, ordered by `(updated_at, id)`.
+
+        Raise `LugosConfigError` for an invalid limit, cursor or time filter.
+        """
+        return page(self._summaries(scope), query)
+
+
+def memory_run_store(clock: Clock | None = None) -> MemoryRunStore:
+    """Return an empty in-memory `RunStore`, for tests and single-process applications.
+
+    It is also a managed store (ADR 0017): every method takes a keyword `scope` whose tenant is a
+    partition of its own, the unscoped one included; each write stamps the record's `updated_at`
+    with `clock` (0 when no clock is given); `delete`, `prune` and `list` act on records.
+    """
+    return MemoryRunStore(zero_clock() if clock is None else clock)

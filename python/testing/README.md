@@ -2,7 +2,7 @@
 
 > **Status: pre-alpha, not published.** Milestone M15, wave 1: the subset of [`@lugos/testing`](../../packages/testing/README.md) that wave 1 needs ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9). The rest comes with wave 2.
 
-**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store or an approval store with its contract, compare JSON across languages).
+**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store, an approval store or a prompt source with its contract, check a managed store with the lifecycle contracts, keep conversations per tenant in memory, compare JSON across languages).
 
 ## Purpose
 
@@ -61,13 +61,14 @@ Everything public is listed in `lugos.testing.__all__`; the snapshot is [api/pyt
 - **HTTP cassettes:** `record_replay` (an `HttpTransport` that records or replays), `find_key_like`, `Cassette`, `CassetteRequest`, `CassetteResponse`, `CassetteBody`, `CassetteMultipart`, `CassetteFormField`, `CassetteTextField`, `CassetteFileField`, `cassette_to_json`, `cassette_from_json`.
 - **Port contracts:** `model_port_contract`, `model_port_scenarios`, `ModelPortScenario`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `vector_port_contract`, `ContractCase`.
 - **Vectors without a model:** `hash_embedder(dimensions)`, an `EmbeddingPort` that hashes each token into a bucket (the same text always gives the same vector), and `memory_vector_port()`, a `VectorPort` in memory scored by cosine similarity.
+- **Lifecycle contracts:** `run_store_lifecycle_contract`, `approval_store_lifecycle_contract`, `conversation_store_lifecycle_contract` (each takes `make_store(clock)`), over `ManagedRunStoreShape`, `ManagedApprovalStoreShape`, `ManagedConversationStoreShape`, `LifecycleShape`, `ScopeShape`, `SummaryShape`, `ListQueryShape`, `PruneQueryShape` and `PageShape`.
+- **Memory adapters:** `memory_conversation_store(clock=None)` (`MemoryConversationStore`, a managed conversation store) and `memory_prompt_source(entries)` (`MemoryPromptSource`, over `PromptEntry`s), with `prompt_source_contract`, `PromptSourceShape`, `PromptRef` and `Prompt`.
 - **Canonical JSON:** `canonical` (RFC 8785).
 
 ## Non-goals
 
 - Not a test runner: the suites run on the standard library's `unittest`; no third-party test framework is needed.
 - No live recording against a real provider from the tests: cassettes are recorded only with the maintainer's approval, outside the test stages.
-- No memory stores or prompt sources yet: they come with wave 2.
 
 ## Licence
 

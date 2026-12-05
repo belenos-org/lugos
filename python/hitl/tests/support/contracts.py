@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from lugos.core import ApprovalRecord, ApprovalUpdate, ApprovalWrite, RunClaim
-from lugos.hitl import MemoryApprovalStore
+from lugos.hitl import MemoryApprovalStore, ScopeShape
 from lugos.testing import ContractCase
 
 
@@ -25,16 +25,24 @@ class VersionBlindStore(MemoryApprovalStore):
     """Answers and claims with whatever version it holds, ignoring the caller's."""
 
     async def answer(
-        self, request_id: str, version: int, update: ApprovalUpdate
+        self,
+        request_id: str,
+        version: int,
+        update: ApprovalUpdate,
+        *,
+        scope: ScopeShape | None = None,
     ) -> ApprovalWrite | None:
         """Answer at the stored version."""
-        stored = await self.get(request_id)
-        return await super().answer(request_id, 0 if stored is None else stored.version, update)
+        stored = await self.get(request_id, scope=scope)
+        held = 0 if stored is None else stored.version
+        return await super().answer(request_id, held, update, scope=scope)
 
-    async def claim_run(self, run_id: str, version: int) -> RunClaim | None:
+    async def claim_run(
+        self, run_id: str, version: int, *, scope: ScopeShape | None = None
+    ) -> RunClaim | None:
         """Claim at the stored version."""
-        run = await self.load_run(run_id)
-        return await super().claim_run(run_id, 0 if run is None else run.version)
+        run = await self.load_run(run_id, scope=scope)
+        return await super().claim_run(run_id, 0 if run is None else run.version, scope=scope)
 
 
 class DroppingStore(MemoryApprovalStore):
@@ -45,7 +53,9 @@ class DroppingStore(MemoryApprovalStore):
         super().__init__()
         self._field = field
 
-    async def put(self, record: ApprovalRecord) -> ApprovalWrite:
+    async def put(
+        self, record: ApprovalRecord, *, scope: ScopeShape | None = None
+    ) -> ApprovalWrite:
         """Store the record without the field."""
         match self._field:
             case "effect":
@@ -54,4 +64,4 @@ class DroppingStore(MemoryApprovalStore):
                 dropped = replace(record, request_reason=None)
             case _:
                 dropped = replace(record, outcome_unknown=None)
-        return await super().put(dropped)
+        return await super().put(dropped, scope=scope)

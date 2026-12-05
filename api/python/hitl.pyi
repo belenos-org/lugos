@@ -121,6 +121,92 @@ class Finished:
 # FinishedStopReason (lugos.hitl._domain.task_status)
 FinishedStopReason: TypeAlias = Literal["end", "max_steps", "budget", "aborted", "denied"]
 
+# LabelsShape (lugos.hitl._runtime.managed)
+LabelsShape: TypeAlias = Mapping[str, str]
+
+# LifecycleShape (lugos.hitl._runtime.managed)
+class LifecycleShape(Protocol):
+    """The lifecycle methods of a managed store."""
+    async def delete(self, id: str, *, scope: ScopeShape | None = ...) -> Literal["ok", "missing"]:
+        """Delete the unit `id`; `missing` when there is none."""
+        ...
+    
+    async def prune(self, query: PruneQueryShape, *, scope: ScopeShape | None = ...) -> Sequence[str]:
+        """Delete the units last written before `query["before"]`; return their ids."""
+        ...
+    
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = ...) -> PageShape:
+        """Return one page of summaries ordered by `(updated_at, id)`."""
+        ...
+
+# ListQueryShape (lugos.hitl._runtime.managed)
+class ListQueryShape(TypedDict):
+    """`list`'s query: an integer `limit` from 1 to 1,000, an opaque `cursor`, closed filters."""
+    limit: int
+    cursor: NotRequired[str]
+    labels: NotRequired[Mapping[str, str]]
+    updated_before: NotRequired[float]
+    updated_after: NotRequired[float]
+    status: NotRequired[Sequence[RunStatus]]
+    ...
+
+# ManagedApprovalStoreShape (lugos.hitl._runtime.managed)
+class ManagedApprovalStoreShape(LifecycleShape, Protocol):
+    """A managed approval store: the `ApprovalStore` port, each method under an optional scope.
+
+    Its unit is a run id: the stored run and every approval record of the run.
+    """
+    async def save_run(self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = ...) -> None:
+        """Store a new latest state of the run, unclaimed, with a new version."""
+        ...
+    
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> StoredRun | None:
+        """Return the run's latest state, or None."""
+        ...
+    
+    async def claim_run(self, run_id: str, version: int, *, scope: ScopeShape | None = ...) -> RunClaim | None:
+        """Claim the run when `version` is current and unclaimed; None for an unknown run."""
+        ...
+    
+    async def put(self, record: ApprovalRecord, *, scope: ScopeShape | None = ...) -> ApprovalWrite:
+        """Store a new record; `conflict` with the stored one when its `request_id` exists."""
+        ...
+    
+    async def get(self, request_id: str, *, scope: ScopeShape | None = ...) -> ApprovalRecord | None:
+        """Return the record of `request_id`, or None."""
+        ...
+    
+    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: ScopeShape | None = ...) -> ApprovalWrite | None:
+        """Apply `update` when `version` is current; None for an unknown request."""
+        ...
+    
+    async def pending_for(self, assignee: str | None = ..., *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+        """List the pending records by `created_at`, for one assignee or all."""
+        ...
+    
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+        """List the records of one run."""
+        ...
+
+# ManagedRunStoreShape (lugos.hitl._runtime.managed)
+class ManagedRunStoreShape(LifecycleShape, Protocol):
+    """A managed run store: the `RunStore` port, each method under an optional scope."""
+    async def create(self, record: RunRecord, *, scope: ScopeShape | None = ...) -> Literal["ok", "conflict"]:
+        """Store a new record; `conflict` when its `run_id` exists."""
+        ...
+    
+    async def load(self, run_id: str, *, scope: ScopeShape | None = ...) -> RunRecord | None:
+        """Return the run's record, or None."""
+        ...
+    
+    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = ...) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+        """Take the run's lease at `version`; None for an unknown run."""
+        ...
+    
+    async def write(self, run_id: str, owner: str, version: int, update: RunWrite, *, scope: ScopeShape | None = ...) -> Literal["ok", "lost"]:
+        """Apply `update` under the lease of `owner` at `version`."""
+        ...
+
 # McpTaskStatus (lugos.hitl._domain.task_status)
 McpTaskStatus: TypeAlias = Literal["working", "input_required", "completed", "cancelled", "failed"]
 
@@ -129,54 +215,80 @@ class MemoryApprovalStore:
     """An in-memory `ApprovalStore` that serializes to JSON, for tests and single processes.
 
     Each method reads, decides and writes without awaiting, so concurrent writes never lose one
-    another. Rows keep the order in which their ids were first written, as the reference's.
+    another. Rows keep the order in which their ids were first written, as the reference's. Every
+    method takes a keyword `scope` whose tenant is a partition of its own; `delete`, `prune` and
+    `list` act on run ids: a run's stored run and every approval record of the run.
     """
-    def __init__(self) -> None:
-        """Start empty; use `memory_approval_store` or `from_json`."""
+    def __init__(self, clock: Clock | None = ..., runs: Sequence[Row[StoredRun]] = ..., records: Sequence[Row[ApprovalRecord]] = ...) -> None:
+        """Start with `runs` and `records`; use `memory_approval_store` or `from_json`."""
         ...
     
-    async def save_run(self, run_id: str, state: SerializedRunState) -> None:
+    async def save_run(self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = ...) -> None:
         """Store a new latest state of the run, unclaimed, with a new version."""
         ...
     
-    async def load_run(self, run_id: str) -> StoredRun | None:
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> StoredRun | None:
         """Return the run's latest state, or None."""
         ...
     
-    async def claim_run(self, run_id: str, version: int) -> RunClaim | None:
+    async def claim_run(self, run_id: str, version: int, *, scope: ScopeShape | None = ...) -> RunClaim | None:
         """Claim the run when `version` is current and unclaimed; None for an unknown run."""
         ...
     
-    async def put(self, record: ApprovalRecord) -> ApprovalWrite:
+    async def put(self, record: ApprovalRecord, *, scope: ScopeShape | None = ...) -> ApprovalWrite:
         """Store a new record; `conflict` with the stored one when its `request_id` exists."""
         ...
     
-    async def get(self, request_id: str) -> ApprovalRecord | None:
+    async def get(self, request_id: str, *, scope: ScopeShape | None = ...) -> ApprovalRecord | None:
         """Return the record of `request_id`, or None."""
         ...
     
-    async def answer(self, request_id: str, version: int, update: ApprovalUpdate) -> ApprovalWrite | None:
+    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: ScopeShape | None = ...) -> ApprovalWrite | None:
         """Apply `update` and increment the version when `version` is current; None if unknown."""
         ...
     
-    async def pending_for(self, assignee: str | None = ...) -> Sequence[ApprovalRecord]:
+    async def pending_for(self, assignee: str | None = ..., *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
         """List the stored pending records by `created_at`, for one assignee or all."""
         ...
     
-    async def for_run(self, run_id: str) -> Sequence[ApprovalRecord]:
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
         """List the records of one run."""
         ...
     
+    async def delete(self, id: str, *, scope: ScopeShape | None = ...) -> Literal["ok", "missing"]:
+        """Delete the unit of a run id: its stored run and records; `missing` when none."""
+        ...
+    
+    async def prune(self, query: PruneQueryShape, *, scope: ScopeShape | None = ...) -> Sequence[str]:
+        """Delete the old units that hold a stored run and no request answerable at `before`.
+
+        A unit goes when it was last written before `before`; at most `limit` go. Return their run
+        ids. Raise `LugosConfigError` for an invalid query.
+        """
+        ...
+    
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = ...) -> PageShape:
+        """Return one page of unit summaries, ordered by `(updated_at, id)`.
+
+        Raise `LugosConfigError` for an invalid limit, cursor or time filter.
+        """
+        ...
+    
     def to_json(self) -> JsonValue:
-        """Return the store's JSON form, the reference's: `{ runs, records }`, rows in order."""
+        """Return the store's JSON form, the reference's: `{ runs, records }`, rows in order.
+
+        A store given a clock writes each row's tenant, labels and `updatedAt`; one given none
+        writes only a row's tenant, as a store written before M14.
+        """
         ...
     
     @staticmethod
-    def from_json(value: JsonValue) -> MemoryApprovalStore:
+    def from_json(value: JsonValue, clock: Clock | None = ...) -> MemoryApprovalStore:
         """Return a store holding what `to_json` returned, for example after a JSON round trip.
 
-        A form written by a managed store keeps each row's tenant apart and drops its labels and
-        time. Any other form raises `LugosError` with the code `wire_invalid`.
+        A form written before M14 loads as unscoped rows with no labels and `updated_at` 0. Given a
+        `clock`, the store is managed, as `memory_approval_store`'s. Any other form raises
+        `LugosError` with the code `wire_invalid`.
         """
         ...
 
@@ -185,34 +297,70 @@ class MemoryRunStore:
     """An in-memory `RunStore`, for tests and single-process applications.
 
     Each method reads, decides and writes without awaiting, so concurrent writes never lose one
-    another. Records are frozen, so the store hands out the records it holds.
+    another. Records are frozen, so the store hands out the records it holds. Every method takes
+    a keyword `scope` whose tenant is a partition of its own; every write stamps the record's
+    `updated_at` with the store's clock.
     """
-    def __init__(self) -> None:
+    def __init__(self, clock: Clock) -> None:
         """Start empty; use `memory_run_store`."""
         ...
     
-    async def create(self, record: RunRecord) -> Literal["ok", "conflict"]:
+    async def create(self, record: RunRecord, *, scope: ScopeShape | None = ...) -> Literal["ok", "conflict"]:
         """Store a new record; `conflict` when its `run_id` exists."""
         ...
     
-    async def load(self, run_id: str) -> RunRecord | None:
+    async def load(self, run_id: str, *, scope: ScopeShape | None = ...) -> RunRecord | None:
         """Return the run's record, or None."""
         ...
     
-    async def acquire(self, run_id: str, version: int, lease: Lease, now: int) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = ...) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
         """Take the run's lease at `version` when it is free and the run has not ended.
 
         The version increments, and the status becomes `running`; None for an unknown run.
         """
         ...
     
-    async def write(self, run_id: str, owner: str, version: int, update: RunWrite) -> Literal["ok", "lost"]:
+    async def write(self, run_id: str, owner: str, version: int, update: RunWrite, *, scope: ScopeShape | None = ...) -> Literal["ok", "lost"]:
         """Apply `update` under the lease of `owner` at `version`, unless the run has ended.
 
         A journal entry replaces the one with the same key, or is added; the lease is renewed,
         or released when `expires_at` is None.
         """
         ...
+    
+    async def delete(self, id: str, *, scope: ScopeShape | None = ...) -> Literal["ok", "missing"]:
+        """Delete the run's record, even under a live lease; `missing` when there is none."""
+        ...
+    
+    async def prune(self, query: PruneQueryShape, *, scope: ScopeShape | None = ...) -> Sequence[str]:
+        """Delete the records last written before `before` whose status is in `status`.
+
+        `status` is `ended` by default; a running record is never deleted. At most `limit`
+        records go; return their ids. Raise `LugosConfigError` for an invalid query.
+        """
+        ...
+    
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = ...) -> PageShape:
+        """Return one page of run summaries, ordered by `(updated_at, id)`.
+
+        Raise `LugosConfigError` for an invalid limit, cursor or time filter.
+        """
+        ...
+
+# PageShape (lugos.hitl._runtime.managed)
+class PageShape(TypedDict):
+    """One page of `list`: its summaries, and the cursor of the next page unless it is the last."""
+    items: Sequence[SummaryShape]
+    cursor: NotRequired[str]
+    ...
+
+# PruneQueryShape (lugos.hitl._runtime.managed)
+class PruneQueryShape(TypedDict):
+    """`prune`'s query: units last written before a finite `before`, at most `limit` of them."""
+    before: float
+    limit: NotRequired[int]
+    status: NotRequired[Sequence[Literal["ended", "interrupted"]]]
+    ...
 
 # RecordOptions (lugos.hitl._domain.requests)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -269,6 +417,22 @@ class ResumeUnrecorded:
 
 # RunStatus (lugos.hitl._domain.task_status)
 RunStatus: TypeAlias = Unfinished | Finished | Failed
+
+# ScopeShape (lugos.hitl._runtime.managed)
+class ScopeShape(TypedDict, total=False):
+    """A managed store method's scope: `tenant` partitions every method, absent included."""
+    tenant: str
+    labels: LabelsShape
+    ...
+
+# SummaryShape (lugos.hitl._runtime.managed)
+class SummaryShape(TypedDict):
+    """One listed unit: its id, last write time and labels, and a run's status."""
+    id: str
+    updated_at: int
+    labels: LabelsShape
+    status: NotRequired[RunStatus]
+    ...
 
 # Unfinished (lugos.hitl._domain.task_status)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -327,13 +491,23 @@ def mcp_task_status(status: RunStatus) -> McpTaskStatus:
     ...
 
 # memory_approval_store (lugos.hitl._runtime.memory_store)
-def memory_approval_store() -> MemoryApprovalStore:
-    """Return an empty in-memory `ApprovalStore`, for tests and single-process applications."""
+def memory_approval_store(clock: Clock | None = ...) -> MemoryApprovalStore:
+    """Return an empty in-memory `ApprovalStore`, for tests and single-process applications.
+
+    Given a `clock`, it is a managed store whose JSON form carries each row's labels and
+    `updatedAt`: every write stamps `updated_at` with `clock`. Every method takes a keyword
+    `scope` whose tenant is a partition of its own, the unscoped one included.
+    """
     ...
 
 # memory_run_store (lugos.hitl._runtime.memory_run_store)
-def memory_run_store() -> MemoryRunStore:
-    """Return an empty in-memory `RunStore`, for tests and single-process applications."""
+def memory_run_store(clock: Clock | None = ...) -> MemoryRunStore:
+    """Return an empty in-memory `RunStore`, for tests and single-process applications.
+
+    It is also a managed store (ADR 0017): every method takes a keyword `scope` whose tenant is a
+    partition of its own, the unscoped one included; each write stamps the record's `updated_at`
+    with `clock` (0 when no clock is given); `delete`, `prune` and `list` act on records.
+    """
     ...
 
 # parse_elicitation (lugos.hitl._domain.elicitation)

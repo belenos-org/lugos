@@ -62,7 +62,7 @@ def _same(what: str, actual: object, expected: object) -> None:
         raise AssertionError(f"{what}: expected {expected!r}, got {actual!r}")
 
 
-def _run_state(run_id: str, step: int) -> SerializedRunState:
+def run_state(run_id: str, step: int) -> SerializedRunState:
     """Return a serialized run state at `step`, for the store contracts."""
     return SerializedRunState(
         run_id=run_id,
@@ -182,7 +182,7 @@ async def _load(store: RunStore, run_id: str = "run-1") -> RunRecord | None:
 def _record(**fields: object) -> RunRecord:
     record = RunRecord(
         run_id="run-1",
-        state=_run_state("run-1", 1),
+        state=run_state("run-1", 1),
         status="running",
         version=0,
         lease=Lease(owner="a", expires_at=100),
@@ -217,7 +217,7 @@ def run_store_contract(
         record = _record(journal=(_returned("k1", "req-1"), JournalEntry(key="k2")))
         _same("create", await store.create(record), "ok")
         _same("load", await _load(store), record)
-        other = _record(state=_run_state("run-1", 2), version=5)
+        other = _record(state=run_state("run-1", 2), version=5)
         _same("create of an existing runId", await store.create(other), "conflict")
         _same("load after a conflict", await _load(store), record)
 
@@ -253,7 +253,7 @@ def run_store_contract(
     async def write() -> None:
         store = await _run_store(make_store)
         await store.create(_record())
-        state = _run_state("run-1", 2)
+        state = run_state("run-1", 2)
         update = RunWrite(state=state, status="interrupted", expires_at=150)
         _same("write", await store.write("run-1", "a", 0, update), "ok")
         renewed = _record(state=state, status="interrupted")
@@ -306,7 +306,7 @@ def run_store_contract(
             await store.write("run-1", "a", 0, RunWrite(entry=entry, expires_at=100))
         _same("journal", await _journal(store), written[1:])
         record = await _load(store)
-        _same("state", None if record is None else record.state, _run_state("run-1", 1))
+        _same("state", None if record is None else record.state, run_state("run-1", 1))
 
     async def concurrent() -> None:
         store = await _run_store(make_store)
@@ -387,7 +387,7 @@ async def _store(
     return await made if inspect.isawaitable(made) else made
 
 
-_REQUEST = ApprovalRecord(
+REQUEST = ApprovalRecord(
     request_id="req-1",
     run_id="run-1",
     call_id="call-1",
@@ -446,7 +446,7 @@ def approval_store_contract(
 
     async def put() -> None:
         store = await _store(make_store)
-        record = _REQUEST
+        record = REQUEST
         _same("first put", await store.put(record), ApprovalWrite(kind="ok", record=record))
         _same(
             "second put",
@@ -458,7 +458,7 @@ def approval_store_contract(
 
     async def effect_and_reason() -> None:
         store = await _store(make_store)
-        record = replace(_REQUEST, request_reason="send_email needs approval")
+        record = replace(REQUEST, request_reason="send_email needs approval")
         await _put_all(store, [record])
         _same("get", await store.get("req-1"), record)
         _same("pending_for", list(await store.pending_for()), [record])
@@ -483,8 +483,8 @@ def approval_store_contract(
                 "required": ["person"],
             },
         )
-        record = replace(_REQUEST, tool_name="ask", effect="read", elicitation=asked)
-        declined = replace(_REQUEST, request_id="req-2", tool_name="ask", elicitation=asked)
+        record = replace(REQUEST, tool_name="ask", effect="read", elicitation=asked)
+        declined = replace(REQUEST, request_id="req-2", tool_name="ask", elicitation=asked)
         await _put_all(store, [record, declined])
         _same("get", await store.get("req-1"), record)
         _same("pending_for", list(await store.pending_for()), [record, declined])
@@ -510,7 +510,7 @@ def approval_store_contract(
 
     async def outcome_unknown() -> None:
         store = await _store(make_store)
-        record = replace(_REQUEST, effect="write", outcome_unknown=OutcomeUnknown(key="run-1:1:0"))
+        record = replace(REQUEST, effect="write", outcome_unknown=OutcomeUnknown(key="run-1:1:0"))
         await _put_all(store, [record])
         _same("get", await store.get("req-1"), record)
         _same("pending_for", list(await store.pending_for()), [record])
@@ -525,14 +525,14 @@ def approval_store_contract(
 
     async def answer() -> None:
         store = await _store(make_store)
-        await _put_all(store, [replace(_REQUEST, version=3)])
+        await _put_all(store, [replace(REQUEST, version=3)])
         update = ApprovalUpdate(
             status="edited",
             answered_by="ana",
             answered_at=2_000,
             edited_input={"to": "b@example.invalid"},
         )
-        record = _answered(_REQUEST, update, 4)
+        record = _answered(REQUEST, update, 4)
         _same(
             "answer",
             await store.answer("req-1", 3, update),
@@ -542,7 +542,7 @@ def approval_store_contract(
 
     async def stale_answer() -> None:
         store = await _store(make_store)
-        await _put_all(store, [_REQUEST])
+        await _put_all(store, [REQUEST])
         approve = ApprovalUpdate(status="approved", answered_by="ana", answered_at=2)
         await store.answer("req-1", 0, approve)
         record = await store.get("req-1")
@@ -564,21 +564,21 @@ def approval_store_contract(
     async def save_run() -> None:
         store = await _store(make_store)
         _same("load_run of an unknown run", await store.load_run("run-1"), None)
-        await store.save_run("run-1", _run_state("run-1", 1))
+        await store.save_run("run-1", run_state("run-1", 1))
         first = await _version(store, "run-1")
-        await store.save_run("run-1", _run_state("run-1", 2))
+        await store.save_run("run-1", run_state("run-1", 2))
         second = await _version(store, "run-1")
         if second == first:
             raise AssertionError(f"save_run kept version {first}")
-        run = StoredRun(state=_run_state("run-1", 2), version=second, claimed=False)
+        run = StoredRun(state=run_state("run-1", 2), version=second, claimed=False)
         _same("load_run", await store.load_run("run-1"), run)
 
     async def second_claim() -> None:
         store = await _store(make_store)
         _same("claim of an unknown run", await store.claim_run("run-1", 0), None)
-        await store.save_run("run-1", _run_state("run-1", 1))
+        await store.save_run("run-1", run_state("run-1", 1))
         current = await _version(store, "run-1")
-        run = StoredRun(state=_run_state("run-1", 1), version=current, claimed=True)
+        run = StoredRun(state=run_state("run-1", 1), version=current, claimed=True)
         _same("first claim", await store.claim_run("run-1", current), RunClaim(kind="ok", run=run))
         _same("load_run after the claim", await store.load_run("run-1"), run)
         _same(
@@ -586,17 +586,17 @@ def approval_store_contract(
             await store.claim_run("run-1", current),
             RunClaim(kind="conflict", run=run),
         )
-        await store.save_run("run-1", _run_state("run-1", 2))
+        await store.save_run("run-1", run_state("run-1", 2))
         claim = await store.claim_run("run-1", await _version(store, "run-1"))
         _same("claim after a new save_run", None if claim is None else claim.kind, "ok")
 
     async def stale_claim() -> None:
         store = await _store(make_store)
-        await store.save_run("run-1", _run_state("run-1", 1))
+        await store.save_run("run-1", run_state("run-1", 1))
         stale = await _version(store, "run-1")
-        await store.save_run("run-1", _run_state("run-1", 2))
+        await store.save_run("run-1", run_state("run-1", 2))
         current = await _version(store, "run-1")
-        run = StoredRun(state=_run_state("run-1", 2), version=current, claimed=False)
+        run = StoredRun(state=run_state("run-1", 2), version=current, claimed=False)
         _same(
             "stale claim", await store.claim_run("run-1", stale), RunClaim(kind="conflict", run=run)
         )
@@ -611,13 +611,13 @@ def approval_store_contract(
         await _put_all(
             store,
             [
-                replace(_REQUEST, request_id="r30", created_at=30),
-                replace(_REQUEST, request_id="r10", created_at=10, assignees=("bob", "ana")),
+                replace(REQUEST, request_id="r30", created_at=30),
+                replace(REQUEST, request_id="r10", created_at=10, assignees=("bob", "ana")),
                 replace(
-                    _REQUEST, request_id="r20", created_at=20, assignees=("bob",), run_id="run-2"
+                    REQUEST, request_id="r20", created_at=20, assignees=("bob",), run_id="run-2"
                 ),
-                replace(_REQUEST, request_id="r5", created_at=5),
-                replace(_REQUEST, request_id="r15", created_at=15, expires_at=1),
+                replace(REQUEST, request_id="r5", created_at=5),
+                replace(REQUEST, request_id="r15", created_at=15, expires_at=1),
             ],
         )
         await store.answer("r5", 0, ApprovalUpdate(status="denied", answered_by="ana"))
@@ -634,9 +634,9 @@ def approval_store_contract(
         await _put_all(
             store,
             [
-                replace(_REQUEST, request_id="b"),
-                replace(_REQUEST, request_id="c", run_id="run-2"),
-                replace(_REQUEST, request_id="a", status="approved"),
+                replace(REQUEST, request_id="b"),
+                replace(REQUEST, request_id="c", run_id="run-2"),
+                replace(REQUEST, request_id="a", status="approved"),
             ],
         )
 

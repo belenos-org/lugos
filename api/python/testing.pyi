@@ -96,6 +96,141 @@ class FakeModel:
         """Yield the next turn as given; a model call past the script raises at once."""
         ...
 
+# LifecycleShape (lugos.testing._managed)
+class LifecycleShape(Protocol):
+    """The lifecycle methods of a managed store."""
+    async def delete(self, id: str, *, scope: ScopeShape | None = ...) -> Literal["ok", "missing"]:
+        """Delete the unit `id`; `missing` when there is none."""
+        ...
+    
+    async def prune(self, query: PruneQueryShape, *, scope: ScopeShape | None = ...) -> Sequence[str]:
+        """Delete the units last written before `query["before"]`; return their ids."""
+        ...
+    
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = ...) -> PageShape:
+        """Return one page of summaries ordered by `(updated_at, id)`."""
+        ...
+
+# ListQueryShape (lugos.testing._managed)
+class ListQueryShape(TypedDict):
+    """`list`'s query: an integer `limit` from 1 to 1,000, an opaque `cursor`, closed filters."""
+    limit: int
+    cursor: NotRequired[str]
+    labels: NotRequired[Mapping[str, str]]
+    updated_before: NotRequired[float]
+    updated_after: NotRequired[float]
+    status: NotRequired[Sequence[RunStatus]]
+    ...
+
+# ManagedApprovalStoreShape (lugos.testing._managed)
+class ManagedApprovalStoreShape(LifecycleShape, Protocol):
+    """A managed approval store: the `ApprovalStore` port, each method under an optional scope.
+
+    Its unit is a run id: the stored run and every approval record of the run.
+    """
+    async def save_run(self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = ...) -> None:
+        """Store a new latest state of the run, unclaimed, with a new version."""
+        ...
+    
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> StoredRun | None:
+        """Return the run's latest state, or None."""
+        ...
+    
+    async def claim_run(self, run_id: str, version: int, *, scope: ScopeShape | None = ...) -> RunClaim | None:
+        """Claim the run when `version` is current and unclaimed; None for an unknown run."""
+        ...
+    
+    async def put(self, record: ApprovalRecord, *, scope: ScopeShape | None = ...) -> ApprovalWrite:
+        """Store a new record; `conflict` with the stored one when its `request_id` exists."""
+        ...
+    
+    async def get(self, request_id: str, *, scope: ScopeShape | None = ...) -> ApprovalRecord | None:
+        """Return the record of `request_id`, or None."""
+        ...
+    
+    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: ScopeShape | None = ...) -> ApprovalWrite | None:
+        """Apply `update` when `version` is current; None for an unknown request."""
+        ...
+    
+    async def pending_for(self, assignee: str | None = ..., *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+        """List the pending records by `created_at`, for one assignee or all."""
+        ...
+    
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+        """List the records of one run."""
+        ...
+
+# ManagedConversationStoreShape (lugos.testing._managed)
+class ManagedConversationStoreShape(LifecycleShape, Protocol):
+    """A managed conversation store: the `ConversationStore` port under an optional scope."""
+    async def load(self, conversation_id: str, last: int, *, scope: ScopeShape | None = ...) -> Sequence[ConversationExchange]:
+        """Return the last `last` exchanges of the conversation, in append order."""
+        ...
+    
+    async def append(self, conversation_id: str, exchange: ConversationExchange, *, scope: ScopeShape | None = ...) -> None:
+        """Append one exchange, unless the conversation holds its run already."""
+        ...
+
+# ManagedRunStoreShape (lugos.testing._managed)
+class ManagedRunStoreShape(LifecycleShape, Protocol):
+    """A managed run store: the `RunStore` port, each method under an optional scope."""
+    async def create(self, record: RunRecord, *, scope: ScopeShape | None = ...) -> Literal["ok", "conflict"]:
+        """Store a new record; `conflict` when its `run_id` exists."""
+        ...
+    
+    async def load(self, run_id: str, *, scope: ScopeShape | None = ...) -> RunRecord | None:
+        """Return the run's record, or None."""
+        ...
+    
+    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = ...) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+        """Take the run's lease at `version`; None for an unknown run."""
+        ...
+    
+    async def write(self, run_id: str, owner: str, version: int, update: RunWrite, *, scope: ScopeShape | None = ...) -> Literal["ok", "lost"]:
+        """Apply `update` under the lease of `owner` at `version`."""
+        ...
+
+# MemoryConversationStore (lugos.testing._conversations)
+class MemoryConversationStore:
+    """A managed `ConversationStore` held in memory; use `memory_conversation_store`."""
+    def __init__(self, clock: Clock) -> None:
+        """Start empty, stamping each append with `clock`."""
+        ...
+    
+    async def load(self, conversation_id: str, last: int, *, scope: ScopeShape | None = ...) -> Sequence[ConversationExchange]:
+        """Return the last `last` exchanges of the id, in append order; [] for an unknown id."""
+        ...
+    
+    async def append(self, conversation_id: str, exchange: ConversationExchange, *, scope: ScopeShape | None = ...) -> None:
+        """Append one exchange, unless the id holds an exchange with the same `run_id`."""
+        ...
+    
+    async def delete(self, id: str, *, scope: ScopeShape | None = ...) -> Literal["ok", "missing"]:
+        """Delete the conversation; `missing` when there is none."""
+        ...
+    
+    async def prune(self, query: PruneQueryShape, *, scope: ScopeShape | None = ...) -> Sequence[str]:
+        """Delete the conversations last appended to before `before`; return their ids."""
+        ...
+    
+    async def list(self, query: ListQueryShape, *, scope: ScopeShape | None = ...) -> PageShape:
+        """Return one page of conversation summaries, ordered by `(updated_at, id)`.
+
+        Raise `LugosConfigError` for an invalid limit, cursor or time filter.
+        """
+        ...
+
+# MemoryPromptSource (lugos.testing._prompts)
+class MemoryPromptSource:
+    """A prompt source held in memory; use `memory_prompt_source`."""
+    def __init__(self, prompts: Sequence[PromptEntry]) -> None:
+        """Hold `prompts`, in order."""
+        ...
+    
+    async def get(self, ref: PromptRef, signal: AbortSignal | None = ...) -> Prompt:
+        """Return the last entry listed that `ref` names."""
+        ...
+
 # ModelPortScenario (lugos.testing._contracts)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ModelPortScenario:
@@ -151,6 +286,61 @@ class OfflineTestCase(unittest.TestCase):
         """Fail if the test left a refused network attempt in the suite-wide denial."""
         ...
 
+# PageShape (lugos.testing._managed)
+class PageShape(TypedDict):
+    """One page of `list`: its summaries, and the cursor of the next page unless it is the last."""
+    items: Sequence[SummaryShape]
+    cursor: NotRequired[str]
+    ...
+
+# Prompt (lugos.testing._prompts)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Prompt:
+    """A fetched prompt: always a concrete version, and the label it was fetched by, if any."""
+    name: str
+    version: str
+    text: str
+    label: str | None = ...
+
+# PromptEntry (lugos.testing._prompts)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PromptEntry:
+    """One prompt of a fixture: a version of a name, and the labels that point to it."""
+    name: str
+    version: str
+    text: str
+    labels: Sequence[str] = ...
+
+# PromptRef (lugos.testing._prompts)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PromptRef:
+    """A reference to a prompt: a bare name, or a name with a `version` or with a `label`."""
+    name: str
+    version: str | None = ...
+    label: str | None = ...
+
+# PromptSourceShape (lugos.testing._prompts)
+class PromptSourceShape(Protocol):
+    """A prompt source: resolves a reference to a concrete version of a prompt."""
+    async def get(self, ref: PromptRef, signal: AbortSignal | None = ...) -> Prompt:
+        """Return the prompt `ref` names; raise `LugosError` coded `prompt_not_found` if none."""
+        ...
+
+# PruneQueryShape (lugos.testing._managed)
+class PruneQueryShape(TypedDict):
+    """`prune`'s query: units last written before a finite `before`, at most `limit` of them."""
+    before: float
+    limit: NotRequired[int]
+    status: NotRequired[Sequence[Literal["ended", "interrupted"]]]
+    ...
+
+# ScopeShape (lugos.testing._managed)
+class ScopeShape(TypedDict, total=False):
+    """A managed store method's scope: `tenant` partitions every method, absent included."""
+    tenant: str
+    labels: Mapping[str, str]
+    ...
+
 # SeededRandom (lugos.testing._random)
 class SeededRandom:
     """A deterministic sequence of pseudo-random draws."""
@@ -170,6 +360,15 @@ class SeededRandom:
         """Return one element of a non-empty sequence; raise `ValueError` on an empty one."""
         ...
 
+# SummaryShape (lugos.testing._managed)
+class SummaryShape(TypedDict):
+    """One listed unit: its id, last write time and labels, and a run's status."""
+    id: str
+    updated_at: int
+    labels: Mapping[str, str]
+    status: NotRequired[RunStatus]
+    ...
+
 # Turn (lugos.testing._fakes)
 Turn: TypeAlias = Sequence[ModelStreamPart]
 
@@ -180,6 +379,15 @@ def approval_store_contract(make_store: Callable[[], ApprovalStore | Awaitable[A
     `make_store()` returns a fresh, empty store; each case calls it once. Expiry is not the
     store's: it lists a pending record whatever its `expires_at`. The case names are the
     reference's, port method names included, so that reports match across languages.
+    """
+    ...
+
+# approval_store_lifecycle_contract (lugos.testing._lifecycle_contracts)
+def approval_store_lifecycle_contract(make_store: Callable[[Clock], ManagedApprovalStoreShape | Awaitable[ManagedApprovalStoreShape]]) -> list[ContractCase]:
+    """Return the lifecycle cases of a managed approval store.
+
+    Its unit is a run id: its stored run and every approval record of the run. `make_store(clock)`
+    as for `run_store_lifecycle_contract`.
     """
     ...
 
@@ -208,6 +416,14 @@ def conversation_store_contract(make_store: Callable[[], ConversationStore | Awa
 
     `make_store()` returns a fresh, empty store; each case calls it once. `last` is always a
     positive integer, as the core passes it.
+    """
+    ...
+
+# conversation_store_lifecycle_contract (lugos.testing._lifecycle_contracts)
+def conversation_store_lifecycle_contract(make_store: Callable[[Clock], ManagedConversationStoreShape | Awaitable[ManagedConversationStoreShape]]) -> list[ContractCase]:
+    """Return the lifecycle cases of a managed conversation store, whose unit is a conversation.
+
+    `make_store(clock)` as for `run_store_lifecycle_contract`.
     """
     ...
 
@@ -258,6 +474,29 @@ def hash_embedder(dimensions: int, id: str | None = ...) -> EmbeddingPort:
     """
     ...
 
+# memory_conversation_store (lugos.testing._conversations)
+def memory_conversation_store(clock: Clock | None = ...) -> MemoryConversationStore:
+    """Return an empty in-memory `ConversationStore`.
+
+    `load` returns the last `last` exchanges of the id (a positive integer, as the core passes it)
+    in append order, and [] for an unknown id; `append` stores nothing when the id already holds
+    an exchange with the same `run_id`. It is also a managed store: every method takes a keyword
+    `scope` whose tenant is a partition of its own, the unscoped one included; `delete`, `prune`
+    and `list` act on conversations, and a conversation's `updated_at` is the time of its last
+    append, read from `clock` (0 when no clock is given).
+    """
+    ...
+
+# memory_prompt_source (lugos.testing._prompts)
+def memory_prompt_source(prompts: Sequence[PromptEntry]) -> MemoryPromptSource:
+    """Return a prompt source held in memory, over `PromptEntry` values.
+
+    A bare name resolves to the last entry listed for it, a label to the last entry listing it. A
+    missing name, version or label raises a `LugosError` coded `prompt_not_found`; a version and a
+    label together raise `LugosConfigError`; an aborted `signal` raises its reason, unwrapped.
+    """
+    ...
+
 # memory_vector_port (lugos.testing._vectors)
 def memory_vector_port() -> VectorPort:
     """Return a `VectorPort` held in memory.
@@ -282,6 +521,14 @@ def model_port_contract(make_port: Callable[[ModelPortScenario], ModelPort]) -> 
 # model_port_scenarios (lugos.testing._contracts)
 model_port_scenarios: tuple[ModelPortScenario, ...] = ...
 
+# prompt_source_contract (lugos.testing._prompt_contract)
+def prompt_source_contract(make: Callable[[Sequence[PromptEntry]], PromptSourceShape | Awaitable[PromptSourceShape]]) -> list[ContractCase]:
+    """Return the prompt source contract cases.
+
+    `make(prompts)` returns a fresh source holding exactly `prompts`; each case calls it once.
+    """
+    ...
+
 # record_replay (lugos.testing._cassettes)
 def record_replay(dir: str | Path, mode: Literal["replay", "record"], *, transport: HttpTransport | None = ..., redact_headers: Sequence[str] = ...) -> HttpTransport:
     """Return an `HttpTransport` backed by the cassettes in `dir`, one JSON file per exchange.
@@ -301,6 +548,15 @@ def run_store_contract(make_store: Callable[[], RunStore | Awaitable[RunStore]])
 
     `make_store()` returns a fresh, empty store; each case calls it once. Every loaded record must
     equal itself after a JSON round trip; journal order is free.
+    """
+    ...
+
+# run_store_lifecycle_contract (lugos.testing._lifecycle_contracts)
+def run_store_lifecycle_contract(make_store: Callable[[Clock], ManagedRunStoreShape | Awaitable[ManagedRunStoreShape]]) -> list[ContractCase]:
+    """Return the lifecycle cases of a managed run store.
+
+    `make_store(clock)` returns a fresh, empty store whose `updated_at` reads `clock`; each case
+    calls it once and moves the clock.
     """
     ...
 
