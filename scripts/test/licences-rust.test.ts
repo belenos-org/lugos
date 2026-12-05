@@ -120,6 +120,31 @@ describe('checkRustLicences', () => {
     ])
   })
 
+  it('FR-LANG34: given unicode-normalization 0.1.25 with tinyvec, then 0.1.26 (whose licence adds Unicode-3.0), when the licence check runs, then 0.1.25 passes and 0.1.26 fails naming the approved version', () => {
+    const tinyvec = crate({ name: 'tinyvec', version: '1.13.3', license: 'Zlib OR Apache-2.0 OR MIT' })
+    expect(
+      checkRustLicences([
+        ...APPROVED_TREE,
+        crate({ name: 'unicode-normalization', version: '0.1.25' }),
+        tinyvec,
+      ]),
+    ).toEqual([])
+    expect(
+      checkRustLicences([
+        ...APPROVED_TREE,
+        crate({ name: 'unicode-normalization', version: '0.1.26' }),
+        tinyvec,
+      ]),
+    ).toEqual([
+      {
+        package: 'unicode-normalization',
+        version: '0.1.26',
+        reason:
+          'is approved at version 0.1.25 only (ADR 0018, section 11): a change needs the maintainer',
+      },
+    ])
+  })
+
   it('FR-LANG34: given an approved crate licensed MPL-2.0, one licensed MIT AND MPL-2.0 and one with no licence field, when the licence check runs, then each fails naming the crate, its version and the rule', () => {
     const tree = [
       ...APPROVED_TREE.filter(({ name }) => !['memchr', 'itoa', 'slab'].includes(name)),
