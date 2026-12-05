@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: CECILL-C
 //! Scorers and the built-in scorers over the pure score functions (ADR 0004, section 5).
 
-use crate::domain::score::{ScoreResult, ScorerInput, check_score};
+use crate::domain::score::{ScoreResult, ScorerInput, check_name, check_score};
 use crate::domain::scorers::{
     AbstainedAccessor, CitedAccessor, Forbidden, score_abstention, score_citations, score_forbidden,
 };
 use crate::domain::trajectory::{TrajectoryOptions, score_trajectory};
 use futures::future::{BoxFuture, FutureExt, ready};
-use lugos_core::LugosError;
+use lugos_core::{LugosError, OutputCheck};
+use serde_json::Value;
 use std::sync::Arc;
 
 /// What a scorer's `score` returns: its result, or an error that fails the golden set.
@@ -38,14 +39,53 @@ impl Scorer {
     }
 }
 
-/// A built-in scorer over a synchronous score function, its result checked to be in [0, 1].
-fn built_in(
+/// A scorer named `name` over `score`, its scores checked to be in [0, 1].
+pub(crate) fn named(name: String, score: ScoreFn) -> Scorer {
+    let checked = name.clone();
+    let score: ScoreFn = Arc::new(move |input| {
+        let (scored, name) = (score(input), checked.clone());
+        async move { check_score(&name, scored.await?) }.boxed()
+    });
+    Scorer { name, score }
+}
+
+/// A built-in scorer over a synchronous score function.
+pub(crate) fn built_in(
     name: &'static str,
     score: impl Fn(&ScorerInput) -> ScoreResult + Send + Sync + 'static,
 ) -> Scorer {
-    let checked = name.to_owned();
-    let score: ScoreFn = Arc::new(move |input| ready(check_score(&checked, score(input))).boxed());
-    Scorer { name: name.to_owned(), score }
+    named(name.to_owned(), Arc::new(move |input| ready(Ok(score(input))).boxed()))
+}
+
+/// Defines a scorer from its name and score function; a score outside [0, 1] is a
+/// `config_invalid` error when it scores. A score function's error other than `config_invalid`
+/// makes the run not scored (`scorer_failed`) in a golden set.
+///
+/// # Errors
+///
+/// `config_invalid` for an empty name.
+pub fn define_scorer<F>(name: impl Into<String>, score: F) -> Result<Scorer, LugosError>
+where
+    F: for<'a> Fn(&'a ScorerInput) -> ScoreFuture<'a> + Send + Sync + 'static,
+{
+    Ok(named(check_name(&name.into())?, Arc::new(score)))
+}
+
+/// Scores 1 when the run's output (JSON `null` when it has none) passes `check`, else 0.
+#[must_use]
+pub fn schema_valid(check: OutputCheck) -> Scorer {
+    let score: ScoreFn = Arc::new(move |input| {
+        let checked = check(input.result.output.clone().unwrap_or(Value::Null));
+        async move {
+            Ok(match checked.await {
+                Ok(verdict) => ScoreResult::scored(if verdict.is_ok() { 1.0 } else { 0.0 }),
+                Err(error) => ScoreResult::not_scored(error.to_string())
+                    .with_code(crate::domain::score::NotScoredCode::ScorerFailed),
+            })
+        }
+        .boxed()
+    });
+    named("schemaValid".to_owned(), score)
 }
 
 /// Scores 1 when the run's tool calls match the case's expected trajectory, else 0; a case with

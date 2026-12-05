@@ -2,29 +2,43 @@
 #[must_use] pub fn lugos_evals::EvalCase::new(id: impl Into<String>) -> Self
 #[must_use] pub fn lugos_evals::ForbiddenSourceOptions::new(forbidden: Forbidden) -> Self
 #[must_use] pub fn lugos_evals::NotScoredCode::as_str(self) -> &'static str
+#[must_use] pub fn lugos_evals::PairwiseVerdict::as_str(self) -> &'static str
 #[must_use] pub fn lugos_evals::ScoreResult::not_scored(reason: impl Into<String>) -> Self
 #[must_use] pub fn lugos_evals::ScoreResult::score(&self) -> Option<f64>
 #[must_use] pub fn lugos_evals::ScoreResult::scored(score: f64) -> Self
 #[must_use] pub fn lugos_evals::ScoreResult::with_code(self, code: NotScoredCode) -> Self
+#[must_use] pub fn lugos_evals::ScoredAgent::name(&self) -> &str
 #[must_use] pub fn lugos_evals::ScorerInput::new(case: EvalCase, events: Vec<AgentEvent>) -> Self
 #[must_use] pub fn lugos_evals::ScorerInput::run(&self) -> ScoredRun<'_>
 #[must_use] pub fn lugos_evals::TrajectoryEntry::name(&self) -> &str
 #[must_use] pub fn lugos_evals::TrajectoryOptions::new(order: TrajectoryOrder) -> Self
 #[must_use] pub fn lugos_evals::abstained_correctly(abstained: AbstainedAccessor) -> Scorer
 #[must_use] pub fn lugos_evals::citations_in_context(options: CitationsOptions) -> Scorer
+#[must_use] pub fn lugos_evals::embedding_similarity(embedder: Arc<dyn EmbeddingPort>) -> Scorer
+#[must_use] pub fn lugos_evals::exact_match() -> Scorer
 #[must_use] pub fn lugos_evals::feedback_from(run_id: &str, scores: &BTreeMap<String, ScoreResult>, clock: &dyn Clock, link: Option<&FeedbackLink>) -> Vec<Feedback>
 #[must_use] pub fn lugos_evals::format_cases(cases: &[EvalCase]) -> String
 #[must_use] pub fn lugos_evals::format_comparison(comparison: &ReportComparison) -> String
 #[must_use] pub fn lugos_evals::format_feedback(records: &[Feedback]) -> String
 #[must_use] pub fn lugos_evals::format_report(report: &GoldenSetReport) -> String
+#[must_use] pub fn lugos_evals::includes() -> Scorer
+#[must_use] pub fn lugos_evals::json_match(ignore: Vec<String>) -> Scorer
+#[must_use] pub fn lugos_evals::pairwise_scorer(compare: PairwiseCompare, baseline_of: impl Fn(&EvalCase) -> Option<Value> + Send + Sync + 'static) -> Scorer
+#[must_use] pub fn lugos_evals::regex_match() -> Scorer
+#[must_use] pub fn lugos_evals::schema_valid(check: OutputCheck) -> Scorer
+#[must_use] pub fn lugos_evals::scored_agent<C>(agent: Agent<C>, options: OnlineOptions) -> ScoredAgent<C>
 #[must_use] pub fn lugos_evals::trajectory_match(options: TrajectoryOptions) -> Scorer
 #[non_exhaustive] pub enum lugos_evals::ArgsMode
+#[non_exhaustive] pub enum lugos_evals::JudgeScale
 #[non_exhaustive] pub enum lugos_evals::NotScoredCode
 #[non_exhaustive] pub enum lugos_evals::TrajectoryOrder
 #[non_exhaustive] pub struct lugos_evals::CitationsOptions { … }
 #[non_exhaustive] pub struct lugos_evals::CompareOptions { … }
 #[non_exhaustive] pub struct lugos_evals::FeedbackLink { … }
 #[non_exhaustive] pub struct lugos_evals::ForbiddenSourceOptions { … }
+#[non_exhaustive] pub struct lugos_evals::GoldenSet { … }
+#[non_exhaustive] pub struct lugos_evals::JudgeOptions { … }
+#[non_exhaustive] pub struct lugos_evals::OnlineOptions { … }
 #[non_exhaustive] pub struct lugos_evals::TrajectoryOptions { … }
 impl Clone for Agreement
 impl Clone for ArgsMode
@@ -37,10 +51,17 @@ impl Clone for Feedback
 impl Clone for FeedbackLink
 impl Clone for Forbidden
 impl Clone for ForbiddenSourceOptions
+impl Clone for GoldenSet
 impl Clone for GoldenSetReport
+impl Clone for JudgeOptions
+impl Clone for JudgeScale
 impl Clone for LabelPair
 impl Clone for NotScoredCode
+impl Clone for OnlineOptions
 impl Clone for Outcome
+impl Clone for PairwiseInput
+impl Clone for PairwiseResult
+impl Clone for PairwiseVerdict
 impl Clone for Passage
 impl Clone for ReportComparison
 impl Clone for RunCase
@@ -50,6 +71,8 @@ impl Clone for ScorerComparison
 impl Clone for ScorerInput
 impl Clone for ScorerSummary
 impl Clone for SuiteStats
+impl Clone for SummaryInput
+impl Clone for SummaryScorer
 impl Clone for ThresholdCheck
 impl Clone for TrajectoryEntry
 impl Clone for TrajectoryOptions
@@ -61,6 +84,7 @@ impl Clone for UnpairedIds
 impl Copy for Agreement
 impl Copy for ArgsMode
 impl Copy for NotScoredCode
+impl Copy for PairwiseVerdict
 impl Copy for TrajectoryOrder
 impl Debug for Agreement
 impl Debug for ArgsMode
@@ -70,9 +94,13 @@ impl Debug for Expected
 impl Debug for Feedback
 impl Debug for FeedbackLink
 impl Debug for GoldenSetReport
+impl Debug for JudgeScale
 impl Debug for LabelPair
 impl Debug for NotScoredCode
 impl Debug for Outcome
+impl Debug for PairwiseInput
+impl Debug for PairwiseResult
+impl Debug for PairwiseVerdict
 impl Debug for Passage
 impl Debug for ReportComparison
 impl Debug for RunCase
@@ -82,6 +110,7 @@ impl Debug for ScorerComparison
 impl Debug for ScorerInput
 impl Debug for ScorerSummary
 impl Debug for SuiteStats
+impl Debug for SummaryInput
 impl Debug for ThresholdCheck
 impl Debug for TrajectoryEntry
 impl Debug for TrajectoryOrder
@@ -109,6 +138,7 @@ impl Eq for ArgsMode
 impl Eq for FeedbackLink
 impl Eq for LabelPair
 impl Eq for NotScoredCode
+impl Eq for PairwiseVerdict
 impl Eq for TrajectoryOrder
 impl From<RunCase> for EvalCase
 impl Hash for NotScoredCode
@@ -120,9 +150,13 @@ impl PartialEq for Expected
 impl PartialEq for Feedback
 impl PartialEq for FeedbackLink
 impl PartialEq for GoldenSetReport
+impl PartialEq for JudgeScale
 impl PartialEq for LabelPair
 impl PartialEq for NotScoredCode
 impl PartialEq for Outcome
+impl PartialEq for PairwiseInput
+impl PartialEq for PairwiseResult
+impl PartialEq for PairwiseVerdict
 impl PartialEq for Passage
 impl PartialEq for ReportComparison
 impl PartialEq for RunCase
@@ -131,6 +165,7 @@ impl PartialEq for ScorerComparison
 impl PartialEq for ScorerInput
 impl PartialEq for ScorerSummary
 impl PartialEq for SuiteStats
+impl PartialEq for SummaryInput
 impl PartialEq for ThresholdCheck
 impl PartialEq for TrajectoryEntry
 impl PartialEq for TrajectoryOrder
@@ -153,6 +188,7 @@ impl Serialize for SuiteStats
 impl Serialize for TrajectoryEntry
 impl Serialize for TrialScores
 impl Serialize for TrialStats
+impl Stream for ScoredRunHandle
 impl StructuralPartialEq for Agreement
 impl StructuralPartialEq for ArgsMode
 impl StructuralPartialEq for CaseScores
@@ -161,9 +197,13 @@ impl StructuralPartialEq for Expected
 impl StructuralPartialEq for Feedback
 impl StructuralPartialEq for FeedbackLink
 impl StructuralPartialEq for GoldenSetReport
+impl StructuralPartialEq for JudgeScale
 impl StructuralPartialEq for LabelPair
 impl StructuralPartialEq for NotScoredCode
 impl StructuralPartialEq for Outcome
+impl StructuralPartialEq for PairwiseInput
+impl StructuralPartialEq for PairwiseResult
+impl StructuralPartialEq for PairwiseVerdict
 impl StructuralPartialEq for Passage
 impl StructuralPartialEq for ReportComparison
 impl StructuralPartialEq for RunCase
@@ -172,6 +212,7 @@ impl StructuralPartialEq for ScorerComparison
 impl StructuralPartialEq for ScorerInput
 impl StructuralPartialEq for ScorerSummary
 impl StructuralPartialEq for SuiteStats
+impl StructuralPartialEq for SummaryInput
 impl StructuralPartialEq for ThresholdCheck
 impl StructuralPartialEq for TrajectoryEntry
 impl StructuralPartialEq for TrajectoryOrder
@@ -200,9 +241,13 @@ impl<'de> Deserialize<'de> for SuiteStats
 impl<'de> Deserialize<'de> for TrajectoryEntry
 impl<'de> Deserialize<'de> for TrialScores
 impl<'de> Deserialize<'de> for TrialStats
+pub async fn lugos_evals::ScoredRunHandle::result(self) -> RunResult
+pub async fn lugos_evals::run_golden_set(set: &GoldenSet) -> Result<GoldenSetReport, LugosError>
 pub enum lugos_evals::ArgsRule
 pub enum lugos_evals::Forbidden
 pub enum lugos_evals::Outcome
+pub enum lugos_evals::PairwiseResult
+pub enum lugos_evals::PairwiseVerdict
 pub enum lugos_evals::RunSource<'a>
 pub enum lugos_evals::TrajectoryEntry
 pub field lugos_evals::Agreement::agreement: f64
@@ -241,14 +286,39 @@ pub field lugos_evals::FeedbackLink::trace_id: Option<String>
 pub field lugos_evals::ForbiddenSourceOptions::cited: Option<CitedAccessor>
 pub field lugos_evals::ForbiddenSourceOptions::forbidden: Forbidden
 pub field lugos_evals::ForbiddenSourceOptions::tool: Option<String>
+pub field lugos_evals::GoldenSet::cases: Vec<EvalCase>
+pub field lugos_evals::GoldenSet::concurrency: usize
+pub field lugos_evals::GoldenSet::pass_at: Option<f64>
+pub field lugos_evals::GoldenSet::run: RunFn
+pub field lugos_evals::GoldenSet::run_ids: bool
+pub field lugos_evals::GoldenSet::scorers: Vec<Scorer>
+pub field lugos_evals::GoldenSet::summary_scorers: Option<Vec<SummaryScorer>>
+pub field lugos_evals::GoldenSet::trials: Option<u64>
 pub field lugos_evals::GoldenSetReport::cases: u64
 pub field lugos_evals::GoldenSetReport::results: Vec<CaseScores>
 pub field lugos_evals::GoldenSetReport::scorers: BTreeMap<String, ScorerSummary>
 pub field lugos_evals::GoldenSetReport::suite: Option<BTreeMap<String, SuiteStats>>
 pub field lugos_evals::GoldenSetReport::summaries: Option<BTreeMap<String, ScoreResult>>
+pub field lugos_evals::JudgeOptions::budget: Budget
+pub field lugos_evals::JudgeOptions::clock: Option<Arc<dyn Clock>>
+pub field lugos_evals::JudgeOptions::ids: Option<Arc<dyn IdGen>>
+pub field lugos_evals::JudgeOptions::model: Arc<dyn ModelPort>
+pub field lugos_evals::JudgeOptions::name: String
+pub field lugos_evals::JudgeOptions::rubric: String
 pub field lugos_evals::LabelPair::human: String
 pub field lugos_evals::LabelPair::id: String
 pub field lugos_evals::LabelPair::judge: String
+pub field lugos_evals::OnlineOptions::clock: Arc<dyn Clock>
+pub field lugos_evals::OnlineOptions::link: Option<LinkFn>
+pub field lugos_evals::OnlineOptions::max_pending: usize
+pub field lugos_evals::OnlineOptions::on_drop: Option<DropFn>
+pub field lugos_evals::OnlineOptions::on_error: Option<ErrorFn>
+pub field lugos_evals::OnlineOptions::sample: SampleFn
+pub field lugos_evals::OnlineOptions::scorers: Vec<Scorer>
+pub field lugos_evals::OnlineOptions::sink: SinkFn
+pub field lugos_evals::PairwiseInput::baseline: Value
+pub field lugos_evals::PairwiseInput::candidate: Option<Value>
+pub field lugos_evals::PairwiseInput::input: String
 pub field lugos_evals::Passage::content: String
 pub field lugos_evals::Passage::document_id: String
 pub field lugos_evals::Passage::id: String
@@ -283,6 +353,9 @@ pub field lugos_evals::SuiteStats::pass_at_k: Vec<Option<f64>>
 pub field lugos_evals::SuiteStats::pass_hat_k: Vec<Option<f64>>
 pub field lugos_evals::SuiteStats::standard_error: Option<f64>
 pub field lugos_evals::SuiteStats::wilson: Option<[f64; 2]>
+pub field lugos_evals::SummaryInput::run: ScorerInput
+pub field lugos_evals::SummaryInput::scores: BTreeMap<String, ScoreResult>
+pub field lugos_evals::SummaryScorer::name: String
 pub field lugos_evals::ThresholdCheck::mean: Option<f64>
 pub field lugos_evals::ThresholdCheck::minimum: f64
 pub field lugos_evals::ThresholdCheck::passed: bool
@@ -302,12 +375,22 @@ pub field lugos_evals::Unpaired::base: Vec<String>
 pub field lugos_evals::Unpaired::candidate: Vec<String>
 pub field lugos_evals::UnpairedIds::cases: Unpaired
 pub field lugos_evals::UnpairedIds::scorers: Unpaired
+pub fn lugos_evals::GoldenSet::new(cases: Vec<EvalCase>, run: impl Fn(&EvalCase, u64) -> Result<RunEvents, LugosError> + Send + Sync + 'static, scorers: Vec<Scorer>) -> Self
+pub fn lugos_evals::JudgeOptions::new(name: impl Into<String>, model: Arc<dyn ModelPort>, rubric: impl Into<String>, budget: Budget) -> Self
+pub fn lugos_evals::OnlineOptions::new(scorers: Vec<Scorer>, sample: impl Fn(&ScorerInput) -> bool + Send + Sync + 'static, sink: impl Fn(Vec<Feedback>) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static, clock: Arc<dyn Clock>) -> Self
+pub fn lugos_evals::ScoredAgent::flush(&self) -> impl Future<Output = ()> + Send + use<C>
+pub fn lugos_evals::ScoredAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<ScoredRunHandle, LugosError>
+pub fn lugos_evals::ScoredAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<ScoredRunHandle, LugosError>
 pub fn lugos_evals::Scorer::score<'a>(&self, input: &'a ScorerInput) -> ScoreFuture<'a>
 pub fn lugos_evals::agreement(pairs: &[LabelPair]) -> Result<Agreement, LugosError>
 pub fn lugos_evals::case_from_run(source: RunSource<'_>) -> Result<RunCase, LugosError>
 pub fn lugos_evals::check_thresholds(report: &GoldenSetReport, thresholds: &BTreeMap<String, f64>) -> Result<Vec<ThresholdCheck>, LugosError>
 pub fn lugos_evals::compare_reports(base: &GoldenSetReport, candidate: &GoldenSetReport, options: CompareOptions) -> Result<ReportComparison, LugosError>
+pub fn lugos_evals::define_scorer<F>(name: impl Into<String>, score: F) -> Result<Scorer, LugosError> where F: for<'a> Fn(&'a ScorerInput) -> ScoreFuture<'a> + Send + Sync + 'static
+pub fn lugos_evals::define_summary_scorer<F>(name: impl Into<String>, score: F) -> Result<SummaryScorer, LugosError> where F: for<'a> Fn(&'a [SummaryInput]) -> BoxFuture<'a, Result<ScoreResult, LugosError>> + Send + Sync + 'static
+pub fn lugos_evals::judge_scorer(options: JudgeOptions, scale: JudgeScale, trajectory: bool) -> Result<Scorer, LugosError>
 pub fn lugos_evals::no_forbidden_source(options: ForbiddenSourceOptions) -> Result<Scorer, LugosError>
+pub fn lugos_evals::pairwise_judge(options: JudgeOptions) -> Result<PairwiseCompare, LugosError>
 pub fn lugos_evals::read_cases(text: &str) -> Result<Vec<EvalCase>, LugosError>
 pub struct lugos_evals::Agreement { … }
 pub struct lugos_evals::CaseScores { … }
@@ -316,16 +399,21 @@ pub struct lugos_evals::Expected { … }
 pub struct lugos_evals::Feedback { … }
 pub struct lugos_evals::GoldenSetReport { … }
 pub struct lugos_evals::LabelPair { … }
+pub struct lugos_evals::PairwiseInput { … }
 pub struct lugos_evals::Passage { … }
 pub struct lugos_evals::ReportComparison { … }
 pub struct lugos_evals::RunCase { … }
 pub struct lugos_evals::ScoreResult { … }
+pub struct lugos_evals::ScoredAgent<C = ()> { … }
 pub struct lugos_evals::ScoredRun<'a> { … }
+pub struct lugos_evals::ScoredRunHandle { … }
 pub struct lugos_evals::Scorer { … }
 pub struct lugos_evals::ScorerComparison { … }
 pub struct lugos_evals::ScorerInput { … }
 pub struct lugos_evals::ScorerSummary { … }
 pub struct lugos_evals::SuiteStats { … }
+pub struct lugos_evals::SummaryInput { … }
+pub struct lugos_evals::SummaryScorer { … }
 pub struct lugos_evals::ThresholdCheck { … }
 pub struct lugos_evals::TrialScores { … }
 pub struct lugos_evals::TrialStats { … }
@@ -334,10 +422,19 @@ pub struct lugos_evals::UnpairedIds { … }
 pub type lugos_evals::AbstainedAccessor = Arc<dyn Fn(ScoredRun<'_>) -> bool + Send + Sync>
 pub type lugos_evals::ArgsComparator = Arc<dyn Fn(&Value, &Value) -> bool + Send + Sync>
 pub type lugos_evals::CitedAccessor = Arc<dyn Fn(&RunResult) -> Vec<String> + Send + Sync>
+pub type lugos_evals::DropFn = Arc<dyn Fn(&str) + Send + Sync>
+pub type lugos_evals::ErrorFn = Arc<dyn Fn(&dyn Error + Send + Sync + 'static) + Send + Sync>
+pub type lugos_evals::LinkFn = Arc<dyn Fn(&str) -> FeedbackLink + Send + Sync>
+pub type lugos_evals::PairwiseCompare = Arc<dyn Fn(PairwiseInput) -> BoxFuture<'static, Result<PairwiseResult, LugosError>> + Send + Sync>
 pub type lugos_evals::PassagePredicate = Arc<dyn Fn(&Passage) -> bool + Send + Sync>
 pub type lugos_evals::RandomSource = Box<dyn FnMut() -> f64 + Send>
+pub type lugos_evals::RunEvents = BoxStream<'static, AgentEvent>
+pub type lugos_evals::RunFn = Arc<dyn Fn(&EvalCase, u64) -> Result<RunEvents, LugosError> + Send + Sync>
+pub type lugos_evals::SampleFn = Arc<dyn Fn(&ScorerInput) -> bool + Send + Sync>
 pub type lugos_evals::ScoreFn = Arc<dyn for<'a> Fn(&'a ScorerInput) -> ScoreFuture<'a> + Send + Sync>
 pub type lugos_evals::ScoreFuture<'a> = BoxFuture<'a, Result<ScoreResult, LugosError>>
+pub type lugos_evals::SinkFn = Arc<dyn Fn(Vec<Feedback>) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync>
+pub type lugos_evals::SummaryFn = Arc<dyn for<'a> Fn(&'a [SummaryInput]) -> BoxFuture<'a, Result<ScoreResult, LugosError>> + Send + Sync>
 pub variant lugos_evals::ArgsMode::Exact
 pub variant lugos_evals::ArgsMode::Ignore
 pub variant lugos_evals::ArgsMode::Partial
@@ -345,12 +442,19 @@ pub variant lugos_evals::ArgsRule::Compare(ArgsComparator)
 pub variant lugos_evals::ArgsRule::Mode(ArgsMode)
 pub variant lugos_evals::Forbidden::Ids(Vec<String>)
 pub variant lugos_evals::Forbidden::Predicate(PassagePredicate)
+pub variant lugos_evals::JudgeScale::Labels(Vec<(String, f64)>)
+pub variant lugos_evals::JudgeScale::Score
 pub variant lugos_evals::NotScoredCode::JudgeFailed
 pub variant lugos_evals::NotScoredCode::NotApplicable
 pub variant lugos_evals::NotScoredCode::OutputInvalid
 pub variant lugos_evals::NotScoredCode::ScorerFailed
 pub variant lugos_evals::Outcome::NotScored { not_scored: String, code: Option<NotScoredCode> }
 pub variant lugos_evals::Outcome::Scored { score: f64 }
+pub variant lugos_evals::PairwiseResult::NotScored { not_scored: String, code: NotScoredCode }
+pub variant lugos_evals::PairwiseResult::Verdict { verdict: PairwiseVerdict, raw: [PairwiseVerdict; 2] }
+pub variant lugos_evals::PairwiseVerdict::Baseline
+pub variant lugos_evals::PairwiseVerdict::Candidate
+pub variant lugos_evals::PairwiseVerdict::Tie
 pub variant lugos_evals::RunSource::Events { id: &'a str, input: &'a str, events: &'a [AgentEvent] }
 pub variant lugos_evals::RunSource::Record { record: &'a RunRecord, id: Option<&'a str> }
 pub variant lugos_evals::TrajectoryEntry::Input { name: String, input: Value }

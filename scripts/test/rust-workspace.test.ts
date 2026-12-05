@@ -12,8 +12,12 @@ import { METADATA_PATH } from '../lib/licences-rust.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
-/** ADR 0018 §11: serde with derive, serde_json, futures, and their own dependencies. */
+/**
+ * ADR 0018 §11: serde with derive, serde_json, futures, and their own dependencies; from wave 2,
+ * `regex` and its own (`regex-automata`, `regex-syntax`, `aho-corasick`; maintainer, 5 Dec).
+ */
 const SECTION_11 = [
+  'aho-corasick',
   'futures',
   'futures-channel',
   'futures-core',
@@ -27,6 +31,9 @@ const SECTION_11 = [
   'pin-project-lite',
   'proc-macro2',
   'quote',
+  'regex',
+  'regex-automata',
+  'regex-syntax',
   'serde',
   'serde_core',
   'serde_derive',

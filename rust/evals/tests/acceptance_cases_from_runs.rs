@@ -2,19 +2,21 @@
 // SPDX-License-Identifier: CECILL-C
 //! Ports: packages/evals/test/acceptance/cases-from-runs.test.ts
 //!
-//! Cases from runs (ADR 0014, section 3): FR-EVL1 to FR-EVL4 through the crate's public API. Runs
+//! Cases from runs (ADR 0014, section 3): FR-EVL1 to FR-EVL5 through the crate's public API. Runs
 //! come from real agents on scripted models, or from records shaped as the core writes them.
-//! FR-EVL5 replays a case through `run_golden_set` (M15 T21c2).
 
 mod support;
 
+use futures::StreamExt;
+use futures::executor::block_on;
 use lugos_core::{
-    AgentEvent, AgentOptions, Budget, ErrorCode, ModelStreamPart, RunOptions, RunRecord, Tool,
-    define_agent,
+    AgentEvent, AgentOptions, Budget, ErrorCode, ModelStreamPart, RunHandle, RunOptions, RunRecord,
+    Tool, define_agent,
 };
 use lugos_evals::{
-    EvalCase, Expected, RunCase, RunSource, TrajectoryEntry, case_from_run, format_cases,
-    read_cases,
+    EvalCase, Expected, GoldenSet, RunCase, RunSource, ScoreResult, TrajectoryEntry,
+    TrajectoryOptions, TrajectoryOrder, case_from_run, format_cases, read_cases, run_golden_set,
+    trajectory_match,
 };
 use lugos_testing::{canonical, fake_model, fixed_clock, seeded_random, sequential_ids};
 use serde_json::{Map, Value, json};
@@ -32,6 +34,11 @@ fn tool_call(call_id: &str, name: &str, input: &str) -> ModelStreamPart {
 
 /// One agent run whose model asks for `calls` in its first step, then answers `answer`.
 fn scripted_run(calls: Vec<ModelStreamPart>, answer: &str, input: &str) -> Vec<AgentEvent> {
+    collect(scripted_handle(calls, answer, input))
+}
+
+/// The run of [`scripted_run`], not yet polled.
+fn scripted_handle(calls: Vec<ModelStreamPart>, answer: &str, input: &str) -> RunHandle {
     let mut first = calls;
     first.push(finish("tool-calls"));
     let second = vec![part(json!({ "type": "text-delta", "delta": answer })), finish("stop")];
@@ -53,7 +60,7 @@ fn scripted_run(calls: Vec<ModelStreamPart>, answer: &str, input: &str) -> Vec<A
     options.ids = Some(Arc::new(sequential_ids("run")));
     let agent = define_agent(Arc::new(fake_model(vec![first, second])), Budget::new(3), options)
         .expect("a valid agent");
-    collect(agent.run(input, RunOptions::default()).expect("the run starts"))
+    agent.run(input, RunOptions::default()).expect("the run starts")
 }
 
 fn recorded_calls() -> Vec<ModelStreamPart> {
@@ -289,4 +296,36 @@ fn generated_cases_are_written_and_read_back_equal() {
         assert_eq!(read.len(), cases.len());
         assert_eq!(canonical(&json!(read)), canonical(&json!(cases)));
     }
+}
+
+/// FR-EVL5: given a case built from a recorded run, when it replays through runGoldenSet with a
+/// model scripted for the same tool calls, then trajectoryMatch same scores 1, and changing one
+/// tool name or one argument scores 0
+#[test]
+fn a_recorded_case_replays_and_catches_a_changed_tool_call() {
+    let input = "When are refunds paid?";
+    let events = scripted_run(recorded_calls(), "Within 14 days.", input);
+    let recorded = case_from_run(RunSource::Events { id: "refunds", input, events: &events })
+        .expect("an ended run");
+    let replay = |calls: Vec<ModelStreamPart>| {
+        let run = move |case: &EvalCase, _trial: u64| {
+            let input = case.fields["input"].as_str().unwrap_or_default();
+            Ok(scripted_handle(calls.clone(), "Within 14 days.", input).boxed())
+        };
+        let scorers = vec![trajectory_match(TrajectoryOptions::new(TrajectoryOrder::Same))];
+        let set = GoldenSet::new(vec![EvalCase::from(recorded.clone())], run, scorers);
+        block_on(run_golden_set(&set)).expect("the set runs").results[0].scores["trajectoryMatch"]
+            .clone()
+    };
+
+    let same = replay(recorded_calls());
+    let renamed = replay(vec![recorded_calls()[0].clone(), tool_call("c2", "lookup", "doc-7")]);
+    let changed = replay(vec![
+        tool_call("c1", "search", r#"{"q":"refunds","limit":4}"#),
+        recorded_calls()[1].clone(),
+    ]);
+
+    assert_eq!(same, ScoreResult::scored(1.0));
+    assert_eq!(renamed, ScoreResult::scored(0.0));
+    assert_eq!(changed, ScoreResult::scored(0.0));
 }

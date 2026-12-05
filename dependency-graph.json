@@ -51,7 +51,7 @@
     "@lugos/evals": {
       "lugos": ["@lugos/core"],
       "external": [],
-      "rust": ["serde", "serde_json", "futures"],
+      "rust": ["serde", "serde_json", "futures", "regex"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]

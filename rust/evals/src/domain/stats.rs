@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: CECILL-C
 //! Statistics over trials (ADR 0014, section 7): per case, then over the suite. Not-scored trials
 //! are left out of n, never counted as 0. Sums run left to right, as the reference's.
-#![allow(dead_code)] // `run_golden_set` (M15 T21c2) calls them
 #![allow(clippy::cast_precision_loss)] // counts far below 2^53
 
 use super::report::{SuiteStats, TrialStats};

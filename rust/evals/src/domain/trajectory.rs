@@ -90,7 +90,7 @@ pub(crate) fn trajectory_of(events: &[AgentEvent]) -> Vec<TrajectoryEntry> {
 
 /// Deep equality of JSON values, numbers compared as doubles, or with `partial` of the expected
 /// keys only; key order is free.
-fn equal(a: &Value, b: &Value, partial: bool) -> bool {
+pub(crate) fn equal(a: &Value, b: &Value, partial: bool) -> bool {
     match (a, b) {
         (Value::Array(a), Value::Array(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(x, y)| equal(x, y, false))

@@ -17,3 +17,4 @@ license = "CECILL-C"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 futures = { version = "=0.3.34", default-features = false, features = ["std"] }
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode"] }

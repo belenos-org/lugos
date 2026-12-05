@@ -230,7 +230,6 @@ pub(crate) fn check_score(name: &str, result: ScoreResult) -> Result<ScoreResult
 }
 
 /// Fails on an empty name, which the golden-set report could not key.
-#[allow(dead_code)] // `define_scorer` (M15 T21c2) calls it
 pub(crate) fn check_name(name: &str) -> Result<String, LugosError> {
     if name.is_empty() {
         return Err(LugosError::config("a scorer needs a non-empty name"));

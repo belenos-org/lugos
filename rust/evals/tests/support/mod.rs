@@ -3,6 +3,8 @@
 #![allow(dead_code)] // each test file uses a part of the helpers
 //! The helpers of lugos-evals' tests: recorded runs and the application's cited accessor.
 
+pub mod agents;
+
 use lugos_core::{AgentEvent, RunResult};
 use lugos_evals::{EvalCase, Passage, ScorerInput};
 use serde_json::{Value, json};
@@ -100,4 +102,94 @@ pub fn part(value: Value) -> lugos_core::ModelStreamPart {
 pub fn collect(handle: lugos_core::RunHandle) -> Vec<AgentEvent> {
     use futures::StreamExt;
     futures::executor::block_on(handle.collect())
+}
+
+/// Waits `ticks` polls, waking itself each time, so concurrent work can finish in any chosen
+/// order on any executor.
+pub async fn after(ticks: usize) {
+    let mut left = ticks;
+    futures::future::poll_fn(move |context| {
+        if left == 0 {
+            return std::task::Poll::Ready(());
+        }
+        left -= 1;
+        context.waker().wake_by_ref();
+        std::task::Poll::Pending
+    })
+    .await;
+}
+
+/// A word embedder standing in for `lugos-testing`'s hash embedder, which comes with `lugos-rag`
+/// (M15 T21b): each run of ASCII letters and digits, lowercased, adds 1 to the dimension its
+/// FNV-1a hash selects; a text without such a run embeds to a zero vector.
+pub struct WordEmbedder {
+    pub dimensions: usize,
+}
+
+impl lugos_core::EmbeddingPort for WordEmbedder {
+    fn id(&self) -> &str {
+        "test:words"
+    }
+
+    fn embed(
+        &self,
+        request: lugos_core::EmbeddingRequest,
+    ) -> futures::future::BoxFuture<'_, Result<lugos_core::EmbeddingResponse, lugos_core::BoxError>>
+    {
+        use futures::FutureExt;
+        let embed = |text: &String| {
+            let mut vector = vec![0.0; self.dimensions];
+            for word in text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()) {
+                let hash = word.to_ascii_lowercase().bytes().fold(0x811c_9dc5_u32, |hash, byte| {
+                    (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+                });
+                vector[hash as usize % self.dimensions] += 1.0;
+            }
+            vector
+        };
+        let embeddings = request.values.iter().map(embed).collect();
+        let response = lugos_core::EmbeddingResponse { embeddings, input_tokens: None };
+        futures::future::ready(Ok(response)).boxed()
+    }
+}
+
+/// The input of a case `q` expecting `expected` (none when `None`), whose run answers `output`.
+pub fn answered(expected: Option<Value>, output: Value) -> ScorerInput {
+    let mut case = EvalCase::new("q");
+    case.expected = expected.map(|output| lugos_evals::Expected {
+        output: Some(output),
+        ..lugos_evals::Expected::default()
+    });
+    let events = vec![
+        event(json!({ "type": "run.started", "runId": "r", "agent": "a" })),
+        event(json!({ "type": "run.finished", "stopReason": "end", "output": output })),
+    ];
+    ScorerInput::new(case, events)
+}
+
+/// An agent `help-desk` whose scripted model answers `text` once, with `usage` when given, its
+/// ids from `prefix` and its clock fixed at 0.
+pub fn replying(
+    text: &str,
+    usage: Option<(u64, u64)>,
+    prefix: &str,
+    max_steps: u64,
+) -> lugos_core::Agent {
+    let mut finish = json!({ "type": "finish", "finishReason": { "unified": "stop" } });
+    if let Some((input, output)) = usage {
+        finish["usage"] = json!({ "inputTokens": input, "outputTokens": output });
+    }
+    let reply = vec![part(json!({ "type": "text-delta", "delta": text })), part(finish)];
+    let mut options = lugos_core::AgentOptions::<()>::default();
+    options.name = "help-desk".to_owned();
+    options.clock = Some(std::sync::Arc::new(lugos_testing::fixed_clock(0, 0)));
+    options.ids = Some(std::sync::Arc::new(lugos_testing::sequential_ids(prefix)));
+    let model = std::sync::Arc::new(lugos_testing::fake_model(vec![reply]));
+    lugos_core::define_agent(model, lugos_core::Budget::new(max_steps), options).expect("an agent")
+}
+
+/// Recorded events as a run of a golden set.
+pub fn replayed(events: Vec<AgentEvent>) -> Result<lugos_evals::RunEvents, lugos_core::LugosError> {
+    use futures::StreamExt;
+    Ok(futures::stream::iter(events).boxed())
 }

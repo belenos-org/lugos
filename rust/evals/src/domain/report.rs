@@ -111,7 +111,6 @@ fn summarize(results: &[CaseScores], scorer: &str) -> ScorerSummary {
 }
 
 /// Builds the report of `results`, scored by the scorers named `scorers`.
-#[allow(dead_code)] // `run_golden_set` (M15 T21c2) calls it
 pub(crate) fn build_report(scorers: &[String], results: Vec<CaseScores>) -> GoldenSetReport {
     GoldenSetReport {
         cases: results.len() as u64,
