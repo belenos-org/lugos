@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 pub mod approvals;
+pub mod managed;
 pub mod runs;
 
 use futures::FutureExt;

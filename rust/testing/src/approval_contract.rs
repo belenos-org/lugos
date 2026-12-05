@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// The request `req-1` of `run-1`, with `fields` set over it.
-fn request(fields: &Value) -> Result<ApprovalRecord, String> {
+pub(crate) fn request(fields: &Value) -> Result<ApprovalRecord, String> {
     let mut record = json!({
         "requestId": "req-1", "runId": "run-1", "callId": "call-1", "toolName": "send_email",
         "input": { "to": "a@example.invalid" }, "effect": "external", "assignees": ["ana"],

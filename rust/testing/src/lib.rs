@@ -13,10 +13,15 @@ mod canonical;
 mod cassette;
 mod clock;
 mod contracts;
+mod conversations;
 mod deny_network;
 mod http;
 mod ids;
+mod lifecycle_contracts;
+mod managed;
 mod model;
+mod prompt_contract;
+mod prompts;
 mod random;
 mod record_replay;
 mod secrets;
@@ -28,10 +33,27 @@ pub use canonical::canonical;
 pub use cassette::{Cassette, CassetteBody, CassetteFormField, CassetteRequest, CassetteResponse};
 pub use clock::{FixedClock, fixed_clock};
 pub use contracts::{ContractCase, ModelPortScenario, model_port_contract, model_port_scenarios};
+pub use conversations::{
+    MemoryConversationStore, managed_memory_conversation_store, memory_conversation_store,
+};
 pub use deny_network::{NetworkAttempt, NetworkDenial, deny_network};
 pub use http::{Fetch, HttpRequest, HttpResponse};
 pub use ids::{SequentialIds, sequential_ids};
+pub use lifecycle_contracts::{
+    approval_store_lifecycle_contract, conversation_store_lifecycle_contract,
+    run_store_lifecycle_contract,
+};
+pub use managed::{
+    Deleted, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape,
+    ManagedConversationStoreShape, ManagedRunStoreShape, Page, PruneQueryShape, ScopeShape,
+    SummaryShape,
+};
 pub use model::{FakeModel, Turn, fake_model};
+pub use prompt_contract::prompt_source_contract;
+pub use prompts::{
+    MemoryPromptSource, Prompt, PromptEntry, PromptNotFound, PromptRef, PromptSourceShape,
+    memory_prompt_source,
+};
 pub use random::{SeededRandom, seeded_random};
 pub use record_replay::{Mode, RecordReplay, RecordReplayOptions, record_replay};
 pub use secrets::find_key_like;

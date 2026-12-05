@@ -219,6 +219,7 @@ pub fn ran(ran: &Ran) -> Vec<String> {
 }
 
 /// The vendored task-state enums.
+pub mod bridge;
 pub mod durable;
 pub mod kill_points;
 pub mod planted;

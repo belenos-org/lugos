@@ -4,6 +4,7 @@
 
 pub(crate) mod approvals;
 pub(crate) mod ask_tool;
+pub(crate) mod managed;
 pub(crate) mod memory_run_store;
 pub(crate) mod memory_store;
 pub(crate) mod save_port;

@@ -1,8 +1,23 @@
 #[must_use] pub fn lugos_testing::FakeModel::with_id(self, id: &str) -> Self
 #[must_use] pub fn lugos_testing::HttpRequest::with_body(self, body: impl Into<Vec<u8>>) -> Self
 #[must_use] pub fn lugos_testing::HttpRequest::with_header(self, name: &str, value: &str) -> Self
+#[must_use] pub fn lugos_testing::ListQueryShape::new(limit: usize) -> Self
+#[must_use] pub fn lugos_testing::PromptNotFound::code(&self) -> &'static str
+#[must_use] pub fn lugos_testing::PromptRef::label(self, label: &str) -> Self
+#[must_use] pub fn lugos_testing::PromptRef::name(name: &str) -> Self
+#[must_use] pub fn lugos_testing::PromptRef::version(self, version: &str) -> Self
+#[must_use] pub fn lugos_testing::PruneQueryShape::new(before: u64) -> Self
+#[must_use] pub fn lugos_testing::ScopeShape::tenant(tenant: &str) -> Self
+#[must_use] pub fn lugos_testing::ScopeShape::with_labels<'a>(self, labels: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self
+#[must_use] pub fn lugos_testing::managed_memory_conversation_store(clock: Arc<dyn Clock>) -> MemoryConversationStore
+#[must_use] pub fn lugos_testing::memory_conversation_store() -> MemoryConversationStore
+#[must_use] pub fn lugos_testing::memory_prompt_source(prompts: Vec<PromptEntry>) -> MemoryPromptSource
 #[must_use] pub fn lugos_testing::seeded_random(seed: u32) -> SeededRandom
+#[non_exhaustive] pub struct lugos_testing::ListQueryShape { … }
+#[non_exhaustive] pub struct lugos_testing::PromptRef { … }
+#[non_exhaustive] pub struct lugos_testing::PruneQueryShape { … }
 #[non_exhaustive] pub struct lugos_testing::RecordReplayOptions { … }
+#[non_exhaustive] pub struct lugos_testing::ScopeShape { … }
 impl Clock for FixedClock
 impl Clone for Cassette
 impl Clone for CassetteBody
@@ -10,15 +25,28 @@ impl Clone for CassetteFormField
 impl Clone for CassetteRequest
 impl Clone for CassetteResponse
 impl Clone for ContractCase
+impl Clone for Deleted
 impl Clone for HttpRequest
 impl Clone for HttpResponse
+impl Clone for ListQueryShape
+impl Clone for MemoryPromptSource
 impl Clone for Mode
 impl Clone for ModelPortScenario
 impl Clone for NetworkAttempt
 impl Clone for NetworkDenial
+impl Clone for Page
+impl Clone for Prompt
+impl Clone for PromptEntry
+impl Clone for PromptNotFound
+impl Clone for PromptRef
+impl Clone for PruneQueryShape
 impl Clone for RecordReplay
 impl Clone for RecordReplayOptions
+impl Clone for ScopeShape
 impl Clone for SeededRandom
+impl Clone for SummaryShape
+impl ConversationStore for MemoryConversationStore
+impl Copy for Deleted
 impl Copy for Mode
 impl Debug for Cassette
 impl Debug for CassetteBody
@@ -26,67 +54,138 @@ impl Debug for CassetteFormField
 impl Debug for CassetteRequest
 impl Debug for CassetteResponse
 impl Debug for ContractCase
+impl Debug for Deleted
 impl Debug for FakeModel
 impl Debug for FixedClock
 impl Debug for HttpRequest
 impl Debug for HttpResponse
+impl Debug for ListQueryShape
+impl Debug for MemoryConversationStore
+impl Debug for MemoryPromptSource
 impl Debug for Mode
 impl Debug for ModelPortScenario
 impl Debug for NetworkAttempt
 impl Debug for NetworkDenial
+impl Debug for Page
+impl Debug for Prompt
+impl Debug for PromptEntry
+impl Debug for PromptNotFound
+impl Debug for PromptRef
+impl Debug for PruneQueryShape
+impl Debug for ScopeShape
 impl Debug for SeededRandom
 impl Debug for SequentialIds
+impl Debug for SummaryShape
 impl Default for HttpRequest
 impl Default for HttpResponse
+impl Default for ListQueryShape
 impl Default for Mode
 impl Default for NetworkDenial
+impl Default for Page
+impl Default for PromptRef
 impl Default for RecordReplayOptions
+impl Default for ScopeShape
 impl Default for SequentialIds
+impl Display for PromptNotFound
 impl Eq for Cassette
 impl Eq for CassetteBody
 impl Eq for CassetteFormField
 impl Eq for CassetteRequest
 impl Eq for CassetteResponse
+impl Eq for Deleted
 impl Eq for HttpRequest
 impl Eq for HttpResponse
+impl Eq for ListQueryShape
+impl Eq for MemoryPromptSource
 impl Eq for Mode
 impl Eq for NetworkAttempt
+impl Eq for Page
+impl Eq for Prompt
+impl Eq for PromptEntry
+impl Eq for PromptNotFound
+impl Eq for PromptRef
+impl Eq for PruneQueryShape
+impl Eq for ScopeShape
+impl Eq for SummaryShape
+impl Error for PromptNotFound
 impl Fetch for NetworkDenial
 impl Fetch for RecordReplay
 impl IdGen for SequentialIds
+impl LifecycleShape for MemoryConversationStore
+impl ManagedConversationStoreShape for MemoryConversationStore
 impl ModelPort for FakeModel
 impl PartialEq for Cassette
 impl PartialEq for CassetteBody
 impl PartialEq for CassetteFormField
 impl PartialEq for CassetteRequest
 impl PartialEq for CassetteResponse
+impl PartialEq for Deleted
 impl PartialEq for HttpRequest
 impl PartialEq for HttpResponse
+impl PartialEq for ListQueryShape
+impl PartialEq for MemoryPromptSource
 impl PartialEq for Mode
 impl PartialEq for ModelPortScenario
 impl PartialEq for NetworkAttempt
+impl PartialEq for Page
+impl PartialEq for Prompt
+impl PartialEq for PromptEntry
+impl PartialEq for PromptNotFound
+impl PartialEq for PromptRef
+impl PartialEq for PruneQueryShape
+impl PartialEq for ScopeShape
+impl PartialEq for SummaryShape
+impl PromptSourceShape for MemoryPromptSource
 impl Serialize for Cassette
 impl Serialize for CassetteBody
 impl Serialize for CassetteFormField
 impl Serialize for CassetteRequest
 impl Serialize for CassetteResponse
+impl Serialize for ListQueryShape
+impl Serialize for Page
+impl Serialize for Prompt
+impl Serialize for PromptEntry
+impl Serialize for PromptRef
+impl Serialize for PruneQueryShape
+impl Serialize for ScopeShape
+impl Serialize for SummaryShape
 impl StructuralPartialEq for Cassette
 impl StructuralPartialEq for CassetteBody
 impl StructuralPartialEq for CassetteFormField
 impl StructuralPartialEq for CassetteRequest
 impl StructuralPartialEq for CassetteResponse
+impl StructuralPartialEq for Deleted
 impl StructuralPartialEq for HttpRequest
 impl StructuralPartialEq for HttpResponse
+impl StructuralPartialEq for ListQueryShape
+impl StructuralPartialEq for MemoryPromptSource
 impl StructuralPartialEq for Mode
 impl StructuralPartialEq for ModelPortScenario
 impl StructuralPartialEq for NetworkAttempt
+impl StructuralPartialEq for Page
+impl StructuralPartialEq for Prompt
+impl StructuralPartialEq for PromptEntry
+impl StructuralPartialEq for PromptNotFound
+impl StructuralPartialEq for PromptRef
+impl StructuralPartialEq for PruneQueryShape
+impl StructuralPartialEq for ScopeShape
+impl StructuralPartialEq for SummaryShape
 impl<'de> Deserialize<'de> for Cassette
 impl<'de> Deserialize<'de> for CassetteBody
 impl<'de> Deserialize<'de> for CassetteFormField
 impl<'de> Deserialize<'de> for CassetteRequest
 impl<'de> Deserialize<'de> for CassetteResponse
+impl<'de> Deserialize<'de> for ListQueryShape
+impl<'de> Deserialize<'de> for Page
+impl<'de> Deserialize<'de> for Prompt
+impl<'de> Deserialize<'de> for PromptEntry
+impl<'de> Deserialize<'de> for PromptRef
+impl<'de> Deserialize<'de> for PruneQueryShape
+impl<'de> Deserialize<'de> for ScopeShape
+impl<'de> Deserialize<'de> for SummaryShape
 pub enum lugos_testing::CassetteBody
 pub enum lugos_testing::CassetteFormField
+pub enum lugos_testing::Deleted
 pub enum lugos_testing::Mode
 pub field lugos_testing::Cassette::request: CassetteRequest
 pub field lugos_testing::Cassette::response: CassetteResponse
@@ -105,15 +204,44 @@ pub field lugos_testing::HttpRequest::url: String
 pub field lugos_testing::HttpResponse::body: Vec<u8>
 pub field lugos_testing::HttpResponse::headers: Vec<(String, String)>
 pub field lugos_testing::HttpResponse::status: u16
+pub field lugos_testing::ListQueryShape::cursor: Option<String>
+pub field lugos_testing::ListQueryShape::labels: LabelsShape
+pub field lugos_testing::ListQueryShape::limit: usize
+pub field lugos_testing::ListQueryShape::status: Option<Vec<RunStatus>>
+pub field lugos_testing::ListQueryShape::updated_after: Option<u64>
+pub field lugos_testing::ListQueryShape::updated_before: Option<u64>
 pub field lugos_testing::ModelPortScenario::name: String
 pub field lugos_testing::ModelPortScenario::reply: Vec<ModelStreamPart>
 pub field lugos_testing::ModelPortScenario::request: ModelRequest
 pub field lugos_testing::NetworkAttempt::api: String
 pub field lugos_testing::NetworkAttempt::target: String
+pub field lugos_testing::Page::cursor: Option<String>
+pub field lugos_testing::Page::items: Vec<SummaryShape>
+pub field lugos_testing::Prompt::label: Option<String>
+pub field lugos_testing::Prompt::name: String
+pub field lugos_testing::Prompt::text: String
+pub field lugos_testing::Prompt::version: String
+pub field lugos_testing::PromptEntry::labels: Vec<String>
+pub field lugos_testing::PromptEntry::name: String
+pub field lugos_testing::PromptEntry::text: String
+pub field lugos_testing::PromptEntry::version: String
+pub field lugos_testing::PromptNotFound::message: String
+pub field lugos_testing::PromptRef::label: Option<String>
+pub field lugos_testing::PromptRef::name: String
+pub field lugos_testing::PromptRef::version: Option<String>
+pub field lugos_testing::PruneQueryShape::before: u64
+pub field lugos_testing::PruneQueryShape::limit: Option<usize>
+pub field lugos_testing::PruneQueryShape::status: Option<Vec<RunStatus>>
 pub field lugos_testing::RecordReplayOptions::dir: PathBuf
 pub field lugos_testing::RecordReplayOptions::fetch: Option<Arc<dyn Fetch>>
 pub field lugos_testing::RecordReplayOptions::mode: Mode
 pub field lugos_testing::RecordReplayOptions::redact_headers: Vec<String>
+pub field lugos_testing::ScopeShape::labels: LabelsShape
+pub field lugos_testing::ScopeShape::tenant: Option<String>
+pub field lugos_testing::SummaryShape::id: String
+pub field lugos_testing::SummaryShape::labels: LabelsShape
+pub field lugos_testing::SummaryShape::status: Option<RunStatus>
+pub field lugos_testing::SummaryShape::updated_at: u64
 pub fn lugos_testing::ContractCase::run(&self) -> BoxFuture<'static, Result<(), String>>
 pub fn lugos_testing::FakeModel::requests(&self) -> Vec<ModelRequest>
 pub fn lugos_testing::Fetch::fetch(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>>
@@ -121,21 +249,43 @@ pub fn lugos_testing::HttpRequest::header(&self, name: &str) -> Option<&str>
 pub fn lugos_testing::HttpRequest::new(method: &str, url: &str) -> Self
 pub fn lugos_testing::HttpResponse::header(&self, name: &str) -> Option<&str>
 pub fn lugos_testing::HttpResponse::text(&self) -> String
+pub fn lugos_testing::LifecycleShape::delete<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Deleted, BoxError>>
+pub fn lugos_testing::LifecycleShape::list<'a>(&'a self, query: &'a ListQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Page, BoxError>>
+pub fn lugos_testing::LifecycleShape::prune<'a>(&'a self, query: &'a PruneQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<String>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<RunClaim, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::load_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::pending_for<'a>(&'a self, assignee: Option<&'a str>, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::put<'a>(&'a self, record: ApprovalRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<ApprovalWrite, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::save_run<'a>(&'a self, run_id: &'a str, state: SerializedRunState, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_testing::ManagedConversationStoreShape::append<'a>(&'a self, conversation_id: &'a str, exchange: ConversationExchange, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_testing::ManagedConversationStoreShape::load<'a>(&'a self, conversation_id: &'a str, last: usize, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Acquired, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::create<'a>(&'a self, record: RunRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Created, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<RunRecord>, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: RunWrite, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Written, BoxError>>
 pub fn lugos_testing::NetworkDenial::attempts(&self) -> Vec<NetworkAttempt>
+pub fn lugos_testing::PromptSourceShape::get<'a>(&'a self, reference: &'a PromptRef) -> BoxFuture<'a, Result<Prompt, BoxError>>
 pub fn lugos_testing::SeededRandom::int(&mut self, min: i64, max: i64) -> i64
 pub fn lugos_testing::SeededRandom::next_float(&mut self) -> f64
 pub fn lugos_testing::SeededRandom::pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T>
 pub fn lugos_testing::approval_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ApprovalStore + 'static, F: Fn() -> S + Send + Sync + 'static
+pub fn lugos_testing::approval_store_lifecycle_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ManagedApprovalStoreShape + 'static, F: Fn(Arc<dyn Clock>) -> S + Send + Sync + 'static
 pub fn lugos_testing::canonical(value: &Value) -> String
 pub fn lugos_testing::conversation_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ConversationStore + 'static, F: Fn() -> S + Send + Sync + 'static
+pub fn lugos_testing::conversation_store_lifecycle_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ManagedConversationStoreShape + 'static, F: Fn(Arc<dyn Clock>) -> S + Send + Sync + 'static
 pub fn lugos_testing::deny_network() -> NetworkDenial
 pub fn lugos_testing::fake_model(script: Vec<Turn>) -> FakeModel
 pub fn lugos_testing::find_key_like(text: &str) -> Vec<String>
 pub fn lugos_testing::fixed_clock(start: u64, step: u64) -> FixedClock
 pub fn lugos_testing::model_port_contract<P, F>(make_port: F) -> Vec<ContractCase> where P: ModelPort + 'static, F: Fn(&ModelPortScenario) -> P + Send + Sync + 'static
 pub fn lugos_testing::model_port_scenarios() -> Vec<ModelPortScenario>
+pub fn lugos_testing::prompt_source_contract<S, F>(make_source: F) -> Vec<ContractCase> where S: PromptSourceShape + 'static, F: Fn(Vec<PromptEntry>) -> S + Send + Sync + 'static
 pub fn lugos_testing::record_replay(options: RecordReplayOptions) -> RecordReplay
 pub fn lugos_testing::run_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: RunStore + 'static, F: Fn() -> S + Send + Sync + 'static
+pub fn lugos_testing::run_store_lifecycle_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ManagedRunStoreShape + 'static, F: Fn(Arc<dyn Clock>) -> S + Send + Sync + 'static
 pub fn lugos_testing::sequential_ids(prefix: &str) -> SequentialIds
 pub struct lugos_testing::Cassette { … }
 pub struct lugos_testing::CassetteRequest { … }
@@ -145,17 +295,32 @@ pub struct lugos_testing::FakeModel { … }
 pub struct lugos_testing::FixedClock { … }
 pub struct lugos_testing::HttpRequest { … }
 pub struct lugos_testing::HttpResponse { … }
+pub struct lugos_testing::MemoryConversationStore { … }
+pub struct lugos_testing::MemoryPromptSource(…)
 pub struct lugos_testing::ModelPortScenario { … }
 pub struct lugos_testing::NetworkAttempt { … }
 pub struct lugos_testing::NetworkDenial { … }
+pub struct lugos_testing::Page { … }
+pub struct lugos_testing::Prompt { … }
+pub struct lugos_testing::PromptEntry { … }
+pub struct lugos_testing::PromptNotFound { … }
 pub struct lugos_testing::RecordReplay { … }
 pub struct lugos_testing::SeededRandom { … }
 pub struct lugos_testing::SequentialIds { … }
+pub struct lugos_testing::SummaryShape { … }
 pub trait lugos_testing::Fetch: Send + Sync
+pub trait lugos_testing::LifecycleShape: Send + Sync
+pub trait lugos_testing::ManagedApprovalStoreShape: LifecycleShape
+pub trait lugos_testing::ManagedConversationStoreShape: LifecycleShape
+pub trait lugos_testing::ManagedRunStoreShape: LifecycleShape
+pub trait lugos_testing::PromptSourceShape: Send + Sync
+pub type lugos_testing::LabelsShape = BTreeMap<String, String>
 pub type lugos_testing::Turn = Vec<ModelStreamPart>
 pub variant lugos_testing::CassetteBody::Multipart { multipart: Vec<CassetteFormField> }
 pub variant lugos_testing::CassetteBody::Text(String)
 pub variant lugos_testing::CassetteFormField::File { name: String, filename: String, media_type: String, size: u64, sha256: String }
 pub variant lugos_testing::CassetteFormField::Value { name: String, value: String }
+pub variant lugos_testing::Deleted::Missing
+pub variant lugos_testing::Deleted::Ok
 pub variant lugos_testing::Mode::Record
 pub variant lugos_testing::Mode::Replay
