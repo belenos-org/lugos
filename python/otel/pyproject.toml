@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# A distribution of the Python implementation (ADR 0018, sections 2, 6 and 12): a working name and
+# a 0.y version until parity; nothing is published.
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "lugos-otel"
+version = "0.1.0"
+description = "Spans and metrics of the GenAI semantic conventions for agent runs, through the caller's tracer and meter."
+requires-python = ">=3.11"
+license = "CECILL-C"
+license-files = ["LICENSE", "LICENSE.fr"]
+dependencies = ["lugos-core"]
+
+[tool.uv.build-backend]
+module-name = "lugos.otel"
+
+[tool.uv.sources]
+lugos-core = { workspace = true }

@@ -1,0 +1,343 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+"""Spans as a pure fold over a run's events (ADR 0010, section 5).
+
+Each event and the time it was observed give the next state and the span operations to apply.
+The runtime applies them to the caller's tracer; this module knows nothing of OpenTelemetry.
+"""
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import Literal
+
+from lugos.core import (
+    UNSET,
+    AgentEvent,
+    Interrupted,
+    JsonValue,
+    ObjectDelta,
+    RunFailed,
+    RunFinished,
+    RunStarted,
+    StepStarted,
+    TextDelta,
+    ToolCalled,
+    ToolResultReported,
+    UsageReported,
+)
+
+from .ports import Attributes, SpanKind
+
+GEN_AI_SEMCONV = "v0.1.0"
+"""The version of the GenAI semantic conventions the spans follow."""
+
+# Attribute names of semantic-conventions-genai v0.1.0, copied rather than imported.
+OPERATION = "gen_ai.operation.name"
+PROVIDER = "gen_ai.provider.name"
+MODEL = "gen_ai.request.model"
+AGENT = "gen_ai.agent.name"
+INPUT_TOKENS = "gen_ai.usage.input_tokens"
+OUTPUT_TOKENS = "gen_ai.usage.output_tokens"
+ERROR_TYPE = "error.type"
+#: The detail counts of a model call's usage and their recommended inference-span attributes.
+DETAILS = (
+    ("cached_input_tokens", "gen_ai.usage.cache_read.input_tokens"),
+    ("cache_write_input_tokens", "gen_ai.usage.cache_write.input_tokens"),
+    ("reasoning_tokens", "gen_ai.usage.reasoning.output_tokens"),
+)
+
+RedactWhere = Literal["user", "assistant", "tool.arguments", "tool.result"]
+"""Where a recorded text comes from: the run's input or output, a tool call or a tool result."""
+
+Redact = Callable[[str, RedactWhere], str]
+"""The caller's redaction: the text with what must not be recorded replaced. Synchronous."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Prompt:
+    """The caller's prompt name and version, recorded on each `chat` span only."""
+
+    name: str
+    version: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StartOp:
+    """Start the span `key` (`agent`, `chat:<step>` or `tool:<call id>`) at `at`, in ms."""
+
+    key: str
+    name: str
+    kind: SpanKind
+    attributes: Attributes
+    at: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetOp:
+    """Set attributes on the open span `key`."""
+
+    key: str
+    attributes: Attributes
+    at: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EndOp:
+    """End the span `key` with `attributes`; `failed` makes its status ERROR."""
+
+    key: str
+    attributes: Attributes
+    failed: bool
+    at: int
+
+
+SpanOp = StartOp | SetOp | EndOp
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Chat:
+    """The open model call: its span key, when it started, and whether a chunk arrived."""
+
+    key: str
+    at: int
+    chunked: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TraceState:
+    """The fold's state; `input` and `conversation` are the run's, the rest the caller's options."""
+
+    content: Literal["none", "span"]
+    input: str | None = None
+    conversation: str | None = None
+    agent_id: str | None = None
+    run_attributes: Attributes | None = None
+    prompt: Prompt | None = None
+    redact: Redact | None = None
+    #: `gen_ai.agent.name`, `gen_ai.agent.id` and `gen_ai.conversation.id`, on every span.
+    shared: Attributes = field(default_factory=lambda: {})
+    #: The provider and model names of the run's model.
+    model: tuple[str, str] | None = None
+    #: The keys of the open spans, in the order they started.
+    open: tuple[str, ...] = ()
+    chat: Chat | None = None
+    tokens: tuple[int, int] = (0, 0)
+
+
+Step = tuple[TraceState, list[SpanOp]]
+
+
+def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
+    """Fold one event, observed at `now` in ms."""
+    span = state.content == "span"
+
+    def start(source: TraceState, key: str, name: str, attributes: Attributes) -> Step:
+        kind: SpanKind = "client" if key.startswith("chat:") else "internal"
+        op = StartOp(key=key, name=name, kind=kind, attributes=attributes, at=now)
+        return replace(source, open=(*source.open, key)), [op]
+
+    match event:
+        case RunStarted(run_id=run_id, agent=agent, model=model_id):
+            model = None if model_id is None else split(model_id)
+            shared: dict[str, JsonValue] = {AGENT: agent}
+            if state.agent_id is not None:
+                shared["gen_ai.agent.id"] = state.agent_id
+            if state.conversation is not None:
+                shared["gen_ai.conversation.id"] = state.conversation
+            # The caller's attributes first, so that lugos's own overwrite them.
+            attributes = {**(state.run_attributes or {}), OPERATION: "invoke_agent", **shared}
+            if model is not None:
+                attributes[MODEL] = model[1]
+            attributes["lugos.run.id"] = run_id
+            if span and state.input is not None:
+                text = _redacted(state, state.input, "user")
+                attributes["gen_ai.input.messages"] = [_message("user", text)]
+            return start(
+                replace(state, shared=shared, model=model or state.model),
+                "agent",
+                f"invoke_agent {agent}",
+                attributes,
+            )
+        case StepStarted(step=step):
+            key = f"chat:{step}"
+            attributes: dict[str, JsonValue] = {OPERATION: "chat"}
+            if state.model is not None:
+                attributes |= {PROVIDER: state.model[0], MODEL: state.model[1]}
+            attributes["gen_ai.request.stream"] = True
+            if state.prompt is not None:
+                attributes["gen_ai.prompt.name"] = state.prompt.name
+                attributes["gen_ai.prompt.version"] = state.prompt.version
+            attributes |= {**state.shared, "lugos.step": step}
+            name = "chat" if state.model is None else f"chat {state.model[1]}"
+            return start(replace(state, chat=Chat(key=key, at=now)), key, name, attributes)
+        case TextDelta() | ObjectDelta():
+            chat = state.chat
+            if chat is None or chat.chunked:
+                return state, []
+            first = {"gen_ai.response.time_to_first_chunk": (now - chat.at) / 1000}
+            op = SetOp(key=chat.key, attributes=first, at=now)
+            return replace(state, chat=replace(chat, chunked=True)), [op]
+        case UsageReported(usage=usage):
+            input_tokens, output_tokens = state.tokens
+            tokens = (input_tokens + usage.input_tokens, output_tokens + usage.output_tokens)
+            if state.chat is None:
+                return replace(state, tokens=tokens), []
+            reported: dict[str, JsonValue] = {}
+            if not usage.estimated:
+                reported = {INPUT_TOKENS: usage.input_tokens, OUTPUT_TOKENS: usage.output_tokens}
+            # Each detail only when present and non-zero, as the conventions recommend.
+            for key, name in DETAILS:
+                count: int | None = getattr(usage, key)
+                if count:
+                    reported[name] = count
+            ended = replace(state, tokens=tokens, chat=None)
+            return _end(ended, state.chat.key, reported, False, now)
+        case ToolCalled(call=call):
+            attributes = _tool(state, call.name, call.call_id)
+            if span:
+                parsed = _redacted(state, _parsed(call.input), "tool.arguments")
+                attributes["gen_ai.tool.call.arguments"] = parsed
+            return start(state, f"tool:{call.call_id}", f"execute_tool {call.name}", attributes)
+        case ToolResultReported(result=result):
+            # A resumed segment emits the result of a call whose `tool.call` an earlier one had.
+            key = f"tool:{result.call_id}"
+            opened: Step = (state, [])
+            if key not in state.open:
+                resumed = {**_tool(state, result.name, result.call_id), "lugos.resumed": True}
+                opened = start(state, key, f"execute_tool {result.name}", resumed)
+            attributes = {}
+            if result.kind == "error":
+                attributes[ERROR_TYPE] = code_of(result.output)
+            elif result.kind == "denied":
+                attributes["lugos.tool.result"] = "denied"
+            elif span:
+                output = _redacted(state, result.output, "tool.result")
+                attributes["gen_ai.tool.call.result"] = output
+            ended, ops = _end(opened[0], key, attributes, result.kind == "error", now)
+            return ended, [*opened[1], *ops]
+        case Interrupted():
+            tools = [key for key in state.open if key.startswith("tool:")]
+            interrupted = {"lugos.interrupted": True}
+            return state, [SetOp(key=key, attributes=interrupted, at=now) for key in tools]
+        case RunFinished(stop_reason=stop_reason, output=output):
+            attributes = {"lugos.stop_reason": stop_reason}
+            if span and output is not UNSET:
+                text = _redacted(state, output, "assistant")
+                attributes["gen_ai.output.messages"] = [_message("assistant", text)]
+            return _end_all(state, attributes, None, now)
+        case RunFailed(error=error):
+            return _end_all(state, {}, error.code or error.name, now)
+        case _:
+            return state, []
+
+
+def trace_state(
+    *,
+    content: Literal["none", "span"],
+    input: str | None = None,
+    conversation: str | None = None,
+    agent_id: str | None = None,
+    run_attributes: Attributes | None = None,
+    prompt: Prompt | None = None,
+    redact: Redact | None = None,
+) -> TraceState:
+    """Return the state before a run's first event; `input` and `conversation` are the run's."""
+    return TraceState(
+        content=content,
+        input=input,
+        conversation=conversation,
+        agent_id=agent_id,
+        run_attributes=run_attributes,
+        prompt=prompt,
+        redact=redact,
+    )
+
+
+def _end(state: TraceState, key: str, attributes: Attributes, failed: bool, at: int) -> Step:
+    still = tuple(each for each in state.open if each != key)
+    return replace(state, open=still), [EndOp(key=key, attributes=attributes, failed=failed, at=at)]
+
+
+def _end_all(state: TraceState, attributes: Attributes, error: str | None, at: int) -> Step:
+    """End every open span, the agent span last with the run's totals and `attributes`."""
+    failure: dict[str, JsonValue] = {} if error is None else {ERROR_TYPE: error}
+    totals = {INPUT_TOKENS: state.tokens[0], OUTPUT_TOKENS: state.tokens[1]}
+    ops: list[SpanOp] = []
+    for key in reversed(state.open):
+        own: dict[str, JsonValue] = {**totals, **attributes} if key == "agent" else {}
+        ops.append(EndOp(key=key, attributes={**own, **failure}, failed=error is not None, at=at))
+    return replace(state, open=(), chat=None), ops
+
+
+def split(model_id: str) -> tuple[str, str]:
+    """`provider:model` splits on its first `:`; an id without one is both."""
+    provider, colon, name = model_id.partition(":")
+    return (provider, name) if colon else (model_id, model_id)
+
+
+def _tool(state: TraceState, name: str, call_id: str) -> dict[str, JsonValue]:
+    call = {
+        "gen_ai.tool.name": name,
+        "gen_ai.tool.call.id": call_id,
+        "gen_ai.tool.type": "function",
+    }
+    return {OPERATION: "execute_tool", **call, **state.shared}
+
+
+def _message(role: Literal["user", "assistant"], content: JsonValue) -> JsonValue:
+    """Return a message of the conventions' JSON schema with one text part, JSON as its text."""
+    text = content if isinstance(content, str) else json_text(content)
+    return {"role": role, "parts": [{"type": "text", "content": text}]}
+
+
+def json_text(value: JsonValue) -> str:
+    """`value` as compact JSON text, a float with an integral value written as an integer."""
+
+    def plain(item: JsonValue) -> JsonValue:
+        if isinstance(item, float) and item.is_integer() and abs(item) < 1e21:
+            return int(item)
+        if isinstance(item, list):
+            return [plain(each) for each in item]
+        if isinstance(item, dict):
+            return {key: plain(each) for key, each in item.items()}
+        return item
+
+    return json.dumps(plain(value), separators=(",", ":"), ensure_ascii=False)
+
+
+def _redacted(state: TraceState, value: JsonValue, where: RedactWhere) -> JsonValue:
+    """`value` with each string leaf passed to the caller's `redact`, keys kept."""
+    redact = state.redact
+    if redact is None:
+        return value
+
+    def walk(item: JsonValue) -> JsonValue:
+        if isinstance(item, str):
+            return redact(item, where)
+        if isinstance(item, list):
+            return [walk(each) for each in item]
+        if isinstance(item, dict):
+            return {key: walk(each) for key, each in item.items()}
+        return item
+
+    return walk(value)
+
+
+def _refuse(constant: str) -> JsonValue:
+    raise ValueError(f"not JSON: {constant}")
+
+
+def _parsed(input: str) -> JsonValue:
+    """Return a tool's arguments as the value their JSON text holds, or the unparsable text."""
+    try:
+        value: JsonValue = json.loads(input, parse_constant=_refuse)
+    except ValueError:
+        return input
+    return value
+
+
+def code_of(output: JsonValue) -> str:
+    """Return the code of a tool error `{code, message}`: codes are recorded, never messages."""
+    code = output.get("code") if isinstance(output, dict) else None
+    return code if isinstance(code, str) else "_OTHER"
