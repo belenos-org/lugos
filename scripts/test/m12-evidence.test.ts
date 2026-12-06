@@ -13,11 +13,16 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 import { checkUsage } from '../lib/usage.ts'
 
 const root = join(import.meta.dirname, '../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(join(root, resolveReference(path)), 'utf8')
 const lineHash = (line: string) => createHash('sha256').update(line).digest('hex').slice(0, 16)
+
+/** The reason of the M17 amendments (ADR 0019 §6). */
+const M17 =
+  'the layout of ADR 0019: identities resolved under the language roots (decisions, 7 Dec, "M17 evidence amendments")'
 
 /** Files whose change only adds lines: the lines at `5769429` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
@@ -29,7 +34,7 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-RES0 or ADR 0015 gives. */
 const AMENDED: Record<string, string> = {
-  'examples/guides.test.ts': 'FR-GD1, amended to 14 guides',
+  'examples/guides.test.ts': `FR-GD1, amended to 14 guides; and ${M17}`,
   'packages/provider-http/test/acceptance/messages.test.ts': 'FR-MSG6, amended; FR-RES5 added',
   'packages/provider-http/test/acceptance/responses.test.ts':
     'FR-OR5, amended; the two-count usage of FR-OR6, FR-OR7 and FR-OR9 (ADR 0015 §4); FR-RES4 added',
@@ -37,13 +42,17 @@ const AMENDED: Record<string, string> = {
     'the two-count usage of the recorded session (ADR 0015 §4)',
   'scripts/test/size.test.ts': 'the size targets (ADR 0015 §11)',
   'scripts/test/licences.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
-  'scripts/test/pack.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
-  'scripts/test/pack/smoke.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
-  'scripts/test/release-config.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
-  'scripts/test/release-version.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
-  'scripts/test/usage-docs.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
+  'scripts/test/pack.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
+  'scripts/test/pack/smoke.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
+  'scripts/test/release-config.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
+  'scripts/test/release-version.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
+  'scripts/test/usage-docs.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
   'scripts/test/aliases.test.ts':
     'entry-point count 15 to 16, the package count of ADR 0015 §11 (decisions, M12 T5)',
+  'scripts/test/m11-evidence.test.ts': M17,
+  'scripts/test/reachability.test.ts': M17,
+  'scripts/test/sbom.test.ts': M17,
+  'examples/readme-blocks.test.ts': M17,
 }
 
 type SuiteFixture = {
@@ -67,7 +76,7 @@ describe('M12 evidence', () => {
     const changed: string[] = []
     const problems: string[] = []
     for (const [path, { sha256, lines }] of Object.entries(fixture.files)) {
-      if (!existsSync(join(root, path))) {
+      if (!existsSync(join(root, resolveReference(path)))) {
         problems.push(`${path}: removed`)
         continue
       }
@@ -185,7 +194,7 @@ describe('M12 evidence', () => {
 
     expect(rows.map((row) => row.id).sort()).toEqual([...CAPABILITIES].sort())
     for (const { id, file, api, missing } of rows) {
-      expect(existsSync(join(root, file)), file).toBe(true)
+      expect(existsSync(join(root, resolveReference(file))), file).toBe(true)
       expect(read(file), file).toMatch(new RegExp(`['"\`]${id}: given`))
       expect(read(api), `${api}: ${missing}`).toContain(missing)
     }

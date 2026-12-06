@@ -5,6 +5,7 @@
 import type { Dirent } from 'node:fs'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 import { checkSourceHeader, SPDX_HEADER, type SpdxViolation } from './spdx.ts'
 
 /** Emitted JS and declaration files; source maps and build info are JSON and carry no header. */
@@ -40,7 +41,8 @@ export async function listFiles(directory: string): Promise<string[]> {
 }
 
 /** Lists the package directory names under `root/packages`, sorted. */
-export async function listPackages(root: string): Promise<string[]> {
+export async function listPackages(at: Root): Promise<string[]> {
+  const root = layoutOf(at).typescript
   try {
     const entries = await readdir(join(root, 'packages'), { withFileTypes: true })
     return entries
@@ -53,7 +55,8 @@ export async function listPackages(root: string): Promise<string[]> {
 }
 
 /** Lists the emitted JS and declaration files under `packages/*\/dist`, relative to `root`, sorted. */
-export async function listDistFiles(root: string): Promise<string[]> {
+export async function listDistFiles(at: Root): Promise<string[]> {
+  const root = layoutOf(at).typescript
   const files: string[] = []
   for (const name of await listPackages(root)) {
     for (const path of await listFiles(join(root, 'packages', name, 'dist'))) {
@@ -64,7 +67,8 @@ export async function listDistFiles(root: string): Promise<string[]> {
 }
 
 /** Prepends the SPDX header to every emitted file lacking it; returns the stamped paths. */
-export async function stampDist(root: string): Promise<string[]> {
+export async function stampDist(at: Root): Promise<string[]> {
+  const root = layoutOf(at).typescript
   const stamped: string[] = []
   for (const path of await listDistFiles(root)) {
     const content = await readFile(join(root, path), 'utf8')
@@ -77,7 +81,8 @@ export async function stampDist(root: string): Promise<string[]> {
 }
 
 /** Names every emitted JS or declaration file that does not start with the SPDX header. */
-export async function checkDist(root: string): Promise<SpdxViolation[]> {
+export async function checkDist(at: Root): Promise<SpdxViolation[]> {
+  const root = layoutOf(at).typescript
   const violations: SpdxViolation[] = []
   for (const path of await listDistFiles(root)) {
     const violation = checkSourceHeader(path, await readFile(join(root, path), 'utf8'))

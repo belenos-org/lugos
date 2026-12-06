@@ -17,9 +17,11 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
-const NAMES = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
+const manifestOf = (name: string) => resolveReference(`packages/${name}/package.json`)
+const NAMES = readdirSync(join(ROOT, resolveReference('packages/')), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 const BUMPS = ['patch', 'minor', 'major'] as const
@@ -69,12 +71,10 @@ describe('the pending changesets', () => {
       })
     } else writeFileSync(join(scratch, '.changeset/next.md'), replace.changeset)
     for (const name of NAMES) {
-      const manifest = JSON.parse(
-        readFileSync(join(ROOT, 'packages', name, 'package.json'), 'utf8'),
-      )
+      const manifest = JSON.parse(readFileSync(join(ROOT, manifestOf(name)), 'utf8'))
       if (replace !== undefined) manifest.version = replace.version
-      mkdirSync(join(scratch, 'packages', name), { recursive: true })
-      writeFileSync(join(scratch, 'packages', name, 'package.json'), JSON.stringify(manifest))
+      mkdirSync(join(scratch, manifestOf(name), '..'), { recursive: true })
+      writeFileSync(join(scratch, manifestOf(name)), JSON.stringify(manifest))
     }
     const result = spawnSync(join(ROOT, 'node_modules/.bin/changeset'), ['version'], {
       cwd: scratch,
@@ -84,7 +84,7 @@ describe('the pending changesets', () => {
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0)
     return NAMES.map((name) => ({
       name,
-      manifest: JSON.parse(readFileSync(join(scratch, 'packages', name, 'package.json'), 'utf8')),
+      manifest: JSON.parse(readFileSync(join(scratch, manifestOf(name)), 'utf8')),
     }))
   }
 
@@ -100,16 +100,14 @@ describe('the pending changesets', () => {
   }
 
   it('FR-API3: given a scratch copy of the repository with changelog false and the pending changesets, when changeset version runs offline, then every manifest reads the one next version and every internal dependency stays workspace:*', () => {
-    const current = JSON.parse(
-      readFileSync(join(ROOT, 'packages/core/package.json'), 'utf8'),
-    ).version
+    const current = JSON.parse(readFileSync(join(ROOT, manifestOf('core')), 'utf8')).version
     const bump = highestBump(join(ROOT, '.changeset'))
     if (bump === undefined) {
       // Nothing pending (just after a release): changeset version refuses to run, and the group
       // must already share one version.
       const manifests = NAMES.map((name) => ({
         name,
-        manifest: JSON.parse(readFileSync(join(ROOT, 'packages', name, 'package.json'), 'utf8')),
+        manifest: JSON.parse(readFileSync(join(ROOT, manifestOf(name)), 'utf8')),
       }))
       expectOneVersion(manifests, current)
       return

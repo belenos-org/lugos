@@ -4,6 +4,7 @@
 // in-package architecture of ADR 0003 (section 1) and the agent rules of AGENTS.md (FR-A5).
 import { readdir, readFile } from 'node:fs/promises'
 import { join, posix, relative, sep } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 import { importSpecifiers, type Token, tokenize } from './lexer.ts'
 
 export type PackageRules = {
@@ -420,8 +421,9 @@ async function exists(directory: string): Promise<boolean> {
  * `examples/` (dependencies and outputs excluded).
  */
 export async function scanWorkspace(
-  root: string,
+  at: Root,
 ): Promise<{ packages: WorkspacePackage[]; examples: SourceFile[] }> {
+  const root = layoutOf(at).typescript
   const packagesDirectory = join(root, 'packages')
   const packages: WorkspacePackage[] = []
   const entries = await readdir(packagesDirectory, { withFileTypes: true })

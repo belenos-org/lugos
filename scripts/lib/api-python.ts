@@ -11,6 +11,7 @@ import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import type { ApiDifference } from './api.ts'
+import { SNAPSHOT_DIRECTORIES } from './layout.ts'
 import { importName, PYRIGHT } from './python-check.ts'
 import { COPYRIGHT_HEADER, SPDX_HEADER } from './spdx.ts'
 
@@ -155,11 +156,11 @@ export async function checkPythonApi(
   options: { update: boolean },
 ): Promise<ApiDifference[]> {
   const differences: ApiDifference[] = []
-  const directory = join(root, 'api', 'python')
+  const directory = join(root, SNAPSHOT_DIRECTORIES.python)
   const packages = packagesOf(root)
   if (options.update) mkdirSync(directory, { recursive: true })
   for (const name of packages) {
-    const snapshot = `api/python/${name}.pyi`
+    const snapshot = `${SNAPSHOT_DIRECTORIES.python}/${name}.pyi`
     const api = pythonApi(root, name)
     if (options.update) {
       await writeFile(join(root, snapshot), api)
@@ -190,7 +191,7 @@ export async function checkPythonApi(
     else
       differences.push({
         package: `python/${name}`,
-        reason: `api/python/${file} has no package: run with --update`,
+        reason: `${SNAPSHOT_DIRECTORIES.python}/${file} has no package: run with --update`,
       })
   }
   return differences

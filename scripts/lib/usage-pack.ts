@@ -17,6 +17,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 import { importSpecifiers, tokenize } from './lexer.ts'
 
 const SETUP = `// SPDX-License-Identifier: CECILL-C
@@ -70,11 +71,13 @@ function usageFilesOf(sources: string): string[] {
 }
 
 /** Installs the usage tests of `sources` into the scratch install `target`, linked from `root`. */
-export function installUsage(options: { root: string; sources: string; target: string }): {
+export function installUsage(options: { root: Root; sources: Root; target: string }): {
   files: string[]
   linked: string[]
 } {
-  const { root, sources, target } = options
+  const { target } = options
+  const root = layoutOf(options.root).repository
+  const sources = layoutOf(options.sources).typescript
   const usage = join(target, 'usage')
   rmSync(usage, { recursive: true, force: true })
   mkdirSync(usage, { recursive: true })

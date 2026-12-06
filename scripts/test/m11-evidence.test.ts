@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 
 const root = join(import.meta.dirname, '../..')
 const CAPABILITIES = [
@@ -22,7 +23,7 @@ const CAPABILITIES = [
 describe('M11 red evidence', () => {
   it('FR-EVL24: given the red-evidence record of M11, when it is read, then each capability of FR-EVL24 has a row whose first test exists and carries its criterion, and whose missing export is now public', () => {
     const record = readFileSync(join(root, 'docs/context/usage/m11-red-evidence.md'), 'utf8')
-    const api = readFileSync(join(root, 'api/evals.d.ts'), 'utf8')
+    const api = readFileSync(join(root, resolveReference('api/evals.d.ts')), 'utf8')
     const rows = record
       .split('\n')
       .map((line) => line.match(/^\| [^|]+ \| (FR-EVL\d+) \| `([^`]+)` \| `([^`]+)` \|/))
@@ -32,8 +33,8 @@ describe('M11 red evidence', () => {
 
     expect(rows.map((row) => row.id).sort()).toEqual([...CAPABILITIES].sort())
     for (const { id, file, missing } of rows) {
-      expect(existsSync(join(root, file)), file).toBe(true)
-      expect(readFileSync(join(root, file), 'utf8')).toContain(`'${id}: given`)
+      expect(existsSync(join(root, resolveReference(file))), file).toBe(true)
+      expect(readFileSync(join(root, resolveReference(file)), 'utf8')).toContain(`'${id}: given`)
       expect(api, missing).toMatch(new RegExp(`export declare function ${missing}\\b`))
     }
   })

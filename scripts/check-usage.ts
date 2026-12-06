@@ -5,11 +5,12 @@
 // with a reason, and usage tests import lugos only through its entry points. FR-LANG44 (Rust part):
 // every item a Rust crate re-exports is used by a Rust usage test or excluded with a reason.
 import { writeFileSync } from 'node:fs'
+import { referenceLayout } from './lib/layout.ts'
 import { checkUsage } from './lib/usage.ts'
 import { checkPythonUsage } from './lib/usage-python.ts'
 import { checkRustUsage } from './lib/usage-rust.ts'
 
-const result = checkUsage(process.cwd())
+const result = checkUsage(referenceLayout(process.cwd()))
 const lines = [
   '# Export coverage of the usage tests',
   '',

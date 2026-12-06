@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { listPackages } from './dist.ts'
+import { layoutOf, type Root, referenceFile } from './layout.ts'
 
 export type CodeBlock = { line: number; runnable: boolean; code: string }
 /** A block written to `file`; `readme` is the README path relative to the repository root. */
@@ -80,12 +81,13 @@ export async function listGuides(root: string): Promise<string[]> {
  * Writes the `ts` blocks of every `packages/*\/README.md` and every `docs/guides/*.md` under
  * `root` into `outDir`.
  */
-export async function writeBlocks(root: string, outDir: string): Promise<ExtractedBlock[]> {
+export async function writeBlocks(root: Root, outDir: string): Promise<ExtractedBlock[]> {
+  const layout = layoutOf(root)
   await rm(outDir, { recursive: true, force: true })
   const blocks: ExtractedBlock[] = []
-  const readmes = (await listPackages(root)).map((name) => `packages/${name}/README.md`)
-  for (const readme of [...readmes, ...(await listGuides(root))]) {
-    const markdown = await readFile(join(root, readme), 'utf8').catch(() => null)
+  const readmes = (await listPackages(layout)).map((name) => `packages/${name}/README.md`)
+  for (const readme of [...readmes, ...(await listGuides(layout.repository))]) {
+    const markdown = await readFile(referenceFile(layout, readme), 'utf8').catch(() => null)
     if (markdown !== null) blocks.push(...(await writeReadmeBlocks(readme, markdown, outDir)))
   }
   return blocks
@@ -125,13 +127,17 @@ export function mapDiagnostics(output: string, blocks: readonly ExtractedBlock[]
  * repository, for example `node_modules/.cache/readme-blocks`, so that `@lugos/*` resolve.
  */
 export async function checkReadmes(
-  root: string,
+  at: Root,
   options: { outDir: string; tsc: string },
 ): Promise<ReadmeError[]> {
-  const blocks = await writeBlocks(root, options.outDir)
+  const layout = layoutOf(at)
+  const root = layout.repository
+  const blocks = await writeBlocks(layout, options.outDir)
   if (blocks.length === 0) return []
   const config = {
-    extends: relative(options.outDir, join(root, 'tsconfig.base.json')).split(sep).join('/'),
+    extends: relative(options.outDir, join(layout.typescript, 'tsconfig.base.json'))
+      .split(sep)
+      .join('/'),
     compilerOptions: { lib: ['ES2023', 'DOM'], types: [], noEmit: true },
     files: blocks.map((block) => basename(block.file)),
   }

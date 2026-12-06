@@ -5,6 +5,7 @@
 // names an ID that a Criteria table lists.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { layoutOf, type Root, referenceFile } from './layout.ts'
 
 export type Milestone = { name: string; status: string | null; ids: readonly string[] }
 export type MilestoneReport = {
@@ -220,7 +221,7 @@ export function checkCriteria(
   return { milestones: reports, violations }
 }
 
-const TEST_ROOTS = ['examples', 'scripts/test']
+const TEST_ROOTS = ['examples/', 'scripts/test']
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist', 'coverage'])
 
 async function entries(directory: string) {
@@ -232,7 +233,8 @@ async function entries(directory: string) {
   }
 }
 
-async function testFiles(root: string): Promise<string[]> {
+async function testFiles(at: Root): Promise<string[]> {
+  const { repository, typescript } = layoutOf(at)
   const files: string[] = []
   const visit = async (directory: string): Promise<void> => {
     for (const entry of await entries(directory)) {
@@ -244,14 +246,14 @@ async function testFiles(root: string): Promise<string[]> {
       }
     }
   }
-  const packages = await entries(join(root, 'packages'))
+  const packages = await entries(join(typescript, 'packages'))
   const roots = [
     ...packages
       .filter((entry) => entry.isDirectory())
-      .map((entry) => `packages/${entry.name}/test`),
-    ...TEST_ROOTS,
+      .map((entry) => join(typescript, 'packages', entry.name, 'test')),
+    ...TEST_ROOTS.map((directory) => referenceFile({ repository, typescript }, directory)),
   ]
-  for (const directory of roots) await visit(join(root, directory))
+  for (const directory of roots) await visit(directory)
   return files.sort()
 }
 
@@ -261,10 +263,10 @@ async function testFiles(root: string): Promise<string[]> {
  * `criteria-languages.ts` keeps.
  */
 export async function runCriteriaCheck(
-  root: string,
+  root: Root,
   extraNames: readonly string[] = [],
 ): Promise<CheckResult> {
-  const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
+  const plan = await readFile(join(layoutOf(root).repository, 'docs/context/plan.md'), 'utf8')
   const milestones = parseMilestones(plan)
   const known = parseMilestones(plan, 0).flatMap((milestone) => milestone.ids)
   const names: string[] = [...extraNames]

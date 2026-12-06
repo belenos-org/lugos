@@ -17,8 +17,11 @@ import {
   runFaults,
   validateCatalogue,
 } from './lib/faults.ts'
+import { referenceLayout, resolveReference } from './lib/layout.ts'
 
-const root = process.cwd()
+const layout = referenceLayout(process.cwd())
+const root = layout.repository
+const tree = layout.typescript
 const pkg = process.argv[2]
 if (pkg === undefined || pkg.startsWith('-')) {
   console.error(
@@ -36,7 +39,7 @@ if (only !== undefined) {
   const ids = new Set(only.split(','))
   faults = faults.filter((fault) => ids.has(fault.id))
 }
-const errors = validateCatalogue(root, faults)
+const errors = validateCatalogue(tree, faults)
 for (const fault of faults) {
   if (!fault.file.startsWith(`packages/${pkg}/src/`))
     errors.push(`${fault.id}: ${fault.file} is not under packages/${pkg}/src/`)
@@ -51,14 +54,14 @@ const build = () => {
     process.execPath,
     [join(root, 'node_modules/typescript/bin/tsc'), '-b', `packages/${pkg}/tsconfig.build.json`],
     {
-      cwd: root,
+      cwd: tree,
       encoding: 'utf8',
     },
   )
   return { ok: result.status === 0 }
 }
 const test = () => {
-  const result = spawnSync(process.execPath, ['test', `packages/${pkg}/test`], {
+  const result = spawnSync(process.execPath, ['test', resolveReference(`packages/${pkg}/test`)], {
     cwd: root,
     encoding: 'utf8',
     timeout: 300_000,
@@ -76,11 +79,11 @@ const stale = () =>
   )
 // Restored and rebuilt on interruption, whatever fault is planted.
 const originals = new Map(
-  faults.map((fault) => [fault.file, readFileSync(join(root, fault.file), 'utf8')]),
+  faults.map((fault) => [fault.file, readFileSync(join(tree, fault.file), 'utf8')]),
 )
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
-    if (!restoreAndRebuild(root, originals, build).ok) stale()
+    if (!restoreAndRebuild(tree, originals, build).ok) stale()
     process.exit(130)
   })
 }
@@ -96,7 +99,7 @@ if (clean.status !== 0) {
   )
   process.exit(1)
 }
-const { reports, rebuilt } = runFaults({ root, faults, build, test })
+const { reports, rebuilt } = runFaults({ root: tree, faults, build, test })
 const count = (outcome: string) => reports.filter((report) => report.outcome === outcome).length
 for (const report of reports) {
   console.log(

@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { SNAPSHOT_DIRECTORIES } from './layout.ts'
 
 export type RustApiDifference = { crate: string; snapshot: string; reason: string }
 
@@ -343,13 +344,19 @@ export async function checkRustApi(
   const differences: RustApiDifference[] = []
   const crates = cratesOf(root)
   const folders = new Set(crates.map((crate) => `${crate.folder}.txt`))
-  const stale = existsSync(join(root, 'api/rust')) ? readdirSync(join(root, 'api/rust')) : []
+  const stale = existsSync(join(root, SNAPSHOT_DIRECTORIES.rust))
+    ? readdirSync(join(root, SNAPSHOT_DIRECTORIES.rust))
+    : []
   for (const file of stale.filter((name) => !folders.has(name)).sort()) {
     const reason = 'has no crate under rust/: remove it'
-    differences.push({ crate: file.replace(/\.txt$/, ''), snapshot: `api/rust/${file}`, reason })
+    differences.push({
+      crate: file.replace(/\.txt$/, ''),
+      snapshot: `${SNAPSHOT_DIRECTORIES.rust}/${file}`,
+      reason,
+    })
   }
   for (const { folder, name } of crates) {
-    const snapshot = `api/rust/${folder}.txt`
+    const snapshot = `${SNAPSHOT_DIRECTORIES.rust}/${folder}.txt`
     const result = spawnSync(
       'cargo',
       [
@@ -373,7 +380,7 @@ export async function checkRustApi(
     const text = `${renderRustApi(JSON.parse(readFileSync(json, 'utf8')), name).join('\n')}\n`
     const path = join(root, snapshot)
     if (options.update) {
-      mkdirSync(join(root, 'api/rust'), { recursive: true })
+      mkdirSync(join(root, SNAPSHOT_DIRECTORIES.rust), { recursive: true })
       writeFileSync(path, text)
       continue
     }

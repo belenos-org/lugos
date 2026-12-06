@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import * as contracts from '@lugos/testing/contracts'
+import { layoutOf, type Root } from '../lib/layout.ts'
 import {
   type ContractCall,
   extractEntries,
@@ -101,10 +102,11 @@ const zero = (): { -readonly [K in keyof PackageCounts]: PackageCounts[K] } => (
 
 /** Reads the reference's test files under `root` into the spec suite of `pin`. */
 export async function buildSpecSuite(
-  root: string,
+  at: Root,
   pin: string,
   options: SpecSuiteOptions = {},
 ): Promise<SpecSuite> {
+  const root = layoutOf(at).typescript
   const countPlainText = options.plainTextCounts ?? plainTextCounts
   const files: SpecFile[] = []
   const counts: Record<string, ReturnType<typeof zero>> = {}

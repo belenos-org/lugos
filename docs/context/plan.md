@@ -1678,7 +1678,7 @@ Non-test lines, reported by `bun run size` with the counting rules of ADR 0018 �
 
 | ID | Given | When | Then | Task |
 |---|---|---|---|---|
-| FR-LANG0 | A fixture of the SHA-256 at `d93b935` of every file under `packages/*/src` and `packages/*/test`, of every `api/*.d.ts`, of every existing `*.test.ts` file under `scripts/test/` and `examples/`, and of every file under `scripts/test/fixtures/` | `scripts/test/m15-evidence.test.ts` runs | Every hash is unchanged and no listed file was added or removed under `packages/`; `measureWorkspace` and `SIZE_TARGETS` give exactly the reference's sizes and targets at the pin (core 2,201); the M15 planted tests are in new files (ADR 0018 §8). A pin move regenerates this fixture in the same recorded change (ADR 0018 §1) | T2 |
+| FR-LANG0 | A fixture of the SHA-256 at `d93b935` of every file under `packages/*/src` and `packages/*/test`, of every `api/*.d.ts`, of every existing `*.test.ts` file under `scripts/test/` and `examples/`, and of every file under `scripts/test/fixtures/` | `scripts/test/m15-evidence.test.ts` runs | Every hash is unchanged, but those of the files M17 amended, listed with their decision (amended during M17 stage 0, decisions 7 Dec, "M17 evidence amendments"; ADR 0019 §6: the keys are identities relative to their language root), and no listed file was added or removed under `packages/`; `measureWorkspace` and `SIZE_TARGETS` give exactly the reference's sizes and targets at the pin (core 2,201); the M15 planted tests are in new files (ADR 0018 §8). A pin move regenerates this fixture in the same recorded change (ADR 0018 §1) | T2 |
 | FR-LANG1 | The tree at the pin | `bun scripts/conformance/generate.ts --check` runs | `conformance/spec-suite.json` equals what it regenerates: every `packages/*/test/**/*.test.ts` file with its SHA-256 and its title entries in source order (`plain`, `each` with its pattern and static case count, `template` with its source text, `dynamic` with its call's source text, and one `contract` entry per case of each contract suite a dynamic site runs, named from the factory of `@lugos/testing/contracts`; no literal `describe` title), and `conformance/pin.json` names `d93b935`; the header's counts of `each`, `template` and `dynamic` entries per package equal the plain-text count of `.each(` call sites, template titles and non-literal titles in the same files (at the pin: 10 `.each` sites, template titles in 7 files, 8 dynamic sites across waves 1 and 2) | T2 |
 | FR-LANG2 | `conformance/parity/python.md` and `rust.md`, `conformance/guarded.json`; planted maps with a missing row, a duplicated row, a row naming no file of the snapshot, a wrong `ported` or `total`, an unported entry missing from the gaps or listed twice, an `each` entry omitted, one case of the run-store contract omitted, a gap reason outside `ts-only: …`, `divergence D-n` and `pending T-n`, a `divergence` naming no row of `conformance/divergences.md`, any gap on a guarded entry, a test in a `Ports:` module carrying a title the snapshot does not list, a `pending` gap while the milestone is `in exit`; a gap on an FR-X1 entry; and two implementation tests in a `Ports: none` module, one whose title starts with an M15 criterion ID and one with no prefix | `check-parity` runs | The real maps pass; each planted map fails, naming the file and the rule; neither implementation test is counted or fails. The count reads a test module's `# Ports:` line and docstring title (Python) and a test file's `//! Ports:` line and `///` title (Rust) | T2, T5b, T12b |
 | FR-LANG3 | `conformance/fixtures/jcs.json` with the RFC 8785 examples and the cases `1e20`, `1e21`, `1e-7`, `-0`, `0.1 + 0.2`, `100.0`, `2^53`, U+2028, keys out of order, and keys outside the Basic Multilingual Plane | `scripts/conformance/canonical.ts`, the internal `canonical` of `@lugos/testing` (the store contracts' form) and the Python and Rust canonicalizers run on every input | Each output equals the case's `canonical` text byte for byte, for `scripts/conformance/canonical.ts` and in each language; the internal `canonical` of `@lugos/testing` equals it on every case except integer-like object keys, which JavaScript lists first: those cases are pinned as known differences of a form used only inside the TypeScript store contracts (decisions, 4 Dec, "M15 T2 findings") | T2, T5b, T12b |
@@ -1808,6 +1808,52 @@ Sizes: S (under one session), M (one session), L (more than one session; none re
 | T21d | Rust `otel`: `Tracer`, `Span`, `Meter`, `Counter`, `Histogram` and `TextMapPropagator` as traits the caller implements over its OpenTelemetry objects, `traced_agent`, `trace_carrier`, `evaluation_event`, the span and metric folds; tests on a hand-written recording tracer and meter; reproduces `fixtures/otel/`; no OpenTelemetry crate in `Cargo.lock`; the `otel` rows; `otel` coverage (FR-LANG32, FR-LANG33 Rust part, FR-LANG42) | T19 | M |
 | T22 | Documentation and evidence: `design.md`, `docs/standards.md`, the root README and `AGENTS.md` table, `conformance/divergences.md` complete (FR-LANG41); FR-LANG42's record checked; the milestone in exit | T20a to T21d | M |
 | T23 | The independent judge, then the maintainer's acceptance | T22 | S |
+
+## M17 — specification
+
+**Status:** in progress (approved by the maintainer on 2026-12-07 with [ADR 0019](../decisions/0019-symmetric-language-layout.md): "Approuver (c)" for the layout, "Autoriser" for the amended evidence rows below, "Accepter" for the broken links of the published 0.9.0 archives; decisions, 7 Dec). M17 is outside the delegated approval (M2 to M8, M12 to M14, M16). Epic `lugos-gj4`; stages 0 to 3 are its tasks `lugos-gj4.1` to `lugos-gj4.4`. The research (the inventory script and its output, a trial move in a scratch clone) is private, in `docs/context/local/layout-research.md` and `docs/context/local/m17/`.
+
+### Goals
+
+- One directory per language: `typescript/` (`packages/`, `api/*.d.ts`, `examples/`, `tsconfig.base.json`, `tsconfig.build.json`), `python/` (with `api/`), `rust/` (with `api/`); `conformance/`, `docs/`, `scripts/`, `.github/`, `.changeset/` and the repository tooling (`package.json`, `bun.lock`, `bunfig*.toml`, `biome.json`, `tsconfig.json`, `vitest.config.ts`, `test-setup.ts`, `dependency-graph.json`) at the root (ADR 0019 §1).
+- Path identities relative to their language root, so that no data file and no dated record is rewritten (ADR 0019 §2).
+- A migration that changes no behaviour, proven by the equivalence evidence below.
+
+### Non-goals
+
+Per-language guides, per-language release tooling, a pin move, any change under `packages/*/src`, `packages/*/test` or to an API snapshot, any change to a hash fixture, republishing 0.9.0.
+
+### Criteria
+
+| ID | Given | When | Then | Task |
+|---|---|---|---|---|
+| FR-LAY0 | `scripts/lib/layout.ts` and the identities of the tree: `conformance/spec-suite.json`, both parity maps, `conformance/guarded.json`, the fault catalogues, the red-evidence records and the keys of the four hash fixtures | `resolveReference` maps each identity | An identity under `packages/`, `examples/` or `api/<name>.d.ts` is joined to the TypeScript language root, `api/python/<name>.pyi` and `api/rust/<name>.txt` to the Python and Rust snapshot folders, any other path is unchanged; every identity of those files resolves to a file of the tree | stage 0 |
+| FR-LAY1 | A scratch repository whose TypeScript tree is under `typescript/` and whose shared folders are at its root | `listPackages`, `sourceAliases`, `checkApi`, `checkUsage`, `scanWorkspace`, `measureWorkspace`, `checkCassettes`, `runCriteriaCheck`, `writeBlocks`, `checkLicenceCopies`, `findPublishInvocations`, `buildSpecSuite` and `packAll` run on its layout | Each finds the planted reference package, snapshot, example or test there, and reports it by its identity relative to the language root | stage 0 |
+| FR-LAY2 | A scratch repository with an empty TypeScript tree, and the entry points of the listing gates | `referenceLayout` takes its layout, and the entry points are read | It fails, naming the TypeScript tree it found empty, instead of passing on nothing; every entry point of a listing gate takes its layout through `referenceLayout` | stage 0 |
+| FR-LAY3 | The files ADR 0019 §6 lists, and the hash fixtures | `m12-evidence`, `m13-evidence`, `m14-evidence` and `m15-evidence` run | Each amended file is listed in the `AMENDED` table of FR-LANG0 and of every earlier criterion whose suite holds it, with the decisions row of 7 Dec; every other hash is unchanged; the four fixtures and `conformance/pin.json` are byte-identical to `b74d031f` | stage 0 |
+| FR-LAY4 | The tree after stage 1 | The layout evidence test reads it | No `packages/`, `examples/`, `api/*.d.ts`, `api/python/` or `api/rust/` exists at the root; `typescript/`, `python/api/` and `rust/api/` hold them; `package.json`, `tsconfig.json`, `biome.json`, `vitest.config.ts`, `.gitignore`, `bunfig.toml` and `scripts/ci-local.sh` name no root-anchored `packages/` or `examples/` path | stage 1 |
+| FR-LAY5 | The root `AGENTS.md`, every folder `AGENTS.md` and the root README | The layout evidence test reads them | The root table lists `typescript/AGENTS.md` (which holds the rules of the former `packages/AGENTS.md` and `examples/AGENTS.md`) and no moved path; the README describes the per-language tree | stages 2 and 3 |
+
+### Amended rows of earlier milestones
+
+Authorised by the maintainer on 2026-12-07 ("Autoriser"; decisions, 7 Dec). Each amendment changes only how a test turns an identity into a file; fixtures, frozen sources, API snapshots and the pin `d93b935` stay unchanged.
+
+- **FR-LANG0** (M15): the reference files are listed under the TypeScript language root, its fixture's keys resolved through `resolveReference`, and an `AMENDED` table lists the files of ADR 0019 §6 that changed (thirteen of the sixteen: the three that pass the repository root to a gate library need no change) with this row.
+- **FR-RES0** (M12), **FR-CTX0** (M13), **FR-GOV0** and **FR-GOV1** (M14), **FR-EVL24** (M11) and the criteria the amended files carry: unchanged rules; their tests resolve identities through the layout and gain the amended files in their `AMENDED` tables.
+
+### Non-functional requirements and exit evidence
+
+- **NFR-LAY1.** Each commit passes `scripts/ci-local.sh all`.
+- **NFR-LAY2 (equivalence).** Before and after, per language: the same test files, counts and titles; `check-parity` 682 / 690 (Python) and 663 / 690 (Rust); `check-criteria` 46 of 46 for M15 and every other milestone unchanged; `bun run size`, `check-api` (three languages), `check-usage` and `conformance/generate.ts --check` outputs identical once the `typescript/` prefix is removed; `git diff -M100%` against `b74d031f` shows the moved files as renames, other changes only in the files the stage-1 commits list; a fresh clone passes `scripts/ci-local.sh all`; the inventory script finds no orphan root-anchored path outside dated history and identities. Recorded in the closing decisions row.
+
+### Tasks
+
+| Task | Does | After | Size |
+|---|---|---|---|
+| Stage 0 (`lugos-gj4.1`) | `scripts/lib/layout.ts` at the old layout; every gate entry point and identity resolution routed through it; non-zero listings; the evidence amendments; planted tests in a new file (FR-LAY0 to FR-LAY3) | — | M |
+| Stage 1 (`lugos-gj4.2`) | `git mv` per language, `LANGUAGE_ROOTS` flipped, the configuration files of ADR 0019 §4 (FR-LAY4) | Stage 0 | M |
+| Stage 2 (`lugos-gj4.3`) | Gate comments and messages, folder `AGENTS.md` files moved, the root table (FR-LAY5) | Stage 1 | S |
+| Stage 3 (`lugos-gj4.4`) | Documents (README, CONTRIBUTING, context files, standards, guides, package READMEs and manifests); the equivalence evidence (NFR-LAY2); the milestone in exit | Stage 2 | M |
 
 ## Way of working
 

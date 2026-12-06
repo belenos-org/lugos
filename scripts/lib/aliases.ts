@@ -6,13 +6,15 @@
 // same usage tests against the installed archives (FR-USE6).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 
 export type SourceAlias = { find: RegExp; replacement: string }
 
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
 /** One exact-match alias per entry point of every package, to its `src/` file. */
-export function sourceAliases(root: string): SourceAlias[] {
+export function sourceAliases(at: Root): SourceAlias[] {
+  const root = layoutOf(at).typescript
   const aliases: SourceAlias[] = []
   for (const entry of readdirSync(join(root, 'packages'), { withFileTypes: true })) {
     const manifest = join(root, 'packages', entry.name, 'package.json')

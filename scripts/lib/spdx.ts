@@ -4,6 +4,7 @@
 // manifest declares CECILL-C; every package ships byte-identical copies of the licence texts.
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 
 export const SPDX_HEADER = '// SPDX-License-Identifier: CECILL-C'
 /** Decided on 2026-11-30 at 11:05: cecill.info asks for copyright notices "a minima" (Art. 6.4). */
@@ -139,7 +140,8 @@ export async function copyrightTree(root: string): Promise<string[]> {
 const readOrNull = (path: string): Promise<Buffer | null> => readFile(path).catch(() => null)
 
 /** lugos-8hx: each package under `root/packages` packs byte-identical copies of the root texts. */
-export async function checkLicenceCopies(root: string): Promise<SpdxViolation[]> {
+export async function checkLicenceCopies(at: Root): Promise<SpdxViolation[]> {
+  const { repository: root, typescript } = layoutOf(at)
   const violations: SpdxViolation[] = []
   const originals = new Map<string, Buffer>()
   for (const name of LICENCE_FILES) {
@@ -149,14 +151,16 @@ export async function checkLicenceCopies(root: string): Promise<SpdxViolation[]>
   }
   if (violations.length > 0) return violations
 
-  const packages = await readdir(join(root, 'packages'), { withFileTypes: true }).catch(() => [])
+  const packages = await readdir(join(typescript, 'packages'), { withFileTypes: true }).catch(
+    () => [],
+  )
   const directories = packages.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
   for (const directory of directories.sort()) {
-    const manifest = await readOrNull(join(root, 'packages', directory, 'package.json'))
+    const manifest = await readOrNull(join(typescript, 'packages', directory, 'package.json'))
     if (!manifest) continue
     for (const [name, original] of originals) {
       const path = `packages/${directory}/${name}`
-      const copy = await readOrNull(join(root, path))
+      const copy = await readOrNull(join(typescript, path))
       if (!copy) violations.push({ path, reason: `is missing: copy ${name} from the root` })
       else if (!copy.equals(original)) {
         violations.push({ path, reason: `differs from the root ${name}: copy it again` })

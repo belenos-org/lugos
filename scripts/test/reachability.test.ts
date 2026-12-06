@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { layoutOf } from '../lib/layout.ts'
 import {
   type DeclarationSource,
   entryPointsOf,
@@ -134,16 +135,17 @@ describe('unreachableTypes', () => {
 
 describe('the committed API snapshots', () => {
   it('FR-API1: given the api/ snapshots, when the reachability check runs on each package, then every type named by an exported declaration is exported by its entry point', () => {
-    const findings = readdirSync(join(ROOT, 'api'))
-      .filter((name) => name.endsWith('.d.ts'))
-      .flatMap((name) => {
-        const pkg = name.slice(0, -'.d.ts'.length)
-        const manifest = JSON.parse(
-          readFileSync(join(ROOT, 'packages', pkg, 'package.json'), 'utf8'),
-        ) as unknown
-        const snapshot = readFileSync(join(ROOT, 'api', name), 'utf8')
-        return unreachableTypes(pkg, splitSnapshot(snapshot), entryPointsOf(manifest))
-      })
+    const tree = layoutOf(ROOT).typescript
+    const snapshots = readdirSync(join(tree, 'api')).filter((name) => name.endsWith('.d.ts'))
+    expect(snapshots.length).toBeGreaterThan(0)
+    const findings = snapshots.flatMap((name) => {
+      const pkg = name.slice(0, -'.d.ts'.length)
+      const manifest = JSON.parse(
+        readFileSync(join(tree, 'packages', pkg, 'package.json'), 'utf8'),
+      ) as unknown
+      const snapshot = readFileSync(join(tree, 'api', name), 'utf8')
+      return unreachableTypes(pkg, splitSnapshot(snapshot), entryPointsOf(manifest))
+    })
     expect(findings).toEqual([])
   })
 })

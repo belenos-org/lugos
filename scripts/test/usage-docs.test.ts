@@ -5,11 +5,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { layoutOf } from '../lib/layout.ts'
 import { coldReaderGaps, linksUsageTests } from '../lib/usage-docs.ts'
 
 const root = join(import.meta.dirname, '../..')
-const packages = readdirSync(join(root, 'packages')).filter((name) =>
-  existsSync(join(root, 'packages', name, 'test/usage')),
+const tree = layoutOf(root).typescript
+const packages = readdirSync(join(tree, 'packages')).filter((name) =>
+  existsSync(join(tree, 'packages', name, 'test/usage')),
 )
 
 describe('usage documents', () => {
@@ -17,7 +19,7 @@ describe('usage documents', () => {
     expect(packages).toHaveLength(16)
     const missing = packages.filter(
       (name) =>
-        !linksUsageTests(readFileSync(join(root, 'packages', name, 'README.md'), 'utf8'), name),
+        !linksUsageTests(readFileSync(join(tree, 'packages', name, 'README.md'), 'utf8'), name),
     )
     expect(missing).toEqual([])
     expect(linksUsageTests('See [the tests](../core/test/usage).', 'tools')).toBe(false)
@@ -32,7 +34,7 @@ describe('usage documents', () => {
   it('FR-USE7: given the cold-reader report, when it is read, then every task has a result row and every gap names a usage test that exists', () => {
     const report = readFileSync(join(root, 'docs/context/usage/cold-reader.md'), 'utf8')
     const exists = (pkg: string, name: string) =>
-      existsSync(join(root, 'packages', pkg, 'test/usage', `${name}.test.ts`))
+      existsSync(join(tree, 'packages', pkg, 'test/usage', `${name}.test.ts`))
     expect(coldReaderGaps(report, exists)).toEqual({ tasks: 22, unanswered: [], unknownTests: [] })
     const broken = [
       '1. **A task.** Do it.',

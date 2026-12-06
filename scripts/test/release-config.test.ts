@@ -4,11 +4,16 @@
 // git-ignored and outside Biome.
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 
 const packageNames = (): string[] =>
-  readdirSync('packages', { withFileTypes: true })
+  readdirSync(resolveReference('packages/'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => JSON.parse(readFileSync(`packages/${entry.name}/package.json`, 'utf8')).name)
+    .map(
+      (entry) =>
+        JSON.parse(readFileSync(resolveReference(`packages/${entry.name}/package.json`), 'utf8'))
+          .name,
+    )
     .sort()
 
 describe('the release configuration', () => {
@@ -21,7 +26,11 @@ describe('the release configuration', () => {
 
   it('ignores the archives, the scratch install and the SBOMs in git and in Biome (NFR-6)', () => {
     const ignored = readFileSync('.gitignore', 'utf8').split('\n')
-    for (const pattern of ['.pack/', 'node_modules/', 'packages/*/sbom.cdx.json']) {
+    for (const pattern of [
+      '.pack/',
+      'node_modules/',
+      resolveReference('packages/*/sbom.cdx.json'),
+    ]) {
       expect(ignored, pattern).toContain(pattern)
     }
     const includes: string[] = JSON.parse(readFileSync('biome.json', 'utf8')).files.includes

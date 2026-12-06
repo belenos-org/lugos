@@ -6,6 +6,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listFiles, listPackages } from './dist.ts'
+import { layoutOf, type Root } from './layout.ts'
 import { entryPointsOf, unreachableTypes } from './reachability.ts'
 import { COPYRIGHT_HEADER, SPDX_HEADER } from './spdx.ts'
 
@@ -52,10 +53,8 @@ async function readOptional(path: string): Promise<string | null> {
  * Compares each package's API report with `api/<package>.d.ts`, or rewrites the files when
  * `update` is set. Returns one difference per package that fails, sorted by package.
  */
-export async function checkApi(
-  root: string,
-  options: { update: boolean },
-): Promise<ApiDifference[]> {
+export async function checkApi(at: Root, options: { update: boolean }): Promise<ApiDifference[]> {
+  const root = layoutOf(at).typescript
   const differences: ApiDifference[] = []
   const packages = await listPackages(root)
   const apiDirectory = join(root, 'api')

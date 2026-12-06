@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs'
 import { checkGraph, parseGraph, scanWorkspace } from './lib/deps.ts'
 import { parsePythonGraph, scanPythonGraph, scanPythonSources } from './lib/deps-python.ts'
 import { parseRustGraph, scanRust } from './lib/deps-rust.ts'
+import { referenceLayout } from './lib/layout.ts'
 
 const graphJson: unknown = JSON.parse(readFileSync('dependency-graph.json', 'utf8'))
 const graph = parseGraph(graphJson)
-const { packages, examples } = await scanWorkspace('.')
+const { packages, examples } = await scanWorkspace(referenceLayout(process.cwd()))
 const violations = checkGraph(graph, packages, examples)
 const python = [
   ...(await scanPythonSources('.')),

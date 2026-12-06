@@ -4,10 +4,11 @@
 // docs/guides/*.md, and fails naming the file and line (FR-D2, FR-GD2). Build first: blocks
 // import @lugos/* from dist.
 import { join } from 'node:path'
+import { referenceLayout } from './lib/layout.ts'
 import { checkReadmes } from './lib/readme.ts'
 
 const root = process.cwd()
-const errors = await checkReadmes(root, {
+const errors = await checkReadmes(referenceLayout(root), {
   outDir: join(root, 'node_modules/.cache/readme-blocks'),
   tsc: join(root, 'node_modules/typescript/bin/tsc'),
 })

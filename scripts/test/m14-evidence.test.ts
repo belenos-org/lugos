@@ -19,13 +19,18 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 import { measureWorkspace, SIZE_TARGETS } from '../lib/size.ts'
 import { checkUsage } from '../lib/usage.ts'
 
 const root = join(import.meta.dirname, '../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(join(root, resolveReference(path)), 'utf8')
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 const lineHash = (line: string) => sha256(line).slice(0, 16)
+
+/** The reason of the M17 amendments (ADR 0019 §6). */
+const M17 =
+  'the layout of ADR 0019: identities resolved under the language roots (decisions, 7 Dec, "M17 evidence amendments")'
 
 /** Files whose change only adds lines: the lines at `badfabc` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
@@ -35,21 +40,22 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-GOV0 or ADR 0017 §11 gives. */
 const AMENDED: Record<string, string> = {
-  'examples/guides.test.ts':
-    'FR-GD1, amended to 16 guides in T2 (ADR 0017 §11; decisions, 3 Dec, "M14 T2")',
-  'scripts/test/m12-evidence.test.ts':
-    'the guide count of FR-RES30 follows the package count, 16 (decisions, 3 Dec, "M14 T2")',
-  'scripts/test/m13-evidence.test.ts':
-    'the guide count of FR-CTX27 follows the package count, 16, and FR-CTX0 records it (decisions, 3 Dec, "M14 T2")',
+  'examples/guides.test.ts': `FR-GD1, amended to 16 guides in T2 (ADR 0017 §11; decisions, 3 Dec, "M14 T2"); and ${M17}`,
+  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
+  'scripts/test/m13-evidence.test.ts': `the guide count of FR-CTX27 follows the package count, 16, and FR-CTX0 records it (decisions, 3 Dec, "M14 T2"); and ${M17}`,
   'scripts/test/size.test.ts':
     'the governance target and the raised testing, hitl and otel targets (ADR 0017 §14 and its amendment)',
   'scripts/test/licences.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/pack.test.ts': 'package list and count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/pack/smoke.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/release-config.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/release-version.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/usage-docs.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
+  'scripts/test/pack.test.ts': `package list and count 15 to 16 (ADR 0017 §11); and ${M17}`,
+  'scripts/test/pack/smoke.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
+  'scripts/test/release-config.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
+  'scripts/test/release-version.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
+  'scripts/test/usage-docs.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
   'scripts/test/aliases.test.ts': 'entry-point count 17 to 18 (ADR 0017 §11)',
+  'scripts/test/m11-evidence.test.ts': M17,
+  'scripts/test/reachability.test.ts': M17,
+  'scripts/test/sbom.test.ts': M17,
+  'examples/readme-blocks.test.ts': M17,
 }
 
 type SuiteFixture = {
@@ -66,11 +72,12 @@ function isSubsequence(old: readonly string[], current: readonly string[]): bool
   return at === old.length
 }
 
-/** Every file under `directory`, relative to the repository root. */
+/** Every file under the identity `directory`, as identities (ADR 0019 §2). */
 function filesUnder(directory: string): string[] {
-  return readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
+  const base = join(root, resolveReference(directory))
+  return readdirSync(base, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name).slice(root.length + 1))
+    .map((entry) => `${directory}${join(entry.parentPath, entry.name).slice(base.length)}`)
     .sort()
 }
 
@@ -92,7 +99,7 @@ describe('M14 evidence', () => {
     const changed: string[] = []
     const problems: string[] = []
     for (const [path, { sha256: hash, lines }] of Object.entries(fixture.files)) {
-      if (!existsSync(join(root, path))) {
+      if (!existsSync(join(root, resolveReference(path)))) {
         problems.push(`${path}: removed`)
         continue
       }
@@ -326,7 +333,7 @@ describe('M14 evidence', () => {
 
     expect([...new Set(rows.map((row) => row.id))].sort()).toEqual([...CAPABILITIES].sort())
     for (const { id, file, api, missing } of rows) {
-      expect(existsSync(join(root, file)), file).toBe(true)
+      expect(existsSync(join(root, resolveReference(file))), file).toBe(true)
       expect(read(file), file).toMatch(new RegExp(`['"\`]${id}: given`))
       // A member is named `Type.member`: the snapshot declares the member's own name.
       const name = (missing ?? '').split('.').at(-1) ?? ''

@@ -7,6 +7,7 @@
 // through a relative path or a `src/` path, as an application does.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { layoutOf, type Root } from './layout.ts'
 import { type Token, tokenize } from './lexer.ts'
 import { exportedNames, splitSnapshot } from './reachability.ts'
 
@@ -276,7 +277,8 @@ function exclusionsOf(root: string, pkg: string): Record<string, Record<string, 
 }
 
 /** Checks the usage tests of the repository at `root` (FR-USE1, FR-USE2). */
-export function checkUsage(root: string): UsageResult {
+export function checkUsage(at: Root): UsageResult {
+  const root = layoutOf(at).typescript
   const packages = packagesOf(root)
   const byName = new Map(packages.map((pkg) => [pkg.name, pkg]))
   const used = new Map<string, Set<string>>()

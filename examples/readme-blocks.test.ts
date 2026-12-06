@@ -4,14 +4,15 @@
 // Node, behind the suite-wide denyNetwork.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
+import { REPOSITORY, repositoryLayout } from '../scripts/lib/layout.ts'
 import { writeBlocks, writeReadmeBlocks } from '../scripts/lib/readme.ts'
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const ROOT = REPOSITORY
 const OUT = join(ROOT, 'node_modules/.cache/readme-blocks-run')
-const blocks = await writeBlocks(ROOT, OUT)
+const blocks = await writeBlocks(repositoryLayout(ROOT), OUT)
 
 describe('README blocks', () => {
   it('FR-D2: given the package READMEs, when the README test runs, then their ts blocks are extracted', () => {

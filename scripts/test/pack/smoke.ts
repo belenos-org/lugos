@@ -18,10 +18,11 @@ import {
 import { join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ModelPort, ModelStreamPart, Tool } from '@lugos/core'
+import { repositoryLayout } from '../../lib/layout.ts'
 
 const scratch = resolve(process.argv[2] ?? 'node_modules/.cache/lugos-pack')
 const modules = join(scratch, 'node_modules')
-const sources = join(process.cwd(), 'packages')
+const sources = join(repositoryLayout(process.cwd()).typescript, 'packages')
 const runtime =
   process.versions.bun === undefined ? `node ${process.version}` : `bun ${process.versions.bun}`
 const failures: string[] = []

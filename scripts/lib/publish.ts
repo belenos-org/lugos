@@ -9,6 +9,7 @@
 import type { Dirent } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { layoutOf, type Root, referenceFile } from './layout.ts'
 import { type Token, tokenize } from './lexer.ts'
 
 export type PublishInvocation = { file: string; line: number; command: string }
@@ -129,14 +130,15 @@ function inSource(file: string, text: string): PublishInvocation[] {
 }
 
 /** Every publication the repository at `root` could invoke, sorted by file and line. */
-export async function findPublishInvocations(root: string): Promise<PublishInvocation[]> {
+export async function findPublishInvocations(at: Root): Promise<PublishInvocation[]> {
+  const { repository: root, typescript } = layoutOf(at)
   const found: PublishInvocation[] = []
-  const read = (path: string) => readFile(join(root, path), 'utf8')
+  const read = (path: string) => readFile(referenceFile(at, path), 'utf8')
   for (const path of await filesUnder(root, '.github/workflows')) {
     if (/\.ya?ml$/.test(path)) found.push(...inWorkflow(path, await read(path)))
   }
   const manifests = ['package.json']
-  for (const entry of await entries(join(root, 'packages'))) {
+  for (const entry of await entries(join(typescript, 'packages'))) {
     if (entry.isDirectory()) manifests.push(`packages/${entry.name}/package.json`)
   }
   for (const path of manifests) {

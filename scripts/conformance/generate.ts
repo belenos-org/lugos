@@ -3,9 +3,10 @@
 // Writes the data of the cross-language suite under `conformance/` (ADR 0018, section 4). With
 // `--check`, compares instead of writing and fails naming each stale, missing or extra file.
 import { join } from 'node:path'
+import { referenceLayout } from '../lib/layout.ts'
 import { compareFiles, generateFiles, PIN, writeFiles } from './fixtures.ts'
 
-const root = join(import.meta.dirname, '../..')
+const root = referenceLayout(join(import.meta.dirname, '../..'))
 const check = process.argv.includes('--check')
 const files = await generateFiles(root)
 if (check) {

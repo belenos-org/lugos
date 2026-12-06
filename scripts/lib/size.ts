@@ -6,6 +6,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { listFiles, listPackages } from './dist.ts'
+import { layoutOf, type Root } from './layout.ts'
 
 export type PackedFile = { path: string; bytes: number }
 export type PackageSize = {
@@ -155,9 +156,10 @@ async function measurePackage(
 
 /** Measures every package under `root/packages` that has a manifest. */
 export async function measureWorkspace(
-  root: string,
+  at: Root,
   targets: Readonly<Record<string, number>>,
 ): Promise<PackageSize[]> {
+  const root = layoutOf(at).typescript
   const sizes: PackageSize[] = []
   for (const directory of await listPackages(root)) {
     const manifest = await stat(join(root, 'packages', directory, 'package.json')).catch(() => null)

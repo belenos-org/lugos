@@ -3,6 +3,8 @@
 // Usage: bun scripts/report-size.ts — prints each package's packed files, gzip size and non-test
 // line count (FR-D3), then each Python package's and Rust crate's non-test lines (FR-LANG38).
 // Above an NFR-3 target it warns but does not fail. Build first.
+
+import { referenceLayout } from './lib/layout.ts'
 import { formatSizes, measureWorkspace, SIZE_TARGETS } from './lib/size.ts'
 import {
   formatLanguageSizes,
@@ -12,7 +14,9 @@ import {
   SIZE_TARGETS_RS,
 } from './lib/size-languages.ts'
 
-const { report, warnings } = formatSizes(await measureWorkspace(process.cwd(), SIZE_TARGETS))
+const { report, warnings } = formatSizes(
+  await measureWorkspace(referenceLayout(process.cwd()), SIZE_TARGETS),
+)
 const languages = formatLanguageSizes([
   ...(await measurePython(process.cwd(), SIZE_TARGETS_PY)),
   ...(await measureRust(process.cwd(), SIZE_TARGETS_RS)),

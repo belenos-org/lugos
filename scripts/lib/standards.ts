@@ -4,7 +4,7 @@
 // docs/standards.md is one the check knows, every evidence path exists, and every pinned version
 // equals the value read from the text of its source. Production code is read, never imported.
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { type Root, referenceFile } from './layout.ts'
 
 export type StandardsRow = {
   readonly standard: string
@@ -22,7 +22,7 @@ export type CheckResult = { exitCode: number; out: readonly string[]; err: reado
 type Source = {
   readonly path: string
   readonly what: string
-  readonly read: (root: string) => Promise<string | undefined>
+  readonly read: (root: Root) => Promise<string | undefined>
 }
 
 const TABLE_PATH = 'docs/standards.md'
@@ -47,9 +47,9 @@ const STRENGTHS = [
   'none',
 ] as const
 
-async function text(root: string, path: string): Promise<string | undefined> {
+async function text(root: Root, path: string): Promise<string | undefined> {
   try {
-    return await readFile(join(root, path), 'utf8')
+    return await readFile(referenceFile(root, path), 'utf8')
   } catch {
     return undefined
   }
@@ -58,13 +58,13 @@ async function text(root: string, path: string): Promise<string | undefined> {
 /** Reads the first group of `pattern` in the file at `path`. */
 const matching =
   (path: string, pattern: RegExp) =>
-  async (root: string): Promise<string | undefined> =>
+  async (root: Root): Promise<string | undefined> =>
     pattern.exec((await text(root, path)) ?? '')?.[1]
 
 /** Reads the range of `name` among the dependencies of the manifest at `path`. */
 const dependency =
   (path: string, name: string) =>
-  async (root: string): Promise<string | undefined> => {
+  async (root: Root): Promise<string | undefined> => {
     try {
       const manifest: unknown = JSON.parse((await text(root, path)) ?? '')
       if (typeof manifest !== 'object' || manifest === null) return undefined
@@ -83,7 +83,7 @@ const dependency =
 /** Reads the first version-shaped literal after the `A2A-Version` header the test asserts. */
 const a2aVersion =
   (path: string) =>
-  async (root: string): Promise<string | undefined> => {
+  async (root: Root): Promise<string | undefined> => {
     const source = (await text(root, path)) ?? ''
     const at = source.indexOf(".get('A2A-Version')")
     if (at === -1) return undefined
@@ -93,9 +93,9 @@ const a2aVersion =
 /** Reads the version in the name of the only `open-responses-<version>` fixture folder. */
 const fixtureFolder =
   (path: string, prefix: string) =>
-  async (root: string): Promise<string | undefined> => {
+  async (root: Root): Promise<string | undefined> => {
     try {
-      const names = (await readdir(join(root, path), { withFileTypes: true }))
+      const names = (await readdir(referenceFile(root, path), { withFileTypes: true }))
         .filter((entry) => entry.isDirectory() && entry.name.startsWith(prefix))
         .map((entry) => entry.name.slice(prefix.length))
       return names.length === 1 ? names[0] : undefined
@@ -256,7 +256,7 @@ export function parseStandards(markdown: string): {
 }
 
 /** The pinned value of every row that has a source, read from the source's text. */
-export async function readPinned(root: string): Promise<ReadonlyMap<string, string | undefined>> {
+export async function readPinned(root: Root): Promise<ReadonlyMap<string, string | undefined>> {
   const pinned = new Map<string, string | undefined>()
   for (const { standard, source } of ROWS) {
     if (source !== undefined) pinned.set(standard, await source.read(root))
@@ -264,9 +264,9 @@ export async function readPinned(root: string): Promise<ReadonlyMap<string, stri
   return pinned
 }
 
-async function exists(root: string, path: string): Promise<boolean> {
+async function exists(root: Root, path: string): Promise<boolean> {
   try {
-    await stat(join(root, path))
+    await stat(referenceFile(root, path))
     return true
   } catch {
     return false
@@ -274,7 +274,7 @@ async function exists(root: string, path: string): Promise<boolean> {
 }
 
 /** Every difference between the table `markdown` and the repository at `root`, one per line. */
-export async function checkStandards(root: string, markdown: string): Promise<string[]> {
+export async function checkStandards(root: Root, markdown: string): Promise<string[]> {
   const { rows, errors } = parseStandards(markdown)
   if (rows.length === 0 && errors.length > 0) return [...errors]
   const violations = [...errors]
@@ -345,7 +345,7 @@ export async function checkStandards(root: string, markdown: string): Promise<st
 }
 
 /** Runs the whole check on a repository: reads docs/standards.md and every source. */
-export async function runStandardsCheck(root: string): Promise<CheckResult> {
+export async function runStandardsCheck(root: Root): Promise<CheckResult> {
   const markdown = await text(root, TABLE_PATH)
   if (markdown === undefined) {
     return { exitCode: 1, out: [], err: [`standards: ${TABLE_PATH} is missing`] }

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-spdx.ts [root] — exits 1 and lists every violation (FR-7, lugos-8hx),
 // the Python and Rust trees included (FR-LANG35).
+
+import { referenceLayout } from './lib/layout.ts'
 import { checkLicenceCopies, ignoredPaths, scanTree } from './lib/spdx.ts'
 import {
   checkPythonLicenceCopies,
@@ -14,7 +16,7 @@ const root = process.argv[2] ?? '.'
 const ignored = ignoredPaths(process.env.LUGOS_GIT_IGNORED)
 const violations = [
   ...(await scanTree(root, ignored)),
-  ...(await checkLicenceCopies(root)),
+  ...(await checkLicenceCopies(referenceLayout(root))),
   ...(await scanPythonTree(root, ignored)),
   ...(await checkPythonLicenceCopies(root)),
   ...(await scanRustTree(root, ignored)),

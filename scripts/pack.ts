@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { referenceLayout } from './lib/layout.ts'
 import { installScratch, packAll, publishOrder, sha256Sums } from './lib/pack.ts'
 import { writeSboms } from './lib/sbom.ts'
 
@@ -24,7 +25,8 @@ if (build.status !== 0) {
 }
 console.log(`pack: wrote ${writeSboms(root).length} SBOM(s)`)
 
-const { archives, faults } = packAll({ root, out })
+const layout = referenceLayout(root)
+const { archives, faults } = packAll({ root: layout, out })
 for (const { package: name, fault } of faults) console.error(`pack: ${name}: ${fault}`)
 if (faults.length > 0) {
   console.error(`pack: ${faults.length} fault(s); nothing to publish`)
@@ -32,12 +34,12 @@ if (faults.length > 0) {
 }
 writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archives))
 console.log(`pack: ${archives.length} archive(s) checked, .pack/SHA256SUMS written`)
-installScratch({ root, out, archives, target: join(root, SCRATCH) })
+installScratch({ root: layout, out, archives, target: join(root, SCRATCH) })
 console.log(`pack: archives installed in ${SCRATCH}/ (run scripts/test/pack/smoke.ts on it)`)
 
 // Printed, never run (ADR 0013, section 7): the maintainer checks each shasum against
 // .pack/SHA256SUMS, then runs these lines in this order.
 console.log('\npack: to publish, after the runbook checks (docs/releasing.md), in this order:')
-for (const archive of publishOrder(archives, root)) {
+for (const archive of publishOrder(archives, layout)) {
   console.log(`  npm publish .pack/${archive.file} --access public   # sha256 ${archive.sha256}`)
 }

@@ -9,8 +9,10 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkDist, stampDist } from './lib/dist.ts'
+import { referenceLayout } from './lib/layout.ts'
 
-const root = process.cwd()
+const layout = referenceLayout(process.cwd())
+const root = layout.typescript
 
 if (!process.argv.includes('--check')) {
   for (const entry of readdirSync(join(root, 'packages'), { withFileTypes: true })) {
@@ -18,7 +20,7 @@ if (!process.argv.includes('--check')) {
       rmSync(join(root, 'packages', entry.name, 'dist'), { recursive: true, force: true })
     }
   }
-  const tsc = join(root, 'node_modules/typescript/bin/tsc')
+  const tsc = join(layout.repository, 'node_modules/typescript/bin/tsc')
   const build = spawnSync(process.execPath, [tsc, '-b', 'tsconfig.build.json'], {
     cwd: root,
     stdio: 'inherit',

@@ -3,9 +3,11 @@
 // Usage: bun scripts/check-publish.ts — fails naming each workflow line, package.json script,
 // shell line or spawn that would publish (FR-RL1, ADR 0013, section 7). Only the maintainer
 // publishes, from his machine.
+
+import { referenceLayout } from './lib/layout.ts'
 import { findPublishInvocations } from './lib/publish.ts'
 
-const found = await findPublishInvocations(process.cwd())
+const found = await findPublishInvocations(referenceLayout(process.cwd()))
 for (const { file, line, command } of found) {
   console.error(`no-publish: ${file}:${line}: invokes a publication: ${command}`)
 }

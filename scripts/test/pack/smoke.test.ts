@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { resolveReference } from '../../lib/layout.ts'
 import { installScratch, packAll } from '../../lib/pack.ts'
 import { writeSboms } from '../../lib/sbom.ts'
 
@@ -17,7 +18,7 @@ const target = join(work, 'install')
 afterAll(() => {
   rmSync(work, { recursive: true, force: true })
   // The planted link below makes the smoke write its probe into the workspace sources.
-  rmSync('packages/core/.lugos-smoke-probe.mjs', { force: true })
+  rmSync(resolveReference('packages/core/.lugos-smoke-probe.mjs'), { force: true })
 })
 
 const smoke = () =>
@@ -41,7 +42,10 @@ describe('the scratch install', () => {
 
     // A link into the workspace's sources resolves, but not to what was packed.
     rmSync(join(target, 'node_modules/@lugos/core'), { recursive: true, force: true })
-    symlinkSync(resolve('packages/core'), join(target, 'node_modules/@lugos/core'))
+    symlinkSync(
+      resolve(resolveReference('packages/core')),
+      join(target, 'node_modules/@lugos/core'),
+    )
     const fromSources = smoke()
     expect(fromSources.status).toBe(1)
     expect(fromSources.stderr).toMatch(

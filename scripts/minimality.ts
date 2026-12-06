@@ -4,6 +4,7 @@
 // FR-USE5 (plan.md, M10): lists every test with the faults it alone catches, from the final
 // fault reports written by `scripts/faults.ts --out`, and the exports its file alone covers.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { referenceLayout } from './lib/layout.ts'
 import { minimality, renderMinimality, type TestReport } from './lib/minimality.ts'
 import { checkUsage } from './lib/usage.ts'
 
@@ -24,7 +25,7 @@ for (const report of reports) {
     process.exit(1)
   }
 }
-const rows = minimality(reports, checkUsage(process.cwd()).files)
+const rows = minimality(reports, checkUsage(referenceLayout(process.cwd())).files)
 const text = renderMinimality(rows)
 if (out === undefined) process.stdout.write(text)
 else writeFileSync(out, text)

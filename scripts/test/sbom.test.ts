@@ -4,13 +4,16 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 import { closureOf, parseLock, toCycloneDx } from '../lib/sbom.ts'
 import { checkAgainst } from './schema-excerpt.ts'
 
 const excerpt = JSON.parse(
   readFileSync(new URL('./fixtures/cyclonedx-1.6-excerpt.json', import.meta.url), 'utf8'),
 )
-const groupVersion: string = JSON.parse(readFileSync('packages/core/package.json', 'utf8')).version
+const groupVersion: string = JSON.parse(
+  readFileSync(resolveReference('packages/core/package.json'), 'utf8'),
+).version
 
 const purl = (name: string, version: string): string =>
   `pkg:npm/${name.replace(/^@/, '%40')}@${version}`

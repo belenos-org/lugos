@@ -9,6 +9,7 @@
 import { checkApi } from './lib/api.ts'
 import { checkPythonApi } from './lib/api-python.ts'
 import { checkRustApi } from './lib/api-rust.ts'
+import { referenceLayout } from './lib/layout.ts'
 
 const update = process.argv.includes('--update')
 if (process.argv.includes('--rust')) {
@@ -20,7 +21,7 @@ if (process.argv.includes('--rust')) {
 } else {
   const differences = process.argv.includes('--python')
     ? await checkPythonApi(process.cwd(), { update })
-    : await checkApi(process.cwd(), { update })
+    : await checkApi(referenceLayout(process.cwd()), { update })
   for (const difference of differences)
     console.error(`api: ${difference.package}: ${difference.reason}`)
   console.log(`api: ${differences.length} package(s) differ${update ? ' after --update' : ''}`)

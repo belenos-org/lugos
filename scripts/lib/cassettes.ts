@@ -6,6 +6,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { findKeyLike } from '../../packages/testing/src/index.ts'
+import { layoutOf, type Root } from './layout.ts'
 
 /** A cassette with key-like strings, and the 1-based lines where they are. Values are not reported. */
 export type CassetteViolation = { path: string; lines: number[] }
@@ -36,7 +37,8 @@ async function nestedCassettes(directory: string): Promise<string[]> {
 }
 
 /** Scans every cassette under `root` and returns those that contain a key-like string. */
-export async function checkCassettes(root: string): Promise<CassetteViolation[]> {
+export async function checkCassettes(at: Root): Promise<CassetteViolation[]> {
+  const root = layoutOf(at).typescript
   const packages = await readdir(join(root, 'packages')).catch((): string[] => [])
   const files = (
     await Promise.all([

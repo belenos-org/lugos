@@ -16,11 +16,16 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 import { checkUsage } from '../lib/usage.ts'
 
 const root = join(import.meta.dirname, '../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(join(root, resolveReference(path)), 'utf8')
 const lineHash = (line: string) => createHash('sha256').update(line).digest('hex').slice(0, 16)
+
+/** The reason of the M17 amendments (ADR 0019 §6). */
+const M17 =
+  'the layout of ADR 0019: identities resolved under the language roots (decisions, 7 Dec, "M17 evidence amendments")'
 
 /** Files whose change only adds lines: the lines at `5fedb32` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
@@ -29,19 +34,21 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-CTX0 or ADR 0016 §13 gives. */
 const AMENDED: Record<string, string> = {
-  'examples/guides.test.ts':
-    'FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2")',
-  'scripts/test/m12-evidence.test.ts':
-    'the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5")',
+  'examples/guides.test.ts': `FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
+  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M17}`,
   'scripts/test/size.test.ts':
     'the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03)',
   'scripts/test/licences.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
-  'scripts/test/pack.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
-  'scripts/test/pack/smoke.test.ts': 'package list and count 14 to 15 (ADR 0016 §13)',
-  'scripts/test/release-config.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
-  'scripts/test/release-version.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
-  'scripts/test/usage-docs.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
+  'scripts/test/pack.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
+  'scripts/test/pack/smoke.test.ts': `package list and count 14 to 15 (ADR 0016 §13); and ${M17}`,
+  'scripts/test/release-config.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
+  'scripts/test/release-version.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
+  'scripts/test/usage-docs.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
   'scripts/test/aliases.test.ts': 'entry-point count 16 to 17 (ADR 0016 §13)',
+  'scripts/test/m11-evidence.test.ts': M17,
+  'scripts/test/reachability.test.ts': M17,
+  'scripts/test/sbom.test.ts': M17,
+  'examples/readme-blocks.test.ts': M17,
 }
 
 type SuiteFixture = {
@@ -75,7 +82,7 @@ describe('M13 evidence', () => {
     const changed: string[] = []
     const problems: string[] = []
     for (const [path, { sha256, lines }] of Object.entries(fixture.files)) {
-      if (!existsSync(join(root, path))) {
+      if (!existsSync(join(root, resolveReference(path)))) {
         problems.push(`${path}: removed`)
         continue
       }
@@ -204,7 +211,7 @@ describe('M13 evidence', () => {
 
     expect(rows.map((row) => row.id).sort()).toEqual([...CAPABILITIES].sort())
     for (const { id, file, api, missing, failing } of rows) {
-      expect(existsSync(join(root, file)), file).toBe(true)
+      expect(existsSync(join(root, resolveReference(file))), file).toBe(true)
       expect(read(file), file).toMatch(new RegExp(`['"\`]${id}: given`))
       if (id === 'FR-CTX25') {
         // FR-CTX28: the cache-hint test documents existing behaviour; it is new and passes.

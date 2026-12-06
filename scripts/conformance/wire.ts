@@ -30,6 +30,7 @@ import {
   type Usage,
 } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
+import { layoutOf, type Root } from '../lib/layout.ts'
 import { type SpannedToken, tokenizeWithSpans } from '../lib/lexer.ts'
 import { canonicalize } from './canonical.ts'
 
@@ -537,7 +538,8 @@ function approvalCases(): WireCase[] {
 }
 
 /** Every wire fixture, by file name under `conformance/fixtures/wire/`. */
-export async function wireFixtures(root: string): Promise<Map<string, WireFile>> {
+export async function wireFixtures(at: Root): Promise<Map<string, WireFile>> {
+  const root = layoutOf(at).typescript
   const { cases: events, state } = await eventCases()
   const cassette = async (path: string) =>
     JSON.parse(await readFile(join(root, 'packages/provider-http/test/cassettes', path), 'utf8'))

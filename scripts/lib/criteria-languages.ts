@@ -18,6 +18,7 @@ import {
   parseMilestones,
   runCriteriaCheck,
 } from './criteria.ts'
+import { layoutOf, type Root } from './layout.ts'
 import { readTestModules } from './parity.ts'
 
 /** The languages whose test titles check-criteria reads. */
@@ -89,7 +90,8 @@ async function containerCheckNames(root: string): Promise<string[]> {
  * check-criteria over the reference's tests, the container checks' tests and the language
  * implementations' titles.
  */
-export async function runLanguageCriteriaCheck(root: string): Promise<CheckResult> {
+export async function runLanguageCriteriaCheck(at: Root): Promise<CheckResult> {
+  const root = layoutOf(at).repository
   const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
   const titles: { language: string; title: string }[] = []
   for (const language of CRITERIA_LANGUAGES) {
@@ -97,7 +99,7 @@ export async function runLanguageCriteriaCheck(root: string): Promise<CheckResul
       for (const { title } of module.tests) if (title !== null) titles.push({ language, title })
     }
   }
-  return runCriteriaCheck(root, [
+  return runCriteriaCheck(at, [
     ...(await containerCheckNames(root)),
     ...countedTitles(plan, titles),
   ])

@@ -16,6 +16,7 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { layoutOf, type Root } from './layout.ts'
 import { parseLock, resolvedVersion, storeDirectories } from './sbom.ts'
 
 export type Archive = {
@@ -185,7 +186,8 @@ export function verifyArchive(
 type Workspace = { readonly directory: string; readonly name: string; readonly version: string }
 
 /** The packages under `root/packages`, sorted by directory. */
-function workspaces(root: string): Workspace[] {
+function workspaces(at: Root): Workspace[] {
+  const root = layoutOf(at).typescript
   return readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter(
       (entry) =>
@@ -208,11 +210,14 @@ const sha256 = (content: Buffer): string => createHash('sha256').update(content)
  * Packs every package of `root` into `out` (emptied first) and checks each archive. The group's
  * version is the first package's; every archive must carry it.
  */
-export function packAll(options: { root: string; out: string; packer?: Packer }): PackResult {
-  const { root, out, packer = bunPack } = options
+export function packAll(options: { root: Root; out: string; packer?: Packer }): PackResult {
+  const { out, packer = bunPack } = options
+  const { repository, typescript: root } = layoutOf(options.root)
   const packages = workspaces(root)
   const version = packages[0]?.version ?? ''
-  const licences = new Map(LICENCE_FILES.map((file) => [file, readFileSync(join(root, file))]))
+  const licences = new Map(
+    LICENCE_FILES.map((file) => [file, readFileSync(join(repository, file))]),
+  )
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   const archives: Archive[] = []
@@ -235,7 +240,8 @@ export function packAll(options: { root: string; out: string; packer?: Packer })
 }
 
 /** The archives in publication order: every `@lugos/*` dependency first, then by name. */
-export function publishOrder(archives: readonly Archive[], root: string): Archive[] {
+export function publishOrder(archives: readonly Archive[], at: Root): Archive[] {
+  const root = layoutOf(at).typescript
   const needs = new Map<string, Set<string>>()
   for (const { directory, name } of workspaces(root)) {
     const manifest: unknown = JSON.parse(
@@ -296,12 +302,13 @@ export function thirdPartyNeeds(manifest: unknown): string[] {
  * gives. Bun's isolated install keeps those packages out of the root node_modules.
  */
 export function installScratch(options: {
-  root: string
+  root: Root
   out: string
   archives: readonly Archive[]
   target: string
 }): void {
-  const { root, out, archives, target } = options
+  const { out, archives, target } = options
+  const root = layoutOf(options.root).repository
   const modules = join(target, 'node_modules')
   rmSync(target, { recursive: true, force: true })
   mkdirSync(modules, { recursive: true })

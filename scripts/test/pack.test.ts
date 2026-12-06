@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { resolveReference } from '../lib/layout.ts'
 import { type Archive, bunPack, packAll, publishOrder, readArchive } from '../lib/pack.ts'
 import { writeSboms } from '../lib/sbom.ts'
 
@@ -85,7 +86,9 @@ describe('the archives of the workspace', () => {
   })
 
   it('FR-PK2: given the archives, when each package.json is read, then none is private or holds a workspace: range, @lugos dependencies are pinned to the group version, and access, licence and keywords are set', () => {
-    const version: string = JSON.parse(readFileSync('packages/core/package.json', 'utf8')).version
+    const version: string = JSON.parse(
+      readFileSync(resolveReference('packages/core/package.json'), 'utf8'),
+    ).version
     expect(archives).toHaveLength(16)
     for (const archive of archives) {
       const manifest: Manifest = JSON.parse(
@@ -118,7 +121,7 @@ describe('the archives of the workspace', () => {
     for (const archive of archives) {
       const manifest: Manifest = JSON.parse(
         readFileSync(
-          join('packages', archive.name.slice('@lugos/'.length), 'package.json'),
+          resolveReference(`packages/${archive.name.slice('@lugos/'.length)}/package.json`),
           'utf8',
         ),
       )

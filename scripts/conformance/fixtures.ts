@@ -7,6 +7,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { seededRandom } from '@lugos/testing'
+import { layoutOf, type Root } from '../lib/layout.ts'
 import { eventFixtures } from './events.ts'
 import { JCS_CASES } from './jcs.ts'
 import { runFixtures } from './runs.ts'
@@ -31,25 +32,26 @@ export const OWNED_FILES = ['conformance/pin.json', 'conformance/spec-suite.json
 export const jsonFile = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
 
 /** Every file the generator writes, by path relative to the repository root. */
-export async function generateFiles(root: string): Promise<Map<string, string>> {
+export async function generateFiles(at: Root): Promise<Map<string, string>> {
+  const { repository: root, typescript } = layoutOf(at)
   const files = new Map<string, string>()
   files.set('conformance/pin.json', jsonFile({ commit: PIN }))
-  files.set('conformance/spec-suite.json', jsonFile(await buildSpecSuite(root, PIN)))
+  files.set('conformance/spec-suite.json', jsonFile(await buildSpecSuite(at, PIN)))
   files.set('conformance/fixtures/jcs.json', jsonFile({ cases: JCS_CASES }))
   const random = seededRandom(SEED)
   const draws = Array.from({ length: 10_000 }, () => random.next())
   files.set('conformance/fixtures/seeded.json', jsonFile({ seed: SEED, draws }))
   const snapshots: Record<string, string> = {}
   for (const file of Object.keys(WIRE_TYPES)) {
-    snapshots[file] = await readFile(join(root, 'api', file), 'utf8')
+    snapshots[file] = await readFile(join(typescript, 'api', file), 'utf8')
   }
   checkAbsentOrNull(snapshots)
   const wave2: Record<string, string> = {}
   for (const file of Object.keys(WAVE2_WIRE_TYPES)) {
-    wave2[file] = await readFile(join(root, 'api', file), 'utf8')
+    wave2[file] = await readFile(join(typescript, 'api', file), 'utf8')
   }
   checkAbsentOrNull(wave2, WAVE2_WIRE_TYPES, WAVE2_ABSENT_OR_NULL)
-  for (const [name, wire] of await wireFixtures(root)) {
+  for (const [name, wire] of await wireFixtures(typescript)) {
     files.set(`conformance/fixtures/wire/${name}`, jsonFile(wire))
   }
   const schema = JSON.parse(
@@ -73,7 +75,8 @@ async function listFiles(root: string, directory: string): Promise<string[]> {
 }
 
 /** The problems `--check` reports: each names a file. Empty when `root` is up to date. */
-export async function compareFiles(root: string, files: Map<string, string>): Promise<string[]> {
+export async function compareFiles(at: Root, files: Map<string, string>): Promise<string[]> {
+  const root = layoutOf(at).repository
   const problems: string[] = []
   for (const [path, content] of files) {
     const current = await readFile(join(root, path), 'utf8').catch(() => undefined)
@@ -93,7 +96,8 @@ export async function compareFiles(root: string, files: Map<string, string>): Pr
 }
 
 /** Writes `files` under `root`, after emptying the owned directories. */
-export async function writeFiles(root: string, files: Map<string, string>): Promise<void> {
+export async function writeFiles(at: Root, files: Map<string, string>): Promise<void> {
+  const root = layoutOf(at).repository
   for (const directory of OWNED_DIRECTORIES) {
     await rm(join(root, directory), { recursive: true, force: true })
   }
