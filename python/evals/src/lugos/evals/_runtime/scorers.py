@@ -6,9 +6,17 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from lugos.core import LugosConfigError
+from lugos.core import UNSET, LugosConfigError, Valid, Validator
 
-from .._domain.score import EvalCase, ScoredRun, ScoreResult, ScorerInput
+from .._domain.score import (
+    EvalCase,
+    Scored,
+    ScoredRun,
+    ScoreResult,
+    ScorerInput,
+    check_name,
+    check_score,
+)
 from .._domain.scorers import (
     CitedAccessor,
     Forbidden,
@@ -21,6 +29,8 @@ from .._domain.trajectory import ArgsMode, ArgsRule, TrajectoryOrder, score_traj
 Case_contra = TypeVar("Case_contra", bound=EvalCase, contravariant=True)
 """The case type a scorer reads."""
 
+Case = TypeVar("Case", bound=EvalCase)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Scorer(Generic[Case_contra]):
@@ -28,6 +38,22 @@ class Scorer(Generic[Case_contra]):
 
     name: str
     score: Callable[[ScorerInput[Case_contra]], Awaitable[ScoreResult]]
+
+
+def define_scorer(
+    *, name: str, score: Callable[[ScorerInput[Case]], ScoreResult | Awaitable[ScoreResult]]
+) -> Scorer[Case]:
+    """Define a scorer; an empty name raises, and a score outside [0, 1] raises when it scores.
+
+    Both errors are `LugosConfigError`; `score` may be synchronous or asynchronous.
+    """
+    checked = check_name(name)
+
+    async def scored(input: ScorerInput[Case]) -> ScoreResult:
+        result = score(input)
+        return check_score(checked, await result if isinstance(result, Awaitable) else result)
+
+    return Scorer(name=checked, score=scored)
 
 
 def _scorer(name: str, score: Callable[[ScorerInput[EvalCase]], ScoreResult]) -> Scorer[EvalCase]:
@@ -89,3 +115,18 @@ def no_forbidden_source(
     return _scorer(
         "noForbiddenSource", lambda input: score_forbidden(input, forbidden, cited, tool)
     )
+
+
+def schema_valid(validate: Validator[object]) -> Scorer[EvalCase]:
+    """Score 1 when the run's output passes `validate`, the caller's validator, else 0.
+
+    An absent output is validated as JSON null.
+    """
+
+    async def score(input: ScorerInput[EvalCase]) -> ScoreResult:
+        output = input.result.output
+        checked = validate(None if output is UNSET else output)
+        verdict = await checked if isinstance(checked, Awaitable) else checked
+        return Scored(score=1 if isinstance(verdict, Valid) else 0)
+
+    return define_scorer(name="schemaValid", score=score)

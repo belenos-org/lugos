@@ -4,8 +4,8 @@
 """Trial and suite statistics, and the report's summaries (ADR 0014, section 7).
 
 The expected values are the reference values of ADR 0014, section 7 (as the reference's
-trials.test.ts writes them), and those of the reference's `trials` fixture report. The
-golden-set runner that calls these functions comes with T20c2.
+trials.test.ts writes them), and those of the reference's `trials` fixture report, checked here
+on the domain functions that `run_golden_set` calls.
 """
 
 import json

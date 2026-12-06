@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # Ports: packages/evals/test/acceptance/cases-from-runs.test.ts
-"""Cases from runs (ADR 0014, section 3): FR-EVL1 to FR-EVL4.
+"""Cases from runs (ADR 0014, section 3): FR-EVL1 to FR-EVL5.
 
 Runs come from real agents on scripted models, or from records shaped as the core writes them.
-FR-EVL5 replays a case through the golden-set runner, which comes with T20c2.
 """
 
+from collections.abc import AsyncIterator
 from dataclasses import replace
 from typing import Literal
 
@@ -36,10 +36,13 @@ from lugos.evals import (
     EvalCase,
     Expected,
     RunCase,
+    Scored,
     TrajectoryEntry,
     case_from_run,
     format_cases,
     read_cases,
+    run_golden_set,
+    trajectory_match,
 )
 from lugos.testing import (
     OfflineAsyncTestCase,
@@ -95,6 +98,40 @@ async def scripted_run(
 
 SEARCH = ToolCall(call_id="c1", name="search", input='{"q":"refunds","limit":3}')
 FETCH = ToolCall(call_id="c2", name="fetch", input="doc-7")
+
+
+class ReplayTest(OfflineAsyncTestCase):
+    """FR-EVL5."""
+
+    async def test_replay(self) -> None:
+        """FR-EVL5: given a case built from a recorded run, when it replays through runGoldenSet
+        with a model scripted for the same tool calls, then trajectoryMatch same scores 1, and
+        changing one tool name or one argument scores 0
+        """
+        recorded = case_from_run(
+            id="refunds",
+            input="When are refunds paid?",
+            events=await scripted_run([SEARCH, FETCH], "Within 14 days."),
+        )
+
+        async def replay(calls: list[ModelStreamPart]) -> object:
+            async def run(case: RunCase, trial: int) -> AsyncIterator[AgentEvent]:
+                for event in await scripted_run(calls, "Within 14 days.", case.input):
+                    yield event
+
+            report = await run_golden_set(
+                cases=[recorded], run=run, scorers=[trajectory_match("same")]
+            )
+            return report.results[0].scores["trajectoryMatch"]
+
+        same = await replay([SEARCH, FETCH])
+        renamed = await replay([SEARCH, ToolCall(call_id="c2", name="lookup", input="doc-7")])
+        changed_search = ToolCall(call_id="c1", name="search", input='{"q":"refunds","limit":4}')
+        changed = await replay([changed_search, FETCH])
+
+        self.assertEqual(same, Scored(score=1))
+        self.assertEqual(renamed, Scored(score=0))
+        self.assertEqual(changed, Scored(score=0))
 
 
 class CaseFromEventsTest(OfflineAsyncTestCase):

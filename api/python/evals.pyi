@@ -98,6 +98,23 @@ class JsonCase(EvalCase):
     fields: Mapping[str, JsonValue]
     ...
 
+# JudgeOptions (lugos.evals._runtime.judge)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JudgeOptions:
+    """A judge agent: its name, the caller's model, rubric and budget, and optional clock and ids.
+
+    The name is the scorer's and the agent's.
+    """
+    name: str
+    model: ModelPort
+    rubric: str
+    budget: Budget
+    clock: Clock | None = ...
+    ids: IdGen | None = ...
+
+# JudgeScale (lugos.evals._runtime.judge)
+JudgeScale: TypeAlias = Literal["score"] | Mapping[str, float]
+
 # LabelPair (lugos.evals._domain.agreement)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LabelPair:
@@ -119,6 +136,32 @@ class NotScored:
 
 # NotScoredCode (lugos.evals._domain.score)
 NotScoredCode: TypeAlias = Literal["not_applicable", "output_invalid", "judge_failed", "scorer_failed"]
+
+# PairwiseCompare (lugos.evals._runtime.judge)
+PairwiseCompare: TypeAlias = Callable[[PairwiseInput], Awaitable[PairwiseResult]]
+
+# PairwiseInput (lugos.evals._runtime.judge)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PairwiseInput:
+    """What a pairwise comparison judges: the input, and the baseline and candidate outputs."""
+    input: str
+    baseline: JsonValue | Absent
+    candidate: JsonValue | Absent
+    ...
+
+# PairwiseResult (lugos.evals._runtime.judge)
+PairwiseResult: TypeAlias = PairwiseVerdicts | NotScored
+
+# PairwiseVerdict (lugos.evals._runtime.judge)
+PairwiseVerdict: TypeAlias = Literal["baseline", "candidate", "tie"]
+
+# PairwiseVerdicts (lugos.evals._runtime.judge)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PairwiseVerdicts:
+    """The verdict both orders agree on, else a tie, and each order's verdict mapped back."""
+    verdict: PairwiseVerdict
+    raw: tuple[PairwiseVerdict, PairwiseVerdict]
+    ...
 
 # Passage (lugos.evals._domain.passages)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -158,6 +201,30 @@ class Scored:
     explanation: str | None = ...
     label: str | None = ...
     usage: Usage | None = ...
+
+# ScoredAgent (lugos.evals._runtime.online)
+class ScoredAgent:
+    """An agent whose ended runs are scored; `flush()` returns once no scoring is pending."""
+    def __init__(self, agent: Agent, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None, max_pending: int, on_error: Callable[[BaseException], None] | None, on_drop: Callable[[str], None] | None) -> None:
+        """Keep the agent and the options; use `scored_agent`."""
+        ...
+    
+    @property
+    def name(self) -> str:
+        """The inner agent's name."""
+        ...
+    
+    def run(self, input: str | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+        """Run the inner agent with the same options; its events are re-yielded unchanged.
+
+        Closing the iteration early aborts the inner run through a signal of the scored agent's
+        own, never the caller's `signal`, and that run is not scored.
+        """
+        ...
+    
+    async def flush(self) -> None:
+        """Return once no scoring is pending."""
+        ...
 
 # ScoredRun (lugos.evals._domain.score)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -215,6 +282,21 @@ class SuiteStats:
     wilson: tuple[float, float] | None = ...
     pass_at_k: tuple[float | None, ...]
     pass_hat_k: tuple[float | None, ...]
+
+# SummaryInput (lugos.evals._runtime.golden_set)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SummaryInput(ScorerInput[Case_co]):
+    """What a summary scorer receives for each run: the scorer input and the run's scores."""
+    scores: Mapping[str, ScoreResult]
+    ...
+
+# SummaryScorer (lugos.evals._runtime.golden_set)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SummaryScorer(Generic[Case_contra]):
+    """A named scorer over every run of the golden set, in case then trial order."""
+    name: str
+    score: Callable[[Sequence[SummaryInput[Case_contra]]], Awaitable[ScoreResult]]
+    ...
 
 # ThresholdCheck (lugos.evals._domain.thresholds)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -317,6 +399,32 @@ def compare_reports(base: GoldenSetReport, candidate: GoldenSetReport, *, random
     """
     ...
 
+# define_scorer (lugos.evals._runtime.scorers)
+def define_scorer(*, name: str, score: Callable[[ScorerInput[Case]], ScoreResult | Awaitable[ScoreResult]]) -> Scorer[Case]:
+    """Define a scorer; an empty name raises, and a score outside [0, 1] raises when it scores.
+
+    Both errors are `LugosConfigError`; `score` may be synchronous or asynchronous.
+    """
+    ...
+
+# define_summary_scorer (lugos.evals._runtime.golden_set)
+def define_summary_scorer(*, name: str, score: Callable[[Sequence[SummaryInput[Case]]], ScoreResult | Awaitable[ScoreResult]]) -> SummaryScorer[Case]:
+    """Define a summary scorer; a score outside [0, 1] raises `LugosConfigError`."""
+    ...
+
+# embedding_similarity (lugos.evals._runtime.heuristics)
+def embedding_similarity(*, embedder: EmbeddingPort) -> Scorer[EvalCase]:
+    """Score the cosine similarity of the output and expected texts on the caller's embedder.
+
+    The similarity is floored at 0. A zero vector has no direction, so it is not scored.
+    """
+    ...
+
+# exact_match (lugos.evals._runtime.heuristics)
+def exact_match() -> Scorer[EvalCase]:
+    """Score 1 when the output equals the expected output as JSON (key order free), else 0."""
+    ...
+
 # feedback_from (lugos.evals._domain.feedback)
 def feedback_from(*, run_id: str, scores: Mapping[str, ScoreResult], clock: Clock, link: FeedbackLink | None = ...) -> list[Feedback]:
     """Return one record per scorer, sorted by name.
@@ -353,6 +461,31 @@ def format_report(report: GoldenSetReport) -> str:
     """
     ...
 
+# includes (lugos.evals._runtime.heuristics)
+def includes() -> Scorer[EvalCase]:
+    """Score 1 when the output text contains the expected text, else 0.
+
+    A value other than a string compares as its JSON text.
+    """
+    ...
+
+# json_match (lugos.evals._runtime.heuristics)
+def json_match(*, ignore: Sequence[str] = ...) -> Scorer[EvalCase]:
+    """Score 1 when the output, parsed when it is JSON text, equals the expected output.
+
+    The keys in `ignore` are removed at any depth on both sides first.
+    """
+    ...
+
+# judge_scorer (lugos.evals._runtime.judge)
+def judge_scorer(options: JudgeOptions, *, scale: JudgeScale, trajectory: bool = ...) -> Scorer[EvalCase]:
+    """Return a scorer that asks a judge agent to grade the run's output against the rubric.
+
+    The judge reads, as data, the case input, the actual output, `expected.output` and, with
+    `trajectory`, the tool calls. A label scored outside [0, 1] raises `LugosConfigError`.
+    """
+    ...
+
 # no_forbidden_source (lugos.evals._runtime.scorers)
 def no_forbidden_source(*, forbidden: Forbidden, cited: CitedAccessor | None = ..., tool: str | None = ...) -> Scorer[EvalCase]:
     """Score 1 when no retrieved or cited passage is forbidden.
@@ -360,6 +493,23 @@ def no_forbidden_source(*, forbidden: Forbidden, cited: CitedAccessor | None = .
     `forbidden` lists passage ids, checked against retrieved and cited ids, or is a predicate on
     a retrieved passage; a predicate with `cited` raises `LugosConfigError`, since a cited id
     alone is not a passage.
+    """
+    ...
+
+# pairwise_judge (lugos.evals._runtime.judge)
+def pairwise_judge(options: JudgeOptions) -> PairwiseCompare:
+    """Return a comparison of two outputs by a judge agent, run in both orders.
+
+    The baseline is shown first, then the candidate first. A verdict counts only when both
+    orders agree; otherwise it is a tie.
+    """
+    ...
+
+# pairwise_scorer (lugos.evals._runtime.judge)
+def pairwise_scorer(compare: PairwiseCompare, baseline_of: Callable[[Case], JsonValue | Absent]) -> Scorer[Case]:
+    """Score the run's output against the case's baseline, read with the caller's `baseline_of`.
+
+    Candidate scores 1, tie 0.5 and baseline 0. A case whose baseline is UNSET is not scored.
     """
     ...
 
@@ -373,6 +523,15 @@ def read_cases(text: str) -> tuple[JsonCase, ...]:
     """
     ...
 
+# regex_match (lugos.evals._runtime.heuristics)
+def regex_match() -> Scorer[EvalCase]:
+    """Score 1 when the output text matches the expected text read as a pattern of `re`, else 0.
+
+    The pattern is searched for anywhere in the text. Python's dialect is not ECMAScript's
+    (divergence D-24); an invalid pattern raises `re.error`.
+    """
+    ...
+
 # report_from_json (lugos.evals._domain.report)
 def report_from_json(value: JsonValue) -> GoldenSetReport:
     """Read a report from its JSON form; another form raises `LugosError` `wire_invalid`."""
@@ -381,6 +540,38 @@ def report_from_json(value: JsonValue) -> GoldenSetReport:
 # report_to_json (lugos.evals._domain.report)
 def report_to_json(report: GoldenSetReport) -> dict[str, JsonValue]:
     """Return the reference's JSON form of a report; optional members are left out when absent."""
+    ...
+
+# run_golden_set (lugos.evals._runtime.golden_set)
+async def run_golden_set(*, cases: Sequence[Case], run: Callable[[Case, int], AsyncIterable[AgentEvent] | Iterable[AgentEvent]], scorers: Sequence[Scorer[Case]], summary_scorers: Sequence[SummaryScorer[Case]] | None = ..., trials: int | None = ..., pass_at: float | None = ..., concurrency: int = ..., run_ids: bool = ...) -> GoldenSetReport:
+    """Run each case `trials` times (default 1), fold its result and score it with every scorer.
+
+    `run(case, trial)` gives a run's events: an agent's run handle, or recorded events. A trial
+    passes at a score of at least `pass_at` (default 1); at most `concurrency` runs or scorings
+    are in flight; `run_ids` copies each run's id into the report. Repeated case ids or scorer
+    names, and invalid options, raise `LugosConfigError` before any run.
+    """
+    ...
+
+# schema_valid (lugos.evals._runtime.scorers)
+def schema_valid(validate: Validator[object]) -> Scorer[EvalCase]:
+    """Score 1 when the run's output passes `validate`, the caller's validator, else 0.
+
+    An absent output is validated as JSON null.
+    """
+    ...
+
+# scored_agent (lugos.evals._runtime.online)
+def scored_agent(agent: Agent, *, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None = ..., max_pending: int = ..., on_error: Callable[[BaseException], None] | None = ..., on_drop: Callable[[str], None] | None = ...) -> ScoredAgent:
+    """Wrap `agent` so that each run ending with `run.finished` or `run.error` is scored.
+
+    `sample(run)` chooses the runs to score (no default rate); the scorers receive the case
+    `EvalCase(id=run_id)`, and their results go to `sink` as feedback records, timed by `clock`
+    and linked by `link(run_id)`. At most `max_pending` scorings are pending; beyond, a run is
+    dropped and reported to `on_drop`. A run interrupted for approval is scored when its resume
+    ends; a run closed early is not scored. A failing scorer, sink, sample or `on_drop` goes to
+    `on_error`.
+    """
     ...
 
 # trajectory_match (lugos.evals._runtime.scorers)

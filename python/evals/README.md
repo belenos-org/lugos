@@ -1,8 +1,8 @@
 # lugos-evals (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/evals`](../../packages/evals/README.md); the golden-set runner, the heuristics, the judges and online scoring come with the next task (T20c2).
+> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/evals`](../../packages/evals/README.md).
 
-**Usage tests:** [python/evals/tests/usage/](tests/usage), one complete offline program per task (read a golden set from JSONL, render a report as Markdown, gate CI on thresholds, keep scores as feedback records, check that citations were retrieved, forbid sources, turn a production run into a regression case).
+**Usage tests:** [python/evals/tests/usage/](tests/usage), one complete offline program per task (run a golden set and read its report, read a golden set from JSONL, render a report as Markdown, gate CI on thresholds, measure a flaky agent over several trials, score answers against the expected output, score the tool calls of a run, score abstention, validate structured output, write a scorer of your own, grade answers with a judge model, compare two versions with a pairwise judge, compare a new version with the last report, score production runs in the background, keep scores as feedback records, check that citations were retrieved, forbid sources, turn a production run into a regression case).
 
 ## Purpose
 
@@ -37,6 +37,27 @@ print(format_report(report))
 assert all(check.passed for check in check_thresholds(report, {"exactMatch": 0.9}))
 ```
 
+A golden set runs each case through the caller's `run` function (an agent's run, or recorded events) and scores it:
+
+```python runnable
+import asyncio
+
+from lugos.core import RunFinished, RunStarted
+from lugos.evals import EvalCase, Expected, exact_match, run_golden_set
+
+
+def recorded(case, trial):
+    return [
+        RunStarted(run_id=f"run-{case.id}", agent="help-desk"),
+        RunFinished(stop_reason="end", output="Within 14 days."),
+    ]
+
+
+cases = [EvalCase(id="refunds", expected=Expected(output="Within 14 days."))]
+report = asyncio.run(run_golden_set(cases=cases, run=recorded, scorers=[exact_match()]))
+assert report.scorers["exactMatch"].mean == 1
+```
+
 ## API surface
 
 Everything public is listed in `lugos.evals.__all__`; the snapshot is [api/python/evals.pyi](../../api/python/evals.pyi).
@@ -47,7 +68,11 @@ Everything public is listed in `lugos.evals.__all__`; the snapshot is [api/pytho
 - `feedback_from(*, run_id, scores, clock, link)` and `format_feedback(records)`: one record per scorer of a run.
 - `case_from_run(*, id, input, events)` or `case_from_run(*, record, id)`: a regression case from a run that ended with `end`.
 - Data, frozen dataclasses: `EvalCase`, `Expected`, `TrajectoryEntry`, `JsonCase`, `RunCase`; `Scored` and `NotScored` (a `ScoreResult`, its `NotScoredCode`); `ScoredRun`, `ScorerInput`, `Passage`; `GoldenSetReport`, `CaseScores`, `TrialScores`, `TrialStats`, `ScorerSummary`, `SuiteStats`; `ThresholdCheck`; `ReportComparison`, `ScorerComparison`, `Unpaired`; `LabelPair`, `Agreement`; `Feedback`, `FeedbackLink`. Aliases: `TrajectoryOrder`, `ArgsMode`, `ArgsRule`, `CitedAccessor`, `Forbidden`.
-- `trajectory_match`, `abstained_correctly`, `citations_in_context`, `no_forbidden_source`: built-in scorers; a `Scorer` scores one `ScorerInput` as `Scored` or `NotScored`, never 0 for a run it cannot judge.
+- `run_golden_set(*, cases, run, scorers, summary_scorers, trials, pass_at, concurrency, run_ids)`: runs each case `trials` times, at most `concurrency` at once, and returns its `GoldenSetReport`; a scorer that raises gives `scorer_failed`, a `LugosConfigError` fails the set.
+- `define_scorer(*, name, score)` and `define_summary_scorer(*, name, score)`: a `Scorer` scores one `ScorerInput`, a `SummaryScorer` every run (`SummaryInput`), as `Scored` or `NotScored`, never 0 for a run it cannot judge; an empty name or a score outside [0, 1] raises `LugosConfigError`.
+- Built-in scorers: `exact_match`, `includes`, `json_match(*, ignore)`, `regex_match` (Python's `re` dialect, divergence D-24), `embedding_similarity(*, embedder)`, `schema_valid(validate)`, `trajectory_match`, `abstained_correctly`, `citations_in_context`, `no_forbidden_source`.
+- Judges on the caller's model: `judge_scorer(options, *, scale, trajectory)`, `pairwise_judge(options)` (a `PairwiseCompare` of a `PairwiseInput`, giving `PairwiseVerdicts` or `NotScored`) and `pairwise_scorer(compare, baseline_of)`; `JudgeOptions`, `JudgeScale`, `PairwiseVerdict`, `PairwiseResult`.
+- `scored_agent(agent, *, scorers, sample, sink, clock, link, max_pending, on_error, on_drop)`: a `ScoredAgent` that scores sampled runs off the hot path; `flush()` waits for the scorings pending.
 
 ## Non-goals
 

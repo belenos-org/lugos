@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Generic, Literal, TypeAlias, TypeVar
 
-from lugos.core import UNSET, Absent, AgentEvent, JsonValue, RunResult, Usage
+from lugos.core import UNSET, Absent, AgentEvent, JsonValue, LugosConfigError, RunResult, Usage
 
 NotScoredCode: TypeAlias = Literal[
     "not_applicable", "output_invalid", "judge_failed", "scorer_failed"
@@ -88,3 +88,22 @@ class ScorerInput(ScoredRun, Generic[Case_co]):
     """What a scorer receives: the case and the run of that case."""
 
     case: Case_co
+
+
+def check_score(name: str, result: object) -> ScoreResult:
+    """Return `result`, or raise `LugosConfigError` naming the scorer when it is not a result.
+
+    The type forbids anything else, but a scorer the type checker did not see must still fail.
+    """
+    if not isinstance(result, Scored | NotScored):
+        raise LugosConfigError(f"scorer {name} returned {result!r}, not Scored or NotScored")
+    if isinstance(result, Scored) and not 0 <= result.score <= 1:
+        raise LugosConfigError(f"scorer {name} returned {result.score}, outside [0, 1]")
+    return result
+
+
+def check_name(name: str) -> str:
+    """Return `name`, or raise `LugosConfigError` when it is empty."""
+    if name == "":
+        raise LugosConfigError("a scorer needs a non-empty name")
+    return name
