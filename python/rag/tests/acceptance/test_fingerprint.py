@@ -52,3 +52,32 @@ class FingerprintTest(OfflineAsyncTestCase):
         self.assertEqual(
             await vectors.fingerprint("d"), hashlib.sha256(text.encode("utf-8")).hexdigest()
         )
+
+    async def test_large_integers(self) -> None:
+        """FR-LANG31: given metadata holding integers past 2**53 and past the double range, when a
+        document is indexed, then its fingerprint hashes the reference's text, each integer the
+        double it rounds to and the one past the range null
+        """
+        vectors = memory_vector_port()
+        metadata: dict[str, JsonValue] = {
+            "i": 2**60,
+            "j": 2**53 + 1,
+            "k": 10**400,
+            "m": -(2**60),
+        }
+        await index_documents(
+            embedder=hash_embedder(8),
+            vectors=vectors,
+            chunking=ChunkOptions(size=60, overlap=10),
+            documents=[SourceDocument(document_id="d", text="x", metadata=metadata)],
+            signal=AbortController().signal,
+        )
+
+        # Written by JSON.stringify in the reference's runtime (Bun).
+        text = (
+            '["lugos.rag.v1","x",60,10,"hash:8",{"i":1152921504606847000,"j":9007199254740992,'
+            '"k":null,"m":-1152921504606847000}]'
+        )
+        self.assertEqual(
+            await vectors.fingerprint("d"), hashlib.sha256(text.encode("utf-8")).hexdigest()
+        )

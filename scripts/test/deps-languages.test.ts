@@ -219,6 +219,27 @@ describe('the Python graph of check-deps', () => {
     }
   })
 
+  it('FR-LANG7: given python/ with its eight distributions, when their build requirements are read, then each names uv_build at the exact version the root pyproject.toml pins for uv.lock', () => {
+    const root = readFileSync(join(ROOT, 'python', 'pyproject.toml'), 'utf8')
+    const pin = root.match(/"(uv_build==[^"]+)"/)?.[1]
+    expect(pin).toBe('uv_build==0.13.12')
+    const distributions = [
+      'core',
+      'testing',
+      'provider-http',
+      'tools',
+      'hitl',
+      'rag',
+      'evals',
+      'otel',
+    ]
+    const requires = distributions.map((directory) => {
+      const pyproject = readFileSync(join(ROOT, 'python', directory, 'pyproject.toml'), 'utf8')
+      return [directory, pyproject.match(/^requires = (.*)$/m)?.[1]]
+    })
+    expect(requires).toEqual(distributions.map((directory) => [directory, `["${pin}"]`]))
+  })
+
   it('FR-LANG7: given an import of lugos.provider_http planted in lugos.tools and a third-party runtime dependency in a pyproject.toml, when the graph check runs, then each fails naming the file and the rule', async () => {
     plant()
     expect(await scanPythonGraph(root, graph)).toEqual([])

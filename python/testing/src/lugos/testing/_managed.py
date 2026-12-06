@@ -201,6 +201,13 @@ def _fail(what: str) -> LugosConfigError:
     return LugosConfigError(f"memory store: {what}")
 
 
+def stamp(time: object) -> int:
+    """Return a time the clock read; one that is not an integer raises `LugosConfigError` (D-20)."""
+    if not isinstance(time, int) or isinstance(time, bool):
+        raise _fail("the clock gives integer milliseconds")
+    return time
+
+
 def tenant_of(scope: ScopeShape | None) -> str | None:
     """Return the tenant of a scope; the empty tenant raises `LugosConfigError`."""
     tenant = None if scope is None else scope.get("tenant")

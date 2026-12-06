@@ -20,6 +20,7 @@ from ._managed import (
     SummaryShape,
     check_prune,
     page,
+    stamp,
     tenant_of,
 )
 
@@ -56,7 +57,7 @@ class MemoryConversationStore:
         scope: ScopeShape | None = None,
     ) -> None:
         """Append one exchange, unless the id holds an exchange with the same `run_id`."""
-        partition = self._partition(scope)
+        partition, updated_at = self._partition(scope), stamp(self._clock.now())
         stored = partition.get(conversation_id)
         if stored is not None and any(e.run_id == exchange.run_id for e in stored.exchanges):
             return
@@ -65,7 +66,7 @@ class MemoryConversationStore:
         )
         partition[conversation_id] = _Held(
             exchanges=(*(() if stored is None else stored.exchanges), exchange),
-            summary={"id": conversation_id, "updated_at": self._clock.now(), "labels": labels},
+            summary={"id": conversation_id, "updated_at": updated_at, "labels": labels},
         )
 
     async def delete(self, id: str, *, scope: ScopeShape | None = None) -> Literal["ok", "missing"]:

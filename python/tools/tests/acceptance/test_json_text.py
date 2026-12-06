@@ -46,3 +46,31 @@ class JsonTextTest(OfflineAsyncTestCase):
             (output["originalBytes"], preview), (len(STRINGIFIED), STRINGIFIED[: len(preview)])
         )
         self.assertGreater(len(preview), 0)
+
+    async def test_array_index_keys(self) -> None:
+        """Given a tool capped at 64 bytes that returns an object whose array-index keys come
+        after another key, when it is called, then the preview starts with the index keys in
+        ascending numeric order, as the reference's JSON.stringify text does
+        """
+        value: JsonValue = {"b": "x" * 80, "10": 1, "2": 2}
+        stringified = '{"2":2,"10":1,"b":"' + "x" * 80 + '"}'
+
+        def execute(_input: JsonValue, _ctx: ToolContext) -> object:
+            return value
+
+        tool = define_tool(
+            name="export",
+            description="Export an object.",
+            input=ANY_OBJECT,
+            effect="read",
+            max_result_bytes=64,
+            execute=execute,
+        )
+        output = (await call_once(tool, answer=None)).results[0].output
+        assert isinstance(output, dict)
+        preview = output["preview"]
+        assert isinstance(preview, str)
+        self.assertEqual(
+            (output["originalBytes"], preview), (len(stringified), stringified[: len(preview)])
+        )
+        self.assertGreater(len(preview), len('{"2"'))

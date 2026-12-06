@@ -4,19 +4,27 @@
 """`request_byte_length` counts the bytes of the reference's `JSON.stringify` text.
 
 The expected lengths were computed by the reference's `requestByteLength` in its runtime (Bun),
-not by the code under test.
+and the expected text by its `JSON.stringify`, not by the code under test.
 """
 
 from lugos.core import (
+    AssistantMessage,
+    Budget,
+    Conversation,
+    ConversationExchange,
     JsonValue,
     ModelRequest,
     TextPart,
     ToolMessage,
     ToolResult,
     UserMessage,
+    define_agent,
     request_byte_length,
 )
-from lugos.testing import OfflineTestCase
+from lugos.testing import OfflineAsyncTestCase, OfflineTestCase
+
+from ..support.conversation_store import ConversationStoreDouble
+from ..support.scripted_model import ScriptedModel, text_turn
 
 
 class JsonTextTest(OfflineTestCase):
@@ -38,3 +46,23 @@ class JsonTextTest(OfflineTestCase):
         """
         request = ModelRequest(messages=(UserMessage(content=(TextPart(text="x\udc00"),)),))
         self.assertEqual(request_byte_length(request), 139)
+
+
+class HistoryTextTest(OfflineAsyncTestCase):
+    """The JSON text of a stored output placed in a conversation's history."""
+
+    async def test_array_index_keys(self) -> None:
+        """Given a conversation whose stored output is an object with array-index keys after
+        another key, when the next run of the conversation starts, then the assistant message of
+        its history holds the output's JSON.stringify text, index keys first in ascending order
+        """
+        store = ConversationStoreDouble()
+        output: JsonValue = {"b": 1, "10": 2, "2": 3, "a": [{"1": 0, "0": 1}]}
+        store.exchanges["c1"] = [ConversationExchange(run_id="r0", input="Q0", output=output)]
+        model = ScriptedModel([text_turn(["O1"])])
+        agent = define_agent(name="chat", model=model, budget=Budget(max_steps=1))
+        await agent.run("Q1", conversation=Conversation(store=store, id="c1")).result
+        text = '{"2":3,"10":2,"b":1,"a":[{"0":1,"1":0}]}'
+        self.assertEqual(
+            model.requests[0].messages[1], AssistantMessage(content=(TextPart(text=text),))
+        )

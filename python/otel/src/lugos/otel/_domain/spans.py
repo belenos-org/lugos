@@ -27,6 +27,7 @@ from lugos.core import (
     UsageReported,
 )
 
+from .json import json_text
 from .ports import Attributes, SpanKind
 
 GEN_AI_SEMCONV = "v0.1.0"
@@ -289,21 +290,6 @@ def _message(role: Literal["user", "assistant"], content: JsonValue) -> JsonValu
     """Return a message of the conventions' JSON schema with one text part, JSON as its text."""
     text = content if isinstance(content, str) else json_text(content)
     return {"role": role, "parts": [{"type": "text", "content": text}]}
-
-
-def json_text(value: JsonValue) -> str:
-    """`value` as compact JSON text, a float with an integral value written as an integer."""
-
-    def plain(item: JsonValue) -> JsonValue:
-        if isinstance(item, float) and item.is_integer() and abs(item) < 1e21:
-            return int(item)
-        if isinstance(item, list):
-            return [plain(each) for each in item]
-        if isinstance(item, dict):
-            return {key: plain(each) for key, each in item.items()}
-        return item
-
-    return json.dumps(plain(value), separators=(",", ":"), ensure_ascii=False)
 
 
 def _redacted(state: TraceState, value: JsonValue, where: RedactWhere) -> JsonValue:

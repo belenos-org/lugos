@@ -4,8 +4,10 @@
 
 `http.client` runs in a worker thread (`asyncio.to_thread`) and each chunk of the body comes back
 through the event loop as it arrives. An abort shuts the socket down from the loop's side, which
-ends the blocking call at once. It is the only module of lugos that imports a network module, and
-it is used only when the caller constructs it: nothing in lugos sends a request on its own.
+ends the blocking call at once. It is the only module of lugos that opens connections (FR-LANG37
+lists it with the test denial and two test helpers). `http_provider` uses it when the
+caller passes no transport (D9), and it connects only for a request that one of the caller's
+own model calls makes: nothing in lugos sends a request on its own.
 """
 
 import asyncio

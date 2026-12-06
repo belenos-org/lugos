@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: CECILL-C
 """JSON text as the reference's `JSON.stringify` writes it.
 
-Numbers are written as ECMAScript writes them (`1`, not `1.0`; `1e+21`), a lone surrogate is
+Numbers are written as ECMAScript writes them (`1`, not `1.0`; `1e+21`; an integer as the
+double it rounds to, or `null` past the double range), a lone surrogate is
 escaped, and an object puts the keys that are array indexes first, in ascending order, as every
 ECMAScript object does.
 """
@@ -51,7 +52,10 @@ def stringify(value: JsonValue | Sequence[JsonValue] | Mapping[str, JsonValue]) 
     if value is None or isinstance(value, bool):
         return json.dumps(value)
     if isinstance(value, int):
-        return str(value) if abs(value) < 10**21 and float(value) == value else _number(value)
+        try:
+            return _number(float(value))
+        except OverflowError:
+            return "null"
     if isinstance(value, float):
         return _number(value)
     if isinstance(value, str):

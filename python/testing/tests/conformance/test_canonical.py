@@ -40,3 +40,13 @@ class CanonicalJsonTest(OfflineTestCase):
         self.assertEqual(canonical(10**21), "1e+21")
         self.assertEqual(canonical(-(10**20)), "-100000000000000000000")
         self.assertEqual(canonical([True, None, 2]), "[true,null,2]")
+
+    def test_integers_are_rounded_to_doubles(self) -> None:
+        """An integer past 2**53 is written as the double it rounds to, as the reference's
+        canonicalize writes 2**60, -(2**60) and 2**53 + 1; one past the double range has no text
+        """
+        self.assertEqual(canonical(2**60), "1152921504606847000")
+        self.assertEqual(canonical(-(2**60)), "-1152921504606847000")
+        self.assertEqual(canonical(2**53 + 1), "9007199254740992")
+        with self.assertRaises(ValueError):
+            canonical(10**400)

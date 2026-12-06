@@ -167,11 +167,17 @@ def _double(value: int) -> float:
         return math.inf if value > 0 else -math.inf
 
 
+def _is_index(key: str) -> bool:
+    """Whether `key` is an array index, which an ECMAScript object orders first."""
+    return key.isdigit() and key.isascii() and str(int(key)) == key and int(key) < 2**32 - 1
+
+
 def json_text(value: JsonValue) -> str:
     """Return the text of `JSON.stringify(value)`.
 
     It is compact, writes numbers as ECMAScript does (`1`, not `1.0`; `1e-7`; a large integer
-    rounded to a double), keeps non-ASCII characters as they are and escapes lone surrogates.
+    rounded to a double), keeps non-ASCII characters as they are, escapes lone surrogates and
+    puts the keys that are array indexes first, in ascending order, as an ECMAScript object does.
     """
     if value is None or isinstance(value, bool):
         return json.dumps(value)
@@ -182,8 +188,9 @@ def json_text(value: JsonValue) -> str:
         return re.sub("[\ud800-\udfff]", lambda found: f"\\u{ord(found[0]):04x}", text)
     if isinstance(value, list):
         return "[" + ",".join(json_text(item) for item in value) + "]"
-    members = (f"{json_text(key)}:{json_text(item)}" for key, item in value.items())
-    return "{" + ",".join(members) + "}"
+    keys = sorted((key for key in value if _is_index(key)), key=int)
+    keys += [key for key in value if not _is_index(key)]
+    return "{" + ",".join(f"{json_text(key)}:{json_text(value[key])}" for key in keys) + "}"
 
 
 def json_byte_length(value: JsonValue) -> int:

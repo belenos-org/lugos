@@ -195,6 +195,13 @@ def _fail(what: str) -> LugosConfigError:
     return LugosConfigError(f"memory store: {what}")
 
 
+def stamp(time: object) -> int:
+    """Return a time the clock read; one that is not an integer raises `LugosConfigError` (D-20)."""
+    if not isinstance(time, int) or isinstance(time, bool):
+        raise _fail("the clock gives integer milliseconds")
+    return time
+
+
 def tenant_of(scope: ScopeShape | None) -> str | None:
     """Return the tenant of a scope; the empty tenant raises `LugosConfigError`."""
     tenant = None if scope is None else scope.get("tenant")
@@ -293,10 +300,10 @@ class Table(Generic[V]):
 
     def set(self, id: str, value: V, scope: ScopeShape | None) -> None:
         """Write `value`; a new row takes the scope's labels, a written one keeps its own."""
-        tenant = tenant_of(scope)
+        tenant, updated_at = tenant_of(scope), stamp(self._clock.now())
         held = self._held.get((tenant, id))
         labels = dict((scope or {}).get("labels", {})) if held is None else held.labels
-        row = Row(id=id, value=value, tenant=tenant, labels=labels, updated_at=self._clock.now())
+        row = Row(id=id, value=value, tenant=tenant, labels=labels, updated_at=updated_at)
         self._held[(tenant, id)] = row
 
     def delete(self, id: str, scope: ScopeShape | None) -> bool:

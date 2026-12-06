@@ -78,8 +78,10 @@ def canonical(value: JsonValue) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
-        exact = abs(value) < 10**21 and float(value) == value
-        return str(value) if exact else _number(float(value))
+        try:
+            return _number(float(value))
+        except OverflowError:
+            raise ValueError("canonical JSON: an integer past the double range") from None
     if isinstance(value, float):
         return _number(value)
     if isinstance(value, str):

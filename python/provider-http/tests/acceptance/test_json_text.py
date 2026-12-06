@@ -70,3 +70,12 @@ class JsonTextTest(OfflineAsyncTestCase):
         text = body.decode("utf-8")
         self.assertIn('{"role":"user","content":"x\\udc00"}', text)
         self.assertIn('"content":"{\\"s\\":\\"a\\\\ud800b\\"}"', text)
+
+    async def test_array_index_keys(self) -> None:
+        """Given a tool output whose object keys include array indexes after other keys, when a
+        chat model call sends it, then the tool message content puts the index keys first, in
+        ascending numeric order, as JSON.stringify does
+        """
+        output: JsonValue = {"b": 1, "10": 2, "2": 3, "a": [{"1": 0, "0": 1}]}
+        body = json.loads(await sent_body("q", output))
+        self.assertEqual(body["messages"][2]["content"], '{"2":3,"10":2,"b":1,"a":[{"0":1,"1":0}]}')
