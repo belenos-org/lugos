@@ -40,11 +40,23 @@ impl ToolInputSchema {
 const JSON_TYPES: [&str; 7] = ["array", "boolean", "integer", "null", "number", "object", "string"];
 
 /// The keywords whose value is a subschema or an array of subschemas.
-#[rustfmt::skip]
 const SUBSCHEMAS: [&str; 16] = [
-    "additionalItems", "additionalProperties", "allOf", "anyOf", "contains", "contentSchema",
-    "else", "if", "items", "not", "oneOf", "prefixItems", "propertyNames", "then",
-    "unevaluatedItems", "unevaluatedProperties",
+    "additionalItems",
+    "additionalProperties",
+    "allOf",
+    "anyOf",
+    "contains",
+    "contentSchema",
+    "else",
+    "if",
+    "items",
+    "not",
+    "oneOf",
+    "prefixItems",
+    "propertyNames",
+    "then",
+    "unevaluatedItems",
+    "unevaluatedProperties",
 ];
 
 /// The keywords whose value maps names to subschemas.

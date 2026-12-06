@@ -232,7 +232,7 @@ The estimates apply ratios to the reference's non-test lines (an assumption, to 
 | testing (wave 1) | 847 of 2,214 | 970 (910 to 1,040) | 1,150 / 1,080 | 1,295 (1,210 to 1,380) | 1,500 / 1,430 |
 | testing (whole package, from wave 2) | 2,214 | 2,578 to 2,851 (T19) | 3,050 / 2,900 (maintainer 5 Dec) | 3,126 to 3,400 (T19) | 3,650 / 3,450 (maintainer 5 Dec) |
 | provider-http | 1,605 | 1,850 (1,700 to 2,000) | 2,200 / 2,050 | 2,400 (2,250 to 2,600) | 2,800 / 2,650 |
-| tools | 500 | 520 (480 to 580) | 650 / 600 | 700 (650 to 760) | 850 / 780 |
+| tools | 500 | 520 (480 to 580) | 650 / 600 | 700 (650 to 760) | 850 / 820 (maintainer 6 Dec; the tripwire was 780 until T23 removed a `rustfmt::skip`, 785 lines) |
 | hitl (wave 2) | 1,238 | 1,424 to 1,733 (T19) | 1,900 / 1,780 (maintainer 5 Dec) | 1,733 to 2,105 (T19) | 2,300 / 2,150 (maintainer 5 Dec) |
 | rag (wave 2) | 446 | 446 to 558 (T19) | 650 / 580 (maintainer 5 Dec) | 640 to 771, SHA-256 included (T19) | 1,000 / 950 (maintainer 6 Dec; was 900 / 800 until T21b measured 879) |
 | evals (wave 2) | 1,420 | 1,420 to 1,704 (T19) | 2,000 / 1,950 (maintainer 6 Dec; was 1,900 / 1,750 until T20c2 measured 1,862) | 1,917 to 2,201 (T19) | 2,450 / 2,350 (maintainer 5 Dec; the tripwire was 2,250 until T21c2 measured 2,290) |
