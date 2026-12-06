@@ -206,7 +206,13 @@ describe('check-parity', () => {
       ).toBe(true)
     }
 
-    const inExit = check({ status: 'in exit (2026-12-20)' })
+    // Once every port is done the real maps hold no pending gap, so the exit rule is planted.
+    expect(check({ status: 'in exit (2026-12-20)' })).toEqual([])
+    const inExit = check({
+      map: replacePendingRow(TOOL_LOOP, (row) => row),
+      base: unportedModules(TOOL_LOOP),
+      status: 'in exit (2026-12-20)',
+    })
     expect(
       inExit.some((problem) => /is pending while the milestone is in exit/.test(problem)),
     ).toBe(true)
