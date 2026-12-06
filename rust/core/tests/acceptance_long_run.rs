@@ -3,7 +3,11 @@
 //! Ports: packages/core/test/acceptance/long-run.test.ts
 //!
 //! A long run (regression lugos-ho1). The reference bounds it with a 30-second timeout: a loop
-//! whose cost grows with each step does not finish in it. The test measures the same bound.
+//! whose cost grows with each step does not finish in it. The test keeps the same 30-second bound
+//! on the run's cost, measured as the CPU time of the thread that drives the run (the runtime
+//! starts no thread), so that a loaded machine, where the thread waits for a processor, does not
+//! fail it. Where the system gives no thread CPU time, it measures the elapsed time, as the
+//! reference does.
 
 mod support;
 
@@ -16,9 +20,18 @@ use lugos_core::{
 };
 use serde_json::json;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use support::{returning, settings, tool_turn};
 
 const STEPS: u64 = 10_000;
+
+/// The CPU time the calling thread has run, from Linux's `/proc/thread-self/schedstat`; `None`
+/// where the system does not give it.
+fn thread_cpu_time() -> Option<Duration> {
+    let text = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
+    let nanoseconds = text.split_whitespace().next()?.parse().ok()?;
+    Some(Duration::from_nanos(nanoseconds))
+}
 
 /// A model that asks for the `noop` tool at every step.
 struct Looping;
@@ -37,7 +50,7 @@ impl ModelPort for Looping {
 /// with max_steps and exactly one terminal event
 #[test]
 fn a_long_run_ends_with_max_steps() {
-    let began = std::time::Instant::now();
+    let (cpu, wall) = (thread_cpu_time(), Instant::now());
     let mut options = settings::<()>("long");
     let mut noop = returning("noop", json!(null));
     noop.spec.description = "Does nothing.".to_owned();
@@ -61,7 +74,11 @@ fn a_long_run_ends_with_max_steps() {
     });
 
     assert_eq!(started, STEPS);
-    assert!(began.elapsed().as_secs() < 30, "{:?}", began.elapsed());
+    let cost = match (cpu, thread_cpu_time()) {
+        (Some(before), Some(after)) => after - before,
+        _ => wall.elapsed(),
+    };
+    assert!(cost < Duration::from_secs(30), "{cost:?} of CPU time, {:?} elapsed", wall.elapsed());
     assert_eq!(
         terminals,
         [AgentEvent::RunFinished { stop_reason: StopReason::MaxSteps, output: None }]
