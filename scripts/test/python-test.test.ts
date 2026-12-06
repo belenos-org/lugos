@@ -24,7 +24,7 @@ const report = (lines: [number, number], branches: [number, number]) => ({
 
 describe('py-test coverage', () => {
   it('covers the packages the reference covers that Python implements, at the reference thresholds', () => {
-    expect(PY_COVERED).toEqual(['core', 'tools', 'otel'])
+    expect(PY_COVERED).toEqual(['core', 'tools', 'hitl', 'rag', 'evals', 'otel'])
     expect(PY_COVERAGE_THRESHOLDS).toEqual({ lines: 90, branches: 85 })
   })
 

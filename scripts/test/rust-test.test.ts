@@ -49,9 +49,9 @@ describe('crate coverage', () => {
     expect(crateCoverage({ data: 'x' }, '/app', 'core')).toBeNull()
   })
 
-  it('FR-LANG27: holds lugos-core and lugos-tools to 90 % of lines and 85 % of regions', () => {
+  it('FR-LANG27, FR-LANG32: holds lugos-core, lugos-tools and the wave-2 crates to 90 % of lines and 85 % of regions', () => {
     expect(RS_COVERAGE_THRESHOLDS).toEqual({ lines: 90, regions: 85 })
-    expect(RS_COVERED).toEqual(['core', 'tools'])
+    expect(RS_COVERED).toEqual(['core', 'tools', 'hitl', 'rag', 'evals', 'otel'])
   })
 
   it('FR-LANG27: given a covered crate below either threshold, or with no coverage data, when rs-test checks it, then each miss fails naming the crate', () => {
