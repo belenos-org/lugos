@@ -57,10 +57,11 @@ class MemoryConversationStore:
         scope: ScopeShape | None = None,
     ) -> None:
         """Append one exchange, unless the id holds an exchange with the same `run_id`."""
-        partition, updated_at = self._partition(scope), stamp(self._clock.now())
+        partition = self._partition(scope)
         stored = partition.get(conversation_id)
         if stored is not None and any(e.run_id == exchange.run_id for e in stored.exchanges):
             return
+        updated_at = stamp(self._clock.now())
         labels = (
             dict((scope or {}).get("labels", {})) if stored is None else stored.summary["labels"]
         )

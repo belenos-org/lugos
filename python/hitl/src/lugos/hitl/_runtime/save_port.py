@@ -13,6 +13,7 @@ from lugos.core import (
     Clock,
     JournalEntry,
     Lease,
+    LugosConfigError,
     RunRecord,
     RunStore,
     RunWrite,
@@ -20,6 +21,21 @@ from lugos.core import (
     SaveEnd,
     SaveEntry,
 )
+
+
+def now_of(clock: Clock) -> int:
+    """Return the time `clock` reads; one that is not an integer raises `LugosConfigError`.
+
+    Request records and leases hold integer milliseconds (D-20), so a float clock, such as
+    `time.time() * 1000`, is refused before anything is written.
+    """
+    return _milliseconds(clock.now())
+
+
+def _milliseconds(time: object) -> int:
+    if not isinstance(time, int) or isinstance(time, bool):
+        raise LugosConfigError("approvals: the clock gives integer milliseconds")
+    return time
 
 
 class LeasedPort:
@@ -55,7 +71,7 @@ class LeasedPort:
 
     async def save(self, save: Save) -> Literal["ok", "lost"]:
         """Execute one save point under the lease, renewing it or releasing it."""
-        expires_at = self._clock.now() + self._lease_ms
+        expires_at = now_of(self._clock) + self._lease_ms
         if isinstance(save, SaveEntry) or save.point != "created":
             if self._run_id is None:
                 return "lost"

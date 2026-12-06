@@ -42,7 +42,7 @@ from .._domain.requests import (
     records_for,
     resumable_by,
 )
-from .save_port import LeasedPort
+from .save_port import LeasedPort, now_of
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -133,7 +133,7 @@ class ApprovalDesk:
     ) -> list[ApprovalRecord | None]:
         """Return the request records of a run's requests as read now; see `records_for`."""
         stored = [await self._store.get(request.request_id) for request in state.approvals]
-        now = self._clock.now()
+        now = now_of(self._clock)
         read = [None if record is None else read_at(record, now) for record in stored]
         return records_for(run_id, state.approvals, read)
 
@@ -155,7 +155,7 @@ class ApprovalDesk:
                 raise LugosConfigError(f"run {run_id} has no run record: run it durable")
         writes = [
             await self._store.put(record)
-            for record in new_records(interrupts, options, self._clock.now())
+            for record in new_records(interrupts, options, now_of(self._clock))
         ]
         if interrupts and runs is None:
             state = interrupts[0].state
@@ -167,7 +167,7 @@ class ApprovalDesk:
     async def get(self, request_id: str) -> ApprovalRecord | None:
         """Return the record as read now, so that an overdue pending request reads `expired`."""
         record = await self._store.get(request_id)
-        return None if record is None else read_at(record, self._clock.now())
+        return None if record is None else read_at(record, now_of(self._clock))
 
     async def answer(self, request_id: str, input: AnswerInput) -> AnswerOutcome:
         """Answer a pending request; repeating the same answer returns the same record.
@@ -179,7 +179,7 @@ class ApprovalDesk:
         stored = await self._store.get(request_id)
         if stored is None:
             return AnswerOutcome(kind="missing")
-        now = self._clock.now()
+        now = now_of(self._clock)
         decided = decide_answer(read_at(stored, now), input, now)
         if isinstance(decided, AnswerOutcome):
             return decided
@@ -256,7 +256,7 @@ class ApprovalDesk:
             return ResumeUnavailable(reason="missing")
         if record.status == "ended" and record.end is not None:
             return ResumeEnded(end=record.end)
-        now = self._clock.now()
+        now = now_of(self._clock)
         if record.lease is not None and now < record.lease.expires_at:
             return ResumeUnavailable(reason="claimed")
         state = record.state
@@ -282,7 +282,7 @@ class ApprovalDesk:
 
     async def queue(self, assignee: str) -> tuple[ApprovalRecord, ...]:
         """Return the assignee's pending requests, by creation time; expired ones are left out."""
-        now = self._clock.now()
+        now = now_of(self._clock)
         pending = await self._store.pending_for(assignee)
         return tuple(record for record in pending if read_at(record, now).status == "pending")
 
