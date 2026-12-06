@@ -30,8 +30,9 @@ class JsonTextTest(OfflineTestCase):
     """The text is the reference's, byte for byte."""
 
     def test_numbers_and_keys(self) -> None:
-        """given numbers, strings and objects whose keys are array indexes, when json_text writes
-        them, then the text is what JSON.stringify writes
+        """given numbers (integers past 2**53 included, rounded to a double as JSON.parse holds
+        them), strings and objects whose keys are array indexes, when json_text writes them, then
+        the text is what JSON.stringify writes
         """
         cases: list[tuple[JsonValue, str]] = [
             (1.0, "1"),
@@ -39,6 +40,10 @@ class JsonTextTest(OfflineTestCase):
             (0.1 + 0.2, "0.30000000000000004"),
             (1e21, "1e+21"),
             (10**21, "1e+21"),
+            (10**21 + 1, "1e+21"),
+            (2**53 + 1, "9007199254740992"),
+            (-(2**60), "-1152921504606847000"),
+            (10**400, "null"),
             (1.5e-7, "1.5e-7"),
             (0.000001, "0.000001"),
             (-0.0, "0"),

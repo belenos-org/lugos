@@ -44,6 +44,14 @@ def _number(value: float) -> str:
     return ("-" if value < 0 else "") + text
 
 
+def _double(value: int) -> float:
+    """Return the double an ECMAScript number holds for an integer: rounded, or infinite."""
+    try:
+        return float(value)
+    except OverflowError:
+        return math.inf if value > 0 else -math.inf
+
+
 def _string(text: str) -> str:
     """Write a string as `JSON.stringify` does; a lone surrogate is escaped."""
     written = json.dumps(text, ensure_ascii=False)
@@ -70,7 +78,7 @@ def json_text(value: JsonValue) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
-        return str(value) if abs(value) < 10**21 and float(value) == value else _number(value)
+        return _number(_double(value))
     if isinstance(value, float):
         return _number(value)
     if isinstance(value, str):
