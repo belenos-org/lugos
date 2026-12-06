@@ -3,7 +3,9 @@
 // Usage: bun scripts/rs-pack.ts — the `rs-pack` stage (FR-LANG29; ADR 0018, section 8), in the
 // stable Rust image, offline: `cargo package --workspace` packs and verifies the four crates
 // (each crate that depends on the unpublished `lugos-core` is verified against the archives of the
-// same run, which cargo serves from a local registry); each `.crate` is read back
+// same run, which cargo serves from a local registry), in its own target folder
+// (`.cache/rs-pack-verify`), cleared first of the lugos crates' builds and of their copies unpacked
+// in CARGO_HOME, since cargo would reuse both at the same version (`clearStaleLugos`); each `.crate` is read back
 // (`scripts/lib/rs-pack.ts`), unpacked into `.cache/rs-pack-<crate>/`, dated now rather than with
 // the fixed date cargo gives every file, so that cargo never reuses a build of earlier contents
 // (two levels below the root, so that the tests find `conformance/` and the cassettes where the
@@ -13,12 +15,14 @@
 // none. Exits 1 on any problem.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, readdirSync, rmSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { crateProblems, unpackCrate, usageTestsOf } from './lib/rs-pack.ts'
+import { clearStaleLugos, crateProblems, unpackCrate, usageTestsOf } from './lib/rs-pack.ts'
 
 const root = process.cwd()
 const workspace = join(root, 'rust')
-const packaged = join(workspace, 'target/package')
+const verify = join(root, '.cache', 'rs-pack-verify')
+const packaged = join(verify, 'package')
 
 const run = (program: string, args: string[], cwd = root) => {
   const result = spawnSync(program, args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
@@ -26,10 +30,11 @@ const run = (program: string, args: string[], cwd = root) => {
 }
 
 rmSync(packaged, { recursive: true, force: true })
+clearStaleLugos(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), verify)
 // The tree was checked by the stages before; the images have no git to tell clean from dirty.
 const pack = spawnSync(
   'cargo',
-  ['package', '--workspace', '--offline', '--locked', '--allow-dirty'],
+  ['package', '--workspace', '--offline', '--locked', '--allow-dirty', '--target-dir', verify],
   { cwd: workspace, stdio: 'inherit' },
 )
 if (pack.status !== 0) {

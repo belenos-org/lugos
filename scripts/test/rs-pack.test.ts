@@ -8,6 +8,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -17,7 +18,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { crateProblems, unpackCrate, usageTestsOf } from '../lib/rs-pack.ts'
+import { clearStaleLugos, crateProblems, unpackCrate, usageTestsOf } from '../lib/rs-pack.ts'
 
 const MANIFEST = [
   '[package]',
@@ -105,6 +106,80 @@ describe('unpackCrate', () => {
     expect(readFileSync(join(directory, 'src/lib.rs'), 'utf8')).toBe('new')
     expect(existsSync(join(directory, 'src/gone.rs'))).toBe(false)
     expect(statSync(join(directory, 'src/lib.rs')).mtimeMs).toBeGreaterThan(statSync(build).mtimeMs)
+    rmSync(folder, { recursive: true, force: true })
+  })
+})
+
+/** Creates each path under `root`, as a folder when it ends with `/`, else as an empty file. */
+function plant(root: string, paths: string[]): void {
+  for (const path of paths) {
+    const full = join(root, path)
+    mkdirSync(path.endsWith('/') ? full : join(full, '..'), { recursive: true })
+    if (!path.endsWith('/')) writeFileSync(full, '')
+  }
+}
+
+/** Every file and folder under `root`, relative, sorted. */
+function tree(root: string): string[] {
+  return (readdirSync(root, { recursive: true }) as string[]).sort()
+}
+
+describe('clearStaleLugos', () => {
+  it('FR-LANG29: given the unpacked lugos crates of a temporary registry and their builds in the verify target folder, beside crates.io sources and builds, when rs-pack clears them before packing, then exactly the lugos ones are gone, so the verify builds the current contents of every lugos crate', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'rs-pack-'))
+    const cargoHome = join(folder, 'cargo')
+    const target = join(folder, 'verify')
+    plant(cargoHome, [
+      'registry/src/-8616779cb9968e6a/lugos-core-0.1.0/src/lib.rs',
+      'registry/src/-8616779cb9968e6a/lugos-testing-0.1.0/src/lib.rs',
+      'registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs',
+      'registry/src/index.crates.io-1949cf8c6b5b557f/lugos-core-0.1.0/src/lib.rs',
+    ])
+    plant(target, [
+      'debug/.fingerprint/lugos-core-0123456789abcdef/lib-lugos_core',
+      'debug/.fingerprint/serde-0123456789abcdef/lib-serde',
+      'debug/deps/liblugos_core-0123456789abcdef.rlib',
+      'debug/deps/liblugos_core-0123456789abcdef.rmeta',
+      'debug/deps/lugos_core-0123456789abcdef.d',
+      'debug/deps/libserde-0123456789abcdef.rlib',
+      'debug/build/lugos-core-0123456789abcdef/output',
+      'debug/build/serde-0123456789abcdef/output',
+      'debug/incremental/lugos_core-0123456789abcdef/s-1/',
+      'package/lugos-core-0.1.0.crate',
+    ])
+
+    clearStaleLugos(cargoHome, target)
+
+    expect(tree(join(cargoHome, 'registry/src'))).toEqual([
+      '-8616779cb9968e6a',
+      'index.crates.io-1949cf8c6b5b557f',
+      'index.crates.io-1949cf8c6b5b557f/lugos-core-0.1.0',
+      'index.crates.io-1949cf8c6b5b557f/lugos-core-0.1.0/src',
+      'index.crates.io-1949cf8c6b5b557f/lugos-core-0.1.0/src/lib.rs',
+      'index.crates.io-1949cf8c6b5b557f/serde-1.0.229',
+      'index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src',
+      'index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs',
+    ])
+    expect(tree(target)).toEqual([
+      'debug',
+      'debug/.fingerprint',
+      'debug/.fingerprint/serde-0123456789abcdef',
+      'debug/.fingerprint/serde-0123456789abcdef/lib-serde',
+      'debug/build',
+      'debug/build/serde-0123456789abcdef',
+      'debug/build/serde-0123456789abcdef/output',
+      'debug/deps',
+      'debug/deps/libserde-0123456789abcdef.rlib',
+      'debug/incremental',
+      'package',
+      'package/lugos-core-0.1.0.crate',
+    ])
+    rmSync(folder, { recursive: true, force: true })
+  })
+
+  it('given a CARGO_HOME and a target folder that do not exist yet, when rs-pack clears them, then nothing fails', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'rs-pack-'))
+    expect(() => clearStaleLugos(join(folder, 'cargo'), join(folder, 'verify'))).not.toThrow()
     rmSync(folder, { recursive: true, force: true })
   })
 })

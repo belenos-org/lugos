@@ -4,7 +4,8 @@
 // read back: each holds the licence copies and its README, and its normalized `Cargo.toml` keeps
 // the fields of FR-LANG19. Nothing here publishes.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 
 /** The files every archive holds at its top folder. */
 const REQUIRED = ['LICENSE', 'LICENSE.fr', 'README.md']
@@ -54,4 +55,34 @@ export function unpackCrate(archive: string, directory: string): string | undefi
     encoding: 'utf8',
   })
   return unpack.status === 0 ? undefined : `could not be unpacked: ${unpack.stderr}`
+}
+
+/** A lugos crate's folder or file, as cargo names it in a source or target folder. */
+const LUGOS = /^(?:lib)?lugos[-_]/
+
+/** The entries of `directory` (none when it does not exist). */
+function entries(directory: string): string[] {
+  return existsSync(directory) ? readdirSync(directory) : []
+}
+
+/**
+ * Removes what lets `cargo package --workspace` verify a crate against earlier contents of
+ * another lugos crate of the same version: the copies of the archives unpacked into
+ * `<cargoHome>/registry/src/-<hash>/` (the temporary local registries, whose names start with
+ * `-`; crates.io sources are kept), which cargo never unpacks again, and, in the verify
+ * `target` folder, the builds of the lugos crates (`.fingerprint`, `deps`, `build` and
+ * `incremental` of each profile), which cargo fingerprints by name and version only, as a
+ * registry source cannot change. The other crates' builds stay cached.
+ */
+export function clearStaleLugos(cargoHome: string, target: string): void {
+  const sources = join(cargoHome, 'registry', 'src')
+  for (const registry of entries(sources).filter((name) => name.startsWith('-')))
+    for (const crate of entries(join(sources, registry)).filter((name) => LUGOS.test(name)))
+      rmSync(join(sources, registry, crate), { recursive: true, force: true })
+  for (const profile of entries(target))
+    for (const kind of ['.fingerprint', 'deps', 'build', 'incremental']) {
+      const folder = join(target, profile, kind)
+      for (const name of entries(folder).filter((entry) => LUGOS.test(entry)))
+        rmSync(join(folder, name), { recursive: true, force: true })
+    }
 }
