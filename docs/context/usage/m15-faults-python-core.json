@@ -196,7 +196,7 @@
       "translates": "output-request-format-text",
       "guarantee": "With output=, every request carries response_format JsonFormat(schema) and the answer is parsed and validated.",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "conversation-last-zero-accepted",
@@ -240,7 +240,7 @@
       "translates": "ch-caller-signal-ignored",
       "guarantee": "Aborting the caller's signal= of Agent.run ends the run with stop reason aborted.",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "ch-system-after-user",
@@ -275,7 +275,8 @@
       "failures": [
         "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_call_then_result",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
-        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_tool_error_reaches_the_model"
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_tool_error_reaches_the_model",
+        "tests.usage.test_search_documents_through_a_vector_port.SearchDocumentsThroughAVectorPortTest.test_search_filtered_by_tenant"
       ]
     },
     {
@@ -319,6 +320,7 @@
       "outcome": "caught",
       "failures": [
         "tests.acceptance.test_recovery.JournalTest.test_begin_and_settle",
+        "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_four_at_once_by_default",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_max_parallel_tools"
       ]
     },
@@ -434,7 +436,7 @@
       "translates": "write-tool-not-journaled",
       "guarantee": "A durable run saves begin and settle around each write or external tool call.",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "external-not-journaled",
@@ -478,7 +480,7 @@
       "translates": "hook-not-abortable",
       "guarantee": "On abort the run ends at once without waiting for a middleware hook or the output validator.",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "ch-tool-step-zero",
@@ -892,7 +894,7 @@
       "translates": "after-tool-interrupt-allowed",
       "guarantee": "An Interrupt from after_tool ends the run with RunFailed {name: LugosConfigError, code: config_invalid}.",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "before-tool-deny-asks-approval",
@@ -1078,6 +1080,7 @@
       "failures": [
         "tests.acceptance.test_conversation.ConversationTest.test_history",
         "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.unit.test_json_text.HistoryTextTest.test_array_index_keys",
         "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
       ]
     },
@@ -1088,6 +1091,7 @@
       "outcome": "caught",
       "failures": [
         "tests.acceptance.test_conversation.ConversationTest.test_history",
+        "tests.unit.test_json_text.HistoryTextTest.test_array_index_keys",
         "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
       ]
     },
