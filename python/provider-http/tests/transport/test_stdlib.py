@@ -8,6 +8,7 @@ through; every other attempt is refused and recorded there, so the suite-wide de
 """
 
 import asyncio
+import threading
 import time
 from collections.abc import AsyncIterator
 
@@ -16,7 +17,7 @@ from lugos.provider_http import stdlib_transport
 from lugos.testing import NetworkAttempt, OfflineAsyncTestCase
 
 from .. import SUITE_DENIAL
-from ..support.loopback import Loopback, socket_functions
+from ..support.loopback import Loopback, held, socket_functions
 
 
 async def next_chunk(body: AsyncIterator[bytes]) -> bytes:
@@ -157,6 +158,32 @@ class StdlibTransportTest(OfflineAsyncTestCase):
                 HttpRequest(url=f"{self.loopback.url}/hang"), controller.signal
             )
         self.assertEqual(len(self.loopback.requests), count)
+
+    async def test_abort_during_connect(self) -> None:
+        """FR-LANG43: given a connect, or the start of the request once connected, still under way
+        when the signal fires, when the transport posts a request, then the send raises the
+        signal's reason at once, and once the worker goes on the transport opens no second
+        connection and the server receives no request
+        """
+        for method in ("connect", "request"):
+            with self.subTest(method):
+                proceed = threading.Event()
+                controller = AbortController()
+                reason = RuntimeError("stop")
+                with held(proceed, method) as connects:
+                    asyncio.get_running_loop().call_later(0.1, controller.abort, reason)
+                    started = time.monotonic()
+                    with self.assertRaises(RuntimeError) as raised:
+                        await stdlib_transport().send(
+                            HttpRequest(url=f"{self.loopback.url}/echo", method="POST", body=b"{}"),
+                            controller.signal,
+                        )
+                    self.assertIs(raised.exception, reason)
+                    self.assertLess(time.monotonic() - started, 1.0)
+                    proceed.set()
+                    # The worker thread goes on now; give it the time a request would take.
+                    await asyncio.sleep(0.5)
+                self.assertEqual((len(connects), self.loopback.requests), (1, []))
 
     async def test_schemes(self) -> None:
         """Given an https URL to the plain HTTP loopback server and an ftp URL, when the transport

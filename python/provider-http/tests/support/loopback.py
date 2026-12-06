@@ -11,6 +11,9 @@ attempt in its own list.
 import socket
 import socketserver
 import threading
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler
 
 from lugos.testing import NetworkDenial, deny_network
@@ -29,6 +32,38 @@ def socket_functions() -> tuple[object, ...]:
         socket.create_connection,
         socket.getaddrinfo,
     )
+
+
+@contextmanager
+def held(proceed: threading.Event, method: str) -> Generator[list[None]]:
+    """Hold every call of `HTTPConnection.<method>` (`connect` or `request`) until `proceed` is set.
+
+    Yields the list of connects started, which the test reads to see whether the transport opened
+    a second connection after an abort.
+    """
+    connects: list[None] = []
+    connect: Callable[..., None] = HTTPConnection.connect
+    request: Callable[..., None] = HTTPConnection.request
+
+    def counted(connection: HTTPConnection) -> None:
+        connects.append(None)
+        connect(connection)
+
+    held_call = counted if method == "connect" else request
+
+    def hold(connection: HTTPConnection, *args: object, **options: object) -> None:
+        proceed.wait(PATIENCE)
+        held_call(connection, *args, **options)
+
+    replaced = {"connect": counted} | {method: hold}
+    originals = {"connect": connect, "request": request}
+    for name, function in replaced.items():
+        setattr(HTTPConnection, name, function)
+    try:
+        yield connects
+    finally:
+        for name, function in originals.items():
+            setattr(HTTPConnection, name, function)
 
 
 class Loopback:

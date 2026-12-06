@@ -27,6 +27,8 @@ class _Exchange:
 
     def __init__(self, connection: HTTPConnection) -> None:
         self.connection = connection
+        # Once closed, a send must fail rather than open a new connection behind the abort.
+        self.connection.auto_open = 0
         self.socket: socket.socket | None = None
         self.closed = False
 
@@ -36,6 +38,7 @@ class _Exchange:
         self.socket = self.connection.sock
         if self.closed:
             self.close()
+            raise ConnectionAbortedError("stdlib_transport: aborted while connecting")
         self.connection.request(request.method, target, request.body or None, dict(request.headers))
         return self.connection.getresponse()
 
