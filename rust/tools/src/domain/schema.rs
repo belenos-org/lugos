@@ -39,18 +39,35 @@ impl ToolInputSchema {
 /// The JSON Schema types; any other `type`, such as `date`, has no JSON form.
 const JSON_TYPES: [&str; 7] = ["array", "boolean", "integer", "null", "number", "object", "string"];
 
-/// The first `type` of `schema` or of its subschemas that JSON Schema does not have. The values of
-/// `const`, `default`, `enum` and `examples` are data, not schemas.
+/// The keywords whose value is a subschema or an array of subschemas.
+#[rustfmt::skip]
+const SUBSCHEMAS: [&str; 16] = [
+    "additionalItems", "additionalProperties", "allOf", "anyOf", "contains", "contentSchema",
+    "else", "if", "items", "not", "oneOf", "prefixItems", "propertyNames", "then",
+    "unevaluatedItems", "unevaluatedProperties",
+];
+
+/// The keywords whose value maps names to subschemas.
+const SUBSCHEMA_MAPS: [&str; 5] =
+    ["$defs", "definitions", "dependentSchemas", "patternProperties", "properties"];
+
+/// The first `type` of `schema` or of its subschemas that JSON Schema does not have, which the
+/// reference's plain `{ schema, validate }` form does not check (divergence D-25). Only subschemas
+/// are read: the values of `const`, `default`, `enum`, `example`, `examples` and of any other
+/// keyword are data, not schemas.
 pub(crate) fn unknown_type(schema: &Value) -> Option<&str> {
-    match schema {
-        Value::Object(map) => map.iter().find_map(|(key, value)| match (key.as_str(), value) {
-            ("const" | "default" | "enum" | "examples", _) => None,
-            ("type", Value::String(name)) => {
-                (!JSON_TYPES.contains(&name.as_str())).then_some(name.as_str())
-            }
-            _ => unknown_type(value),
-        }),
-        Value::Array(items) => items.iter().find_map(unknown_type),
+    let Value::Object(map) = schema else { return None };
+    map.iter().find_map(|(key, value)| match (key.as_str(), value) {
+        ("type", Value::String(name)) => {
+            (!JSON_TYPES.contains(&name.as_str())).then_some(name.as_str())
+        }
+        (key, Value::Object(schemas)) if SUBSCHEMA_MAPS.contains(&key) => {
+            schemas.values().find_map(unknown_type)
+        }
+        (key, Value::Array(schemas)) if SUBSCHEMAS.contains(&key) => {
+            schemas.iter().find_map(unknown_type)
+        }
+        (key, _) if SUBSCHEMAS.contains(&key) => unknown_type(value),
         _ => None,
-    }
+    })
 }

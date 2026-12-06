@@ -6,8 +6,8 @@
 //! `config_invalid` error when the tool is defined, before any agent runs. Rust's types refuse the
 //! reference's non-integer and non-finite numbers; lugos has no timer, so a time limit also needs
 //! the caller's `timeout_signal` (divergence D-7). A schema is JSON written by hand, so the
-//! reference's date and non-object cases are a `type` JSON Schema does not have and a `Value` that
-//! is not an object.
+//! reference's date and non-object cases are a `type` JSON Schema does not have (divergence D-25)
+//! and a `Value` that is not an object.
 
 use futures::FutureExt;
 use futures::future::BoxFuture;
