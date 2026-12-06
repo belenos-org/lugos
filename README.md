@@ -70,6 +70,8 @@ All packages share one version and are released together; [Versioning and the pu
 
 **Standards.** [The conformance table](docs/standards.md) lists each standard lugos follows, its version, the parts covered and not covered, and the tests that are the evidence.
 
+**Python and Rust.** [`python/`](python/README.md) and [`rust/`](rust/README.md) hold hand-written, idiomatic implementations of `core`, `testing`, `provider-http`, `tools`, `hitl`, `rag`, `evals` and `otel` (pre-alpha, not published). The TypeScript packages are the reference: their tests are the specification, counted by a parity map per language ([`conformance/parity/`](conformance/parity/python.md)); fixtures the reference writes are reproduced byte for byte; a durable run interrupted in one language resumes in another; and each intended difference is listed in [`conformance/divergences.md`](conformance/divergences.md) with its reason ([ADR 0018](docs/decisions/0018-multi-language-ports.md)).
+
 ---
 
 ## Quick look
@@ -511,6 +513,7 @@ Each example runs offline in CI, with scripted models.
 - Bun 1.4+ (primary) or Node 22+ (tested on Node 22, 24 and 26).
 - TypeScript 5.x, ESM only.
 - Any chat-completions-compatible inference endpoint for the provider package.
+- The language implementations: Python 3.11 or later with no runtime dependency; Rust edition 2024, 1.85 or later, with no async runtime and no HTTP client.
 
 ## Roadmap
 
@@ -531,6 +534,7 @@ Each example runs offline in CI, with scripted models.
 | M12 (accepted) | `models`: fallback, routing, response caching and rate limiting of model calls, a prompt source; token details and error codes |
 | M13 (accepted) | `context`: the `prepareModel` request hook, compaction, tool selection and redaction; the todo and agent tools; usage reported by a tool; cache hints through `body` |
 | M14 (accepted) | `governance`: managed stores that delete, prune and list per tenant, scoped views, erasure by subject, audited agent, desk and stores, encrypting store wrappers; GenAI metrics and trace propagation in `otel`; `meta` in `mcp` |
+| M15 (in exit) | Python and Rust implementations of eight packages, gated by a cross-language suite: the reference's tests as the specification, parity maps, shared fixtures and durable runs across languages |
 
 ## Contributing
 

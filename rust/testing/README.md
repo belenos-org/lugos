@@ -1,6 +1,6 @@
 # lugos-testing
 
-> **Status: pre-alpha, not published.** The Rust implementation of the wave-1 part of `@lugos/testing` (milestone M15).
+> **Status: pre-alpha, not published.** The Rust implementation of `@lugos/testing` (milestone M15, waves 1 and 2).
 
 ## Purpose
 

@@ -1,6 +1,6 @@
 # lugos in Python
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [packages/](../packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [packages/](../packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
 
 ## Packages
 
@@ -10,12 +10,12 @@
 | [lugos-testing](testing/README.md) | `lugos.testing` | Scripted models, fixed clocks, no network, cassettes, port contracts, canonical JSON, a hash embedder and a memory vector port |
 | [lugos-provider-http](provider-http/README.md) | `lugos.provider_http` | HTTP inference endpoints in three wire formats, embeddings and transcription |
 | [lugos-tools](tools/README.md) | `lugos.tools` | Tools from a schema, retries, a todo list, subagents |
-| [lugos-evals](evals/README.md) | `lugos.evals` | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers (wave 2, in progress) |
-| [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2, in progress) |
+| [lugos-evals](evals/README.md) | `lugos.evals` | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers (wave 2) |
+| [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2) |
 | [lugos-rag](rag/README.md) | `lugos.rag` | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing (wave 2) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
 
-Wave 2 adds `hitl` (started), `rag` (done), `evals` (started) and `otel` (done).
+Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`.
 
 ## Install
 

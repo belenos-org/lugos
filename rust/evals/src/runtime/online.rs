@@ -193,6 +193,7 @@ impl<C: Send + Sync + 'static> ScoredAgent<C> {
     }
 
     /// Runs the pending scorings; completes once none is pending.
+    // The scorings run only when the caller drives this future (divergence D-15).
     pub fn flush(&self) -> impl Future<Output = ()> + Send + use<C> {
         let shared = Arc::clone(&self.shared);
         futures::future::poll_fn(move |context| {

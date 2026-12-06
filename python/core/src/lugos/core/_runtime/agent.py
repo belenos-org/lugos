@@ -50,6 +50,8 @@ class OutputSchema:
     """
 
     schema: JsonSchema
+    # The validator returns JSON data, so it cannot turn the answer into another kind of object
+    # (divergence D-4).
     validate: Validator[JsonValue]
 
 

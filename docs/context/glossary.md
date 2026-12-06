@@ -51,7 +51,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | ~~**Price table**~~ | Removed on 2026-11-30 ([ADR 0002, amendment of 2026-11-30](../decisions/0002-core-runtime-and-provider-contract.md#amendment-2026-11-30-budget-reduced-to-a-mechanism)): prices are the caller's. | — |
 | **Stop reason** | Why a run finished: `end`, `max_steps`, `budget`, `aborted`, `interrupted` or `denied`. A failure ends with `run.error` instead. | — |
 | **Port** | An interface owned by the core, which adapters implement. | An adapter |
-| **Adapter** | A caller-constructed implementation of a port, for example the OpenAI-compatible provider. | A port |
+| **Adapter** | A caller-constructed implementation of a port, for example the HTTP provider of `@lugos/provider-http`. | A port |
 | **Input** (of the state machine) | A fact fed to `transition`: something that happened. | User input |
 | **Command** | A request from `transition` to the shell: emit an event, call the model, run tools, consult a hook, finish. | The effect of a tool |
 | **Shell** | The imperative code that executes state-machine commands and feeds their outcomes back as inputs. | — |

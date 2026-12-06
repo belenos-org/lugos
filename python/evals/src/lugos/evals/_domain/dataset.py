@@ -147,6 +147,8 @@ def case_to_json(case: EvalCase) -> dict[str, JsonValue]:
     them. Another case writes `id`, `shouldAbstain`, the fields of its own class (camelCase,
     left out when None) and `expected`, in that order.
     """
+    # A case of the application's own class has a declared field order, not an insertion order
+    # (divergence D-11).
     typed: dict[str, JsonValue] = {"id": case.id}
     if case.should_abstain is not None:
         typed["shouldAbstain"] = case.should_abstain

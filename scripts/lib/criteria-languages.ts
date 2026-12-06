@@ -6,10 +6,18 @@
 // may have its criteria covered by the titles of those languages; for every other milestone a
 // title is checked for existence only: an ID no Criteria table lists fails, but a title never
 // covers a criterion, so a reference criterion whose last TypeScript test is removed is still
-// reported missing (B3). A title with no ID prefix is not checked.
-import { readFile } from 'node:fs/promises'
+// reported missing (B3). A title with no ID prefix is not checked. The tests of the checks that
+// py-check and rs-check run in their containers (`scripts/test/*.check.ts`, whose tools the Bun
+// suite lacks) are test names too.
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { type CheckResult, ID_PREFIX, parseMilestones, runCriteriaCheck } from './criteria.ts'
+import {
+  type CheckResult,
+  collectTestNames,
+  ID_PREFIX,
+  parseMilestones,
+  runCriteriaCheck,
+} from './criteria.ts'
 import { readTestModules } from './parity.ts'
 
 /** The languages whose test titles check-criteria reads. */
@@ -60,7 +68,27 @@ export function countedTitles(
   })
 }
 
-/** check-criteria over the reference's tests and the language implementations' titles. */
+/** The test names of `scripts/test/*.check.ts`, the checks the language containers run. */
+async function containerCheckNames(root: string): Promise<string[]> {
+  const directory = join(root, 'scripts/test')
+  let files: string[]
+  try {
+    files = (await readdir(directory)).filter((name) => name.endsWith('.check.ts')).sort()
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return []
+    throw error
+  }
+  const names: string[] = []
+  for (const file of files) {
+    names.push(...collectTestNames(await readFile(join(directory, file), 'utf8')))
+  }
+  return names
+}
+
+/**
+ * check-criteria over the reference's tests, the container checks' tests and the language
+ * implementations' titles.
+ */
 export async function runLanguageCriteriaCheck(root: string): Promise<CheckResult> {
   const plan = await readFile(join(root, 'docs/context/plan.md'), 'utf8')
   const titles: { language: string; title: string }[] = []
@@ -69,5 +97,8 @@ export async function runLanguageCriteriaCheck(root: string): Promise<CheckResul
       for (const { title } of module.tests) if (title !== null) titles.push({ language, title })
     }
   }
-  return runCriteriaCheck(root, countedTitles(plan, titles))
+  return runCriteriaCheck(root, [
+    ...(await containerCheckNames(root)),
+    ...countedTitles(plan, titles),
+  ])
 }

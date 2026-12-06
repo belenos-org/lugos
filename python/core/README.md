@@ -110,7 +110,7 @@ Everything public is listed in `lugos.core.__all__`; the snapshot is [api/python
 - **The model port:** `ModelPort`, `ModelRequest`, `ModelStreamPart`, `TextDeltaPart`, `FinishPart`, `FinishReason`, `ErrorPart`, `ResponseFormat`, `TextFormat`, `JsonFormat`, `JsonSchema`, `request_byte_length`.
 - **Usage:** `Usage`, `ReportedUsage`, `PartialUsage`, `add_usage`.
 - **Durable runs:** `SavePort`, `Save`, `SaveState`, `SaveEntry`, `SaveEnd`, `CheckpointPoint`, `JournalEntry`, `JournaledOutcome`, `Returned`, `Coded`, `Threw`, `RunEnd`, `StopEnd`, `ErrorEnd`, `SerializedRunState`, `run_state_to_json`, `run_state_from_json`.
-- **Store ports** (implemented by adapters; the second wave's `lugos-hitl` brings memory stores): `RunStore`, `RunRecord`, `RunStatus`, `RunWrite`, `Lease`, `ConversationStore`, `ConversationExchange`, `ConversationRef`, `ApprovalStore`, `ApprovalRecord`, `ApprovalStatus`, `ApprovalAction`, `ApprovalUpdate`, `ApprovalWrite`, `RunClaim`, `StoredRun`.
+- **Store ports** (implemented by adapters; `lugos-hitl` and `lugos-testing` bring memory stores): `RunStore`, `RunRecord`, `RunStatus`, `RunWrite`, `Lease`, `ConversationStore`, `ConversationExchange`, `ConversationRef`, `ApprovalStore`, `ApprovalRecord`, `ApprovalStatus`, `ApprovalAction`, `ApprovalUpdate`, `ApprovalWrite`, `RunClaim`, `StoredRun`.
 - **Other ports:** `Clock`, `IdGen`, `random_ids`, `AbortController`, `AbortSignal`, `AbortError`, `HttpTransport`, `HttpRequest`, `HttpResponse`, `EmbeddingPort`, `EmbeddingRequest`, `EmbeddingResponse`, `TranscriptionPort`, `TranscriptionRequest`, `TranscriptionResponse`, `TranscriptionSegment`.
 - **The vector port:** `VectorPort`, `VectorRecord`, `VectorHit`, `Filter`, `FilterClause`, and `matches_filter`, the rule every adapter's `query` follows (a boolean is never equal to a number, a missing key never matches).
 - **The pure state machine's tool outcomes:** `ToolOutcome`, `InvalidInput`, `ApprovalNeeded`, `UnknownOutcome`.
@@ -120,7 +120,7 @@ Everything public is listed in `lugos.core.__all__`; the snapshot is [api/python
 ## Non-goals
 
 - No default model, provider or endpoint, and no network module: model calls go through the `ModelPort` the caller passes.
-- No storage engine: stores are ports; the memory stores belong to the second wave (`lugos-hitl`).
+- No storage engine: stores are ports; the memory stores are in `lugos-hitl` and `lugos-testing`.
 - No scheduler, server or dashboard: lugos is a library.
 - No business policy: who may approve, quotas and prices are the caller's hooks.
 - Not a port of the reference's compile-time types: Python checks at run time where the reference relies on the TypeScript checker, and the differences are listed in [conformance/divergences.md](../../conformance/divergences.md).

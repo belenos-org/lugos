@@ -32,6 +32,14 @@ The table cannot drift from the code: `scripts/check-standards.ts`, part of the 
 | AGENTS.md | None | Not implemented: lugos reads no `AGENTS.md` file; the repository's own contributor rules use the format | Nothing in the SDK | The whole format | `docs/decisions/0013-one-point-zero.md` | None: not implemented |
 | Agent Skills | None | Not implemented | Nothing | The whole format | `docs/decisions/0013-one-point-zero.md` | None: not implemented |
 
+## The cross-language suite
+
+The Python and Rust implementations are checked against the TypeScript reference by the cross-language suite ([ADR 0018](decisions/0018-multi-language-ports.md)). Values are compared across languages through one canonical text, which this standard defines.
+
+| Standard | Version | Role | Covered | Evidence |
+|---|---|---|---|---|
+| RFC 8785, JSON Canonicalization Scheme | RFC 8785 (June 2020) | Comparison of JSON values across languages: the reference writes each fixture's canonical text, and each implementation writes its own and compares bytes | Object keys sorted by UTF-16 code units, no whitespace, strings and numbers as ECMAScript's `JSON.stringify` writes them | `conformance/fixtures/jcs.json`, read by `scripts/test/conformance/canonical.test.ts`, `python/testing/tests/conformance/test_canonical.py` and `rust/testing/tests/conformance_canonical.rs` |
+
 ## Task statuses
 
 `@lugos/hitl` maps a run's status to the task statuses of MCP's Tasks extension and of A2A, for applications that expose lugos runs as tasks. The mapping depends on neither SDK.

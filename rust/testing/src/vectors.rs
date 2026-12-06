@@ -54,6 +54,8 @@ impl HashEmbedder {
 
     fn vector(&self, text: &str, size: usize, count: &mut u64) -> Vec<f64> {
         let mut vector = vec![0.0; size];
+        // NFKC, lower case and the `L*` and `N*` categories follow the Unicode versions of these
+        // crates and of the toolchain (divergence D-21).
         let folded = text.nfkc().collect::<String>().to_lowercase();
         for token in self.tokens.find_iter(&folded) {
             let hash = token.as_str().encode_utf16().fold(0x811c_9dc5_u32, |hash, unit| {

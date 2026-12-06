@@ -162,6 +162,40 @@ describe('check-criteria over the Rust implementation', () => {
   })
 })
 
+describe('check-criteria over the container checks', () => {
+  it('FR-LANG36: given M15 in exit, when its criterion is covered only by a test of a scripts/test/*.check.ts file (a check that rs-check or py-check runs in its container), then the criterion counts as covered, an unknown ID there fails, and a .check.ts file outside scripts/test covers nothing', async () => {
+    const check = (title: string) =>
+      `// SPDX-FileCopyrightText: x\nimport { it } from 'vitest'\nit(\n  '${title}',\n  async () => {},\n)\n`
+    const covered = await runLanguageCriteriaCheck(
+      repository(plan([M15]), {
+        'scripts/test/rust-tools.check.ts': check('FR-LANG3: given, when, then'),
+      }),
+    )
+    expect(covered.err).toEqual([])
+    expect(covered.exitCode).toBe(0)
+    expect(covered.out).toContain('criteria: M15 (in exit): 1/1 covered')
+
+    const unknown = await runLanguageCriteriaCheck(
+      repository(plan([M15]), {
+        'scripts/test/rust-tools.check.ts': check('FR-LANG3: given, when, then'),
+        'scripts/test/python-api.check.ts': check('FR-NOPE1: given, when, then'),
+      }),
+    )
+    expect(unknown.exitCode).toBe(1)
+    expect(unknown.err.join('\n')).toContain('FR-NOPE1')
+
+    const elsewhere = await runLanguageCriteriaCheck(
+      repository(plan([M15]), {
+        'examples/a/b.check.ts': check('FR-LANG3: given, when, then'),
+      }),
+    )
+    expect(elsewhere.exitCode).toBe(1)
+    expect(elsewhere.err).toEqual([
+      'criteria: M15 (in exit): FR-LANG3 has no test named "FR-LANG3: …"',
+    ])
+  })
+})
+
 describe('parseImplementations', () => {
   it('reads the languages of each milestone that carries the line, and none for the others', () => {
     expect(parseImplementations(plan([M14, M15]))).toEqual(new Map([['M15', ['python', 'rust']]]))

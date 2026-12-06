@@ -10,6 +10,8 @@ This file holds what applies everywhere. Rules that concern one folder live in t
 | [packages/core/](packages/core/AGENTS.md) | The pure state machine, time and ids, events, budgets, size |
 | [packages/provider-http/](packages/provider-http/AGENTS.md) | Wire names, cassettes, keys, live sessions |
 | [examples/](examples/AGENTS.md) | Runnable examples, approvals, generated cassettes |
+| [python/](python/AGENTS.md) | The Python implementation: layout, the shared contract, dependencies, tests and commands |
+| [rust/](rust/AGENTS.md) | The Rust implementation: layout, the shared contract, dependencies, tests and commands |
 | [scripts/](scripts/AGENTS.md) | The gates and the local pipeline |
 | [docs/](docs/AGENTS.md) | Context files, decisions, ADRs, specifications, glossary |
 | [.github/](.github/AGENTS.md) | The CI workflow |

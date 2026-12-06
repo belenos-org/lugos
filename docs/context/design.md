@@ -78,6 +78,29 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 
 These are targets. Exceeding one requires a note in the ADR of the milestone.
 
+## Language implementations (M15)
+
+TypeScript is the reference implementation. Python and Rust are language implementations of eight of its packages, hand-written and idiomatic, in this repository ([ADR 0018](../decisions/0018-multi-language-ports.md)):
+
+- **The specification is the reference's tests** at the spec pin `d93b935`, counted per reference test file by a parity map (`conformance/parity/python.md`, `rust.md`), which `check-parity` checks. An entry that is not ported has one gap: `ts-only: <why>`, or `divergence D-n`, a row of `conformance/divergences.md` with its reason and decision.
+- **Fixtures written by the reference** (`conformance/fixtures/`: canonical JSON, seeded draws, wire types, event sequences, durable run records, and the wave-2 data) are reproduced by each language and compared through their RFC 8785 canonical text, byte for byte.
+- **Durable runs interoperate**: a run that one language interrupts, kills or aborts is resumed or recovered by another (`scripts/ci-local.sh interop`).
+- **The promises hold per language.** Python has no runtime dependency; its only network code is the standard-library transport, which the caller passes or chooses. Rust has no async runtime and no HTTP client: the caller supplies the transport, the timers and the executor, and the tools still running after an abort are handed to it through `RunHandle::residual()`. The approved Rust crates are `serde`, `serde_json`, `futures`, `regex` and `unicode-normalization`.
+- **The reference does not move during M15** (FR-LANG0): no byte changes under `packages/` or `api/*.d.ts`. A defect found in the reference is fixed forward in a later, recorded change that moves the pin.
+
+| Package | Python (`python/`) | Rust (`rust/`) |
+|---|---|---|
+| `core` | ≤ 3,400 LOC (tripwire 3,250) | ≤ 3,950 LOC (tripwire 3,750) |
+| `testing` | ≤ 3,050 (2,900) | ≤ 3,650 (3,450) |
+| `provider-http` | ≤ 2,200 (2,050) | ≤ 2,800 (2,650) |
+| `tools` | ≤ 650 (600) | ≤ 850 (780) |
+| `hitl` | ≤ 1,900 (1,780) | ≤ 2,300 (2,150) |
+| `rag` | ≤ 650 (580) | ≤ 1,000 (950) |
+| `evals` | ≤ 2,000 (1,950) | ≤ 2,450 (2,350) |
+| `otel` | ≤ 950 (880) | ≤ 1,250 (1,160) |
+
+The targets are the maintainer's (ADR 0018, section 9), held in `SIZE_TARGETS_PY` and `SIZE_TARGETS_RS` (`scripts/lib/size-languages.ts`) and reported by `bun run size`. `mcp`, `a2a`, `ag-ui`, `a2ui`, `elysia`, `models`, `context` and `governance` have no language implementation. The rules for each tree are in `python/AGENTS.md` and `rust/AGENTS.md`.
+
 ## Open design questions (decide by ADR when reached)
 
 1. **Parallel tool calls:** a concurrency limit, and the ordering of `tool.result` events (completion order or call order).

@@ -79,6 +79,7 @@ def new_records(
 ) -> list[ApprovalRecord]:
     """Return one pending record per interrupt, created at `now`, with its effect and reason."""
     ttl = options.ttl_ms
+    # Times are integer milliseconds, so a fractional time to live is refused (divergence D-13).
     if not (math.isfinite(ttl) and ttl > 0 and float(ttl).is_integer()):
         raise LugosConfigError(f"ttlMs must be a positive number of milliseconds, not {ttl}")
     records: list[ApprovalRecord] = []

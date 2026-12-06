@@ -129,6 +129,7 @@ impl<C: Send + Sync + 'static> Tool<C> for RetrievalTool<C> {
                 let error = ToolError::new(ToolErrorCode::InputInvalid, INPUT_SHAPE);
                 return Ok(ToolOutput::Error(error));
             };
+            // A run always has a context, so the tool call never lacks one (divergence D-22).
             let options = RetrieveOptions {
                 filter: filter.into_iter().collect(),
                 context: Some(ctx.context),

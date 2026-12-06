@@ -30,6 +30,7 @@ impl SourceDocument {
 
 /// NFC, with LF line endings.
 pub(crate) fn normalize_text(text: &str) -> String {
+    // NFC follows the `unicode-normalization` crate's Unicode version (divergence D-21).
     text.nfc().collect::<String>().replace("\r\n", "\n").replace('\r', "\n")
 }
 

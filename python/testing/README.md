@@ -1,6 +1,6 @@
 # lugos-testing (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1: the subset of [`@lugos/testing`](../../packages/testing/README.md) that wave 1 needs ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9). The rest comes with wave 2.
+> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2: the Python implementation of [`@lugos/testing`](../../packages/testing/README.md) ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9).
 
 **Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store, an approval store or a prompt source with its contract, check a managed store with the lifecycle contracts, keep conversations per tenant in memory, compare JSON across languages).
 
