@@ -9,7 +9,7 @@ use futures::FutureExt;
 use futures::future::{BoxFuture, Either, select};
 use lugos_core::{
     AbortController, AbortSignal, BoxError, Effect, JsonSchema, LugosError, Tool, ToolContext,
-    ToolError, ToolErrorCode, ToolOutput, ToolSpec,
+    ToolError, ToolErrorCode, ToolOutput, ToolSpec, json_text,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -217,7 +217,7 @@ impl<I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static> Tool<C> for
                     }
                 },
             };
-            let json = serde_json::to_string(&value)?;
+            let json = json_text(&value);
             Ok(ToolOutput::Value(match definition.max_result_bytes {
                 Some(max) if json.len() > max => truncate(&json, max),
                 _ => value,

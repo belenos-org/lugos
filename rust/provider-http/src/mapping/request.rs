@@ -3,6 +3,7 @@
 //! A model request as a chat-completions request body. The mappings read the request in its
 //! JSON form, the reference's, so that each wire format is written as the reference writes it.
 
+use lugos_core::json_text;
 use serde_json::{Map, Value, json};
 
 /// A JSON object: a request body, or fields added to one.
@@ -49,7 +50,7 @@ pub(crate) fn text_of(value: &Value) -> &str {
 
 /// A tool result's output as sent: a string as is, any other value as its JSON text.
 pub(crate) fn output_text(output: &Value) -> Value {
-    json!(output.as_str().map_or_else(|| output.to_string(), str::to_owned))
+    json!(output.as_str().map_or_else(|| json_text(output), str::to_owned))
 }
 
 /// The object a `json!` literal gives; empty for any other value.

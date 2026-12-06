@@ -91,7 +91,7 @@ pub use domain::errors::{ErrorCode, LugosError, SerializableError};
 pub use domain::events::{AgentEvent, StopReason};
 pub use domain::filter::{Filter, FilterClause, matches_filter};
 pub use domain::journal::{JournalEntry, RunEnd, Save, SettledOutcome, ToolOutcome};
-pub use domain::json::JsonSchema;
+pub use domain::json::{JsonSchema, json_text};
 pub use domain::messages::{AssistantPart, Message, ProviderData, ToolPart, UserPart};
 pub use domain::model_call::{
     FinishReason, ModelRequest, ModelStreamPart, NamedTool, PreparedRequest, ResponseFormat,

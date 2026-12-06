@@ -70,6 +70,7 @@ The whole surface, one line per item, is [`api/rust/core.txt`](../../api/rust/co
 | `Middleware` | The hooks: `before_model`, `prepare_model`, `after_model`, `before_tool`, `after_tool` |
 | `RandomIds` | The default id generator (random version-4 UUIDs) |
 | `LugosError`, `ErrorCode` | Errors, with stable codes |
+| `json_text(&value)` | A JSON value's text as the reference's `JSON.stringify` writes it: numbers as ECMAScript writes them, array-index keys first; the other keys in the `Value`'s sorted order (divergence D-9) |
 
 The pure state machine `lugos_core::machine` is `#[doc(hidden)]`: reachable for the tests shared with the reference, and not API.
 

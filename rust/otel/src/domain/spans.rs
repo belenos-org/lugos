@@ -4,7 +4,7 @@
 //! observed give the next state and the span operations to apply. The runtime applies them to the
 //! caller's tracer; this file knows nothing of OpenTelemetry.
 
-use lugos_core::{AgentEvent, ToolResultKind};
+use lugos_core::{AgentEvent, ToolResultKind, json_text};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
@@ -316,7 +316,7 @@ impl TraceState {
 fn message(role: &str, content: Value) -> Value {
     let text = match content {
         Value::String(text) => text,
-        other => other.to_string(),
+        other => json_text(&other),
     };
     json!([{ "role": role, "parts": [{ "type": "text", "content": text }] }])
 }

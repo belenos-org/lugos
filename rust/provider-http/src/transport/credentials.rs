@@ -7,7 +7,7 @@ use crate::mapping::errors::{ProviderError, ProviderErrorCode};
 use crate::mapping::request::JsonObject;
 use futures::FutureExt;
 use futures::future::BoxFuture;
-use lugos_core::{BoxError, LugosError, SerializableError};
+use lugos_core::{BoxError, LugosError, SerializableError, json_text};
 use serde_json::Value;
 use std::future::Future;
 use std::sync::Arc;
@@ -186,8 +186,7 @@ pub(crate) async fn body_for(
     if let Some(field) = reserved_in(&added, reserved) {
         return Err(Refused::Config(reserved_error(&field)));
     }
-    serde_json::to_vec(&merged(fields, added, reserved))
-        .map_err(|cause| Refused::Provider(unavailable(Some(cause.into()))))
+    Ok(json_text(&Value::Object(merged(fields, added, reserved))).into_bytes())
 }
 
 /// Whether `name` and `value` make a header `fetch` would send: a token, and a value without CR,

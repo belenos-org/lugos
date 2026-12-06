@@ -15,6 +15,7 @@
 #[must_use] pub fn lugos_core::ToolElicitation::with_carry(self, carry: Value) -> Self
 #[must_use] pub fn lugos_core::ToolOutcome::usage(&self) -> Option<&PartialUsage>
 #[must_use] pub fn lugos_core::Usage::add(&self, other: &Self) -> Self
+#[must_use] pub fn lugos_core::json_text(value: &Value) -> String
 #[must_use] pub fn lugos_core::matches_filter(metadata: &Map<String, Value>, filter: &[FilterClause]) -> bool
 #[must_use] pub fn lugos_core::request_byte_length(request: &ModelRequest) -> u64
 #[non_exhaustive] pub enum lugos_core::AgentEvent

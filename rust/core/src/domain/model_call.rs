@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 //! What one model call sends and what its stream yields.
 
-use super::json::{JsonSchema, required};
+use super::json::{JsonSchema, json_text, required};
 use super::messages::{Message, ProviderData};
 use super::tool_call::ToolCall;
 use super::usage::ReportedUsage;
@@ -199,7 +199,7 @@ pub(crate) fn request_bytes(request: &ModelRequest, message_bytes: u64) -> u64 {
     json_byte_length(&rest) + message_bytes + separators
 }
 
-/// The UTF-8 byte length of a value's JSON text.
+/// The UTF-8 byte length of a value's JSON text, as the reference's `JSON.stringify` writes it.
 pub(crate) fn json_byte_length<T: Serialize>(value: &T) -> u64 {
-    serde_json::to_vec(value).map_or(0, |bytes| bytes.len() as u64)
+    serde_json::to_value(value).map_or(0, |value| json_text(&value).len() as u64)
 }

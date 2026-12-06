@@ -10,6 +10,7 @@ use super::decision::{
 use super::errors::SerializableError;
 use super::events::{AgentEvent, StopReason};
 use super::journal::{JournalEntry, RunEnd, Save, SettledOutcome, ToolOutcome};
+use super::json::json_text;
 use super::messages::{AssistantPart, Message, ToolPart, UserPart};
 use super::model_call::{
     ModelRequest, ModelStreamPart, PreparedRequest, ResponseFormat, UnifiedFinishReason,
@@ -1293,7 +1294,7 @@ fn with_history(mut state: RunState, exchanges: &[ConversationExchange]) -> RunS
         .iter()
         .flat_map(|exchange| {
             let answer =
-                exchange.output.as_str().map_or_else(|| exchange.output.to_string(), str::to_owned);
+                exchange.output.as_str().map_or_else(|| json_text(&exchange.output), str::to_owned);
             [
                 Message::User { content: vec![UserPart::Text { text: exchange.input.clone() }] },
                 Message::Assistant { content: vec![AssistantPart::Text { text: answer }] },
