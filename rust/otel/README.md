@@ -24,6 +24,25 @@ assert_eq!(event.name, "gen_ai.evaluation.result");
 assert_eq!(event.attributes["gen_ai.evaluation.score.value"], 1.0);
 ```
 
+## API surface
+
+The whole surface, one line per item, is [`api/rust/otel.txt`](../../api/rust/otel.txt). The spans, metrics and attributes are the reference's: see [`@lugos/otel`](../../packages/otel/README.md) for their tables.
+
+| Item | What it is |
+|---|---|
+| `traced_agent(agent, TraceOptions)` | A `TracedAgent` with the inner agent's name; its `run` and `resume` give a `TracedRun` that re-yields every event unchanged and records spans. `agent` is any `Traceable`: a name and core's `run` signature |
+| `TraceOptions::new(tracer)` | The tracer, then optional fields: `clock`, `parent`, `content` (`Content::None` by default, `Content::Span` to record the run's input and output and the tool calls' arguments and results), `redact` (a `Redact` called with each text and its `RedactWhere`), `agent_id`, `prompt` (a `Prompt`), `meter`, `run_attributes` (a `RunAttributesFn`) and `carrier` (a `CarrierFn`) |
+| `trace_carrier(propagator)` | A `TraceCarrier` whose `headers()` holds what the `TextMapPropagator` writes for the run's open chat span, else its agent span |
+| `evaluation_event(&record, EvaluationContent)` | The `gen_ai.evaluation.result` event (`EvaluationEvent`) of an `Evaluation` record; the judge's explanation only with `EvaluationContent::Event` |
+| `Tracer`, `Span`, `SpanKind`, `Attributes`, `Meter`, `Histogram`, `Counter`, `MetricAttributes`, `TextMapPropagator` | The traits and values the caller implements over its own OpenTelemetry objects |
+| `GEN_AI_SEMCONV` | The conventions' version these follow, `"v0.1.0"` |
+
+## Non-goals
+
+- No OpenTelemetry dependency, no global tracer or meter provider, no active context read: the caller passes the tracer, the meter, the parent span and the carrier.
+- No content recorded by default, and no detector of secrets: redaction is the caller's function.
+- No exporter, no network call of its own and no telemetry.
+
 ## Licence
 
 CeCILL-C, as the rest of lugos: [`LICENSE`](LICENSE) (English) and [`LICENSE.fr`](LICENSE.fr) (French).

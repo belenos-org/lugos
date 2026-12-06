@@ -53,6 +53,24 @@ assert!(retrieval.passages.iter().all(|passage| passage.document_id == "tides"))
 # Ok::<(), lugos_core::BoxError>(())
 ```
 
+## API surface
+
+The whole surface, one line per item, is [`api/rust/rag.txt`](../../api/rust/rag.txt). In short:
+
+| Item | What it is |
+|---|---|
+| `chunk_markdown(markdown, ChunkOptions)` | The `Chunk`s of a document, in order; sizes count Unicode code points and a fenced block is never split |
+| `index_documents(IndexOptions)` | Indexes each `SourceDocument` unless its fingerprint is unchanged, and returns an `IndexReport` (`indexed`, `unchanged`) |
+| `retriever(RetrieverOptions)` | A `Retriever`, whose `retrieve(query, RetrieveOptions)` gives a `Retrieval` of `Passage`s, under a `MandatoryFilter` (`Fixed` or `computed` from the run's context) |
+| `retrieval_tool(retriever, RetrievalToolOptions)` | The retriever as a `read` tool (`RetrievalTool`) whose input is a `RetrievalInput` and whose result is the citation shape `{ "abstain", "passages" }` |
+| `grounded_citations(GroundedCitationsOptions)` | The grounding guard, a `Middleware` that guides the model when its `CitedFn` names an id no earlier result of the retrieval tool returned in this run; a `FeedbackFn` words the guidance |
+
+## Non-goals
+
+- No vector store, no embedding model and no default endpoint: the caller passes a `VectorPort` and an `EmbeddingPort` (`lugos-testing` has offline ones for tests).
+- No re-ranking, query rewriting or hybrid search: lugos provides the mechanisms, the application its policies.
+- No rule about which reply means abstaining: the grounding guard checks citations only.
+
 ## Licence
 
 CeCILL-C, as the rest of lugos: [`LICENSE`](LICENSE) (English) and [`LICENSE.fr`](LICENSE.fr) (French).

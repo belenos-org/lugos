@@ -30,6 +30,33 @@ assert!(format_report(&report).contains("| exactMatch | 1.000 | 1 | 0 |"));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+## API surface
+
+The whole surface, one line per item, is [`api/rust/evals.txt`](../../api/rust/evals.txt). In short:
+
+| Item | What it is |
+|---|---|
+| `read_cases(text)`, `format_cases(cases)` | A JSONL dataset of `EvalCase`s (`Expected`, `TrajectoryEntry`), read and written as the reference writes them |
+| `run_golden_set(&GoldenSet)` | Runs each case `trials` times, at most `concurrency` at once, and returns a `GoldenSetReport` (`CaseScores`, `TrialScores`, `TrialStats`, `ScorerSummary`, `SuiteStats`); `GoldenSet::new(cases, run, scorers)` takes the caller's `RunFn`, which gives a run's `RunEvents` |
+| `define_scorer(name, score)`, `define_summary_scorer(name, score)` | A `Scorer` scores one `ScorerInput` (a `ScoredRun`), a `SummaryScorer` every run (`SummaryInput`); each gives a `ScoreResult`, scored or not scored with a `NotScoredCode`, never 0 for a run it cannot judge |
+| `exact_match()`, `includes()`, `json_match(ignore)`, `regex_match()`, `embedding_similarity(embedder)`, `schema_valid(check)` | The heuristic scorers; `regex_match` uses the `regex` crate's dialect (D-14) |
+| `trajectory_match(TrajectoryOptions)`, `citations_in_context(CitationsOptions)`, `no_forbidden_source(ForbiddenSourceOptions)`, `abstained_correctly(accessor)` | Scorers of a run's tool calls, citations (`Passage`), sources and abstention |
+| `judge_scorer(JudgeOptions, JudgeScale, trajectory)`, `pairwise_judge(JudgeOptions)`, `pairwise_scorer(compare, baseline_of)` | Judges on the caller's model; a `PairwiseCompare` of a `PairwiseInput` gives a `PairwiseResult` of `PairwiseVerdict`s |
+| `scored_agent(agent, OnlineOptions)` | A `ScoredAgent` whose runs (`ScoredRunHandle`) are unchanged and whose sampled ended runs are queued for scoring; `ScoredAgent::flush()` runs the queued scorings and sends their records to the sink |
+| `format_report(report)`, `check_thresholds(report, thresholds)` | The Markdown report, and a `ThresholdCheck` per scorer mean |
+| `compare_reports(base, candidate, CompareOptions)`, `format_comparison(comparison)` | A `ReportComparison` (`ScorerComparison`, `Unpaired`) with a sign test and a bootstrap interval drawn from the caller's `RandomSource` |
+| `agreement(pairs)` | The `Agreement` of a judge with humans over `LabelPair`s |
+| `feedback_from(run_id, scores, clock, link)`, `format_feedback(records)` | One `Feedback` record per scorer of a run, linked by a `FeedbackLink` |
+| `case_from_run(RunSource)` | A `RunCase`: a regression case from a run that ended with `end` |
+
+**Flush the scored agent.** A future runs only while it is polled, and lugos chooses no executor, so `scored_agent` queues the scoring of each sampled run and scores it only when the caller drives `ScoredAgent::flush()`, for example on a task of its own executor or at shutdown. A scored agent that is never flushed scores nothing (divergence D-15). At most `max_pending` scorings (64 by default) are pending; beyond that, a run is dropped and reported to `on_drop`.
+
+## Non-goals
+
+- No file system, no executor, no default provider, no network call of its own and no telemetry: the caller reads and writes the files and drives the futures.
+- No policy: what to do with a failed threshold or a regression is the application's.
+- No scoring in the background: scorings run only inside `flush()`.
+
 ## Licence
 
 CeCILL-C, as the rest of lugos: [`LICENSE`](LICENSE) (English) and [`LICENSE.fr`](LICENSE.fr) (French).

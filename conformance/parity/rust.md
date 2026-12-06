@@ -30,8 +30,8 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/acceptance/tool-not-offered.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/tool-usage.test.ts` | 3 / 3 | — |
 | `packages/core/test/acceptance/usage-details.test.ts` | 2 / 2 | — |
-| `packages/core/test/unit/prepare-model.test.ts` | 2 / 2 | |
-| `packages/core/test/unit/transition.test.ts` | 1 / 1 | |
+| `packages/core/test/unit/prepare-model.test.ts` | 2 / 2 | — |
+| `packages/core/test/unit/transition.test.ts` | 1 / 1 | — |
 | `packages/core/test/usage/answer-with-a-tool.test.ts` | 5 / 5 | — |
 | `packages/core/test/usage/approve-a-tool-call-and-resume.test.ts` | 8 / 8 | — |
 | `packages/core/test/usage/ask-the-user-a-question.test.ts` | 3 / 3 | — |

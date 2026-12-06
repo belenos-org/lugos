@@ -8,8 +8,14 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(import.meta.dirname, '../..')
-const CRATES = ['core', 'testing', 'provider-http', 'tools']
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+
+/** The crates of the Rust workspace, from the `members` list of `rust/Cargo.toml`. */
+const workspaceMembers = (manifest: string): string[] => {
+  const list = /^members\s*=\s*\[([^\]]*)\]/m.exec(manifest)?.[1] ?? ''
+  return [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] as string)
+}
+const CRATES = workspaceMembers(read('rust/Cargo.toml'))
 
 /** The level-2 headings of a Markdown text. */
 const headings = (text: string) =>
@@ -19,14 +25,28 @@ const headings = (text: string) =>
     .map((line) => line.slice(3).trim())
 
 describe('the Rust READMEs', () => {
+  it('FR-LANG41: given the Rust workspace, when the evidence test lists its crates, then it finds all eight members of rust/Cargo.toml', () => {
+    expect([...CRATES].sort()).toEqual([
+      'core',
+      'evals',
+      'hitl',
+      'otel',
+      'provider-http',
+      'rag',
+      'testing',
+      'tools',
+    ])
+  })
+
   it('FR-LANG41: given a README per implemented crate, when the evidence test reads them, then each states the purpose, the install line marked unpublished with names TBD, a minimal example, the API surface and the non-goals, and is its crate documentation', () => {
+    const missing: string[] = []
     for (const crate of CRATES) {
       const path = `rust/${crate}/README.md`
       expect(existsSync(join(ROOT, path)), path).toBe(true)
       const text = read(path)
-      expect(headings(text), path).toEqual(
-        expect.arrayContaining(['Purpose', 'Install', 'Example', 'API surface', 'Non-goals']),
-      )
+      for (const heading of ['Purpose', 'Install', 'Example', 'API surface', 'Non-goals']) {
+        if (!headings(text).includes(heading)) missing.push(`${path}: no "## ${heading}" section`)
+      }
       const install = text.split('## Install')[1]?.split('\n## ')[0] ?? ''
       expect(install, path).toMatch(/not published/i)
       expect(install, path).toMatch(/names are working names/i)
@@ -35,6 +55,7 @@ describe('the Rust READMEs', () => {
         '#![doc = include_str!("../README.md")]',
       )
     }
+    expect(missing).toEqual([])
   })
 
   it('FR-LANG41: given rust/README.md and the core README, when the evidence test reads them, then they say that tools still running after an abort are in RunHandle::residual(), which the caller drives or drops, and that dropping it or the handle drops them', () => {
