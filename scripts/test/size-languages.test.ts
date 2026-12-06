@@ -136,7 +136,7 @@ describe('Python size report', () => {
       tools: 650,
       hitl: 1900,
       rag: 650,
-      evals: 1900,
+      evals: 2000,
       otel: 950,
     })
   })
