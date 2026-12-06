@@ -488,3 +488,62 @@ export async function runParityCheck(
   }
   return { exitCode: err.length === 0 ? 0 : 1, out, err }
 }
+
+/** The folders whose entries are ported or a divergence, never ts-only (FR-LANG13). */
+const STRICT_FOLDERS = ['acceptance', 'unit', 'conformance', 'contracts', 'endpoints']
+
+/**
+ * Whether a usage gap leaves the denominator of the ported share: `ts-only`, or a documented
+ * divergence (FR-LANG13, FR-LANG31; maintainer, 6 Dec: one counting rule for both waves).
+ */
+export const uncountedUsageGap = (reason: string): boolean =>
+  reason.startsWith('ts-only: ') || /^divergence D-\d+$/.test(reason)
+
+/** The usage entries of a package that the ported share counts, and how many are ported. */
+export type UsageShare = { readonly ported: number; readonly counted: number }
+
+/**
+ * The thresholds of FR-LANG13 over the rows of one wave of a parity map (`testing` rows by their
+ * wave mark): no `pending` gap; every strict entry ported or a divergence; every guarded entry
+ * ported; every usage gap `ts-only` or a divergence; per package, at least 90 % of the counted
+ * usage entries ported. Rows named in `awaiting` are skipped.
+ */
+export function waveThresholds(
+  text: string,
+  wave: 1 | 2,
+  guarded: readonly GuardedEntry[],
+  awaiting: Readonly<Record<string, string>> = {},
+): { problems: string[]; shares: Map<string, UsageShare> } {
+  const problems: string[] = []
+  const shares = new Map<string, UsageShare>()
+  for (const row of parseParityMap(text).rows) {
+    const [, pkg = '', , folder = ''] = row.file.split('/')
+    const packages = wave === 1 ? WAVE_1 : WAVE_2
+    const inWave = pkg === 'testing' ? row.wave === `wave ${wave}` : packages.includes(pkg)
+    if (!inWave || awaiting[row.file] !== undefined) continue
+    for (const gap of row.gaps) {
+      const where = `${row.file}: "${gap.title}"`
+      if (gap.reason.startsWith('pending')) problems.push(`${where} is pending`)
+      if (STRICT_FOLDERS.includes(folder) && !/^divergence D-\d+$/.test(gap.reason)) {
+        problems.push(`${where} is neither ported nor a divergence`)
+      }
+      if (folder === 'usage' && !uncountedUsageGap(gap.reason)) {
+        problems.push(`${where} is a usage entry neither ported, ts-only nor a divergence`)
+      }
+      if (guarded.some((entry) => entry.file === row.file && entry.title === gap.title)) {
+        problems.push(`${row.file}: guarded "${gap.title}" is not ported`)
+      }
+    }
+    if (folder === 'usage') {
+      const left = row.gaps.filter((gap) => uncountedUsageGap(gap.reason)).length
+      const { ported, counted } = shares.get(pkg) ?? { ported: 0, counted: 0 }
+      shares.set(pkg, { ported: ported + row.ported, counted: counted + row.total - left })
+    }
+  }
+  for (const [pkg, { ported, counted }] of shares) {
+    if (ported < 0.9 * counted) {
+      problems.push(`${pkg}: ${ported} of ${counted} counted usage entries ported`)
+    }
+  }
+  return { problems, shares }
+}

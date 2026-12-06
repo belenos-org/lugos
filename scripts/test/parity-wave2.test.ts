@@ -4,73 +4,24 @@
 // rows of a language's parity map (hitl, rag, evals, otel and the wave-2 rows of testing), with the
 // counting rule the maintainer amended on 6 Dec: a usage entry whose gap is ts-only or a documented
 // divergence (`divergence D-n`, which check-parity matches to a row of conformance/divergences.md)
-// leaves the denominator of the ported share. check-parity checks the map's shape and that every
+// leaves the denominator of the ported share (`waveThresholds` in scripts/lib/parity.ts, the
+// rule of both waves). check-parity checks the map's shape and that every
 // cited D-n exists; this test reads the committed maps for the thresholds.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseParityMap, WAVE_2 } from '../lib/parity.ts'
+import { type GuardedEntry, waveThresholds } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
-const STRICT = ['acceptance', 'unit', 'conformance', 'contracts', 'endpoints']
-const THRESHOLD = 0.9
-
-type Share = { ported: number; counted: number }
-
-/** Whether a gap leaves the usage denominator: ts-only, or a documented divergence. */
-const uncounted = (reason: string): boolean =>
-  reason.startsWith('ts-only: ') || /^divergence D-\d+$/.test(reason)
-
-/** The wave-2 rows of a map: hitl, rag, evals, otel, and the testing rows marked wave 2. */
-function wave2Rows(text: string) {
-  const { rows } = parseParityMap(text)
-  return rows.flatMap((row) => {
-    const [, pkg = '', , folder = ''] = row.file.split('/')
-    const wave2 = WAVE_2.includes(pkg) || (pkg === 'testing' && row.wave === 'wave 2')
-    return wave2 ? [{ row, pkg, folder }] : []
-  })
-}
-
-/** The usage share of each wave-2 package, the wave-2 rows of testing under `testing`. */
-function wave2Usage(text: string): Map<string, Share> {
-  const shares = new Map<string, Share>()
-  for (const { row, pkg, folder } of wave2Rows(text)) {
-    if (folder !== 'usage') continue
-    const left = row.gaps.filter((gap) => uncounted(gap.reason)).length
-    const { ported, counted } = shares.get(pkg) ?? { ported: 0, counted: 0 }
-    shares.set(pkg, { ported: ported + row.ported, counted: counted + row.total - left })
-  }
-  return shares
-}
+const GUARDED: GuardedEntry[] = JSON.parse(
+  readFileSync(join(ROOT, 'conformance/guarded.json'), 'utf8'),
+).entries
 
 /** The wave-2 problems of a parity map, each naming its row or package. */
-function wave2Problems(text: string): string[] {
-  const guarded: { file: string; title: string }[] = JSON.parse(
-    readFileSync(join(ROOT, 'conformance/guarded.json'), 'utf8'),
-  ).entries
-  const problems: string[] = []
-  for (const { row, folder } of wave2Rows(text)) {
-    for (const gap of row.gaps) {
-      const where = `${row.file}: "${gap.title}"`
-      if (gap.reason.startsWith('pending')) problems.push(`${where} is pending`)
-      if (STRICT.includes(folder) && !/^divergence D-\d+$/.test(gap.reason)) {
-        problems.push(`${where} is neither ported nor a divergence`)
-      }
-      if (folder === 'usage' && !uncounted(gap.reason)) {
-        problems.push(`${where} is a usage entry neither ported, ts-only nor a divergence`)
-      }
-      if (guarded.some((entry) => entry.file === row.file && entry.title === gap.title)) {
-        problems.push(`${where}: guarded, not ported`)
-      }
-    }
-  }
-  for (const [pkg, { ported, counted }] of wave2Usage(text)) {
-    if (ported < THRESHOLD * counted) {
-      problems.push(`${pkg}: ${ported} of ${counted} counted usage entries ported`)
-    }
-  }
-  return problems
-}
+const wave2Problems = (text: string): string[] => waveThresholds(text, 2, GUARDED).problems
+
+/** The usage share of each wave-2 package, the wave-2 rows of testing under `testing`. */
+const wave2Usage = (text: string) => waveThresholds(text, 2, GUARDED).shares
 
 describe('the wave-2 parity thresholds', () => {
   it('FR-LANG31: given conformance/parity/python.md, when the wave-2 thresholds are read, then no wave-2 row holds a pending gap, every strict entry is ported or a divergence, every guarded entry is ported, and at least 90 % of the counted usage entries of hitl, rag, evals, otel and the wave-2 testing rows are ported, ts-only and divergence gaps left out of the count', () => {
