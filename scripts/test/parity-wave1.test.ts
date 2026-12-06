@@ -13,14 +13,11 @@ import { type GuardedEntry, waveThresholds } from '../lib/parity.ts'
 const ROOT = join(import.meta.dirname, '..', '..')
 
 /**
- * Wave-1 rows left pending with the maintainer's decision outstanding, each with its reason. The
- * core's vector port (search-documents-through-a-vector-port) would take the Python core past its
- * tripwire of 3,150 lines (ADR 0018, section 9), so T11 stopped before porting it.
+ * Wave-1 rows left pending with the maintainer's decision outstanding, each with its reason. None
+ * is left: the core's vector port (search-documents-through-a-vector-port), which T11 left here, is
+ * ported in both maps, so its row is read like every other.
  */
-const AWAITING: Readonly<Record<string, string>> = {
-  'packages/core/test/usage/search-documents-through-a-vector-port.test.ts':
-    'the vector port passes the Python core tripwire: the maintainer decides',
-}
+const AWAITING: Readonly<Record<string, string>> = {}
 
 /** The wave-1 problems of a parity map, each naming its row; `awaiting` rows are skipped. */
 function wave1Problems(
@@ -37,9 +34,7 @@ describe('the wave-1 parity of the Python map', () => {
   it('FR-LANG13: given conformance/parity/python.md at the end of T11, when check-parity runs, then no wave-1 row holds a pending gap; every entry of the acceptance/, unit/, conformance/, contracts/ and endpoints/ folders of core, tools, provider-http and the wave-1 testing rows is ported or a divergence, and every guarded entry is ported; at least 90 % of the counted usage/ entries of each wave-1 package are ported, ts-only and divergence gaps left out of the count', () => {
     const text = readFileSync(join(ROOT, 'conformance/parity/python.md'), 'utf8')
     expect(wave1Problems(text)).toEqual([])
-    expect(Object.keys(AWAITING)).toEqual([
-      'packages/core/test/usage/search-documents-through-a-vector-port.test.ts',
-    ])
+    expect(Object.keys(AWAITING)).toEqual([])
   })
 
   it('FR-LANG13: given a planted wave-1 row with a pending gap, a strict entry ts-only, a usage entry that is pending and a usage package under 90 % of its counted entries, when the thresholds are read, then each fails naming its row', () => {
@@ -58,6 +53,23 @@ describe('the wave-1 parity of the Python map', () => {
       'packages/tools/test/usage/b.test.ts: "three" is pending',
       'packages/tools/test/usage/b.test.ts: "three" is a usage entry neither ported, ts-only nor a divergence',
       'tools: 8 of 9 counted usage entries ported',
+    ])
+  })
+})
+
+describe('the wave-1 awaiting list', () => {
+  it('FR-LANG13: given a planted Python map whose search-documents-through-a-vector-port row, now ported, regresses to a pending gap, when the thresholds are read with the committed awaiting list, then the row fails, since no wave-1 row is skipped any more', () => {
+    const where = 'packages/core/test/usage/search-documents-through-a-vector-port.test.ts'
+    const map = [
+      '| Reference file | Ported | Gaps |',
+      '|---|---|---|',
+      `| \`${where}\` | 1 / 2 | "one": pending T11 |`,
+      '',
+    ].join('\n')
+    expect(wave1Problems(map)).toEqual([
+      `${where}: "one" is pending`,
+      `${where}: "one" is a usage entry neither ported, ts-only nor a divergence`,
+      'core: 1 of 2 counted usage entries ported',
     ])
   })
 })
