@@ -126,6 +126,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lugos-governance"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "lugos-core",
+ "lugos-hitl",
+ "lugos-testing",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lugos-hitl"
 version = "0.1.0"
 dependencies = [

@@ -21,6 +21,7 @@
 #[non_exhaustive] pub struct lugos_testing::PromptRef { … }
 #[non_exhaustive] pub struct lugos_testing::PruneQueryShape { … }
 #[non_exhaustive] pub struct lugos_testing::RecordReplayOptions { … }
+#[non_exhaustive] pub struct lugos_testing::RunWriteOf<S> { … }
 #[non_exhaustive] pub struct lugos_testing::ScopeShape { … }
 impl Clock for FixedClock
 impl Clone for Cassette
@@ -97,6 +98,7 @@ impl Default for ListQueryShape
 impl Default for MemoryVectorPort
 impl Default for Mode
 impl Default for NetworkDenial
+impl Default for OpaqueStores
 impl Default for Page
 impl Default for PromptRef
 impl Default for RecordReplayOptions
@@ -201,6 +203,8 @@ impl StructuralPartialEq for PruneQueryShape
 impl StructuralPartialEq for ScopeShape
 impl StructuralPartialEq for SummaryShape
 impl VectorPort for MemoryVectorPort
+impl<'de, A> Deserialize<'de> for ApprovalRecordOf<A> where A: Deserialize<'de>
+impl<'de, S> Deserialize<'de> for RunRecordOf<S> where S: Deserialize<'de>
 impl<'de> Deserialize<'de> for Cassette
 impl<'de> Deserialize<'de> for CassetteBody
 impl<'de> Deserialize<'de> for CassetteFormField
@@ -217,10 +221,46 @@ impl<'de> Deserialize<'de> for PromptRef
 impl<'de> Deserialize<'de> for PruneQueryShape
 impl<'de> Deserialize<'de> for ScopeShape
 impl<'de> Deserialize<'de> for SummaryShape
+impl<A: Clone> Clone for ApprovalRecordOf<A>
+impl<A: Clone> Clone for ApprovalWriteOf<A>
+impl<A: Debug> Debug for ApprovalRecordOf<A>
+impl<A: Debug> Debug for ApprovalWriteOf<A>
+impl<A: PartialEq> PartialEq for ApprovalRecordOf<A>
+impl<A: PartialEq> PartialEq for ApprovalWriteOf<A>
+impl<A> Serialize for ApprovalRecordOf<A> where A: Serialize
+impl<A> StructuralPartialEq for ApprovalRecordOf<A>
+impl<A> StructuralPartialEq for ApprovalWriteOf<A>
+impl<S: Clone> Clone for AcquiredOf<S>
+impl<S: Clone> Clone for RunClaimOf<S>
+impl<S: Clone> Clone for RunRecordOf<S>
+impl<S: Clone> Clone for RunWriteOf<S>
+impl<S: Clone> Clone for StoredRunOf<S>
+impl<S: Debug> Debug for AcquiredOf<S>
+impl<S: Debug> Debug for RunClaimOf<S>
+impl<S: Debug> Debug for RunRecordOf<S>
+impl<S: Debug> Debug for RunWriteOf<S>
+impl<S: Debug> Debug for StoredRunOf<S>
+impl<S: Default> Default for RunWriteOf<S>
+impl<S: PartialEq> PartialEq for AcquiredOf<S>
+impl<S: PartialEq> PartialEq for RunClaimOf<S>
+impl<S: PartialEq> PartialEq for RunRecordOf<S>
+impl<S: PartialEq> PartialEq for RunWriteOf<S>
+impl<S: PartialEq> PartialEq for StoredRunOf<S>
+impl<S> Serialize for RunRecordOf<S> where S: Serialize
+impl<S> StructuralPartialEq for AcquiredOf<S>
+impl<S> StructuralPartialEq for RunClaimOf<S>
+impl<S> StructuralPartialEq for RunRecordOf<S>
+impl<S> StructuralPartialEq for RunWriteOf<S>
+impl<S> StructuralPartialEq for StoredRunOf<S>
+pub enum lugos_testing::AcquiredOf<S>
+pub enum lugos_testing::ApprovalWriteOf<A>
 pub enum lugos_testing::CassetteBody
 pub enum lugos_testing::CassetteFormField
 pub enum lugos_testing::Deleted
 pub enum lugos_testing::Mode
+pub enum lugos_testing::RunClaimOf<S>
+pub field lugos_testing::ApprovalRecordOf::elicitation: Option<A>
+pub field lugos_testing::ApprovalRecordOf::record: ApprovalRecord
 pub field lugos_testing::Cassette::request: CassetteRequest
 pub field lugos_testing::Cassette::response: CassetteResponse
 pub field lugos_testing::CassetteRequest::body: CassetteBody
@@ -276,8 +316,23 @@ pub field lugos_testing::RecordReplayOptions::dir: PathBuf
 pub field lugos_testing::RecordReplayOptions::fetch: Option<Arc<dyn Fetch>>
 pub field lugos_testing::RecordReplayOptions::mode: Mode
 pub field lugos_testing::RecordReplayOptions::redact_headers: Vec<String>
+pub field lugos_testing::RunRecordOf::end: Option<RunEnd>
+pub field lugos_testing::RunRecordOf::journal: Vec<JournalEntry>
+pub field lugos_testing::RunRecordOf::lease: Option<RecordLease>
+pub field lugos_testing::RunRecordOf::run_id: String
+pub field lugos_testing::RunRecordOf::state: S
+pub field lugos_testing::RunRecordOf::status: RunStatus
+pub field lugos_testing::RunRecordOf::version: u64
+pub field lugos_testing::RunWriteOf::end: Option<RunEnd>
+pub field lugos_testing::RunWriteOf::entry: Option<JournalEntry>
+pub field lugos_testing::RunWriteOf::expires_at: Option<u64>
+pub field lugos_testing::RunWriteOf::state: Option<S>
+pub field lugos_testing::RunWriteOf::status: Option<RunStatus>
 pub field lugos_testing::ScopeShape::labels: LabelsShape
 pub field lugos_testing::ScopeShape::tenant: Option<String>
+pub field lugos_testing::StoredRunOf::claimed: bool
+pub field lugos_testing::StoredRunOf::state: S
+pub field lugos_testing::StoredRunOf::version: u64
 pub field lugos_testing::SummaryShape::id: String
 pub field lugos_testing::SummaryShape::labels: LabelsShape
 pub field lugos_testing::SummaryShape::status: Option<RunStatus>
@@ -293,21 +348,23 @@ pub fn lugos_testing::LifecycleShape::delete<'a>(&'a self, id: &'a str, scope: &
 pub fn lugos_testing::LifecycleShape::list<'a>(&'a self, query: &'a ListQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Page, BoxError>>
 pub fn lugos_testing::LifecycleShape::prune<'a>(&'a self, query: &'a PruneQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<String>, BoxError>>
 pub fn lugos_testing::ListableVectorPortShape::list_documents(&self, query: DocumentListQueryShape) -> BoxFuture<'_, Result<DocumentPageShape, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<RunClaim, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::load_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::pending_for<'a>(&'a self, assignee: Option<&'a str>, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::put<'a>(&'a self, record: ApprovalRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<ApprovalWrite, BoxError>>
-pub fn lugos_testing::ManagedApprovalStoreShape::save_run<'a>(&'a self, run_id: &'a str, state: SerializedRunState, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<A as >::Write>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<S as >::Claim, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<<A as >::Record>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<A as >::Record>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::load_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<S as >::Stored>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::pending_for<'a>(&'a self, assignee: Option<&'a str>, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<<A as >::Record>, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::put<'a>(&'a self, record: <A as >::Record, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<A as >::Write, BoxError>>
+pub fn lugos_testing::ManagedApprovalStoreShape::save_run<'a>(&'a self, run_id: &'a str, state: S, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
 pub fn lugos_testing::ManagedConversationStoreShape::append<'a>(&'a self, conversation_id: &'a str, exchange: ConversationExchange, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
 pub fn lugos_testing::ManagedConversationStoreShape::load<'a>(&'a self, conversation_id: &'a str, last: usize, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
-pub fn lugos_testing::ManagedRunStoreShape::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Acquired, BoxError>>
-pub fn lugos_testing::ManagedRunStoreShape::create<'a>(&'a self, record: RunRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Created, BoxError>>
-pub fn lugos_testing::ManagedRunStoreShape::load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<RunRecord>, BoxError>>
-pub fn lugos_testing::ManagedRunStoreShape::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: RunWrite, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Written, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<S as >::Acquired, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::create<'a>(&'a self, record: <S as >::Record, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Created, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<S as >::Record>, BoxError>>
+pub fn lugos_testing::ManagedRunStoreShape::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: <S as >::Write, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Written, BoxError>>
 pub fn lugos_testing::NetworkDenial::attempts(&self) -> Vec<NetworkAttempt>
+pub fn lugos_testing::OpaqueStores::approvals<S: ManagedApprovalStoreShape<Value, Value> + 'static>(self, make: impl Fn() -> S + Send + Sync + 'static) -> Self
+pub fn lugos_testing::OpaqueStores::runs<S: ManagedRunStoreShape<Value> + 'static>(self, make: impl Fn() -> S + Send + Sync + 'static) -> Self
 pub fn lugos_testing::PromptSourceShape::get<'a>(&'a self, reference: &'a PromptRef) -> BoxFuture<'a, Result<Prompt, BoxError>>
 pub fn lugos_testing::SeededRandom::int(&mut self, min: i64, max: i64) -> i64
 pub fn lugos_testing::SeededRandom::next_float(&mut self) -> f64
@@ -325,12 +382,14 @@ pub fn lugos_testing::hash_embedder(dimensions: usize) -> Result<HashEmbedder, L
 pub fn lugos_testing::listable_vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase> where S: ListableVectorPortShape + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::model_port_contract<P, F>(make_port: F) -> Vec<ContractCase> where P: ModelPort + 'static, F: Fn(&ModelPortScenario) -> P + Send + Sync + 'static
 pub fn lugos_testing::model_port_scenarios() -> Vec<ModelPortScenario>
+pub fn lugos_testing::opaque_field_contract(stores: OpaqueStores) -> Vec<ContractCase>
 pub fn lugos_testing::prompt_source_contract<S, F>(make_source: F) -> Vec<ContractCase> where S: PromptSourceShape + 'static, F: Fn(Vec<PromptEntry>) -> S + Send + Sync + 'static
 pub fn lugos_testing::record_replay(options: RecordReplayOptions) -> RecordReplay
 pub fn lugos_testing::run_store_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: RunStore + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::run_store_lifecycle_contract<S, F>(make_store: F) -> Vec<ContractCase> where S: ManagedRunStoreShape + 'static, F: Fn(Arc<dyn Clock>) -> S + Send + Sync + 'static
 pub fn lugos_testing::sequential_ids(prefix: &str) -> SequentialIds
 pub fn lugos_testing::vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase> where S: VectorPort + 'static, F: Fn() -> S + Send + Sync + 'static
+pub struct lugos_testing::ApprovalRecordOf<A> { … }
 pub struct lugos_testing::Cassette { … }
 pub struct lugos_testing::CassetteRequest { … }
 pub struct lugos_testing::CassetteResponse { … }
@@ -348,23 +407,40 @@ pub struct lugos_testing::MemoryVectorPort { … }
 pub struct lugos_testing::ModelPortScenario { … }
 pub struct lugos_testing::NetworkAttempt { … }
 pub struct lugos_testing::NetworkDenial { … }
+pub struct lugos_testing::OpaqueStores(…)
 pub struct lugos_testing::Page { … }
 pub struct lugos_testing::Prompt { … }
 pub struct lugos_testing::PromptEntry { … }
 pub struct lugos_testing::PromptNotFound { … }
 pub struct lugos_testing::RecordReplay { … }
+pub struct lugos_testing::RunRecordOf<S> { … }
 pub struct lugos_testing::SeededRandom { … }
 pub struct lugos_testing::SequentialIds { … }
+pub struct lugos_testing::StoredRunOf<S> { … }
 pub struct lugos_testing::SummaryShape { … }
+pub trait lugos_testing::AskSlot: Clone + Send + Sync + 'static
 pub trait lugos_testing::Fetch: Send + Sync
 pub trait lugos_testing::LifecycleShape: Send + Sync
 pub trait lugos_testing::ListableVectorPortShape: VectorPort
-pub trait lugos_testing::ManagedApprovalStoreShape: LifecycleShape
+pub trait lugos_testing::ManagedApprovalStoreShape<S: StateSlot = SerializedRunState, A: AskSlot = Elicitation>: LifecycleShape
 pub trait lugos_testing::ManagedConversationStoreShape: LifecycleShape
-pub trait lugos_testing::ManagedRunStoreShape: LifecycleShape
+pub trait lugos_testing::ManagedRunStoreShape<S: StateSlot = SerializedRunState>: LifecycleShape
 pub trait lugos_testing::PromptSourceShape: Send + Sync
+pub trait lugos_testing::StateSlot: Clone + Send + Sync + 'static
+pub type lugos_testing::AskSlot::Record
+pub type lugos_testing::AskSlot::Write
 pub type lugos_testing::LabelsShape = BTreeMap<String, String>
+pub type lugos_testing::StateSlot::Acquired
+pub type lugos_testing::StateSlot::Claim
+pub type lugos_testing::StateSlot::Record
+pub type lugos_testing::StateSlot::Stored
+pub type lugos_testing::StateSlot::Write
 pub type lugos_testing::Turn = Vec<ModelStreamPart>
+pub variant lugos_testing::AcquiredOf::Conflict(RunRecordOf<S>)
+pub variant lugos_testing::AcquiredOf::Missing
+pub variant lugos_testing::AcquiredOf::Ok(RunRecordOf<S>)
+pub variant lugos_testing::ApprovalWriteOf::Conflict(ApprovalRecordOf<A>)
+pub variant lugos_testing::ApprovalWriteOf::Ok(ApprovalRecordOf<A>)
 pub variant lugos_testing::CassetteBody::Multipart { multipart: Vec<CassetteFormField> }
 pub variant lugos_testing::CassetteBody::Text(String)
 pub variant lugos_testing::CassetteFormField::File { name: String, filename: String, media_type: String, size: u64, sha256: String }
@@ -373,3 +449,6 @@ pub variant lugos_testing::Deleted::Missing
 pub variant lugos_testing::Deleted::Ok
 pub variant lugos_testing::Mode::Record
 pub variant lugos_testing::Mode::Replay
+pub variant lugos_testing::RunClaimOf::Conflict(StoredRunOf<S>)
+pub variant lugos_testing::RunClaimOf::Missing
+pub variant lugos_testing::RunClaimOf::Ok(StoredRunOf<S>)

@@ -5,8 +5,8 @@
 //! FR-GOV2 to FR-GOV5 and FR-GOV7 for runs and approvals (ADR 0017, section 5): the managed memory
 //! run and approval stores pass the lifecycle contracts, the plain stores still pass the existing
 //! contracts, and the approval store's JSON form carries tenants, labels and times while a JSON
-//! form written before M14 still loads. The state and ask slots are typed, so the opaque-field
-//! contract has no Rust counterpart (divergence D-16), and a clock gives `u64` milliseconds, so no
+//! form written before M14 still loads. Stores whose state and ask slots hold JSON pass the
+//! opaque-field contract (divergence D-16, closed in M18); a clock gives `u64` milliseconds, so no
 //! time is negative or written in exponent form (divergence D-10).
 
 mod support;
@@ -15,14 +15,15 @@ use futures::executor::block_on;
 use lugos_core::{ApprovalRecord, Clock, ErrorCode, LugosError, SerializedRunState, StoredRun};
 use lugos_hitl::{
     LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, MemoryApprovalStore,
-    MemoryApprovalStoreJson, Page, PruneQueryShape, ScopeShape, SummaryShape,
+    MemoryApprovalStoreJson, MemoryRunStore, Page, PruneQueryShape, ScopeShape, SummaryShape,
     managed_memory_approval_store, managed_memory_run_store, memory_approval_store,
     memory_run_store,
 };
 use lugos_testing::{
-    ContractCase, approval_store_contract, approval_store_lifecycle_contract,
+    ContractCase, OpaqueStores, approval_store_contract, approval_store_lifecycle_contract,
     conversation_store_contract, fixed_clock, managed_memory_conversation_store,
-    memory_conversation_store, run_store_contract, run_store_lifecycle_contract,
+    memory_conversation_store, opaque_field_contract, run_store_contract,
+    run_store_lifecycle_contract,
 };
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -123,6 +124,19 @@ async fn read(
         store.get("req-1", &scope).await.unwrap(),
         store.list(&ListQueryShape::new(10), &scope).await.unwrap(),
     )
+}
+
+/// FR-GOV6: given opaqueFieldContract and the memory run and approval stores with JsonValue
+/// slots, when the contract runs, then any JSON object or string in the state slot and an array
+/// in the ask slot read back deep-equal
+#[test]
+fn opaque_fields() {
+    let cases = opaque_field_contract(
+        OpaqueStores::default()
+            .runs(|| Bridge(MemoryRunStore::<Value>::managed(clock(0))))
+            .approvals(|| Bridge(MemoryApprovalStore::<Value, Value>::managed(clock(0)))),
+    );
+    assert_eq!(outcomes(cases, ""), (2, Vec::<String>::new()));
 }
 
 /// FR-GOV7: given the memory stores with and without a clock, a JSON form written at badfabc and

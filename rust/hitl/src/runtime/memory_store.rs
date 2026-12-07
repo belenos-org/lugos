@@ -5,15 +5,15 @@
 //! are the caller's adapters.
 
 use crate::runtime::managed::{
-    Deleted, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, Page,
-    PruneQueryShape, Row, ScopeShape, SummaryShape, Table, Zero, check_prune, page, tenant_of,
-    unscoped,
+    ApprovalRecordOf, ApprovalWriteOf, AskSlot, Deleted, LabelsShape, LifecycleShape,
+    ListQueryShape, ManagedApprovalStoreShape, Page, PruneQueryShape, Row, RunClaimOf, ScopeShape,
+    StateSlot, StoredRunOf, SummaryShape, Table, Zero, check_prune, page, tenant_of, unscoped,
 };
 use futures::FutureExt;
 use futures::future::{self, BoxFuture};
 use lugos_core::{
     ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, ApprovalWrite, BoxError, Clock,
-    RunClaim, SerializedRunState, StoredRun,
+    Elicitation, RunClaim, SerializedRunState, StoredRun,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -72,21 +72,22 @@ pub struct MemoryApprovalStoreJson {
 }
 
 /// The stored runs and the approval records of a store.
-#[derive(Debug, Default)]
-struct Held {
-    runs: Table<StoredRun>,
-    records: Table<ApprovalRecord>,
+#[derive(Debug)]
+struct Held<S, A> {
+    runs: Table<StoredRunOf<S>>,
+    records: Table<ApprovalRecordOf<A>>,
 }
 
 /// An in-memory `ApprovalStore` that serializes to JSON, for tests and single-process
 /// applications. Each method reads, decides and writes under one lock, without awaiting, so
 /// concurrent writes never lose one another. A managed one ([`managed_memory_approval_store`]) is
 /// also a [`ManagedApprovalStoreShape`], whose unit is a run id: its stored run and every approval
-/// record of the run.
-pub struct MemoryApprovalStore {
+/// record of the run. One whose slots hold `serde_json::Value` ([`MemoryApprovalStore::managed`])
+/// keeps any JSON there.
+pub struct MemoryApprovalStore<S = SerializedRunState, A = Elicitation> {
     clock: Arc<dyn Clock>,
     managed: bool,
-    held: Mutex<Held>,
+    held: Mutex<Held<S, A>>,
 }
 
 impl Default for MemoryApprovalStore {
@@ -95,7 +96,7 @@ impl Default for MemoryApprovalStore {
     }
 }
 
-impl fmt::Debug for MemoryApprovalStore {
+impl<S, A> fmt::Debug for MemoryApprovalStore<S, A> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("MemoryApprovalStore").finish_non_exhaustive()
     }
@@ -142,12 +143,13 @@ impl MemoryApprovalStore {
     pub fn managed_from_json(json: MemoryApprovalStoreJson, clock: Arc<dyn Clock>) -> Self {
         let runs = json.runs.into_iter().map(|entry| {
             let run =
-                StoredRun { state: entry.state, version: entry.version, claimed: entry.claimed };
+                StoredRunOf { state: entry.state, version: entry.version, claimed: entry.claimed };
             row(&entry.run_id, run, entry.tenant, entry.labels, entry.updated_at)
         });
         let records = json.records.into_iter().map(|entry| {
             let id = entry.record.request_id.clone();
-            row(&id, entry.record, entry.tenant, entry.labels, entry.updated_at)
+            let record = ApprovalRecordOf::from(entry.record);
+            row(&id, record, entry.tenant, entry.labels, entry.updated_at)
         });
         let held = Held { runs: Table(runs.collect()), records: Table(records.collect()) };
         Self { clock, managed: true, held: Mutex::new(held) }
@@ -159,13 +161,14 @@ impl MemoryApprovalStore {
         let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let runs = held.runs.0.iter().map(|held| {
             let (labels, updated_at) = self.meta(held);
-            let StoredRun { state, version, claimed } = held.value.clone();
+            let StoredRunOf { state, version, claimed } = held.value.clone();
             let (run_id, tenant) = (held.id.clone(), held.tenant.clone());
             StoredRunEntry { run_id, state, version, claimed, tenant, labels, updated_at }
         });
         let records = held.records.0.iter().map(|held| {
             let (labels, updated_at) = self.meta(held);
-            let (record, tenant) = (held.value.clone(), held.tenant.clone());
+            let record = ApprovalRecord::from(held.value.clone());
+            let tenant = held.tenant.clone();
             ApprovalRecordEntry { record, tenant, labels, updated_at }
         });
         MemoryApprovalStoreJson { runs: runs.collect(), records: records.collect() }
@@ -175,12 +178,22 @@ impl MemoryApprovalStore {
     fn meta<V>(&self, row: &Row<V>) -> (Option<LabelsShape>, Option<u64>) {
         (self.managed.then(|| row.labels.clone()), self.managed.then_some(row.updated_at))
     }
+}
+
+impl<S: StateSlot, A: AskSlot> MemoryApprovalStore<S, A> {
+    /// An empty managed in-memory approval store whose state slot holds `S` and ask slot `A`, as
+    /// [`managed_memory_approval_store`] returns for `SerializedRunState` and `Elicitation`.
+    #[must_use]
+    pub fn managed(clock: Arc<dyn Clock>) -> Self {
+        let held = Held { runs: Table::default(), records: Table::default() };
+        Self { clock, managed: true, held: Mutex::new(held) }
+    }
 
     /// Runs `act` on the store and the scope's tenant, under the lock, without awaiting.
     fn with<T: Send + 'static>(
         &self,
         scope: &ScopeShape,
-        act: impl FnOnce(&mut Held, &Option<String>, u64) -> Result<T, BoxError>,
+        act: impl FnOnce(&mut Held<S, A>, &Option<String>, u64) -> Result<T, BoxError>,
     ) -> BoxFuture<'static, Result<T, BoxError>> {
         let outcome = tenant_of(scope).map_err(BoxError::from).and_then(|tenant| {
             let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
@@ -190,11 +203,11 @@ impl MemoryApprovalStore {
     }
 }
 
-impl Held {
+impl<S, A: Clone> Held<S, A> {
     /// The records of a run.
-    fn for_run(&self, run_id: &str, tenant: &Option<String>) -> Vec<ApprovalRecord> {
+    fn for_run(&self, run_id: &str, tenant: &Option<String>) -> Vec<ApprovalRecordOf<A>> {
         let records = self.records.rows(tenant).map(|held| &held.value);
-        records.filter(|record| record.run_id == run_id).cloned().collect()
+        records.filter(|of| of.record.run_id == run_id).cloned().collect()
     }
 
     /// One summary per run id: its last write, and the labels of its first written part.
@@ -202,8 +215,8 @@ impl Held {
         let mut units: Vec<SummaryShape> = Vec::new();
         let runs = self.runs.rows(tenant).map(|held| (&held.id, held.updated_at, &held.labels));
         let records = self.records.rows(tenant);
-        let parts =
-            runs.chain(records.map(|held| (&held.value.run_id, held.updated_at, &held.labels)));
+        let parts = runs
+            .chain(records.map(|held| (&held.value.record.run_id, held.updated_at, &held.labels)));
         for (id, updated_at, labels) in parts {
             match units.iter_mut().find(|unit| unit.id == *id) {
                 Some(unit) => unit.updated_at = unit.updated_at.max(updated_at),
@@ -223,13 +236,13 @@ impl Held {
         let parts = self.for_run(run_id, tenant);
         let stored = self.runs.delete(run_id, tenant);
         for record in &parts {
-            self.records.delete(&record.request_id, tenant);
+            self.records.delete(&record.record.request_id, tenant);
         }
         stored || !parts.is_empty()
     }
 }
 
-impl LifecycleShape for MemoryApprovalStore {
+impl<S: StateSlot, A: AskSlot> LifecycleShape for MemoryApprovalStore<S, A> {
     fn delete<'a>(
         &'a self,
         id: &'a str,
@@ -249,6 +262,7 @@ impl LifecycleShape for MemoryApprovalStore {
             check_prune(query)?;
             let answerable = |run_id: &str| {
                 held.for_run(run_id, tenant).iter().any(|record| {
+                    let record = &record.record;
                     record.status == ApprovalStatus::Pending && record.expires_at > query.before
                 })
             };
@@ -276,16 +290,17 @@ impl LifecycleShape for MemoryApprovalStore {
     }
 }
 
-impl ManagedApprovalStoreShape for MemoryApprovalStore {
+impl<S: StateSlot, A: AskSlot> ManagedApprovalStoreShape<S, A> for MemoryApprovalStore<S, A> {
     fn save_run<'a>(
         &'a self,
         run_id: &'a str,
-        state: SerializedRunState,
+        state: S,
         scope: &'a ScopeShape,
     ) -> BoxFuture<'a, Result<(), BoxError>> {
         self.with(scope, |held, tenant, now| {
             let version = held.runs.get(run_id, tenant).map_or(0, |run| run.version) + 1;
-            held.runs.set(run_id, StoredRun { state, version, claimed: false }, tenant, scope, now);
+            let run = StoredRunOf { state, version, claimed: false };
+            held.runs.set(run_id, run, tenant, scope, now);
             Ok(())
         })
     }
@@ -294,8 +309,10 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>> {
-        self.with(scope, |held, tenant, _| Ok(held.runs.get(run_id, tenant).cloned()))
+    ) -> BoxFuture<'a, Result<Option<S::Stored>, BoxError>> {
+        self.with(scope, |held, tenant, _| {
+            Ok(held.runs.get(run_id, tenant).cloned().map(S::Stored::from))
+        })
     }
 
     fn claim_run<'a>(
@@ -303,30 +320,33 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         run_id: &'a str,
         version: u64,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<RunClaim, BoxError>> {
+    ) -> BoxFuture<'a, Result<S::Claim, BoxError>> {
         self.with(scope, |held, tenant, now| {
-            let Some(run) = held.runs.get(run_id, tenant) else { return Ok(RunClaim::Missing) };
+            let Some(run) = held.runs.get(run_id, tenant) else {
+                return Ok(S::Claim::from(RunClaimOf::Missing));
+            };
             if run.claimed || run.version != version {
-                return Ok(RunClaim::Conflict(run.clone()));
+                return Ok(S::Claim::from(RunClaimOf::Conflict(run.clone())));
             }
-            let claimed = StoredRun { claimed: true, ..run.clone() };
+            let claimed = StoredRunOf { claimed: true, ..run.clone() };
             held.runs.set(run_id, claimed.clone(), tenant, scope, now);
-            Ok(RunClaim::Ok(claimed))
+            Ok(S::Claim::from(RunClaimOf::Ok(claimed)))
         })
     }
 
     fn put<'a>(
         &'a self,
-        record: ApprovalRecord,
+        record: A::Record,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<ApprovalWrite, BoxError>> {
+    ) -> BoxFuture<'a, Result<A::Write, BoxError>> {
+        let record: ApprovalRecordOf<A> = record.into();
         self.with(scope, |held, tenant, now| {
-            if let Some(stored) = held.records.get(&record.request_id, tenant) {
-                return Ok(ApprovalWrite::Conflict(stored.clone()));
+            if let Some(stored) = held.records.get(&record.record.request_id, tenant) {
+                return Ok(A::Write::from(ApprovalWriteOf::Conflict(stored.clone())));
             }
-            let id = record.request_id.clone();
+            let id = record.record.request_id.clone();
             held.records.set(&id, record.clone(), tenant, scope, now);
-            Ok(ApprovalWrite::Ok(record))
+            Ok(A::Write::from(ApprovalWriteOf::Ok(record)))
         })
     }
 
@@ -334,8 +354,10 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         &'a self,
         request_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>> {
-        self.with(scope, |held, tenant, _| Ok(held.records.get(request_id, tenant).cloned()))
+    ) -> BoxFuture<'a, Result<Option<A::Record>, BoxError>> {
+        self.with(scope, |held, tenant, _| {
+            Ok(held.records.get(request_id, tenant).cloned().map(A::Record::from))
+        })
     }
 
     fn answer<'a>(
@@ -344,17 +366,17 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         version: u64,
         update: ApprovalUpdate,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>> {
+    ) -> BoxFuture<'a, Result<Option<A::Write>, BoxError>> {
         self.with(scope, |held, tenant, now| {
             let Some(stored) = held.records.get(request_id, tenant) else { return Ok(None) };
-            if stored.version != version {
-                return Ok(Some(ApprovalWrite::Conflict(stored.clone())));
+            if stored.record.version != version {
+                return Ok(Some(A::Write::from(ApprovalWriteOf::Conflict(stored.clone()))));
             }
             let mut record = stored.clone();
-            apply(&mut record, update);
-            record.version = version + 1;
+            apply(&mut record.record, update);
+            record.record.version = version + 1;
             held.records.set(request_id, record.clone(), tenant, scope, now);
-            Ok(Some(ApprovalWrite::Ok(record)))
+            Ok(Some(A::Write::from(ApprovalWriteOf::Ok(record))))
         })
     }
 
@@ -362,20 +384,20 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         &'a self,
         assignee: Option<&'a str>,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>> {
+    ) -> BoxFuture<'a, Result<Vec<A::Record>, BoxError>> {
         self.with(scope, |held, tenant, _| {
-            let mut pending: Vec<ApprovalRecord> = held
+            let mut pending: Vec<ApprovalRecordOf<A>> = held
                 .records
                 .rows(tenant)
                 .map(|held| &held.value)
-                .filter(|record| record.status == ApprovalStatus::Pending)
-                .filter(|record| {
-                    assignee.is_none_or(|who| record.assignees.iter().any(|a| a == who))
+                .filter(|of| of.record.status == ApprovalStatus::Pending)
+                .filter(|of| {
+                    assignee.is_none_or(|who| of.record.assignees.iter().any(|a| a == who))
                 })
                 .cloned()
                 .collect();
-            pending.sort_by_key(|record| record.created_at);
-            Ok(pending)
+            pending.sort_by_key(|of| of.record.created_at);
+            Ok(pending.into_iter().map(A::Record::from).collect())
         })
     }
 
@@ -383,8 +405,11 @@ impl ManagedApprovalStoreShape for MemoryApprovalStore {
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>> {
-        self.with(scope, |held, tenant, _| Ok(held.for_run(run_id, tenant)))
+    ) -> BoxFuture<'a, Result<Vec<A::Record>, BoxError>> {
+        let all = |held: &mut Held<S, A>, tenant: &Option<String>, _| {
+            Ok(held.for_run(run_id, tenant).into_iter().map(A::Record::from).collect())
+        };
+        self.with(scope, all)
     }
 }
 

@@ -23,6 +23,7 @@ export const RS_COVERED: readonly string[] = [
   'otel',
   'context',
   'models',
+  'governance',
 ]
 
 export type RustCoverage = { lines: number; regions: number }

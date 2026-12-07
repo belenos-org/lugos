@@ -6,7 +6,7 @@
 # versions; nothing is published (ADR 0018, section 12).
 [workspace]
 resolver = "3"
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance"]
 
 [workspace.package]
 version = "0.1.0"

@@ -8,8 +8,10 @@
 //! `{ tenant, labels }` on every method of `ManagedRunStoreShape` and
 //! `ManagedApprovalStoreShape`. Your durable store runs the same lifecycle contracts from
 //! `lugos-testing` as the memory stores do below (through the shapes of `lugos-testing`, which
-//! have the same JSON forms). The state and ask slots are typed, so the opaque-field cases have no
-//! Rust counterpart (divergence D-16).
+//! have the same JSON forms). A store whose state and ask slots are `serde_json::Value`
+//! (`MemoryRunStore::<Value>::managed(clock)`, `MemoryApprovalStore::<Value, Value>::managed(clock)`)
+//! keeps any JSON there, which `opaque_field_contract` checks: such a store can hold what an
+//! encrypting wrapper seals.
 
 mod support;
 
@@ -17,16 +19,16 @@ use futures::executor::block_on;
 use lugos_core::SerializedRunState;
 use lugos_hitl::{
     ApprovalRecordEntry, Deleted, LabelsShape, LifecycleShape, ListQueryShape,
-    ManagedApprovalStoreShape, ManagedRunStoreShape, MemoryApprovalStore, Page, PruneQueryShape,
-    ScopeShape, StoredRunEntry, SummaryShape, managed_memory_approval_store,
+    ManagedApprovalStoreShape, ManagedRunStoreShape, MemoryApprovalStore, MemoryRunStore, Page,
+    PruneQueryShape, ScopeShape, StoredRunEntry, SummaryShape, managed_memory_approval_store,
     managed_memory_run_store,
 };
 use lugos_testing::{
     ContractCase, ManagedApprovalStoreShape as ContractApprovalShape,
-    ManagedRunStoreShape as ContractRunShape, approval_store_lifecycle_contract,
-    run_store_lifecycle_contract,
+    ManagedRunStoreShape as ContractRunShape, OpaqueStores, approval_store_lifecycle_contract,
+    opaque_field_contract, run_store_lifecycle_contract,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use support::bridge::Bridge;
@@ -38,6 +40,15 @@ fn runs() -> Vec<ContractCase> {
 
 fn approvals() -> Vec<ContractCase> {
     approval_store_lifecycle_contract(|clock| Bridge(managed_memory_approval_store(clock)))
+}
+
+fn opaque() -> Vec<ContractCase> {
+    let clock = || -> Arc<dyn lugos_core::Clock> { Arc::new(lugos_testing::fixed_clock(0, 0)) };
+    opaque_field_contract(
+        OpaqueStores::default()
+            .runs(move || Bridge(MemoryRunStore::<Value>::managed(clock())))
+            .approvals(move || Bridge(MemoryApprovalStore::<Value, Value>::managed(clock()))),
+    )
 }
 
 fn passes(cases: &[ContractCase], name: &str) {
@@ -57,8 +68,8 @@ fn approval_passes(name: &str) {
 #[test]
 fn every_case_registered_as_a_test_passes() {
     // Each case is registered as a test of its own below; here, every case the contracts list.
-    let cases: Vec<ContractCase> = runs().into_iter().chain(approvals()).collect();
-    assert_eq!(cases.len(), 23);
+    let cases: Vec<ContractCase> = runs().into_iter().chain(approvals()).chain(opaque()).collect();
+    assert_eq!(cases.len(), 25);
     let failed: Vec<&str> = cases
         .iter()
         .filter(|case| block_on(case.run()).is_err())
@@ -250,6 +261,25 @@ fn approval_isolation_empty_tenant() {
 fn approval_prune_answerable() {
     approval_passes(
         "prune: a unit goes only when it holds a stored run and no pending request still answerable at `before`",
+    );
+}
+
+/// opaque fields: a run store keeps any JSON in its state slot, through create, write and load
+#[test]
+fn opaque_run_state() {
+    passes(
+        &opaque(),
+        "opaque fields: a run store keeps any JSON in its state slot, through create, write and load",
+    );
+}
+
+/// opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun,
+/// loadRun, claimRun, put, get and answer
+#[test]
+fn opaque_approval_slots() {
+    passes(
+        &opaque(),
+        "opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun, loadRun, claimRun, put, get and answer",
     );
 }
 

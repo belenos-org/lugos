@@ -6,16 +6,21 @@
 
 use futures::FutureExt;
 use futures::future::{self, BoxFuture};
+use lugos_core::Elicitation;
 use lugos_core::{
     Acquired, ApprovalRecord, ApprovalStatus, ApprovalUpdate, ApprovalWrite, BoxError, Clock,
     ConversationExchange, Created, Lease, LugosError, RecordLease, RunClaim, RunRecord, RunStatus,
     RunWrite, SerializedRunState, StoredRun, Written,
 };
 use lugos_testing::{
-    Deleted, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape,
-    ManagedConversationStoreShape, ManagedRunStoreShape, MemoryConversationStore, Page,
-    PruneQueryShape, ScopeShape, SummaryShape, managed_memory_conversation_store,
+    AcquiredOf, ApprovalRecordOf, ApprovalWriteOf, AskSlot, Deleted, LabelsShape, LifecycleShape,
+    ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape,
+    MemoryConversationStore, Page, PruneQueryShape, RunClaimOf, RunRecordOf, ScopeShape, StateSlot,
+    StoredRunOf, SummaryShape, managed_memory_conversation_store,
 };
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
@@ -147,20 +152,134 @@ fn summaries<V>(rows: Vec<Row<V>>, status: impl Fn(&V) -> Option<RunStatus>) -> 
         .collect()
 }
 
-/// A managed run store following every rule of the port and of ADR 0017.
-pub struct ReferenceRunStore(Tables<RunRecord>);
+/// `value` read as another type of the same JSON form.
+fn cast<T: Serialize, U: DeserializeOwned>(value: T) -> U {
+    serde_json::from_value(serde_json::to_value(value).unwrap()).unwrap()
+}
+
+/// The fields of a run write.
+type Parts<S> = (
+    Option<S>,
+    Option<RunStatus>,
+    Option<lugos_core::RunEnd>,
+    Option<lugos_core::JournalEntry>,
+    Option<u64>,
+);
+
+/// The passage between a state slot's record types and the generic ones.
+pub trait Slot: StateSlot {
+    fn record_of(record: Self::Record) -> RunRecordOf<Self>;
+    fn record(record: RunRecordOf<Self>) -> Self::Record;
+    fn parts(write: Self::Write) -> Parts<Self>;
+    fn acquired(acquired: AcquiredOf<Self>) -> Self::Acquired;
+    fn stored(stored: StoredRunOf<Self>) -> Self::Stored;
+    fn claim(claim: RunClaimOf<Self>) -> Self::Claim;
+}
+
+impl Slot for SerializedRunState {
+    fn record_of(record: RunRecord) -> RunRecordOf<Self> {
+        cast(record)
+    }
+    fn record(record: RunRecordOf<Self>) -> RunRecord {
+        cast(record)
+    }
+    fn parts(write: RunWrite) -> Parts<Self> {
+        (write.state, write.status, write.end, write.entry, write.expires_at)
+    }
+    fn acquired(acquired: AcquiredOf<Self>) -> Acquired {
+        match acquired {
+            AcquiredOf::Ok(record) => Acquired::Ok(Self::record(record)),
+            AcquiredOf::Conflict(record) => Acquired::Conflict(Self::record(record)),
+            AcquiredOf::Missing => Acquired::Missing,
+        }
+    }
+    fn stored(stored: StoredRunOf<Self>) -> StoredRun {
+        StoredRun { state: stored.state, version: stored.version, claimed: stored.claimed }
+    }
+    fn claim(claim: RunClaimOf<Self>) -> RunClaim {
+        match claim {
+            RunClaimOf::Ok(run) => RunClaim::Ok(Self::stored(run)),
+            RunClaimOf::Conflict(run) => RunClaim::Conflict(Self::stored(run)),
+            RunClaimOf::Missing => RunClaim::Missing,
+        }
+    }
+}
+
+impl Slot for Value {
+    fn record_of(record: Self::Record) -> RunRecordOf<Self> {
+        record
+    }
+    fn record(record: RunRecordOf<Self>) -> Self::Record {
+        record
+    }
+    fn parts(write: Self::Write) -> Parts<Self> {
+        (write.state, write.status, write.end, write.entry, write.expires_at)
+    }
+    fn acquired(acquired: AcquiredOf<Self>) -> Self::Acquired {
+        acquired
+    }
+    fn stored(stored: StoredRunOf<Self>) -> Self::Stored {
+        stored
+    }
+    fn claim(claim: RunClaimOf<Self>) -> Self::Claim {
+        claim
+    }
+}
+
+/// The passage between an ask slot's record types and the generic ones.
+pub trait Ask: AskSlot {
+    fn record_of(record: Self::Record) -> ApprovalRecordOf<Self>;
+    fn record(record: ApprovalRecordOf<Self>) -> Self::Record;
+    fn write(write: ApprovalWriteOf<Self>) -> Self::Write;
+}
+
+impl Ask for Elicitation {
+    fn record_of(record: ApprovalRecord) -> ApprovalRecordOf<Self> {
+        cast(record)
+    }
+    fn record(record: ApprovalRecordOf<Self>) -> ApprovalRecord {
+        cast(record)
+    }
+    fn write(write: ApprovalWriteOf<Self>) -> ApprovalWrite {
+        match write {
+            ApprovalWriteOf::Ok(record) => ApprovalWrite::Ok(Self::record(record)),
+            ApprovalWriteOf::Conflict(record) => ApprovalWrite::Conflict(Self::record(record)),
+        }
+    }
+}
+
+impl Ask for Value {
+    fn record_of(record: Self::Record) -> ApprovalRecordOf<Self> {
+        record
+    }
+    fn record(record: ApprovalRecordOf<Self>) -> Self::Record {
+        record
+    }
+    fn write(write: ApprovalWriteOf<Self>) -> Self::Write {
+        write
+    }
+}
+
+/// A managed run store following every rule of the port and of ADR 0017, whose state slot holds
+/// `S`.
+pub struct ReferenceRunStore<S = SerializedRunState>(Tables<RunRecordOf<S>>);
 
 pub fn reference_run_store(clock: Arc<dyn Clock>) -> ReferenceRunStore {
     ReferenceRunStore(Tables::new(clock))
 }
 
-impl ReferenceRunStore {
+/// A reference run store whose state slot holds any JSON.
+pub fn opaque_run_store(clock: Arc<dyn Clock>) -> ReferenceRunStore<Value> {
+    ReferenceRunStore(Tables::new(clock))
+}
+
+impl<S: Slot> ReferenceRunStore<S> {
     fn summaries(&self, scope: &ScopeShape) -> Result<Vec<SummaryShape>, BoxError> {
         Ok(summaries(self.0.rows(scope)?, |record| Some(record.status)))
     }
 }
 
-impl LifecycleShape for ReferenceRunStore {
+impl<S: Slot> LifecycleShape for ReferenceRunStore<S> {
     fn delete<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> Out<'a, Deleted> {
         done(self.0.delete(id, scope).map(|held| if held { Deleted::Ok } else { Deleted::Missing }))
     }
@@ -195,8 +314,9 @@ impl LifecycleShape for ReferenceRunStore {
     }
 }
 
-impl ManagedRunStoreShape for ReferenceRunStore {
-    fn create<'a>(&'a self, record: RunRecord, scope: &'a ScopeShape) -> Out<'a, Created> {
+impl<S: Slot> ManagedRunStoreShape<S> for ReferenceRunStore<S> {
+    fn create<'a>(&'a self, record: S::Record, scope: &'a ScopeShape) -> Out<'a, Created> {
+        let record = S::record_of(record);
         done((|| {
             if self.0.get(&record.run_id, scope)?.is_some() {
                 return Ok(Created::Conflict);
@@ -206,8 +326,8 @@ impl ManagedRunStoreShape for ReferenceRunStore {
         })())
     }
 
-    fn load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> Out<'a, Option<RunRecord>> {
-        done(self.0.get(run_id, scope))
+    fn load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> Out<'a, Option<S::Record>> {
+        done(self.0.get(run_id, scope).map(|record| record.map(S::record)))
     }
 
     fn acquire<'a>(
@@ -217,18 +337,20 @@ impl ManagedRunStoreShape for ReferenceRunStore {
         lease: RecordLease,
         now: u64,
         scope: &'a ScopeShape,
-    ) -> Out<'a, Acquired> {
+    ) -> Out<'a, S::Acquired> {
         done((|| {
-            let Some(mut record) = self.0.get(run_id, scope)? else { return Ok(Acquired::Missing) };
+            let Some(mut record) = self.0.get(run_id, scope)? else {
+                return Ok(S::acquired(AcquiredOf::Missing));
+            };
             let held = record.lease.as_ref().is_some_and(|held| now < held.expires_at);
             if record.version != version || record.status == RunStatus::Ended || held {
-                return Ok(Acquired::Conflict(record));
+                return Ok(S::acquired(AcquiredOf::Conflict(record)));
             }
             record.version = version + 1;
             record.lease = Some(lease);
             record.status = RunStatus::Running;
             self.0.set(run_id, record.clone(), scope)?;
-            Ok(Acquired::Ok(record))
+            Ok(S::acquired(AcquiredOf::Ok(record)))
         })())
     }
 
@@ -236,28 +358,29 @@ impl ManagedRunStoreShape for ReferenceRunStore {
         &'a self,
         run_id: &'a str,
         lease: Lease,
-        update: RunWrite,
+        update: S::Write,
         scope: &'a ScopeShape,
     ) -> Out<'a, Written> {
+        let (state, status, end, entry, expires_at) = S::parts(update);
         done((|| {
             let Some(mut record) = self.0.get(run_id, scope)? else { return Ok(Written::Lost) };
             let owned = record.lease.as_ref().is_some_and(|held| held.owner == lease.owner);
             if record.status == RunStatus::Ended || !owned || record.version != lease.version {
                 return Ok(Written::Lost);
             }
-            if let Some(state) = update.state {
+            if let Some(state) = state {
                 record.state = state;
             }
-            record.status = update.status.unwrap_or(record.status);
-            if update.end.is_some() {
-                record.end = update.end;
+            record.status = status.unwrap_or(record.status);
+            if end.is_some() {
+                record.end = end;
             }
-            if let Some(entry) = update.entry {
+            if let Some(entry) = entry {
                 record.journal.retain(|kept| kept.key != entry.key);
                 record.journal.push(entry);
             }
             record.lease =
-                update.expires_at.map(|expires_at| RecordLease { owner: lease.owner, expires_at });
+                expires_at.map(|expires_at| RecordLease { owner: lease.owner, expires_at });
             self.0.set(run_id, record, scope)?;
             Ok(Written::Ok)
         })())
@@ -266,9 +389,9 @@ impl ManagedRunStoreShape for ReferenceRunStore {
 
 /// A managed approval store following every rule of the port and of ADR 0017; a lenient one
 /// lets `put` accept the empty tenant, as the unscoped partition.
-pub struct ReferenceApprovalStore {
-    runs: Tables<StoredRun>,
-    records: Tables<ApprovalRecord>,
+pub struct ReferenceApprovalStore<S = SerializedRunState, A = Elicitation> {
+    runs: Tables<StoredRunOf<S>>,
+    records: Tables<ApprovalRecordOf<A>>,
     lenient: bool,
 }
 
@@ -280,20 +403,37 @@ pub fn reference_approval_store(clock: Arc<dyn Clock>) -> ReferenceApprovalStore
     }
 }
 
+/// A reference approval store whose state and ask slots hold any JSON.
+pub fn opaque_approval_store(clock: Arc<dyn Clock>) -> ReferenceApprovalStore<Value, Value> {
+    ReferenceApprovalStore {
+        runs: Tables::new(clock.clone()),
+        records: Tables::new(clock),
+        lenient: false,
+    }
+}
+
 pub fn lenient_approval_store(clock: Arc<dyn Clock>) -> ReferenceApprovalStore {
     ReferenceApprovalStore { lenient: true, ..reference_approval_store(clock) }
 }
 
-impl ReferenceApprovalStore {
-    fn for_run(&self, run_id: &str, scope: &ScopeShape) -> Result<Vec<ApprovalRecord>, BoxError> {
+impl<S: Slot, A: Ask> ReferenceApprovalStore<S, A> {
+    fn for_run(
+        &self,
+        run_id: &str,
+        scope: &ScopeShape,
+    ) -> Result<Vec<ApprovalRecordOf<A>>, BoxError> {
         let rows = self.records.rows(scope)?;
-        Ok(rows.into_iter().map(|row| row.value).filter(|record| record.run_id == run_id).collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| row.value)
+            .filter(|record| record.record.run_id == run_id)
+            .collect())
     }
 
     fn units(&self, scope: &ScopeShape) -> Result<Vec<SummaryShape>, BoxError> {
         let mut units = summaries(self.runs.rows(scope)?, |_| None);
         for row in self.records.rows(scope)? {
-            let run_id = row.value.run_id.clone();
+            let run_id = row.value.record.run_id.clone();
             match units.iter_mut().find(|unit| unit.id == run_id) {
                 Some(unit) => unit.updated_at = unit.updated_at.max(row.updated_at),
                 None => units.push(SummaryShape {
@@ -311,13 +451,13 @@ impl ReferenceApprovalStore {
         let records = self.for_run(run_id, scope)?;
         let stored = self.runs.delete(run_id, scope)?;
         for record in &records {
-            self.records.delete(&record.request_id, scope)?;
+            self.records.delete(&record.record.request_id, scope)?;
         }
         Ok(stored || !records.is_empty())
     }
 }
 
-impl LifecycleShape for ReferenceApprovalStore {
+impl<S: Slot, A: Ask> LifecycleShape for ReferenceApprovalStore<S, A> {
     fn delete<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> Out<'a, Deleted> {
         done(self.remove(id, scope).map(|held| if held { Deleted::Ok } else { Deleted::Missing }))
     }
@@ -332,7 +472,8 @@ impl LifecycleShape for ReferenceApprovalStore {
             let mut deleted = Vec::new();
             for unit in self.units(scope)? {
                 let answerable = self.for_run(&unit.id, scope)?.iter().any(|record| {
-                    record.status == ApprovalStatus::Pending && record.expires_at > query.before
+                    record.record.status == ApprovalStatus::Pending
+                        && record.record.expires_at > query.before
                 });
                 let stored = self.runs.get(&unit.id, scope)?.is_some();
                 if unit.updated_at < query.before && stored && !answerable {
@@ -352,16 +493,11 @@ impl LifecycleShape for ReferenceApprovalStore {
     }
 }
 
-impl ManagedApprovalStoreShape for ReferenceApprovalStore {
-    fn save_run<'a>(
-        &'a self,
-        run_id: &'a str,
-        state: SerializedRunState,
-        scope: &'a ScopeShape,
-    ) -> Out<'a, ()> {
+impl<S: Slot, A: Ask> ManagedApprovalStoreShape<S, A> for ReferenceApprovalStore<S, A> {
+    fn save_run<'a>(&'a self, run_id: &'a str, state: S, scope: &'a ScopeShape) -> Out<'a, ()> {
         done((|| {
             let version = self.runs.get(run_id, scope)?.map_or(0, |run| run.version) + 1;
-            self.runs.set(run_id, StoredRun { state, version, claimed: false }, scope)
+            self.runs.set(run_id, StoredRunOf { state, version, claimed: false }, scope)
         })())
     }
 
@@ -369,8 +505,8 @@ impl ManagedApprovalStoreShape for ReferenceApprovalStore {
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> Out<'a, Option<StoredRun>> {
-        done(self.runs.get(run_id, scope))
+    ) -> Out<'a, Option<S::Stored>> {
+        done(self.runs.get(run_id, scope).map(|run| run.map(S::stored)))
     }
 
     fn claim_run<'a>(
@@ -378,37 +514,36 @@ impl ManagedApprovalStoreShape for ReferenceApprovalStore {
         run_id: &'a str,
         version: u64,
         scope: &'a ScopeShape,
-    ) -> Out<'a, RunClaim> {
+    ) -> Out<'a, S::Claim> {
         done((|| {
-            let Some(mut run) = self.runs.get(run_id, scope)? else { return Ok(RunClaim::Missing) };
+            let Some(mut run) = self.runs.get(run_id, scope)? else {
+                return Ok(S::claim(RunClaimOf::Missing));
+            };
             if run.claimed || run.version != version {
-                return Ok(RunClaim::Conflict(run));
+                return Ok(S::claim(RunClaimOf::Conflict(run)));
             }
             run.claimed = true;
             self.runs.set(run_id, run.clone(), scope)?;
-            Ok(RunClaim::Ok(run))
+            Ok(S::claim(RunClaimOf::Ok(run)))
         })())
     }
 
-    fn put<'a>(&'a self, record: ApprovalRecord, scope: &'a ScopeShape) -> Out<'a, ApprovalWrite> {
+    fn put<'a>(&'a self, record: A::Record, scope: &'a ScopeShape) -> Out<'a, A::Write> {
+        let record = A::record_of(record);
         let lenient = ScopeShape::default();
         let scope =
             if self.lenient && scope.tenant.as_deref() == Some("") { &lenient } else { scope };
         done((|| {
-            if let Some(stored) = self.records.get(&record.request_id, scope)? {
-                return Ok(ApprovalWrite::Conflict(stored));
+            if let Some(stored) = self.records.get(&record.record.request_id, scope)? {
+                return Ok(A::write(ApprovalWriteOf::Conflict(stored)));
             }
-            self.records.set(&record.request_id.clone(), record.clone(), scope)?;
-            Ok(ApprovalWrite::Ok(record))
+            self.records.set(&record.record.request_id.clone(), record.clone(), scope)?;
+            Ok(A::write(ApprovalWriteOf::Ok(record)))
         })())
     }
 
-    fn get<'a>(
-        &'a self,
-        request_id: &'a str,
-        scope: &'a ScopeShape,
-    ) -> Out<'a, Option<ApprovalRecord>> {
-        done(self.records.get(request_id, scope))
+    fn get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> Out<'a, Option<A::Record>> {
+        done(self.records.get(request_id, scope).map(|record| record.map(A::record)))
     }
 
     fn answer<'a>(
@@ -417,22 +552,23 @@ impl ManagedApprovalStoreShape for ReferenceApprovalStore {
         version: u64,
         update: ApprovalUpdate,
         scope: &'a ScopeShape,
-    ) -> Out<'a, Option<ApprovalWrite>> {
+    ) -> Out<'a, Option<A::Write>> {
         done((|| {
-            let Some(mut record) = self.records.get(request_id, scope)? else { return Ok(None) };
-            if record.version != version {
-                return Ok(Some(ApprovalWrite::Conflict(record)));
+            let Some(mut of) = self.records.get(request_id, scope)? else { return Ok(None) };
+            if of.record.version != version {
+                return Ok(Some(A::write(ApprovalWriteOf::Conflict(of))));
             }
+            let record = &mut of.record;
             record.status = update.status;
-            record.answered_by = update.answered_by.or(record.answered_by);
+            record.answered_by = update.answered_by.or(record.answered_by.take());
             record.answered_at = update.answered_at.or(record.answered_at);
-            record.reason = update.reason.or(record.reason);
-            record.edited_input = update.edited_input.or(record.edited_input);
-            record.content = update.content.or(record.content);
+            record.reason = update.reason.or(record.reason.take());
+            record.edited_input = update.edited_input.or(record.edited_input.take());
+            record.content = update.content.or(record.content.take());
             record.action = update.action.or(record.action);
             record.version = version + 1;
-            self.records.set(request_id, record.clone(), scope)?;
-            Ok(Some(ApprovalWrite::Ok(record)))
+            self.records.set(request_id, of.clone(), scope)?;
+            Ok(Some(A::write(ApprovalWriteOf::Ok(of))))
         })())
     }
 
@@ -440,27 +576,25 @@ impl ManagedApprovalStoreShape for ReferenceApprovalStore {
         &'a self,
         assignee: Option<&'a str>,
         scope: &'a ScopeShape,
-    ) -> Out<'a, Vec<ApprovalRecord>> {
+    ) -> Out<'a, Vec<A::Record>> {
         done(self.records.rows(scope).map(|rows| {
-            let mut pending: Vec<ApprovalRecord> = rows
+            let mut pending: Vec<ApprovalRecordOf<A>> = rows
                 .into_iter()
                 .map(|row| row.value)
-                .filter(|record| record.status == ApprovalStatus::Pending)
+                .filter(|record| record.record.status == ApprovalStatus::Pending)
                 .filter(|record| {
-                    assignee.is_none_or(|who| record.assignees.iter().any(|a| a == who))
+                    assignee.is_none_or(|who| record.record.assignees.iter().any(|a| a == who))
                 })
                 .collect();
-            pending.sort_by_key(|record| record.created_at);
-            pending
+            pending.sort_by_key(|record| record.record.created_at);
+            pending.into_iter().map(A::record).collect()
         }))
     }
 
-    fn for_run<'a>(
-        &'a self,
-        run_id: &'a str,
-        scope: &'a ScopeShape,
-    ) -> Out<'a, Vec<ApprovalRecord>> {
-        done(self.for_run(run_id, scope))
+    fn for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> Out<'a, Vec<A::Record>> {
+        done(
+            self.for_run(run_id, scope).map(|records| records.into_iter().map(A::record).collect()),
+        )
     }
 }
 

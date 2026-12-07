@@ -108,6 +108,7 @@
     "@lugos/governance": {
       "lugos": ["@lugos/core", "@lugos/hitl"],
       "external": [],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"],
