@@ -130,3 +130,18 @@ its GHASH multiplication stubbed to return 0.
 | FR-PRT13 | Python | `python/governance/tests/unit/test_aes_gcm.py` (`FR-PRT13:`) | the GHASH multiplication of `tests/support/aes_gcm.py` (a stub returning 0) | `a0cbeb19` | `assertEqual` on `gcmEncryptExtIV256.rsp 0`: the tag `d2cd4e34…` against `3e5d486a…` |
 | FR-PRT14 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT14:`) | `seal` (a stub returning `{}`) and `checked_factory` (accepting any factory) | `a0cbeb19` | `KeyError: 'iv'` reading the first sealed input's IV (no envelope was written) |
 | FR-PRT16 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT16:`) | `seal` and `open_sealed` as stubs | `a0cbeb19` | `KeyError: 'ct'` reading the sealed output's ciphertext (no envelope was written) |
+## Sealed-store interop (T9)
+The sealed-store interop of ADR 0021, section 3: `scripts/interop-sealed.ts`, its lines in the
+`interop` stage, and the two language writers. The test runs with `bun test
+./scripts/test/interop-sealed.test.ts` in the Bun image; the base is the commit the task started
+from. The red run had `scripts/interop-sealed.ts` as a stub: `sealReference` writing `{}`,
+`openedText` returning `{}`, `sealedWritersOf` listing no writer, `check` printing nothing, and no
+sealed line in `scripts/ci-local.sh`. The other three tests of the file ran red against the same
+stub: the second on reading the stub's store (`value.runs` undefined), the third on `toEqual` over
+the stage's sealed commands (`[]` against the six of `seal reference` to `check`), the fourth on
+`toEqual` over the Python writer's command (`[]`). The language writers
+(`python/governance/tests/conformance/test_sealed_interop.py`,
+`rust/governance/tests/conformance_sealed_interop.rs`) carry the same ID and were written after.
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT15 | gates | `scripts/test/interop-sealed.test.ts` (`FR-PRT15:`) | `scripts/interop-sealed.ts` as a stub and its lines in the `interop` stage | `d479c85a` | `toEqual` on the faithful planted tree's check: `[0, "", ""]` against `[0, "interop-sealed: the reference, python and rust each open the approval stores the other two sealed, with equal records", ""]` |
