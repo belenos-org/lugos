@@ -7,12 +7,14 @@ Durable stores are the caller's adapters.
 
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Literal
+from typing import Generic, Literal, TypeVar, overload
 
-from lugos.core import Clock, Lease, RunRecord, RunWrite
+from lugos.core import Clock, JsonValue, Lease, RunRecord, RunWrite
 
+from .._domain.slots import RunRecordOf, RunWriteOf
 from .managed import (
     ListQueryShape,
+    ManagedRunStoreOf,
     PageShape,
     PruneQueryShape,
     ScopeShape,
@@ -23,19 +25,19 @@ from .managed import (
     zero_clock,
 )
 
+Record = TypeVar("Record", bound=RunRecordOf[object])
+Write = TypeVar("Write", bound=RunWriteOf[object])
 
-class MemoryRunStore:
-    """An in-memory `RunStore`, for tests and single-process applications.
 
-    Each method reads, decides and writes without awaiting, so concurrent writes never lose one
-    another. Records are frozen, so the store hands out the records it holds. Every method takes
-    a keyword `scope` whose tenant is a partition of its own; every write stamps the record's
-    `updated_at` with the store's clock.
+class MemoryRunStoreOf(Generic[Record, Write]):
+    """An in-memory run store over the record classes `Record` and `Write`; see `MemoryRunStore`.
+
+    It copies a record with `dataclasses.replace`, so it keeps whatever its state slot holds.
     """
 
     def __init__(self, clock: Clock) -> None:
         """Start empty; use `memory_run_store`."""
-        self._records = Table[RunRecord](clock)
+        self._records = Table[Record](clock)
 
     def _summaries(self, scope: ScopeShape | None) -> list[SummaryShape]:
         return [
@@ -49,7 +51,7 @@ class MemoryRunStore:
         ]
 
     async def create(
-        self, record: RunRecord, *, scope: ScopeShape | None = None
+        self, record: Record, *, scope: ScopeShape | None = None
     ) -> Literal["ok", "conflict"]:
         """Store a new record; `conflict` when its `run_id` exists."""
         if self._records.get(record.run_id, scope) is not None:
@@ -57,13 +59,13 @@ class MemoryRunStore:
         self._records.set(record.run_id, record, scope)
         return "ok"
 
-    async def load(self, run_id: str, *, scope: ScopeShape | None = None) -> RunRecord | None:
+    async def load(self, run_id: str, *, scope: ScopeShape | None = None) -> Record | None:
         """Return the run's record, or None."""
         return self._records.get(run_id, scope)
 
     async def acquire(
         self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = None
-    ) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+    ) -> tuple[Literal["ok", "conflict"], Record] | None:
         """Take the run's lease at `version` when it is free and the run has not ended.
 
         The version increments, and the status becomes `running`; None for an unknown run.
@@ -83,7 +85,7 @@ class MemoryRunStore:
         run_id: str,
         owner: str,
         version: int,
-        update: RunWrite,
+        update: Write,
         *,
         scope: ScopeShape | None = None,
     ) -> Literal["ok", "lost"]:
@@ -149,11 +151,35 @@ class MemoryRunStore:
         return page(self._summaries(scope), query)
 
 
-def memory_run_store(clock: Clock | None = None) -> MemoryRunStore:
+class MemoryRunStore(MemoryRunStoreOf[RunRecord, RunWrite]):
+    """An in-memory `RunStore`, for tests and single-process applications.
+
+    Each method reads, decides and writes without awaiting, so concurrent writes never lose one
+    another. Records are frozen, so the store hands out the records it holds. Every method takes
+    a keyword `scope` whose tenant is a partition of its own; every write stamps the record's
+    `updated_at` with the store's clock.
+    """
+
+
+@overload
+def memory_run_store(
+    clock: Clock | None = None, *, opaque: Literal[False] = False
+) -> MemoryRunStore: ...
+@overload
+def memory_run_store(
+    clock: Clock | None = None, *, opaque: Literal[True]
+) -> ManagedRunStoreOf[JsonValue]: ...
+def memory_run_store(
+    clock: Clock | None = None, *, opaque: bool = False
+) -> MemoryRunStore | ManagedRunStoreOf[JsonValue]:
     """Return an empty in-memory `RunStore`, for tests and single-process applications.
 
     It is also a managed store (ADR 0017): every method takes a keyword `scope` whose tenant is a
     partition of its own, the unscoped one included; each write stamps the record's `updated_at`
-    with `clock` (0 when no clock is given); `delete`, `prune` and `list` act on records.
+    with `clock` (0 when no clock is given); `delete`, `prune` and `list` act on records. With
+    `opaque=True` its state slot is `JsonValue`, as an encrypting wrapper's inner store needs.
     """
-    return MemoryRunStore(zero_clock() if clock is None else clock)
+    held = zero_clock() if clock is None else clock
+    if opaque:
+        return MemoryRunStoreOf[RunRecordOf[JsonValue], RunWriteOf[JsonValue]](held)
+    return MemoryRunStore(held)

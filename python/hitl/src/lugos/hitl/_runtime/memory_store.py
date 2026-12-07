@@ -6,8 +6,8 @@
 """
 
 from collections.abc import Sequence
-from dataclasses import replace
-from typing import Literal, TypedDict, TypeVar
+from dataclasses import dataclass, replace
+from typing import Generic, Literal, TypedDict, TypeVar, overload
 
 from lugos.core import (
     ApprovalRecord,
@@ -25,9 +25,11 @@ from lugos.core import (
     run_state_to_json,
 )
 
+from .._domain.slots import ApprovalRecordOf, ApprovalWriteOf, RunClaimOf, StoredRunOf
 from .managed import (
     LabelsShape,
     ListQueryShape,
+    ManagedApprovalStoreOf,
     PageShape,
     PruneQueryShape,
     Row,
@@ -43,6 +45,11 @@ _META = ("tenant", "labels", "updatedAt")
 """What a row of the JSON form keeps beside its value; absent in a form written before M14."""
 
 V = TypeVar("V")
+State = TypeVar("State")
+Stored = TypeVar("Stored", bound=StoredRunOf[object])
+Claim = TypeVar("Claim")
+Request = TypeVar("Request", bound=ApprovalRecordOf[object])
+Written = TypeVar("Written")
 
 
 class _Meta(TypedDict):
@@ -51,34 +58,43 @@ class _Meta(TypedDict):
     updated_at: int
 
 
-class MemoryApprovalStore:
-    """An in-memory `ApprovalStore` that serializes to JSON, for tests and single processes.
+class MemoryApprovalStoreOf(Generic[State, Stored, Claim, Request, Written]):
+    """An in-memory approval store over the state and record classes given.
 
-    Each method reads, decides and writes without awaiting, so concurrent writes never lose one
-    another. Rows keep the order in which their ids were first written, as the reference's. Every
-    method takes a keyword `scope` whose tenant is a partition of its own; `delete`, `prune` and
-    `list` act on run ids: a run's stored run and every approval record of the run.
+    See `MemoryApprovalStore`. It copies a record with `dataclasses.replace`, so it keeps whatever
+    its slots hold; a subclass builds its stored runs, claims and writes.
     """
 
     def __init__(
         self,
         clock: Clock | None = None,
-        runs: Sequence[Row[StoredRun]] = (),
-        records: Sequence[Row[ApprovalRecord]] = (),
+        runs: Sequence[Row[Stored]] = (),
+        records: Sequence[Row[Request]] = (),
     ) -> None:
-        """Start with `runs` and `records`; use `memory_approval_store` or `from_json`."""
-        self._managed = clock is not None
+        """Start with `runs` and `records`; use `memory_approval_store`."""
         stamp = zero_clock() if clock is None else clock
-        self._runs = Table[StoredRun](stamp, runs)
-        self._records = Table[ApprovalRecord](stamp, records)
+        self._runs = Table[Stored](stamp, runs)
+        self._records = Table[Request](stamp, records)
 
-    def _for_run(self, run_id: str, scope: ScopeShape | None) -> list[Row[ApprovalRecord]]:
+    def _stored(self, state: State, version: int) -> Stored:
+        """Return an unclaimed stored run."""
+        raise NotImplementedError
+
+    def _claim(self, kind: Literal["ok", "conflict"], run: Stored) -> Claim:
+        """Return the outcome of `claim_run`."""
+        raise NotImplementedError
+
+    def _written(self, kind: Literal["ok", "conflict"], record: Request) -> Written:
+        """Return the outcome of `put` or `answer`."""
+        raise NotImplementedError
+
+    def _for_run(self, run_id: str, scope: ScopeShape | None) -> list[Row[Request]]:
         return [row for row in self._records.rows(scope) if row.value.run_id == run_id]
 
     def _units(self, scope: ScopeShape | None) -> list[SummaryShape]:
         """One summary per run id: its last write, and the labels of its first written part."""
         units: dict[str, SummaryShape] = {}
-        parts: list[tuple[str, Row[StoredRun] | Row[ApprovalRecord]]] = [
+        parts: list[tuple[str, Row[Stored] | Row[Request]]] = [
             *((row.id, row) for row in self._runs.rows(scope)),
             *((row.value.run_id, row) for row in self._records.rows(scope)),
         ]
@@ -97,44 +113,39 @@ class MemoryApprovalStore:
             self._records.delete(row.id, scope)
         return stored or len(parts) > 0
 
-    async def save_run(
-        self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = None
-    ) -> None:
+    async def save_run(self, run_id: str, state: State, *, scope: ScopeShape | None = None) -> None:
         """Store a new latest state of the run, unclaimed, with a new version."""
         held = self._runs.get(run_id, scope)
-        version = (0 if held is None else held.version) + 1
-        self._runs.set(run_id, StoredRun(state=state, version=version, claimed=False), scope)
+        self._runs.set(
+            run_id, self._stored(state, (0 if held is None else held.version) + 1), scope
+        )
 
-    async def load_run(self, run_id: str, *, scope: ScopeShape | None = None) -> StoredRun | None:
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = None) -> Stored | None:
         """Return the run's latest state, or None."""
         return self._runs.get(run_id, scope)
 
     async def claim_run(
         self, run_id: str, version: int, *, scope: ScopeShape | None = None
-    ) -> RunClaim | None:
+    ) -> Claim | None:
         """Claim the run when `version` is current and unclaimed; None for an unknown run."""
         run = self._runs.get(run_id, scope)
         if run is None:
             return None
         if run.claimed or run.version != version:
-            return RunClaim(kind="conflict", run=run)
+            return self._claim("conflict", run)
         claimed = replace(run, claimed=True)
         self._runs.set(run_id, claimed, scope)
-        return RunClaim(kind="ok", run=claimed)
+        return self._claim("ok", claimed)
 
-    async def put(
-        self, record: ApprovalRecord, *, scope: ScopeShape | None = None
-    ) -> ApprovalWrite:
+    async def put(self, record: Request, *, scope: ScopeShape | None = None) -> Written:
         """Store a new record; `conflict` with the stored one when its `request_id` exists."""
         stored = self._records.get(record.request_id, scope)
         if stored is not None:
-            return ApprovalWrite(kind="conflict", record=stored)
+            return self._written("conflict", stored)
         self._records.set(record.request_id, record, scope)
-        return ApprovalWrite(kind="ok", record=record)
+        return self._written("ok", record)
 
-    async def get(
-        self, request_id: str, *, scope: ScopeShape | None = None
-    ) -> ApprovalRecord | None:
+    async def get(self, request_id: str, *, scope: ScopeShape | None = None) -> Request | None:
         """Return the record of `request_id`, or None."""
         return self._records.get(request_id, scope)
 
@@ -145,13 +156,13 @@ class MemoryApprovalStore:
         update: ApprovalUpdate,
         *,
         scope: ScopeShape | None = None,
-    ) -> ApprovalWrite | None:
+    ) -> Written | None:
         """Apply `update` and increment the version when `version` is current; None if unknown."""
         stored = self._records.get(request_id, scope)
         if stored is None:
             return None
         if stored.version != version:
-            return ApprovalWrite(kind="conflict", record=stored)
+            return self._written("conflict", stored)
         record = replace(
             stored,
             status=update.status,
@@ -164,11 +175,11 @@ class MemoryApprovalStore:
             version=version + 1,
         )
         self._records.set(request_id, record, scope)
-        return ApprovalWrite(kind="ok", record=record)
+        return self._written("ok", record)
 
     async def pending_for(
         self, assignee: str | None = None, *, scope: ScopeShape | None = None
-    ) -> Sequence[ApprovalRecord]:
+    ) -> Sequence[Request]:
         """List the stored pending records by `created_at`, for one assignee or all."""
         pending = [
             row.value
@@ -178,9 +189,7 @@ class MemoryApprovalStore:
         ]
         return sorted(pending, key=lambda record: record.created_at)
 
-    async def for_run(
-        self, run_id: str, *, scope: ScopeShape | None = None
-    ) -> Sequence[ApprovalRecord]:
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = None) -> Sequence[Request]:
         """List the records of one run."""
         return [row.value for row in self._for_run(run_id, scope)]
 
@@ -219,6 +228,37 @@ class MemoryApprovalStore:
         Raise `LugosConfigError` for an invalid limit, cursor or time filter.
         """
         return page(self._units(scope), query)
+
+
+class MemoryApprovalStore(
+    MemoryApprovalStoreOf[SerializedRunState, StoredRun, RunClaim, ApprovalRecord, ApprovalWrite]
+):
+    """An in-memory `ApprovalStore` that serializes to JSON, for tests and single processes.
+
+    Each method reads, decides and writes without awaiting, so concurrent writes never lose one
+    another. Rows keep the order in which their ids were first written, as the reference's. Every
+    method takes a keyword `scope` whose tenant is a partition of its own; `delete`, `prune` and
+    `list` act on run ids: a run's stored run and every approval record of the run.
+    """
+
+    def __init__(
+        self,
+        clock: Clock | None = None,
+        runs: Sequence[Row[StoredRun]] = (),
+        records: Sequence[Row[ApprovalRecord]] = (),
+    ) -> None:
+        """Start with `runs` and `records`; use `memory_approval_store` or `from_json`."""
+        super().__init__(clock, runs, records)
+        self._managed = clock is not None
+
+    def _stored(self, state: SerializedRunState, version: int) -> StoredRun:
+        return StoredRun(state=state, version=version, claimed=False)
+
+    def _claim(self, kind: Literal["ok", "conflict"], run: StoredRun) -> RunClaim:
+        return RunClaim(kind=kind, run=run)
+
+    def _written(self, kind: Literal["ok", "conflict"], record: ApprovalRecord) -> ApprovalWrite:
+        return ApprovalWrite(kind=kind, record=record)
 
     def to_json(self) -> JsonValue:
         """Return the store's JSON form, the reference's: `{ runs, records }`, rows in order.
@@ -312,11 +352,67 @@ def _split(row: JsonValue, where: str) -> tuple[dict[str, JsonValue], _Meta]:
     return {key: item for key, item in row.items() if key not in _META}, meta
 
 
-def memory_approval_store(clock: Clock | None = None) -> MemoryApprovalStore:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Stored(Generic[State]):
+    state: State
+    version: int
+    claimed: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Claim(Generic[State]):
+    kind: Literal["ok", "conflict"]
+    run: StoredRunOf[State]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Written(Generic[State]):
+    kind: Literal["ok", "conflict"]
+    record: ApprovalRecordOf[State]
+
+
+class _Opaque(
+    MemoryApprovalStoreOf[
+        JsonValue,
+        StoredRunOf[JsonValue],
+        RunClaimOf[JsonValue],
+        ApprovalRecordOf[JsonValue],
+        ApprovalWriteOf[JsonValue],
+    ]
+):
+    """A memory approval store whose state and ask slots are `JsonValue`."""
+
+    def _stored(self, state: JsonValue, version: int) -> StoredRunOf[JsonValue]:
+        return _Stored(state=state, version=version, claimed=False)
+
+    def _claim(
+        self, kind: Literal["ok", "conflict"], run: StoredRunOf[JsonValue]
+    ) -> RunClaimOf[JsonValue]:
+        return _Claim(kind=kind, run=run)
+
+    def _written(
+        self, kind: Literal["ok", "conflict"], record: ApprovalRecordOf[JsonValue]
+    ) -> ApprovalWriteOf[JsonValue]:
+        return _Written(kind=kind, record=record)
+
+
+@overload
+def memory_approval_store(
+    clock: Clock | None = None, *, opaque: Literal[False] = False
+) -> MemoryApprovalStore: ...
+@overload
+def memory_approval_store(
+    clock: Clock | None = None, *, opaque: Literal[True]
+) -> ManagedApprovalStoreOf[JsonValue, JsonValue]: ...
+def memory_approval_store(
+    clock: Clock | None = None, *, opaque: bool = False
+) -> MemoryApprovalStore | ManagedApprovalStoreOf[JsonValue, JsonValue]:
     """Return an empty in-memory `ApprovalStore`, for tests and single-process applications.
 
     Given a `clock`, it is a managed store whose JSON form carries each row's labels and
     `updatedAt`: every write stamps `updated_at` with `clock`. Every method takes a keyword
-    `scope` whose tenant is a partition of its own, the unscoped one included.
+    `scope` whose tenant is a partition of its own, the unscoped one included. With `opaque=True`
+    its state and ask slots are `JsonValue`, as an encrypting wrapper's inner store needs; that
+    store has no JSON form.
     """
-    return MemoryApprovalStore(clock)
+    return _Opaque(clock) if opaque else MemoryApprovalStore(clock)

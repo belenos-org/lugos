@@ -35,8 +35,12 @@ from ._lifecycle_contracts import (
 from ._managed import (
     LifecycleShape,
     ListQueryShape,
+    ManagedApprovalStoreBase,
+    ManagedApprovalStoreOf,
     ManagedApprovalStoreShape,
     ManagedConversationStoreShape,
+    ManagedRunStoreBase,
+    ManagedRunStoreOf,
     ManagedRunStoreShape,
     PageShape,
     PruneQueryShape,
@@ -44,6 +48,7 @@ from ._managed import (
     SummaryShape,
 )
 from ._offline import OfflineAsyncTestCase, OfflineTestCase
+from ._opaque_contract import opaque_field_contract
 from ._prompt_contract import prompt_source_contract
 from ._prompts import (
     MemoryPromptSource,
@@ -54,6 +59,14 @@ from ._prompts import (
     memory_prompt_source,
 )
 from ._random import SeededRandom, seeded_random
+from ._slots import (
+    ApprovalRecordOf,
+    ApprovalWriteOf,
+    RunClaimOf,
+    RunRecordOf,
+    RunWriteOf,
+    StoredRunOf,
+)
 from ._store_contracts import (
     approval_store_contract,
     conversation_store_contract,
@@ -70,6 +83,8 @@ from ._vectors import (
 
 __all__ = [
     "Address",
+    "ApprovalRecordOf",
+    "ApprovalWriteOf",
     "Cassette",
     "CassetteBody",
     "CassetteFileField",
@@ -85,8 +100,12 @@ __all__ = [
     "ListQueryShape",
     "ListableVectorPortShape",
     "ListedDocumentShape",
+    "ManagedApprovalStoreBase",
+    "ManagedApprovalStoreOf",
     "ManagedApprovalStoreShape",
     "ManagedConversationStoreShape",
+    "ManagedRunStoreBase",
+    "ManagedRunStoreOf",
     "ManagedRunStoreShape",
     "MemoryConversationStore",
     "MemoryPromptSource",
@@ -101,8 +120,12 @@ __all__ = [
     "PromptRef",
     "PromptSourceShape",
     "PruneQueryShape",
+    "RunClaimOf",
+    "RunRecordOf",
+    "RunWriteOf",
     "ScopeShape",
     "SeededRandom",
+    "StoredRunOf",
     "SummaryShape",
     "Turn",
     "approval_store_contract",
@@ -123,6 +146,7 @@ __all__ = [
     "memory_vector_port",
     "model_port_contract",
     "model_port_scenarios",
+    "opaque_field_contract",
     "prompt_source_contract",
     "record_replay",
     "run_store_contract",

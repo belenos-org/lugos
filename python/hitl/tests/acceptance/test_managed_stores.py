@@ -5,8 +5,8 @@
 
 The managed memory run and approval stores pass the lifecycle contracts, the plain stores still
 pass the existing contracts, and the approval store's JSON form carries tenants, labels and times
-while a JSON form written before M14 still loads. The opaque-field contract has no Python
-counterpart: a store's state and ask slots are typed (divergence D-19).
+while a JSON form written before M14 still loads. With `opaque=True` the memory stores' state
+and ask slots are `JsonValue`, and they pass the opaque-field contract (D-19, closed in M18).
 """
 
 import json
@@ -33,6 +33,7 @@ from lugos.testing import (
     approval_store_lifecycle_contract,
     conversation_store_contract,
     memory_conversation_store,
+    opaque_field_contract,
     run_store_contract,
     run_store_lifecycle_contract,
 )
@@ -120,6 +121,17 @@ class ManagedStoresTest(OfflineAsyncTestCase):
         pending request answerable after the cut; at most limit per call; nothing the second time
         """
         await self.capability("prune:")
+
+    async def test_opaque_fields(self) -> None:
+        """FR-GOV6: given opaqueFieldContract and the memory run and approval stores with JsonValue
+        slots, when the contract runs, then any JSON object or string in the state slot and an
+        array in the ask slot read back deep-equal
+        """
+        cases = opaque_field_contract(
+            runs=lambda: memory_run_store(At(0), opaque=True),
+            approvals=lambda: memory_approval_store(At(0), opaque=True),
+        )
+        self.assertEqual(await outcomes(cases), (2, []))
 
     async def test_list(self) -> None:
         """FR-GOV4: given 25 records at distinct and equal times, 10 labelled subject u1, runs in
