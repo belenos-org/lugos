@@ -1,10 +1,10 @@
 # AGENTS.md — rust
 
-Rules for the Rust implementation under `rust/`, on top of the [root contract](../AGENTS.md). They come from [ADR 0018](../docs/decisions/0018-multi-language-ports.md) (sections 2 to 9 and 11). The TypeScript packages under `packages/` are the reference, and their tests at the spec pin are the specification.
+Rules for the Rust implementation under `rust/`, on top of the [root contract](../AGENTS.md). They come from [ADR 0018](../docs/decisions/0018-multi-language-ports.md) (sections 2 to 9 and 11). The TypeScript packages under `typescript/packages/` are the reference, and their tests at the spec pin are the specification.
 
 ## Layout
 
-- `rust/` is a Cargo workspace (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` pinning 1.85.1 with `rustfmt`, `clippy` and `llvm-tools`, `clippy.toml`). Each folder mirrors a folder of `packages/` and holds one crate: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2).
+- `rust/` is a Cargo workspace (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` pinning 1.85.1 with `rustfmt`, `clippy` and `llvm-tools`, `clippy.toml`). Each folder mirrors a folder of `typescript/packages/` and holds one crate: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2).
 - A crate has `Cargo.toml` with `edition = "2024"`, `rust-version = "1.85"` and `license = "CECILL-C"` written literally (the workspace root states the licence in `[workspace.package]` too), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lib.rs` and `tests/`. `lib.rs` starts with `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]`.
 - Layers keep the reference's names as private modules (`domain`, `ports`, `runtime`; `mapping`, `transport` in the provider); `lib.rs` re-exports the public API with `pub use`, and nothing else is public, but two `#[doc(hidden)]` modules that are not API: `lugos-core`'s `machine`, the pure state machine, reachable for the tests shared with the reference and their property cases, and `lugos-provider-http`'s `internal`, the hand-written transport pieces (SSE, base64, multipart, base-URL joining, the retrying post), reachable for their implementation tests.
 - Crate names and versions (`lugos-core` 0.1.0, …) are working names. Nothing is published or reserved.

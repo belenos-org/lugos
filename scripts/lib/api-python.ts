@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-LANG16 (ADR 0018, section 8): each Python package's public API, as `pyright --createstub`
-// writes it, filtered to the names of its `__all__`, in the committed api/python/<package>.pyi.
+// writes it, filtered to the names of its `__all__`, in the committed python/api/<package>.pyi.
 // A name's declaration is the top-level statement of the stub that defines it (with its
 // decorators and, for an assignment, the docstring after it); a private name that no public name
 // is cannot reach the snapshot. Runs in the uv image (py-check), which has pyright's interpreter.
@@ -148,7 +148,7 @@ function packagesOf(root: string): string[] {
 }
 
 /**
- * Compares each Python package's API with `api/python/<package>.pyi`, or rewrites the files when
+ * Compares each Python package's API with `python/api/<package>.pyi`, or rewrites the files when
  * `update` is set. Returns one difference per package that fails, sorted by package.
  */
 export async function checkPythonApi(

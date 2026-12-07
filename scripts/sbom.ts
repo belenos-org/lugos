@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/sbom.ts <@lugos/name>   prints that package's CycloneDX 1.6 SBOM
-//        bun scripts/sbom.ts --write          writes packages/<dir>/sbom.cdx.json for every package
+//        bun scripts/sbom.ts --write          writes typescript/packages/<dir>/sbom.cdx.json for every package
 // Read from bun.lock and the installed store only (ADR 0013, section 6); run it in the pinned Bun
 // image, after the install stage.
 import { readFileSync } from 'node:fs'

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/check-api.ts [--update] [--python | --rust] — fails naming each package whose emitted
-// declarations differ from api/<package>.d.ts (FR-D1). Build first. `--update` rewrites them.
-// `--python` checks the Python packages against api/python/<package>.pyi instead (FR-LANG16), in
+// declarations differ from typescript/api/<package>.d.ts (FR-D1). Build first. `--update` rewrites them.
+// `--python` checks the Python packages against python/api/<package>.pyi instead (FR-LANG16), in
 // the uv image, where pyright finds python/.venv (`scripts/ci-local.sh py-check`).
 // With `--rust` (FR-LANG28), it compares each Rust crate's API, from its rustdoc JSON, with
-// api/rust/<folder>.txt instead; it needs the Rust toolchain, so `rs-check` runs it in the MSRV image.
+// rust/api/<folder>.txt instead; it needs the Rust toolchain, so `rs-check` runs it in the MSRV image.
 import { checkApi } from './lib/api.ts'
 import { checkPythonApi } from './lib/api-python.ts'
 import { checkRustApi } from './lib/api-rust.ts'

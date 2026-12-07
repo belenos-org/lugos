@@ -29,7 +29,7 @@
 # current stable), each with rustfmt, clippy and llvm-tools; their tag carries the base's digest.
 # `install` also runs `cargo fetch --locked` into .cache/cargo (CARGO_HOME) and writes the
 # `cargo metadata` output the licence check reads, once rust/Cargo.toml exists; `rs-check` runs
-# rustfmt, Clippy, the doctests, the API snapshots api/rust/ (from rustdoc JSON) and its planted
+# rustfmt, Clippy, the doctests, the API snapshots rust/api/ (from rustdoc JSON) and its planted
 # tests, `rs-test` the tests with the coverage thresholds on 1.85.1, `rs-test-latest` the tests on
 # the stable toolchain, `rs-pack` the crates packed and their usage tests run against the archives.
 # `interop` (ADR 0018, sections 5 and 8) reruns only each language's run writers, which write

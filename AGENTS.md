@@ -6,10 +6,9 @@ This file holds what applies everywhere. Rules that concern one folder live in t
 
 | Folder | What its `AGENTS.md` covers |
 |---|---|
-| [packages/](packages/AGENTS.md) | Code architecture, tests, public API and package READMEs |
-| [packages/core/](packages/core/AGENTS.md) | The pure state machine, time and ids, events, budgets, size |
-| [packages/provider-http/](packages/provider-http/AGENTS.md) | Wire names, cassettes, keys, live sessions |
-| [examples/](examples/AGENTS.md) | Runnable examples, approvals, generated cassettes |
+| [typescript/](typescript/AGENTS.md) | The reference: code architecture, tests, public API, package READMEs, runnable examples |
+| [typescript/packages/core/](typescript/packages/core/AGENTS.md) | The pure state machine, time and ids, events, budgets, size |
+| [typescript/packages/provider-http/](typescript/packages/provider-http/AGENTS.md) | Wire names, cassettes, keys, live sessions |
 | [python/](python/AGENTS.md) | The Python implementation: layout, the shared contract, dependencies, tests and commands |
 | [rust/](rust/AGENTS.md) | The Rust implementation: layout, the shared contract, dependencies, tests and commands |
 | [scripts/](scripts/AGENTS.md) | The gates and the local pipeline |
@@ -57,9 +56,9 @@ Before adding a server, a dashboard, a storage engine, a default provider, a new
 
 ## When a gate fails, change the code, not the gate
 
-The gates encode decisions: [scripts/AGENTS.md](scripts/AGENTS.md) says why each one exists. Never edit `dependency-graph.json`, the check scripts, thresholds, size targets, Biome rules, cassettes, the criteria tables in `plan.md` or the `api/` snapshots just to turn a check green. Each of those changes is a design decision: propose it as such.
+The gates encode decisions: [scripts/AGENTS.md](scripts/AGENTS.md) says why each one exists. Never edit `dependency-graph.json`, the check scripts, thresholds, size targets, Biome rules, cassettes, the criteria tables in `plan.md` or the API snapshots (`typescript/api/`, `python/api/`, `rust/api/`) just to turn a check green. Each of those changes is a design decision: propose it as such.
 
-Work test first everywhere: watch the test fail on its assertion before writing the code. A change that no test would have caught is incomplete. [packages/AGENTS.md](packages/AGENTS.md) holds the test rules.
+Work test first everywhere: watch the test fail on its assertion before writing the code. A change that no test would have caught is incomplete. [typescript/AGENTS.md](typescript/AGENTS.md) holds the test rules.
 
 ## Words
 

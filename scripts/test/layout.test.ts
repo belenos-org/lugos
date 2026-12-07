@@ -4,7 +4,8 @@
 // language roots. FR-LAY1: the gates read the TypeScript tree under its language root. FR-LAY2: a
 // gate's entry point fails on an empty TypeScript tree. FR-LAY3: the evidence amendments keep
 // every fixture and the pin byte for byte. FR-LAY4: after stage 1, the root holds no TypeScript tree
-// and no snapshot, and the configuration files name no root-anchored path.
+// and no snapshot, and the configuration files name no root-anchored path. FR-LAY5: the AGENTS.md
+// files follow the tree.
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -360,5 +361,27 @@ describe('M17 layout', () => {
     expect(rootAnchored.test("include: ['packages/*/test/**']")).toBe(true)
     expect(rootAnchored.test('LIVE_DIR=./examples/golden-live')).toBe(true)
     expect(rootAnchored.test("include: ['typescript/packages/*/test/**']")).toBe(false)
+  })
+
+  it('FR-LAY5: given the root AGENTS.md, every folder AGENTS.md and the root README, when the layout evidence test reads them, then the root table lists typescript/AGENTS.md, which holds the rules of the former packages/ and examples/ files, and no moved path, and every relative link of an AGENTS.md resolves', () => {
+    const table = [...read('AGENTS.md').matchAll(/^\| \[([\w./-]+\/)\]\(\1AGENTS\.md\) \|/gm)].map(
+      (match) => match[1],
+    )
+    expect(table).toContain('typescript/')
+    expect(table.filter((folder) => /^(?:packages|examples|api)\//.test(folder ?? ''))).toEqual([])
+    const rules = read('typescript/AGENTS.md')
+    expect(rules).toContain('## Tests')
+    expect(rules).toContain('## Examples')
+    expect(rules).toContain('### Usage tests document the SDK')
+
+    const folders = ['', ...table.map((folder) => folder ?? '')]
+    const broken = folders.flatMap((folder) =>
+      [...read(`${folder}AGENTS.md`).matchAll(/\]\((?!https?:|#)([^)#\s]+)(?:#[^)]*)?\)/g)]
+        .map((match) => match[1] ?? '')
+        .filter((link) => !existsSync(join(REPOSITORY, folder, link)))
+        .map((link) => `${folder}AGENTS.md: ${link}`),
+    )
+    expect(folders.length).toBeGreaterThan(5)
+    expect(broken).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 # AGENTS.md — @lugos/provider-http
 
-Rules for the provider, on top of the [root contract](../../AGENTS.md) and the [package rules](../AGENTS.md).
+Rules for the provider, on top of the [root contract](../../../AGENTS.md) and the [TypeScript rules](../../AGENTS.md).
 
 - **Wire names stay in `src/mapping`.** Provider names such as `choices`, `finish_reason` or `max_tokens` never leave the mapping layer; the rest of lugos sees only core types.
 - **The key is read at each request** through the caller's `apiKey` callback, never stored, logged or written to a cassette.

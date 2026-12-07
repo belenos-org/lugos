@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-LANG28 (ADR 0018, section 8): the public API of each Rust crate, `api/rust/<folder>.txt`,
+// FR-LANG28 (ADR 0018, section 8): the public API of each Rust crate, `rust/api/<folder>.txt`,
 // written from the crate's rustdoc JSON as one sorted line per public item: functions, structs
 // and their public fields, enums and their variants, traits and their items, inherent methods,
 // the traits a type implements (not the auto and blanket ones), type aliases and constants, each
@@ -334,7 +334,7 @@ function changes(before: string, after: string): string[] {
 }
 
 /**
- * Compares each crate's API with `api/rust/<folder>.txt`, or rewrites the snapshots with `update`.
+ * Compares each crate's API with `rust/api/<folder>.txt`, or rewrites the snapshots with `update`.
  * Runs `cargo rustdoc` offline and locked in `root/rust`; needs the Rust toolchain.
  */
 export async function checkRustApi(
