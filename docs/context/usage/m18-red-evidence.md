@@ -29,3 +29,17 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Python context (T3)
+
+`python/context` (ADR 0021 §4). The tests run with `python -m unittest` from `python/context` in the
+uv 3.11 image; the base is the commit the task started from. Every ported reference entry was
+observed red the same way, against the same stubs (`compaction`, `redaction` and
+`tool_selection` returning a middleware whose `prepare_model` returns the request unchanged,
+`redact_messages` returning `[]`): 16 failures on their assertions and one `IndexError` (the
+usage test indexing the empty `redact_messages` result).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT5 | Python | `python/context/tests/conformance/test_context_fixtures.py` (`FR-PRT5:`) | `lugos.context` as stubs: each middleware's `prepare_model` returning the request unchanged | `38e69f6b` | `assertEqual(len(asked), len(expected))`: `0 != 7` (the trigger never ran) in each compaction case; `assertEqual` on the redaction calls: `Mail ana@example.org, phone 555-0100.` against `Mail [user], phone [user].` in each redaction case |
+| FR-PRT17 | Python | `python/context/tests/test_package.py` (`FR-PRT17:`) | the usage tests under `python/context/tests/usage/` (moved aside for the run) | `38e69f6b` | `assertEqual(unused, [])`: the nine names of `lugos.context.__all__` against `[]` |
