@@ -7,15 +7,24 @@
 // leaves the denominator of the ported share (`waveThresholds` in scripts/lib/parity.ts, the
 // rule of both waves). check-parity checks the map's shape and that every
 // cited D-n exists; this test reads the committed maps for the thresholds.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { REPOSITORY, referenceFile } from '../lib/layout.ts'
 import { type GuardedEntry, waveThresholds } from '../lib/parity.ts'
+import { metaPath, readPin } from '../lib/pin.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const GUARDED: GuardedEntry[] = JSON.parse(
   readFileSync(join(ROOT, 'conformance/guarded.json'), 'utf8'),
 ).entries
+
+/**
+ * Whether the pin is the first one, whose record keeps its meta in a sibling file. The usage
+ * counts below mirror the maps at the pin: the first pin's, then those of the M16 pin move, which
+ * added a rag and three testing usage entries (amended in M16 T12).
+ */
+const firstPin = () => existsSync(referenceFile(REPOSITORY, metaPath(readPin(REPOSITORY))))
 
 /** The wave-2 problems of a parity map, each naming its row or package. */
 const wave2Problems = (text: string): string[] => waveThresholds(text, 2, GUARDED).problems
@@ -31,8 +40,8 @@ describe('the wave-2 parity thresholds', () => {
       evals: { ported: 41, counted: 41 },
       hitl: { ported: 60, counted: 60 },
       otel: { ported: 19, counted: 19 },
-      rag: { ported: 29, counted: 29 },
-      testing: { ported: 58, counted: 58 },
+      rag: firstPin() ? { ported: 29, counted: 29 } : { ported: 30, counted: 30 },
+      testing: firstPin() ? { ported: 58, counted: 58 } : { ported: 61, counted: 61 },
     })
   })
 
@@ -43,8 +52,8 @@ describe('the wave-2 parity thresholds', () => {
       evals: { ported: 41, counted: 41 },
       hitl: { ported: 60, counted: 60 },
       otel: { ported: 19, counted: 19 },
-      rag: { ported: 26, counted: 26 },
-      testing: { ported: 57, counted: 57 },
+      rag: firstPin() ? { ported: 26, counted: 26 } : { ported: 27, counted: 27 },
+      testing: firstPin() ? { ported: 57, counted: 57 } : { ported: 60, counted: 60 },
     })
   })
 
@@ -82,7 +91,9 @@ describe('the wave-2 parity thresholds', () => {
         `${where}: "${title}" is pending`,
         `${where}: "${title}" is a usage entry neither ported, ts-only nor a divergence`,
       ]),
-      'rag: 23 of 26 counted usage entries ported',
+      firstPin()
+        ? 'rag: 23 of 26 counted usage entries ported'
+        : 'rag: 24 of 27 counted usage entries ported',
     ])
   })
 })
