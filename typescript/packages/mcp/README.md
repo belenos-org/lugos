@@ -8,7 +8,7 @@
 
 ## Purpose
 
-Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the official MCP TypeScript client SDK (`@modelcontextprotocol/client`, pinned): the server's tools become plain lugos `Tool`s, and their annotations relax a safeguard only when the caller trusts the server ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md)).
+Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the official MCP TypeScript client SDK (`@modelcontextprotocol/client`, pinned): the server's tools become plain lugos `Tool`s, and their annotations relax a safeguard only when the caller trusts the server ([ADR 0010](../../../docs/decisions/0010-mcp-client-and-otel.md)).
 
 - **Explicit connection.** The caller passes the server's URL and the `fetch` that reaches it: there is no default server, no default `fetch` and no environment read, so nothing reaches the network but the caller's URL through the caller's `fetch`. Credentials go in a `headers` callback, read at each request.
 - **Listed once.** `connectMcp` discovers the server, lists every page of its tools once and returns them; a run never lists tools. The protocol version is pinned to 2026-07-28, without fallback: a server that cannot be reached or does not speak it makes `connectMcp` reject with `LugosError` code `mcp_unavailable`.
@@ -103,7 +103,7 @@ Each tool has the server's `description` and its `inputSchema` verbatim (never d
 
 ### Server questions (input-required rounds)
 
-MCP 2026-07-28 lets a server answer `tools/call` with an `input_required` result: questions (`inputRequests`) and an opaque `requestState`, which the client sends back when it retries the request. lugos turns each form question into an interrupt ([ADR 0010](../../docs/decisions/0010-mcp-client-and-otel.md), section 4):
+MCP 2026-07-28 lets a server answer `tools/call` with an `input_required` result: questions (`inputRequests`) and an opaque `requestState`, which the client sends back when it retries the request. lugos turns each form question into an interrupt ([ADR 0010](../../../docs/decisions/0010-mcp-client-and-otel.md), section 4):
 
 - **One interrupt per question.** A form-mode `elicitation/create` request, checked with `@lugos/hitl`'s form rule (`parseElicitation`: MCP's primitive and enum schemas only), interrupts the run with an elicitation request `{ message, requestedSchema }`. Several questions in one result interrupt one after another, in key order; the server is retried once every one is answered.
 - **The retry.** Resumed approved with `content`, the call runs again: the answer is checked against the form again (`checkElicitation`; content that fails it, for example written to the state without the desk, ends the call with `input_invalid` and sends nothing), then `tools/call` goes out with the same arguments, `inputResponses` `{ <key>: { action: 'accept', content } }` and exactly the `requestState` the server sent, never one it did not send. The retry has a JSON-RPC id of its own, even after a restart: each connection tags its request ids with a prefix from `ids` (random UUIDs by default), because the SDK numbers every new client's requests from 0 and MCP requires the retry's id to differ from the first request's; the tool definition is the same, so its `Mcp-Param-*` headers are mirrored again.

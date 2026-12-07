@@ -5,7 +5,7 @@
 // gate's entry point fails on an empty TypeScript tree. FR-LAY3: the evidence amendments keep
 // every fixture and the pin byte for byte. FR-LAY4: after stage 1, the root holds no TypeScript tree
 // and no snapshot, and the configuration files name no root-anchored path. FR-LAY5: the AGENTS.md
-// files follow the tree.
+// files follow the tree. FR-LAY6: the relative links of the package, language and guide documents resolve.
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -384,6 +384,9 @@ describe('M17 layout', () => {
     expect(folders.length).toBeGreaterThan(5)
     expect(broken).toEqual([])
 
+    const glossary = read('docs/context/glossary.md')
+    expect(glossary).toMatch(/^\| \*\*Language root\*\* \| .*`typescript\/`.*\|.*identit/m)
+
     const readme = read('README.md')
     const layout =
       readme.split('\n').find((line) => line.startsWith('**Repository layout.**')) ?? ''
@@ -398,5 +401,33 @@ describe('M17 layout', () => {
     )
     expect(links.length).toBeGreaterThan(20)
     expect(links.filter((link) => !existsSync(join(REPOSITORY, link)))).toEqual([])
+  })
+
+  it('FR-LAY6: given every package README of typescript/, python/ and rust/, the language READMEs and docs/guides/, when the layout evidence test reads them, then every relative link resolves from the file that holds it', () => {
+    const SKIPPED = new Set(['node_modules', 'dist', '.venv', '.venv-3.14', 'target', '.pack'])
+    const markdown = (directory: string): string[] =>
+      readdirSync(join(REPOSITORY, directory), { withFileTypes: true }).flatMap((entry) => {
+        const path = `${directory}/${entry.name}`
+        if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : markdown(path)
+        return entry.name.endsWith('.md') && !entry.name.startsWith('CHANGELOG') ? [path] : []
+      })
+    const files = [
+      ...['typescript/packages', 'python', 'rust'].flatMap((root) =>
+        markdown(root).filter((path) => path.endsWith('/README.md')),
+      ),
+      ...markdown('docs/guides'),
+    ]
+    expect(files.filter((path) => path.startsWith('typescript/packages/')).length).toBe(16)
+    expect(files).toContain('python/README.md')
+    expect(files).toContain('rust/README.md')
+    expect(files.filter((path) => path.startsWith('docs/guides/')).length).toBeGreaterThan(10)
+    const broken = files.flatMap((path) => {
+      const folder = join(REPOSITORY, path, '..')
+      return [...read(path).matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#[^)]*)?\)/g)]
+        .map((match) => match[1] ?? '')
+        .filter((link) => !existsSync(join(folder, link)))
+        .map((link) => `${path}: ${link}`)
+    })
+    expect(broken).toEqual([])
   })
 })

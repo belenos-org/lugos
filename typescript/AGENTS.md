@@ -2,6 +2,8 @@
 
 Rules for the TypeScript implementation under `typescript/`, the reference ([ADR 0019](../docs/decisions/0019-symmetric-language-layout.md)): its packages under `packages/`, their API snapshots under `api/`, and the runnable examples under `examples/`, on top of the [root contract](../AGENTS.md). [packages/core/AGENTS.md](packages/core/AGENTS.md) and [packages/provider-http/AGENTS.md](packages/provider-http/AGENTS.md) add their own. They come from [ADR 0002](../docs/decisions/0002-core-runtime-and-provider-contract.md) (what the runtime does) and [ADR 0003](../docs/decisions/0003-code-and-test-architecture.md) (how the code is organised).
 
+This file holds the rules of the former `packages/AGENTS.md` and `examples/AGENTS.md` (M17, ADR 0019); a reference to either one, such as `packages/AGENTS.md, Tests` in a frozen test, means the section of the same name here.
+
 ## Architecture: rules the checks cannot see
 
 - **Layers.** Inside a package, `domain` (pure) comes before `ports` and `runtime` (in the provider, `mapping` before `transport`). Packages import each other only through their entry points and only along the edges of `dependency-graph.json`.

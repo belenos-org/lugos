@@ -8,7 +8,7 @@
 
 ## Purpose
 
-Controls what each model call sends, without forking the agent loop ([ADR 0016](../../docs/decisions/0016-request-hook-and-context-control.md), sections 7 to 9). Each helper returns a `Middleware` whose `prepareModel` hook receives the planned request, its messages and tools, and returns the one to send.
+Controls what each model call sends, without forking the agent loop ([ADR 0016](../../../docs/decisions/0016-request-hook-and-context-control.md), sections 7 to 9). Each helper returns a `Middleware` whose `prepareModel` hook receives the planned request, its messages and tools, and returns the one to send.
 
 - **A view, never stored.** The run's transcript, its run state, the save points, the conversation store, the events and `RunResult` keep the untransformed request; only the model receives the rewritten one.
 - **Mechanisms, not policies.** lugos ships no threshold, tokenizer, summary prompt, detector, pattern, selection rule or ranking: the trigger, the summarizer, the redaction function and the selection rule are yours.

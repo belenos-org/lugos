@@ -14,6 +14,8 @@
       "!.entire",
       "!.claude",
       "!typescript/api",
+      "!python/api",
+      "!rust/api",
       "!**/test/cassettes/live",
       "!.pack",
       "!node_modules",

@@ -8,7 +8,7 @@
 
 ## Purpose
 
-Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../docs/decisions/0015-prompts-and-model-resilience.md), section 7). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `defineAgent({ model })`, a per-run model, or inside another combinator. The package also holds the prompt source port and its cache (sections 2 and 8), so that an application reads its instructions by name and by immutable version or movable label.
+Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../../docs/decisions/0015-prompts-and-model-resilience.md), section 7). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `defineAgent({ model })`, a per-run model, or inside another combinator. The package also holds the prompt source port and its cache (sections 2 and 8), so that an application reads its instructions by name and by immutable version or movable label.
 
 - **Mechanisms, not policies.** lugos ships no default model, fallback chain, routing rule, cache store, cache lifetime or rate: the caller lists the ports, chooses when to fall back and how to route, and brings the cache and the limiter.
 - **Stateless.** A combinator keeps its state inside each `stream()` call, so one port is shared by every run, and two concurrent model calls decide apart.

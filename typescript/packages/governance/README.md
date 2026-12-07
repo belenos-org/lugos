@@ -8,7 +8,7 @@
 
 ## Purpose
 
-Gives an application that embeds lugos the mechanisms its governance needs ([ADR 0017](../../docs/decisions/0017-governance-mechanisms.md)): delete a record, prune records by age, list them with closed filters, separate tenants, record who decided what, and keep stored content unreadable without the caller's keys.
+Gives an application that embeds lugos the mechanisms its governance needs ([ADR 0017](../../../docs/decisions/0017-governance-mechanisms.md)): delete a record, prune records by age, list them with closed filters, separate tenants, record who decided what, and keep stored content unreadable without the caller's keys.
 
 - **Outside the core.** A managed store is an adapter of a core store port (`RunStore`, `ApprovalStore`, `ConversationStore`) that also implements `delete`, `prune` and `list`, each method taking an optional last `scope`. With its default type arguments it is assignable to its core port, so it goes wherever a store goes today. The core and its ports do not change.
 - **Mechanisms, not policies.** lugos ships no retention period, sweep, timer, role, key or default tenant: when to prune, what to keep, who may delete and which key seals what are yours.

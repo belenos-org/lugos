@@ -8,7 +8,7 @@
 
 ## Purpose
 
-Uses a remote A2A 1.0 agent from a lugos agent, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0, pinned exactly) over JSON-RPC: the remote agent becomes one lugos tool, a completed remote task or a direct reply becomes the tool's value, and a remote task in `INPUT_REQUIRED` becomes an interrupt answered by a resume ([ADR 0011](../../docs/decisions/0011-open-responses-and-a2a.md)).
+Uses a remote A2A 1.0 agent from a lugos agent, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0, pinned exactly) over JSON-RPC: the remote agent becomes one lugos tool, a completed remote task or a direct reply becomes the tool's value, and a remote task in `INPUT_REQUIRED` becomes an interrupt answered by a resume ([ADR 0011](../../../docs/decisions/0011-open-responses-and-a2a.md)).
 
 - **Explicit connection.** The caller passes the agent's URL and the `fetch` that reaches it: there is no default agent, no default `fetch` and no environment read, so nothing reaches the network but the caller's URL, and the endpoint origin the caller allows, through the caller's `fetch`. Credentials go in a `headers` callback, read at each request.
 - **Read once.** `connectA2a` reads the agent card once and returns the tool; a run never reads the card. A card that cannot be read or is not usable makes `connectA2a` reject with `LugosError` code `a2a_unavailable`.

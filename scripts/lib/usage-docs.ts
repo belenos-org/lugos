@@ -4,10 +4,17 @@
 // its own usage folder; the cold-reader report (docs/context/usage/cold-reader.md) gives each
 // numbered task a result row (`| NN | …`), and each row of a gap table (header with "Fixed in")
 // starts its last cell with `<package> \`<usage test>\``, naming a usage test that exists.
+import { posix } from 'node:path'
+import { LANGUAGE_ROOTS } from './layout.ts'
 
-/** Whether a README links `packages/<pkg>/test/usage`. */
+/**
+ * Whether a README links its usage folder by the repository URL of the current layout,
+ * `…/tree/main/typescript/packages/<pkg>/test/usage` (ADR 0019): a README is published, so a
+ * relative link or the URL of an earlier layout would not resolve.
+ */
 export function linksUsageTests(readme: string, pkg: string): boolean {
-  return readme.includes(`packages/${pkg}/test/usage`)
+  const folder = posix.join(LANGUAGE_ROOTS.typescript, 'packages', pkg, 'test/usage')
+  return readme.includes(`https://github.com/belenos-org/lugos/tree/main/${folder}`)
 }
 
 export function coldReaderGaps(
