@@ -10,6 +10,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import * as contracts from '@lugos/testing/contracts'
 import { layoutOf, type Root } from '../lib/layout.ts'
+import { readPinRecord, readWindow } from '../lib/pin.ts'
 import {
   type ContractCall,
   extractEntries,
@@ -37,8 +38,15 @@ export type SpecSuite = {
   readonly counts: Readonly<Record<string, PackageCounts>>
   readonly files: readonly SpecFile[]
 }
-/** Replaceable readers, so that a test can plant a disagreement. */
-export type SpecSuiteOptions = { readonly plainTextCounts?: (source: string) => PlainCounts }
+/**
+ * Replaceable readers, so that a test can plant a disagreement; and, while the pin window is open,
+ * the test files to leave out and those whose committed entry is kept (ADR 0020 §1).
+ */
+export type SpecSuiteOptions = {
+  readonly plainTextCounts?: (source: string) => PlainCounts
+  readonly skip?: ReadonlySet<string>
+  readonly kept?: ReadonlyMap<string, SpecFile>
+}
 
 const fail = (): never => {
   throw new Error('a contract case ran while the spec suite was extracted')
@@ -111,20 +119,33 @@ export async function buildSpecSuite(
   const files: SpecFile[] = []
   const counts: Record<string, ReturnType<typeof zero>> = {}
   for (const path of await testFiles(root)) {
-    const bytes = await readFile(join(root, path))
-    const source = bytes.toString('utf8')
-    const extraction = extractEntries(source)
-    const entries = extraction.entries.flatMap((entry, index) => [
-      entry,
-      ...contractEntries(path, extraction.contracts.get(index) ?? []),
-    ])
-    files.push({ path, sha256: createHash('sha256').update(bytes).digest('hex'), entries })
+    if (options.skip?.has(path)) continue
+    const kept = options.kept?.get(path)
+    let file: SpecFile
+    let plain: PlainCounts
+    if (kept === undefined) {
+      const bytes = await readFile(join(root, path))
+      const source = bytes.toString('utf8')
+      const extraction = extractEntries(source)
+      const entries = extraction.entries.flatMap((entry, index) => [
+        entry,
+        ...contractEntries(path, extraction.contracts.get(index) ?? []),
+      ])
+      file = { path, sha256: createHash('sha256').update(bytes).digest('hex'), entries }
+      plain = countPlainText(source)
+    } else {
+      // The file at the pin, whose plain text agreed with its entries when they were written.
+      const kinds = (kind: TitleEntry['kind']) =>
+        kept.entries.filter((entry) => entry.kind === kind).length
+      file = kept
+      plain = { each: kinds('each'), template: kinds('template'), dynamic: kinds('dynamic') }
+    }
+    files.push(file)
     const name = path.split('/')[1] ?? ''
     const sum = counts[name] ?? zero()
     counts[name] = sum
     sum.files += 1
-    for (const entry of entries) sum[entry.kind] += 1
-    const plain = countPlainText(source)
+    for (const entry of file.entries) sum[entry.kind] += 1
     sum.plainText = {
       each: sum.plainText.each + plain.each,
       template: sum.plainText.template + plain.template,
@@ -141,4 +162,50 @@ export async function buildSpecSuite(
   )
   if (differing.length > 0) throw new Error(`spec suite: ${differing.join('; ')}`)
   return { pin, counts, files }
+}
+
+/**
+ * The spec suite of `pin` as the pin is (ADR 0020 §1): while the pin window is open, a test file
+ * the window lists as new is left out, and one it lists as changed keeps its entry of the
+ * committed `conformance/spec-suite.json`, whose hash must be the pin record's. A test file new
+ * since the pin that the window does not list fails it, named.
+ */
+export async function buildPinnedSuite(at: Root, pin: string): Promise<SpecSuite> {
+  const layout = layoutOf(at)
+  const record = readPinRecord(layout, pin)
+  const window = readWindow(layout)
+  const skip = new Set<string>()
+  const kept = new Map<string, SpecFile>()
+  const unlisted: string[] = []
+  let committed: SpecSuite | undefined
+  for (const path of await testFiles(layout.typescript)) {
+    const listed = path in window
+    if (!(path in record.files)) {
+      if (listed) skip.add(path)
+      else unlisted.push(path)
+      continue
+    }
+    if (!listed) continue
+    committed ??= JSON.parse(
+      await readFile(join(layout.repository, 'conformance/spec-suite.json'), 'utf8'),
+    ) as SpecSuite
+    const entry = committed.files.find((file) => file.path === path)
+    if (entry === undefined || entry.sha256 !== record.files[path]) {
+      throw new Error(
+        `${path}: listed in conformance/unpinned.json, but conformance/spec-suite.json has no entry with its hash at the pin ${pin}`,
+      )
+    }
+    kept.set(path, entry)
+  }
+  if (unlisted.length > 0) {
+    throw new Error(
+      unlisted
+        .map(
+          (path) =>
+            `${path}: a test file new since the pin ${pin}, and conformance/unpinned.json does not list it`,
+        )
+        .join('; '),
+    )
+  }
+  return buildSpecSuite(at, pin, { skip, kept })
 }

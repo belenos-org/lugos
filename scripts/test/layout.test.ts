@@ -3,7 +3,7 @@
 // M17 (plan.md, ADR 0019): the repository layout. FR-LAY0: path identities resolve under their
 // language roots. FR-LAY1: the gates read the TypeScript tree under its language root. FR-LAY2: a
 // gate's entry point fails on an empty TypeScript tree. FR-LAY3: the evidence amendments keep
-// every fixture and the pin byte for byte. FR-LAY4: after stage 1, the root holds no TypeScript tree
+// every fixture byte for byte, and the pin files agree (M16 T1). FR-LAY4: after stage 1, the root holds no TypeScript tree
 // and no snapshot, and the configuration files name no root-anchored path. FR-LAY5: the AGENTS.md
 // files follow the tree. FR-LAY6: the relative links of the package, language and guide documents resolve.
 import { createHash } from 'node:crypto'
@@ -37,6 +37,7 @@ import {
   SNAPSHOT_DIRECTORIES,
 } from '../lib/layout.ts'
 import { packAll } from '../lib/pack.ts'
+import { checkPinAgreement, readPin, readPinRecord, readWindow, recordPath } from '../lib/pin.ts'
 import { findPublishInvocations } from '../lib/publish.ts'
 import { writeBlocks } from '../lib/readme.ts'
 import { measureWorkspace } from '../lib/size.ts'
@@ -144,12 +145,13 @@ describe('M17 layout', () => {
     for (const entry of JSON.parse(read('conformance/guarded.json')).entries) {
       identities.add(entry.file)
     }
-    for (const fixture of [
+    for (const fixture of new Set([
       'm12-suite-5769429',
       'm13-suite-5fedb32',
       'm14-suite-badfabc',
       'm15-pin-d93b935',
-    ]) {
+      recordPath(readPin(REPOSITORY)).slice('scripts/test/fixtures/'.length, -'.json'.length),
+    ])) {
       const data = JSON.parse(read(`scripts/test/fixtures/${fixture}.json`))
       for (const key of [...Object.keys(data.files), ...Object.keys(data.core ?? {})]) {
         identities.add(key)
@@ -266,7 +268,7 @@ describe('M17 layout', () => {
     expect(entryPoints.filter((path) => !read(path).includes('referenceLayout('))).toEqual([])
   })
 
-  it('FR-LAY3: given the files ADR 0019 §6 lists and the hash fixtures, when the evidence tests run, then each amended file is listed in the AMENDED table of FR-LANG0 and of every earlier criterion whose suite holds it, citing the decisions row of 7 Dec, and the four fixtures and conformance/pin.json are byte-identical to b74d031f', () => {
+  it('FR-LAY3: given the files ADR 0019 §6 lists and the hash fixtures, when the evidence tests run, then each amended file is listed in the AMENDED table of every earlier criterion whose suite holds it and, while the pin record holds its version at d93b935, in the pin window FR-LANG0 reads, citing the decisions row of 7 Dec; the four fixtures are byte-identical to b74d031f, and conformance/pin.json, PIN, the spec-suite and fixture headers and the pin record name one commit (amended in M16 T1, decisions, 7 Dec, "M16 evidence amendments")', () => {
     expect(
       Object.fromEntries(
         [
@@ -274,7 +276,6 @@ describe('M17 layout', () => {
           'scripts/test/fixtures/m13-suite-5fedb32.json',
           'scripts/test/fixtures/m14-suite-badfabc.json',
           'scripts/test/fixtures/m15-pin-d93b935.json',
-          'conformance/pin.json',
         ].map((path) => [path, sha256(path)]),
       ),
     ).toEqual({
@@ -286,8 +287,9 @@ describe('M17 layout', () => {
         '1a236d6f2f5d863d0c1d339e9b2efdcfb6490409fa5644b8995e12671ca22c4a',
       'scripts/test/fixtures/m15-pin-d93b935.json':
         '7c2393916081730b9e9e6a4467169d8bc9528d56e257e6bb46846fc26ee83813',
-      'conformance/pin.json': '64128db1b0960d031926b4881bac3ac9cd4b8df105e4f9f558d24527d4d954e2',
     })
+    // conformance/pin.json is no longer a literal: it agrees with PIN, the headers and its record.
+    expect(checkPinAgreement(REPOSITORY)).toEqual([])
     const amended = [
       'examples/guides.test.ts',
       'examples/readme-blocks.test.ts',
@@ -307,7 +309,6 @@ describe('M17 layout', () => {
       ['m12', 'm12-suite-5769429'],
       ['m13', 'm13-suite-5fedb32'],
       ['m14', 'm14-suite-badfabc'],
-      ['m15', 'm15-pin-d93b935'],
     ] as const
     const problems: string[] = []
     for (const [evidence, fixture] of suites) {
@@ -321,6 +322,19 @@ describe('M17 layout', () => {
         )
         if (!entry.test(table)) problems.push(`${evidence}: ${path} is not amended for M17`)
       }
+    }
+    // FR-LANG0: the M17 rows are in the window while the pinned version of each file is the one
+    // of the M15 pin record; after a pin move the pinned tree holds the M17 edits, and they leave it.
+    const atM15 = JSON.parse(read('scripts/test/fixtures/m15-pin-d93b935.json')).files
+    const pinned = readPinRecord(REPOSITORY, readPin(REPOSITORY)).files
+    const window = readWindow(REPOSITORY)
+    const held = amended.filter((path) => path in atM15 && pinned[path] === atM15[path])
+    expect([0, amended.length]).toContain(held.length)
+    for (const path of held) {
+      const cited = window[path]?.some(
+        (change) => change.date === '7 Dec' && change.decision === 'M17 evidence amendments',
+      )
+      if (!cited) problems.push(`m15: ${path} is not in the pin window for M17`)
     }
     expect(problems).toEqual([])
   })

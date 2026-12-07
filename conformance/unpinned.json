@@ -1,0 +1,45 @@
+{
+  "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
+  "files": {
+    "examples/guides.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "examples/readme-blocks.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/m11-evidence.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/m12-evidence.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/m13-evidence.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/m14-evidence.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" },
+      { "task": "M16 T1", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "scripts/test/pack.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/pack/smoke.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/reachability.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/release-config.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/release-version.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/sbom.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "scripts/test/usage-docs.test.ts": [
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ]
+  }
+}

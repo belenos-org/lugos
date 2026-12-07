@@ -1,0 +1,291 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// The pin, its record and the pin window (ADR 0020 §1), as the gates read them: the pin from
+// `conformance/pin.json`, its record from `scripts/test/fixtures/m15-pin-<pin>.json` (with the
+// `meta` of `d93b935` in its sibling `.meta.json`, since that record never changes), and the
+// window from `conformance/unpinned.json`.
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { layoutOf, type Root, referenceFile } from './layout.ts'
+import type { PinMeta, PinRecord } from './pin-record.ts'
+import { measureWorkspace, SIZE_TARGETS } from './size.ts'
+
+export const PIN_FILE = 'conformance/pin.json'
+export const WINDOW_FILE = 'conformance/unpinned.json'
+
+/** The record of `pin`, by identity. */
+export const recordPath = (pin: string) => `scripts/test/fixtures/m15-pin-${pin}.json`
+/** The sibling that holds the `meta` of a record written before records had one. */
+export const metaPath = (pin: string) => `scripts/test/fixtures/m15-pin-${pin}.meta.json`
+
+/** One reason a covered file may differ from the pin: the task, and the decisions row by date and quoted title. */
+export type WindowChange = {
+  readonly task: string
+  readonly date: string
+  readonly decision: string
+}
+/** The pin window: each covered file that differs from the pin, or is new under `packages/`. */
+export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
+
+const readJson = (root: Root, id: string): unknown =>
+  JSON.parse(readFileSync(referenceFile(root, id), 'utf8'))
+
+/** The pin `conformance/pin.json` names. */
+export function readPin(root: Root): string {
+  const pin = (readJson(root, PIN_FILE) as { commit?: unknown }).commit
+  if (typeof pin !== 'string' || pin === '') throw new Error(`${PIN_FILE}: no commit`)
+  return pin
+}
+
+/** The record of `pin`, with its `meta`; throws naming the file when it is missing. */
+export function readPinRecord(root: Root, pin: string): PinRecord {
+  const path = recordPath(pin)
+  if (!existsSync(referenceFile(root, path))) {
+    throw new Error(`${path}: the record of the pin ${pin} is missing`)
+  }
+  const record = readJson(root, path) as {
+    commit: string
+    files: Record<string, string>
+    meta?: PinMeta
+  }
+  const meta =
+    record.meta ??
+    (existsSync(referenceFile(root, metaPath(pin)))
+      ? (readJson(root, metaPath(pin)) as { meta: PinMeta }).meta
+      : undefined)
+  if (meta === undefined) throw new Error(`${path}: no meta, and no ${metaPath(pin)}`)
+  return { commit: record.commit, files: record.files, meta }
+}
+
+/** The pin window; an absent file is an empty window. */
+export function readWindow(root: Root): PinWindow {
+  if (!existsSync(referenceFile(root, WINDOW_FILE))) return {}
+  return (readJson(root, WINDOW_FILE) as { files: PinWindow }).files
+}
+
+/** Every file under the identity `directory` of the TypeScript tree, as identities. */
+function filesUnder(directory: string, base: string): string[] {
+  const at = join(base, directory)
+  if (!existsSync(at)) return []
+  return readdirSync(at, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${directory}/${join(entry.parentPath, entry.name).slice(at.length + 1)}`)
+}
+
+/**
+ * The identities a record covers in the working tree (ADR 0018 §1 and §8): every file under
+ * `packages/*\/src` and `packages/*\/test`, every `api/*.d.ts`, every `*.test.ts` under
+ * `scripts/test/` and `examples/`, and every file under `scripts/test/fixtures/`.
+ */
+export function coveredIdentities(root: Root): string[] {
+  const { repository, typescript } = layoutOf(root)
+  const packages = existsSync(join(typescript, 'packages'))
+    ? readdirSync(join(typescript, 'packages'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    : []
+  const ids = [
+    ...packages.flatMap((name) => [
+      ...filesUnder(`packages/${name}/src`, typescript),
+      ...filesUnder(`packages/${name}/test`, typescript),
+    ]),
+    ...(existsSync(join(typescript, 'api'))
+      ? readdirSync(join(typescript, 'api'))
+          .filter((name) => name.endsWith('.d.ts'))
+          .map((name) => `api/${name}`)
+      : []),
+    ...filesUnder('examples', typescript).filter((id) => id.endsWith('.test.ts')),
+    ...filesUnder('scripts/test', repository).filter(
+      (id) => id.endsWith('.test.ts') || id.startsWith('scripts/test/fixtures/'),
+    ),
+  ]
+  return [...new Set(ids)].sort()
+}
+
+/** What `checkReference` may replace, so that a test can plant a case. */
+export type ReferenceOptions = {
+  readonly targets?: Readonly<Record<string, number>>
+  readonly window?: PinWindow
+}
+
+/** The suites of FR-RES0, FR-CTX0 and FR-GOV0, each with its evidence test and its fixture. */
+const EARLIER_SUITES = [
+  ['scripts/test/m12-evidence.test.ts', 'm12-suite-5769429'],
+  ['scripts/test/m13-evidence.test.ts', 'm13-suite-5fedb32'],
+  ['scripts/test/m14-evidence.test.ts', 'm14-suite-badfabc'],
+] as const
+
+const DECISIONS_FILE = 'docs/context/decisions.md'
+
+/** Whether `docs/context/decisions.md` has a row of `date` whose bold title holds `title`. */
+function hasDecision(decisions: string, date: string, title: string): boolean {
+  return decisions.split('\n').some((line) => {
+    const cells = line.split(' | ')
+    const bold = /\*\*(.+?)\*\*/.exec(cells[1] ?? '')?.[1] ?? ''
+    return cells[0] === `| ${date}` && bold.includes(title)
+  })
+}
+
+/** The paths of the `AMENDED` and `ADDED_ONLY` tables of an evidence test's source. */
+function amendmentRows(source: string): Set<string> {
+  const rows = new Set<string>()
+  for (const table of source.matchAll(/const (?:AMENDED|ADDED_ONLY)[^=]*= \{\n([\s\S]*?)\n\}/g)) {
+    for (const row of (table[1] ?? '').matchAll(/^\s*'([^']+)':/gm)) rows.add(row[1] ?? '')
+  }
+  return rows
+}
+
+const hashOf = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex')
+
+/**
+ * FR-LANG0 (ADR 0020 §1): the problems of the tree against the pin record and the pin window,
+ * each naming the file and the rule. Every covered file equals its hash in the record unless the
+ * window lists it; the files that differ or are new under `packages/` (or new API snapshots) are
+ * exactly the window's; each window entry cites an existing decisions row, and a listed file an
+ * earlier suite holds has its row in that suite's evidence test; each package holding a listed
+ * file is within its size target, and every other package measures what the record says.
+ */
+export async function checkReference(
+  root: Root,
+  options: ReferenceOptions = {},
+): Promise<string[]> {
+  const pin = readPin(root)
+  const record = readPinRecord(root, pin)
+  const window = options.window ?? readWindow(root)
+  const listed = new Set(Object.keys(window))
+  const problems: string[] = []
+  const differing = new Set<string>()
+  for (const [id, hash] of Object.entries(record.files)) {
+    const file = referenceFile(root, id)
+    if (!existsSync(file) || hashOf(file) !== hash) {
+      differing.add(id)
+      if (!listed.has(id)) {
+        problems.push(
+          `${id}: differs from the pin record ${pin}, and ${WINDOW_FILE} does not list it`,
+        )
+      }
+    } else if (listed.has(id)) {
+      problems.push(`${id}: listed in ${WINDOW_FILE}, but equal to the pin record ${pin}`)
+    }
+  }
+  for (const id of coveredIdentities(root)) {
+    if (id in record.files || !/^(?:packages\/|api\/[^/]+\.d\.ts$)/.test(id)) continue
+    differing.add(id)
+    if (!listed.has(id)) {
+      const where = id.startsWith('api/') ? 'a new API snapshot' : 'new under packages/'
+      problems.push(`${id}: ${where}, and ${WINDOW_FILE} does not list it`)
+    }
+  }
+  for (const id of listed) {
+    if (!(id in record.files) && !differing.has(id)) {
+      problems.push(
+        `${id}: listed in ${WINDOW_FILE}, but neither covered by the pin record ${pin} nor new under packages/`,
+      )
+    }
+  }
+
+  const decisions = readFileSync(referenceFile(root, DECISIONS_FILE), 'utf8')
+  for (const [id, changes] of Object.entries(window)) {
+    if (changes.length === 0)
+      problems.push(`${id}: listed in ${WINDOW_FILE} with no task and decision`)
+    for (const { date, decision } of changes) {
+      if (!hasDecision(decisions, date, decision)) {
+        problems.push(
+          `${id}: ${WINDOW_FILE} cites decisions, ${date}, "${decision}", which ${DECISIONS_FILE} does not have`,
+        )
+      }
+    }
+  }
+  for (const [evidence, suite] of EARLIER_SUITES) {
+    const fixture = referenceFile(root, `scripts/test/fixtures/${suite}.json`)
+    if (!existsSync(fixture)) continue
+    const held = Object.keys((JSON.parse(readFileSync(fixture, 'utf8')) as { files: object }).files)
+    const rows = amendmentRows(readFileSync(referenceFile(root, evidence), 'utf8'))
+    for (const id of held.filter((path) => listed.has(path) && differing.has(path))) {
+      if (!rows.has(id)) {
+        problems.push(
+          `${id}: listed in ${WINDOW_FILE}, but ${evidence} has no AMENDED row for it, though its suite ${suite} holds it`,
+        )
+      }
+    }
+  }
+
+  const holding = new Set([...listed].flatMap((id) => /^packages\/([^/]+)\//.exec(id)?.[1] ?? []))
+  const sizes = await measureWorkspace(root, options.targets ?? SIZE_TARGETS)
+  for (const { directory, lines, target } of sizes) {
+    const recorded = record.meta.sizes[directory]
+    if (holding.has(directory)) {
+      if (target === null || lines > target) {
+        problems.push(
+          `packages/${directory}: ${lines} non-test lines, above its size target of ${target} (it holds a file the pin window lists)`,
+        )
+      }
+    } else if (recorded?.[0] !== lines || recorded[1] !== target) {
+      problems.push(
+        `packages/${directory}: ${lines} non-test lines and target ${target}, but the pin record ${pin} has ${recorded?.[0]} and ${recorded?.[1]}`,
+      )
+    }
+  }
+  for (const directory of Object.keys(record.meta.sizes)) {
+    if (!sizes.some((size) => size.directory === directory)) {
+      problems.push(`packages/${directory}: in the pin record ${pin}, but not measured`)
+    }
+  }
+  const core = sizes.find((size) => size.directory === 'core')?.lines
+  if (!holding.has('core') && core !== undefined && core !== record.meta.coreLines) {
+    problems.push(
+      `packages/core: ${core} non-test lines, but the pin record ${pin} has ${record.meta.coreLines}`,
+    )
+  }
+  return problems
+}
+
+/** Every file under the repository directory `directory`, relative to the repository. */
+function repositoryFiles(repository: string, directory: string): string[] {
+  const at = join(repository, directory)
+  if (!existsSync(at)) return []
+  return readdirSync(at, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name).slice(repository.length + 1))
+    .sort()
+}
+
+/**
+ * FR-FU2 (ADR 0020 §1): the files that disagree with `conformance/pin.json` on the pin, each
+ * named: `PIN` in `scripts/conformance/fixtures.ts`, the spec suite's header, every fixture
+ * header under `conformance/fixtures/` (at least one), and the record of the pin, which must
+ * exist and name it.
+ */
+export function checkPinAgreement(root: Root): string[] {
+  const { repository } = layoutOf(root)
+  const pin = readPin(root)
+  const problems: string[] = []
+  const names = (file: string, named: readonly string[]) => {
+    for (const other of new Set(named)) {
+      if (other !== pin)
+        problems.push(`${file}: names the pin ${other}, but ${PIN_FILE} names ${pin}`)
+    }
+  }
+  const text = (file: string) => readFileSync(join(repository, file), 'utf8')
+  const constant = /^export const PIN = '([^']*)'/m.exec(text('scripts/conformance/fixtures.ts'))
+  names('scripts/conformance/fixtures.ts', [constant?.[1] ?? '(none)'])
+  const suite = JSON.parse(text('conformance/spec-suite.json')) as { pin?: unknown }
+  names('conformance/spec-suite.json', [String(suite.pin)])
+  let headers = 0
+  for (const file of repositoryFiles(repository, 'conformance/fixtures')) {
+    const named = [...text(file).matchAll(/"pin": ?"([^"]*)"/g)].map((match) => match[1] ?? '')
+    headers += named.length
+    names(file, named)
+  }
+  if (headers === 0) problems.push(`conformance/fixtures: no fixture header names a pin`)
+  try {
+    const record = readPinRecord(root, pin)
+    if (record.commit !== pin) {
+      problems.push(`${recordPath(pin)}: names the commit ${record.commit}, not the pin ${pin}`)
+    }
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error))
+  }
+  return problems
+}

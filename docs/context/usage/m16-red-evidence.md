@@ -1,0 +1,25 @@
+# M16 — first tests observed red (FR-FU18)
+
+Each capability's first test was written before the code it drives, and run while that code did
+not exist yet or was a stub returning an empty value, so that it failed on its own assertion. Each
+row is written before the code. The capabilities of FR-FU3 to FR-FU14 and FR-FU19 get their rows
+in the table "Capabilities" as their tasks land; `scripts/test/m16-evidence.test.ts` (T13) checks
+them.
+
+## Gates (T1)
+
+The pin record, the pin window and the gates that read them (ADR 0020 §1). The gate tests run in
+the pinned Bun image (`bun test <file>`); the base is the commit the task started from.
+
+| Criterion | First test | Stub at start | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-FU2 (the record against git) | `scripts/test/pin-record.test.ts` | `requestsFor`, `captureRecord`, `verifyRecord` of `scripts/lib/pin-record.ts` returning no request, an empty record and no problem | `4481cd03` | `toEqual` on the captured record's `files`: `{}` against the SHA-256 of the nine planted identities; then `[]` against the wrong-blob problem; then `not.toEqual([])` on empty `git cat-file --batch` output |
+| FR-FU0 | `scripts/test/pin-window.test.ts` (the six `FR-FU0:` cases) | `checkReference` of `scripts/lib/pin.ts` returning `[]`, and no `conformance/unpinned.json` | `4481cd03` | `toBeGreaterThan(0)` on the real window's entries: `0`; `toEqual` on the package above its target: `[]` against `packages/core: 11 non-test lines, above its size target of 10 …`; likewise for each unlisted change, the stale listing, the uncited decision and the missing `AMENDED` row; `toBe(13)` on the M17 rows: `0` |
+| FR-FU1 | `scripts/test/pin-window.test.ts` (`FR-FU1:`) | `buildPinnedSuite` of `scripts/conformance/spec-suite.ts` delegating to `buildSpecSuite` (the generator before T1) | `4481cd03` | `toEqual` on the suite: `files` 3 against 2 (the listed new file present) and the listed changed file's new `template` entry against its committed `each` entry |
+| FR-FU2 (the pin files agree) | `scripts/test/pin-window.test.ts` (the two `FR-FU2:` cases) | `checkPinAgreement` of `scripts/lib/pin.ts` returning `[]` | `4481cd03` | `toEqual` on the planted `PIN` naming another commit: `[]` against `scripts/conformance/fixtures.ts: names the pin beef456, but conformance/pin.json names cafe123`; the scan of the gate tests: `[]` against `m15-evidence.test.ts`, `spec-suite.test.ts` and `runs.test.ts`, which named the pin outside a title |
+| FR-GOV1's amendment table | `scripts/test/pin-window.test.ts` (`the amendment table of FR-GOV1`) | `checkAmendedHashes` of `scripts/lib/frozen.ts` returning `[]` | `4481cd03` | `toEqual` on a changed, unlisted core file: `[]` against `packages/core/src/a.ts: differs from its recorded hash and the amendment table does not list it` |
+
+## Capabilities
+
+| Capability | Criterion | Language | First test | Snapshot | Missing at start | Base | First failing assertion |
+|---|---|---|---|---|---|---|---|

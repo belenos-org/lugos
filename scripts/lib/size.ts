@@ -40,6 +40,9 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
 
 const SOURCE = /\.[cm]?tsx?$/
 const TEST_SOURCE = /\.(?:test|spec)\.[cm]?tsx?$/
+/** Whether a file of a package's `src/` counts toward its non-test lines. */
+export const isCountedSource = (path: string): boolean =>
+  SOURCE.test(path) && !TEST_SOURCE.test(path)
 /** Files npm never packs, whatever `files` says. */
 const NEVER_PACKED = /(?:^|\/)(?:node_modules|\.git|\.DS_Store|\.npmrc|npm-debug\.log)(?:\/|$)/
 
@@ -139,7 +142,7 @@ async function measurePackage(
 
   let lines = 0
   for (const path of await listFiles(join(packageDirectory, 'src'))) {
-    if (SOURCE.test(path) && !TEST_SOURCE.test(path)) {
+    if (isCountedSource(path)) {
       lines += countCodeLines(await readFile(join(packageDirectory, 'src', path), 'utf8'))
     }
   }

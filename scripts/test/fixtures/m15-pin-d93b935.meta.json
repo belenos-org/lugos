@@ -1,0 +1,42 @@
+{
+  "$comment": "The meta of the pin record m15-pin-d93b935.json, which never changes: the literals FR-LANG0 and the spec-suite test held at 3213bca1 (ADR 0020 §1), checked against the blobs of d93b935 by the pin stage.",
+  "commit": "d93b935",
+  "meta": {
+    "sizes": {
+      "a2a": [317, 350],
+      "a2ui": [400, 400],
+      "ag-ui": [572, 600],
+      "context": [174, 350],
+      "core": [2201, 2300],
+      "elysia": [325, 400],
+      "evals": [1420, 1500],
+      "governance": [1023, 1100],
+      "hitl": [1238, 1300],
+      "mcp": [383, 400],
+      "models": [287, 400],
+      "otel": [643, 650],
+      "provider-http": [1605, 1650],
+      "rag": [446, 900],
+      "testing": [2214, 2300],
+      "tools": [500, 600]
+    },
+    "snapshots": 16,
+    "hashFixtures": 4,
+    "coreLines": 2201,
+    "suite": {
+      "waves": {
+        "1": { "each": 8, "dynamic": 7 },
+        "2": { "each": 2, "dynamic": 1 }
+      },
+      "templateFiles": [
+        "packages/core/test/acceptance/abort-hooks.test.ts",
+        "packages/core/test/acceptance/incomplete-replies.test.ts",
+        "packages/core/test/acceptance/long-run.test.ts",
+        "packages/evals/test/acceptance/trajectory.test.ts",
+        "packages/provider-http/test/acceptance/contract.test.ts",
+        "packages/provider-http/test/acceptance/messages.test.ts",
+        "packages/provider-http/test/acceptance/responses.test.ts"
+      ]
+    }
+  }
+}

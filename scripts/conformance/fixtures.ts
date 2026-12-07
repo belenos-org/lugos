@@ -3,7 +3,8 @@
 // The data of the cross-language suite under `conformance/` (ADR 0018, section 4): the pin, the
 // spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences, durable
 // runs and the wave-2 fixtures of `wave2/`), as
-// the reference generates them. `generate.ts` writes them or compares them.
+// the reference generates them. `generate.ts` writes them or compares them. While the pin window is
+// open, the spec suite stays the pin's (ADR 0020 §1).
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { seededRandom } from '@lugos/testing'
@@ -13,7 +14,7 @@ import { JCS_CASES } from './jcs.ts'
 import { runFixtures } from './runs.ts'
 import { SCENARIOS } from './scenarios/index.ts'
 import { RUN_SCENARIOS } from './scenarios/runs.ts'
-import { buildSpecSuite } from './spec-suite.ts'
+import { buildPinnedSuite } from './spec-suite.ts'
 import { WAVE2_ABSENT_OR_NULL, WAVE2_WIRE_TYPES, wave2Fixtures } from './wave2/index.ts'
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
@@ -36,7 +37,7 @@ export async function generateFiles(at: Root): Promise<Map<string, string>> {
   const { repository: root, typescript } = layoutOf(at)
   const files = new Map<string, string>()
   files.set('conformance/pin.json', jsonFile({ commit: PIN }))
-  files.set('conformance/spec-suite.json', jsonFile(await buildSpecSuite(at, PIN)))
+  files.set('conformance/spec-suite.json', jsonFile(await buildPinnedSuite(at, PIN)))
   files.set('conformance/fixtures/jcs.json', jsonFile({ cases: JCS_CASES }))
   const random = seededRandom(SEED)
   const draws = Array.from({ length: 10_000 }, () => random.next())

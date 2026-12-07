@@ -8,7 +8,11 @@ import { compareFiles, generateFiles, PIN, writeFiles } from './fixtures.ts'
 
 const root = referenceLayout(join(import.meta.dirname, '../..'))
 const check = process.argv.includes('--check')
-const files = await generateFiles(root)
+// A test file new since the pin that the pin window does not list fails here, named (ADR 0020 §1).
+const files = await generateFiles(root).catch((error: unknown) => {
+  console.error(`conformance: ${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+})
 if (check) {
   const problems = await compareFiles(root, files)
   for (const problem of problems) console.error(`conformance: ${problem}`)

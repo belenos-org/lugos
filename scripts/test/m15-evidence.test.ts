@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The evidence of M15 (plan.md) that no other test carries:
-// - FR-LANG0: the reference does not change. The fixture holds the SHA-256 at the pin `d93b935` of
-//   every file under `packages/*/src` and `packages/*/test`, of every `api/*.d.ts`, of every
-//   `*.test.ts` file under `scripts/test/` and `examples/`, and of every file under
-//   `scripts/test/fixtures/`, captured once from git (ADR 0018, sections 1 and 8). Its keys are
-//   identities relative to their language root (ADR 0019 §2); the files M17 amended are listed in
-//   AMENDED (decisions, 7 Dec, "M17 evidence amendments").
+// - FR-LANG0: the reference does not change. The pin record `conformance/pin.json` names holds
+//   the SHA-256 at the pin of every file under `packages/*/src` and `packages/*/test`, of every
+//   `api/*.d.ts`, of every `*.test.ts` file under `scripts/test/` and `examples/`, and of every
+//   file under `scripts/test/fixtures/`, captured once from git (ADR 0018, sections 1 and 8), and
+//   its meta. Its keys are identities relative to their language root (ADR 0019 §2); the files
+//   that may differ are those the pin window `conformance/unpinned.json` lists, each with its
+//   decision (ADR 0020 §1, amended in M16 T1: decisions, 7 Dec, "M16 evidence amendments"; the
+//   M17 amendments moved there from a literal table).
 // - FR-LANG41 (the glossary part, T2): the glossary has the rows ADR 0018's consequences list and
 //   the reworded Oracle row.
 // - FR-LANG41 (the documents, T22): every divergence has a reason and a decision, and each is
@@ -20,76 +22,14 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { layoutOf, resolveReference } from '../lib/layout.ts'
-import { measureWorkspace, SIZE_TARGETS } from '../lib/size.ts'
+import { resolveReference } from '../lib/layout.ts'
+import { checkReference, readPin, readPinRecord } from '../lib/pin.ts'
 
 const root = join(import.meta.dirname, '../..')
 const read = (path: string) => readFileSync(join(root, resolveReference(path)))
-const tree = layoutOf(root).typescript
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
-type PinFixture = { commit: string; files: Record<string, string> }
-const PIN_FIXTURE = 'scripts/test/fixtures/m15-pin-d93b935.json'
-const fixture: PinFixture = JSON.parse(read(PIN_FIXTURE).toString('utf8'))
-
-/** Every file under `directory` of the TypeScript tree, as identities (ADR 0019 §2). */
-function filesUnder(directory: string): string[] {
-  return readdirSync(join(tree, directory), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name).slice(tree.length + 1))
-}
-
-/** The reference's files under `packages/*\/src` and `packages/*\/test` in the working tree. */
-function referenceFiles(): string[] {
-  const packages = readdirSync(join(tree, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-  return packages.flatMap((name) =>
-    ['src', 'test']
-      .map((part) => `packages/${name}/${part}`)
-      .filter((directory) => existsSync(join(tree, directory)))
-      .flatMap(filesUnder),
-  )
-}
-
-/** The reason of the M17 amendments (ADR 0019 §6). */
-const M17 = 'the layout of ADR 0019 (decisions, 7 Dec, "M17 evidence amendments")'
-/** The files whose hash at the pin may differ, each with the decision that allows it. */
-const AMENDED: Readonly<Record<string, string>> = {
-  'examples/guides.test.ts': M17,
-  'examples/readme-blocks.test.ts': M17,
-  'scripts/test/m11-evidence.test.ts': M17,
-  'scripts/test/m12-evidence.test.ts': M17,
-  'scripts/test/m13-evidence.test.ts': M17,
-  'scripts/test/m14-evidence.test.ts': M17,
-  'scripts/test/pack.test.ts': M17,
-  'scripts/test/pack/smoke.test.ts': M17,
-  'scripts/test/reachability.test.ts': M17,
-  'scripts/test/release-config.test.ts': M17,
-  'scripts/test/release-version.test.ts': M17,
-  'scripts/test/sbom.test.ts': M17,
-  'scripts/test/usage-docs.test.ts': M17,
-}
-
-/** The sizes and targets `bun run size` gave at the pin, by package directory. */
-const PIN_SIZES: Record<string, readonly [lines: number, target: number]> = {
-  a2a: [317, 350],
-  a2ui: [400, 400],
-  'ag-ui': [572, 600],
-  context: [174, 350],
-  core: [2201, 2300],
-  elysia: [325, 400],
-  evals: [1420, 1500],
-  governance: [1023, 1100],
-  hitl: [1238, 1300],
-  mcp: [383, 400],
-  models: [287, 400],
-  otel: [643, 650],
-  'provider-http': [1605, 1650],
-  rag: [446, 900],
-  testing: [2214, 2300],
-  tools: [500, 600],
-}
+const record = readPinRecord(root, readPin(root))
 
 /** The glossary's rows, by their bold term. */
 function glossaryRows(): Map<string, string> {
@@ -103,29 +43,15 @@ function glossaryRows(): Map<string, string> {
 
 describe('M15 evidence', () => {
   it('FR-LANG0: given a fixture of the SHA-256 at d93b935 of every file under packages/*/src and packages/*/test, of every api/*.d.ts, of every existing *.test.ts file under scripts/test/ and examples/, and of every file under scripts/test/fixtures/, when scripts/test/m15-evidence.test.ts runs, then every hash is unchanged but those of the files M17 amended (ADR 0019 §6), no listed file was added or removed under packages/, and measureWorkspace and SIZE_TARGETS give exactly the reference sizes and targets at the pin', async () => {
-    expect(fixture.commit).toBe('d93b935')
-    const paths = Object.keys(fixture.files)
-    expect(paths.filter((path) => path.startsWith('api/')).length).toBe(16)
-    expect(paths.filter((path) => path.startsWith('scripts/test/fixtures/')).length).toBe(4)
+    expect(record.commit).toBe(readPin(root))
+    const paths = Object.keys(record.files)
+    expect(paths.filter((path) => path.startsWith('api/')).length).toBe(record.meta.snapshots)
+    expect(paths.filter((path) => path.startsWith('scripts/test/fixtures/')).length).toBe(
+      record.meta.hashFixtures,
+    )
     expect(paths.length).toBeGreaterThan(700)
-
-    const missing = paths.filter((path) => !existsSync(join(root, resolveReference(path))))
-    expect(missing).toEqual([])
-    const changed = paths.filter((path) => sha256(read(path)) !== fixture.files[path])
-    expect(changed.sort()).toEqual(Object.keys(AMENDED).sort())
-
-    const listed = paths.filter((path) => path.startsWith('packages/')).sort()
-    expect(referenceFiles().sort()).toEqual(listed)
-    const snapshots = readdirSync(join(tree, 'api'))
-      .filter((name) => name.endsWith('.d.ts'))
-      .map((name) => `api/${name}`)
-    expect(snapshots.sort()).toEqual(paths.filter((path) => path.startsWith('api/')).sort())
-
-    const sizes = await measureWorkspace(root, SIZE_TARGETS)
-    expect(
-      Object.fromEntries(sizes.map((size) => [size.directory, [size.lines, size.target]])),
-    ).toEqual(PIN_SIZES)
-    expect(sizes.find((size) => size.directory === 'core')?.lines).toBe(2201)
+    // Every hash, the window, the files new under packages/, the snapshots and the sizes.
+    expect(await checkReference(root)).toEqual([])
   })
 
   it('FR-LANG41: given the glossary, when the evidence test reads it, then it has the rows ADR 0018 consequences list, each saying what the term is not where the ADR names a confusion, and the Oracle row reworded to an external implementation used only in tests', () => {

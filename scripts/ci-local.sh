@@ -6,6 +6,10 @@
 # Every stage that checks or tests the code builds first (ADR 0002, section 10),
 # so a clean run never sees a stale dist/.
 # `dco` reads the history with the host's git (the slim images have no git).
+# `pin` checks the pin record against git (ADR 0020 §1): the Bun image lists the objects to read,
+# the host's `git cat-file --batch` reads them, and the Bun image compares their hashes and meta
+# with the record; `pin capture <commit>` writes the record of <commit> the same way. The two
+# containers run one after the other, since two at once on the same :Z volume fail each other.
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
 # SCW_SECRET_KEY in the caller's environment (ANTHROPIC_API_KEY for `live messages`), passes it
 # by name only and is never part of `all`.
@@ -36,7 +40,7 @@
 # conformance/out/<language>/runs/, then the reference resumes those records; a language with no
 # run writer yet has nothing to resume.
 #
-# Usage: scripts/ci-local.sh [dco|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|rs-pack|interop|pack|all|live [case]|record-golden]
+# Usage: scripts/ci-local.sh [dco|pin [capture <commit>]|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|rs-pack|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
 # Set CONTAINER=docker to use docker instead of podman.
 
@@ -75,6 +79,21 @@ dco() {
   stage dco
   git -C "$ROOT" log --no-merges --format='%H%x00%B%x1e' HEAD |
     run '-i --network=none' "$BUN_IMAGE" bun scripts/check-dco.ts
+}
+
+# pin [capture <commit>]: only `git cat-file --batch` runs on the host.
+pin() {
+  if [ "${1:-}" = capture ]; then
+    stage "pin capture ${2:?name a commit}"
+    requests=$(run --network=none "$BUN_IMAGE" bun scripts/pin-record.ts requests "$2")
+    printf '%s\n' "$requests" | git -C "$ROOT" cat-file --batch |
+      run '-i --network=none' "$BUN_IMAGE" bun scripts/pin-record.ts capture "$2"
+    return
+  fi
+  stage pin
+  requests=$(run --network=none "$BUN_IMAGE" bun scripts/pin-record.ts requests)
+  printf '%s\n' "$requests" | git -C "$ROOT" cat-file --batch |
+    run '-i --network=none' "$BUN_IMAGE" bun scripts/pin-record.ts verify
 }
 
 install() {
@@ -309,6 +328,7 @@ record_golden() {
 
 case "${1:-all}" in
   dco) dco ;;
+  pin) pin "${2:-}" "${3:-}" ;;
   install) install ;;
   check) check ;;
   test-bun) test_bun ;;
@@ -326,13 +346,13 @@ case "${1:-all}" in
   rs-pack) rs_pack ;;
   interop) interop ;;
   pack) pack ;;
-  all) dco && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
+  all) dco && pin && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
     test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
     py_pack && rs_check && rs_test && rs_test_latest && rs_pack && interop && pack ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
-    echo "unknown stage: $1 (expected dco, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, py-pack, faults, rs-check, rs-test, rs-test-latest, rs-pack, interop, pack, all, live or record-golden)" >&2
+    echo "unknown stage: $1 (expected dco, pin, install, check, test-bun, test-node, test-node24, test-node26, py-check, py-test, py-test-latest, py-pack, faults, rs-check, rs-test, rs-test-latest, rs-pack, interop, pack, all, live or record-golden)" >&2
     exit 2
     ;;
 esac

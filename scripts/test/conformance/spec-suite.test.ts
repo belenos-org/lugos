@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-LANG1: the spec suite, `conformance/spec-suite.json`, regenerated from the tree at the pin.
+// The pin, its record and the record's counts are read from `conformance/pin.json`, the pin record
+// and the pin window (ADR 0020 §1; amended in M16 T1, decisions, 7 Dec, "M16 evidence amendments").
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -11,16 +13,18 @@ import {
 } from '@lugos/testing/contracts'
 import { describe, expect, it } from 'vitest'
 import { extractEntries, plainTextCounts } from '../../conformance/extract.ts'
-import { compareFiles, generateFiles } from '../../conformance/fixtures.ts'
+import { compareFiles, generateFiles, PIN } from '../../conformance/fixtures.ts'
 import { buildSpecSuite, type SpecSuite } from '../../conformance/spec-suite.ts'
 import { referenceFile } from '../../lib/layout.ts'
+import { WAVE_1, WAVE_2 } from '../../lib/parity.ts'
+import { readPin, readPinRecord, readWindow } from '../../lib/pin.ts'
 
 const root = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
-const pinHashes: Record<string, string> = JSON.parse(
-  read('scripts/test/fixtures/m15-pin-d93b935.json'),
-).files
-const WAVES = ['core', 'testing', 'provider-http', 'tools', 'hitl', 'rag', 'evals', 'otel']
+const record = readPinRecord(root, readPin(root))
+const pinHashes: Readonly<Record<string, string>> = record.files
+const window = readWindow(root)
+const WAVES: Readonly<Record<string, readonly string[]>> = { '1': WAVE_1, '2': WAVE_2 }
 const never = (): never => {
   throw new Error('not run')
 }
@@ -30,10 +34,11 @@ describe('the spec suite', () => {
     const files = await generateFiles(root)
     const problems = await compareFiles(root, files)
     expect(problems.filter((problem) => /spec-suite|pin\.json/.test(problem))).toEqual([])
-    expect(JSON.parse(read('conformance/pin.json'))).toEqual({ commit: 'd93b935' })
+    expect(JSON.parse(read('conformance/pin.json'))).toEqual({ commit: PIN })
+    expect(record.commit).toBe(PIN)
 
     const suite: SpecSuite = JSON.parse(read('conformance/spec-suite.json'))
-    expect(suite.pin).toBe('d93b935')
+    expect(suite.pin).toBe(PIN)
     const testFiles = Object.keys(pinHashes).filter((path) =>
       /^packages\/[^/]+\/test\/.*\.test\.ts$/.test(path),
     )
@@ -69,11 +74,21 @@ describe('the spec suite', () => {
       contractTitles('packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts'),
     ).toEqual(modelPortContract(never).map((c) => c.name))
 
-    // The header against plain-text counts taken here, file by file.
+    // The header against plain-text counts taken here, file by file; a test file the pin window
+    // lists keeps its entry at the pin, so its counts are that entry's (its titles are checked at
+    // the pin move).
     const plain: Record<string, { each: number; template: number; dynamic: number }> = {}
     for (const path of testFiles) {
       const name = path.split('/')[1] ?? ''
-      const counts = plainTextCounts(read(path))
+      const kept = path in window ? suite.files.find((file) => file.path === path) : undefined
+      const kinds = (kind: string) => kept?.entries.filter((entry) => entry.kind === kind).length
+      const counts = kept
+        ? {
+            each: kinds('each') ?? 0,
+            template: kinds('template') ?? 0,
+            dynamic: kinds('dynamic') ?? 0,
+          }
+        : plainTextCounts(read(path))
       const sum = plain[name] ?? { each: 0, template: 0, dynamic: 0 }
       plain[name] = sum
       sum.each += counts.each
@@ -87,24 +102,18 @@ describe('the spec suite', () => {
       expect(header[name]?.dynamic, name).toBe(counts.dynamic)
       expect(header[name]?.plainText, name).toEqual(counts)
     }
-    const inWaves = (key: 'each' | 'dynamic') =>
-      WAVES.reduce((sum, name) => sum + (header[name]?.[key] ?? 0), 0)
-    expect(inWaves('each')).toBe(10)
-    expect(inWaves('dynamic')).toBe(8)
+    const inWave = (names: readonly string[], key: 'each' | 'dynamic') =>
+      names.reduce((sum, name) => sum + (header[name]?.[key] ?? 0), 0)
+    for (const [wave, names] of Object.entries(WAVES)) {
+      expect(inWave(names, 'each'), `wave ${wave}`).toBe(record.meta.suite.waves[wave]?.each)
+      expect(inWave(names, 'dynamic'), `wave ${wave}`).toBe(record.meta.suite.waves[wave]?.dynamic)
+    }
     const withTemplates = suite.files.filter((file) =>
       file.entries.some((entry) => entry.kind === 'template'),
     )
-    // A grep over the files at the pin finds the same 7: abort-hooks, incomplete-replies and
+    // At the M15 pin a grep over the files finds the same 7: abort-hooks, incomplete-replies and
     // long-run (core), trajectory (evals), contract, messages and responses (provider-http).
-    expect(withTemplates.map((file) => file.path.split('/').at(-1))).toEqual([
-      'abort-hooks.test.ts',
-      'incomplete-replies.test.ts',
-      'long-run.test.ts',
-      'trajectory.test.ts',
-      'contract.test.ts',
-      'messages.test.ts',
-      'responses.test.ts',
-    ])
+    expect(withTemplates.map((file) => file.path)).toEqual(record.meta.suite.templateFiles)
   })
 
   it('reads each kind of title entry from a test file, in source order', () => {
@@ -159,7 +168,7 @@ describe('the spec suite', () => {
 
   it('fails the generator naming the package when a header count differs from the plain-text count', async () => {
     await expect(
-      buildSpecSuite(root, 'd93b935', {
+      buildSpecSuite(root, PIN, {
         plainTextCounts: () => ({ each: 99, template: 0, dynamic: 0 }),
       }),
     ).rejects.toThrow(/packages\/\w[\w-]*: .*each/)

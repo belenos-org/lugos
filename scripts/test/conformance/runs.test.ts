@@ -6,12 +6,14 @@
 // `final-conversation.json`; each write call runs at most once per idempotency key; the unsettled
 // entry gives tool_outcome_unknown and no execution; the abort case ends aborted at once and its
 // reload executes nothing; every run fixture is exact, and one whose permutations differ fails
-// the generator.
+// the generator. The pin is `PIN`, not a literal (ADR 0020 §1; amended in M16 T1, decisions,
+// 7 Dec, "M16 evidence amendments").
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RunRecord } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { canonicalize } from '../../conformance/canonical.ts'
+import { PIN } from '../../conformance/fixtures.ts'
 import {
   type ConversationFile,
   type Execution,
@@ -220,7 +222,7 @@ describe('the run fixtures', () => {
         },
       },
     }
-    await expect(generateRunFixture(scenario, 'd93b935')).rejects.toThrow(
+    await expect(generateRunFixture(scenario, PIN)).rejects.toThrow(
       'packages/core/test/acceptance/recovery.test.ts#planted-two-writes: a run fixture must be exact, but its files depend on the order in which the calls complete their check phase',
     )
   })
