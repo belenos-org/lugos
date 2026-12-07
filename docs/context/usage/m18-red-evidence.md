@@ -250,11 +250,13 @@ first test is recorded red above, by restoring a stub; no criterion lacks a red.
 
 The independent judgment of M18 (T12) at `8bdce0c4` found one blocking defect (J-1) and nine
 others (N-1 to N-12). Each correction below started from that commit with its test, run against
-the unchanged code. N-1 and N-2 were observed red too (two tasks driving `refresh()` or `flush()`
-at once: `assert_eq!` on the drivers that completed, `1` against `2`; work queued while queued work
-runs: the time limit of `refresh()` passed), but their fix takes `lugos-models` to 658 non-test
-lines, above its tripwire of 640, so it is held for the maintainer and neither its tests nor its
-code are committed. N-4 is a README sentence and N-7 keeps the reference's behaviour (decisions,
+the unchanged code. N-1 and N-2 were observed red too, but their fix takes `lugos-models` to 658
+non-test lines, above its tripwire of 640, so it was held for the maintainer, who raised the
+tripwire to 670 (decisions, 7 Dec, "Maintainer: M18 judgment: Rust models tripwire 670"); their
+rows below start from `aa2dda72`, the commit holding that decision. The window then reopened for
+`parity-wave3.test.ts` (the tripwire literal) and `m18-evidence.test.ts`, whose window check
+accepted only T-tasks on the eleven gate tests (decisions, 7 Dec, "Maintainer: M18 judgment:
+m18-evidence amended through the window"). N-4 is a README sentence and N-7 keeps the reference's behaviour (decisions,
 "(agent) M18 judgment corrections"); neither has a test that could fail first.
 
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
@@ -266,3 +268,7 @@ code are committed. N-4 is a README sentence and N-7 keeps the reference's behav
 | FR-PRT16 | Python | `python/governance/tests/unit/test_cipher_checks.py` (`FR-PRT16:`) | N-8: `envelope_of` read an envelope text holding `NaN` or `Infinity`, which `JSON.parse` refuses | `8bdce0c4` | `assertRaises(LugosError)` on opening the envelope text with `"x":NaN`: `LugosError not raised` |
 | FR-PRT8 | Rust | `rust/models/tests/unit_settling_flight.rs` (`FR-PRT8:`) | N-3: a settling source call let its flight go before caching its prompt | `8bdce0c4` | `assert_eq!` on the source calls after a fetch that starts between the two steps: `2` against `1` |
 | FR-PRT15 | gates | `scripts/test/interop-sealed-exit.test.ts` (`FR-PRT15:`) | N-9: `check` skipped a language whose writer is missing whatever M18's status | `8bdce0c4` | `toEqual` on the exit code and output with M18 in exit and no writer: `[0, "interop-sealed: no python writer in the tree yet; nothing to open…"]` against `[1, '']` |
+| FR-PRT8 | Rust | `rust/models/tests/unit_queue_drivers.rs` (`FR-PRT8:`) | N-1: two tasks driving `refresh()` at once, the one that did not poll the running set was never woken | `aa2dda72` | `assert_eq!` on the drivers that completed: `1` against `2` |
+| FR-PRT7 | Rust | `rust/models/tests/unit_queue_drivers.rs` (`FR-PRT7:`) | N-1: two tasks driving `flush()` at once, the same | `aa2dda72` | `assert_eq!` on the drivers that completed: `1` against `2` |
+| FR-PRT8 | Rust | `rust/models/tests/unit_queue_drivers.rs` (`FR-PRT8:`) | N-2: a revalidation that queues work while the queue's lock is held by the driver polling it | `aa2dda72` | `assert!` that `refresh()` completes within 10 s on its thread: the time limit passed |
+| FR-PRT0 | gates | `scripts/test/m18-evidence.test.ts` (`FR-PRT0:`) | The window check refused the judgment's corrections (a task other than `M18 T<n>`, a gate test outside ADR 0021 §2's eleven) | `49608691` | `toEqual([])` on `windowProblems` of the real window: four problems, `not a pinned gate test ADR 0021 §2 names` and `not an M18 task` for each of the two listed files |

@@ -270,7 +270,7 @@ describe('wave 3 in the size report', () => {
       testing: 3800,
     })
     expect(SIZE_TRIPWIRES_PY).toEqual({ context: 260, models: 430, governance: 1550 })
-    expect(SIZE_TRIPWIRES_RS).toEqual({ context: 420, models: 640, governance: 2050 })
+    expect(SIZE_TRIPWIRES_RS).toEqual({ context: 420, models: 670, governance: 2050 })
 
     root = mkdtempSync(join(tmpdir(), 'lugos-size-wave3-'))
     // A TypeScript tree the layout accepts: one package and one API snapshot.

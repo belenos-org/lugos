@@ -5,11 +5,13 @@
 
 use futures::future::{self, BoxFuture};
 use futures::stream::{FuturesUnordered, StreamExt};
+use futures::task::{self, ArcWake};
 use lugos_core::ModelStreamPart;
 use serde_json::json;
 use std::error::Error;
+use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::task::Poll;
+use std::task::{Context, Poll, Waker};
 
 /// Receives each failure that no caller sees: a cache's, or a source's.
 pub type ErrorFn = Arc<dyn Fn(&(dyn Error + Send + Sync + 'static)) + Send + Sync>;
@@ -33,21 +35,49 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Work queued for the caller to drive: a cached model's writes, a prompt cache's revalidations.
+/// The tasks driving a queue. Queued work wakes them all, so none waits on work another polled.
 #[derive(Default)]
-pub(crate) struct Queue(Mutex<FuturesUnordered<BoxFuture<'static, ()>>>);
+struct Drivers(Mutex<Vec<Waker>>);
+
+impl ArcWake for Drivers {
+    fn wake_by_ref(drivers: &Arc<Self>) {
+        lock(&drivers.0).drain(..).for_each(Waker::wake);
+    }
+}
+
+/// Work queued for the caller to drive: a cached model's writes, a prompt cache's revalidations.
+/// `push` never waits on queued work: one driver at a time polls it, outside the queue's lock.
+#[derive(Default)]
+pub(crate) struct Queue {
+    queued: Mutex<Vec<BoxFuture<'static, ()>>>,
+    running: futures::lock::Mutex<FuturesUnordered<BoxFuture<'static, ()>>>,
+    drivers: Arc<Drivers>,
+}
 
 impl Queue {
     pub(crate) fn push(&self, work: BoxFuture<'static, ()>) {
-        lock(&self.0).push(work);
+        lock(&self.queued).push(work);
+        ArcWake::wake_by_ref(&self.drivers);
     }
 
-    /// Runs the queued work, and the work queued meanwhile; completes once none is queued.
+    /// Runs the queued work, and the work queued meanwhile; completes once none is queued. A
+    /// driver that finds another polling waits to be woken by it.
     pub(crate) fn drain(self: Arc<Self>) -> impl Future<Output = ()> + Send {
         future::poll_fn(move |context| {
-            let mut queue = lock(&self.0);
-            while let Poll::Ready(Some(())) = queue.poll_next_unpin(context) {}
-            if queue.is_empty() { Poll::Ready(()) } else { Poll::Pending }
+            lock(&self.drivers.0).push(context.waker().clone());
+            let Some(mut running) = self.running.try_lock() else { return Poll::Pending };
+            let waker = task::waker(Arc::clone(&self.drivers));
+            let mut polled = Poll::Ready(Some(()));
+            while polled == Poll::Ready(Some(())) {
+                running.extend(mem::take(&mut *lock(&self.queued)));
+                polled = running.poll_next_unpin(&mut Context::from_waker(&waker));
+            }
+            let done = running.is_empty() && lock(&self.queued).is_empty();
+            drop(running);
+            if done {
+                ArcWake::wake_by_ref(&self.drivers)
+            }
+            if done { Poll::Ready(()) } else { Poll::Pending }
         })
     }
 }

@@ -100,12 +100,14 @@ Non-test lines, measured on 2026-12-07 (`bun scripts/report-size.ts`). M15's rat
 | Package | Reference | Python upper end | Python target / tripwire | Rust upper end | Rust target / tripwire |
 |---|---|---|---|---|---|
 | context | 174 | 254 | 320 / 260 | 343 + 60 = 403 | 480 / 420 |
-| models | 287 | 419 | 500 / 430 | 565 + 60 = 625 | 720 / 640 |
+| models | 287 | 419 | 500 / 430 | 565 + 60 = 625 | 720 / **670** (was 720 / 640) |
 | governance | 1,023 | 1,494 + 40 = 1,534 | 1,750 / 1,550 | 1,688 (1.65; no hashing) | 2,300 / 2,050 |
 | hitl (generic shapes) | — | 1,452 + 100 = 1,552 | 1,900 / 1,780 (unchanged) | 1,960 + 120 = 2,080 | 2,300 / 2,150 (unchanged) |
 | testing (generic shapes, `opaque_field_contract`) | — | 2,617 + 100 = 2,717 | 3,050 / 2,900 (unchanged) | 3,493 + 120 = 3,613 | **3,800 / 3,650** (was 3,650 / 3,500) |
 
 The reference and the Python and Rust cores do not change.
+
+**Amended 7 Dec** (decisions, 7 Dec, "Maintainer: M18 judgment: Rust models tripwire 670"): Rust models tripwire raised to 670 by the maintainer on 7 Dec after the judgment's N-1/N-2, whose tested fix (one task at a time polling a queue's running set outside its lock, every driver woken by queued work) brings `lugos-models` above 640; its target stays 720.
 
 ## Consequences
 

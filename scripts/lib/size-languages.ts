@@ -46,7 +46,8 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
  * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,650 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
  * evals 2,350 (raised from 2,250 by the maintainer, 2026-12-05), otel 1,160) stop the work for a
  * decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3, 2026-12-07): context 480, models
- * 720, governance 2,300, with the tripwires context 420, models 640, governance 2,050
+ * 720, governance 2,300, with the tripwires context 420, models 670 (raised from 640 by the
+ * maintainer, 2026-12-07, after the M18 judgment's N-1 and N-2), governance 2,050
  * (`SIZE_TRIPWIRES_RS`). A target whose crate does not exist yet is not read.
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
@@ -76,7 +77,7 @@ export const SIZE_TRIPWIRES_PY: Readonly<Record<string, number>> = {
 /** ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Rust crates, as `SIZE_TRIPWIRES_PY`. */
 export const SIZE_TRIPWIRES_RS: Readonly<Record<string, number>> = {
   context: 420,
-  models: 640,
+  models: 670,
   governance: 2050,
 }
 

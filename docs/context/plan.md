@@ -2048,7 +2048,7 @@ M15 ported eight packages. `models`, `context` and `governance` stayed out of th
 
 ### Sizes
 
-ADR 0021 §9 (Q3). Passing a tripwire stops the task (ADR 0009).
+ADR 0021 §9 (Q3). Passing a tripwire stops the task (ADR 0009). The Rust `models` tripwire is 670 (target 720), raised from 640 by the maintainer on 7 Dec after the judgment's N-1 and N-2 (decisions, 7 Dec, "Maintainer: M18 judgment: Rust models tripwire 670"; ADR 0021 §9, amended).
 
 ### Criteria
 
