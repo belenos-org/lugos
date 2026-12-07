@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-models"
+description = "Model combinators over any lugos model port: fall back, route, replay cached replies, wait for a rate limiter; and a prompt source cache."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+
+[dependencies]
+lugos-core = { path = "../core", version = "0.1.0" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+futures = { workspace = true }
+
+[dev-dependencies]
+lugos-testing = { path = "../testing", version = "0.1.0" }
+futures = { workspace = true, features = ["executor"] }

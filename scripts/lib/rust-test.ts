@@ -13,7 +13,7 @@ import { lexRust } from './rust-lexer.ts'
 import { rustCrateDirectories } from './size-languages.ts'
 
 export const RS_COVERAGE_THRESHOLDS = { lines: 90, regions: 85 } as const
-/** The crates whose reference package `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel in wave 2, then context in wave 3 (ADR 0021). */
+/** The crates whose reference package `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel in wave 2, then the wave-3 crates as they come (ADR 0021). */
 export const RS_COVERED: readonly string[] = [
   'core',
   'tools',
@@ -22,6 +22,7 @@ export const RS_COVERED: readonly string[] = [
   'evals',
   'otel',
   'context',
+  'models',
 ]
 
 export type RustCoverage = { lines: number; regions: number }

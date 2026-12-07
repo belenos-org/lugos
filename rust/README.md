@@ -1,6 +1,6 @@
 # lugos in Rust
 
-> **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
+> **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-models`). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
 
 lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`typescript/packages/`](../typescript/packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
 
@@ -16,6 +16,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 | `lugos-rag` | [`rag/`](rag/README.md) | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing |
 | `lugos-evals` | [`evals/`](evals/README.md) | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers and judges |
 | `lugos-otel` | [`otel/`](otel/README.md) | Spans and metrics of the GenAI semantic conventions for agent runs, through the caller's tracer and meter |
+| `lugos-models` | [`models/`](models/README.md) | Model combinators (fallback, routing, cached replies, rate limiting) and a prompt cache, over the caller's stores and limiters |
 
 ## What is the same, and what is Rust's
 
@@ -43,7 +44,7 @@ Each crate's public API, one line per item, is in [`rust/api/`](api/), generated
 - No async runtime, no HTTP client, no OpenTelemetry crate and no validation library: the caller brings them (ADR 0018, sections 6, 7 and 13).
 - No cancellation of a running tool on abort: the run ends at once, and the caller decides what happens to the tool calls in `RunHandle::residual()`.
 - No language binding or shared native core: this is a separate implementation of the same specification.
-- Protocols, web adapters, `models`, `context` and `governance` have no Rust implementation.
+- Protocols, web adapters, `context` and `governance` have no Rust implementation.
 
 ## Working on it
 

@@ -47,3 +47,12 @@ against `[a, b, c]`), FR-CTX16 (the user text `Where is order K-7731?` against `
 |---|---|---|---|---|---|
 | FR-PRT5 | Rust | `rust/context/tests/conformance_context.rs` (`FR-PRT5:`) | `compaction`, `redaction`, `redact_messages` and `sha256` as stubs | `38e69f6b` | `assert_eq!` on the redaction fixture's first call `after`: the request with `Mail ana@example.org, phone 555-0100.` against `Mail [user], phone [user].`; on the compaction fixture's first call `requestBytes`: `0` (the trigger never ran) against `285` |
 | FR-PRT17 | Rust | `rust/context/tests/unit_public_names.rs` (`FR-PRT17:`) | the usage exclusions (`tests/usage/exclusions.json` as `{}`) | `38e69f6b` | `assert!` on the names neither used nor excluded: `["Summarize", "Trigger", "Select"]` against none |
+## Rust models (T7)
+The criteria of `lugos-models` (ADR 0021, sections 3 and 7). Each test ran red against a stub of
+the code under test, with `cargo test --offline -p lugos-models --test <file>` in `rust/`; the
+base is the commit the task started from.
+| FR-PRT6 | Rust | `rust/models/tests/conformance_cache_keys.rs` (`FR-PRT6:`) | the default key, a stub returning `""` | `38e69f6b` | `assert_eq!` on the first scenario's key: `""` against `384dbe968e1a7fbdf1e612fa6cf45fa9f731f94e033b122ff68ed704ca79c2f7` |
+| FR-PRT7 | Rust | `rust/models/tests/acceptance_flush.rs` (`FR-PRT7:`) | `cached_model` as a stub that streams the inner port and queues nothing | `38e69f6b` | `assert_eq!` on the second run after `flush()`: `(None, None)` against `(Some(End), Some("We open at 9."))` |
+| FR-PRT8 | Rust | `rust/models/tests/acceptance_refresh.rs` (`FR-PRT8:`) | `CachedPromptSource::get` as a stub answering `config_invalid` | `38e69f6b` | `expect("a prompt")` on the first fetch: the stub's `config_invalid` error |
+| FR-PRT9 | Rust | `rust/models/tests/acceptance_release.rs` (`FR-PRT9:`) | `rate_limited`'s stream as an empty stream that never acquires | `38e69f6b` | `assert_eq!` on the releases after the stream ends: `0` against `1` |
+| FR-PRT17 | Rust | `rust/models/tests/unit_usage_names.rs` (`FR-PRT17:`) | the usage tests (`tests/usage_*.rs`) | `38e69f6b` | `assert_eq!` on the public names neither used nor excluded: the 27 names of `lib.rs` against `[]` |
