@@ -1,6 +1,6 @@
 # Design
 
-The public feature description is in [../../README.md](../../README.md). This page adds what an implementer needs: build-versus-reuse choices, invariants, the event model, the dependency budget and open design questions.
+The public feature description is in [../features.md](../features.md), and the overview in [../../README.md](../../README.md). This page adds what an implementer needs: build-versus-reuse choices, invariants, the event model, the dependency budget and open design questions.
 
 ## Build versus reuse
 

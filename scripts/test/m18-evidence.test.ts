@@ -22,7 +22,14 @@ import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY } from '../lib/layout.ts'
 import { presentWave3, WAVE_1, WAVE_2, WAVE_3, waveStatuses } from '../lib/parity.ts'
-import { checkReference, type PinWindow, readPin, readPinRecord, readWindow } from '../lib/pin.ts'
+import {
+  checkReference,
+  isAllowedOutside,
+  type PinWindow,
+  readPin,
+  readPinRecord,
+  readWindow,
+} from '../lib/pin.ts'
 import { PY_COVERED } from '../lib/python-test.ts'
 import { RS_COVERED } from '../lib/rust-test.ts'
 import { SIZE_TARGETS_PY, SIZE_TARGETS_RS } from '../lib/size-languages.ts'
@@ -59,21 +66,30 @@ const JUDGMENT = /^M18 judgment corrections\b/
  * The problems of a pin window under FR-PRT0: a listed reference file (an identity under
  * `packages/`, `api/` or `examples/`), a listed file that is not one of ADR 0021 §2's gate tests
  * unless only the judgment's corrections change it, and a change that is not an M18 task or one of
- * the judgment's corrections under a maintainer's row of `decisions`.
+ * the judgment's corrections under a maintainer's row of `decisions`. An entry
+ * `OUTSIDE_MILESTONES` allows (that file under that maintainer's row) is accepted as it is.
  */
 function windowProblems(window: PinWindow, decisions: string): string[] {
   const problems: string[] = []
   const rows = decisions.split('\n')
   for (const [id, changes] of Object.entries(window)) {
+    const outside = changes.filter((change) => isAllowedOutside(id, change))
+    for (const { date, decision } of outside) {
+      if (!rows.some((line) => line.startsWith(`| ${date} | **${decision}`))) {
+        problems.push(`${id}: cites "${decision}", not a maintainer's decisions row`)
+      }
+    }
+    const rest = changes.filter((change) => !isAllowedOutside(id, change))
+    if (rest.length === 0) continue
     if (/^(?:packages|api|examples)\//.test(id)) {
       problems.push(`${id}: a reference file, which M18 does not change`)
       continue
     }
-    const judgment = changes.every(({ task }) => JUDGMENT.test(task))
+    const judgment = rest.every(({ task }) => JUDGMENT.test(task))
     if (!judgment && ![...AMENDED_IN_T1, ...AMENDED_LATER].includes(id)) {
       problems.push(`${id}: not a pinned gate test ADR 0021 §2 names`)
     }
-    for (const { task, date, decision } of changes) {
+    for (const { task, date, decision } of rest) {
       if (!/^M18 T\d+/.test(task) && !JUDGMENT.test(task)) {
         problems.push(`${id}: changed by ${task}, not an M18 task`)
       }
@@ -268,9 +284,15 @@ describe('M18 evidence', () => {
     expect(windowProblems(window, decisions)).toEqual([])
     if (ENFORCED.test(m18())) {
       const record = readPinRecord(REPOSITORY, readPin(REPOSITORY))
-      // The judgment's corrections reopen the window under the record with wave 3; the move empties it.
+      // The judgment's corrections, and the entries `OUTSIDE_MILESTONES` allows, reopen the window
+      // under the record with wave 3; the move empties it.
       const listed = Object.keys(window)
-        .filter((id) => !window[id]?.every(({ task }) => JUDGMENT.test(task)))
+        .filter(
+          (id) =>
+            !window[id]?.every(
+              (change) => JUDGMENT.test(change.task) || isAllowedOutside(id, change),
+            ),
+        )
         .sort()
       if (listed.length > 0) {
         // The window's last commit X: the move to X is the next commit, data only.
@@ -362,6 +384,54 @@ describe('M18 evidence', () => {
     ).toEqual([
       'scripts/test/parity-wave3.test.ts: cites "(agent) M18 proposed", not a maintainer\'s decisions row',
       'packages/core/src/a.ts: a reference file, which M18 does not change',
+    ])
+    // The entries outside M18 the maintainer allowed (decisions, 7 Dec, "Maintainer: documents
+    // may name other frameworks" and "Maintainer: a window entry outside M18"; 8 Dec, "Maintainer:
+    // M18 landing: OUTSIDE_MILESTONES extended"): each file under its own row, nothing else.
+    const named = {
+      task: 'lugos-gx9',
+      date: '7 Dec',
+      decision: 'Maintainer: documents may name other frameworks',
+    }
+    expect(windowProblems({ 'scripts/test/m15-evidence.test.ts': [named] }, decisions)).toEqual([])
+    expect(
+      windowProblems(
+        {
+          'scripts/test/m15-evidence.test.ts': [{ ...named, decision: 'Maintainer: M18 approved' }],
+          'scripts/test/m14-evidence.test.ts': [named],
+        },
+        decisions,
+      ),
+    ).toEqual([
+      'scripts/test/m15-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m15-evidence.test.ts: changed by lugos-gx9, not an M18 task',
+      'scripts/test/m14-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m14-evidence.test.ts: changed by lugos-gx9, not an M18 task',
+    ])
+    const landing = { ...named, decision: 'Maintainer: a window entry outside M18' }
+    expect(
+      windowProblems(
+        {
+          'scripts/test/m15-evidence.test.ts': [named],
+          'scripts/test/m16-evidence.test.ts': [landing],
+          'scripts/test/m18-evidence.test.ts': [landing],
+        },
+        decisions,
+      ),
+    ).toEqual([])
+    expect(
+      windowProblems(
+        {
+          'scripts/test/m15-evidence.test.ts': [landing],
+          'scripts/test/m16-evidence.test.ts': [named],
+        },
+        decisions,
+      ),
+    ).toEqual([
+      'scripts/test/m15-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m15-evidence.test.ts: changed by lugos-gx9, not an M18 task',
+      'scripts/test/m16-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m16-evidence.test.ts: changed by lugos-gx9, not an M18 task',
     ])
   })
 
