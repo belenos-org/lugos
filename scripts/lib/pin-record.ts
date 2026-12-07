@@ -6,11 +6,13 @@
 // counts. The containers have no git, so the host pipes `git cat-file --batch` here: `requestsFor`
 // lists the object names to ask for, `captureRecord` writes a record from the answers and
 // `verifyRecord` compares a record with them. Each identity is read at the layout of the commit:
-// `packages/…` at the root before M17, `typescript/packages/…` after.
+// `packages/…` at the root before M17, `typescript/packages/…` after. Waves 1 and 2 are counted in
+// every record; wave 3 (M18, ADR 0021 §2) when the commit holds a test file of one of its packages,
+// which every commit after M15 does, and a record captured before M18 holds no wave 3.
 import { createHash } from 'node:crypto'
 import { extractEntries } from '../conformance/extract.ts'
 import { resolveReference } from './layout.ts'
-import { WAVE_1, WAVE_2 } from './parity.ts'
+import { WAVE_1, WAVE_2, WAVE_3 } from './parity.ts'
 import { countCodeLines, isCountedSource } from './size.ts'
 
 export type PinMeta = {
@@ -33,7 +35,13 @@ export type CommitLayout = 'root' | 'typescript'
 
 /** The file of the size targets, read at the commit for the record's `meta`. */
 const SIZE_FILE = 'scripts/lib/size.ts'
-const WAVES: Readonly<Record<string, readonly string[]>> = { '1': WAVE_1, '2': WAVE_2 }
+const WAVES: Readonly<Record<string, readonly string[]>> = {
+  '1': WAVE_1,
+  '2': WAVE_2,
+  '3': WAVE_3,
+}
+/** The waves counted in every record, whether or not the commit holds their test files. */
+const ALWAYS = new Set(['1', '2'])
 
 /** The path of an identity in a commit of `layout`. */
 export function pathAt(id: string, layout: CommitLayout): string {
@@ -133,10 +141,9 @@ function metaOf(blobs: ReadonlyMap<string, Buffer>, sizeSource: string): PinMeta
     coreLines: lines.core ?? 0,
     suite: {
       waves: Object.fromEntries(
-        Object.entries(WAVES).map(([wave, names]) => [
-          wave,
-          { each: sum(each, names), dynamic: sum(dynamic, names) },
-        ]),
+        Object.entries(WAVES)
+          .filter(([wave, names]) => ALWAYS.has(wave) || names.some((name) => name in each))
+          .map(([wave, names]) => [wave, { each: sum(each, names), dynamic: sum(dynamic, names) }]),
       ),
       templateFiles,
     },
@@ -219,7 +226,14 @@ export function verifyRecord(record: PinRecord, output: Buffer, layout?: CommitL
     }
   }
   if (problems.length > 0) return problems
-  const meta = metaOf(blobs, sizeSource)
+  const computed = metaOf(blobs, sizeSource)
+  // A record captured before a wave was counted holds no entry for it: compare the waves it holds.
+  const waves = Object.fromEntries(
+    Object.entries(computed.suite.waves).filter(
+      ([wave]) => ALWAYS.has(wave) || wave in record.meta.suite.waves,
+    ),
+  )
+  const meta: PinMeta = { ...computed, suite: { ...computed.suite, waves } }
   for (const key of Object.keys(meta) as (keyof PinMeta)[]) {
     const recorded = JSON.stringify(record.meta[key])
     const read = JSON.stringify(meta[key])

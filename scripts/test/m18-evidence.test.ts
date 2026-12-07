@@ -3,18 +3,24 @@
 // The evidence of M18 (ADR 0021). FR-PRT0: the reference does not change. Every covered file
 // equals the pin record unless the pin window lists it (the FR-LANG0 check, `checkReference`); the
 // window lists no reference file, only the pinned gate tests ADR 0021 §2 names, each amended by an
-// M18 task under a maintainer's decisions row (Q4); at exit the pin has moved, as data, so the
-// window is empty and wave 3 is registered in full. FR-PRT20: the red-evidence record
+// M18 task under a maintainer's decisions row (Q4). Once M18 is in exit, wave 3 is registered in
+// full and is exactly `context`, `models` and `governance` in each language and in every amended
+// gate test; the window is either exactly those gate tests, in the window's last commit *X*, whose
+// pin is still the record of M16 (no wave-3 counts), or empty, once the pin has moved to *X* as
+// data and its record holds the spec suite's wave-3 counts. A commit cannot name its own hash, so
+// the move itself is checked by the `pin` stage against git. FR-PRT20: the red-evidence record
 // `docs/context/usage/m18-red-evidence.md` has, for each criterion and language, a row naming a
-// first test that exists and carries the criterion's ID; while M18 is not in exit only the rows
-// that exist are checked. This file is new after the pin, so the record does not cover it.
-import { existsSync, readFileSync } from 'node:fs'
+// first test that exists and carries the criterion's ID, its base commit and its first failing
+// assertion; while M18 is not in exit only the rows that exist are checked, and at exit the record
+// also holds its "Checked in T11" section. This file is new after the pin `90685289`; the record of
+// the M18 pin covers it.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY } from '../lib/layout.ts'
-import { WAVE_3, waveStatuses } from '../lib/parity.ts'
-import { checkReference, type PinWindow, readWindow } from '../lib/pin.ts'
+import { presentWave3, WAVE_1, WAVE_2, WAVE_3, waveStatuses } from '../lib/parity.ts'
+import { checkReference, type PinWindow, readPin, readPinRecord, readWindow } from '../lib/pin.ts'
 import { PY_COVERED } from '../lib/python-test.ts'
 import { RS_COVERED } from '../lib/rust-test.ts'
 import { SIZE_TARGETS_PY, SIZE_TARGETS_RS } from '../lib/size-languages.ts'
@@ -93,8 +99,15 @@ const LANGUAGES: Record<string, readonly string[]> = {
   'FR-PRT20': ['gates'],
 }
 
-/** A row of the record: its criterion, language and first test, by the record's header. */
-type RecordRow = { line: number; criterion: string; language: string; test: string }
+/** A row of the record: its criterion, language, first test, base and first failing assertion. */
+type RecordRow = {
+  line: number
+  criterion: string
+  language: string
+  test: string
+  base: string
+  assertion: string
+}
 
 /** The rows of every table of the record whose header starts `| Criterion | Language |`. */
 function recordRows(markdown: string): RecordRow[] {
@@ -112,12 +125,14 @@ function recordRows(markdown: string): RecordRow[] {
       continue
     }
     if (header[0] !== 'Criterion' || header[1] !== 'Language') continue
-    const at = header.indexOf('First test')
+    const cell = (name: string) => cells[header?.indexOf(name) ?? -1] ?? ''
     rows.push({
       line: index + 1,
       criterion: /^FR-PRT\d+/.exec(cells[0] ?? '')?.[0] ?? cells[0] ?? '',
       language: cells[1] ?? '',
-      test: /`([^`]+)`/.exec(cells[at] ?? '')?.[1] ?? '',
+      test: /`([^`]+)`/.exec(cell('First test'))?.[1] ?? '',
+      base: cell('Base'),
+      assertion: cell('First failing assertion').trim(),
     })
   }
   return rows
@@ -125,8 +140,9 @@ function recordRows(markdown: string): RecordRow[] {
 
 /**
  * The problems of the record's rows: a criterion outside M18, a language its criterion does not
- * name, a test that does not exist or does not carry the criterion's ID; with `complete`, also
- * each criterion and language without a row.
+ * name, a test that does not exist or does not carry the criterion's ID, a base that is not a
+ * commit, no first failing assertion; with `complete`, also each criterion and language without a
+ * row, and no "Checked in T11" section.
  */
 function recordProblems(
   markdown: string,
@@ -135,7 +151,7 @@ function recordProblems(
 ): string[] {
   const problems: string[] = []
   const rows = recordRows(markdown)
-  for (const { line, criterion, language, test } of rows) {
+  for (const { line, criterion, language, test, base, assertion } of rows) {
     const where = `${RECORD}:${line}: ${criterion} (${language})`
     const languages = LANGUAGES[criterion]
     if (languages === undefined) problems.push(`${where}: not a criterion of M18`)
@@ -143,6 +159,9 @@ function recordProblems(
     const text = readTest(test)
     if (text === null) problems.push(`${where}: ${test || '(no test)'} does not exist`)
     else if (!text.includes(`${criterion}:`)) problems.push(`${where}: ${test} lacks ${criterion}`)
+    if (!/^`[0-9a-f]{7,40}`$/.test(base))
+      problems.push(`${where}: base ${base || '(none)'} is not a commit`)
+    if (assertion === '') problems.push(`${where}: no first failing assertion`)
   }
   if (complete) {
     for (const [criterion, languages] of Object.entries(LANGUAGES)) {
@@ -152,6 +171,76 @@ function recordProblems(
         }
       }
     }
+    if (!markdown.split('\n').includes('## Checked in T11')) {
+      problems.push(`${RECORD}: no "Checked in T11" section`)
+    }
+  }
+  return problems
+}
+
+/** The spec suite's per-package counts, as `conformance/spec-suite.json` holds them. */
+type SpecSuite = { counts: Record<string, { each: number; dynamic: number }> }
+
+/** The package directories of a language: those holding `pyproject.toml` or `Cargo.toml`. */
+function packagesOf(language: 'python' | 'rust'): string[] {
+  const manifest = language === 'python' ? 'pyproject.toml' : 'Cargo.toml'
+  return readdirSync(join(REPOSITORY, language), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && exists(`${language}/${entry.name}/${manifest}`))
+    .map((entry) => entry.name)
+    .sort()
+}
+
+/** What `wave3Problems` reads, so that a test can plant a case. */
+type Wave3Tree = {
+  wave3: readonly string[]
+  packagesOf: (language: 'python' | 'rust') => string[]
+  presentWave3: (language: 'python' | 'rust') => string[]
+  read: (path: string) => string
+}
+const REAL_TREE: Wave3Tree = {
+  wave3: WAVE_3,
+  packagesOf,
+  presentWave3: (language) => presentWave3(REPOSITORY, language),
+  read,
+}
+
+/**
+ * The problems of the wave-3 set at exit: `WAVE_3` is not exactly `context`, `models` and
+ * `governance`; a language's packages outside waves 1 and 2 are not exactly `WAVE_3`; an amended
+ * gate test whose wave-3 literal (`presentWave3(…)`, or a `const wave3 = { … }` of size targets)
+ * is not `WAVE_3`.
+ */
+function wave3Problems(tree: Wave3Tree = REAL_TREE): string[] {
+  const { wave3: WAVE_3, packagesOf, presentWave3, read } = tree
+  const problems: string[] = []
+  const same = (a: readonly string[], b: readonly string[]) =>
+    JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+  if (JSON.stringify(WAVE_3) !== JSON.stringify(['context', 'models', 'governance'])) {
+    problems.push(`WAVE_3 is ${JSON.stringify(WAVE_3)}`)
+  }
+  const earlier = new Set([...WAVE_1, ...WAVE_2])
+  for (const language of ['python', 'rust'] as const) {
+    const wave3 = packagesOf(language).filter((name) => !earlier.has(name))
+    if (!same(wave3, WAVE_3)) {
+      problems.push(`${language}/: wave 3 holds ${[...wave3].sort().join(', ')}`)
+    }
+    const present = presentWave3(language)
+    if (JSON.stringify(present) !== JSON.stringify(WAVE_3)) {
+      problems.push(`presentWave3(${language}) gives ${present.join(', ')}`)
+    }
+  }
+  for (const path of AMENDED_IN_T1) {
+    const text = read(path)
+    const literal = /const wave3 = \{([^}]*)\}/.exec(text)?.[1]
+    if (literal !== undefined) {
+      const keys = [...literal.matchAll(/([\w-]+):/g)].map((match) => match[1] ?? '')
+      const wave3 = keys.filter((name) => !earlier.has(name))
+      if (JSON.stringify(wave3) !== JSON.stringify(WAVE_3)) {
+        problems.push(`${path}: the wave-3 literal holds ${wave3.join(', ')}`)
+      }
+    } else if (!text.includes('presentWave3(')) {
+      problems.push(`${path}: no wave-3 literal`)
+    }
   }
   return problems
 }
@@ -160,13 +249,25 @@ const readTest = (path: string) => (path !== '' && exists(path) ? read(path) : n
 const m18 = () => waveStatuses(read('docs/context/plan.md')).m18 ?? ''
 
 describe('M18 evidence', () => {
-  it('FR-PRT0: given the tree at an M18 commit, when FR-LANG0 runs, then no file under typescript/ differs from the pin, the only changed pinned gate tests are those the pin window lists, each an M18 task citing a maintainer decisions row, and at exit the window is empty and wave 3 is registered in every language', async () => {
+  it('FR-PRT0: given the tree at an M18 commit, when FR-LANG0 runs, then no file under typescript/ differs from the pin, the only changed pinned gate tests are those the pin window lists, each an M18 task citing a maintainer decisions row, and at exit wave 3 is exactly context, models and governance, registered in every language and in every amended gate test, and the window is either exactly those gate tests under a pin record without wave 3 (the last commit of the window) or empty under a pin record holding the wave-3 counts of the spec suite (after the data-only move)', async () => {
     expect(await checkReference(REPOSITORY)).toEqual([])
     const window = readWindow(REPOSITORY)
     const decisions = read('docs/context/decisions.md')
     expect(windowProblems(window, decisions)).toEqual([])
     if (ENFORCED.test(m18())) {
-      expect(window).toEqual({})
+      const record = readPinRecord(REPOSITORY, readPin(REPOSITORY))
+      const listed = Object.keys(window).sort()
+      if (listed.length > 0) {
+        // The window's last commit X: the move to X is the next commit, data only.
+        expect(listed).toEqual([...AMENDED_IN_T1, ...AMENDED_LATER].sort())
+        expect(record.meta.suite.waves['3']).toBeUndefined()
+      } else {
+        const counts = (JSON.parse(read('conformance/spec-suite.json')) as SpecSuite).counts
+        const sum = (key: 'each' | 'dynamic') =>
+          WAVE_3.reduce((total, name) => total + (counts[name]?.[key] ?? 0), 0)
+        expect(record.meta.suite.waves['3']).toEqual({ each: sum('each'), dynamic: sum('dynamic') })
+      }
+      expect(wave3Problems()).toEqual([])
       for (const name of WAVE_3) {
         for (const language of ['python', 'rust']) {
           expect(exists(`${language}/${name}`), `${language}/${name}`).toBe(true)
@@ -180,6 +281,30 @@ describe('M18 evidence', () => {
       const listed = Object.keys(window).sort()
       expect(listed.filter((id) => AMENDED_IN_T1.includes(id))).toEqual(AMENDED_IN_T1)
     }
+
+    // A planted wave-3 set: a fourth Python package, a Rust tree without governance, a size
+    // literal without models, a gate test with no wave-3 literal.
+    const planted: Wave3Tree = {
+      ...REAL_TREE,
+      packagesOf: (language) =>
+        language === 'python'
+          ? [...REAL_TREE.packagesOf(language), 'protocols']
+          : REAL_TREE.packagesOf(language).filter((name) => name !== 'governance'),
+      presentWave3: (language) => (language === 'python' ? [...WAVE_3] : ['context', 'models']),
+      read: (path) =>
+        path === 'scripts/test/size-rust.test.ts'
+          ? 'const wave3 = { testing: 3800, context: 480, governance: 2300 }'
+          : path === 'scripts/test/usage-languages.test.ts'
+            ? 'const wave3 = []'
+            : REAL_TREE.read(path),
+    }
+    expect(wave3Problems(planted)).toEqual([
+      'python/: wave 3 holds context, governance, models, protocols',
+      'rust/: wave 3 holds context, models',
+      'presentWave3(rust) gives context, models',
+      'scripts/test/size-rust.test.ts: the wave-3 literal holds context, governance',
+      'scripts/test/usage-languages.test.ts: no wave-3 literal',
+    ])
 
     // Planted windows: a reference file, a file ADR 0021 §2 does not name, an agent's row.
     const change = { task: 'M18 T1', date: '7 Dec', decision: 'Maintainer: M18 approved' }
@@ -204,7 +329,7 @@ describe('M18 evidence', () => {
     ])
   })
 
-  it('FR-PRT20: given the red-evidence record, when the evidence test reads it, then each row names a criterion of M18 in one of its languages and a test that exists and carries its ID, and at exit every criterion has a row in each of its languages', () => {
+  it('FR-PRT20: given the red-evidence record, when the evidence test reads it, then each row names a criterion of M18 in one of its languages, a test that exists and carries its ID, the commit it started from and its first failing assertion, and at exit every criterion has a row in each of its languages and the record has its "Checked in T11" section', () => {
     expect(exists(RECORD)).toBe(true)
     const ids = parseMilestones(read('docs/context/plan.md'), 18).find(
       (milestone) => milestone.name === 'M18',
@@ -217,11 +342,12 @@ describe('M18 evidence', () => {
     const planted = [
       '| Criterion | Language | First test | What was missing | Base | First failing assertion |',
       '|---|---|---|---|---|---|',
-      '| FR-PRT1 | gates | `scripts/test/parity-wave3.test.ts` | x | `0` | y |',
-      '| FR-PRT2 | gates | `scripts/test/no-such.test.ts` | x | `0` | y |',
-      '| FR-PRT3 | gates | `scripts/test/size-rust.test.ts` | x | `0` | y |',
-      '| FR-PRT7 | Python | `scripts/test/parity-wave3.test.ts` | x | `0` | y |',
-      '| FR-PRT99 | gates | `scripts/test/parity-wave3.test.ts` | x | `0` | y |',
+      '| FR-PRT1 | gates | `scripts/test/parity-wave3.test.ts` | x | `38e69f6b` | y |',
+      '| FR-PRT2 | gates | `scripts/test/no-such.test.ts` | x | `38e69f6b` | y |',
+      '| FR-PRT3 | gates | `scripts/test/size-rust.test.ts` | x | `38e69f6b` | y |',
+      '| FR-PRT7 | Python | `scripts/test/parity-wave3.test.ts` | x | `38e69f6b` | y |',
+      '| FR-PRT99 | gates | `scripts/test/parity-wave3.test.ts` | x | `38e69f6b` | y |',
+      '| FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` | x | `HEAD` |  |',
       '',
     ].join('\n')
     const problems = recordProblems(planted, readTest, true)
@@ -232,7 +358,12 @@ describe('M18 evidence', () => {
       `${RECORD}:6: FR-PRT7 (Python): scripts/test/parity-wave3.test.ts lacks FR-PRT7`,
       `${RECORD}:7: FR-PRT99 (gates): not a criterion of M18`,
     ])
+    expect(problems.slice(6, 8)).toEqual([
+      `${RECORD}:8: FR-PRT4 (gates): base \`HEAD\` is not a commit`,
+      `${RECORD}:8: FR-PRT4 (gates): no first failing assertion`,
+    ])
     expect(problems).toContain(`${RECORD}: no row for FR-PRT0 (gates)`)
+    expect(problems).toContain(`${RECORD}: no "Checked in T11" section`)
     expect(problems).not.toContain(`${RECORD}: no row for FR-PRT1 (gates)`)
   })
 })
