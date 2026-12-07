@@ -6,19 +6,22 @@
 Pass a clock to `memory_run_store` or `memory_approval_store` to stamp each write: the same store
 port, plus `delete`, `prune` and `list`, and an optional keyword `scope` `{ tenant, labels }` on
 every method. Your durable store runs the same lifecycle contracts from `lugos.testing` as the
-memory stores do below. The state and ask slots are typed, so the opaque-field cases have no
-Python counterpart (divergence D-19).
+memory stores do below. With `opaque=True` the state and ask slots hold any JSON, such as sealed
+values: type such a store as `ManagedRunStoreOf[JsonValue]` and check it with the opaque-field
+contract.
 """
 
 import json
 from collections.abc import Sequence
 
-from lugos.core import SerializedRunState, TextPart, Usage, UserMessage
+from lugos.core import JsonValue, SerializedRunState, TextPart, Usage, UserMessage
 from lugos.hitl import (
     LabelsShape,
     LifecycleShape,
     ListQueryShape,
+    ManagedApprovalStoreOf,
     ManagedApprovalStoreShape,
+    ManagedRunStoreOf,
     ManagedRunStoreShape,
     MemoryApprovalStore,
     PageShape,
@@ -32,6 +35,7 @@ from lugos.testing import (
     ContractCase,
     OfflineAsyncTestCase,
     approval_store_lifecycle_contract,
+    opaque_field_contract,
     run_store_lifecycle_contract,
 )
 from lugos.testing import ManagedApprovalStoreShape as ContractApprovalShape
@@ -48,6 +52,21 @@ def APPROVALS() -> list[ContractCase]:  # noqa: N802
     return approval_store_lifecycle_contract(memory_approval_store)
 
 
+def opaque_runs() -> ManagedRunStoreOf[JsonValue]:
+    """Return a memory run store whose state slot holds any JSON."""
+    return memory_run_store(opaque=True)
+
+
+def opaque_approvals() -> ManagedApprovalStoreOf[JsonValue, JsonValue]:
+    """Return a memory approval store whose state and ask slots hold any JSON."""
+    return memory_approval_store(opaque=True)
+
+
+def OPAQUE() -> list[ContractCase]:  # noqa: N802
+    """Return the opaque-field cases over the memory stores with `JsonValue` slots."""
+    return opaque_field_contract(runs=opaque_runs, approvals=opaque_approvals)
+
+
 class ManagedMemoryStoresTest(OfflineAsyncTestCase):
     """given the managed memory stores, when each lifecycle case is registered as a test, then
     each passes
@@ -61,11 +80,31 @@ class ManagedMemoryStoresTest(OfflineAsyncTestCase):
 
     async def test_all(self) -> None:
         """it(name, run)"""
-        cases = [*RUNS(), *APPROVALS()]
-        self.assertEqual(len(cases), 23)
+        cases = [*RUNS(), *APPROVALS(), *OPAQUE()]
+        self.assertEqual(len(cases), 25)
         for case in cases:
             with self.subTest(case.name):
                 await case.run()
+
+    async def test_opaque_runs(self) -> None:
+        """opaque fields: a run store keeps any JSON in its state slot, through create, write and
+        load
+        """
+        await self.passes(
+            OPAQUE(),
+            "opaque fields: a run store keeps any JSON in its state slot, through create, write"
+            " and load",
+        )
+
+    async def test_opaque_approvals(self) -> None:
+        """opaque fields: an approval store keeps any JSON in its state and ask slots, through
+        saveRun, loadRun, claimRun, put, get and answer
+        """
+        await self.passes(
+            OPAQUE(),
+            "opaque fields: an approval store keeps any JSON in its state and ask slots, through"
+            " saveRun, loadRun, claimRun, put, get and answer",
+        )
 
     async def test_run_delete(self) -> None:
         """delete: gives ok, then missing; no method reads or lists the deleted unit, and the others

@@ -25,13 +25,14 @@ dev = [
   "lugos-otel",
   "lugos-rag",
   "lugos-context",
+  "lugos-governance",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "governance"]
 
 [tool.uv.sources]
 lugos-core = { workspace = true }
@@ -43,6 +44,7 @@ lugos-hitl = { workspace = true }
 lugos-otel = { workspace = true }
 lugos-rag = { workspace = true }
 lugos-context = { workspace = true }
+lugos-governance = { workspace = true }
 
 [tool.ruff]
 line-length = 100

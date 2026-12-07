@@ -76,3 +76,13 @@ observed red the same way, against the same stubs (`compaction`, `redaction` and
 usage test indexing the empty `redact_messages` result).
 | FR-PRT5 | Python | `python/context/tests/conformance/test_context_fixtures.py` (`FR-PRT5:`) | `lugos.context` as stubs: each middleware's `prepare_model` returning the request unchanged | `38e69f6b` | `assertEqual(len(asked), len(expected))`: `0 != 7` (the trigger never ran) in each compaction case; `assertEqual` on the redaction calls: `Mail ana@example.org, phone 555-0100.` against `Mail [user], phone [user].` in each redaction case |
 | FR-PRT17 | Python | `python/context/tests/test_package.py` (`FR-PRT17:`) | the usage tests under `python/context/tests/usage/` (moved aside for the run) | `38e69f6b` | `assertEqual(unused, [])`: the nine names of `lugos.context.__all__` against `[]` |
+## Python generic store shapes and governance without encryption (T5a)
+The generic store shapes, `opaque_field_contract` and `lugos.governance` without `encrypted`
+(ADR 0021, sections 5 and 6). The tests run with `python -m unittest` in each package's folder, in
+the uv 3.11 image; the base is the commit the task started from. The governance modules were
+drafted beside their tests; their first red was observed with the sink call of `send` and the
+body of `forget` stubbed (no entry, nothing forgotten), which failed 20 of the 22 tests on their
+assertions; the two type tests (FR-GOV9, and the first case of
+`test_type_a_store_adapter_as_a_managed_store.py`) are pyright's.
+| FR-PRT10 | Python | `python/testing/tests/contracts/test_lifecycle_cases.py` (`FR-PRT10:`) | `opaque_field_contract` as a stub returning `[]`, the generic shapes and the `opaque` keyword of the memory stores | `38e69f6b` | `assertEqual(len(names), 2)`: `0 != 2` |
+| FR-PRT11 | Python | `python/governance/tests/conformance/test_audit_fixtures.py` (`FR-PRT11:`) | `send` of `lugos.governance._runtime.audit` giving the sink nothing, `forget` deleting nothing | `38e69f6b` | `assertEqual(lines, ...)` on each of the six fixtures: `[] != ['{"at":5000,"actor":"ops","tenant":"acme"…']`, and 14 acceptance and usage failures, such as FR-GOV13's `[] != [{'type': 'run.started', 'at': 7000, …}]` |

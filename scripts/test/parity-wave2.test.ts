@@ -38,7 +38,10 @@ describe('the wave-2 parity thresholds', () => {
     expect(wave2Problems(text)).toEqual([])
     expect(Object.fromEntries(wave2Usage(text))).toEqual({
       evals: { ported: 41, counted: 41 },
-      hitl: { ported: 60, counted: 60 },
+      // The two `opaque fields:` cases of keep-runs-and-approvals-per-tenant, divergence D-19
+      // before M18, are ported with the generic store shapes (amended in M18 T5a, ADR 0021 §12 Q4;
+      // decisions, 7 Dec, "Maintainer: M18 approved"). Rust's count follows in M18 T8a.
+      hitl: { ported: 62, counted: 62 },
       otel: { ported: 19, counted: 19 },
       rag: firstPin() ? { ported: 29, counted: 29 } : { ported: 30, counted: 30 },
       testing: firstPin() ? { ported: 58, counted: 58 } : { ported: 61, counted: 61 },

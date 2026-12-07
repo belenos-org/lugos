@@ -27,6 +27,25 @@ from lugos.core import (
     StoredRun,
 )
 
+from .._domain.slots import (
+    ApprovalRecordOf,
+    ApprovalWriteOf,
+    RunClaimOf,
+    RunRecordOf,
+    RunWriteOf,
+    StoredRunOf,
+)
+
+S = TypeVar("S")
+A = TypeVar("A")
+Record = TypeVar("Record")
+Write_contra = TypeVar("Write_contra", contravariant=True)
+State_contra = TypeVar("State_contra", contravariant=True)
+Stored_co = TypeVar("Stored_co", covariant=True)
+Claim_co = TypeVar("Claim_co", covariant=True)
+Request = TypeVar("Request")
+Written_co = TypeVar("Written_co", covariant=True)
+
 LabelsShape: TypeAlias = Mapping[str, str]
 """A unit's labels: the caller's string metadata, never read by lugos."""
 
@@ -91,22 +110,26 @@ class LifecycleShape(Protocol):
         ...
 
 
-class ManagedRunStoreShape(LifecycleShape, Protocol):
-    """A managed run store: the `RunStore` port, each method under an optional scope."""
+class ManagedRunStoreBase(LifecycleShape, Protocol[Record, Write_contra]):
+    """A managed run store: the `RunStore` port, each method under an optional scope.
+
+    Generic over its record classes: `ManagedRunStoreShape` at the core's, `ManagedRunStoreOf[S]`
+    at records whose state slot has the type `S`.
+    """
 
     async def create(
-        self, record: RunRecord, *, scope: ScopeShape | None = None
+        self, record: Record, *, scope: ScopeShape | None = None
     ) -> Literal["ok", "conflict"]:
         """Store a new record; `conflict` when its `run_id` exists."""
         ...
 
-    async def load(self, run_id: str, *, scope: ScopeShape | None = None) -> RunRecord | None:
+    async def load(self, run_id: str, *, scope: ScopeShape | None = None) -> Record | None:
         """Return the run's record, or None."""
         ...
 
     async def acquire(
         self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = None
-    ) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+    ) -> tuple[Literal["ok", "conflict"], Record] | None:
         """Take the run's lease at `version`; None for an unknown run."""
         ...
 
@@ -115,7 +138,7 @@ class ManagedRunStoreShape(LifecycleShape, Protocol):
         run_id: str,
         owner: str,
         version: int,
-        update: RunWrite,
+        update: Write_contra,
         *,
         scope: ScopeShape | None = None,
     ) -> Literal["ok", "lost"]:
@@ -123,37 +146,44 @@ class ManagedRunStoreShape(LifecycleShape, Protocol):
         ...
 
 
-class ManagedApprovalStoreShape(LifecycleShape, Protocol):
+ManagedRunStoreShape: TypeAlias = ManagedRunStoreBase[RunRecord, RunWrite]
+"""A managed run store over the core's records: today's shape, which the memory store fits."""
+
+ManagedRunStoreOf: TypeAlias = ManagedRunStoreBase[RunRecordOf[S], RunWriteOf[S]]
+"""A managed run store whose state slot has the type `S` (`JsonValue` holds sealed states)."""
+
+
+class ManagedApprovalStoreBase(
+    LifecycleShape, Protocol[State_contra, Stored_co, Claim_co, Request, Written_co]
+):
     """A managed approval store: the `ApprovalStore` port, each method under an optional scope.
 
-    Its unit is a run id: the stored run and every approval record of the run.
+    Its unit is a run id: the stored run and every approval record of the run. Generic over its
+    state and record classes: `ManagedApprovalStoreShape` at the core's, and
+    `ManagedApprovalStoreOf[S, A]` at state and ask slots of the types `S` and `A`.
     """
 
     async def save_run(
-        self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = None
+        self, run_id: str, state: State_contra, *, scope: ScopeShape | None = None
     ) -> None:
         """Store a new latest state of the run, unclaimed, with a new version."""
         ...
 
-    async def load_run(self, run_id: str, *, scope: ScopeShape | None = None) -> StoredRun | None:
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = None) -> Stored_co | None:
         """Return the run's latest state, or None."""
         ...
 
     async def claim_run(
         self, run_id: str, version: int, *, scope: ScopeShape | None = None
-    ) -> RunClaim | None:
+    ) -> Claim_co | None:
         """Claim the run when `version` is current and unclaimed; None for an unknown run."""
         ...
 
-    async def put(
-        self, record: ApprovalRecord, *, scope: ScopeShape | None = None
-    ) -> ApprovalWrite:
+    async def put(self, record: Request, *, scope: ScopeShape | None = None) -> Written_co:
         """Store a new record; `conflict` with the stored one when its `request_id` exists."""
         ...
 
-    async def get(
-        self, request_id: str, *, scope: ScopeShape | None = None
-    ) -> ApprovalRecord | None:
+    async def get(self, request_id: str, *, scope: ScopeShape | None = None) -> Request | None:
         """Return the record of `request_id`, or None."""
         ...
 
@@ -164,21 +194,30 @@ class ManagedApprovalStoreShape(LifecycleShape, Protocol):
         update: ApprovalUpdate,
         *,
         scope: ScopeShape | None = None,
-    ) -> ApprovalWrite | None:
+    ) -> Written_co | None:
         """Apply `update` when `version` is current; None for an unknown request."""
         ...
 
     async def pending_for(
         self, assignee: str | None = None, *, scope: ScopeShape | None = None
-    ) -> Sequence[ApprovalRecord]:
+    ) -> Sequence[Request]:
         """List the pending records by `created_at`, for one assignee or all."""
         ...
 
-    async def for_run(
-        self, run_id: str, *, scope: ScopeShape | None = None
-    ) -> Sequence[ApprovalRecord]:
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = None) -> Sequence[Request]:
         """List the records of one run."""
         ...
+
+
+ManagedApprovalStoreShape: TypeAlias = ManagedApprovalStoreBase[
+    SerializedRunState, StoredRun, RunClaim, ApprovalRecord, ApprovalWrite
+]
+"""A managed approval store over the core's records: today's shape, which the memory store fits."""
+
+ManagedApprovalStoreOf: TypeAlias = ManagedApprovalStoreBase[
+    S, StoredRunOf[S], RunClaimOf[S], ApprovalRecordOf[A], ApprovalWriteOf[A]
+]
+"""A managed approval store whose state and ask slots have the types `S` and `A`."""
 
 
 class _ZeroClock:

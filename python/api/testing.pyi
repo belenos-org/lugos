@@ -5,6 +5,39 @@
 # Address (lugos.testing._deny_network)
 Address = tuple[object, ...] | str | bytes
 
+# ApprovalRecordOf (lugos.testing._slots)
+class ApprovalRecordOf(Protocol[A_co]):
+    """`ApprovalRecord` with an elicitation slot of type `A_co`, a dataclass."""
+    __dataclass_fields__: ClassVar[dict[str, Field[object]]]
+    request_id: Final[str]
+    run_id: Final[str]
+    assignees: Final[Sequence[str]]
+    created_at: Final[int]
+    expires_at: Final[int]
+    status: Final[ApprovalStatus]
+    version: Final[int]
+    call_id: Final[str | None]
+    tool_name: Final[str | None]
+    input: Final[JsonValue | Absent]
+    effect: Final[Effect | None]
+    answered_by: Final[str | None]
+    answered_at: Final[int | None]
+    reason: Final[str | None]
+    request_reason: Final[str | None]
+    edited_input: Final[JsonValue | Absent]
+    elicitation: Final[A_co | None]
+    content: Final[JsonValue | Absent]
+    action: Final[ApprovalAction | None]
+    outcome_unknown: Final[OutcomeUnknown | None]
+    ...
+
+# ApprovalWriteOf (lugos.testing._slots)
+class ApprovalWriteOf(Protocol[A_co]):
+    """The outcome of `put` or `answer` over `ApprovalRecordOf[A_co]`."""
+    kind: Final[Literal["ok", "conflict"]]
+    record: Final[ApprovalRecordOf[A_co]]
+    ...
+
 # Cassette (lugos.testing._cassettes)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Cassette:
@@ -150,43 +183,51 @@ class ListedDocumentShape(TypedDict):
     fingerprint: str
     ...
 
-# ManagedApprovalStoreShape (lugos.testing._managed)
-class ManagedApprovalStoreShape(LifecycleShape, Protocol):
+# ManagedApprovalStoreBase (lugos.testing._managed)
+class ManagedApprovalStoreBase(LifecycleShape, Protocol[State_contra, Stored_co, Claim_co, Request, Written_co]):
     """A managed approval store: the `ApprovalStore` port, each method under an optional scope.
 
-    Its unit is a run id: the stored run and every approval record of the run.
+    Its unit is a run id: the stored run and every approval record of the run. Generic over its
+    state and record classes: `ManagedApprovalStoreShape` at the core's, and
+    `ManagedApprovalStoreOf[S, A]` at state and ask slots of the types `S` and `A`.
     """
-    async def save_run(self, run_id: str, state: SerializedRunState, *, scope: ScopeShape | None = ...) -> None:
+    async def save_run(self, run_id: str, state: State_contra, *, scope: ScopeShape | None = ...) -> None:
         """Store a new latest state of the run, unclaimed, with a new version."""
         ...
     
-    async def load_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> StoredRun | None:
+    async def load_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Stored_co | None:
         """Return the run's latest state, or None."""
         ...
     
-    async def claim_run(self, run_id: str, version: int, *, scope: ScopeShape | None = ...) -> RunClaim | None:
+    async def claim_run(self, run_id: str, version: int, *, scope: ScopeShape | None = ...) -> Claim_co | None:
         """Claim the run when `version` is current and unclaimed; None for an unknown run."""
         ...
     
-    async def put(self, record: ApprovalRecord, *, scope: ScopeShape | None = ...) -> ApprovalWrite:
+    async def put(self, record: Request, *, scope: ScopeShape | None = ...) -> Written_co:
         """Store a new record; `conflict` with the stored one when its `request_id` exists."""
         ...
     
-    async def get(self, request_id: str, *, scope: ScopeShape | None = ...) -> ApprovalRecord | None:
+    async def get(self, request_id: str, *, scope: ScopeShape | None = ...) -> Request | None:
         """Return the record of `request_id`, or None."""
         ...
     
-    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: ScopeShape | None = ...) -> ApprovalWrite | None:
+    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: ScopeShape | None = ...) -> Written_co | None:
         """Apply `update` when `version` is current; None for an unknown request."""
         ...
     
-    async def pending_for(self, assignee: str | None = ..., *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+    async def pending_for(self, assignee: str | None = ..., *, scope: ScopeShape | None = ...) -> Sequence[Request]:
         """List the pending records by `created_at`, for one assignee or all."""
         ...
     
-    async def for_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Sequence[ApprovalRecord]:
+    async def for_run(self, run_id: str, *, scope: ScopeShape | None = ...) -> Sequence[Request]:
         """List the records of one run."""
         ...
+
+# ManagedApprovalStoreOf (lugos.testing._managed)
+ManagedApprovalStoreOf: TypeAlias = ManagedApprovalStoreBase[S, StoredRunOf[S], RunClaimOf[S], ApprovalRecordOf[A], ApprovalWriteOf[A]]
+
+# ManagedApprovalStoreShape (lugos.testing._managed)
+ManagedApprovalStoreShape: TypeAlias = ManagedApprovalStoreBase[SerializedRunState, StoredRun, RunClaim, ApprovalRecord, ApprovalWrite]
 
 # ManagedConversationStoreShape (lugos.testing._managed)
 class ManagedConversationStoreShape(LifecycleShape, Protocol):
@@ -199,24 +240,34 @@ class ManagedConversationStoreShape(LifecycleShape, Protocol):
         """Append one exchange, unless the conversation holds its run already."""
         ...
 
-# ManagedRunStoreShape (lugos.testing._managed)
-class ManagedRunStoreShape(LifecycleShape, Protocol):
-    """A managed run store: the `RunStore` port, each method under an optional scope."""
-    async def create(self, record: RunRecord, *, scope: ScopeShape | None = ...) -> Literal["ok", "conflict"]:
+# ManagedRunStoreBase (lugos.testing._managed)
+class ManagedRunStoreBase(LifecycleShape, Protocol[Record, Write_contra]):
+    """A managed run store: the `RunStore` port, each method under an optional scope.
+
+    Generic over its record classes: `ManagedRunStoreShape` at the core's, `ManagedRunStoreOf[S]`
+    at records whose state slot has the type `S`.
+    """
+    async def create(self, record: Record, *, scope: ScopeShape | None = ...) -> Literal["ok", "conflict"]:
         """Store a new record; `conflict` when its `run_id` exists."""
         ...
     
-    async def load(self, run_id: str, *, scope: ScopeShape | None = ...) -> RunRecord | None:
+    async def load(self, run_id: str, *, scope: ScopeShape | None = ...) -> Record | None:
         """Return the run's record, or None."""
         ...
     
-    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = ...) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: ScopeShape | None = ...) -> tuple[Literal["ok", "conflict"], Record] | None:
         """Take the run's lease at `version`; None for an unknown run."""
         ...
     
-    async def write(self, run_id: str, owner: str, version: int, update: RunWrite, *, scope: ScopeShape | None = ...) -> Literal["ok", "lost"]:
+    async def write(self, run_id: str, owner: str, version: int, update: Write_contra, *, scope: ScopeShape | None = ...) -> Literal["ok", "lost"]:
         """Apply `update` under the lease of `owner` at `version`."""
         ...
+
+# ManagedRunStoreOf (lugos.testing._managed)
+ManagedRunStoreOf: TypeAlias = ManagedRunStoreBase[RunRecordOf[S], RunWriteOf[S]]
+
+# ManagedRunStoreShape (lugos.testing._managed)
+ManagedRunStoreShape: TypeAlias = ManagedRunStoreBase[RunRecord, RunWrite]
 
 # MemoryConversationStore (lugos.testing._conversations)
 class MemoryConversationStore:
@@ -362,6 +413,36 @@ class PruneQueryShape(TypedDict):
     status: NotRequired[Sequence[Literal["ended", "interrupted"]]]
     ...
 
+# RunClaimOf (lugos.testing._slots)
+class RunClaimOf(Protocol[S_co]):
+    """The outcome of `claim_run` over `StoredRunOf[S_co]`."""
+    kind: Final[Literal["ok", "conflict"]]
+    run: Final[StoredRunOf[S_co]]
+    ...
+
+# RunRecordOf (lugos.testing._slots)
+class RunRecordOf(Protocol[S_co]):
+    """`RunRecord` with a state slot of type `S_co`, a dataclass."""
+    __dataclass_fields__: ClassVar[dict[str, Field[object]]]
+    run_id: Final[str]
+    state: Final[S_co]
+    status: Final[RunStatus]
+    version: Final[int]
+    journal: Final[Sequence[JournalEntry]]
+    end: Final[RunEnd | None]
+    lease: Final[Lease | None]
+    ...
+
+# RunWriteOf (lugos.testing._slots)
+class RunWriteOf(Protocol[S_co]):
+    """`RunWrite` with a state slot of type `S_co`: None keeps the state."""
+    expires_at: Final[int | None]
+    state: Final[S_co | None]
+    status: Final[RunStatus | None]
+    end: Final[RunEnd | None]
+    entry: Final[JournalEntry | None]
+    ...
+
 # ScopeShape (lugos.testing._managed)
 class ScopeShape(TypedDict, total=False):
     """A managed store method's scope: `tenant` partitions every method, absent included."""
@@ -387,6 +468,15 @@ class SeededRandom:
     def pick(self, items: Sequence[_T]) -> _T:
         """Return one element of a non-empty sequence; raise `ValueError` on an empty one."""
         ...
+
+# StoredRunOf (lugos.testing._slots)
+class StoredRunOf(Protocol[S_co]):
+    """`StoredRun` with a state slot of type `S_co`, a dataclass."""
+    __dataclass_fields__: ClassVar[dict[str, Field[object]]]
+    state: Final[S_co]
+    version: Final[int]
+    claimed: Final[bool]
+    ...
 
 # SummaryShape (lugos.testing._managed)
 class SummaryShape(TypedDict):
@@ -561,6 +651,18 @@ def model_port_contract(make_port: Callable[[ModelPortScenario], ModelPort]) -> 
 
 # model_port_scenarios (lugos.testing._contracts)
 model_port_scenarios: tuple[ModelPortScenario, ...] = ...
+
+# opaque_field_contract (lugos.testing._opaque_contract)
+def opaque_field_contract(*, runs: _Runs | None = ..., approvals: _Approvals | None = ...) -> list[ContractCase]:
+    """Return the opaque-field cases of the stores given, each store built fresh by its factory.
+
+    A store whose state and ask slots are `JsonValue` keeps any JSON there, an envelope object or
+    a string, equal after a JSON round trip, through `create`, `write` and `load` (`runs`), and
+    `save_run`, `load_run`, `claim_run`, `put`, `get` and `answer` (`approvals`). An adapter that
+    rebuilds a state from typed columns fails, and cannot be the inner store of an encrypting
+    wrapper.
+    """
+    ...
 
 # prompt_source_contract (lugos.testing._prompt_contract)
 def prompt_source_contract(make: Callable[[Sequence[PromptEntry]], PromptSourceShape | Awaitable[PromptSourceShape]]) -> list[ContractCase]:

@@ -5,14 +5,18 @@
 
 The managed `memory_conversation_store` and reference managed run and approval stores pass every
 case, and a planted store fails the cases of the rule it breaks. `lugos.hitl` runs the same
-contracts against its memory run and approval stores. The opaque-field contract has no Python
-counterpart: a store's state and ask slots are typed (divergence D-19).
+contracts against its memory run and approval stores. The opaque-field contract runs on stores
+whose slots are `JsonValue` (D-19, closed in M18).
+
+FR-PRT10: the store shapes are generic over their slots, and `opaque_field_contract` passes on
+stores holding envelope objects and envelope text (`test_opaque_fields`).
 """
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Literal
 
-from lugos.core import ApprovalRecord, ApprovalWrite, Clock, ConversationExchange
+from lugos.core import ApprovalRecord, ApprovalWrite, Clock, ConversationExchange, JsonValue
 from lugos.testing import (
     ContractCase,
     ListQueryShape,
@@ -21,14 +25,23 @@ from lugos.testing import (
     OfflineAsyncTestCase,
     PageShape,
     PruneQueryShape,
+    RunRecordOf,
+    RunWriteOf,
     ScopeShape,
     approval_store_lifecycle_contract,
     conversation_store_lifecycle_contract,
     memory_conversation_store,
+    opaque_field_contract,
     run_store_lifecycle_contract,
 )
 
-from ..support.managed_stores import ReferenceManagedApprovalStore, ReferenceManagedRunStore
+from ..support.managed_stores import (
+    OpaqueApprovals,
+    ReferenceManagedApprovalStore,
+    ReferenceManagedRunStore,
+    ReferenceManagedRunStoreOf,
+    opaque_runs,
+)
 
 
 async def outcomes(cases: Sequence[ContractCase], prefix: str) -> tuple[list[str], list[str]]:
@@ -125,6 +138,22 @@ class LenientPut(ReferenceManagedApprovalStore):
         return await super().put(record, scope=None if empty else scope)
 
 
+class Columns(ReferenceManagedRunStoreOf[RunRecordOf[JsonValue], RunWriteOf[JsonValue]]):
+    """A run store that keeps only the object fields of a state, as typed columns would."""
+
+    def __init__(self) -> None:
+        """Start empty, on a clock at 0."""
+        super().__init__(At(0))
+
+    async def create(
+        self, record: RunRecordOf[JsonValue], *, scope: ScopeShape | None = None
+    ) -> Literal["ok", "conflict"]:
+        """Store the record with its state rebuilt."""
+        state = record.state
+        rebuilt: JsonValue = {**state, "v": 1} if isinstance(state, dict) else {}
+        return await super().create(replace(record, state=rebuilt), scope=scope)
+
+
 class At:
     """A clock that always reads one time."""
 
@@ -197,6 +226,21 @@ class LifecycleContractsTest(OfflineAsyncTestCase):
         self.assertEqual(
             await outcomes(approval_store_lifecycle_contract(lenient), empty), ([empty], [empty])
         )
+
+    async def test_opaque_fields(self) -> None:
+        """FR-GOV6: given opaqueFieldContract, reference run and approval stores with JsonValue
+        slots, and a run store that rebuilds its state from typed fields, when the contract runs
+        against each, then an envelope object, a string and a JSON array read back deep-equal
+        through create, write, load, saveRun, loadRun, claimRun, put, get and answer, and the
+        rebuilding store fails
+        """
+        passing = opaque_field_contract(runs=opaque_runs, approvals=OpaqueApprovals)
+        names, failed = await outcomes(passing, "opaque fields:")
+        self.assertEqual(len(names), 2)
+        self.assertEqual(failed, [])
+
+        rebuilding = await outcomes(opaque_field_contract(runs=Columns), "opaque fields:")
+        self.assertEqual(len(rebuilding[1]), 1)
 
     async def test_extreme_times(self) -> None:
         """given a managed memory conversation store whose clock gives negative times or times

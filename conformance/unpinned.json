@@ -20,6 +20,11 @@
         "task": "M18 T8a (lugos-gw4.9)",
         "date": "7 Dec",
         "decision": "Maintainer: M18 approved"
+      },
+      {
+        "task": "M18 T5a (lugos-gw4.5)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
       }
     ],
     "scripts/test/python-test.test.ts": [
