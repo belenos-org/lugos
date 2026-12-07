@@ -29,3 +29,21 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Rust context (T6)
+
+The crate `lugos-context` (ADR 0021, section 4), written with its public API in place and every
+body a stub: `redact_messages` returning the messages unchanged, the three middleware returning the
+request unchanged, `compaction` accepting every option, the private `sha256` returning `""`. The
+tests run with `cargo test -p lugos-context`; the base is the commit the task started from. The
+other first reds of the crate, observed in the same run: FR-CTX12 (`request 6`: the planned
+messages against `[system, summary 1, …tail]`), FR-CTX13 (`case 0`: `history question 2` against
+`summary 0`), FR-CTX14 (`[]` against the one reported usage), FR-CTX15 (`[a, b, c, d]` twice
+against `[a, b, c]`), FR-CTX16 (the user text `Where is order K-7731?` against `Where is order
+[id]?`), the usage tests (`keep_steps` 0 accepted; the summary missing; `open_ticket` offered;
+`ada@example.org` sent), and SHA-256 against FIPS 180-4 (`""` against the empty text's digest).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT5 | Rust | `rust/context/tests/conformance_context.rs` (`FR-PRT5:`) | `compaction`, `redaction`, `redact_messages` and `sha256` as stubs | `38e69f6b` | `assert_eq!` on the redaction fixture's first call `after`: the request with `Mail ana@example.org, phone 555-0100.` against `Mail [user], phone [user].`; on the compaction fixture's first call `requestBytes`: `0` (the trigger never ran) against `285` |
+| FR-PRT17 | Rust | `rust/context/tests/unit_public_names.rs` (`FR-PRT17:`) | the usage exclusions (`tests/usage/exclusions.json` as `{}`) | `38e69f6b` | `assert!` on the names neither used nor excluded: `["Summarize", "Trigger", "Select"]` against none |
