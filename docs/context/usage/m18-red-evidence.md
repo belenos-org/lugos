@@ -29,3 +29,15 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Governance in Rust (T8a, part B)
+
+The crate `lugos-governance` without the encrypted wrapper (ADR 0021, section 5). The tests run
+with `cargo test -p lugos-governance`; the base is the commit the task started from. The red run
+stubbed `AuditOptions::send` (every entry dropped, accepted) and `forget` (nothing deleted); the
+store contracts, interleavings and type bounds of FR-GOV9 and FR-GOV10 were observed red with
+`scoped` dropping its scope (`acceptance_stores.rs:113`, `left: []` against `["run-1"]`).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT11 | Rust | `rust/governance/tests/conformance_audit.rs` (`FR-PRT11:`) | `AuditOptions::send` as a stub accepting every entry without calling the sink | `38e69f6b` | `assert_eq!` on the lines of `scripted-run` step 0: `[]` against the reference lines, from `{"at":5000,"actor":"ops","tenant":"acme","type":"run.started",…}` |
