@@ -48,6 +48,7 @@ The whole surface, one line per item, is [`rust/api/testing.txt`](../api/testing
 | `deny_network()`, `NetworkDenial`, `Fetch`, `HttpRequest`, `HttpResponse` | A transport that refuses every request and records the attempt |
 | `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
 | `hash_embedder(dimensions)`, `memory_vector_port()`, `vector_port_contract` | A deterministic embedder (lexical, not semantic), an in-memory vector port, and the vector-port contract |
+| `ListableVectorPortShape`, `DocumentListQueryShape`, `DocumentPageShape`, `ListedDocumentShape`, `listable_vector_port_contract` | A vector port that lists its documents (the same trait as `lugos-rag`'s `ListableVectorPort`, with the same JSON forms), which `MemoryVectorPort` implements in ascending order of document id, and its contract |
 | `canonical(value)` | Canonical JSON (RFC 8785), the form the cross-language fixtures are compared in |
 
 ## Non-goals

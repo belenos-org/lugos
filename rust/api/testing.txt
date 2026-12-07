@@ -1,3 +1,4 @@
+#[must_use] pub fn lugos_testing::DocumentListQueryShape::new(limit: usize) -> Self
 #[must_use] pub fn lugos_testing::FakeModel::with_id(self, id: &str) -> Self
 #[must_use] pub fn lugos_testing::HashEmbedder::with_id(self, id: &str) -> Self
 #[must_use] pub fn lugos_testing::HttpRequest::with_body(self, body: impl Into<Vec<u8>>) -> Self
@@ -15,6 +16,7 @@
 #[must_use] pub fn lugos_testing::memory_prompt_source(prompts: Vec<PromptEntry>) -> MemoryPromptSource
 #[must_use] pub fn lugos_testing::memory_vector_port() -> MemoryVectorPort
 #[must_use] pub fn lugos_testing::seeded_random(seed: u32) -> SeededRandom
+#[non_exhaustive] pub struct lugos_testing::DocumentListQueryShape { … }
 #[non_exhaustive] pub struct lugos_testing::ListQueryShape { … }
 #[non_exhaustive] pub struct lugos_testing::PromptRef { … }
 #[non_exhaustive] pub struct lugos_testing::PruneQueryShape { … }
@@ -28,10 +30,13 @@ impl Clone for CassetteRequest
 impl Clone for CassetteResponse
 impl Clone for ContractCase
 impl Clone for Deleted
+impl Clone for DocumentListQueryShape
+impl Clone for DocumentPageShape
 impl Clone for HashEmbedder
 impl Clone for HttpRequest
 impl Clone for HttpResponse
 impl Clone for ListQueryShape
+impl Clone for ListedDocumentShape
 impl Clone for MemoryPromptSource
 impl Clone for Mode
 impl Clone for ModelPortScenario
@@ -58,12 +63,15 @@ impl Debug for CassetteRequest
 impl Debug for CassetteResponse
 impl Debug for ContractCase
 impl Debug for Deleted
+impl Debug for DocumentListQueryShape
+impl Debug for DocumentPageShape
 impl Debug for FakeModel
 impl Debug for FixedClock
 impl Debug for HashEmbedder
 impl Debug for HttpRequest
 impl Debug for HttpResponse
 impl Debug for ListQueryShape
+impl Debug for ListedDocumentShape
 impl Debug for MemoryConversationStore
 impl Debug for MemoryPromptSource
 impl Debug for MemoryVectorPort
@@ -81,6 +89,8 @@ impl Debug for ScopeShape
 impl Debug for SeededRandom
 impl Debug for SequentialIds
 impl Debug for SummaryShape
+impl Default for DocumentListQueryShape
+impl Default for DocumentPageShape
 impl Default for HttpRequest
 impl Default for HttpResponse
 impl Default for ListQueryShape
@@ -100,9 +110,12 @@ impl Eq for CassetteFormField
 impl Eq for CassetteRequest
 impl Eq for CassetteResponse
 impl Eq for Deleted
+impl Eq for DocumentListQueryShape
+impl Eq for DocumentPageShape
 impl Eq for HttpRequest
 impl Eq for HttpResponse
 impl Eq for ListQueryShape
+impl Eq for ListedDocumentShape
 impl Eq for MemoryPromptSource
 impl Eq for Mode
 impl Eq for NetworkAttempt
@@ -119,6 +132,7 @@ impl Fetch for NetworkDenial
 impl Fetch for RecordReplay
 impl IdGen for SequentialIds
 impl LifecycleShape for MemoryConversationStore
+impl ListableVectorPortShape for MemoryVectorPort
 impl ManagedConversationStoreShape for MemoryConversationStore
 impl ModelPort for FakeModel
 impl PartialEq for Cassette
@@ -127,9 +141,12 @@ impl PartialEq for CassetteFormField
 impl PartialEq for CassetteRequest
 impl PartialEq for CassetteResponse
 impl PartialEq for Deleted
+impl PartialEq for DocumentListQueryShape
+impl PartialEq for DocumentPageShape
 impl PartialEq for HttpRequest
 impl PartialEq for HttpResponse
 impl PartialEq for ListQueryShape
+impl PartialEq for ListedDocumentShape
 impl PartialEq for MemoryPromptSource
 impl PartialEq for Mode
 impl PartialEq for ModelPortScenario
@@ -148,7 +165,10 @@ impl Serialize for CassetteBody
 impl Serialize for CassetteFormField
 impl Serialize for CassetteRequest
 impl Serialize for CassetteResponse
+impl Serialize for DocumentListQueryShape
+impl Serialize for DocumentPageShape
 impl Serialize for ListQueryShape
+impl Serialize for ListedDocumentShape
 impl Serialize for Page
 impl Serialize for Prompt
 impl Serialize for PromptEntry
@@ -162,9 +182,12 @@ impl StructuralPartialEq for CassetteFormField
 impl StructuralPartialEq for CassetteRequest
 impl StructuralPartialEq for CassetteResponse
 impl StructuralPartialEq for Deleted
+impl StructuralPartialEq for DocumentListQueryShape
+impl StructuralPartialEq for DocumentPageShape
 impl StructuralPartialEq for HttpRequest
 impl StructuralPartialEq for HttpResponse
 impl StructuralPartialEq for ListQueryShape
+impl StructuralPartialEq for ListedDocumentShape
 impl StructuralPartialEq for MemoryPromptSource
 impl StructuralPartialEq for Mode
 impl StructuralPartialEq for ModelPortScenario
@@ -183,7 +206,10 @@ impl<'de> Deserialize<'de> for CassetteBody
 impl<'de> Deserialize<'de> for CassetteFormField
 impl<'de> Deserialize<'de> for CassetteRequest
 impl<'de> Deserialize<'de> for CassetteResponse
+impl<'de> Deserialize<'de> for DocumentListQueryShape
+impl<'de> Deserialize<'de> for DocumentPageShape
 impl<'de> Deserialize<'de> for ListQueryShape
+impl<'de> Deserialize<'de> for ListedDocumentShape
 impl<'de> Deserialize<'de> for Page
 impl<'de> Deserialize<'de> for Prompt
 impl<'de> Deserialize<'de> for PromptEntry
@@ -205,6 +231,10 @@ pub field lugos_testing::CassetteResponse::body: String
 pub field lugos_testing::CassetteResponse::headers: BTreeMap<String, String>
 pub field lugos_testing::CassetteResponse::status: u16
 pub field lugos_testing::ContractCase::name: String
+pub field lugos_testing::DocumentListQueryShape::cursor: Option<String>
+pub field lugos_testing::DocumentListQueryShape::limit: usize
+pub field lugos_testing::DocumentPageShape::cursor: Option<String>
+pub field lugos_testing::DocumentPageShape::items: Vec<ListedDocumentShape>
 pub field lugos_testing::HttpRequest::body: Vec<u8>
 pub field lugos_testing::HttpRequest::headers: Vec<(String, String)>
 pub field lugos_testing::HttpRequest::method: String
@@ -218,6 +248,8 @@ pub field lugos_testing::ListQueryShape::limit: usize
 pub field lugos_testing::ListQueryShape::status: Option<Vec<RunStatus>>
 pub field lugos_testing::ListQueryShape::updated_after: Option<u64>
 pub field lugos_testing::ListQueryShape::updated_before: Option<u64>
+pub field lugos_testing::ListedDocumentShape::document_id: String
+pub field lugos_testing::ListedDocumentShape::fingerprint: String
 pub field lugos_testing::ModelPortScenario::name: String
 pub field lugos_testing::ModelPortScenario::reply: Vec<ModelStreamPart>
 pub field lugos_testing::ModelPortScenario::request: ModelRequest
@@ -260,6 +292,7 @@ pub fn lugos_testing::HttpResponse::text(&self) -> String
 pub fn lugos_testing::LifecycleShape::delete<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Deleted, BoxError>>
 pub fn lugos_testing::LifecycleShape::list<'a>(&'a self, query: &'a ListQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Page, BoxError>>
 pub fn lugos_testing::LifecycleShape::prune<'a>(&'a self, query: &'a PruneQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<String>, BoxError>>
+pub fn lugos_testing::ListableVectorPortShape::list_documents(&self, query: DocumentListQueryShape) -> BoxFuture<'_, Result<DocumentPageShape, BoxError>>
 pub fn lugos_testing::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
 pub fn lugos_testing::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<RunClaim, BoxError>>
 pub fn lugos_testing::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
@@ -289,6 +322,7 @@ pub fn lugos_testing::fake_model(script: Vec<Turn>) -> FakeModel
 pub fn lugos_testing::find_key_like(text: &str) -> Vec<String>
 pub fn lugos_testing::fixed_clock(start: u64, step: u64) -> FixedClock
 pub fn lugos_testing::hash_embedder(dimensions: usize) -> Result<HashEmbedder, LugosError>
+pub fn lugos_testing::listable_vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase> where S: ListableVectorPortShape + 'static, F: Fn() -> S + Send + Sync + 'static
 pub fn lugos_testing::model_port_contract<P, F>(make_port: F) -> Vec<ContractCase> where P: ModelPort + 'static, F: Fn(&ModelPortScenario) -> P + Send + Sync + 'static
 pub fn lugos_testing::model_port_scenarios() -> Vec<ModelPortScenario>
 pub fn lugos_testing::prompt_source_contract<S, F>(make_source: F) -> Vec<ContractCase> where S: PromptSourceShape + 'static, F: Fn(Vec<PromptEntry>) -> S + Send + Sync + 'static
@@ -301,11 +335,13 @@ pub struct lugos_testing::Cassette { … }
 pub struct lugos_testing::CassetteRequest { … }
 pub struct lugos_testing::CassetteResponse { … }
 pub struct lugos_testing::ContractCase { … }
+pub struct lugos_testing::DocumentPageShape { … }
 pub struct lugos_testing::FakeModel { … }
 pub struct lugos_testing::FixedClock { … }
 pub struct lugos_testing::HashEmbedder { … }
 pub struct lugos_testing::HttpRequest { … }
 pub struct lugos_testing::HttpResponse { … }
+pub struct lugos_testing::ListedDocumentShape { … }
 pub struct lugos_testing::MemoryConversationStore { … }
 pub struct lugos_testing::MemoryPromptSource(…)
 pub struct lugos_testing::MemoryVectorPort { … }
@@ -322,6 +358,7 @@ pub struct lugos_testing::SequentialIds { … }
 pub struct lugos_testing::SummaryShape { … }
 pub trait lugos_testing::Fetch: Send + Sync
 pub trait lugos_testing::LifecycleShape: Send + Sync
+pub trait lugos_testing::ListableVectorPortShape: VectorPort
 pub trait lugos_testing::ManagedApprovalStoreShape: LifecycleShape
 pub trait lugos_testing::ManagedConversationStoreShape: LifecycleShape
 pub trait lugos_testing::ManagedRunStoreShape: LifecycleShape

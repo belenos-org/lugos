@@ -18,12 +18,40 @@ class ChunkOptions:
     overlap: int
     ...
 
+# DocumentPage (lugos.rag._runtime.indexing)
+class DocumentPage(TypedDict):
+    """One page of `list_documents`, and the cursor of the next page unless it is the last."""
+    items: Sequence[ListedDocument]
+    cursor: NotRequired[str]
+    ...
+
 # IndexReport (lugos.rag._runtime.indexing)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class IndexReport:
     """The ids of the documents that were indexed and of those left unchanged, in input order."""
     indexed: tuple[str, ...]
     unchanged: tuple[str, ...]
+    ...
+
+# ListableVectorPort (lugos.rag._runtime.indexing)
+class ListableVectorPort(VectorPort, Protocol):
+    """A `VectorPort` that also lists its documents (ADR 0020, section 7).
+
+    So an application finds every document to erase or re-index. `limit` is an integer from 1 to
+    1,000, another value raises `LugosConfigError` before any read; the cursor is opaque; the last
+    page has none. Every document present for the whole paging is listed exactly once, one deleted
+    between two pages is not listed and does not fail the paging, and the order is stable for
+    unchanged documents. `listable_vector_port_contract` of `lugos.testing` checks an adapter.
+    """
+    async def list_documents(self, limit: int, cursor: str | None = ...) -> DocumentPage:
+        """Return at most `limit` documents after `cursor`, with their fingerprints."""
+        ...
+
+# ListedDocument (lugos.rag._runtime.indexing)
+class ListedDocument(TypedDict):
+    """One listed document: its id and the fingerprint it was last stored with."""
+    document_id: str
+    fingerprint: str
     ...
 
 # MandatoryFilter (lugos.rag._runtime.retriever)

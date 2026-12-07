@@ -12,7 +12,10 @@ pub use domain::chunker::{Chunk, ChunkOptions, chunk_markdown};
 pub use domain::document::SourceDocument;
 pub use domain::filter::{Passage, Retrieval};
 pub use runtime::grounding::{CitedFn, FeedbackFn, GroundedCitationsOptions, grounded_citations};
-pub use runtime::indexing::{IndexOptions, IndexReport, index_documents};
+pub use runtime::indexing::{
+    DocumentListQuery, DocumentPage, IndexOptions, IndexReport, ListableVectorPort, ListedDocument,
+    index_documents,
+};
 pub use runtime::retriever::{
     MandatoryFilter, RetrieveOptions, Retriever, RetrieverOptions, retriever,
 };

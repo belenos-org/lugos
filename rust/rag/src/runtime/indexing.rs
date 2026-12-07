@@ -7,12 +7,69 @@
 use super::fingerprint::sha256;
 use crate::domain::chunker::{ChunkOptions, check_chunk_options, chunk_markdown};
 use crate::domain::document::{SourceDocument, fingerprint_source, normalize_text};
+use futures::future::BoxFuture;
 use lugos_core::{
     BoxError, EmbeddingPort, EmbeddingRequest, ErrorCode, LugosError, VectorDocument, VectorPort,
     VectorRecord,
 };
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Arc;
+
+/// `list_documents`'s query: at most `limit` documents, after the opaque `cursor`. Start from
+/// [`DocumentListQuery::new`] and assign fields.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DocumentListQuery {
+    /// The most documents a page holds, from 1 to 1,000.
+    pub limit: usize,
+    /// The cursor of the page before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+}
+
+impl DocumentListQuery {
+    /// The first page of at most `limit` documents.
+    #[must_use]
+    pub fn new(limit: usize) -> Self {
+        Self { limit, cursor: None }
+    }
+}
+
+/// One listed document: its id and the fingerprint it was last stored with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedDocument {
+    /// The document's id.
+    pub document_id: String,
+    /// Its last stored fingerprint.
+    pub fingerprint: String,
+}
+
+/// One page of `list_documents`, and the cursor of the next page unless it is the last.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct DocumentPage {
+    /// The listed documents.
+    pub items: Vec<ListedDocument>,
+    /// The next page's cursor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+}
+
+/// A [`VectorPort`] that also lists its documents, so that an application finds every document
+/// to erase or re-index (ADR 0020, section 7). `limit` is an integer from 1 to 1,000, another
+/// value is a `config_invalid` error before any read; the cursor is opaque; the last page has
+/// none. Every document present for the whole paging is listed exactly once, one deleted between
+/// two pages is not listed and does not fail the paging, and the order is stable for unchanged
+/// documents. `lugos-testing` declares the same trait, `ListableVectorPortShape`, with the same
+/// JSON forms; its `listable_vector_port_contract` checks an adapter that implements both.
+pub trait ListableVectorPort: VectorPort {
+    /// One page of documents with their fingerprints.
+    fn list_documents(
+        &self,
+        query: DocumentListQuery,
+    ) -> BoxFuture<'_, Result<DocumentPage, BoxError>>;
+}
 
 /// What to index, with what.
 #[non_exhaustive]

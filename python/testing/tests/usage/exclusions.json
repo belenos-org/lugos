@@ -5,5 +5,6 @@
   "MemoryConversationStore": "The class memory_conversation_store() returns, as MemoryRunStore is memory_run_store()'s; an application calls the function (test_keep_conversations_per_tenant_in_memory.py) and never names the class.",
   "MemoryPromptSource": "The class memory_prompt_source() returns; an application calls the function (test_check_a_prompt_source_with_the_contract.py) and never names the class.",
   "approval_store_lifecycle_contract": "Run by lugos.hitl's usage test on its memory approval store (test_keep_runs_and_approvals_per_tenant.py); the usage test here shows conversation_store_lifecycle_contract, which works the same way, as the reference's does.",
+  "listable_vector_port_contract": "Run by lugos.rag's usage test on an adapter that implements ListableVectorPort (test_check_a_listable_vector_store_with_the_contract.py), as the reference's usage test of listableVectorPortContract is in @lugos/rag; the contract's own cases are in tests/contracts/test_listable_vector_port_cases.py.",
   "run_store_lifecycle_contract": "Run by lugos.hitl's usage test on its memory run store (test_keep_runs_and_approvals_per_tenant.py); the usage test here shows conversation_store_lifecycle_contract, which works the same way, as the reference's does."
 }

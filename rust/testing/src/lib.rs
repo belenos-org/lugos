@@ -61,5 +61,8 @@ pub use random::{SeededRandom, seeded_random};
 pub use record_replay::{Mode, RecordReplay, RecordReplayOptions, record_replay};
 pub use secrets::find_key_like;
 pub use store_contracts::{conversation_store_contract, run_store_contract};
-pub use vector_contract::vector_port_contract;
-pub use vectors::{HashEmbedder, MemoryVectorPort, hash_embedder, memory_vector_port};
+pub use vector_contract::{listable_vector_port_contract, vector_port_contract};
+pub use vectors::{
+    DocumentListQueryShape, DocumentPageShape, HashEmbedder, ListableVectorPortShape,
+    ListedDocumentShape, MemoryVectorPort, hash_embedder, memory_vector_port,
+};

@@ -6,9 +6,13 @@
 
 use crate::contracts::{ContractCase, same};
 use crate::store_contracts::{case, from_json, text};
+use crate::vectors::{
+    DocumentListQueryShape, DocumentPageShape, ListableVectorPortShape, ListedDocumentShape,
+};
 use futures::future::poll_fn;
 use lugos_core::{Filter, VectorDocument, VectorPort, VectorQuery, VectorRecord};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::future::Future;
 use std::sync::Arc;
 use std::task::Poll;
@@ -251,6 +255,107 @@ where
             "query: returns at most topK hits, filtered first, by similarity descending, equal similarities by id",
             &make,
             ranks,
+        ),
+    ]
+}
+
+const STORED: [&str; 7] = ["a", "b", "c", "d", "e", "f", "g"];
+
+/// What one paging saw: its pages, every listed document, and the ids that must be listed.
+struct Paging {
+    pages: Vec<DocumentPageShape>,
+    items: Vec<ListedDocumentShape>,
+    listed: Vec<String>,
+}
+
+async fn page_of<S: ListableVectorPortShape>(
+    port: &S,
+    cursor: Option<String>,
+) -> Result<DocumentPageShape, String> {
+    let mut query = DocumentListQueryShape::new(2);
+    query.cursor = cursor;
+    port.list_documents(query).await.map_err(text)
+}
+
+/// Stores seven documents, `d` twice, and pages through them with `limit` 2; after the first
+/// page, deletes the last document listed and the first one not listed.
+async fn paging<S: ListableVectorPortShape>(port: S) -> Result<Paging, String> {
+    let chunks = STORED.iter().map(|id| chunk(&format!("{id}#0"), &X, &json!({})));
+    store(&port, chunks.collect::<Result<_, _>>()?).await?;
+    let d = document("d", "d-v2", vec![chunk("d#0", &X, &json!({}))?]);
+    port.replace_document(d).await.map_err(text)?;
+    let mut pages = vec![page_of(&port, None).await?];
+    let first: Vec<String> = pages[0].items.iter().map(|item| item.document_id.clone()).collect();
+    let gone = STORED.iter().find(|id| !first.iter().any(|listed| listed == *id)).unwrap_or(&"");
+    for id in [first.last().map_or("", String::as_str), gone] {
+        port.delete_document(id).await.map_err(text)?;
+    }
+    let mut cursor = pages[0].cursor.clone();
+    while let Some(after) = cursor.filter(|_| pages.len() < 10) {
+        let next = page_of(&port, Some(after)).await?;
+        cursor = next.cursor.clone();
+        pages.push(next);
+    }
+    let items = pages.iter().flat_map(|page| page.items.clone()).collect();
+    let listed = STORED.iter().filter(|id| *id != gone).map(|id| (*id).to_owned()).collect();
+    Ok(Paging { pages, items, listed })
+}
+
+async fn bounded<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    let Paging { pages, .. } = paging(port).await?;
+    let sizes: Vec<usize> = pages.iter().map(|page| page.items.len()).collect();
+    same("page sizes", &sizes, &vec![2, 2, 2])?;
+    let cursors: Vec<bool> = pages.iter().map(|page| page.cursor.is_some()).collect();
+    same("cursors", &cursors, &vec![true, true, false])
+}
+
+async fn once<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    let Paging { items, .. } = paging(port).await?;
+    let ids: BTreeSet<&str> = items.iter().map(|item| item.document_id.as_str()).collect();
+    same("listed ids", &items.len(), &ids.len())
+}
+
+async fn every<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    let Paging { items, listed, .. } = paging(port).await?;
+    let ids: BTreeSet<String> = items.into_iter().map(|item| item.document_id).collect();
+    same("listed ids", &ids.into_iter().collect(), &listed)
+}
+
+async fn fingerprinted<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    let Paging { items, listed, .. } = paging(port).await?;
+    let got = items.iter().map(|item| format!("{}:{}", item.document_id, item.fingerprint));
+    let want = listed.iter().map(|id| format!("{id}:{id}-v{}", if id == "d" { 2 } else { 1 }));
+    same("fingerprints", &sorted(got.collect()), &want.collect())
+}
+
+/// The listable vector port contract cases (ADR 0020, section 7). Each case stores seven
+/// documents, `d` twice, and pages through them with `limit` 2; after the first page it deletes
+/// the last document listed, which the cursor may name, and one not listed yet. Every other
+/// document is listed exactly once, with the fingerprint it was last stored with, in three pages
+/// of two, and the one deleted before its page is not. `make_port()` returns a fresh, empty port
+/// of 3-dimensional vectors; each case calls it once.
+pub fn listable_vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase>
+where
+    S: ListableVectorPortShape + 'static,
+    F: Fn() -> S + Send + Sync + 'static,
+{
+    let make = Arc::new(make_port);
+    vec![
+        case(
+            "listDocuments: a page holds at most limit documents, and only the last page has no cursor",
+            &make,
+            bounded,
+        ),
+        case("listDocuments: no document is listed twice across the pages", &make, once),
+        case(
+            "listDocuments: every document present for the whole paging is listed, and one deleted before its page is not",
+            &make,
+            every,
+        ),
+        case(
+            "listDocuments: each document is listed with the fingerprint it was last stored with",
+            &make,
+            fingerprinted,
         ),
     ]
 }

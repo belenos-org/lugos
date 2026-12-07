@@ -102,9 +102,9 @@ A new public type `History` holds the messages of a run as a shared, copy-on-wri
 | testing | 2,214 | +40 to +60 (T7 measured +82, 2,296) | 2,300 / tripwire 2,215 → 2,290 → **2,300** (maintainer, 7 Dec; the last raise after T7, "Seuil à 2 300") |
 | Python core, otel, rag, testing | 3,206, 807, 549, 2,589 | +3 to +6, +3 to +6, +12 to +20, +40 to +60 | unchanged targets and tripwires (rag 580 is the tightest) |
 | Rust core | 3,718 | +40 to +55 (`History`, its serde, the two fixes) | 3,950 / tripwire 3,750 → **3,800** (maintainer, 7 Dec) |
-| Rust otel, rag, testing | 938, 879, 3,345 | +8 to +15, +15 to +25, +50 to +80 | unchanged targets and tripwires |
+| Rust otel, rag, testing | 938, 879, 3,345 | +8 to +15, +15 to +25, +50 to +80 (T8 measured testing +148, 3,493) | unchanged targets; tripwires unchanged but testing 3,450 → **3,500** (maintainer, 7 Dec, after T8, "Seuil à 3 500") |
 
-No size target changes, so `scripts/test/size.test.ts` (frozen) is untouched; tripwires are recorded here and in the decisions log, as before. Passing a tripwire stops the task for a decision (ADR 0009). Section 11 lowers the Python sizes. No size target changes: the core's 2,300 target is already the value of `scripts/lib/size.ts`, and only the Rust core tripwire comment in `scripts/lib/size-languages.ts` changes.
+No size target changes, so `scripts/test/size.test.ts` (frozen) is untouched; tripwires are recorded here and in the decisions log, as before. Passing a tripwire stops the task for a decision (ADR 0009). Section 11 lowers the Python sizes. No size target changes: the core's 2,300 target is already the value of `scripts/lib/size.ts`, and only the Rust core and (after T8) Rust testing tripwire comments in `scripts/lib/size-languages.ts` change.
 
 ### 10. Two follow-ups become guide recipes
 

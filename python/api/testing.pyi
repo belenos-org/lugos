@@ -75,6 +75,13 @@ class ContractCase:
     run: Callable[[], Awaitable[None]]
     ...
 
+# DocumentPageShape (lugos.testing._vectors)
+class DocumentPageShape(TypedDict):
+    """One page of `list_documents`, and the cursor of the next page unless it is the last."""
+    items: Sequence[ListedDocumentShape]
+    cursor: NotRequired[str]
+    ...
+
 # FakeModel (lugos.testing._fakes)
 class FakeModel:
     """A scripted `ModelPort` that also exposes every request it received, in order."""
@@ -120,6 +127,27 @@ class ListQueryShape(TypedDict):
     updated_before: NotRequired[float]
     updated_after: NotRequired[float]
     status: NotRequired[Sequence[RunStatus]]
+    ...
+
+# ListableVectorPortShape (lugos.testing._vectors)
+class ListableVectorPortShape(VectorPort, Protocol):
+    """A `VectorPort` that also lists its documents, declared structurally.
+
+    This distribution cannot import `lugos.rag`, whose `ListableVectorPort` is declared the same
+    way. `limit` is an integer from 1 to 1,000, another value raises `LugosConfigError` before any
+    read; the cursor is opaque; the last page has none. Every document present for the whole
+    paging is listed exactly once, one deleted between two pages is not listed, and the order is
+    stable for unchanged documents.
+    """
+    async def list_documents(self, limit: int, cursor: str | None = ...) -> DocumentPageShape:
+        """Return at most `limit` documents after `cursor`, with their fingerprints."""
+        ...
+
+# ListedDocumentShape (lugos.testing._vectors)
+class ListedDocumentShape(TypedDict):
+    """One listed document: its id and the fingerprint it was last stored with."""
+    document_id: str
+    fingerprint: str
     ...
 
 # ManagedApprovalStoreShape (lugos.testing._managed)
@@ -474,6 +502,18 @@ def hash_embedder(dimensions: int, id: str | None = ...) -> EmbeddingPort:
     """
     ...
 
+# listable_vector_port_contract (lugos.testing._vector_contract)
+def listable_vector_port_contract(make_port: Callable[[], ListableVectorPortShape | Awaitable[ListableVectorPortShape]]) -> list[ContractCase]:
+    """Return the listable vector port contract cases (ADR 0020, section 7).
+
+    Each case stores seven documents, `d` twice, and pages through them with `limit` 2; after the
+    first page it deletes the last document listed, which the cursor may name, and one not listed
+    yet. Every other document is listed exactly once, with the fingerprint it was last stored
+    with, in three pages of two, and the one deleted before its page is not. `make_port()` returns
+    a fresh, empty port of 3-dimensional vectors; each case calls it once.
+    """
+    ...
+
 # memory_conversation_store (lugos.testing._conversations)
 def memory_conversation_store(clock: Clock | None = ...) -> MemoryConversationStore:
     """Return an empty in-memory `ConversationStore`.
@@ -498,13 +538,14 @@ def memory_prompt_source(prompts: Sequence[PromptEntry]) -> MemoryPromptSource:
     ...
 
 # memory_vector_port (lugos.testing._vectors)
-def memory_vector_port() -> VectorPort:
-    """Return a `VectorPort` held in memory.
+def memory_vector_port() -> ListableVectorPortShape:
+    """Return a `ListableVectorPortShape` held in memory.
 
     `query` keeps the records whose metadata satisfies the filter, as `matches_filter` defines it,
     scores them by cosine similarity (0 against a zero vector), and returns at most `top_k`, by
     similarity descending, equal similarities by `id`. A query vector of another size than a
-    stored one raises `ValueError`.
+    stored one raises `ValueError`. `list_documents` lists in ascending order of document id by
+    Unicode code point; the cursor is the last id listed.
     """
     ...
 

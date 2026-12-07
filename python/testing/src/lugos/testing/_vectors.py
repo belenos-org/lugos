@@ -10,6 +10,7 @@ would change the last digits.
 import math
 import unicodedata
 from collections.abc import Sequence
+from typing import NotRequired, Protocol, TypedDict
 
 from lugos.core import (
     AbortSignal,
@@ -129,6 +130,35 @@ def _utf16(text: str) -> bytes:
     return text.encode("utf-16-be", "surrogatepass")
 
 
+class ListedDocumentShape(TypedDict):
+    """One listed document: its id and the fingerprint it was last stored with."""
+
+    document_id: str
+    fingerprint: str
+
+
+class DocumentPageShape(TypedDict):
+    """One page of `list_documents`, and the cursor of the next page unless it is the last."""
+
+    items: Sequence[ListedDocumentShape]
+    cursor: NotRequired[str]
+
+
+class ListableVectorPortShape(VectorPort, Protocol):
+    """A `VectorPort` that also lists its documents, declared structurally.
+
+    This distribution cannot import `lugos.rag`, whose `ListableVectorPort` is declared the same
+    way. `limit` is an integer from 1 to 1,000, another value raises `LugosConfigError` before any
+    read; the cursor is opaque; the last page has none. Every document present for the whole
+    paging is listed exactly once, one deleted between two pages is not listed, and the order is
+    stable for unchanged documents.
+    """
+
+    async def list_documents(self, limit: int, cursor: str | None = None) -> DocumentPageShape:
+        """Return at most `limit` documents after `cursor`, with their fingerprints."""
+        ...
+
+
 class _MemoryVectorPort:
     def __init__(self) -> None:
         self._documents: dict[str, tuple[str, tuple[VectorRecord, ...]]] = {}
@@ -161,13 +191,27 @@ class _MemoryVectorPort:
         hits.sort(key=lambda hit: (-hit.similarity, _utf16(hit.id)))
         return hits[: max(0, top_k)]
 
+    async def list_documents(self, limit: int, cursor: str | None = None) -> DocumentPageShape:
+        if not _positive_integer(limit) or limit > 1_000:
+            raise LugosConfigError("memory_vector_port: `limit` is an integer from 1 to 1,000")
+        after = sorted(id for id in self._documents if cursor is None or id > cursor)
+        items: list[ListedDocumentShape] = [
+            {"document_id": id, "fingerprint": self._documents[id][0]} for id in after[:limit]
+        ]
+        return (
+            {"items": items, "cursor": items[-1]["document_id"]}
+            if len(after) > limit
+            else {"items": items}
+        )
 
-def memory_vector_port() -> VectorPort:
-    """Return a `VectorPort` held in memory.
+
+def memory_vector_port() -> ListableVectorPortShape:
+    """Return a `ListableVectorPortShape` held in memory.
 
     `query` keeps the records whose metadata satisfies the filter, as `matches_filter` defines it,
     scores them by cosine similarity (0 against a zero vector), and returns at most `top_k`, by
     similarity descending, equal similarities by `id`. A query vector of another size than a
-    stored one raises `ValueError`.
+    stored one raises `ValueError`. `list_documents` lists in ascending order of document id by
+    Unicode code point; the cursor is the last id listed.
     """
     return _MemoryVectorPort()

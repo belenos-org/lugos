@@ -1,5 +1,7 @@
+#[must_use] pub fn lugos_rag::DocumentListQuery::new(limit: usize) -> Self
 #[must_use] pub fn lugos_rag::grounded_citations<C: Send + Sync + 'static>(options: GroundedCitationsOptions) -> Middleware<C>
 #[must_use] pub fn lugos_rag::retrieval_tool<C>(retriever: Retriever<C>, options: RetrievalToolOptions) -> RetrievalTool<C>
+#[non_exhaustive] pub struct lugos_rag::DocumentListQuery { … }
 #[non_exhaustive] pub struct lugos_rag::GroundedCitationsOptions { … }
 #[non_exhaustive] pub struct lugos_rag::IndexOptions { … }
 #[non_exhaustive] pub struct lugos_rag::RetrievalToolOptions { … }
@@ -8,7 +10,10 @@
 #[non_exhaustive] pub struct lugos_rag::SourceDocument { … }
 impl Clone for Chunk
 impl Clone for ChunkOptions
+impl Clone for DocumentListQuery
+impl Clone for DocumentPage
 impl Clone for IndexReport
+impl Clone for ListedDocument
 impl Clone for Passage
 impl Clone for Retrieval
 impl Clone for RetrievalInput
@@ -17,37 +22,57 @@ impl Clone for SourceDocument
 impl Copy for ChunkOptions
 impl Debug for Chunk
 impl Debug for ChunkOptions
+impl Debug for DocumentListQuery
+impl Debug for DocumentPage
 impl Debug for IndexReport
+impl Debug for ListedDocument
 impl Debug for Passage
 impl Debug for Retrieval
 impl Debug for RetrievalInput
 impl Debug for RetrievalToolOptions
 impl Debug for SourceDocument
+impl Default for DocumentListQuery
+impl Default for DocumentPage
 impl Default for IndexReport
 impl Default for RetrievalToolOptions
 impl Eq for Chunk
 impl Eq for ChunkOptions
+impl Eq for DocumentListQuery
+impl Eq for DocumentPage
 impl Eq for IndexReport
+impl Eq for ListedDocument
 impl Eq for RetrievalToolOptions
 impl PartialEq for Chunk
 impl PartialEq for ChunkOptions
+impl PartialEq for DocumentListQuery
+impl PartialEq for DocumentPage
 impl PartialEq for IndexReport
+impl PartialEq for ListedDocument
 impl PartialEq for Passage
 impl PartialEq for Retrieval
 impl PartialEq for RetrievalInput
 impl PartialEq for RetrievalToolOptions
 impl PartialEq for SourceDocument
+impl Serialize for DocumentListQuery
+impl Serialize for DocumentPage
+impl Serialize for ListedDocument
 impl Serialize for Passage
 impl Serialize for Retrieval
 impl Serialize for RetrievalInput
 impl StructuralPartialEq for Chunk
 impl StructuralPartialEq for ChunkOptions
+impl StructuralPartialEq for DocumentListQuery
+impl StructuralPartialEq for DocumentPage
 impl StructuralPartialEq for IndexReport
+impl StructuralPartialEq for ListedDocument
 impl StructuralPartialEq for Passage
 impl StructuralPartialEq for Retrieval
 impl StructuralPartialEq for RetrievalInput
 impl StructuralPartialEq for RetrievalToolOptions
 impl StructuralPartialEq for SourceDocument
+impl<'de> Deserialize<'de> for DocumentListQuery
+impl<'de> Deserialize<'de> for DocumentPage
+impl<'de> Deserialize<'de> for ListedDocument
 impl<'de> Deserialize<'de> for RetrievalInput
 impl<C: Send + Sync + 'static> Tool<C> for RetrievalTool<C>
 impl<C> Clone for MandatoryFilter<C>
@@ -59,6 +84,10 @@ pub field lugos_rag::Chunk::content: String
 pub field lugos_rag::Chunk::heading_path: Vec<String>
 pub field lugos_rag::ChunkOptions::overlap: usize
 pub field lugos_rag::ChunkOptions::size: usize
+pub field lugos_rag::DocumentListQuery::cursor: Option<String>
+pub field lugos_rag::DocumentListQuery::limit: usize
+pub field lugos_rag::DocumentPage::cursor: Option<String>
+pub field lugos_rag::DocumentPage::items: Vec<ListedDocument>
 pub field lugos_rag::GroundedCitationsOptions::cited: CitedFn
 pub field lugos_rag::GroundedCitationsOptions::feedback: Option<FeedbackFn>
 pub field lugos_rag::GroundedCitationsOptions::tool: String
@@ -68,6 +97,8 @@ pub field lugos_rag::IndexOptions::embedder: Arc<dyn EmbeddingPort>
 pub field lugos_rag::IndexOptions::vectors: Arc<dyn VectorPort>
 pub field lugos_rag::IndexReport::indexed: Vec<String>
 pub field lugos_rag::IndexReport::unchanged: Vec<String>
+pub field lugos_rag::ListedDocument::document_id: String
+pub field lugos_rag::ListedDocument::fingerprint: String
 pub field lugos_rag::Passage::content: String
 pub field lugos_rag::Passage::document_id: String
 pub field lugos_rag::Passage::id: String
@@ -92,6 +123,7 @@ pub field lugos_rag::SourceDocument::metadata: Map<String, Value>
 pub field lugos_rag::SourceDocument::text: String
 pub fn lugos_rag::GroundedCitationsOptions::new(cited: impl Fn(&Message) -> Vec<String> + Send + Sync + 'static) -> Self
 pub fn lugos_rag::IndexOptions::new(embedder: Arc<dyn EmbeddingPort>, vectors: Arc<dyn VectorPort>, chunking: ChunkOptions) -> Self
+pub fn lugos_rag::ListableVectorPort::list_documents(&self, query: DocumentListQuery) -> BoxFuture<'_, Result<DocumentPage, BoxError>>
 pub fn lugos_rag::MandatoryFilter::computed(compute: impl Fn(&C) -> Filter + Send + Sync + 'static) -> Self
 pub fn lugos_rag::Retriever::retrieve(&self, query: &str, options: RetrieveOptions<C>) -> BoxFuture<'static, Result<Retrieval, BoxError>>
 pub fn lugos_rag::RetrieverOptions::new(embedder: Arc<dyn EmbeddingPort>, vectors: Arc<dyn VectorPort>, mandatory_filter: MandatoryFilter<C>, top_k: usize) -> Self
@@ -100,12 +132,15 @@ pub fn lugos_rag::chunk_markdown(markdown: &str, options: ChunkOptions) -> Resul
 pub fn lugos_rag::retriever<C>(options: RetrieverOptions<C>) -> Result<Retriever<C>, LugosError>
 pub struct lugos_rag::Chunk { … }
 pub struct lugos_rag::ChunkOptions { … }
+pub struct lugos_rag::DocumentPage { … }
 pub struct lugos_rag::IndexReport { … }
+pub struct lugos_rag::ListedDocument { … }
 pub struct lugos_rag::Passage { … }
 pub struct lugos_rag::Retrieval { … }
 pub struct lugos_rag::RetrievalInput { … }
 pub struct lugos_rag::RetrievalTool<C = ()> { … }
 pub struct lugos_rag::Retriever<C = ()> { … }
+pub trait lugos_rag::ListableVectorPort: VectorPort
 pub type lugos_rag::CitedFn = Arc<dyn Fn(&Message) -> Vec<String> + Send + Sync>
 pub type lugos_rag::FeedbackFn = Arc<dyn Fn(&[String]) -> String + Send + Sync>
 pub variant lugos_rag::MandatoryFilter::Computed(Arc<dyn Fn(&C) -> Filter + Send + Sync>)

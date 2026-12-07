@@ -6,7 +6,13 @@ from ._domain.chunker import Chunk, ChunkOptions, chunk_markdown
 from ._domain.document import SourceDocument
 from ._domain.filter import Passage, Retrieval
 from ._runtime.grounding import grounded_citations
-from ._runtime.indexing import IndexReport, index_documents
+from ._runtime.indexing import (
+    DocumentPage,
+    IndexReport,
+    ListableVectorPort,
+    ListedDocument,
+    index_documents,
+)
 from ._runtime.retriever import (
     MandatoryFilter,
     RetrievalInput,
@@ -18,7 +24,10 @@ from ._runtime.retriever import (
 __all__ = [
     "Chunk",
     "ChunkOptions",
+    "DocumentPage",
     "IndexReport",
+    "ListableVectorPort",
+    "ListedDocument",
     "MandatoryFilter",
     "Passage",
     "Retrieval",

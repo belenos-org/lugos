@@ -8,6 +8,7 @@ chunked, embedded whole and replaced atomically.
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import NotRequired, Protocol, TypedDict
 
 from lugos.core import (
     AbortController,
@@ -22,6 +23,35 @@ from lugos.core import (
 from .._domain.chunker import ChunkOptions, check_chunk_options, chunk_markdown
 from .._domain.document import SourceDocument, fingerprint_source, normalize_text
 from .fingerprint import sha256
+
+
+class ListedDocument(TypedDict):
+    """One listed document: its id and the fingerprint it was last stored with."""
+
+    document_id: str
+    fingerprint: str
+
+
+class DocumentPage(TypedDict):
+    """One page of `list_documents`, and the cursor of the next page unless it is the last."""
+
+    items: Sequence[ListedDocument]
+    cursor: NotRequired[str]
+
+
+class ListableVectorPort(VectorPort, Protocol):
+    """A `VectorPort` that also lists its documents (ADR 0020, section 7).
+
+    So an application finds every document to erase or re-index. `limit` is an integer from 1 to
+    1,000, another value raises `LugosConfigError` before any read; the cursor is opaque; the last
+    page has none. Every document present for the whole paging is listed exactly once, one deleted
+    between two pages is not listed and does not fail the paging, and the order is stable for
+    unchanged documents. `listable_vector_port_contract` of `lugos.testing` checks an adapter.
+    """
+
+    async def list_documents(self, limit: int, cursor: str | None = None) -> DocumentPage:
+        """Return at most `limit` documents after `cursor`, with their fingerprints."""
+        ...
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

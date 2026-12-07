@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from lugos.core import Filter, JsonValue, VectorPort, VectorRecord
 
 from ._contracts import ContractCase
+from ._vectors import DocumentPageShape, ListableVectorPortShape, ListedDocumentShape
 
 _X = (1.0, 0.0, 0.0)
 
@@ -196,3 +197,67 @@ def vector_port_contract(
             run=query,
         ),
     ]
+
+
+_STORED = ("a", "b", "c", "d", "e", "f", "g")
+
+
+def listable_vector_port_contract(
+    make_port: Callable[[], ListableVectorPortShape | Awaitable[ListableVectorPortShape]],
+) -> list[ContractCase]:
+    """Return the listable vector port contract cases (ADR 0020, section 7).
+
+    Each case stores seven documents, `d` twice, and pages through them with `limit` 2; after the
+    first page it deletes the last document listed, which the cursor may name, and one not listed
+    yet. Every other document is listed exactly once, with the fingerprint it was last stored
+    with, in three pages of two, and the one deleted before its page is not. `make_port()` returns
+    a fresh, empty port of 3-dimensional vectors; each case calls it once.
+    """
+
+    async def paging() -> tuple[list[DocumentPageShape], list[ListedDocumentShape], list[str]]:
+        made = make_port()
+        port = await made if inspect.isawaitable(made) else made
+        await _store(port, [_chunk(f"{id}#0", _X) for id in _STORED])
+        await port.replace_document("d", "d-v2", [_chunk("d#0", _X)])
+        pages = [await port.list_documents(2)]
+        first = [item["document_id"] for item in pages[0]["items"]]
+        gone = next((id for id in _STORED if id not in first), "")
+        for id in (first[-1] if first else "", gone):
+            await port.delete_document(id)
+        cursor = pages[0].get("cursor")
+        while cursor is not None and len(pages) < 10:
+            pages.append(await port.list_documents(2, cursor))
+            cursor = pages[-1].get("cursor")
+        items = [item for page in pages for item in page["items"]]
+        return pages, items, [id for id in _STORED if id != gone]
+
+    async def bounded() -> None:
+        pages, _, _ = await paging()
+        _same("page sizes", [len(page["items"]) for page in pages], [2, 2, 2])
+        _same("cursors", ["cursor" in page for page in pages], [True, True, False])
+
+    async def once() -> None:
+        _, items, _ = await paging()
+        ids = [item["document_id"] for item in items]
+        _same("listed ids", len(ids), len(set(ids)))
+
+    async def every() -> None:
+        _, items, listed = await paging()
+        _same("listed ids", sorted({item["document_id"] for item in items}), listed)
+
+    async def fingerprints() -> None:
+        _, items, listed = await paging()
+        got = sorted(f"{item['document_id']}:{item['fingerprint']}" for item in items)
+        _same("fingerprints", got, [f"{id}:{id}-v{2 if id == 'd' else 1}" for id in listed])
+
+    cases = [
+        ("a page holds at most limit documents, and only the last page has no cursor", bounded),
+        ("no document is listed twice across the pages", once),
+        (
+            "every document present for the whole paging is listed, and one deleted before its"
+            " page is not",
+            every,
+        ),
+        ("each document is listed with the fingerprint it was last stored with", fingerprints),
+    ]
+    return [ContractCase(name=f"listDocuments: {name}", run=run) for name, run in cases]

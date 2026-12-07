@@ -61,6 +61,7 @@ The whole surface, one line per item, is [`rust/api/rag.txt`](../api/rag.txt). I
 |---|---|
 | `chunk_markdown(markdown, ChunkOptions)` | The `Chunk`s of a document, in order; sizes count Unicode code points and a fenced block is never split |
 | `index_documents(IndexOptions)` | Indexes each `SourceDocument` unless its fingerprint is unchanged, and returns an `IndexReport` (`indexed`, `unchanged`) |
+| `ListableVectorPort` | A `VectorPort` with `list_documents(DocumentListQuery)`, which answers a `DocumentPage` of `ListedDocument`s (id and fingerprint) and a cursor unless it is the last page, so that an application finds every document to erase or re-index; `limit` is from 1 to 1,000. `lugos-testing` declares the same trait (`ListableVectorPortShape`, same JSON forms) and checks an adapter that implements both with `listable_vector_port_contract` |
 | `retriever(RetrieverOptions)` | A `Retriever`, whose `retrieve(query, RetrieveOptions)` gives a `Retrieval` of `Passage`s, under a `MandatoryFilter` (`Fixed` or `computed` from the run's context) |
 | `retrieval_tool(retriever, RetrievalToolOptions)` | The retriever as a `read` tool (`RetrievalTool`) whose input is a `RetrievalInput` and whose result is the citation shape `{ "abstain", "passages" }` |
 | `grounded_citations(GroundedCitationsOptions)` | The grounding guard, a `Middleware` that guides the model when its `CitedFn` names an id no earlier result of the retrieval tool returned in this run; a `FeedbackFn` words the guidance |

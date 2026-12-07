@@ -10,6 +10,7 @@ use lugos_core::{
     VectorHit, VectorPort, VectorQuery, VectorRecord, matches_filter,
 };
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use unicode_normalization::UnicodeNormalization;
@@ -101,6 +102,60 @@ impl EmbeddingPort for HashEmbedder {
     }
 }
 
+/// `list_documents`'s query: at most `limit` documents, after the opaque `cursor`. Start from
+/// [`DocumentListQueryShape::new`] and assign fields.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct DocumentListQueryShape {
+    /// The most documents a page holds, from 1 to 1,000.
+    pub limit: usize,
+    /// The cursor of the page before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+}
+
+impl DocumentListQueryShape {
+    /// The first page of at most `limit` documents.
+    #[must_use]
+    pub fn new(limit: usize) -> Self {
+        Self { limit, cursor: None }
+    }
+}
+
+/// One listed document: its id and the fingerprint it was last stored with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedDocumentShape {
+    /// The document's id.
+    pub document_id: String,
+    /// Its last stored fingerprint.
+    pub fingerprint: String,
+}
+
+/// One page of `list_documents`, and the cursor of the next page unless it is the last.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct DocumentPageShape {
+    /// The listed documents.
+    pub items: Vec<ListedDocumentShape>,
+    /// The next page's cursor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+}
+
+/// A [`VectorPort`] that also lists its documents (ADR 0020, section 7). `lugos-rag` declares the
+/// same trait, `ListableVectorPort`, with the same JSON forms, since this crate cannot depend on
+/// it; a store implements both. `limit` is an integer from 1 to 1,000, another value is a
+/// `config_invalid` error before any read; the cursor is opaque; the last page has none. Every
+/// document present for the whole paging is listed exactly once, one deleted between two pages is
+/// not listed, and the order is stable for unchanged documents.
+pub trait ListableVectorPortShape: VectorPort {
+    /// One page of documents with their fingerprints.
+    fn list_documents(
+        &self,
+        query: DocumentListQueryShape,
+    ) -> BoxFuture<'_, Result<DocumentPageShape, BoxError>>;
+}
+
 /// A [`VectorPort`] held in memory: see [`memory_vector_port`].
 #[derive(Debug, Default)]
 pub struct MemoryVectorPort {
@@ -112,7 +167,9 @@ pub struct MemoryVectorPort {
 /// filter, as [`matches_filter`] defines it, scores them by cosine similarity (0 against a zero
 /// vector), and returns at most `top_k`, by similarity descending, equal similarities by `id`
 /// (compared as UTF-16 code units, as the reference compares strings). A query vector of another
-/// size than a stored one is an error.
+/// size than a stored one is an error. It is a [`ListableVectorPortShape`] too: `list_documents`
+/// lists in ascending order of document id by Unicode code point; the cursor is the last id
+/// listed.
 #[must_use]
 pub fn memory_vector_port() -> MemoryVectorPort {
     MemoryVectorPort::default()
@@ -187,5 +244,33 @@ impl VectorPort for MemoryVectorPort {
         });
         hits.truncate(query.top_k);
         future::ready(Ok(hits)).boxed()
+    }
+}
+
+impl ListableVectorPortShape for MemoryVectorPort {
+    fn list_documents(
+        &self,
+        query: DocumentListQueryShape,
+    ) -> BoxFuture<'_, Result<DocumentPageShape, BoxError>> {
+        if !(1..=1_000).contains(&query.limit) {
+            let error =
+                LugosError::config("memoryVectorPort: `limit` is an integer from 1 to 1,000");
+            return future::ready(Err(error.into())).boxed();
+        }
+        // `String`'s order is that of UTF-8 bytes, which is the order of code points.
+        let mut after: Vec<ListedDocumentShape> = self
+            .documents()
+            .iter()
+            .filter(|(id, ..)| query.cursor.as_ref().is_none_or(|cursor| id > cursor))
+            .map(|(id, fingerprint, _)| ListedDocumentShape {
+                document_id: id.clone(),
+                fingerprint: fingerprint.clone(),
+            })
+            .collect();
+        after.sort_by(|a, b| a.document_id.cmp(&b.document_id));
+        let more = after.len() > query.limit;
+        after.truncate(query.limit);
+        let cursor = more.then(|| after.last().map(|last| last.document_id.clone())).flatten();
+        future::ready(Ok(DocumentPageShape { items: after, cursor })).boxed()
     }
 }

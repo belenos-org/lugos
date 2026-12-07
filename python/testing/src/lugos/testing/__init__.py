@@ -59,8 +59,14 @@ from ._store_contracts import (
     conversation_store_contract,
     run_store_contract,
 )
-from ._vector_contract import vector_port_contract
-from ._vectors import hash_embedder, memory_vector_port
+from ._vector_contract import listable_vector_port_contract, vector_port_contract
+from ._vectors import (
+    DocumentPageShape,
+    ListableVectorPortShape,
+    ListedDocumentShape,
+    hash_embedder,
+    memory_vector_port,
+)
 
 __all__ = [
     "Address",
@@ -73,9 +79,12 @@ __all__ = [
     "CassetteResponse",
     "CassetteTextField",
     "ContractCase",
+    "DocumentPageShape",
     "FakeModel",
     "LifecycleShape",
     "ListQueryShape",
+    "ListableVectorPortShape",
+    "ListedDocumentShape",
     "ManagedApprovalStoreShape",
     "ManagedConversationStoreShape",
     "ManagedRunStoreShape",
@@ -108,6 +117,7 @@ __all__ = [
     "find_key_like",
     "fixed_clock",
     "hash_embedder",
+    "listable_vector_port_contract",
     "memory_conversation_store",
     "memory_prompt_source",
     "memory_vector_port",
