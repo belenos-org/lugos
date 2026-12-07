@@ -199,6 +199,23 @@ if (kids.join() !== 'acme-1,acme-1,acme-2' || opened.length !== 3) throw new Err
 
 Keep the count where you keep the key, and change both in one transaction: every process that seals with a key shares its count, or reserves a block of counts in advance and leaves the unused part of its block behind. A retired key stays in the ring for as long as values it sealed are kept; once they are all deleted or pruned, it can leave the ring.
 
+### In Python and Rust
+
+The Python and Rust implementations give the same wrappers, entries and envelopes: a store sealed in one language opens in the others ([Python README](../../python/governance/README.md), [Rust README](../../rust/governance/README.md)). Two things differ, the key's shape and where the cipher comes from.
+
+- **Python** (`lugos.governance`): `scoped(store, {"tenant": "acme", "labels": {...}})`, `audited(store, AuditOptions(sink=sink, clock=clock))`, `audited_desk`, `audited_agent` and `forget(stores, labels=..., scope=...)`; an entry is a dict with snake_case keys, and `audit_entry_to_json(entry)` writes the reference's JSON form (divergence D-31). A `KeyRing` gives raw 32-byte keys: `current(scope)` returns a `CurrentKey(id=..., key=...)` and `by_id(id, scope)` the bytes or None, either of them async if you like. lugos has no runtime dependency, so the AES-256-GCM is yours, passed once as an AEAD factory: given a 32-byte key, it returns an object with `encrypt(nonce, data, associated_data)` and `decrypt(nonce, data, associated_data)`. `encrypted` checks it against a NIST test vector before sealing anything and refuses any other cipher with `config_invalid`. With the `cryptography` library installed, its `AESGCM` class is that factory:
+
+  ```python
+  from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+  from lugos.governance import EncryptOptions, encrypted
+
+  runs = encrypted(inner_runs, EncryptOptions(keys=my_key_ring, aead=AESGCM))
+  ```
+
+  lugos draws each IV itself, and a value that does not open raises `store_decrypt_failed` with no cause or context attached, so no plaintext travels with the error (D-44, D-45).
+- **Rust** ([`lugos-governance`](../../rust/governance/README.md)): `scoped(store, ScopeShape::tenant("acme"))`, `audited(store, AuditOptions::new(sink, clock))`, `audited_desk`, `audited_agent` (an `AuditedAgent` with its own `run` and `resume`, D-38) and `forget(&stores, &labels, &scope)`. A `KeyRing` gives raw keys, `[u8; 32]`, so a key of the wrong length cannot be written: `current(scope)` returns `CurrentKey::new(id, key)` and `by_id(id, scope)` an `Option<[u8; 32]>` (D-41). `encrypted(store, EncryptOptions::new(keys))` seals with the `aes-gcm` crate and draws each IV from the operating system through `getrandom`. On `wasm32-unknown-unknown` there is no operating-system random source: choose a `getrandom` backend in your application to build there.
+
 ## Failure cases
 
 - **An empty tenant, a limit outside 1 to 1,000, a non-finite time, a foreign cursor, a `prune` without a finite `before` or a `forget` with empty labels.** The call rejects and changes nothing; lugos's adapters and wrappers reject with `LugosConfigError`.

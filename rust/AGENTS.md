@@ -27,7 +27,7 @@ Rules for the Rust implementation under `rust/`, on top of the [root contract](.
 - Integration tests under each crate's `tests/`, named `acceptance_*.rs`, `unit_*.rs`, `usage_*.rs` and `conformance_*.rs`; shared doubles in `tests/support/mod.rs`. Unit tests inside `src/` only in files named `tests.rs`. Every test is driven by `futures::executor::block_on`.
 - **Traceability.** A test file that ports reference tests starts with `//! Ports: <reference file>`, and each `#[test]` function's first `///` paragraph is the reference entry's title, verbatim, wrapped over lines if needed (`check-parity` joins them). A file with no reference counterpart says `//! Ports: none`; a title there starts with a criterion ID only when the test carries that criterion's *then* clause (`check-criteria` reads it for M15).
 - Fixtures are read in place from `conformance/` (through `env!("CARGO_MANIFEST_DIR")`), never copied. Expected values come from the reference's fixtures and tests, never from the code under test.
-- Coverage: `lugos-core`, `lugos-tools`, `lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel` and `lugos-models` at least 90 % of lines and 85 % of regions on 1.85.1 (`RS_COVERED`).
+- Coverage: `lugos-core`, `lugos-tools`, `lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, `lugos-context`, `lugos-models` and `lugos-governance` at least 90 % of lines and 85 % of regions on 1.85.1 (`RS_COVERED`).
 
 ## Commands
 

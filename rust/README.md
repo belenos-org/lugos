@@ -1,6 +1,6 @@
 # lugos in Rust
 
-> **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-models`). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
+> **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-context`, `lugos-models` and `lugos-governance`, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
 
 lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`typescript/packages/`](../typescript/packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
 
@@ -16,7 +16,9 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 | `lugos-rag` | [`rag/`](rag/README.md) | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing |
 | `lugos-evals` | [`evals/`](evals/README.md) | Golden-set datasets and reports, thresholds, comparisons, feedback records, built-in scorers and judges |
 | `lugos-otel` | [`otel/`](otel/README.md) | Spans and metrics of the GenAI semantic conventions for agent runs, through the caller's tracer and meter |
-| `lugos-models` | [`models/`](models/README.md) | Model combinators (fallback, routing, cached replies, rate limiting) and a prompt cache, over the caller's stores and limiters |
+| `lugos-context` | [`context/`](context/README.md) | Compaction, tool selection and redaction of model requests, as middleware on the `prepare_model` hook (wave 3) |
+| `lugos-models` | [`models/`](models/README.md) | Model combinators (fallback, routing, cached replies, rate limiting) and a prompt cache, over the caller's stores and limiters (wave 3) |
+| `lugos-governance` | [`governance/`](governance/README.md) | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and stores sealed with AES-256-GCM under the caller's keys (wave 3) |
 
 ## What is the same, and what is Rust's
 
@@ -42,9 +44,10 @@ Each crate's public API, one line per item, is in [`rust/api/`](api/), generated
 ## Non-goals
 
 - No async runtime, no HTTP client, no OpenTelemetry crate and no validation library: the caller brings them (ADR 0018, sections 6, 7 and 13).
+- No background work: a cached model's writes and a prompt cache's revalidations wait for the caller to drive `flush()` and `refresh()` (ADR 0021, section 4).
 - No cancellation of a running tool on abort: the run ends at once, and the caller decides what happens to the tool calls in `RunHandle::residual()`.
 - No language binding or shared native core: this is a separate implementation of the same specification.
-- Protocols, web adapters, `context` and `governance` have no Rust implementation.
+- Protocols and web adapters have no Rust implementation.
 
 ## Working on it
 
