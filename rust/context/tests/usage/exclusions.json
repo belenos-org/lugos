@@ -1,0 +1,5 @@
+{
+  "Select": "A type alias for the boxed function `ToolSelectionOptions::select` holds: a caller passes a closure to `ToolSelectionOptions::new` and the compiler names the type, as usage_offer_only_the_tools_a_step_needs.rs does.",
+  "Summarize": "A type alias for the boxed function `CompactionOptions::summarize` holds: a caller passes a closure to `CompactionOptions::new` and the compiler names the type, as usage_keep_a_long_run_inside_the_context_window.rs does.",
+  "Trigger": "A type alias for the boxed function `CompactionOptions::trigger` holds: a caller passes a closure to `CompactionOptions::new` and the compiler names the type, as usage_keep_a_long_run_inside_the_context_window.rs does."
+}

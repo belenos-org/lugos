@@ -1,0 +1,52 @@
+#[must_use] pub fn lugos_context::RedactWhere::as_str(self) -> &'static str
+#[must_use] pub fn lugos_context::redact_messages(messages: &[Message], redact: &dyn Fn(&str, RedactWhere) -> String) -> Vec<Message>
+#[must_use] pub fn lugos_context::redaction<C: 'static>(redact: Redact) -> Middleware<C>
+#[must_use] pub fn lugos_context::tool_selection<C: Send + Sync + 'static>(options: ToolSelectionOptions<C>) -> Middleware<C>
+#[non_exhaustive] pub struct lugos_context::CompactionOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_context::Summary { … }
+#[non_exhaustive] pub struct lugos_context::ToolSelectionOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_context::TriggerView<'a> { … }
+impl Clone for RedactWhere
+impl Clone for Summary
+impl Copy for RedactWhere
+impl Debug for RedactWhere
+impl Debug for Summary
+impl Eq for RedactWhere
+impl Hash for RedactWhere
+impl PartialEq for RedactWhere
+impl PartialEq for Summary
+impl StructuralPartialEq for RedactWhere
+impl StructuralPartialEq for Summary
+impl<'a> Debug for TriggerView<'a>
+pub enum lugos_context::RedactWhere
+pub field lugos_context::CompactionOptions::chunk_steps: u64
+pub field lugos_context::CompactionOptions::keep_steps: u64
+pub field lugos_context::CompactionOptions::memo: Arc<dyn CompactionMemo>
+pub field lugos_context::CompactionOptions::namespace: Option<String>
+pub field lugos_context::CompactionOptions::on_usage: Option<OnUsage<C>>
+pub field lugos_context::CompactionOptions::summarize: Summarize<C>
+pub field lugos_context::CompactionOptions::trigger: Trigger
+pub field lugos_context::Summary::text: String
+pub field lugos_context::Summary::usage: Option<ReportedUsage>
+pub field lugos_context::ToolSelectionOptions::always: Vec<String>
+pub field lugos_context::ToolSelectionOptions::end_on: Option<String>
+pub field lugos_context::ToolSelectionOptions::select: Select<C>
+pub field lugos_context::TriggerView::messages: &'a [Message]
+pub field lugos_context::TriggerView::request_bytes: u64
+pub field lugos_context::TriggerView::usage: Usage
+pub fn lugos_context::CompactionMemo::get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Option<String>, BoxError>>
+pub fn lugos_context::CompactionMemo::set<'a>(&'a self, key: &'a str, text: &'a str) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_context::CompactionOptions::new<T, S>(trigger: T, summarize: S, keep_steps: u64, chunk_steps: u64, memo: Arc<dyn CompactionMemo>) -> Self where T: Fn(&TriggerView<'_>) -> bool + Send + Sync + 'static, S: Fn(Vec<Message>, StepContext<C>) -> BoxFuture<'static, Result<Summary, BoxError>> + Send + Sync + 'static
+pub fn lugos_context::Summary::new(text: impl Into<String>) -> Self
+pub fn lugos_context::ToolSelectionOptions::new<S>(select: S) -> Self where S: Fn(&StepContext<C>, &[ToolSpec]) -> BoxFuture<'static, Result<Vec<String>, BoxError>> + Send + Sync + 'static
+pub fn lugos_context::compaction<C: Send + Sync + 'static>(options: CompactionOptions<C>) -> Result<Middleware<C>, LugosError>
+pub trait lugos_context::CompactionMemo: Send + Sync
+pub type lugos_context::OnUsage<C> = Arc<dyn Fn(ReportedUsage, &StepContext<C>) + Send + Sync>
+pub type lugos_context::Redact = Arc<dyn Fn(&str, RedactWhere) -> String + Send + Sync>
+pub type lugos_context::Select<C> = Arc<dyn Fn(&StepContext<C>, &[ToolSpec]) -> BoxFuture<'static, Result<Vec<String>, BoxError>> + Send + Sync>
+pub type lugos_context::Summarize<C> = Arc<dyn Fn(Vec<Message>, StepContext<C>) -> BoxFuture<'static, Result<Summary, BoxError>> + Send + Sync>
+pub type lugos_context::Trigger = Arc<dyn Fn(&TriggerView<'_>) -> bool + Send + Sync>
+pub variant lugos_context::RedactWhere::Assistant
+pub variant lugos_context::RedactWhere::ToolArguments
+pub variant lugos_context::RedactWhere::ToolResult
+pub variant lugos_context::RedactWhere::User

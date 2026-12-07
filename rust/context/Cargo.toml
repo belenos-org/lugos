@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-context"
+description = "Context control for lugos agents: compact a long transcript with your summarizer, offer the tools a step needs, and redact what a model call sends."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+
+[dependencies]
+lugos-core = { path = "../core", version = "0.1.0" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+futures = { workspace = true }
+
+[dev-dependencies]
+lugos-testing = { path = "../testing", version = "0.1.0" }
+futures = { workspace = true, features = ["executor"] }
