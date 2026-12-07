@@ -1,254 +1,223 @@
-# lugos
+# Lugos
 
-**Build AI agents you can test offline, keep within budget and run in production, with no lock-in and no toll.**
+**Build AI agents you can test offline, run within a budget, and connect to the models and services you choose.**
 
 [![CI](https://github.com/belenos-org/lugos/actions/workflows/ci.yml/badge.svg)](https://github.com/belenos-org/lugos/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@lugos/core?label=%40lugos%2Fcore)](https://www.npmjs.com/package/@lugos/core)
 [![Licence: CeCILL-C](https://img.shields.io/badge/licence-CeCILL--C-blue)](#licence)
 
-lugos is a small TypeScript library for building AI agents: a model that calls your tools, step by step, until it can answer. It runs on Bun and Node, talks to any inference endpoint, and keeps every outside service (models, stores, queues) behind an adapter that your application chooses.
+Lugos is a free-software SDK for building agents that call your tools and stream typed events as they run. Your application supplies the model, tools and storage. Lugos runs the agent loop, applies step and token limits, and can pause for human approval or resume from a checkpoint.
 
-> **Status.** Version 0.9.0 is [on npm](https://www.npmjs.com/package/@lugos/core) for 13 of the 16 packages listed below. `@lugos/models`, `@lugos/context` and `@lugos/governance` are on `main`, for the next release. Until 1.0.0, a minor release may break the API ([versioning](docs/versioning.md)).
+## Choose your SDK
 
-<br>
-
-## Why lugos
-
-An agent that works in a demo takes an afternoon. Running one in production raises other questions, and lugos answers each one in the library itself, with no service to subscribe to:
-
-| In production… | lugos gives you | Read |
+| Language | Availability | Start here |
 |---|---|---|
-| every test calls a paid model and gives a different answer | a scripted fake model, record and replay of HTTP exchanges, a fixed clock and ids: tests run in milliseconds with the network denied | [testing](docs/guides/testing.md) |
-| one run loops and nobody notices until the invoice | step and token budgets on every run, an explicit stop reason, and a hook of yours to cap spending | [core](docs/guides/core.md) |
-| a tool writes before anyone approved it | tools that declare their effect (`read`, `write`, `external`) and approvals stored and resumed exactly once | [hitl](docs/guides/hitl.md) |
-| a deploy kills a run, or runs a payment twice | durable runs: the run is saved at each step and resumes after a restart, and a write tool gets an idempotency key so it never runs twice | [ADR 0008](docs/decisions/0008-durable-runs.md) |
-| the framework picks a vendor for you | no default model, endpoint or vendor SDK: any endpoint that speaks chat completions (the format most hosted and local servers accept), Open Responses or the Messages API | [provider-http](docs/guides/provider-http.md) |
-| it sends telemetry home, or sells the feature you need | one edition, all free software, no telemetry, no implicit network call, checked by CI on every commit | [ADR 0001](docs/decisions/0001-foundations.md) |
-| it pulls half of npm | `@lugos/core` has one runtime dependency (`@standard-schema/spec`, types only) and unpacks to 0.2 MB; you add only the packages you use | [ADR 0009](docs/decisions/0009-core-size-target.md) |
+| TypeScript | Reference SDK. Version 0.9.0 is on npm for 13 packages. Runs on Bun 1.4+ or Node.js 22+. | [Quickstart](#typescript) · [Core guide](docs/guides/core.md) |
+| Python | Pre-alpha SDK for Python 3.11+. Eight packages available from source. | [Quickstart](#python) · [Python SDK](python/README.md) |
+| Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Eight crates available from source. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
 
-<br>
+All three SDKs cover the agent loop, test helpers, HTTP inference, tools, approvals, retrieval, evaluations and OpenTelemetry. Python and Rust are independent implementations tested against shared fixtures from the TypeScript reference. See the [Python parity map](conformance/parity/python.md), [Rust parity map](conformance/parity/rust.md) and [known differences](conformance/divergences.md).
+
+Use TypeScript for the AG-UI, A2UI, Elysia, MCP and A2A packages. The TypeScript `models`, `context` and `governance` packages are available from the repository for the next release. See the [versioning policy](docs/versioning.md) for API stability before 1.0.
 
 ## Quickstart
 
-```sh
-bun add @lugos/core @lugos/tools @lugos/testing zod   # or: npm install …
+Each example runs the same one-step agent with a scripted model. After setup, it needs no API key or network connection and prints:
+
+```text
+Hello from Lugos!
 ```
 
-This agent runs as is, with no API key and no network: the model is scripted.
+<a name="typescript"></a>
+<details>
+<summary>TypeScript</summary>
+
+
+Create a project and install the released packages:
+
+```sh
+mkdir lugos-hello-ts
+cd lugos-hello-ts
+npm init -y
+npm pkg set type=module
+npm install @lugos/core@0.9.0 @lugos/testing@0.9.0
+```
+
+Save as `hello.ts`:
 
 ```ts runnable
 import { defineAgent } from '@lugos/core'
 import { fakeModel } from '@lugos/testing'
-import { defineTool } from '@lugos/tools'
-import { z } from 'zod'
 
-// 1. A tool: a typed input, a declared effect, and your code.
-const weather = defineTool({
-  name: 'weather',
-  description: 'Give the weather forecast for a city.',
-  input: z.object({ city: z.string() }),
-  effect: 'read',
-  execute: ({ city }) => (city === 'Lyon' ? 'sunny, 21 °C' : 'unknown'),
-})
-
-// 2. A model. Here a script: first a tool call, then an answer. In production, an HTTP model.
-const model = fakeModel([
-  [
-    { type: 'tool-call', callId: 'c1', name: 'weather', input: '{"city":"Lyon"}' },
-    { type: 'finish', finishReason: { unified: 'tool-calls' }, usage: { inputTokens: 50, outputTokens: 9 } },
-  ],
-  [
-    { type: 'text-delta', delta: 'It will be sunny in Lyon, 21 °C.' },
-    { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: 70, outputTokens: 11 } },
-  ],
-])
-
-// 3. An agent with a budget, then a run.
 const agent = defineAgent({
-  name: 'forecaster',
-  instructions: 'Answer weather questions with the weather tool only.',
-  model,
-  tools: [weather],
-  budget: { maxSteps: 4, maxOutputTokens: 500 },
+  name: 'greeter',
+  model: fakeModel([
+    [
+      { type: 'text-delta', delta: 'Hello from Lugos!' },
+      { type: 'finish', finishReason: { unified: 'stop' } },
+    ],
+  ]),
+  budget: { maxSteps: 1 },
 })
 
-const run = agent.run('What is the weather in Lyon?')
-for await (const event of run) {
-  if (event.type === 'tool.call') console.log('tool call:', event.call.name)
+const { output, stopReason } = await agent.run('Say hello').result
+if (stopReason !== 'end' || output !== 'Hello from Lugos!') {
+  throw new Error('The greeter did not finish as expected')
 }
-const { output, stopReason, usage } = await run.result
-console.log(stopReason, output, usage.inputTokens) // end, "It will be sunny in Lyon, 21 °C.", 120
-if (stopReason !== 'end') throw new Error(`the run stopped with ${stopReason}`)
+console.log(output)
 ```
 
-**To use a real model**, replace the script with an adapter for your endpoint. The key is read at each request and never stored:
-
-```ts
-import { httpProvider } from '@lugos/provider-http'
-
-declare function readSecret(name: string): string // your secret store or environment
-
-const provider = httpProvider({
-  name: 'my-provider',
-  baseURL: 'https://inference.example.com/v1', // any chat-completions endpoint
-  apiKey: () => readSecret('INFERENCE_API_KEY'),
-})
-
-// Then, in defineAgent: model: provider.chat('my-model')
-// provider.responses(…) and provider.messages(…) speak the two other formats.
-export const model = provider.chat('my-model')
+```sh
+bun run hello.ts
+# Or with Node.js 22+
+node --experimental-strip-types hello.ts
 ```
 
-Next step: the [core guide](docs/guides/core.md), a complete program explained line by line.
+[Add a tool to your agent](typescript/examples/agent-with-tool) or [connect an HTTP model](docs/guides/provider-http.md).
 
-<br>
+</details>
 
-## How it works
+### Get the source for Python or Rust
 
-```mermaid
-flowchart LR
-  app["Your application<br/>services, policies, keys"]
-  subgraph lugos["lugos"]
-    agent["Agent<br/>tool loop, budgets"]
-    events["Typed events"]
-  end
-  subgraph adapters["Adapters you pass in"]
-    model["Model<br/>any HTTP endpoint"]
-    stores["Stores<br/>runs, approvals, vectors"]
-    remote["Tools<br/>yours, MCP, A2A"]
-  end
-  app -->|"run(input, context)"| agent
-  agent --> model
-  agent --> stores
-  agent --> remote
-  agent --> events
-  events --> ui["UI (AG-UI)"]
-  events --> traces["Traces (OpenTelemetry)"]
-  events --> tests["Tests"]
+Start at the root of a Lugos checkout that contains the `python/` and `rust/` directories. For a new checkout:
+
+```sh
+git clone https://github.com/belenos-org/lugos.git
+cd lugos
 ```
 
-What you just ran, in a picture. The core knows only interfaces, called *ports*; you give it *adapters* that implement them: an HTTP model, your database, your tools. MCP and A2A are open protocols for remote tools and remote agents; AG-UI is an open protocol for streaming a run to a web page. Every run is a stream of typed events, and the final result is computed from that stream, so your UI, your logs and your tests all see the same thing.
+<a name="python"></a>
+<details>
+<summary>Python</summary>
 
-<br>
 
-## How lugos compares
+Start at the [root of your Lugos checkout](#get-the-source-for-python-or-rust).
 
-Checked on 7 December 2026 in each project's own code, package manifest and pricing page. The full table, with every source and three more criteria, is in **[docs/comparison.md](docs/comparison.md)**.
+Save as `hello.py`:
 
-| | Telemetry by default | A model given as a string, or none | Paid layer around the library | Core npm package |
-|---|---|---|---|---|
-| **lugos** | none | no default: you pass an adapter | none | 1 dependency, 0.2 MB |
-| LangChain.js / LangGraph.js | none (opt-in) | vendor guessed from the name | platform, paid agent server | 7 deps, 8.0 MB |
-| Mastra | **on** | resolved through a model catalogue | platform, licence-key code in `ee/` | 30 deps, 44.2 MB |
-| Strands Agents | none | a cloud vendor's model | none | 9 deps, 5.7 MB |
-| CrewAI | **on** | a vendor's model | platform | Python only |
-| AI SDK | opt-in | sent to a hosted gateway | hosted gateway | 3 deps, 8.6 MB |
-| OpenAI Agents JS | **on** (Node) | the vendor's model | none in the library | 4 deps, 11.1 MB |
+```python
+import asyncio
 
-Budgets, human approval and resumable state now exist almost everywhere: lugos does not claim them alone. These frameworks have strengths lugos does not try to match: many more integrations, hosted studios, Python-first APIs and large communities. **Pick lugos** when you want a small library you fully own, tests that never touch the network, and no vendor in the dependency tree. **Pick another** when you want a platform. Harness², often cited next to them, is a research method from Google for improving an agent's harness, not an SDK: see [the comparison page](docs/comparison.md#harness).
+from lugos.core import Budget, FinishPart, FinishReason, TextDeltaPart, define_agent
+from lugos.testing import fake_model
 
-<br>
+agent = define_agent(
+    name="greeter",
+    model=fake_model([
+        [
+            TextDeltaPart(delta="Hello from Lugos!"),
+            FinishPart(finish_reason=FinishReason(unified="stop")),
+        ],
+    ]),
+    budget=Budget(max_steps=1),
+)
 
-## Find your way
 
-| I want to… | Go to |
+async def main():
+    result = await agent.run("Say hello").result
+    assert result.stop_reason == "end" and result.output == "Hello from Lugos!"
+    print(result.output)
+
+
+asyncio.run(main())
+```
+
+Run it with the core and testing packages directly from the checkout:
+
+```sh
+PYTHONPATH="$PWD/python/core/src:$PWD/python/testing/src" python3 hello.py
+```
+
+[Explore the Python packages and workspace](python/README.md).
+
+</details>
+
+<a name="rust"></a>
+<details>
+<summary>Rust</summary>
+
+
+From the [root of your Lugos checkout](#get-the-source-for-python-or-rust), create a sibling project and add the source crates by path:
+
+```sh
+lugos_source="$PWD"
+cargo new --bin ../lugos-hello-rust
+cd ../lugos-hello-rust
+cargo add --path "$lugos_source/rust/core"
+cargo add --path "$lugos_source/rust/testing"
+cargo add futures@0.3.34 --no-default-features --features executor
+```
+
+Replace `src/main.rs` with:
+
+```rust
+use futures::executor::block_on;
+use lugos_core::{
+    AgentOptions, Budget, FinishReason, LugosError, ModelStreamPart, RunOptions, StopReason,
+    UnifiedFinishReason, define_agent,
+};
+use lugos_testing::fake_model;
+use std::sync::Arc;
+
+fn main() -> Result<(), LugosError> {
+    let model = fake_model(vec![vec![
+        ModelStreamPart::TextDelta { delta: "Hello from Lugos!".into() },
+        ModelStreamPart::Finish {
+            finish_reason: FinishReason { unified: UnifiedFinishReason::Stop, raw: None },
+            usage: None,
+        },
+    ]]);
+    let mut options = AgentOptions::<()>::default();
+    options.name = "greeter".into();
+    let agent = define_agent(Arc::new(model), Budget::new(1), options)?;
+    let result = block_on(agent.run("Say hello", RunOptions::default())?.result());
+    let output = result.output.as_ref().and_then(|value| value.as_str());
+    assert_eq!(result.stop_reason, Some(StopReason::End));
+    assert_eq!(output, Some("Hello from Lugos!"));
+    println!("{}", output.expect("the greeter returned text"));
+    Ok(())
+}
+```
+
+```sh
+cargo run --quiet
+```
+
+[Explore the Rust crates and bring your own model or executor](rust/README.md).
+
+</details>
+
+## Why Lugos
+
+- **Test the whole agent offline.** Script model replies, replay recorded HTTP exchanges, and supply fixed clocks and IDs. [Testing guide](docs/guides/testing.md)
+- **Control each run.** Set step and token budgets, inspect the stop reason, and use hooks for application policies such as spending limits. [Core guide](docs/guides/core.md)
+- **Pause before a sensitive action.** Gate tool calls on approval and use your own run store to recover from a restart. Durable runs give write and external tools idempotency keys that your adapters can honour. [Human approval guide](docs/guides/hitl.md) · [Durable runs design](docs/decisions/0008-durable-runs.md)
+- **Keep control of network access.** You provide the model endpoint and service adapters. The HTTP adapter supports Chat Completions, Open Responses and the Messages API. OpenTelemetry reporting is opt-in through your tracer. [HTTP provider guide](docs/guides/provider-http.md) · [Telemetry guide](docs/guides/otel.md)
+
+The SDK is free software under CeCILL-C. It has no hosted-service requirement, paid SDK tier or built-in telemetry reporting. See the [project foundations](docs/decisions/0001-foundations.md) and the [sourced framework comparison](docs/comparison.md).
+
+## What are you building?
+
+| If you want to… | Try this next |
 |---|---|
-| Build my first agent | [core guide](docs/guides/core.md), then [tools](docs/guides/tools.md) |
-| Test an agent without a network | [testing guide](docs/guides/testing.md) |
-| Connect a model endpoint | [provider-http guide](docs/guides/provider-http.md) |
-| Ask a human before a tool writes | [hitl guide](docs/guides/hitl.md) |
-| Answer from my own documents | [rag guide](docs/guides/rag.md) |
-| Stream to a web UI | [ag-ui guide](docs/guides/ag-ui.md), [elysia guide](docs/guides/elysia.md) |
-| Use MCP servers or remote agents | [mcp guide](docs/guides/mcp.md), [a2a guide](docs/guides/a2a.md) |
-| Measure quality | [evals guide](docs/guides/evals.md) |
-| Trace runs | [otel guide](docs/guides/otel.md) |
-| See complete applications | [examples](#examples) |
-| Read every feature in detail | [docs/features.md](docs/features.md) |
+| Call a typed tool from a model | [Agent with a tool](typescript/examples/agent-with-tool) |
+| Answer questions from your own documents with citations | [Reader conversation](typescript/examples/reader-conversation/README.md) · [Retrieval guide](docs/guides/rag.md) |
+| Let an editor review a draft before publishing | [Summary to validate](typescript/examples/summary-to-validate/README.md) |
+| Recover a durable run with an audit trail | [Governed run](typescript/examples/governed-run) |
+| Catch quality regressions in CI | [Golden-set example](typescript/examples/golden-set/README.md) · [Evaluation guide](docs/guides/evals.md) |
+| Stream to a web UI or connect remote tools and agents | [AG-UI](docs/guides/ag-ui.md) · [MCP](docs/guides/mcp.md) · [A2A](docs/guides/a2a.md) |
 
-<br>
+See the [TypeScript package reference](docs/features.md), [all TypeScript examples](typescript/examples), [standards and conformance](docs/standards.md), and the [roadmap](docs/roadmap.md).
 
-## Packages
+## Get involved
 
-Install only what you need: every package builds on `@lugos/core`, and none pulls a vendor SDK.
-
-```mermaid
-flowchart LR
-  core["@lugos/core<br/>agents, tool loop, budgets,<br/>events, durable runs"]
-  core --> build["Build<br/>tools · models · context · provider-http"]
-  core --> trust["Trust<br/>hitl · governance · rag"]
-  core --> connect["Connect<br/>ag-ui · a2ui · elysia · mcp · a2a"]
-  core --> check["Check<br/>testing · evals · otel"]
-```
-
-| Package | What it is for |
-|---|---|
-| [`@lugos/core`](typescript/packages/core/README.md) | Agents, the tool loop, budgets, cancellation, middleware, events, conversations, durable runs |
-| [`@lugos/provider-http`](typescript/packages/provider-http/README.md) | Models, embeddings and transcription over any HTTP endpoint: chat completions, Open Responses, Messages API |
-| [`@lugos/tools`](typescript/packages/tools/README.md) | Typed tools with validation, timeouts, size caps, retries; a subagent as a tool |
-| [`@lugos/models`](typescript/packages/models/README.md) | Fallback, routing, response caching and rate limiting of model calls; prompt sources |
-| [`@lugos/context`](typescript/packages/context/README.md) | Compaction, per-step tool selection and redaction of model requests |
-| [`@lugos/hitl`](typescript/packages/hitl/README.md) | Approvals, questions to the user, review queues, durable runs over a store |
-| [`@lugos/governance`](typescript/packages/governance/README.md) | Tenant-scoped stores, erasure by subject, audit trail, stores sealed with your keys |
-| [`@lugos/rag`](typescript/packages/rag/README.md) | Chunking, indexing, retrieval with mandatory filters, citations, a grounding guard |
-| [`@lugos/ag-ui`](typescript/packages/ag-ui/README.md) | A run as AG-UI events over Server-Sent Events |
-| [`@lugos/a2ui`](typescript/packages/a2ui/README.md) | A2UI surfaces from tool results, checked against your catalogue |
-| [`@lugos/elysia`](typescript/packages/elysia/README.md) | An Elysia plugin that serves agents over AG-UI |
-| [`@lugos/mcp`](typescript/packages/mcp/README.md) | MCP servers' tools as lugos tools |
-| [`@lugos/a2a`](typescript/packages/a2a/README.md) | A remote A2A agent as a tool |
-| [`@lugos/testing`](typescript/packages/testing/README.md) | Fake models, record and replay, network denial, fixed clock and ids, contract suites |
-| [`@lugos/evals`](typescript/packages/evals/README.md) | Scorers, golden sets, judges, reports and CI thresholds |
-| [`@lugos/otel`](typescript/packages/otel/README.md) | Opt-in OpenTelemetry spans and metrics, in your tracer |
-
-All packages share one version. [docs/versioning.md](docs/versioning.md) says what the public API is, and [docs/standards.md](docs/standards.md) lists each standard lugos follows with the tests that prove it.
-
-<br>
-
-## Examples
-
-Each example runs offline in CI, with scripted models.
-
-| Example | What it shows |
-|---|---|
-| [agent-with-tool](typescript/examples/agent-with-tool) | The smallest agent, on Bun and Node |
-| [reader-conversation](typescript/examples/reader-conversation/README.md) | A grounded chat with citations, follow-up questions and answer cards in the browser |
-| [summary-to-validate](typescript/examples/summary-to-validate/README.md) | An editor approves, edits or refuses a write, even after a restart |
-| [governed-run](typescript/examples/governed-run) | A durable, audited, encrypted run, killed, recovered and resumed |
-| [golden-set](typescript/examples/golden-set/README.md) | A 30-question golden set scored in CI |
-
-More in [`typescript/examples/`](typescript/examples): subagent approvals, trace propagation, shared redaction, compaction.
-
-<br>
-
-## What lugos is not
-
-**Not a platform:** no hosted service, dashboard or console. **Not your policy:** what is published, who may approve and how much a user may spend are your rules, applied in hooks. **Not your storage:** runs, vectors and conversations live in your stores, behind ports. **Not a compliance claim:** `@lugos/governance` gives mechanisms; certification is your process.
-
-<br>
-
-## Requirements
-
-Bun 1.4 or later, or Node 22 or later (tested on 22, 24 and 26); TypeScript 5, ESM only; any inference endpoint that speaks chat completions, Open Responses or the Messages API.
-
-**Python and Rust.** [`python/`](python/README.md) and [`rust/`](rust/README.md) hold hand-written implementations of eight packages (pre-alpha, not published). The TypeScript tests are their specification, checked by [parity maps](conformance/parity/python.md), and a durable run started in one language resumes in another ([ADR 0018](docs/decisions/0018-multi-language-ports.md)).
+- **Ask a usage question or share what you are building.** Open a [GitHub issue](https://github.com/belenos-org/lugos/issues/new) with your SDK language, what you are trying to do and where you got stuck.
+- **Report a bug.** Include the SDK version or commit, your runtime, a small example and the expected and actual output. Search [existing issues](https://github.com/belenos-org/lugos/issues) first.
+- **Contribute a fix, example or guide.** Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Sign off commits with `git commit -s` (DCO).
+- **Report a vulnerability privately.** Follow the [security policy](SECURITY.md).
 
 **Repository layout.** One folder per language ([ADR 0019](docs/decisions/0019-symmetric-language-layout.md)): [`typescript/`](typescript/AGENTS.md) holds the reference, its packages under `typescript/packages/`, their API snapshots under `typescript/api/` and the runnable examples under `typescript/examples/`; [`python/`](python/README.md) and [`rust/`](rust/README.md) each hold an implementation and its API snapshots under `api/`. What the languages share stays at the root: the cross-language suite in [`conformance/`](conformance/divergences.md), the documents in [`docs/`](docs/), the gates in [`scripts/`](scripts/AGENTS.md), and the Bun workspace that runs them.
 
-<br>
-
-## Contributing
-
-Read [AGENTS.md](AGENTS.md), then the `AGENTS.md` of the folder you change: the rules apply to every contributor, human or AI. Each commit carries a `Signed-off-by` line (DCO). Past and planned milestones are in the [roadmap](docs/roadmap.md). Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) says. lugos has a sibling, [belisama](https://github.com/belenos-org/belisama), a free editing library for structured articles, with the same promises. Neither depends on the other, except belisama's optional `@belisama/ai`.
-
-<br>
-
 ## Licence
 
-lugos is free software under the **CeCILL-C** licence (SPDX: `CECILL-C`), a weak copyleft licence under French law, made for libraries:
-
-- **You may use lugos in any software, proprietary included.** Keep its notices, and say in an "About" or "Third-party licences" page that your software uses lugos under CeCILL-C.
-- **If you distribute a modified lugos**, your changes to lugos stay under CeCILL-C, and you give access to their source.
-- CeCILL-C is free software according to the FSF. It is not OSI-approved, and a GPL program cannot include lugos.
-
-The texts are in [LICENSE](LICENSE) (English) and [LICENSE.fr](LICENSE.fr) (French), equally authoritative. This summary is not legal advice: the licence text prevails.
-
-*lugos is named after Lugus, the Gaulish god of all crafts; the name also echoes the Greek* logos.
+Lugos is free software under **CeCILL-C v1.0**, a weak-copyleft licence for libraries. See [LICENSE](LICENSE) (English) and [LICENSE.fr](LICENSE.fr) (French).
