@@ -150,6 +150,39 @@ async function release(resumed: Pick<AguiResume, 'release'>) {
 }
 
 /**
+ * Whether a resume approves a tool call, which then runs before the run's first event. An
+ * approved answer counts unless it answers a request with no tool call.
+ */
+function approvesTool({ resume, approvals }: AguiResume<unknown>): boolean {
+  return Object.entries(approvals).some(
+    ([id, { answer }]) =>
+      answer === 'approved' &&
+      !resume.approvals.some((request) => request.requestId === id && request.call === undefined),
+  )
+}
+
+/**
+ * The resumed run's events, then a `release` once it ended with `run.error` right after
+ * `run.started`, with only `usage` events between them, when no work can have happened: the
+ * resume is durable, so a tool that ran moved the claim's version, or it approves no tool call
+ * (ADR 0020, section 4).
+ */
+async function* releasing(run: AsyncIterable<AgentEvent>, resumed: AguiResume<unknown>) {
+  if (resumed.durable === undefined && approvesTool(resumed)) return yield* run
+  let seen: 'none' | 'started' | 'progressed' | 'refused' = 'none'
+  try {
+    for await (const event of run) {
+      if (event.type === 'run.started' && seen === 'none') seen = 'started'
+      else if (event.type === 'run.error' && seen === 'started') seen = 'refused'
+      else if (event.type !== 'usage') seen = 'progressed'
+      yield event
+    }
+  } finally {
+    if (seen === 'refused') await release(resumed)
+  }
+}
+
+/**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
  * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
  * gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
@@ -192,12 +225,13 @@ export function aguiHandler<Context = unknown>(
           const { resume: state, approvals } = resumed
           const conversation = store ? { conversation: { store } } : {}
           try {
-            run = options.agent.run(undefined, {
+            const resumedRun = options.agent.run(undefined, {
               resume: state,
               approvals,
               ...conversation,
               ...extras(resumed),
             })
+            run = releasing(resumedRun, resumed)
           } catch (error) {
             await release(resumed)
             throw error

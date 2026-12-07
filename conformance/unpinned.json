@@ -4,6 +4,13 @@
     "api/elysia.d.ts": [
       { "task": "M16 T5", "date": "7 Dec", "decision": "M16 T5 (`lugos-ppx.6`)" }
     ],
+    "api/ag-ui.d.ts": [
+      {
+        "task": "M16 T4",
+        "date": "7 Dec",
+        "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
+      }
+    ],
     "examples/guides.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
     ],
@@ -15,6 +22,27 @@
     ],
     "packages/elysia/test/acceptance/refusals.test.ts": [
       { "task": "M16 T5", "date": "7 Dec", "decision": "M16 T5 (`lugos-ppx.6`)" }
+    ],
+    "packages/ag-ui/src/runtime/handler.ts": [
+      {
+        "task": "M16 T4",
+        "date": "7 Dec",
+        "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
+      }
+    ],
+    "packages/ag-ui/src/runtime/options.ts": [
+      {
+        "task": "M16 T4",
+        "date": "7 Dec",
+        "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
+      }
+    ],
+    "packages/ag-ui/test/acceptance/claim-release.test.ts": [
+      {
+        "task": "M16 T4",
+        "date": "7 Dec",
+        "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
+      }
     ],
     "scripts/test/m11-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }

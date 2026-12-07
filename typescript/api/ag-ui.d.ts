@@ -161,8 +161,12 @@ export type AguiStart<Context = unknown> = {
 /**
  * A stored run to resume, with an answer for each of its requests. `release` gives up the claim
  * on the stored run: the handler calls it when `agent.run` throws, before answering 500, and
- * never otherwise. `durable` is the save port over the claimed run, which a durable run needs to
- * resume.
+ * once after the run's terminal event when no work can have happened: the run emitted
+ * `run.error` right after `run.started`, with only `usage` events between them, and the resume
+ * is durable or approves no tool call. It never calls it otherwise: a non-durable resume that
+ * approved a tool call keeps its claim, since the tool may have run before the first event. A
+ * `release` that fails changes nothing the client sees. `durable` is the save port over the
+ * claimed run, which a durable run needs to resume.
  */
 export type AguiResume<Context = unknown> = {
     readonly resume: SerializedRunState;
