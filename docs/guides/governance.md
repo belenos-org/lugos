@@ -124,13 +124,88 @@ if (lines.at(-1)?.includes('"store.deleted"') !== true) throw new Error('the era
 6. **Forget a subject.** `forget({ runs, approvals, conversations }, { labels: { subject }, scope: { tenant } })` pages through each store's `list` and deletes in the same order; stop the subject's runs first.
 7. **Hold your keys.** A `KeyRing` answers `current(scope)` and `byId(id, scope)` at every operation, so rotation needs no migration: new writes seal with the current key, older values open by their key id. Deleting a tenant's keys makes its sealed records unreadable.
 
+### Recipe: retire a key before it seals 2^32 values
+
+Each sealed value gets a random 96-bit nonce, so one AES-GCM key must seal fewer than 2^32 values. lugos derives no key per value: it asks your ring for the current key once for each value it seals, so a ring that counts those requests holds an upper bound of each key's seals. When the current key reaches your limit, the ring makes a new key current: new values seal with it, older values still open by their key id through `byId`, and nothing is sealed again.
+
+```ts runnable
+import type { ConversationExchange } from '@lugos/core'
+import { encrypted, type KeyRing, type Scope } from '@lugos/governance'
+import { memoryConversationStore } from '@lugos/testing'
+
+/** A key as your key store holds it: its id, the key, and how many seals it was asked for. */
+type StoredKey = { readonly id: string; readonly key: CryptoKey; sealed: number }
+type TenantKeys = { current: StoredKey; readonly all: Map<string, StoredKey> }
+
+const newKey = (id: string): Promise<StoredKey> =>
+  crypto.subtle
+    .generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+    .then((key) => ({ id, key, sealed: 0 }))
+
+/**
+ * A ring that makes a new key current once the current one was asked for `retireAt` seals. The
+ * default leaves a margin below 2^32 for requests other processes have not counted yet.
+ */
+function rotatingKeyRing(vault: Map<string, TenantKeys>, retireAt = 2 ** 32 - 2 ** 24): KeyRing {
+  if (!Number.isInteger(retireAt) || retireAt < 1 || retireAt >= 2 ** 32) {
+    throw new Error('a key must retire before it seals 2^32 values')
+  }
+  const tenantOf = (scope: Scope | undefined) => {
+    if (scope?.tenant === undefined) throw new Error('no key outside a tenant')
+    return scope.tenant
+  }
+  const take = async (tenant: string) => {
+    let keys = vault.get(tenant)
+    if (keys === undefined || keys.current.sealed >= retireAt) {
+      const next = await newKey(`${tenant}-${(keys?.all.size ?? 0) + 1}`)
+      keys = { current: next, all: new Map(keys?.all).set(next.id, next) }
+      vault.set(tenant, keys) // in your key store: the new key and its count in one transaction
+    }
+    keys.current.sealed += 1 // counted before the seal: a seal that fails only wastes a count
+    return keys.current
+  }
+  // One request at a time, so that two seals never both take the last count or both rotate.
+  let turn: Promise<unknown> = Promise.resolve()
+  return {
+    current: (scope) => {
+      const taken = turn.then(() => take(tenantOf(scope)))
+      turn = taken.catch(() => undefined)
+      return taken
+    },
+    byId: (id, scope) => vault.get(tenantOf(scope))?.all.get(id)?.key,
+  }
+}
+
+// Here a key retires after 4 seals, so that the rotation shows: each exchange seals two values.
+const vault = new Map<string, TenantKeys>()
+const database = memoryConversationStore({ clock: { now: () => Date.UTC(2026, 0, 1) } })
+const conversations = encrypted(database, { keys: rotatingKeyRing(vault, 4) })
+const acme = { tenant: 'acme' }
+for (const runId of ['run-1', 'run-2', 'run-3']) {
+  const exchange: ConversationExchange = { runId, input: `Question ${runId}`, output: `Answer ${runId}` }
+  await conversations.append('thread-1', exchange, acme)
+}
+
+// The database holds envelopes; each names the key that sealed it.
+const kids = (await database.load('thread-1', { last: 10 }, acme)).map(
+  ({ input }) => (JSON.parse(input) as { kid: string }).kid,
+)
+console.log(kids) // [ 'acme-1', 'acme-1', 'acme-2' ]
+// Every exchange still opens, whichever key sealed it.
+const opened = await conversations.load('thread-1', { last: 10 }, acme)
+console.log(opened.map(({ output }) => output)) // [ 'Answer run-1', 'Answer run-2', 'Answer run-3' ]
+if (kids.join() !== 'acme-1,acme-1,acme-2' || opened.length !== 3) throw new Error('the key did not rotate')
+```
+
+Keep the count where you keep the key, and change both in one transaction: every process that seals with a key shares its count, or reserves a block of counts in advance and leaves the unused part of its block behind. A retired key stays in the ring for as long as values it sealed are kept; once they are all deleted or pruned, it can leave the ring.
+
 ## Failure cases
 
 - **An empty tenant, a limit outside 1 to 1,000, a non-finite time, a foreign cursor, a `prune` without a finite `before` or a `forget` with empty labels.** The call rejects and changes nothing; lugos's adapters and wrappers reject with `LugosConfigError`.
-- **A sink that throws.** The audit wrappers are fail-closed. A resume whose first entries are refused never runs: the outer stream is `run.started` then `run.error` coded `audit_failed`; release the claim with `desk.release` and resume again. A run whose sink fails mid-way is aborted and drained, and ends with `run.error` coded `audit_failed`. A desk or store method rejects with `LugosError` code `audit_failed` after its operation took effect. Wrap your sink in a `try`/`catch` to fail open.
+- **A sink that throws.** The audit wrappers are fail-closed. A resume whose first entries are refused never runs: the outer stream is `run.started` then `run.error` coded `audit_failed`, and the run stays claimed. Release the claim with `desk.release` and resume again only when nothing can have run: the resume is durable, or it approves no tool call; the [ag-ui handler](ag-ui.md) applies this rule itself when you give it `release`. A non-durable resume that approved a tool call keeps its claim, since the tool may have run before the refusal: release it yourself only after checking that the tool did not run. A run whose sink fails mid-way is aborted and drained, and ends with `run.error` coded `audit_failed`. A desk or store method rejects with `LugosError` code `audit_failed` after its operation took effect. Wrap your sink in a `try`/`catch` to fail open.
 - **A sealed value that does not open.** A changed or moved value, or a clear value where a sealed one is expected, rejects with `store_decrypt_failed`; a key id your ring does not know with `store_key_unavailable`; a key that is not AES-GCM 256-bit with `LugosConfigError`. A ring that fails at a durable run's save point ends the run with `run_store_failed`.
 - **A running run deleted.** Erasure wins: the run's next write is lost and it ends with `lease_lost`.
-- **What stays visible.** Ids, statuses, times, labels and tenants stay clear so that the store can filter and order, and a ciphertext's length follows its plaintext's. Choose keys by tenant or key id, never by record labels, and retire a key before it seals 2^32 values.
+- **What stays visible.** Ids, statuses, times, labels and tenants stay clear so that the store can filter and order, and a ciphertext's length follows its plaintext's. Choose keys by tenant or key id, never by record labels, and retire a key before it seals 2^32 values, as the recipe under the steps does.
 - **Records outside lugos.** Your logs, traces, backups, vector store and model cache are not managed stores: delete from them yourself.
 
 ## Next guide

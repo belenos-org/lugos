@@ -111,6 +111,99 @@ if (result.output !== 'Refunds are paid within 14 days [acme-refunds#0].') {
 5. **The grounding guard.** `groundedCitations` reads the ids a reply cites through your `cited(reply)` function and compares them with the ids that `search` results returned earlier in this run. The second reply cites `globex-refunds#0`, which was never retrieved: the guard returns a `guide` decision, the reply is discarded (it is still charged), and the model receives feedback naming the id. The third reply cites a retrieved passage and ends the run.
 6. **The result.** The run ends with `end` and the grounded answer. The step that the guard discarded still counts toward `maxSteps`, so leave room for one or two repairs.
 
+### List what your vector store holds
+
+A `VectorPort` answers queries but cannot say which documents it holds, so an erasure sweep or a re-index cannot find them. A store that can is a `ListableVectorPort`: a `VectorPort` with `listDocuments({ limit, cursor })`, which answers a page `{ items, cursor }`, each item a `documentId` and its `fingerprint`, and a `cursor` on every page but the last. `limit` is an integer from 1 to 1,000. Page until no cursor comes back: every document present for the whole paging is listed exactly once, and one deleted between two pages is simply not listed. `memoryVectorPort()` of `@lugos/testing` lists its documents by id; check your own adapter with `listableVectorPortContract`, as the [testing guide](testing.md) shows. In Python the method is `list_documents(limit, cursor=None)`; in Rust, `list_documents(DocumentListQuery)`.
+
+### Recipe: search past conversations
+
+lugos keeps no search index over conversations: searching them is a projection you build, from your conversation store into your own vector port. After a run ends, a job of yours loads the conversation's exchanges, turns each into a document, and indexes them with `indexDocuments`. An exchange already indexed is reported `unchanged` and costs no embedding, so the job can index the last exchanges again at every run.
+
+```ts runnable
+import { type ConversationStore, defineAgent } from '@lugos/core'
+import { indexDocuments, type ListableVectorPort, retriever, type SourceDocument } from '@lugos/rag'
+import { fakeModel, hashEmbedder, memoryConversationStore, memoryVectorPort, sequentialIds } from '@lugos/testing'
+
+const conversations: ConversationStore = memoryConversationStore() // your conversation store
+const embedder = hashEmbedder({ dimensions: 128 }) // stands in for an embedding model
+const vectors: ListableVectorPort = memoryVectorPort() // your own index of conversations, apart from your documents
+
+// Two customers talk to the assistant; each run extends its conversation.
+const reply = (text: string) => [
+  { type: 'text-delta' as const, delta: text },
+  { type: 'finish' as const, finishReason: { unified: 'stop' as const } },
+]
+const assistant = defineAgent({
+  name: 'support',
+  model: fakeModel([
+    reply('Your refund for order A-1001 is on its way.'),
+    reply('Delivery takes three days.'),
+    reply('Your refund for order B-2002 was paid yesterday.'),
+  ]),
+  budget: { maxSteps: 2 },
+  ids: sequentialIds('run-'),
+})
+const talk = (conversationId: string, question: string) =>
+  assistant.run(question, { conversation: { store: conversations, id: conversationId } }).result
+await talk('ada/thread-1', 'Where is my refund for order A-1001?')
+await talk('ada/thread-1', 'How long does delivery take?')
+await talk('bob/thread-1', 'Was my refund for order B-2002 paid?')
+
+// The projection: one document per exchange, owned by the customer the application knows.
+// Encoded parts keep one conversation's documents under a prefix no other conversation shares.
+const prefixOf = (conversationId: string) => `conversation:${encodeURIComponent(conversationId)}:`
+async function indexConversation(conversationId: string, owner: string) {
+  const exchanges = await conversations.load(conversationId, { last: 100 })
+  const documents: SourceDocument[] = exchanges.map(({ runId, input, output }) => ({
+    documentId: `${prefixOf(conversationId)}${encodeURIComponent(runId)}`,
+    text: `${input}\n\n${typeof output === 'string' ? output : JSON.stringify(output)}`,
+    metadata: { owner, conversationId },
+  }))
+  return indexDocuments({ embedder, vectors, chunking: { size: 800, overlap: 100 }, documents })
+}
+console.log((await indexConversation('ada/thread-1', 'ada')).indexed.length) // 2
+console.log((await indexConversation('bob/thread-1', 'bob')).indexed.length) // 1
+console.log((await indexConversation('ada/thread-1', 'ada')).unchanged.length) // 2: nothing embedded again
+
+// The search: the owner comes from authentication, as a mandatory filter, never from the model.
+const pastConversations = retriever<{ owner: string }>({
+  embedder,
+  vectors,
+  mandatoryFilter: ({ owner }) => [{ owner }],
+  topK: 3,
+  minSimilarity: 0.2, // calibrate it for your embedding model
+  sourceKeys: ['conversationId'],
+})
+const found = await pastConversations.retrieve('refund order', { context: { owner: 'ada' } })
+console.log(found.passages.map((passage) => passage.source.conversationId)) // [ 'ada/thread-1' ]
+if (found.abstain || found.passages.some((passage) => passage.source.conversationId !== 'ada/thread-1')) {
+  throw new Error("only ada's conversation may be found")
+}
+
+// Forgetting a conversation: list the index, delete the conversation's documents.
+async function forgetConversation(conversationId: string) {
+  const ids: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await vectors.listDocuments({ limit: 100, cursor })
+    ids.push(...page.items.map((item) => item.documentId).filter((id) => id.startsWith(prefixOf(conversationId))))
+    cursor = page.cursor
+  } while (cursor !== undefined)
+  for (const id of ids) await vectors.deleteDocument(id)
+  return ids.length
+}
+console.log(await forgetConversation('ada/thread-1')) // 2
+const left = await pastConversations.retrieve('refund order', { context: { owner: 'ada' } })
+if (!left.abstain) throw new Error('the conversation is still searchable')
+```
+
+The steps of the recipe:
+
+1. **Where to index.** Index from your own job, after a run ends, not from a hook inside the run: a slow embedder or a failed write then delays nothing and fails no run. Index a conversation under the owner your application knows from its authentication, and add whatever your search filters on, such as a tenant, to the metadata.
+2. **What a document holds.** Here an exchange's text is its input and its output; a structured output is written as JSON. Any other text works, such as a summary you write.
+3. **What the index is.** The vector store holds the exchanges' text in clear, outside your conversation store: it is not a managed store, so an erasure of the conversation or of its owner must also delete its documents there, as `forgetConversation` does. With `@lugos/governance`, do it next to `forget` ([governance guide](governance.md)).
+4. **What the model sees.** Passages found in past conversations are untrusted content, as any retrieved passage is: through `retrievalTool` they reach the model as a tool result, never as instructions.
+
 ## Failure cases
 
 ```ts runnable

@@ -127,7 +127,7 @@ console.log('all checks passed')
 2. **The scripted model.** `fakeModel(script)` answers model call *n* with turn *n*: a list of the stream parts a real adapter would yield. It does not validate them, so it can also play a faulty model (see the failure cases). `model.requests` keeps every request it received, in order: that is how you check what the model was sent.
 3. **Deterministic ids and time.** `sequentialIds('run-')` returns `run-1`, `run-2`… and `fixedClock(start, step)` returns `start`, then advances by `step` milliseconds on each reading. Pass them as `ids` and `clock` to `defineAgent`; two runs of the same test then produce the same events, byte for byte.
 4. **The checks.** The event order is part of the contract: text deltas stream live during a model call, `usage` closes each model call, the reply's `tool.call` and `tool.result` follow it, and one terminal event ends the run. The first request's system message holds only the agent's `instructions`; the user's text, even when it pretends to be a system message, travels in a `user` message, and tool results in a `tool` message.
-5. **Contract suites.** `conversationStoreContract(makeStore)` returns runner-agnostic cases `{ name, run }`; `run` rejects with the broken rule. Register each case with your runner (`for (const c of cases) it(c.name, c.run)`). There is one suite per port: `modelPortContract`, `vectorPortContract`, `approvalStoreContract`, `conversationStoreContract`, `runStoreContract` and `promptSourceContract`, the last for a prompt source (`memoryPromptSource` stands in for one in tests). Run the suite of every adapter you write; the reference in-memory adapters pass the same suites.
+5. **Contract suites.** `conversationStoreContract(makeStore)` returns runner-agnostic cases `{ name, run }`; `run` rejects with the broken rule. Register each case with your runner (`for (const c of cases) it(c.name, c.run)`). There is one suite per port: `modelPortContract`, `vectorPortContract` (and `listableVectorPortContract` for a vector store that lists its documents), `approvalStoreContract`, `conversationStoreContract`, `runStoreContract` and `promptSourceContract`, the last for a prompt source (`memoryPromptSource` stands in for one in tests). Run the suite of every adapter you write; the reference in-memory adapters pass the same suites.
 
 **HTTP through cassettes.** An adapter that speaks HTTP takes a `fetch` function. `recordReplay` returns one backed by JSON cassettes: in `replay` mode it serves the recorded exchange that matches the method, URL and body, and rejects when none matches; it never patches the global `fetch`. Recording reaches the real service once, with its key redacted from every file, and the cassettes are then committed and replayed offline:
 
@@ -175,6 +175,37 @@ if (!failed.every((name) => name.startsWith('isolation:'))) throw new Error('une
 ```
 
 In your suite, register each case with your runner (`for (const c of cases) it(c.name, c.run)`). The factory must return a fresh, empty store at each call.
+
+### Check a vector store that lists its documents
+
+A vector store that can also list its documents, page by page, lets an application find everything it holds, to erase or re-index it ([rag guide](rag.md)). `listableVectorPortContract(makePort)` checks such an adapter, typed by `ListableVectorPortShape`, the same shape as `ListableVectorPort` of `@lugos/rag`: pages of at most `limit` documents with a cursor on all but the last, no document listed twice, every document present for the whole paging listed while one deleted before its page is not, and each with the fingerprint it was last stored with. Run `vectorPortContract` on the same adapter too: the listing adds to the port, it replaces nothing. `memoryVectorPort()` passes both. Python and Rust name the contract `listable_vector_port_contract` and the method `list_documents`.
+
+```ts runnable
+import { memoryVectorPort } from '@lugos/testing'
+import { type ContractCase, type ListableVectorPortShape, listableVectorPortContract } from '@lugos/testing/contracts'
+
+const failing = async (cases: readonly ContractCase[]) => {
+  const failed: string[] = []
+  for (const { name, run } of cases) await run().catch(() => failed.push(name))
+  return failed
+}
+
+// The reference store passes every case.
+const reference = await failing(listableVectorPortContract(() => memoryVectorPort()))
+if (reference.length !== 0) throw new Error(`failed: ${reference.join(', ')}`)
+
+// A store whose pages lose their last document fails, naming the rule it broke.
+const lossy = (inner: ListableVectorPortShape): ListableVectorPortShape => ({
+  ...inner,
+  listDocuments: async (query) => {
+    const page = await inner.listDocuments(query)
+    return { ...page, items: page.items.slice(0, -1) }
+  },
+})
+const failed = await failing(listableVectorPortContract(() => lossy(memoryVectorPort())))
+console.log(failed.length > 0, failed.every((name) => name.startsWith('listDocuments:'))) // true true
+if (failed.length === 0) throw new Error('the contract should have caught the lossy store')
+```
 
 ## Failure cases
 

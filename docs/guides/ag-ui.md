@@ -153,6 +153,121 @@ if (bookings.length !== 1 || bookings[0] !== '2 at 20:00') throw new Error('the 
 5. **The resume.** The page answers with a new AG-UI run whose body holds `resume` entries: an `interruptId` with status `resolved` and a payload, or `cancelled`. The `resume` hook checks the visitor, writes each answer on the desk, and returns the claimed state with its approvals. The handler runs the **same** lugos run from that state: the approved tool call runs, and the stream starts with its `TOOL_CALL_RESULT`.
 6. **Detached resumes.** A resumed run is detached from the client: it runs to its end even if the visitor closes the page, because an approved `external` tool must not be left half done. A new run, by contrast, stops when the client disconnects.
 
+### Give a claim back
+
+`resumeOptions` claims the stored run, so that two resumes never run it twice. When a resume cannot run, the claim must be given back, or the run stays claimed and every later resume gets 409: return a `release` function from your `resume` hook, as the program above does with `desk.release(runId, version)`. The handler calls it in two cases only. Before the run starts, when `agent.run` throws on the resume. After the run starts, once, after its last event, when no work of the resume can have happened: the run ended with `RUN_ERROR` right after it started (only usage between them, as when an audit sink refuses the resume or a first save fails), and the resume is durable (`durable` given) or approves no tool call. A non-durable resume that approved a tool call keeps its claim even then: the tool may have run before the error, and running it again could repeat its effect. Release such a claim yourself, once you have checked that the tool did not run.
+
+```ts runnable
+import { aguiHandler } from '@lugos/ag-ui'
+import { defineAgent, type Tool } from '@lugos/core'
+import { auditedAgent } from '@lugos/governance'
+import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
+import { fakeModel } from '@lugos/testing'
+
+const clock = { now: () => Date.now() }
+let booked = 0
+const bookTable: Tool = {
+  name: 'book_table',
+  description: 'Book a table.',
+  inputSchema: { type: 'object' },
+  effect: 'external',
+  needsApproval: true,
+  execute: () => {
+    booked += 1
+    return { booked: true }
+  },
+}
+const asksToBook = [
+  { type: 'tool-call' as const, callId: 'call-1', name: 'book_table', input: '{}' },
+  { type: 'finish' as const, finishReason: { unified: 'tool-calls' as const } },
+]
+// An audit sink that is down while `auditDown` is true: the audited agent refuses to resume.
+let auditDown = false
+const agent = auditedAgent(
+  defineAgent({ name: 'bookings', model: fakeModel([asksToBook, asksToBook]), tools: [bookTable], budget: { maxSteps: 2 } }),
+  {
+    sink: () => {
+      if (auditDown) throw new Error('the audit store is unreachable')
+    },
+    clock,
+    actor: 'v-17',
+  },
+)
+const desk = createApprovals({ store: memoryApprovalStore(), clock })
+const versions = new Map<string, number>() // the claim each resume took, by run id
+const released: string[] = []
+
+const handle = aguiHandler({
+  agent,
+  start: ({ resuming }) => (resuming ? {} : { input: 'A table for two at 8 tonight.' }),
+  interrupts: async (events) => {
+    await desk.record(events, { assignees: ['v-17'], ttlMs: 15 * 60_000 })
+    return {}
+  },
+  resume: async ({ body }) => {
+    let runId = ''
+    for (const entry of body.resume ?? []) {
+      const record = await desk.get(entry.interruptId)
+      if (record === undefined) return new Response(null, { status: 404 })
+      const approved = typeof entry.payload === 'object' && entry.payload !== null && 'answer' in entry.payload && entry.payload.answer === 'approved'
+      await desk.answer(entry.interruptId, approved ? { actor: 'v-17', answer: 'approved' } : { actor: 'v-17', answer: 'denied' })
+      runId = record.runId
+    }
+    const ready = await desk.resumeOptions(runId)
+    if (!ready.ready) return new Response(null, { status: 409 })
+    versions.set(runId, ready.version)
+    return {
+      resume: ready.resume,
+      approvals: ready.approvals,
+      release: async () => {
+        released.push(runId)
+        await desk.release(runId, ready.version)
+      },
+    }
+  },
+})
+const post = async (body: object) => {
+  const response = await handle(
+    new Request('http://localhost/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ threadId: 't', messages: [], tools: [], context: [], ...body }),
+    }),
+  )
+  return (await response.text()).split('\n\n').filter((frame) => frame.startsWith('data: ')).map((frame) => JSON.parse(frame.slice(6)).type)
+}
+// Each new run asks to book; the visitor answers the request the desk recorded for it.
+const ask = async (runId: string) => {
+  await post({ runId })
+  const [request] = await desk.queue({ assignee: 'v-17' })
+  if (request === undefined) throw new Error('no pending request')
+  return request
+}
+const answer = (requestId: string, answer: 'approved' | 'denied') =>
+  post({ runId: 'resume', resume: [{ interruptId: requestId, status: 'resolved', payload: { answer } }] })
+
+// 1. A declined booking whose resume the audit refuses: nothing can have run, so the handler releases.
+const declined = await ask('run-1')
+auditDown = true
+console.log((await answer(declined.requestId, 'denied')).join(' ')) // RUN_STARTED RUN_ERROR
+console.log(released) // [ '…' ]: the claim is back, and the same answers can be sent again
+
+// 2. An approved booking whose resume the audit refuses: the claim is kept.
+auditDown = false
+const approved = await ask('run-2')
+auditDown = true
+console.log((await answer(approved.requestId, 'approved')).join(' ')) // RUN_STARTED RUN_ERROR
+console.log(released.length, await desk.resumeOptions(approved.runId)) // 1 { ready: false, reason: 'claimed' }
+
+// You check that the booking was not made, then give the claim back yourself.
+if (booked !== 0) throw new Error('the table was booked: do not resume again')
+await desk.release(approved.runId, versions.get(approved.runId) ?? 0)
+auditDown = false
+const again = await desk.resumeOptions(approved.runId)
+console.log(again.ready) // true: the run can be resumed again
+if (released.length !== 1 || !again.ready) throw new Error('unexpected claims')
+```
+
 ## Failure cases
 
 ```ts runnable

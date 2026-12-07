@@ -134,7 +134,21 @@ const tool = spans.find((span) => span.name === 'execute_tool refund')?.attribut
 if (JSON.stringify(tool?.['gen_ai.tool.call.result']) !== '{"card":"[card]","amount":20}') throw new Error('not redacted')
 ```
 
-With the default `content: 'none'`, `redact` is never called, since nothing is recorded. Evaluation events (`evaluationEvent`) are not redacted: keep their `explanation` off (the default), or redact it yourself before you build the event.
+With the default `content: 'none'`, `redact` is never called, since nothing is recorded. A score's evaluation event (`evaluationEvent`) records no explanation by default either. A judge's explanation can quote the user, so with `content: 'event'` pass the same `redact`: the explanation is recorded as `redact(explanation, 'assistant')`, since it is model output. Python's `evaluation_event(record, content="event", redact=redact)` and Rust's `evaluation_event(&record, options)`, with the `content` and `redact` fields of `EvaluationEventOptions`, do the same.
+
+```ts runnable
+import { evaluationEvent, type Redact } from '@lugos/otel'
+
+const redact: Redact = (text) => text.replaceAll(/\b\d{16}\b/g, '[card]')
+const score = { name: 'grounded', value: 0, explanation: 'The answer repeats the card 4111111111111111.' }
+
+console.log(evaluationEvent(score).attributes) // { 'gen_ai.evaluation.name': 'grounded', 'gen_ai.evaluation.score.value': 0 }
+const event = evaluationEvent(score, { content: 'event', redact })
+console.log(event.attributes['gen_ai.evaluation.explanation']) // 'The answer repeats the card [card].'
+if (event.attributes['gen_ai.evaluation.explanation'] !== 'The answer repeats the card [card].') throw new Error('not redacted')
+```
+
+Emit the event through your own Logs API, under the scored span's context when you kept it: lugos adds no logs dependency.
 
 ### Record the GenAI metrics
 

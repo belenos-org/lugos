@@ -127,6 +127,75 @@ if (published.join() !== 'harbour-festival') throw new Error('the approved artic
 6. **The queue.** `GET /ai/approvals` returns the caller's pending, unexpired records, oldest first: the tool name, its input, its `effect`, the request's reason and the `requestId`.
 7. **The resume.** The editor posts a body with `resume` entries naming the request by `interruptId`. The plugin checks the body, the actor, the records, then `canAnswer`, and only then writes the answer and resumes the run: the tool runs once and the model writes its final answer. The browser's `runId` is never used to find anything; the request ids are. A resumed run is detached from the client, so a disconnect never leaves an approved tool half done.
 
+### Report the plugin's own refusals
+
+The plugin refuses some resumes itself, before the approval desk sees them: a run of another agent (404), resume entries that are malformed, unknown, already answered otherwise or of several runs (400, 403, 404 or 409), and an answer `canAnswer` refuses (403). An audited desk ([governance guide](governance.md)) never sees those, so give `approvals.onRefusal`: it is awaited before each of them with `{ status, actor, runId?, requestIds }`, and you turn it into your own audit entry. It is fail-closed, as an audit sink is: if it throws or rejects, the answer is 500 and the desk is not called. It is not called for the refusals the desk writes (an audited desk audits them), for the `Response`s of `actor` and `start`, or for a `canAnswer` that throws.
+
+```ts runnable
+import { type Clock, defineAgent, type Tool } from '@lugos/core'
+import { lugos } from '@lugos/elysia'
+import { createApprovals, memoryApprovalStore } from '@lugos/hitl'
+import { fakeModel } from '@lugos/testing'
+import { Elysia } from 'elysia'
+
+const publish: Tool = {
+  name: 'publish',
+  description: 'Publish an article.',
+  inputSchema: { type: 'object', properties: { slug: { type: 'string' } } },
+  effect: 'write',
+  needsApproval: true,
+  execute: () => 'published',
+}
+const writer = defineAgent({
+  name: 'writer',
+  model: fakeModel([
+    [
+      { type: 'tool-call', callId: 'call-1', name: 'publish', input: '{"slug":"a"}' },
+      { type: 'finish', finishReason: { unified: 'tool-calls' } },
+    ],
+  ]),
+  tools: [publish],
+  budget: { maxSteps: 2 },
+})
+const clock: Clock = { now: () => Date.now() }
+
+// Your audit trail: here JSON lines in memory.
+const trail: string[] = []
+const app = new Elysia().use(
+  lugos({
+    agents: { writer },
+    start: () => ({ input: 'Publish article a.' }),
+    approvals: {
+      desk: createApprovals({ store: memoryApprovalStore(), clock }),
+      actor: (request) => request.headers.get('x-demo-user') ?? new Response(null, { status: 401 }),
+      canAnswer: (actor) => actor === 'editor',
+      assign: () => ({ assignees: ['editor'], ttlMs: 86_400_000 }),
+      onRefusal: (refusal) => {
+        trail.push(JSON.stringify({ type: 'resume.refused', at: clock.now(), ...refusal }))
+      },
+    },
+  }),
+)
+const post = (body: unknown, user: string) =>
+  app.handle(
+    new Request('http://localhost/agents/writer/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-demo-user': user },
+      body: JSON.stringify({ threadId: 't', messages: [], tools: [], context: [], ...(body as object) }),
+    }),
+  )
+
+await (await post({ runId: 'r1' }, 'alice')).text() // the run interrupts
+const queue = await app.handle(new Request('http://localhost/approvals', { headers: { 'x-demo-user': 'editor' } }))
+const [pending] = await queue.json()
+const approve = { runId: 'r2', resume: [{ interruptId: pending.requestId, status: 'resolved', payload: { answer: 'approved' } }] }
+
+console.log((await post(approve, 'alice')).status) // 403: canAnswer refused, and reported
+const [line] = trail
+console.log(line) // {"type":"resume.refused","at":…,"status":403,"actor":"alice","runId":…,"requestIds":[…]}
+if (trail.length !== 1 || JSON.parse(line ?? '{}').status !== 403) throw new Error('the refusal was not reported')
+```
+
 ## Failure cases
 
 Before a run starts, a refusal is an HTTP status with no event stream. Once it has started, a failure is a `RUN_ERROR` event. This program triggers the usual refusals:
@@ -212,7 +281,7 @@ console.log((await post('/agents/writer/runs', contradiction, 'editor')).status)
 - **403**: `canAnswer` did not return exactly `true`, or someone other than its asker answers an elicitation.
 - **404**: an unknown agent, an unknown request, or a run that belongs to another agent's route.
 - **409**: an answer that contradicts the recorded one, or a run another resume already claimed. Retry nothing automatically: show the editor the current record.
-- **500**: a hook or the desk threw; the body is generic, and a run that could not start is released so the same resume can be sent again.
+- **500**: a hook or the desk threw, including an `onRefusal` that throws, whose refusal then answers 500; the body is generic, and a run that could not start is released so the same resume can be sent again.
 - **`RUN_ERROR`**: a run that started and failed, with the core's error code, for example `model_incomplete`; without `approvals`, a run that interrupts ends with `interrupt_not_recorded`, because nobody could answer it.
 
 ## Next guide
