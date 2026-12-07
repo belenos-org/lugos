@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 
 import { outputAllowance } from './budget.ts'
-import type { Approvals, Decision, Elicitation } from './decision.ts'
+import type { ApprovalRequest, Approvals, Decision, Elicitation } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
@@ -761,7 +761,8 @@ function gate(
     const retry = unknown ? { unknown } : attempt && { attempt }
     calls.push({ ...runnable(state, index, call), ...asked, ...retry })
   }
-  let next = flushResults({ ...state, status: 'tools', cleared: [] })
+  // The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+  let next = flushResults({ ...state, status: 'tools' })
   for (const [index, outcome] of journaled) {
     const settled = settleTool(next.state, index, outcome)
     next = { state: settled.state, commands: [...next.commands, ...settled.commands] }
@@ -891,15 +892,33 @@ function open(state: RunState, index: number): boolean {
   )
 }
 
-/** Saves the interrupt state, then emits one `interrupt` per approval request with it. */
+/**
+ * Saves the interrupt state, then emits one `interrupt` per approval request with it. The requests
+ * `beforeTool` raised come first, in call order; those raised while the tools ran follow in call
+ * order, with the ids drawn for them in draw order, whatever the settle order (ADR 0020 §2).
+ */
 function interrupt(state: RunState): Transition {
-  const saved = serializeRunState(state)
-  const asked = state.requests.map((request) => ({
+  const at = ({ call }: ApprovalRequest) =>
+    state.batch.findIndex((each) => each.callId === call?.callId)
+  const ran = (request: ApprovalRequest) => state.cleared.includes(at(request))
+  // Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
+  // id just before it settles the call, and feeds the settled calls one at a time.
+  const drawn = state.requests.filter(ran)
+  const sorted = drawn.toSorted((a, b) => at(a) - at(b))
+  const requests = [
+    ...state.requests.filter((request) => !ran(request)),
+    ...sorted.map((request, n) => ({ ...request, requestId: drawn[n]?.requestId ?? '' })),
+  ]
+  const saved = serializeRunState({ ...state, requests })
+  const asked = requests.map((request) => ({
     type: 'interrupt' as const,
     request,
     state: saved,
   }))
-  const then = ended(state, ...asked, { type: 'run.finished', stopReason: 'interrupted' })
+  const then = ended({ ...state, requests }, ...asked, {
+    type: 'run.finished',
+    stopReason: 'interrupted',
+  })
   return saving({ point: 'interrupt', state: saved }, then)
 }
 

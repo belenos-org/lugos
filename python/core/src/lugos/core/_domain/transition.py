@@ -1150,7 +1150,8 @@ def _gate(
                 attempt=None if unknown else attempt or None,
             )
         )
-    next_state = _flush_results(replace(state, status="tools", cleared=()))
+    # The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+    next_state = _flush_results(replace(state, status="tools"))
     for index, outcome in journaled:
         next_state = _then(next_state, _settle_tool(next_state.state, index, outcome))
     run = (RunTools(step=state.step, calls=tuple(calls)),) if calls else ()
@@ -1276,7 +1277,30 @@ def _open(state: RunState, index: int) -> bool:
 
 
 def _interrupt(state: RunState) -> Transition:
-    """Save the interrupt state, then emit one `interrupt` per approval request with it."""
+    """Save the interrupt state, then emit one `interrupt` per approval request with it.
+
+    The requests `beforeTool` raised come first, in call order; those raised while the tools ran
+    follow in call order, with the ids drawn for them in draw order, whatever the settle order
+    (ADR 0020 §2).
+    """
+    calls = [call.call_id for call in state.batch]
+
+    def at(request: ApprovalRequest) -> int:
+        call_id = None if request.call is None else request.call.call_id
+        return calls.index(call_id) if call_id in calls else -1
+
+    # Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
+    # id just before it settles the call, and feeds the settled calls one at a time.
+    drawn = [request for request in state.requests if at(request) in state.cleared]
+    ordered = sorted(drawn, key=at)
+    requests = (
+        *(request for request in state.requests if at(request) not in state.cleared),
+        *(
+            replace(request, request_id=each.request_id)
+            for request, each in zip(ordered, drawn, strict=True)
+        ),
+    )
+    state = replace(state, requests=requests)
     saved = serialize_run_state(state)
     asked = [Interrupted(request=request, state=saved) for request in state.requests]
     then = _ended(state, *asked, RunFinished(stop_reason="interrupted"))

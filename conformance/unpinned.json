@@ -139,6 +139,9 @@
     "packages/core/src/domain/transition.ts": [
       { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
     ],
+    "packages/core/test/unit/interrupt-order.test.ts": [
+      { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
+    ],
     "packages/core/test/unit/failed-save-usage.test.ts": [
       { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
     ],

@@ -96,24 +96,29 @@ const pair: DataScenario = {
   },
 }
 
-/** Two calls that need approval, one with an asynchronous `validate`, declared `exact`. */
+/**
+ * Two calls whose results name the order in which they left the check phase, declared `exact`
+ * (amended in M16 T12: the batch's interrupts no longer depend on that order, ADR 0020 §2).
+ */
 function misdeclared(): CodeScenario {
-  const tool = (name: string, validate: boolean): Tool => ({
+  const checked: string[] = []
+  const tool = (name: string): Tool => ({
     name,
     description: `The ${name} tool.`,
     inputSchema: { type: 'object' },
     effect: 'write',
-    needsApproval: true,
-    ...(validate && {
-      validate: {
-        '~standard': {
-          version: 1,
-          vendor: 'test',
-          validate: async (value: unknown) => ({ value }),
-        },
+    validate: {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: async (value: unknown) => ({ value }),
       },
-    }),
-    execute: () => name,
+    },
+    // A call executes once its check is released, so this records the check phase's order.
+    execute: () => {
+      checked.push(name)
+      return checked.join(',')
+    },
   })
   return {
     driver: 'code',
@@ -125,6 +130,7 @@ function misdeclared(): CodeScenario {
     parallel: 2,
     setup: { ids: { prefix: 'id-' } },
     async run(harness) {
+      checked.length = 0
       const agent = defineAgent({
         name: 'mailer',
         model: harness.scripted('test:scripted', [
@@ -134,8 +140,8 @@ function misdeclared(): CodeScenario {
             { type: 'finish', finishReason: { unified: 'tool-calls' } },
           ],
         ]),
-        tools: [harness.gate(tool('send', true)), harness.gate(tool('post', false))],
-        budget: { maxSteps: 2 },
+        tools: [harness.gate(tool('send')), harness.gate(tool('post'))],
+        budget: { maxSteps: 1 },
         ...harness.settings(0, 1, 'id-'),
       })
       await harness.record(agent.run('Mail ops.'))
@@ -231,8 +237,8 @@ describe('the event fixtures', () => {
     await expect(generateFixture(misdeclared())).rejects.toThrow(
       'packages/core/test/acceptance/interrupt-resume.test.ts#planted-misdeclared is declared exact, but its output depends on the order in which the calls complete their check phase',
     )
-    // Undeclared, it still fails: the interrupt state lists the approvals and the pending calls in
-    // the order their checks completed, so no per-step comparison could accept another order.
+    // Undeclared, it still fails: each tool result names the order in which the checks completed,
+    // so no per-step comparison could accept another order.
     const { exact: _, ...undeclared } = misdeclared()
     await expect(generateFixture(undeclared)).rejects.toThrow(
       'packages/core/test/acceptance/interrupt-resume.test.ts#planted-misdeclared: under check order 1,0 and execution order 0,1, line 3: no renaming of the ids maps the lines from there onto the fixture, per step',

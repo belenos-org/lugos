@@ -1059,7 +1059,8 @@ fn gate(
         });
     }
     let step = state.step;
-    let mut next = flush_results(RunState { status: Status::Tools, cleared: Vec::new(), ..state });
+    // The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+    let mut next = flush_results(RunState { status: Status::Tools, ..state });
     for (index, outcome) in journaled {
         let settled = settle_tool(next.state, index, outcome);
         next = after(next.commands, settled);
@@ -1256,8 +1257,27 @@ fn open(state: &RunState, index: usize) -> bool {
             .any(|request| request.call.as_ref().map(|call| &call.call_id) == call_id)
 }
 
-/// Saves the interrupt state, then emits one `interrupt` per approval request with it.
-fn interrupt(state: RunState) -> Transition {
+/// Saves the interrupt state, then emits one `interrupt` per approval request with it. The
+/// requests `before_tool` raised come first, in call order; those raised while the tools ran
+/// follow in call order, with the ids drawn for them in draw order, whatever the settle order
+/// (ADR 0020 §2).
+fn interrupt(mut state: RunState) -> Transition {
+    let ran = |request: &ApprovalRequest| {
+        let call_id = request.call.as_ref().map(|call| &call.call_id);
+        let index = state.batch.iter().position(|call| Some(&call.call_id) == call_id);
+        index.filter(|index| state.cleared.contains(index))
+    };
+    // Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
+    // id just before it settles the call, and feeds the settled calls one at a time.
+    let (drawn, mut requests): (Vec<_>, Vec<_>) =
+        std::mem::take(&mut state.requests).into_iter().partition(|request| ran(request).is_some());
+    let mut ordered = drawn.clone();
+    ordered.sort_by_key(ran);
+    for (request, first) in ordered.iter_mut().zip(&drawn) {
+        request.request_id.clone_from(&first.request_id);
+    }
+    requests.extend(ordered);
+    state.requests = requests;
     let saved = serialize_run_state(&state, None);
     let mut events: Vec<AgentEvent> = state
         .requests

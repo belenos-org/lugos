@@ -76,13 +76,13 @@ const AMENDED: Record<string, string> = {
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'packages/core/src/domain/transition.ts': {
-    sha256: '1d9d30d957086ab7d2786ce4f07e0ae83921698a288a2e264a45d506252ddf3a',
+    sha256: '3de3d026e1fc0acc1339eb478689b8d26404f5202e54e879b948f7bc23b79449',
     decision:
-      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; decisions, 7 Dec, "(agent) M16 T2 stop resolved"',
+      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"',
   },
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
-const CORE_LINES = 2202
+const CORE_LINES = 2214
 
 type SuiteFixture = {
   commit: string
