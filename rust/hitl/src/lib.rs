@@ -19,8 +19,9 @@ pub use runtime::approvals::{
 };
 pub use runtime::ask_tool::{AskToolOptions, ask_tool};
 pub use runtime::managed::{
-    Deleted, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape,
-    ManagedRunStoreShape, Page, PruneQueryShape, ScopeShape, SummaryShape,
+    AcquiredOf, ApprovalRecordOf, ApprovalWriteOf, AskSlot, Deleted, LabelsShape, LifecycleShape,
+    ListQueryShape, ManagedApprovalStoreShape, ManagedRunStoreShape, Page, PruneQueryShape,
+    RunClaimOf, RunRecordOf, RunWriteOf, ScopeShape, StateSlot, StoredRunOf, SummaryShape,
 };
 pub use runtime::memory_run_store::{MemoryRunStore, managed_memory_run_store, memory_run_store};
 pub use runtime::memory_store::{

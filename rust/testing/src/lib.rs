@@ -43,12 +43,13 @@ pub use deny_network::{NetworkAttempt, NetworkDenial, deny_network};
 pub use http::{Fetch, HttpRequest, HttpResponse};
 pub use ids::{SequentialIds, sequential_ids};
 pub use lifecycle_contracts::{
-    approval_store_lifecycle_contract, conversation_store_lifecycle_contract,
-    run_store_lifecycle_contract,
+    OpaqueStores, approval_store_lifecycle_contract, conversation_store_lifecycle_contract,
+    opaque_field_contract, run_store_lifecycle_contract,
 };
 pub use managed::{
-    Deleted, LabelsShape, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape,
-    ManagedConversationStoreShape, ManagedRunStoreShape, Page, PruneQueryShape, ScopeShape,
+    AcquiredOf, ApprovalRecordOf, ApprovalWriteOf, AskSlot, Deleted, LabelsShape, LifecycleShape,
+    ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape,
+    Page, PruneQueryShape, RunClaimOf, RunRecordOf, RunWriteOf, ScopeShape, StateSlot, StoredRunOf,
     SummaryShape,
 };
 pub use model::{FakeModel, Turn, fake_model};

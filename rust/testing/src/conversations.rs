@@ -85,13 +85,8 @@ impl LifecycleShape for MemoryConversationStore {
         scope: &'a ScopeShape,
     ) -> BoxFuture<'a, Result<Deleted, BoxError>> {
         self.with(scope, |held, _| {
-            Ok(match position(held, id) {
-                Some(index) => {
-                    held.remove(index);
-                    Deleted::Ok
-                }
-                None => Deleted::Missing,
-            })
+            let found = position(held, id).map(|index| held.remove(index));
+            Ok(if found.is_some() { Deleted::Ok } else { Deleted::Missing })
         })
     }
 

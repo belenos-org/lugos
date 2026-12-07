@@ -4,14 +4,21 @@
 //! `delete`, `prune` and `list`, each method taking a scope whose tenant is a partition of its
 //! own. `lugos-testing` declares the same shapes for its contracts, with the same JSON forms. Also
 //! the tenant tables, paging and validation that the memory stores share.
+//!
+//! The shapes are generic over their state slot and, for approvals, their ask slot, with
+//! `SerializedRunState` and `Elicitation` as defaults, as the reference's `ManagedRunStore<State>`
+//! and `ManagedApprovalStore<State, Ask>` are: a store whose slots are `serde_json::Value` keeps
+//! any JSON there, an envelope object or envelope text, which is what an encrypting wrapper needs.
+//! This closes divergence D-16 (closed in M18).
 
 use futures::future::BoxFuture;
 use lugos_core::{
-    Acquired, ApprovalRecord, ApprovalUpdate, ApprovalWrite, BoxError, Clock, Created, Lease,
-    LugosError, RecordLease, RunClaim, RunRecord, RunStatus, RunWrite, SerializedRunState,
-    StoredRun, Written,
+    Acquired, ApprovalRecord, ApprovalUpdate, ApprovalWrite, BoxError, Clock, Created, Elicitation,
+    JournalEntry, Lease, LugosError, RecordLease, RunClaim, RunEnd, RunRecord, RunStatus, RunWrite,
+    SerializedRunState, StoredRun, Written,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// A record's labels: the caller's string metadata, never read by lugos.
@@ -135,6 +142,219 @@ pub enum Deleted {
     Missing,
 }
 
+/// `RunRecord` whose state slot holds `S`: the reference's `RunRecordOf<State>`, with the same
+/// JSON form (divergence D-16, closed in M18).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRecordOf<S> {
+    /// The run's id.
+    pub run_id: String,
+    /// The run's latest state.
+    pub state: S,
+    /// Where the run stands.
+    pub status: RunStatus,
+    /// How it ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<RunEnd>,
+    /// The fencing token.
+    pub version: u64,
+    /// The lease, if one is held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lease: Option<RecordLease>,
+    /// The journal of the run's write and external tool calls.
+    pub journal: Vec<JournalEntry>,
+}
+
+/// `RunWrite` whose state slot holds `S`; the fields left `None` are kept. Start from `default()`.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[non_exhaustive]
+pub struct RunWriteOf<S> {
+    /// The run's new state.
+    pub state: Option<S>,
+    /// The run's new status.
+    pub status: Option<RunStatus>,
+    /// How the run ended.
+    pub end: Option<RunEnd>,
+    /// A journal entry to add, or to replace by key.
+    pub entry: Option<JournalEntry>,
+    /// The lease's new expiry; `None` releases it.
+    pub expires_at: Option<u64>,
+}
+
+/// `Acquired` over [`RunRecordOf`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum AcquiredOf<S> {
+    /// Acquired: the record, with its version incremented.
+    Ok(RunRecordOf<S>),
+    /// Not acquired: the current record.
+    Conflict(RunRecordOf<S>),
+    /// No record has that run id.
+    Missing,
+}
+
+/// `StoredRun` whose state slot holds `S`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredRunOf<S> {
+    /// The state.
+    pub state: S,
+    /// Incremented by each save.
+    pub version: u64,
+    /// Whether a resume claimed it.
+    pub claimed: bool,
+}
+
+/// `RunClaim` over [`StoredRunOf`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum RunClaimOf<S> {
+    /// Claimed.
+    Ok(StoredRunOf<S>),
+    /// Not claimed: the current stored run.
+    Conflict(StoredRunOf<S>),
+    /// No stored run has that id.
+    Missing,
+}
+
+/// `ApprovalRecord` whose ask slot holds `A`: the reference's `ApprovalRecordOf<Ask>`, with the
+/// same JSON form (divergence D-16, closed in M18). Its fields are `record`'s, whose own
+/// `elicitation` stays `None`, and `elicitation`, the ask slot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ApprovalRecordOf<A> {
+    /// The record's other fields.
+    #[serde(flatten)]
+    pub record: ApprovalRecord,
+    /// The ask slot: the question of an elicitation request.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub elicitation: Option<A>,
+}
+
+/// `ApprovalWrite` over [`ApprovalRecordOf`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum ApprovalWriteOf<A> {
+    /// Written: the record as stored.
+    Ok(ApprovalRecordOf<A>),
+    /// Not written: the current record.
+    Conflict(ApprovalRecordOf<A>),
+}
+
+/// What a managed store's state slot holds: the record types of its methods, which convert from
+/// and to the generic ones. `SerializedRunState` gives the core's types; `serde_json::Value` the
+/// generic ones, so a store can hold sealed values (divergence D-16, closed in M18).
+pub trait StateSlot: Clone + Send + Sync + 'static {
+    /// The run record: `RunRecord`, or `RunRecordOf<Self>`.
+    type Record: From<RunRecordOf<Self>> + Into<RunRecordOf<Self>> + Send + 'static;
+    /// The write: `RunWrite`, or `RunWriteOf<Self>`.
+    type Write: Into<RunWriteOf<Self>> + Send + 'static;
+    /// The answer to `acquire`.
+    type Acquired: From<AcquiredOf<Self>> + Send + 'static;
+    /// The stored run of an approval store.
+    type Stored: From<StoredRunOf<Self>> + Send + 'static;
+    /// The answer to `claim_run`.
+    type Claim: From<RunClaimOf<Self>> + Send + 'static;
+}
+
+/// What a managed approval store's ask slot holds: `Elicitation` gives the core's records,
+/// `serde_json::Value` the generic ones.
+pub trait AskSlot: Clone + Send + Sync + 'static {
+    /// The approval record: `ApprovalRecord`, or `ApprovalRecordOf<Self>`.
+    type Record: From<ApprovalRecordOf<Self>> + Into<ApprovalRecordOf<Self>> + Send + 'static;
+    /// The answer to `put` and `answer`.
+    type Write: From<ApprovalWriteOf<Self>> + Send + 'static;
+}
+
+impl StateSlot for SerializedRunState {
+    type Record = RunRecord;
+    type Write = RunWrite;
+    type Acquired = Acquired;
+    type Stored = StoredRun;
+    type Claim = RunClaim;
+}
+
+impl StateSlot for Value {
+    type Record = RunRecordOf<Value>;
+    type Write = RunWriteOf<Value>;
+    type Acquired = AcquiredOf<Value>;
+    type Stored = StoredRunOf<Value>;
+    type Claim = RunClaimOf<Value>;
+}
+
+impl AskSlot for Elicitation {
+    type Record = ApprovalRecord;
+    type Write = ApprovalWrite;
+}
+
+impl AskSlot for Value {
+    type Record = ApprovalRecordOf<Value>;
+    type Write = ApprovalWriteOf<Value>;
+}
+
+impl From<RunRecord> for RunRecordOf<SerializedRunState> {
+    fn from(record: RunRecord) -> Self {
+        let RunRecord { run_id, state, status, end, version, lease, journal } = record;
+        Self { run_id, state, status, end, version, lease, journal }
+    }
+}
+
+impl From<RunRecordOf<SerializedRunState>> for RunRecord {
+    fn from(record: RunRecordOf<SerializedRunState>) -> Self {
+        let RunRecordOf { run_id, state, status, end, version, lease, journal } = record;
+        Self { run_id, state, status, end, version, lease, journal }
+    }
+}
+
+impl From<RunWrite> for RunWriteOf<SerializedRunState> {
+    fn from(write: RunWrite) -> Self {
+        let (state, status, end, entry) = (write.state, write.status, write.end, write.entry);
+        Self { state, status, end, entry, expires_at: write.expires_at }
+    }
+}
+
+impl From<AcquiredOf<SerializedRunState>> for Acquired {
+    fn from(acquired: AcquiredOf<SerializedRunState>) -> Self {
+        match acquired {
+            AcquiredOf::Ok(record) => Self::Ok(record.into()),
+            AcquiredOf::Conflict(record) => Self::Conflict(record.into()),
+            AcquiredOf::Missing => Self::Missing,
+        }
+    }
+}
+
+impl From<StoredRunOf<SerializedRunState>> for StoredRun {
+    fn from(StoredRunOf { state, version, claimed }: StoredRunOf<SerializedRunState>) -> Self {
+        Self { state, version, claimed }
+    }
+}
+
+impl From<RunClaimOf<SerializedRunState>> for RunClaim {
+    fn from(claim: RunClaimOf<SerializedRunState>) -> Self {
+        match claim {
+            RunClaimOf::Ok(run) => Self::Ok(run.into()),
+            RunClaimOf::Conflict(run) => Self::Conflict(run.into()),
+            RunClaimOf::Missing => Self::Missing,
+        }
+    }
+}
+
+impl From<ApprovalRecord> for ApprovalRecordOf<Elicitation> {
+    fn from(mut record: ApprovalRecord) -> Self {
+        Self { elicitation: record.elicitation.take(), record }
+    }
+}
+
+impl From<ApprovalRecordOf<Elicitation>> for ApprovalRecord {
+    fn from(ApprovalRecordOf { record, elicitation }: ApprovalRecordOf<Elicitation>) -> Self {
+        Self { elicitation, ..record }
+    }
+}
+
+impl From<ApprovalWriteOf<Elicitation>> for ApprovalWrite {
+    fn from(write: ApprovalWriteOf<Elicitation>) -> Self {
+        match write {
+            ApprovalWriteOf::Ok(record) => Self::Ok(record.into()),
+            ApprovalWriteOf::Conflict(record) => Self::Conflict(record.into()),
+        }
+    }
+}
+
 /// The lifecycle methods of a managed store.
 pub trait LifecycleShape: Send + Sync {
     /// Deletes one unit and everything it holds.
@@ -159,12 +379,14 @@ pub trait LifecycleShape: Send + Sync {
     ) -> BoxFuture<'a, Result<Page, BoxError>>;
 }
 
-/// A managed run store: the run store port, scoped, with the lifecycle methods.
-pub trait ManagedRunStoreShape: LifecycleShape {
+/// A managed run store: the run store port, scoped, with the lifecycle methods. Its state slot
+/// holds `S`: with the default, it is the run store port's shape; with `serde_json::Value`, it
+/// keeps any JSON there (divergence D-16, closed in M18).
+pub trait ManagedRunStoreShape<S: StateSlot = SerializedRunState>: LifecycleShape {
     /// Creates a record, unless one with its run id exists under the scope.
     fn create<'a>(
         &'a self,
-        record: RunRecord,
+        record: S::Record,
         scope: &'a ScopeShape,
     ) -> BoxFuture<'a, Result<Created, BoxError>>;
 
@@ -173,7 +395,7 @@ pub trait ManagedRunStoreShape: LifecycleShape {
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<RunRecord>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Option<S::Record>, BoxError>>;
 
     /// Acquires the lease of a run whose record is at `version`, at time `now`.
     fn acquire<'a>(
@@ -183,26 +405,30 @@ pub trait ManagedRunStoreShape: LifecycleShape {
         lease: RecordLease,
         now: u64,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Acquired, BoxError>>;
+    ) -> BoxFuture<'a, Result<S::Acquired, BoxError>>;
 
     /// Writes `update` if `lease` still holds.
     fn write<'a>(
         &'a self,
         run_id: &'a str,
         lease: Lease,
-        update: RunWrite,
+        update: S::Write,
         scope: &'a ScopeShape,
     ) -> BoxFuture<'a, Result<Written, BoxError>>;
 }
 
 /// A managed approval store, whose unit is a run id: its stored run and every approval record of
-/// the run.
-pub trait ManagedApprovalStoreShape: LifecycleShape {
+/// the run. Its state slot holds `S` and its ask slot `A`: with the defaults, it is the approval
+/// store port's shape; with `serde_json::Value`, it keeps any JSON there (divergence D-16, closed
+/// in M18).
+pub trait ManagedApprovalStoreShape<S: StateSlot = SerializedRunState, A: AskSlot = Elicitation>:
+    LifecycleShape
+{
     /// Stores the state of an interrupted run.
     fn save_run<'a>(
         &'a self,
         run_id: &'a str,
-        state: SerializedRunState,
+        state: S,
         scope: &'a ScopeShape,
     ) -> BoxFuture<'a, Result<(), BoxError>>;
 
@@ -211,7 +437,7 @@ pub trait ManagedApprovalStoreShape: LifecycleShape {
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Option<S::Stored>, BoxError>>;
 
     /// Claims the stored run at `version`.
     fn claim_run<'a>(
@@ -219,21 +445,21 @@ pub trait ManagedApprovalStoreShape: LifecycleShape {
         run_id: &'a str,
         version: u64,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<RunClaim, BoxError>>;
+    ) -> BoxFuture<'a, Result<S::Claim, BoxError>>;
 
     /// Stores a new record, unless one with its request id exists.
     fn put<'a>(
         &'a self,
-        record: ApprovalRecord,
+        record: A::Record,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<ApprovalWrite, BoxError>>;
+    ) -> BoxFuture<'a, Result<A::Write, BoxError>>;
 
     /// A record, if any.
     fn get<'a>(
         &'a self,
         request_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Option<A::Record>, BoxError>>;
 
     /// Answers a record at `version`; `None` when no record has that id.
     fn answer<'a>(
@@ -242,21 +468,21 @@ pub trait ManagedApprovalStoreShape: LifecycleShape {
         version: u64,
         update: ApprovalUpdate,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Option<A::Write>, BoxError>>;
 
     /// The pending records, of `assignee` if given, oldest first.
     fn pending_for<'a>(
         &'a self,
         assignee: Option<&'a str>,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Vec<A::Record>, BoxError>>;
 
     /// The records of a run.
     fn for_run<'a>(
         &'a self,
         run_id: &'a str,
         scope: &'a ScopeShape,
-    ) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>;
+    ) -> BoxFuture<'a, Result<Vec<A::Record>, BoxError>>;
 }
 
 fn fail(what: &str) -> LugosError {

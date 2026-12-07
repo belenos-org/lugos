@@ -7,8 +7,9 @@
 use crate::approval_contract::request;
 use crate::contracts::{ContractCase, same};
 use crate::managed::{
-    Deleted, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape,
-    ManagedConversationStoreShape, ManagedRunStoreShape, PruneQueryShape, ScopeShape, SummaryShape,
+    ApprovalRecordOf, ApprovalWriteOf, Deleted, LifecycleShape, ListQueryShape,
+    ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape,
+    PruneQueryShape, RunClaimOf, RunWriteOf, ScopeShape, SummaryShape,
 };
 use crate::store_contracts::{from_json, run_state, text};
 use futures::FutureExt;
@@ -818,4 +819,95 @@ where
         |kit| append_after_delete_case(kit).boxed(),
     ));
     cases(kit, bodies)
+}
+
+type RunMaker = Arc<dyn Fn() -> Box<dyn ManagedRunStoreShape<Value>> + Send + Sync>;
+type AskMaker = Arc<dyn Fn() -> Box<dyn ManagedApprovalStoreShape<Value, Value>> + Send + Sync>;
+
+/// The stores [`opaque_field_contract`] checks, each optional: start from `default()` and add
+/// them with [`OpaqueStores::runs`] and [`OpaqueStores::approvals`].
+#[derive(Default)]
+pub struct OpaqueStores(Option<RunMaker>, Option<AskMaker>);
+
+impl OpaqueStores {
+    /// Checks the run stores `make` returns, fresh and empty, whose state slot holds JSON.
+    pub fn runs<S: ManagedRunStoreShape<Value> + 'static>(
+        self,
+        make: impl Fn() -> S + Send + Sync + 'static,
+    ) -> Self {
+        Self(Some(Arc::new(move || Box::new(make()))), self.1)
+    }
+
+    /// Checks the approval stores `make` returns, fresh and empty, whose state and ask slots hold
+    /// JSON.
+    pub fn approvals<S: ManagedApprovalStoreShape<Value, Value> + 'static>(
+        self,
+        make: impl Fn() -> S + Send + Sync + 'static,
+    ) -> Self {
+        Self(self.0, Some(Arc::new(move || Box::new(make()))))
+    }
+}
+
+const OPAQUE_RUNS: &str =
+    "opaque fields: a run store keeps any JSON in its state slot, through create, write and load";
+const OPAQUE_ASKS: &str = "opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun, loadRun, claimRun, put, get and answer";
+
+/// The opaque-field cases: a store whose state and ask slots are `serde_json::Value` keeps any
+/// JSON there, an object or a string, equal after a JSON round trip. An adapter that maps a state
+/// to typed columns fails them, and cannot be the inner store of an encrypting wrapper.
+pub fn opaque_field_contract(stores: OpaqueStores) -> Vec<ContractCase> {
+    let runs = stores.0.map(|make| ContractCase::new(OPAQUE_RUNS, move || opaque_runs(make())));
+    let asks = stores.1.map(|make| ContractCase::new(OPAQUE_ASKS, move || opaque_asks(make())));
+    runs.into_iter().chain(asks).collect()
+}
+
+/// An envelope object and envelope text.
+fn opaque_values() -> [Value; 2] {
+    [json!({ "v": 1, "kid": "k", "iv": "aaaa", "ct": "bbbb" }), json!("sealed")]
+}
+
+async fn opaque_runs(store: Box<dyn ManagedRunStoreShape<Value>>) -> Result<(), String> {
+    let (none, values) = (ScopeShape::default(), opaque_values());
+    for (index, value) in values.iter().enumerate() {
+        let id = format!("run-{index}");
+        let record = json!({ "runId": id, "state": value, "status": "running", "version": 0,
+            "lease": { "owner": "o", "expiresAt": FAR }, "journal": [] });
+        let created = store.create(from_json(record)?, &none).await.map_err(text)?;
+        same("create", &created, &Created::Ok)?;
+        let loaded = store.load(&id, &none).await.map_err(text)?.map(|record| record.state);
+        same("state after create", &loaded, &Some(value.clone()))?;
+        let mut update = RunWriteOf::default();
+        (update.state, update.expires_at) = (Some(values[1 - index].clone()), Some(FAR));
+        let written = store.write(&id, fence(0), update, &none).await.map_err(text)?;
+        same("write", &written, &Written::Ok)?;
+        let loaded = store.load(&id, &none).await.map_err(text)?.map(|record| record.state);
+        same("state after write", &loaded, &Some(values[1 - index].clone()))?;
+    }
+    Ok(())
+}
+
+type Asks = Box<dyn ManagedApprovalStoreShape<Value, Value>>;
+
+async fn opaque_asks(store: Asks) -> Result<(), String> {
+    let (none, ask) = (ScopeShape::default(), Some(json!(["a", 1, { "b": null }])));
+    for (index, value) in opaque_values().into_iter().enumerate() {
+        let (run_id, request_id) = (format!("run-{index}"), format!("req-{index}"));
+        store.save_run(&run_id, value.clone(), &none).await.map_err(text)?;
+        let stored = store.load_run(&run_id, &none).await.map_err(text)?;
+        same("state after saveRun", &stored.as_ref().map(|run| &run.state), &Some(&value))?;
+        let version = stored.map_or(u64::MAX, |run| run.version);
+        let claim = store.claim_run(&run_id, version, &none).await.map_err(text)?;
+        let claimed = if let RunClaimOf::Ok(run) = claim { Some(run.state) } else { None };
+        same("state after claimRun", &claimed, &Some(value))?;
+        let record = request(&json!({ "requestId": request_id, "runId": run_id }))?;
+        let put = store.put(ApprovalRecordOf { record, elicitation: ask.clone() }, &none).await;
+        ok("put", matches!(put.map_err(text)?, ApprovalWriteOf::Ok(_)))?;
+        let got = store.get(&request_id, &none).await.map_err(text)?;
+        same("elicitation after get", &got.and_then(|record| record.elicitation), &ask)?;
+        let update = ApprovalUpdate::new(ApprovalStatus::Approved);
+        let answer = store.answer(&request_id, 0, update, &none).await.map_err(text)?;
+        let asked = if let Some(ApprovalWriteOf::Ok(of)) = answer { of.elicitation } else { None };
+        same("elicitation after answer", &asked, &ask)?;
+    }
+    Ok(())
 }

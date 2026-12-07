@@ -1,7 +1,9 @@
 #[must_use] pub fn lugos_hitl::ListQueryShape::new(limit: usize) -> Self
 #[must_use] pub fn lugos_hitl::MemoryApprovalStore::from_json(json: MemoryApprovalStoreJson) -> Self
+#[must_use] pub fn lugos_hitl::MemoryApprovalStore::managed(clock: Arc<dyn Clock>) -> Self
 #[must_use] pub fn lugos_hitl::MemoryApprovalStore::managed_from_json(json: MemoryApprovalStoreJson, clock: Arc<dyn Clock>) -> Self
 #[must_use] pub fn lugos_hitl::MemoryApprovalStore::to_json(&self) -> MemoryApprovalStoreJson
+#[must_use] pub fn lugos_hitl::MemoryRunStore::managed(clock: Arc<dyn Clock>) -> Self
 #[must_use] pub fn lugos_hitl::PruneQueryShape::new(before: u64) -> Self
 #[must_use] pub fn lugos_hitl::ScopeShape::tenant(tenant: &str) -> Self
 #[must_use] pub fn lugos_hitl::ScopeShape::with_labels<'a>(self, labels: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self
@@ -20,6 +22,7 @@
 #[non_exhaustive] pub struct lugos_hitl::ListQueryShape { … }
 #[non_exhaustive] pub struct lugos_hitl::PruneQueryShape { … }
 #[non_exhaustive] pub struct lugos_hitl::RecordOptions { … }
+#[non_exhaustive] pub struct lugos_hitl::RunWriteOf<S> { … }
 #[non_exhaustive] pub struct lugos_hitl::ScopeShape { … }
 impl ApprovalStore for MemoryApprovalStore
 impl Clone for A2aTaskState
@@ -55,9 +58,7 @@ impl Debug for Deleted
 impl Debug for FinishedStopReason
 impl Debug for ListQueryShape
 impl Debug for McpTaskStatus
-impl Debug for MemoryApprovalStore
 impl Debug for MemoryApprovalStoreJson
-impl Debug for MemoryRunStore
 impl Debug for Page
 impl Debug for PruneQueryShape
 impl Debug for RecordOptions
@@ -82,13 +83,18 @@ impl Eq for PruneQueryShape
 impl Eq for RecordOptions
 impl Eq for ScopeShape
 impl Eq for SummaryShape
+impl From<AcquiredOf<SerializedRunState>> for Acquired
+impl From<ApprovalRecord> for ApprovalRecordOf<Elicitation>
+impl From<ApprovalRecordOf<Elicitation>> for ApprovalRecord
+impl From<ApprovalWriteOf<Elicitation>> for ApprovalWrite
+impl From<RunClaimOf<SerializedRunState>> for RunClaim
+impl From<RunRecord> for RunRecordOf<SerializedRunState>
+impl From<RunRecordOf<SerializedRunState>> for RunRecord
+impl From<RunWrite> for RunWriteOf<SerializedRunState>
+impl From<StoredRunOf<SerializedRunState>> for StoredRun
 impl Hash for A2aTaskState
 impl Hash for FinishedStopReason
 impl Hash for McpTaskStatus
-impl LifecycleShape for MemoryApprovalStore
-impl LifecycleShape for MemoryRunStore
-impl ManagedApprovalStoreShape for MemoryApprovalStore
-impl ManagedRunStoreShape for MemoryRunStore
 impl PartialEq for A2aTaskState
 impl PartialEq for AnswerInput
 impl PartialEq for AnswerOutcome
@@ -137,6 +143,8 @@ impl StructuralPartialEq for RunStatus
 impl StructuralPartialEq for ScopeShape
 impl StructuralPartialEq for StoredRunEntry
 impl StructuralPartialEq for SummaryShape
+impl<'de, A> Deserialize<'de> for ApprovalRecordOf<A> where A: Deserialize<'de>
+impl<'de, S> Deserialize<'de> for RunRecordOf<S> where S: Deserialize<'de>
 impl<'de> Deserialize<'de> for A2aTaskState
 impl<'de> Deserialize<'de> for AnswerInput
 impl<'de> Deserialize<'de> for ApprovalRecordEntry
@@ -151,6 +159,43 @@ impl<'de> Deserialize<'de> for RunStatus
 impl<'de> Deserialize<'de> for ScopeShape
 impl<'de> Deserialize<'de> for StoredRunEntry
 impl<'de> Deserialize<'de> for SummaryShape
+impl<A: Clone> Clone for ApprovalRecordOf<A>
+impl<A: Clone> Clone for ApprovalWriteOf<A>
+impl<A: Debug> Debug for ApprovalRecordOf<A>
+impl<A: Debug> Debug for ApprovalWriteOf<A>
+impl<A: PartialEq> PartialEq for ApprovalRecordOf<A>
+impl<A: PartialEq> PartialEq for ApprovalWriteOf<A>
+impl<A> Serialize for ApprovalRecordOf<A> where A: Serialize
+impl<A> StructuralPartialEq for ApprovalRecordOf<A>
+impl<A> StructuralPartialEq for ApprovalWriteOf<A>
+impl<S, A> Debug for MemoryApprovalStore<S, A>
+impl<S: Clone> Clone for AcquiredOf<S>
+impl<S: Clone> Clone for RunClaimOf<S>
+impl<S: Clone> Clone for RunRecordOf<S>
+impl<S: Clone> Clone for RunWriteOf<S>
+impl<S: Clone> Clone for StoredRunOf<S>
+impl<S: Debug> Debug for AcquiredOf<S>
+impl<S: Debug> Debug for RunClaimOf<S>
+impl<S: Debug> Debug for RunRecordOf<S>
+impl<S: Debug> Debug for RunWriteOf<S>
+impl<S: Debug> Debug for StoredRunOf<S>
+impl<S: Default> Default for RunWriteOf<S>
+impl<S: PartialEq> PartialEq for AcquiredOf<S>
+impl<S: PartialEq> PartialEq for RunClaimOf<S>
+impl<S: PartialEq> PartialEq for RunRecordOf<S>
+impl<S: PartialEq> PartialEq for RunWriteOf<S>
+impl<S: PartialEq> PartialEq for StoredRunOf<S>
+impl<S: StateSlot, A: AskSlot> LifecycleShape for MemoryApprovalStore<S, A>
+impl<S: StateSlot, A: AskSlot> ManagedApprovalStoreShape<S, A> for MemoryApprovalStore<S, A>
+impl<S: StateSlot> LifecycleShape for MemoryRunStore<S>
+impl<S: StateSlot> ManagedRunStoreShape<S> for MemoryRunStore<S>
+impl<S> Debug for MemoryRunStore<S>
+impl<S> Serialize for RunRecordOf<S> where S: Serialize
+impl<S> StructuralPartialEq for AcquiredOf<S>
+impl<S> StructuralPartialEq for RunClaimOf<S>
+impl<S> StructuralPartialEq for RunRecordOf<S>
+impl<S> StructuralPartialEq for RunWriteOf<S>
+impl<S> StructuralPartialEq for StoredRunOf<S>
 pub async fn lugos_hitl::ApprovalDesk::answer(&self, request_id: &str, input: AnswerInput) -> Result<AnswerOutcome, BoxError>
 pub async fn lugos_hitl::ApprovalDesk::get(&self, request_id: &str) -> Result<Option<ApprovalRecord>, BoxError>
 pub async fn lugos_hitl::ApprovalDesk::queue(&self, assignee: &str) -> Result<Vec<ApprovalRecord>, BoxError>
@@ -159,10 +204,13 @@ pub async fn lugos_hitl::ApprovalDesk::release(&self, run_id: &str, version: u64
 pub async fn lugos_hitl::ApprovalDesk::resume_options(&self, run_id: &str, agent: Option<&str>) -> Result<ResumeReadiness, BoxError>
 pub async fn lugos_hitl::ApprovalDesk::run_agent(&self, run_id: &str) -> Result<Option<String>, BoxError>
 pub enum lugos_hitl::A2aTaskState
+pub enum lugos_hitl::AcquiredOf<S>
 pub enum lugos_hitl::AnswerOutcome
+pub enum lugos_hitl::ApprovalWriteOf<A>
 pub enum lugos_hitl::Deleted
 pub enum lugos_hitl::FinishedStopReason
 pub enum lugos_hitl::McpTaskStatus
+pub enum lugos_hitl::RunClaimOf<S>
 pub enum lugos_hitl::RunStatus
 pub field lugos_hitl::AnswerInput::actor: String
 pub field lugos_hitl::AnswerInput::answer: ApprovalAnswer
@@ -170,6 +218,8 @@ pub field lugos_hitl::ApprovalRecordEntry::labels: Option<LabelsShape>
 pub field lugos_hitl::ApprovalRecordEntry::record: ApprovalRecord
 pub field lugos_hitl::ApprovalRecordEntry::tenant: Option<String>
 pub field lugos_hitl::ApprovalRecordEntry::updated_at: Option<u64>
+pub field lugos_hitl::ApprovalRecordOf::elicitation: Option<A>
+pub field lugos_hitl::ApprovalRecordOf::record: ApprovalRecord
 pub field lugos_hitl::AskToolOptions::description: String
 pub field lugos_hitl::AskToolOptions::name: String
 pub field lugos_hitl::DeskOptions::clock: Arc<dyn Clock>
@@ -194,6 +244,18 @@ pub field lugos_hitl::PruneQueryShape::status: Option<Vec<RunStatus>>
 pub field lugos_hitl::RecordOptions::asker: Option<String>
 pub field lugos_hitl::RecordOptions::assignees: Vec<String>
 pub field lugos_hitl::RecordOptions::ttl_ms: u64
+pub field lugos_hitl::RunRecordOf::end: Option<RunEnd>
+pub field lugos_hitl::RunRecordOf::journal: Vec<JournalEntry>
+pub field lugos_hitl::RunRecordOf::lease: Option<RecordLease>
+pub field lugos_hitl::RunRecordOf::run_id: String
+pub field lugos_hitl::RunRecordOf::state: S
+pub field lugos_hitl::RunRecordOf::status: RunStatus
+pub field lugos_hitl::RunRecordOf::version: u64
+pub field lugos_hitl::RunWriteOf::end: Option<RunEnd>
+pub field lugos_hitl::RunWriteOf::entry: Option<JournalEntry>
+pub field lugos_hitl::RunWriteOf::expires_at: Option<u64>
+pub field lugos_hitl::RunWriteOf::state: Option<S>
+pub field lugos_hitl::RunWriteOf::status: Option<RunStatus>
 pub field lugos_hitl::ScopeShape::labels: LabelsShape
 pub field lugos_hitl::ScopeShape::tenant: Option<String>
 pub field lugos_hitl::StoredRunEntry::claimed: bool
@@ -203,6 +265,9 @@ pub field lugos_hitl::StoredRunEntry::state: SerializedRunState
 pub field lugos_hitl::StoredRunEntry::tenant: Option<String>
 pub field lugos_hitl::StoredRunEntry::updated_at: Option<u64>
 pub field lugos_hitl::StoredRunEntry::version: u64
+pub field lugos_hitl::StoredRunOf::claimed: bool
+pub field lugos_hitl::StoredRunOf::state: S
+pub field lugos_hitl::StoredRunOf::version: u64
 pub field lugos_hitl::SummaryShape::id: String
 pub field lugos_hitl::SummaryShape::labels: LabelsShape
 pub field lugos_hitl::SummaryShape::status: Option<RunStatus>
@@ -212,35 +277,47 @@ pub fn lugos_hitl::DeskOptions::new(store: Arc<dyn ApprovalStore>, clock: Arc<dy
 pub fn lugos_hitl::LifecycleShape::delete<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Deleted, BoxError>>
 pub fn lugos_hitl::LifecycleShape::list<'a>(&'a self, query: &'a ListQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Page, BoxError>>
 pub fn lugos_hitl::LifecycleShape::prune<'a>(&'a self, query: &'a PruneQueryShape, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<String>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<RunClaim, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::load_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<StoredRun>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::pending_for<'a>(&'a self, assignee: Option<&'a str>, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::put<'a>(&'a self, record: ApprovalRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<ApprovalWrite, BoxError>>
-pub fn lugos_hitl::ManagedApprovalStoreShape::save_run<'a>(&'a self, run_id: &'a str, state: SerializedRunState, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
-pub fn lugos_hitl::ManagedRunStoreShape::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Acquired, BoxError>>
-pub fn lugos_hitl::ManagedRunStoreShape::create<'a>(&'a self, record: RunRecord, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Created, BoxError>>
-pub fn lugos_hitl::ManagedRunStoreShape::load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<RunRecord>, BoxError>>
-pub fn lugos_hitl::ManagedRunStoreShape::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: RunWrite, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Written, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<A as >::Write>, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::claim_run<'a>(&'a self, run_id: &'a str, version: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<S as >::Claim, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::for_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<<A as >::Record>, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::get<'a>(&'a self, request_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<A as >::Record>, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::load_run<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<S as >::Stored>, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::pending_for<'a>(&'a self, assignee: Option<&'a str>, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<<A as >::Record>, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::put<'a>(&'a self, record: <A as >::Record, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<A as >::Write, BoxError>>
+pub fn lugos_hitl::ManagedApprovalStoreShape::save_run<'a>(&'a self, run_id: &'a str, state: S, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_hitl::ManagedRunStoreShape::acquire<'a>(&'a self, run_id: &'a str, version: u64, lease: RecordLease, now: u64, scope: &'a ScopeShape) -> BoxFuture<'a, Result<<S as >::Acquired, BoxError>>
+pub fn lugos_hitl::ManagedRunStoreShape::create<'a>(&'a self, record: <S as >::Record, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Created, BoxError>>
+pub fn lugos_hitl::ManagedRunStoreShape::load<'a>(&'a self, run_id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<<S as >::Record>, BoxError>>
+pub fn lugos_hitl::ManagedRunStoreShape::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: <S as >::Write, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Written, BoxError>>
 pub fn lugos_hitl::RecordOptions::new<S: Into<String>>(assignees: impl IntoIterator<Item = S>, ttl_ms: u64) -> Self
 pub fn lugos_hitl::create_approvals(options: DeskOptions) -> Result<ApprovalDesk, LugosError>
 pub fn lugos_hitl::parse_elicitation(input: &Value) -> Result<Elicitation, Vec<String>>
 pub struct lugos_hitl::AnswerInput { … }
 pub struct lugos_hitl::ApprovalDesk { … }
 pub struct lugos_hitl::ApprovalRecordEntry { … }
+pub struct lugos_hitl::ApprovalRecordOf<A> { … }
 pub struct lugos_hitl::DurableRuns { … }
-pub struct lugos_hitl::MemoryApprovalStore { … }
+pub struct lugos_hitl::MemoryApprovalStore<S = SerializedRunState, A = Elicitation> { … }
 pub struct lugos_hitl::MemoryApprovalStoreJson { … }
-pub struct lugos_hitl::MemoryRunStore { … }
+pub struct lugos_hitl::MemoryRunStore<S = SerializedRunState> { … }
 pub struct lugos_hitl::Page { … }
+pub struct lugos_hitl::RunRecordOf<S> { … }
 pub struct lugos_hitl::StoredRunEntry { … }
+pub struct lugos_hitl::StoredRunOf<S> { … }
 pub struct lugos_hitl::SummaryShape { … }
+pub trait lugos_hitl::AskSlot: Clone + Send + Sync + 'static
 pub trait lugos_hitl::LifecycleShape: Send + Sync
-pub trait lugos_hitl::ManagedApprovalStoreShape: LifecycleShape
-pub trait lugos_hitl::ManagedRunStoreShape: LifecycleShape
+pub trait lugos_hitl::ManagedApprovalStoreShape<S: StateSlot = SerializedRunState, A: AskSlot = Elicitation>: LifecycleShape
+pub trait lugos_hitl::ManagedRunStoreShape<S: StateSlot = SerializedRunState>: LifecycleShape
+pub trait lugos_hitl::StateSlot: Clone + Send + Sync + 'static
+pub type lugos_hitl::AskSlot::Record
+pub type lugos_hitl::AskSlot::Write
 pub type lugos_hitl::LabelsShape = BTreeMap<String, String>
+pub type lugos_hitl::StateSlot::Acquired
+pub type lugos_hitl::StateSlot::Claim
+pub type lugos_hitl::StateSlot::Record
+pub type lugos_hitl::StateSlot::Stored
+pub type lugos_hitl::StateSlot::Write
 pub variant lugos_hitl::A2aTaskState::TaskStateAuthRequired
 pub variant lugos_hitl::A2aTaskState::TaskStateCanceled
 pub variant lugos_hitl::A2aTaskState::TaskStateCompleted
@@ -250,12 +327,17 @@ pub variant lugos_hitl::A2aTaskState::TaskStateRejected
 pub variant lugos_hitl::A2aTaskState::TaskStateSubmitted
 pub variant lugos_hitl::A2aTaskState::TaskStateUnspecified
 pub variant lugos_hitl::A2aTaskState::TaskStateWorking
+pub variant lugos_hitl::AcquiredOf::Conflict(RunRecordOf<S>)
+pub variant lugos_hitl::AcquiredOf::Missing
+pub variant lugos_hitl::AcquiredOf::Ok(RunRecordOf<S>)
 pub variant lugos_hitl::AnswerOutcome::Conflict { record: ApprovalRecord }
 pub variant lugos_hitl::AnswerOutcome::Expired { record: ApprovalRecord }
 pub variant lugos_hitl::AnswerOutcome::Forbidden
 pub variant lugos_hitl::AnswerOutcome::Invalid
 pub variant lugos_hitl::AnswerOutcome::Missing
 pub variant lugos_hitl::AnswerOutcome::Ok { record: ApprovalRecord }
+pub variant lugos_hitl::ApprovalWriteOf::Conflict(ApprovalRecordOf<A>)
+pub variant lugos_hitl::ApprovalWriteOf::Ok(ApprovalRecordOf<A>)
 pub variant lugos_hitl::Deleted::Missing
 pub variant lugos_hitl::Deleted::Ok
 pub variant lugos_hitl::FinishedStopReason::Aborted
@@ -274,6 +356,9 @@ pub variant lugos_hitl::ResumeReadiness::Missing
 pub variant lugos_hitl::ResumeReadiness::Pending { pending: Vec<ApprovalRecord> }
 pub variant lugos_hitl::ResumeReadiness::Ready { resume: SerializedRunState, approvals: Approvals, version: u64, durable: Option<Arc<dyn SavePort>> }
 pub variant lugos_hitl::ResumeReadiness::Unrecorded { requests: Vec<AgentEvent> }
+pub variant lugos_hitl::RunClaimOf::Conflict(StoredRunOf<S>)
+pub variant lugos_hitl::RunClaimOf::Missing
+pub variant lugos_hitl::RunClaimOf::Ok(StoredRunOf<S>)
 pub variant lugos_hitl::RunStatus::Failed { error: SerializableError }
 pub variant lugos_hitl::RunStatus::Finished { stop_reason: FinishedStopReason, output: Option<Value> }
 pub variant lugos_hitl::RunStatus::Interrupted

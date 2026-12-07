@@ -44,6 +44,7 @@ assert_eq!(issues.len(), 1);
 - `create_approvals(DeskOptions)` returns an `ApprovalDesk`: `record`, `get`, `answer`, `resume_options`, `release`, `run_agent`, `queue`, and `durable_run` for a desk created with `runs` (`DurableRuns`: a `RunStore`, the lease owners' ids and the lease length).
 - `RecordOptions`, `AnswerInput`, `AnswerOutcome` and `ResumeReadiness`: what the desk takes and gives.
 - `memory_approval_store()` and `memory_run_store()`: the reference in-memory stores; `MemoryApprovalStore::to_json` and `from_json` give its JSON form.
+- `managed_memory_run_store(clock)` and `managed_memory_approval_store(clock)`: managed stores (`ManagedRunStoreShape`, `ManagedApprovalStoreShape`, `LifecycleShape`: `delete`, `prune`, `list`, a `ScopeShape` per method). The shapes are generic over their state and ask slots (`StateSlot`, `AskSlot`), with `SerializedRunState` and `Elicitation` as defaults; with `serde_json::Value` slots (`MemoryRunStore::<Value>::managed`, `MemoryApprovalStore::<Value, Value>::managed`) a store takes `RunRecordOf`, `RunWriteOf`, `ApprovalRecordOf` and their kin and keeps any JSON there, such as sealed envelopes.
 - `ask_tool(AskToolOptions)`, `parse_elicitation` and `check_elicitation`: questions through forms.
 - `run_status`, `mcp_task_status` and `a2a_task_state`: a run record as a task.
 
