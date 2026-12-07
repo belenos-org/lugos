@@ -4,6 +4,7 @@ requires-python = ">=3.11"
 
 [manifest]
 members = [
+    "lugos-context",
     "lugos-core",
     "lugos-evals",
     "lugos-hitl",
@@ -142,6 +143,17 @@ wheels = [
 ]
 
 [[package]]
+name = "lugos-context"
+version = "0.1.0"
+source = { editable = "context" }
+dependencies = [
+    { name = "lugos-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "lugos-core", editable = "core" }]
+
+[[package]]
 name = "lugos-core"
 version = "0.1.0"
 source = { editable = "core" }
@@ -231,6 +243,7 @@ source = { virtual = "." }
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
+    { name = "lugos-context" },
     { name = "lugos-core" },
     { name = "lugos-evals" },
     { name = "lugos-hitl" },
@@ -248,6 +261,7 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = "==7.18.0" },
+    { name = "lugos-context", editable = "context" },
     { name = "lugos-core", editable = "core" },
     { name = "lugos-evals", editable = "evals" },
     { name = "lugos-hitl", editable = "hitl" },

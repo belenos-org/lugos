@@ -67,3 +67,12 @@ stubbed `AuditOptions::send` (every entry dropped, accepted) and `forget` (nothi
 store contracts, interleavings and type bounds of FR-GOV9 and FR-GOV10 were observed red with
 `scoped` dropping its scope (`acceptance_stores.rs:113`, `left: []` against `["run-1"]`).
 | FR-PRT11 | Rust | `rust/governance/tests/conformance_audit.rs` (`FR-PRT11:`) | `AuditOptions::send` as a stub accepting every entry without calling the sink | `38e69f6b` | `assert_eq!` on the lines of `scripted-run` step 0: `[]` against the reference lines, from `{"at":5000,"actor":"ops","tenant":"acme","type":"run.started",…}` |
+## Python context (T3)
+`python/context` (ADR 0021 §4). The tests run with `python -m unittest` from `python/context` in the
+uv 3.11 image; the base is the commit the task started from. Every ported reference entry was
+observed red the same way, against the same stubs (`compaction`, `redaction` and
+`tool_selection` returning a middleware whose `prepare_model` returns the request unchanged,
+`redact_messages` returning `[]`): 16 failures on their assertions and one `IndexError` (the
+usage test indexing the empty `redact_messages` result).
+| FR-PRT5 | Python | `python/context/tests/conformance/test_context_fixtures.py` (`FR-PRT5:`) | `lugos.context` as stubs: each middleware's `prepare_model` returning the request unchanged | `38e69f6b` | `assertEqual(len(asked), len(expected))`: `0 != 7` (the trigger never ran) in each compaction case; `assertEqual` on the redaction calls: `Mail ana@example.org, phone 555-0100.` against `Mail [user], phone [user].` in each redaction case |
+| FR-PRT17 | Python | `python/context/tests/test_package.py` (`FR-PRT17:`) | the usage tests under `python/context/tests/usage/` (moved aside for the run) | `38e69f6b` | `assertEqual(unused, [])`: the nine names of `lugos.context.__all__` against `[]` |
