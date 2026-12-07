@@ -25,6 +25,7 @@ Each term has one meaning. Code, tests, events and documentation use these words
 | **Interrupt** | A pause of a run that waits for an outside answer, usually an approval. The run ends with `interrupted` and carries its serialized state. | An abort |
 | **Abort** | A cancellation by the caller through an `AbortSignal`. The run ends with `aborted`. | An interrupt |
 | **Resume** | Starting a run again from a serialized state, with answers to its pending approvals. | A retry |
+| **Resume refusal** | A resume that the Elysia plugin refuses before the approval desk (a run of another agent, a refusal of the resume entries, or of `canAnswer`), reported to the caller's `approvals.onRefusal` with its `status`, `actor`, `runId` when one run is known and `requestIds` ([ADR 0020](../decisions/0020-pin-window-and-follow-ups.md), section 5). | A refusal the desk writes, which an audited desk audits; a `Response` of the caller's `actor` or `start` |
 | **Approvals** | The answers supplied on resume, by interrupt request id: `{ answer: 'approved', input? }` or `{ answer: 'denied', reason? }`. | — |
 | **Answer** | A human's response to an approval request: approved (possibly with an edited input) or denied (possibly with a reason). | A middleware decision |
 | **Approval request status** | `pending`, then exactly one of `approved`, `edited`, `denied` or `expired`. Terminal statuses never change. *Denied*, never *rejected*. | — |

@@ -40,6 +40,12 @@ import { isoTime, planResume, requestOf } from '../domain/resume.ts'
  * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
  *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
  *   that actor alone, whatever `assign` returns.
+ * - `onRefusal`, optional, is awaited before each resume the plugin refuses before the desk: a
+ *   record of another agent's run (404), a refusal of the resume plan (400, 403, 404, 409) or
+ *   by `canAnswer` (403). It receives the `status`, the `actor`, the `runId` when the records
+ *   read name one run, and the `requestIds` of the answers. If it throws or rejects, the answer
+ *   is 500 and the desk is not called. Refusals the desk writes, the `Response`s of `actor` and
+ *   `start` and a throwing `canAnswer` are not reported.
  */
 export type LugosApprovals = {
   readonly desk: ApprovalDesk
@@ -53,6 +59,12 @@ export type LugosApprovals = {
     interrupts: readonly InterruptEvent[],
     context: { readonly request: Request; readonly actor: string },
   ) => Awaitable<RecordOptions>
+  readonly onRefusal?: (refusal: {
+    readonly status: 400 | 403 | 404 | 409
+    readonly actor: string
+    readonly runId?: string
+    readonly requestIds: readonly string[]
+  }) => Awaitable<void>
 }
 
 /**
@@ -87,13 +99,20 @@ const WRITTEN = { conflict: 409, missing: 404, invalid: 400, forbidden: 403 } as
 
 const HOOKS = ['desk', 'actor', 'canAnswer', 'assign'] as const
 
-/** Throws `LugosConfigError` naming each missing approvals hook: approvals fail closed. */
+/**
+ * Throws `LugosConfigError` naming a missing approvals hook, or an `onRefusal` that is not a
+ * function: approvals fail closed.
+ */
 function checkApprovals(approvals: LugosApprovals | undefined) {
   if (approvals === undefined) return
   for (const hook of HOOKS) {
     if (approvals[hook] === undefined) {
       throw new LugosConfigError(`lugos: approvals.${hook} is required.`)
     }
+  }
+  const { onRefusal } = approvals
+  if (onRefusal !== undefined && typeof onRefusal !== 'function') {
+    throw new LugosConfigError('lugos: approvals.onRefusal must be a function.')
   }
 }
 
@@ -122,7 +141,7 @@ function checkNames<Context>(agents: LugosOptions<Context>['agents']) {
 function resumer<Context>(
   agent: string,
   start: LugosOptions<Context>['start'],
-  { desk, actor: actorOf, canAnswer }: LugosApprovals,
+  { desk, actor: actorOf, canAnswer, onRefusal }: LugosApprovals,
 ) {
   return async ({
     request,
@@ -137,13 +156,20 @@ function resumer<Context>(
     // A run of another agent reads as unknown before any other check, so this route reveals
     // nothing about it.
     const runIds = new Set(records.flatMap((record) => (record ? [record.runId] : [])))
+    // A refusal before the desk, reported first; a throw from `onRefusal` gives 500.
+    const refused = async (status: 400 | 403 | 404 | 409) => {
+      const [runId] = runIds.size === 1 ? runIds : []
+      const requestIds = entries.map((entry) => entry.interruptId)
+      await onRefusal?.({ status, actor, ...(runId !== undefined && { runId }), requestIds })
+      return refuse(status)
+    }
     for (const runId of runIds) {
-      if ((await desk.runAgent(runId)) !== agent) return refuse(404)
+      if ((await desk.runAgent(runId)) !== agent) return refused(404)
     }
     const plan = planResume(entries, records, actor)
-    if ('status' in plan) return refuse(plan.status)
+    if ('status' in plan) return refused(plan.status)
     for (const { record, answer } of plan.answers) {
-      if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)
+      if ((await canAnswer(actor, record, answer)) !== true) return refused(403)
     }
     const started = await start({ request, body, resuming: true })
     if (started instanceof Response) return started
@@ -204,7 +230,8 @@ function recorder({ desk, actor: actorOf, assign }: LugosApprovals) {
  * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
  * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
  * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
- * for a missing approvals hook or two agents with the same name.
+ * for a missing approvals hook, an `onRefusal` that is not a function or two agents with the
+ * same name.
  */
 export function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string> {
   const { agents, start, approvals, activities, conversations, prefix = '' } = options

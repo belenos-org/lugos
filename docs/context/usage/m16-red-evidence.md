@@ -23,3 +23,5 @@ the pinned Bun image (`bun test <file>`); the base is the commit the task starte
 
 | Capability | Criterion | Language | First test | Snapshot | Missing at start | Base | First failing assertion |
 |---|---|---|---|---|---|---|---|
+| Elysia resume refusals reported (`approvals.onRefusal`) | FR-FU8 | TypeScript | `typescript/packages/elysia/test/acceptance/refusals.test.ts` (`FR-FU8:`) | `typescript/api/elysia.d.ts` (`LugosApprovals.onRefusal`) | `onRefusal` absent from `LugosApprovals` and never called; no option check | `aa901650` | `toEqual` on the reported refusals: `[]` against the seven pre-desk refusals (404, 404, 400, 400, 403, 403, 409, each with `actor`, `requestIds` and `runId` when one run is known); with the hook called, `toThrow` on the plugin built with `onRefusal: 'audit'`: the plugin was built, no `LugosConfigError` |
+| A failing `onRefusal` answers 500 | FR-FU9 | TypeScript | `typescript/packages/elysia/test/acceptance/refusals.test.ts` (`FR-FU9:`) | `typescript/api/elysia.d.ts` (`LugosApprovals.onRefusal`) | `onRefusal` never called | `aa901650` | `toBe(500)` on the resume refused by `canAnswer` with a throwing `onRefusal`: received 403 |

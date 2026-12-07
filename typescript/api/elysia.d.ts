@@ -63,6 +63,12 @@ import { Elysia } from 'elysia';
  * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
  *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
  *   that actor alone, whatever `assign` returns.
+ * - `onRefusal`, optional, is awaited before each resume the plugin refuses before the desk: a
+ *   record of another agent's run (404), a refusal of the resume plan (400, 403, 404, 409) or
+ *   by `canAnswer` (403). It receives the `status`, the `actor`, the `runId` when the records
+ *   read name one run, and the `requestIds` of the answers. If it throws or rejects, the answer
+ *   is 500 and the desk is not called. Refusals the desk writes, the `Response`s of `actor` and
+ *   `start` and a throwing `canAnswer` are not reported.
  */
 export type LugosApprovals = {
     readonly desk: ApprovalDesk;
@@ -72,6 +78,12 @@ export type LugosApprovals = {
         readonly request: Request;
         readonly actor: string;
     }) => Awaitable<RecordOptions>;
+    readonly onRefusal?: (refusal: {
+        readonly status: 400 | 403 | 404 | 409;
+        readonly actor: string;
+        readonly runId?: string;
+        readonly requestIds: readonly string[];
+    }) => Awaitable<void>;
 };
 /**
  * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
@@ -93,6 +105,7 @@ export type LugosOptions<Context = unknown> = {
  * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
  * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
  * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
- * for a missing approvals hook or two agents with the same name.
+ * for a missing approvals hook, an `onRefusal` that is not a function or two agents with the
+ * same name.
  */
 export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;
