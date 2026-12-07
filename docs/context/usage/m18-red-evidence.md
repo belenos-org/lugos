@@ -86,3 +86,11 @@ assertions; the two type tests (FR-GOV9, and the first case of
 `test_type_a_store_adapter_as_a_managed_store.py`) are pyright's.
 | FR-PRT10 | Python | `python/testing/tests/contracts/test_lifecycle_cases.py` (`FR-PRT10:`) | `opaque_field_contract` as a stub returning `[]`, the generic shapes and the `opaque` keyword of the memory stores | `38e69f6b` | `assertEqual(len(names), 2)`: `0 != 2` |
 | FR-PRT11 | Python | `python/governance/tests/conformance/test_audit_fixtures.py` (`FR-PRT11:`) | `send` of `lugos.governance._runtime.audit` giving the sink nothing, `forget` deleting nothing | `38e69f6b` | `assertEqual(lines, ...)` on each of the six fixtures: `[] != ['{"at":5000,"actor":"ops","tenant":"acme"…']`, and 14 acceptance and usage failures, such as FR-GOV13's `[] != [{'type': 'run.started', 'at': 7000, …}]` |
+## Python `models` (T4)
+The tests of `python/models/tests/`, run with `python -m unittest` in the pinned uv 3.11 image
+against `lugos.models` as stubs (each port passing its inner port through, `cached_prompt_source`
+returning the source, `request_json` returning `{}`): 53 of the 77 ported entries failed on their
+assertions, the others being those a pass-through already meets (the prompt source contract cases,
+and fallback rows where the first port answers). The base is the commit the task started from.
+| FR-PRT6 | Python | `python/models/tests/conformance/test_cache_keys.py` (`FR-PRT6:`) | `request_json` and the default key of `cached_model` (a stub returning `{}` and passing the port through) | `38e69f6b` | `assertEqual` on the request texts of "a text run with instructions": `['["scripted:text",{}]']` against the fixture's `["scripted:text",{"messages":[…` (and on each of the four scenarios) |
+| FR-PRT17 | Python | `python/models/tests/test_package.py` (`FR-PRT17:`) | the usage test `test_replay_a_cached_reply.py`, set aside while the test ran | `38e69f6b` | `assertEqual` on the unused names: `['ModelCache', 'cached_model']` against `[]` |

@@ -56,7 +56,11 @@ const check = (overrides: Partial<ParityInput> & { extra?: readonly TestModule[]
     mapPath: 'conformance/parity/python.md',
     map,
     suite,
-    modules: [...pythonModules, ...extra],
+    // A planted module stands in for the real one at its path, which may port more entries.
+    modules: [
+      ...pythonModules.filter((module) => !extra.some((planted) => planted.path === module.path)),
+      ...extra,
+    ],
     guarded,
     divergences,
     status: 'done (2026-12-06)',
@@ -198,8 +202,23 @@ describe('wave 3 in the parity check', () => {
     })
     expect(waveThresholds(rows(9), 3, guarded).problems).toEqual([])
 
-    // check-parity applies them once M18 is in exit: the real Python map's models usage is pending.
-    const atExit = check({ wave3Status: IN_EXIT })
+    // check-parity applies them once M18 is in exit: here the Python map's models usage is pending,
+    // whatever T4 has ported in the tree.
+    const usage = suite.filter((file) => file.path.startsWith('packages/models/test/usage/'))
+    const usagePending = usage.reduce(
+      (text, file) =>
+        text.replace(
+          rowOf(text, file.path),
+          `| \`${file.path}\` | 0 / ${file.entries.length} | ${file.entries
+            .map((entry) => gap(entry.title ?? entry.source ?? '', 'pending T4'))
+            .join('<br>')} |`,
+        ),
+      map,
+    )
+    const unportedUsage = pythonModules.filter(
+      (module) => !module.ports.some((path) => path.startsWith('packages/models/test/usage/')),
+    )
+    const atExit = check({ map: usagePending, modules: unportedUsage, wave3Status: IN_EXIT })
     expect(
       atExit.some((problem) =>
         /^conformance\/parity\/python\.md: wave 3: models: \d+ of \d+ counted usage entries ported$/.test(
