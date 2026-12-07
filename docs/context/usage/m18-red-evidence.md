@@ -29,3 +29,17 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Rust models (T7)
+
+The criteria of `lugos-models` (ADR 0021, sections 3 and 7). Each test ran red against a stub of
+the code under test, with `cargo test --offline -p lugos-models --test <file>` in `rust/`; the
+base is the commit the task started from.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT6 | Rust | `rust/models/tests/conformance_cache_keys.rs` (`FR-PRT6:`) | the default key, a stub returning `""` | `38e69f6b` | `assert_eq!` on the first scenario's key: `""` against `384dbe968e1a7fbdf1e612fa6cf45fa9f731f94e033b122ff68ed704ca79c2f7` |
+| FR-PRT7 | Rust | `rust/models/tests/acceptance_flush.rs` (`FR-PRT7:`) | `cached_model` as a stub that streams the inner port and queues nothing | `38e69f6b` | `assert_eq!` on the second run after `flush()`: `(None, None)` against `(Some(End), Some("We open at 9."))` |
+| FR-PRT8 | Rust | `rust/models/tests/acceptance_refresh.rs` (`FR-PRT8:`) | `CachedPromptSource::get` as a stub answering `config_invalid` | `38e69f6b` | `expect("a prompt")` on the first fetch: the stub's `config_invalid` error |
+| FR-PRT9 | Rust | `rust/models/tests/acceptance_release.rs` (`FR-PRT9:`) | `rate_limited`'s stream as an empty stream that never acquires | `38e69f6b` | `assert_eq!` on the releases after the stream ends: `0` against `1` |
+| FR-PRT17 | Rust | `rust/models/tests/unit_usage_names.rs` (`FR-PRT17:`) | the usage tests (`tests/usage_*.rs`) | `38e69f6b` | `assert_eq!` on the public names neither used nor excluded: the 27 names of `lib.rs` against `[]` |

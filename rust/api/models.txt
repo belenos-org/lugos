@@ -1,0 +1,102 @@
+#[must_use] pub fn lugos_models::CacheEntryInvalid::code(&self) -> &'static str
+#[must_use] pub fn lugos_models::CachedPromptSourceOptions::new(max_age_ms: u64, clock: Arc<dyn Clock>) -> Self
+#[must_use] pub fn lugos_models::PromptNotFound::code(&self) -> &'static str
+#[must_use] pub fn lugos_models::PromptRef::label(self, label: &str) -> Self
+#[must_use] pub fn lugos_models::PromptRef::name(name: &str) -> Self
+#[must_use] pub fn lugos_models::PromptRef::version(self, version: &str) -> Self
+#[must_use] pub fn lugos_models::cached_prompt_source(source: Arc<dyn PromptSource>, options: CachedPromptSourceOptions) -> CachedPromptSource
+#[non_exhaustive] pub struct lugos_models::CachedModelOptions { … }
+#[non_exhaustive] pub struct lugos_models::CachedPromptSourceOptions { … }
+#[non_exhaustive] pub struct lugos_models::FallbackOptions { … }
+#[non_exhaustive] pub struct lugos_models::PromptRef { … }
+impl Clone for CacheEntryInvalid
+impl Clone for CachedModel
+impl Clone for CachedModelOptions
+impl Clone for CachedPromptSource
+impl Clone for CachedPromptSourceOptions
+impl Clone for FallbackModel
+impl Clone for FallbackOptions
+impl Clone for Prompt
+impl Clone for PromptNotFound
+impl Clone for PromptRef
+impl Clone for RateLimited
+impl Clone for RoutedModel
+impl Debug for CacheEntryInvalid
+impl Debug for Prompt
+impl Debug for PromptNotFound
+impl Debug for PromptRef
+impl Default for CachedModelOptions
+impl Default for FallbackOptions
+impl Default for PromptRef
+impl Display for CacheEntryInvalid
+impl Display for PromptNotFound
+impl Eq for CacheEntryInvalid
+impl Eq for Prompt
+impl Eq for PromptNotFound
+impl Eq for PromptRef
+impl Error for CacheEntryInvalid
+impl Error for PromptNotFound
+impl Hash for PromptRef
+impl ModelPort for CachedModel
+impl ModelPort for FallbackModel
+impl ModelPort for RateLimited
+impl ModelPort for RoutedModel
+impl PartialEq for CacheEntryInvalid
+impl PartialEq for Prompt
+impl PartialEq for PromptNotFound
+impl PartialEq for PromptRef
+impl PromptSource for CachedPromptSource
+impl Serialize for Prompt
+impl Serialize for PromptRef
+impl StructuralPartialEq for CacheEntryInvalid
+impl StructuralPartialEq for Prompt
+impl StructuralPartialEq for PromptNotFound
+impl StructuralPartialEq for PromptRef
+impl<'de> Deserialize<'de> for Prompt
+impl<'de> Deserialize<'de> for PromptRef
+pub field lugos_models::CacheEntryInvalid::key: String
+pub field lugos_models::CachedModelOptions::key: Option<KeyFn>
+pub field lugos_models::CachedModelOptions::on_error: Option<ErrorFn>
+pub field lugos_models::CachedPromptSourceOptions::clock: Arc<dyn Clock>
+pub field lugos_models::CachedPromptSourceOptions::fallback: Option<PromptFallbackFn>
+pub field lugos_models::CachedPromptSourceOptions::max_age_ms: u64
+pub field lugos_models::CachedPromptSourceOptions::on_error: Option<ErrorFn>
+pub field lugos_models::FallbackOptions::on_fall_back: Option<OnFallBackFn>
+pub field lugos_models::FallbackOptions::should_fall_back: Option<ShouldFallBackFn>
+pub field lugos_models::Prompt::label: Option<String>
+pub field lugos_models::Prompt::name: String
+pub field lugos_models::Prompt::text: String
+pub field lugos_models::Prompt::version: String
+pub field lugos_models::PromptNotFound::message: String
+pub field lugos_models::PromptRef::label: Option<String>
+pub field lugos_models::PromptRef::name: String
+pub field lugos_models::PromptRef::version: Option<String>
+pub fn lugos_models::CachedModel::flush(&self) -> impl Future<Output = ()> + Send + use<>
+pub fn lugos_models::CachedPromptSource::refresh(&self) -> impl Future<Output = ()> + Send + use<>
+pub fn lugos_models::ModelCache::get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Option<Vec<ModelStreamPart>>, BoxError>>
+pub fn lugos_models::ModelCache::set<'a>(&'a self, key: &'a str, parts: &'a [ModelStreamPart]) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_models::PromptSource::get<'a>(&'a self, reference: &'a PromptRef) -> BoxFuture<'a, Result<Prompt, BoxError>>
+pub fn lugos_models::RateLimiter::acquire<'a>(&'a self, request: &'a ModelRequest) -> BoxFuture<'a, Result<Option<Release>, BoxError>>
+pub fn lugos_models::RateLimiter::record(&self, usage: &ReportedUsage, request: &ModelRequest) (provided)
+pub fn lugos_models::cached_model(port: Arc<dyn ModelPort>, cache: Arc<dyn ModelCache>, options: CachedModelOptions) -> CachedModel
+pub fn lugos_models::fallback_model(ports: Vec<Arc<dyn ModelPort>>, options: FallbackOptions) -> Result<FallbackModel, LugosError>
+pub fn lugos_models::rate_limited(port: Arc<dyn ModelPort>, limiter: Arc<dyn RateLimiter>) -> RateLimited
+pub fn lugos_models::routed_model(choose: impl Fn(&ModelRequest) -> Result<Arc<dyn ModelPort>, BoxError> + Send + Sync + 'static, id: &str) -> RoutedModel
+pub struct lugos_models::CacheEntryInvalid { … }
+pub struct lugos_models::CachedModel { … }
+pub struct lugos_models::CachedPromptSource { … }
+pub struct lugos_models::FallbackModel { … }
+pub struct lugos_models::Prompt { … }
+pub struct lugos_models::PromptNotFound { … }
+pub struct lugos_models::RateLimited { … }
+pub struct lugos_models::RoutedModel { … }
+pub trait lugos_models::ModelCache: Send + Sync
+pub trait lugos_models::PromptSource: Send + Sync
+pub trait lugos_models::RateLimiter: Send + Sync
+pub type lugos_models::ChooseFn = Arc<dyn Fn(&ModelRequest) -> Result<Arc<dyn ModelPort>, BoxError> + Send + Sync>
+pub type lugos_models::ErrorFn = Arc<dyn Fn(&dyn Error + Send + Sync + 'static) + Send + Sync>
+pub type lugos_models::KeyFn = Arc<dyn Fn(&ModelRequest) -> String + Send + Sync>
+pub type lugos_models::OnFallBackFn = Arc<dyn Fn(&Value, &dyn ModelPort) + Send + Sync>
+pub type lugos_models::PromptFallbackFn = Arc<dyn Fn(&PromptRef) -> Prompt + Send + Sync>
+pub type lugos_models::Release = Box<dyn FnOnce() + Send>
+pub type lugos_models::ShouldFallBackFn = Arc<dyn Fn(&Value) -> bool + Send + Sync>
