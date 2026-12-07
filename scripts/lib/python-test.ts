@@ -12,8 +12,19 @@ import { runPythonBlocks } from './readme-python.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
 
 export const PY_COVERAGE_THRESHOLDS = { lines: 90, branches: 85 } as const
-/** The packages `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel in wave 2. */
-export const PY_COVERED: readonly string[] = ['core', 'tools', 'hitl', 'rag', 'evals', 'otel']
+/**
+ * The packages `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel
+ * in wave 2, then each wave-3 package once its directory exists (ADR 0021 §2): context (M18 T3).
+ */
+export const PY_COVERED: readonly string[] = [
+  'core',
+  'tools',
+  'hitl',
+  'rag',
+  'evals',
+  'otel',
+  'context',
+]
 
 export type CoverageTotals = { lines: number; branches: number }
 

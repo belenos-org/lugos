@@ -1,6 +1,6 @@
 # lugos in Python
 
-> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+> **Status: pre-alpha, not published.** Milestones M15 (waves 1 and 2) and M18 (wave 3). A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
 
 ## Packages
 
@@ -14,8 +14,9 @@
 | [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2) |
 | [lugos-rag](rag/README.md) | `lugos.rag` | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing (wave 2) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
+| [lugos-context](context/README.md) | `lugos.context` | Compaction, tool selection and redaction of model requests, as middleware on the `prepare_model` hook (wave 3) |
 
-Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`.
+Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 (M18, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) adds `context`.
 
 ## Install
 
