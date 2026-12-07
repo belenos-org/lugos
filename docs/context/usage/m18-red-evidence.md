@@ -29,3 +29,16 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Python `models` (T4)
+
+The tests of `python/models/tests/`, run with `python -m unittest` in the pinned uv 3.11 image
+against `lugos.models` as stubs (each port passing its inner port through, `cached_prompt_source`
+returning the source, `request_json` returning `{}`): 53 of the 77 ported entries failed on their
+assertions, the others being those a pass-through already meets (the prompt source contract cases,
+and fallback rows where the first port answers). The base is the commit the task started from.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT6 | Python | `python/models/tests/conformance/test_cache_keys.py` (`FR-PRT6:`) | `request_json` and the default key of `cached_model` (a stub returning `{}` and passing the port through) | `38e69f6b` | `assertEqual` on the request texts of "a text run with instructions": `['["scripted:text",{}]']` against the fixture's `["scripted:text",{"messages":[…` (and on each of the four scenarios) |
+| FR-PRT17 | Python | `python/models/tests/test_package.py` (`FR-PRT17:`) | the usage test `test_replay_a_cached_reply.py`, set aside while the test ran | `38e69f6b` | `assertEqual` on the unused names: `['ModelCache', 'cached_model']` against `[]` |

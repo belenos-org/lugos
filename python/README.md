@@ -14,6 +14,7 @@
 | [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2) |
 | [lugos-rag](rag/README.md) | `lugos.rag` | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing (wave 2) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
+| [lugos-models](models/README.md) | `lugos.models` | Fall back, route, cache and rate-limit model calls, and cache a prompt source (wave 3) |
 
 Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`.
 
