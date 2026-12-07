@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/evaluation.d.ts
+import type { Redact } from './spans.ts';
 /** The fields of a feedback record that the evaluation event reads. */
 export type Evaluation = {
     readonly name: string;
@@ -19,10 +20,12 @@ export type EvaluationEvent = {
 };
 /**
  * The `gen_ai.evaluation.result` event of `record`. `error.type` is one of the four not-scored
- * codes, any other value `_OTHER`. With `content: 'event'` the explanation is recorded too.
+ * codes, any other value `_OTHER`. With `content: 'event'` the explanation is recorded too, as
+ * `redact(explanation, 'assistant')` when `redact` is given (ADR 0020, section 6).
  */
 export declare function evaluationEvent(record: Evaluation, options?: {
     readonly content?: 'none' | 'event';
+    readonly redact?: Redact;
 }): EvaluationEvent;
 // domain/metrics.d.ts
 import type { AgentEvent } from '@lugos/core';

@@ -16,7 +16,9 @@
 mod domain;
 mod runtime;
 
-pub use domain::evaluation::{Evaluation, EvaluationContent, EvaluationEvent, evaluation_event};
+pub use domain::evaluation::{
+    Evaluation, EvaluationContent, EvaluationEvent, EvaluationEventOptions, evaluation_event,
+};
 pub use domain::metrics::MetricAttributes;
 pub use domain::spans::{Attributes, Content, GEN_AI_SEMCONV, Prompt, Redact, RedactWhere};
 pub use runtime::carrier::{TraceCarrier, trace_carrier};

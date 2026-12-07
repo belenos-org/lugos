@@ -1,17 +1,19 @@
 #[must_use] pub fn lugos_otel::Evaluation::new(name: impl Into<String>) -> Self
 #[must_use] pub fn lugos_otel::TraceCarrier::headers(&self) -> BTreeMap<String, String>
-#[must_use] pub fn lugos_otel::evaluation_event(record: &Evaluation, content: EvaluationContent) -> EvaluationEvent
+#[must_use] pub fn lugos_otel::evaluation_event(record: &Evaluation, options: EvaluationEventOptions) -> EvaluationEvent
 #[non_exhaustive] pub enum lugos_otel::Content
 #[non_exhaustive] pub enum lugos_otel::EvaluationContent
 #[non_exhaustive] pub enum lugos_otel::RedactWhere
 #[non_exhaustive] pub enum lugos_otel::SpanKind
 #[non_exhaustive] pub struct lugos_otel::Evaluation { … }
 #[non_exhaustive] pub struct lugos_otel::EvaluationEvent { … }
+#[non_exhaustive] pub struct lugos_otel::EvaluationEventOptions { … }
 #[non_exhaustive] pub struct lugos_otel::TraceOptions<C, T: Tracer> { … }
 impl Clone for Content
 impl Clone for Evaluation
 impl Clone for EvaluationContent
 impl Clone for EvaluationEvent
+impl Clone for EvaluationEventOptions
 impl Clone for Prompt
 impl Clone for RedactWhere
 impl Clone for SpanKind
@@ -29,6 +31,7 @@ impl Debug for SpanKind
 impl Default for Content
 impl Default for Evaluation
 impl Default for EvaluationContent
+impl Default for EvaluationEventOptions
 impl Eq for Content
 impl Eq for EvaluationContent
 impl Eq for Prompt
@@ -64,6 +67,8 @@ pub field lugos_otel::Evaluation::response_id: Option<String>
 pub field lugos_otel::Evaluation::value: Option<f64>
 pub field lugos_otel::EvaluationEvent::attributes: Map<String, Value>
 pub field lugos_otel::EvaluationEvent::name: String
+pub field lugos_otel::EvaluationEventOptions::content: EvaluationContent
+pub field lugos_otel::EvaluationEventOptions::redact: Option<Redact>
 pub field lugos_otel::Prompt::name: String
 pub field lugos_otel::Prompt::version: String
 pub field lugos_otel::TraceOptions::agent_id: Option<String>

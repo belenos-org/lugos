@@ -5,7 +5,9 @@
 //! Task: turn the score of a run into the OpenTelemetry evaluation event, so that the tools that
 //! read GenAI telemetry show it next to the run.
 
-use lugos_otel::{Evaluation, EvaluationContent, EvaluationEvent, evaluation_event};
+use lugos_otel::{
+    Evaluation, EvaluationContent, EvaluationEvent, EvaluationEventOptions, evaluation_event,
+};
 use serde_json::json;
 
 /// given a feedback record, when evaluationEvent builds the event, then it carries the name,
@@ -20,7 +22,7 @@ fn the_event_carries_the_score_and_the_explanation_only_on_request() {
         Some("The answer gives the customer the 14-day delay of the policy.".to_owned());
     record.response_id = Some("resp-42".to_owned());
 
-    let event: EvaluationEvent = evaluation_event(&record, EvaluationContent::None);
+    let event: EvaluationEvent = evaluation_event(&record, EvaluationEventOptions::default());
 
     assert_eq!(event.name, "gen_ai.evaluation.result");
     assert_eq!(
@@ -33,7 +35,9 @@ fn the_event_carries_the_score_and_the_explanation_only_on_request() {
         })
     );
     // The explanation can quote user content, so it is recorded only on request.
-    let with_content = evaluation_event(&record, EvaluationContent::Event);
+    let mut options = EvaluationEventOptions::default();
+    options.content = EvaluationContent::Event;
+    let with_content = evaluation_event(&record, options);
     assert_eq!(with_content.attributes["gen_ai.evaluation.explanation"], json!(record.explanation));
     // The application emits it through its own Logs API, under the scored span's context.
 }
@@ -51,7 +55,7 @@ fn a_run_not_scored_gives_its_code_and_never_its_reason() {
     }))
     .expect("a feedback record");
 
-    let failed = evaluation_event(&not_scored, EvaluationContent::None);
+    let failed = evaluation_event(&not_scored, EvaluationEventOptions::default());
 
     assert_eq!(
         serde_json::to_value(&failed.attributes).expect("JSON"),

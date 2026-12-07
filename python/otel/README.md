@@ -102,7 +102,7 @@ Everything public is listed in `lugos.otel.__all__`; the snapshot is [python/api
   - `meter` receives the 14 instruments of `v0.1.0`, created once when `traced_agent` is called.
   - `carrier(options)` returns the run's `TraceCarrier`, which the run's spans fill.
 - `trace_carrier(propagator)`: a `TraceCarrier` whose `headers()` holds what the propagator writes for the run's open chat span, else its agent span; `{}` before the run fills it and after it ends.
-- `evaluation_event(record, *, content="none")`: the `gen_ai.evaluation.result` event (`EvaluationEvent`) of a feedback record read through the `Evaluation` protocol; the judge's explanation only with `content="event"`, the free-text reason never.
+- `evaluation_event(record, *, content="none", redact=None)`: the `gen_ai.evaluation.result` event (`EvaluationEvent`) of a feedback record read through the `Evaluation` protocol; the judge's explanation only with `content="event"`, as `redact(explanation, "assistant")` when `redact` is given (an explanation is model output; with `content="none"` it is never called), the free-text reason never.
 - `GEN_AI_SEMCONV`: the conventions' version these follow, `"v0.1.0"`.
 - Protocols and aliases: `Tracer`, `Span`, `SpanKind`, `Attributes`, `TextMapPropagator`, `Meter`, `Counter`, `Histogram`, `RunAttributes`.
 

@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from .spans import Redact
+
 CODES = ("not_applicable", "output_invalid", "judge_failed", "scorer_failed")
 
 
@@ -57,20 +59,26 @@ class EvaluationEvent:
 
 
 def evaluation_event(
-    record: Evaluation, *, content: Literal["none", "event"] = "none"
+    record: Evaluation,
+    *,
+    content: Literal["none", "event"] = "none",
+    redact: Redact | None = None,
 ) -> EvaluationEvent:
     """Return the `gen_ai.evaluation.result` event of `record`.
 
     `error.type` is one of the four not-scored codes, any other value `_OTHER`. With
-    `content="event"` the explanation is recorded too.
+    `content="event"` the explanation is recorded too, as `redact(explanation, "assistant")` when
+    `redact` is given (ADR 0020, section 6).
     """
     attributes: dict[str, str | int | float] = {"gen_ai.evaluation.name": record.name}
     if record.value is not None:
         attributes["gen_ai.evaluation.score.value"] = record.value
     if record.label is not None:
         attributes["gen_ai.evaluation.score.label"] = record.label
-    if content == "event" and record.explanation is not None:
-        attributes["gen_ai.evaluation.explanation"] = record.explanation
+    if content == "event" and (explanation := record.explanation) is not None:
+        attributes["gen_ai.evaluation.explanation"] = (
+            explanation if redact is None else redact(explanation, "assistant")
+        )
     if record.response_id is not None:
         attributes["gen_ai.response.id"] = record.response_id
     if record.error is not None:

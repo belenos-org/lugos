@@ -9,7 +9,7 @@
 //! `gen_ai.evaluation.score.label` (:89), `gen_ai.evaluation.explanation` (:92) and
 //! `gen_ai.response.id` (:94); `_OTHER` is the registry's fallback of `error.type`.
 
-use lugos_otel::{Evaluation, EvaluationContent, evaluation_event};
+use lugos_otel::{Evaluation, EvaluationContent, EvaluationEventOptions, evaluation_event};
 use serde_json::{Value, json};
 
 const EVENT: &str = "gen_ai.evaluation.result";
@@ -18,6 +18,12 @@ const OTHER: &str = "_OTHER";
 
 fn record(value: Value) -> Evaluation {
     serde_json::from_value(value).expect("a feedback record")
+}
+
+fn content(content: EvaluationContent) -> EvaluationEventOptions {
+    let mut options = EvaluationEventOptions::default();
+    options.content = content;
+    options
 }
 
 /// FR-EVL12: given feedback records with an explanation, an error and a response id, when
@@ -36,10 +42,10 @@ fn the_evaluation_event_follows_the_conventions_and_records_no_content_by_defaul
     });
     let mut boom = failed.clone();
     boom["error"] = json!("boom");
-    let event = evaluation_event(&record(scored.clone()), EvaluationContent::None);
-    let error = evaluation_event(&record(failed.clone()), EvaluationContent::None);
-    let with_content = evaluation_event(&record(scored.clone()), EvaluationContent::Event);
-    let unknown = evaluation_event(&record(boom), EvaluationContent::None);
+    let event = evaluation_event(&record(scored.clone()), content(EvaluationContent::None));
+    let error = evaluation_event(&record(failed.clone()), content(EvaluationContent::None));
+    let with_content = evaluation_event(&record(scored.clone()), content(EvaluationContent::Event));
+    let unknown = evaluation_event(&record(boom), content(EvaluationContent::None));
 
     let as_json = |event: &lugos_otel::EvaluationEvent| serde_json::to_value(event).expect("JSON");
     assert_eq!(
@@ -56,13 +62,14 @@ fn the_evaluation_event_follows_the_conventions_and_records_no_content_by_defaul
         json!({ "name": EVENT, "attributes": { "gen_ai.evaluation.name": "trajectoryMatch", ERROR_TYPE: "judge_failed" } })
     );
     assert_eq!(with_content.attributes["gen_ai.evaluation.explanation"], scored["explanation"]);
-    let failed_with_content = evaluation_event(&record(failed.clone()), EvaluationContent::Event);
+    let failed_with_content =
+        evaluation_event(&record(failed.clone()), content(EvaluationContent::Event));
     assert_eq!(failed_with_content.attributes, error.attributes);
     assert_eq!(unknown.attributes[ERROR_TYPE], OTHER);
     for code in ["not_applicable", "output_invalid", "judge_failed", "scorer_failed"] {
         let mut each = failed.clone();
         each["error"] = json!(code);
-        let event = evaluation_event(&record(each), EvaluationContent::None);
+        let event = evaluation_event(&record(each), content(EvaluationContent::None));
         assert_eq!(event.attributes[ERROR_TYPE], code);
     }
     for each in [&event, &error, &unknown] {

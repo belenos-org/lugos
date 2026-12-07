@@ -175,11 +175,12 @@ class Tracer(Protocol):
         ...
 
 # evaluation_event (lugos.otel._domain.evaluation)
-def evaluation_event(record: Evaluation, *, content: Literal["none", "event"] = ...) -> EvaluationEvent:
+def evaluation_event(record: Evaluation, *, content: Literal["none", "event"] = ..., redact: Redact | None = ...) -> EvaluationEvent:
     """Return the `gen_ai.evaluation.result` event of `record`.
 
     `error.type` is one of the four not-scored codes, any other value `_OTHER`. With
-    `content="event"` the explanation is recorded too.
+    `content="event"` the explanation is recorded too, as `redact(explanation, "assistant")` when
+    `redact` is given (ADR 0020, section 6).
     """
     ...
 

@@ -251,7 +251,7 @@ type Redact = (text: string, where: RedactWhere) => string
 - **Limits, in the READMEs.**
   - Redacting a request is not redacting storage: the transcript, the run store, the conversation store and the events streamed to clients keep the raw content (encrypting store wrappers are M14). Streamed model output toward a client is not redacted.
   - A summarizer receives raw content unless the caller redacts its input with `redactMessages`.
-  - `evaluationEvent(record, { content: 'event' })` records the judge's explanation, which may quote content, without `redact` (the otel README says so; adding the option there is a follow-up).
+  - ~~`evaluationEvent(record, { content: 'event' })` records the judge's explanation, which may quote content, without `redact` (the otel README says so; adding the option there is a follow-up).~~ Amended on 2026-12-07 (M16 T6, [ADR 0020](0020-pin-window-and-follow-ups.md) §6): `evaluationEvent` takes the trace's `redact` and applies it to the explanation at `'assistant'`.
   - Redaction must apply identically from a run's first request: a redaction added, removed or changed mid-run changes earlier messages, which invalidates the provider's prompt cache and any reasoning record bound to them (fact 8).
 
 ### 10. The todo tool (`@lugos/tools`)

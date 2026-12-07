@@ -11,6 +11,7 @@
         "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
       }
     ],
+    "api/otel.d.ts": [{ "task": "M16 T6", "date": "7 Dec", "decision": "M16 T6" }],
     "examples/guides.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
     ],
@@ -43,6 +44,12 @@
         "date": "7 Dec",
         "decision": "(agent) M16 T4 (`lugos-ppx.5`): the AG-UI claim release"
       }
+    ],
+    "packages/otel/src/domain/evaluation.ts": [
+      { "task": "M16 T6", "date": "7 Dec", "decision": "M16 T6" }
+    ],
+    "packages/otel/test/acceptance/evaluation-redact.test.ts": [
+      { "task": "M16 T6", "date": "7 Dec", "decision": "M16 T6" }
     ],
     "scripts/test/m11-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }

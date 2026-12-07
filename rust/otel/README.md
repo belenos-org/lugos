@@ -15,11 +15,11 @@ Not published yet, and the crate names are working names (TBD). Once published: 
 ## Example
 
 ```rust
-use lugos_otel::{Evaluation, EvaluationContent, evaluation_event};
+use lugos_otel::{Evaluation, EvaluationEventOptions, evaluation_event};
 
 let mut record = Evaluation::new("correctness");
 record.value = Some(1.0);
-let event = evaluation_event(&record, EvaluationContent::None);
+let event = evaluation_event(&record, EvaluationEventOptions::default());
 assert_eq!(event.name, "gen_ai.evaluation.result");
 assert_eq!(event.attributes["gen_ai.evaluation.score.value"], 1.0);
 ```
@@ -33,7 +33,7 @@ The whole surface, one line per item, is [`rust/api/otel.txt`](../api/otel.txt).
 | `traced_agent(agent, TraceOptions)` | A `TracedAgent` with the inner agent's name; its `run` and `resume` give a `TracedRun` that re-yields every event unchanged and records spans. `agent` is any `Traceable`: a name and core's `run` signature |
 | `TraceOptions::new(tracer)` | The tracer, then optional fields: `clock`, `parent`, `content` (`Content::None` by default, `Content::Span` to record the run's input and output and the tool calls' arguments and results), `redact` (a `Redact` called with each text and its `RedactWhere`), `agent_id`, `prompt` (a `Prompt`), `meter`, `run_attributes` (a `RunAttributesFn`) and `carrier` (a `CarrierFn`) |
 | `trace_carrier(propagator)` | A `TraceCarrier` whose `headers()` holds what the `TextMapPropagator` writes for the run's open chat span, else its agent span |
-| `evaluation_event(&record, EvaluationContent)` | The `gen_ai.evaluation.result` event (`EvaluationEvent`) of an `Evaluation` record; the judge's explanation only with `EvaluationContent::Event` |
+| `evaluation_event(&record, EvaluationEventOptions)` | The `gen_ai.evaluation.result` event (`EvaluationEvent`) of an `Evaluation` record. `EvaluationEventOptions::default()`, then optional fields: `content` (`EvaluationContent::None` by default; the judge's explanation only with `EvaluationContent::Event`) and `redact` (a `Redact`, called once with the explanation and `RedactWhere::Assistant`, since it is model output) |
 | `Tracer`, `Span`, `SpanKind`, `Attributes`, `Meter`, `Histogram`, `Counter`, `MetricAttributes`, `TextMapPropagator` | The traits and values the caller implements over its own OpenTelemetry objects |
 | `GEN_AI_SEMCONV` | The conventions' version these follow, `"v0.1.0"` |
 
