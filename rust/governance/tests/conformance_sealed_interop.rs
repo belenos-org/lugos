@@ -1,0 +1,231 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+//! Ports: none
+//!
+//! The Rust writer of the sealed-store interop (ADR 0021, section 3; FR-PRT15). Rust seals the
+//! approval store of `conformance/interop/sealed-store.json` under its test key with `encrypted`
+//! and writes what the inner store then holds to `conformance/out/rust/sealed/store.json`. It
+//! opens the stores the reference and Python sealed, when they are there, and writes the records
+//! it opens to `opened-<party>.json` beside its own, where `scripts/interop-sealed.ts check`
+//! compares them with the input. The `interop` stage runs each test on its own: every party
+//! seals, then each opens the others'.
+
+use futures::FutureExt;
+use futures::executor::block_on;
+use futures::future::{self, BoxFuture};
+use lugos_core::{ApprovalRecord, BoxError, Clock, Elicitation, SerializedRunState};
+use lugos_governance::{CurrentKey, EncryptOptions, Encrypted, KeyRing, encrypted};
+use lugos_hitl::{ApprovalRecordOf, ManagedApprovalStoreShape, MemoryApprovalStore, ScopeShape};
+use lugos_testing::{canonical, fixed_clock};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+type Inner = Arc<MemoryApprovalStore<Value, Value>>;
+type Sealed = Encrypted<dyn ManagedApprovalStoreShape<Value, Value>>;
+
+/// The parties whose stores Rust opens.
+const OTHERS: [&str; 2] = ["reference", "python"];
+
+/// The input's one test key, which seals and opens.
+struct InputRing {
+    kid: String,
+    key: [u8; 32],
+}
+
+impl KeyRing for InputRing {
+    fn current<'a>(&'a self, _: &'a ScopeShape) -> BoxFuture<'a, Result<CurrentKey, BoxError>> {
+        future::ready(Ok(CurrentKey::new(&self.kid, self.key))).boxed()
+    }
+
+    fn by_id<'a>(
+        &'a self,
+        id: &'a str,
+        _: &'a ScopeShape,
+    ) -> BoxFuture<'a, Result<Option<[u8; 32]>, BoxError>> {
+        future::ready(Ok((id == self.kid).then_some(self.key))).boxed()
+    }
+}
+
+/// `conformance/` of the repository.
+fn conformance() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
+}
+
+fn read_json(path: &Path) -> Value {
+    let text = std::fs::read_to_string(path).expect("the file can be read");
+    serde_json::from_str(&text).expect("the file is JSON")
+}
+
+/// The input: its key and its records.
+fn input() -> Value {
+    read_json(&conformance().join("interop/sealed-store.json"))
+}
+
+/// The input's records, without its key.
+fn clear(input: &Value) -> Value {
+    json!({ "runs": input["runs"], "approvals": input["approvals"] })
+}
+
+/// The scope of a run or record entry.
+fn scope_of(entry: &Value) -> ScopeShape {
+    entry["tenant"].as_str().map_or_else(ScopeShape::default, ScopeShape::tenant)
+}
+
+/// `value` with the tenant of `entry`, if it has one.
+fn with_tenant(entry: &Value, mut value: Value) -> Value {
+    if let Some(tenant) = entry.get("tenant") {
+        value["tenant"] = tenant.clone();
+    }
+    value
+}
+
+fn to_json(value: &impl serde::Serialize) -> Value {
+    serde_json::to_value(value).expect("a JSON form")
+}
+
+/// An inner memory store with JSON slots and `encrypted` over it, with the input's key.
+fn stores(input: &Value) -> (Inner, Sealed) {
+    let hex = input["key"]["key"].as_str().expect("a hex key");
+    let mut key = [0u8; 32];
+    for (at, byte) in key.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[2 * at..2 * at + 2], 16).expect("hex");
+    }
+    let kid = input["key"]["kid"].as_str().expect("a key id").to_owned();
+    let clock: Arc<dyn Clock> = Arc::new(fixed_clock(0, 0));
+    let inner = Arc::new(MemoryApprovalStore::<Value, Value>::managed(clock));
+    let options = EncryptOptions::new(Arc::new(InputRing { kid, key }));
+    let sealed =
+        encrypted(inner.clone() as Arc<dyn ManagedApprovalStoreShape<Value, Value>>, options);
+    (inner, sealed)
+}
+
+/// The input's runs and records read through `store`, in the input's shape.
+async fn opened(input: &Value, store: &Sealed) -> Value {
+    let mut runs = Vec::new();
+    for entry in input["runs"].as_array().expect("runs") {
+        let run_id = entry["runId"].as_str().expect("a run id");
+        let loaded = ManagedApprovalStoreShape::<SerializedRunState, Elicitation>::load_run(
+            store,
+            run_id,
+            &scope_of(entry),
+        )
+        .await
+        .expect("the run opens")
+        .expect("a stored run");
+        runs.push(with_tenant(entry, json!({ "runId": run_id, "state": to_json(&loaded.state) })));
+    }
+    let mut approvals = Vec::new();
+    for entry in input["approvals"].as_array().expect("approvals") {
+        let request_id = entry["record"]["requestId"].as_str().expect("a request id");
+        let record: ApprovalRecord =
+            ManagedApprovalStoreShape::<SerializedRunState, Elicitation>::get(
+                store,
+                request_id,
+                &scope_of(entry),
+            )
+            .await
+            .expect("the record opens")
+            .expect("a stored record");
+        approvals.push(with_tenant(entry, json!({ "record": to_json(&record) })));
+    }
+    json!({ "runs": runs, "approvals": approvals })
+}
+
+/// Where Rust's store and opened files go: `conformance/out/` is git-ignored.
+fn out() -> PathBuf {
+    let folder = conformance().join("out/rust/sealed");
+    std::fs::create_dir_all(&folder).expect("the out folder can be created");
+    folder
+}
+
+/// FR-PRT15: given the approval store of the sealed-store interop, when Rust seals it with
+/// encrypted and writes what the inner store holds to conformance/out/rust/sealed/, then no clear
+/// content is left in it and the store opens in Rust to the input
+#[test]
+fn seals_the_store() {
+    let input = input();
+    let (inner, store) = stores(&input);
+    let written = block_on(async {
+        let mut runs = Vec::new();
+        for entry in input["runs"].as_array().expect("runs") {
+            let run_id = entry["runId"].as_str().expect("a run id");
+            let state: SerializedRunState =
+                serde_json::from_value(entry["state"].clone()).expect("a run state");
+            let scope = scope_of(entry);
+            ManagedApprovalStoreShape::<SerializedRunState, Elicitation>::save_run(
+                &store, run_id, state, &scope,
+            )
+            .await
+            .expect("saved");
+            let held = ManagedApprovalStoreShape::<Value, Value>::load_run(&*inner, run_id, &scope)
+                .await
+                .expect("loaded")
+                .expect("a stored run");
+            runs.push(with_tenant(entry, json!({ "runId": run_id, "state": held.state })));
+        }
+        let mut approvals = Vec::new();
+        for entry in input["approvals"].as_array().expect("approvals") {
+            let record: ApprovalRecord =
+                serde_json::from_value(entry["record"].clone()).expect("a record");
+            let request_id = record.request_id.clone();
+            let scope = scope_of(entry);
+            ManagedApprovalStoreShape::<SerializedRunState, Elicitation>::put(
+                &store, record, &scope,
+            )
+            .await
+            .expect("put");
+            let held = ManagedApprovalStoreShape::<Value, Value>::get(&*inner, &request_id, &scope)
+                .await
+                .expect("read")
+                .expect("a stored record");
+            approvals.push(with_tenant(entry, json!({ "record": to_json(&held) })));
+        }
+        json!({ "runs": runs, "approvals": approvals })
+    });
+    let text = format!("{}\n", canonical(&written));
+    std::fs::write(out().join("store.json"), &text).expect("the store is written");
+    assert!(!text.contains("Ada") && !text.contains("café"), "clear content in {text}");
+    let reopened = block_on(opened(&input, &store));
+    assert_eq!(canonical(&reopened), canonical(&clear(&input)));
+}
+
+/// FR-PRT15: given the stores the reference and Python sealed, when Rust opens each and writes the
+/// records to conformance/out/rust/sealed/opened-<party>.json, then they equal the input
+#[test]
+fn opens_the_other_stores() {
+    let input = input();
+    for party in OTHERS {
+        let path = conformance().join(format!("out/{party}/sealed/store.json"));
+        if !path.exists() {
+            continue;
+        }
+        let sealed = read_json(&path);
+        let (inner, store) = stores(&input);
+        let text = block_on(async {
+            for entry in sealed["runs"].as_array().expect("runs") {
+                let run_id = entry["runId"].as_str().expect("a run id");
+                let state = entry["state"].clone();
+                ManagedApprovalStoreShape::<Value, Value>::save_run(
+                    &*inner,
+                    run_id,
+                    state,
+                    &scope_of(entry),
+                )
+                .await
+                .expect("planted");
+            }
+            for entry in sealed["approvals"].as_array().expect("approvals") {
+                let record: ApprovalRecordOf<Value> =
+                    serde_json::from_value(entry["record"].clone()).expect("a sealed record");
+                ManagedApprovalStoreShape::<Value, Value>::put(&*inner, record, &scope_of(entry))
+                    .await
+                    .expect("planted");
+            }
+            format!("{}\n", canonical(&opened(&input, &store).await))
+        });
+        std::fs::write(out().join(format!("opened-{party}.json")), &text)
+            .expect("the opened records are written");
+        assert_eq!(text, format!("{}\n", canonical(&clear(&input))), "{party}");
+    }
+}

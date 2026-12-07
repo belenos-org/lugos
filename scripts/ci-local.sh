@@ -38,7 +38,9 @@
 # the stable toolchain, `rs-pack` the crates packed and their usage tests run against the archives.
 # `interop` (ADR 0018, sections 5 and 8) reruns only each language's run writers, which write
 # conformance/out/<language>/runs/, then the reference resumes those records; a language with no
-# run writer yet has nothing to resume.
+# run writer yet has nothing to resume. Then the sealed-store interop (ADR 0021, section 3): the
+# reference, Python and Rust each seal an approval store, each language opens the other two's,
+# and the reference opens both languages' and compares every opened record with the input.
 #
 # Usage: scripts/ci-local.sh [dco|pin [capture <commit>]|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|rs-pack|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
@@ -239,6 +241,13 @@ interop() {
   run --network=none "$BUN_IMAGE" sh -c 'bun scripts/build.ts &&
     LUGOS_CONFORMANCE_FROM=python bun scripts/conformance/interop.ts &&
     LUGOS_CONFORMANCE_FROM=rust bun scripts/conformance/interop.ts'
+  # The sealed-store interop (ADR 0021, section 3): every party seals, then each opens the others'.
+  run --network=none "$BUN_IMAGE" bun scripts/interop-sealed.ts seal reference
+  run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/interop-sealed.ts seal python
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/interop-sealed.ts seal rust
+  run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/interop-sealed.ts open python
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/interop-sealed.ts open rust
+  run --network=none "$BUN_IMAGE" bun scripts/interop-sealed.ts check
 }
 
 LIVE_DIR='./typescript/packages/provider-http/test/live'

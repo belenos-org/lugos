@@ -142,3 +142,16 @@ observed with `coverageProblems` of the test as a stub returning `[]`, against i
 |---|---|---|---|---|---|
 | FR-PRT18 | Python | `scripts/test/m18-coverage.test.ts` (`FR-PRT18:`) | the check of `PY_COVERED` and `PY_COVERAGE_THRESHOLDS` against `vitest.config.ts` (`coverageProblems` a stub returning `[]`) | `d479c85a` | `toEqual` on the planted Python list without `governance`: `[]` against `python/governance: not covered` |
 | FR-PRT18 | Rust | `scripts/test/m18-coverage.test.ts` (`FR-PRT18:`) | the check of `RS_COVERED` and `RS_COVERAGE_THRESHOLDS` against `vitest.config.ts` (the same stub) | `d479c85a` | `toEqual` on the planted Rust registration at 80 % of regions: `[]` against `rust: branches threshold 80 % is not the reference's 85 %` (observed once the Python assertion was set aside) |
+## Sealed-store interop (T9)
+The sealed-store interop of ADR 0021, section 3: `scripts/interop-sealed.ts`, its lines in the
+`interop` stage, and the two language writers. The test runs with `bun test
+./scripts/test/interop-sealed.test.ts` in the Bun image; the base is the commit the task started
+from. The red run had `scripts/interop-sealed.ts` as a stub: `sealReference` writing `{}`,
+`openedText` returning `{}`, `sealedWritersOf` listing no writer, `check` printing nothing, and no
+sealed line in `scripts/ci-local.sh`. The other three tests of the file ran red against the same
+stub: the second on reading the stub's store (`value.runs` undefined), the third on `toEqual` over
+the stage's sealed commands (`[]` against the six of `seal reference` to `check`), the fourth on
+`toEqual` over the Python writer's command (`[]`). The language writers
+(`python/governance/tests/conformance/test_sealed_interop.py`,
+`rust/governance/tests/conformance_sealed_interop.rs`) carry the same ID and were written after.
+| FR-PRT15 | gates | `scripts/test/interop-sealed.test.ts` (`FR-PRT15:`) | `scripts/interop-sealed.ts` as a stub and its lines in the `interop` stage | `d479c85a` | `toEqual` on the faithful planted tree's check: `[0, "", ""]` against `[0, "interop-sealed: the reference, python and rust each open the approval stores the other two sealed, with equal records", ""]` |
