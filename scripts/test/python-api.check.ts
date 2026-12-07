@@ -73,11 +73,11 @@ describe('the Python API snapshots', () => {
       expect(await checkPythonApi(root, { update: false })).toEqual([
         {
           package: 'python/core',
-          reason: 'api/python/core.pyi is missing: run with --update',
+          reason: 'python/api/core.pyi is missing: run with --update',
         },
       ])
       expect(await checkPythonApi(root, { update: true })).toEqual([])
-      expect(readFileSync(join(root, 'api/python/core.pyi'), 'utf8')).toBe(api)
+      expect(readFileSync(join(root, 'python/api/core.pyi'), 'utf8')).toBe(api)
       expect(await checkPythonApi(root, { update: false })).toEqual([])
     },
     TIMEOUT,
@@ -98,7 +98,7 @@ describe('the Python API snapshots', () => {
       expect(await checkPythonApi(root, { update: false })).toEqual([
         {
           package: 'python/core',
-          reason: 'public API differs from api/python/core.pyi: review it, then run with --update',
+          reason: 'public API differs from python/api/core.pyi: review it, then run with --update',
         },
       ])
     },
@@ -110,7 +110,7 @@ describe('the Python API snapshots', () => {
     async () => {
       plantPackage()
       await checkPythonApi(root, { update: true })
-      const before = readFileSync(join(root, 'api/python/core.pyi'), 'utf8')
+      const before = readFileSync(join(root, 'python/api/core.pyi'), 'utf8')
       put(
         'python/core/src/lugos/core/_values.py',
         VALUES.replace(

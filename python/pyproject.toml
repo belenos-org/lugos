@@ -45,7 +45,7 @@ lugos-rag = { workspace = true }
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = [".venv-3.14"]
+extend-exclude = [".venv-3.14", "api"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "N", "D", "ANN", "PGH", "RUF"]

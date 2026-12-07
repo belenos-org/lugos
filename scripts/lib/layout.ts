@@ -10,7 +10,7 @@ import { join, posix } from 'node:path'
 export const LANGUAGE_ROOTS = { typescript: 'typescript', python: 'python', rust: 'rust' } as const
 
 /** The Python and Rust API snapshots, relative to the repository root. */
-export const SNAPSHOT_DIRECTORIES = { python: 'api/python', rust: 'api/rust' } as const
+export const SNAPSHOT_DIRECTORIES = { python: 'python/api', rust: 'api/rust' } as const
 
 /** A repository and the root of its TypeScript tree, both absolute or both relative. */
 export type Layout = { readonly repository: string; readonly typescript: string }
