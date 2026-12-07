@@ -207,14 +207,18 @@ const uncovered = (row: Coverage | undefined, names: readonly string[]) =>
       ]
 
 describe('M16 evidence', () => {
-  it('FR-FU17: given the pin move after the window last commit X, when the evidence test runs, then conformance/pin.json and PIN name X, its record holds the hashes and meta of X, the window lists no file and no covered file differs from X, the spec suite holds the reference test files of M16, each ported in both parity maps or carrying a ts-only or divergence gap, and the event fixtures hold a batch with two approval requests, exact under every completion order, and a save that fails while usage is held, which the Python and Rust implementations replay', async () => {
+  it('FR-FU17: given the pin move after the window last commit X, when the evidence test runs, then conformance/pin.json and PIN name X, its record holds the hashes and meta of X, the window lists no M16 change (an entry of a later milestone, each checked against its decisions row, is allowed: maintainer, 7 Dec, "M18 T1: FR-FU17 narrowed to M16") and no covered file differs from X outside the window, the spec suite holds the reference test files of M16, each ported in both parity maps or carrying a ts-only or divergence gap, and the event fixtures hold a batch with two approval requests, exact under every completion order, and a save that fails while usage is held, which the Python and Rust implementations replay', async () => {
     const pin = readPin(REPOSITORY)
     const record = readPinRecord(REPOSITORY, pin)
     expect(record.commit).toBe(pin)
     expect(Object.keys(record.files).length).toBeGreaterThan(700)
     expect(record.meta.coreLines).toBe(record.meta.sizes.core?.[0])
     expect(checkPinAgreement(REPOSITORY)).toEqual([])
-    expect(readWindow(REPOSITORY)).toEqual({})
+    const laterMilestone = /^M(?:1[7-9]|[2-9]\d)\b/
+    const m16Changes = Object.entries(readWindow(REPOSITORY)).filter(([, changes]) =>
+      changes.some((change) => !laterMilestone.test(change.task)),
+    )
+    expect(m16Changes).toEqual([])
     expect(await checkReference(REPOSITORY)).toEqual([])
 
     const suite: { pin: string; files: { path: string }[] } = JSON.parse(

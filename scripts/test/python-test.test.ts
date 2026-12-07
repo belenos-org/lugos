@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 // The coverage thresholds of py-test (ADR 0018, section 8; NFR-LANG4): at least 90 % of lines and
 // 85 % of branches for each Python package the reference covers, read from coverage.py's JSON.
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { presentWave3 } from '../lib/parity.ts'
 import {
   coverageTotals,
   coverageViolations,
@@ -24,7 +26,9 @@ const report = (lines: [number, number], branches: [number, number]) => ({
 
 describe('py-test coverage', () => {
   it('covers the packages the reference covers that Python implements, at the reference thresholds', () => {
-    expect(PY_COVERED).toEqual(['core', 'tools', 'hitl', 'rag', 'evals', 'otel'])
+    // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
+    const wave3 = presentWave3(join(import.meta.dirname, '..', '..'), 'python')
+    expect(PY_COVERED).toEqual([...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'], ...wave3])
     expect(PY_COVERAGE_THRESHOLDS).toEqual({ lines: 90, branches: 85 })
   })
 

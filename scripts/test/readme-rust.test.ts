@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { presentWave3 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -26,16 +27,13 @@ const headings = (text: string) =>
 
 describe('the Rust READMEs', () => {
   it('FR-LANG41: given the Rust workspace, when the evidence test lists its crates, then it finds all eight members of rust/Cargo.toml', () => {
-    expect([...CRATES].sort()).toEqual([
-      'core',
-      'evals',
-      'hitl',
-      'otel',
-      'provider-http',
-      'rag',
-      'testing',
-      'tools',
-    ])
+    // With each wave-3 crate whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
+    expect([...CRATES].sort()).toEqual(
+      [
+        ...['core', 'evals', 'hitl', 'otel', 'provider-http', 'rag', 'testing', 'tools'],
+        ...presentWave3(ROOT, 'rust'),
+      ].sort(),
+    )
   })
 
   it('FR-LANG41: given a README per implemented crate, when the evidence test reads them, then each states the purpose, the install line marked unpublished with names TBD, a minimal example, the API surface and the non-goals, and is its crate documentation', () => {

@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { presentWave3 } from '../lib/parity.ts'
 import { checkPythonUsage } from '../lib/usage-python.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
@@ -45,16 +46,23 @@ describe('check-usage over Python', () => {
   it('FR-LANG44: given check-usage over Python, when it runs on the tree, then every exported name is used by a usage test of its language or listed with a reason in tests/usage/exclusions.json', () => {
     const { rows, problems } = checkPythonUsage(ROOT)
     expect(problems).toEqual([])
-    expect(rows.map((row) => row.package)).toEqual([
-      'python/core',
-      'python/evals',
-      'python/hitl',
-      'python/otel',
-      'python/provider-http',
-      'python/rag',
-      'python/testing',
-      'python/tools',
-    ])
+    // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
+    const wave3 = presentWave3(ROOT, 'python').map((name) => `python/${name}`)
+    expect(rows.map((row) => row.package)).toEqual(
+      [
+        ...[
+          'python/core',
+          'python/evals',
+          'python/hitl',
+          'python/otel',
+          'python/provider-http',
+          'python/rag',
+          'python/testing',
+          'python/tools',
+        ],
+        ...wave3,
+      ].sort(),
+    )
     expect(rows.flatMap((row) => row.missing)).toEqual([])
     expect(rows.find((row) => row.package === 'python/core')?.used).toContain('define_agent')
   })

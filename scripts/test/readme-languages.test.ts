@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { presentWave3 } from '../lib/parity.ts'
 import { allNames } from '../lib/usage-python.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
@@ -55,16 +56,13 @@ const packages = readdirSync(join(ROOT, 'python'), { withFileTypes: true })
 
 describe('the Python READMEs', () => {
   it('FR-LANG41: given python/README.md and a README per implemented Python package, when the evidence test reads the documents, then every package README states the purpose, the install line (marked unpublished, names TBD), a minimal example, the API surface and the non-goals', () => {
-    expect(packages).toEqual([
-      'core',
-      'evals',
-      'hitl',
-      'otel',
-      'provider-http',
-      'rag',
-      'testing',
-      'tools',
-    ])
+    // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
+    expect(packages).toEqual(
+      [
+        ...['core', 'evals', 'hitl', 'otel', 'provider-http', 'rag', 'testing', 'tools'],
+        ...presentWave3(ROOT, 'python'),
+      ].sort(),
+    )
     const problems: string[] = []
     for (const name of packages) {
       const readme = `python/${name}/README.md`

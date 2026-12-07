@@ -21,8 +21,10 @@ export type LanguageSize = {
  * ADR 0018, section 9 (the maintainer's D5, 2026-12-04; wave 2 and the core row, 2026-12-05):
  * non-test line targets of the Python packages, by directory under `python/`. The tripwires
  * (core 3,250, testing 2,900, provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
- * otel 880) stop the work for a decision (ADR 0009). A target whose package does not exist yet
- * is not read.
+ * otel 880) stop the work for a decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3,
+ * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
+ * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). A target whose package does not exist yet is not
+ * read.
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   core: 3400,
@@ -33,24 +35,69 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   rag: 650,
   evals: 2000,
   otel: 950,
+  context: 320,
+  models: 500,
+  governance: 1750,
 }
 
 /**
  * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04;
  * wave 2, 2026-12-05): non-test line targets of the Rust crates, by directory under `rust/`. The
- * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,500 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
+ * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,650 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
  * evals 2,350 (raised from 2,250 by the maintainer, 2026-12-05), otel 1,160) stop the work for a
- * decision (ADR 0009). A target whose crate does not exist yet is not read.
+ * decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3, 2026-12-07): context 480, models
+ * 720, governance 2,300, with the tripwires context 420, models 640, governance 2,050
+ * (`SIZE_TRIPWIRES_RS`). A target whose crate does not exist yet is not read.
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
   core: 3950,
-  testing: 3650,
+  testing: 3800,
   'provider-http': 2800,
   tools: 850,
   hitl: 2300,
   rag: 1000,
   evals: 2450,
   otel: 1250,
+  context: 480,
+  models: 720,
+  governance: 2300,
+}
+
+/**
+ * ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Python packages, which fail the size report
+ * (`bun run size`), since passing one stops the task (ADR 0009). Waves 1 and 2 keep their
+ * tripwires in the doc comment of `SIZE_TARGETS_PY`, where only the targets warn.
+ */
+export const SIZE_TRIPWIRES_PY: Readonly<Record<string, number>> = {
+  context: 260,
+  models: 430,
+  governance: 1550,
+}
+/** ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Rust crates, as `SIZE_TRIPWIRES_PY`. */
+export const SIZE_TRIPWIRES_RS: Readonly<Record<string, number>> = {
+  context: 420,
+  models: 640,
+  governance: 2050,
+}
+
+/**
+ * FR-PRT3: the packages that fail the size report, each named with its number: one with no size
+ * target, and one above its tripwire in `tripwires`.
+ */
+export function languageSizeFailures(
+  sizes: readonly LanguageSize[],
+  tripwires: Readonly<Record<string, number>>,
+): string[] {
+  const failures: string[] = []
+  for (const size of sizes) {
+    const tripwire = tripwires[size.directory]
+    const name = `${size.language} ${size.name} has ${size.lines} non-test lines`
+    if (size.target === null) failures.push(`${name} and no size target (ADR 0021 §9)`)
+    else if (tripwire !== undefined && size.lines > tripwire) {
+      failures.push(`${name}, above its tripwire of ${tripwire} (ADR 0021 §9)`)
+    }
+  }
+  return failures
 }
 
 /**

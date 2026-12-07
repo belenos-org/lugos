@@ -15,6 +15,7 @@ import {
   scanPythonGraph,
   scanPythonSources,
 } from '../lib/deps-python.ts'
+import { presentWave3 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const TRANSPORT = 'python/provider-http/src/lugos/provider_http/_transport/stdlib.py'
@@ -223,15 +224,10 @@ describe('the Python graph of check-deps', () => {
     const root = readFileSync(join(ROOT, 'python', 'pyproject.toml'), 'utf8')
     const pin = root.match(/"(uv_build==[^"]+)"/)?.[1]
     expect(pin).toBe('uv_build==0.13.12')
+    // With each wave-3 distribution whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const distributions = [
-      'core',
-      'testing',
-      'provider-http',
-      'tools',
-      'hitl',
-      'rag',
-      'evals',
-      'otel',
+      ...['core', 'testing', 'provider-http', 'tools', 'hitl', 'rag', 'evals', 'otel'],
+      ...presentWave3(ROOT, 'python'),
     ]
     const requires = distributions.map((directory) => {
       const pyproject = readFileSync(join(ROOT, 'python', directory, 'pyproject.toml'), 'utf8')

@@ -5,10 +5,11 @@
 // 1.85.1 with the three components, and the closure of its non-dev dependencies is exactly the
 // registry crates ADR 0018 §11 lists. Read from the `cargo metadata` output that
 // `scripts/ci-local.sh install` writes (offline, locked); T12a's planted tests cover the graph part.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { METADATA_PATH } from '../lib/licences-rust.ts'
+import { presentWave3 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -49,6 +50,44 @@ const SECTION_11 = [
 const CRATES = ['lugos-core', 'lugos-provider-http', 'lugos-testing', 'lugos-tools']
 /** ADR 0018 §2: the crates wave 2 adds, each once its task starts (M15 T21a to T21d). */
 const WAVE_2_CRATES = ['lugos-evals', 'lugos-hitl', 'lugos-otel', 'lugos-rag']
+/**
+ * ADR 0021 §2: the crates wave 3 adds, each once its directory exists (M18 T6 to T8b); and the
+ * tree of `aes-gcm` 0.11.1 with `aes`, `alloc` and `getrandom` (ADR 0021 §6, the maintainer's Q2),
+ * in the closure once `lugos-governance` names it (M18 T8b). Amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved".
+ */
+const WAVE_3_CRATES = presentWave3(ROOT, 'rust').map((name) => `lugos-${name}`)
+const AES_GCM_TREE = [
+  'aead',
+  'aes',
+  'aes-gcm',
+  'block-buffer',
+  'cfg-if',
+  'cipher',
+  'cmov',
+  'cpubits',
+  'cpufeatures',
+  'crypto-common',
+  'ctr',
+  'ctutils',
+  'getrandom',
+  'ghash',
+  'hybrid-array',
+  'inout',
+  'libc',
+  'polyval',
+  'r-efi',
+  'rand_core',
+  'typenum',
+  'universal-hash',
+]
+const GOVERNANCE_MANIFEST = join(ROOT, 'rust', 'governance', 'Cargo.toml')
+const CLOSURE = [
+  ...SECTION_11,
+  ...(existsSync(GOVERNANCE_MANIFEST) &&
+  /^aes-gcm\b/m.test(readFileSync(GOVERNANCE_MANIFEST, 'utf8'))
+    ? AES_GCM_TREE
+    : []),
+].sort()
 
 type Package = {
   id: string
@@ -67,7 +106,8 @@ function workspaceViolations(metadata: Metadata, toolchain: string): string[] {
   const byId = new Map(metadata.packages.map((item) => [item.id, item]))
   const members = metadata.workspace_members.flatMap((id) => byId.get(id) ?? [])
   const names = members.map((item) => item.name).sort()
-  const known = (name: string) => CRATES.includes(name) || WAVE_2_CRATES.includes(name)
+  const known = (name: string) =>
+    CRATES.includes(name) || WAVE_2_CRATES.includes(name) || WAVE_3_CRATES.includes(name)
   if (!CRATES.every((name) => names.includes(name)) || !names.every(known)) {
     violations.push(`members are ${names.join(', ')}`)
   }
@@ -96,7 +136,7 @@ function workspaceViolations(metadata: Metadata, toolchain: string): string[] {
       return item?.source ? [item.name] : []
     })
     .sort()
-  if (closure.join() !== SECTION_11.join()) {
+  if (closure.join() !== CLOSURE.join()) {
     violations.push(`the non-dev closure is ${closure.join(', ')}`)
   }
   const channel = /^\s*channel\s*=\s*"([^"]+)"/m.exec(toolchain)?.[1]

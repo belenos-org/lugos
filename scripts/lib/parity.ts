@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The parity check (ADR 0018, section 4): each language's parity map has one row per reference
-// test file of the waves and one per package outside M15; its counts are the entries that the
+// test file of the waves and one per package outside them (M15's waves 1 and 2, and M18's wave 3,
+// ADR 0021 §2); its counts are the entries that the
 // language's tests carry, read from the `Ports:` line of each test module and the title of each
 // test; every entry not ported has exactly one gap with a reason from a closed set, and a guarded
 // entry has none.
+import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { parseMilestones } from './criteria.ts'
@@ -21,7 +23,27 @@ export type GuardedEntry = { readonly file: string; readonly title: string }
 /** The packages a language implements in M15, and the rest, each with one `out-of-scope` row. */
 export const WAVE_1 = ['core', 'testing', 'provider-http', 'tools']
 export const WAVE_2 = ['hitl', 'rag', 'evals', 'otel']
-const IN_SCOPE = new Set([...WAVE_1, ...WAVE_2])
+/** The packages M18 adds (ADR 0021 §1 and §2); their pending gaps are read against M18's status. */
+export const WAVE_3 = ['context', 'models', 'governance']
+const IN_SCOPE = new Set([...WAVE_1, ...WAVE_2, ...WAVE_3])
+
+/**
+ * The wave-3 packages whose directory exists under `root/<language>`, in `WAVE_3`'s order: the
+ * wave-3 literal the pinned gate tests add beside M15's while M18 adds packages one by one (ADR
+ * 0021 §2).
+ */
+export const presentWave3 = (root: string, language: 'python' | 'rust'): string[] =>
+  WAVE_3.filter((name) => existsSync(join(root, language, name)))
+
+/**
+ * The statuses each wave's pending gaps are read against, from the plan: M15's for waves 1 and
+ * 2, M18's for wave 3 (ADR 0021 §2).
+ */
+export function waveStatuses(plan: string): { m15: string | null; m18: string | null } {
+  const milestones = parseMilestones(plan, 15)
+  const status = (name: string) => milestones.find((item) => item.name === name)?.status ?? null
+  return { m15: status('M15'), m18: status('M18') }
+}
 
 /** The text a port of an entry carries: the title, or a dynamic site's source text. */
 export const entryText = (entry: SuiteEntry): string => entry.title ?? entry.source ?? ''
@@ -230,6 +252,12 @@ export type ParityInput = {
   readonly divergences: readonly string[]
   /** The milestone's status: `pending` gaps fail once it is `in exit` or `done`. */
   readonly status: string | null
+  /**
+   * M18's status, read instead of `status` for the wave-3 rows (ADR 0021 §2): their `pending`
+   * gaps fail once it is `in exit` or `done`, and the thresholds of FR-LANG13 then hold for wave
+   * 3. Absent, wave-3 pending gaps are not enforced.
+   */
+  readonly wave3Status?: string | null
 }
 
 const GAP_REASON = /^(?:ts-only: \S.*|divergence (D-\d+)|pending T\d+[a-z]?)$/
@@ -271,6 +299,7 @@ function portedCounts(
 /** The problems of one language's parity map; each names the map or a test file, and the rule. */
 export function checkParity(input: ParityInput): string[] {
   const { mapPath, suite: files, guarded, divergences, status } = input
+  const wave3Status = input.wave3Status ?? null
   const problems: string[] = []
   const suite = new Map(files.map((file) => [file.path, file]))
   const { rows, problems: unreadable } = parseParityMap(input.map)
@@ -308,6 +337,8 @@ export function checkParity(input: ParityInput): string[] {
       }
       continue
     }
+    const wave3 = WAVE_3.includes(packageOf(row.file))
+    const folder = row.file.split('/')[3] ?? ''
     if (packageOf(row.file) === 'testing' && row.wave === null) {
       problems.push(`${where}: a testing row is tagged wave 1 or wave 2`)
     }
@@ -336,8 +367,14 @@ export function checkParity(input: ParityInput): string[] {
       } else if (reason[1] !== undefined && !divergences.includes(reason[1])) {
         problems.push(`${where}: ${reason[1]} names no row of conformance/divergences.md`)
       }
-      if (gap.reason.startsWith('pending') && status !== null && ENFORCED.test(status)) {
-        problems.push(`${where}: "${gap.title}" is pending while the milestone is ${status}`)
+      const milestone = wave3 ? wave3Status : status
+      if (gap.reason.startsWith('pending') && milestone !== null && ENFORCED.test(milestone)) {
+        problems.push(`${where}: "${gap.title}" is pending while the milestone is ${milestone}`)
+      }
+      if (wave3 && STRICT_FOLDERS.includes(folder) && gap.reason.startsWith('ts-only')) {
+        problems.push(
+          `${where}: "${gap.title}" is an entry of a strict folder, which takes no ts-only gap`,
+        )
       }
       const isGuarded = guarded.some(
         (entry) => entry.file === row.file && entry.title === gap.title,
@@ -368,6 +405,10 @@ export function checkParity(input: ParityInput): string[] {
       problems.push(`conformance/guarded.json: "${entry.title}" is not an entry of ${entry.file}`)
     }
   }
+  if (wave3Status !== null && ENFORCED.test(wave3Status)) {
+    const thresholds = waveThresholds(input.map, 3, guarded).problems
+    problems.push(...thresholds.map((problem) => `${mapPath}: wave 3: ${problem}`))
+  }
   return problems
 }
 
@@ -391,15 +432,19 @@ const PENDING: Readonly<Record<string, readonly [wave1: string, wave2: string]>>
   rust: ['pending T18', 'pending T21'],
 }
 
-/** The wave of a reference test file: 1, 2, or `null` outside M15. */
-export function waveOf(path: string): 1 | 2 | null {
+/** The wave of a reference test file: 1, 2, 3 (M18), or `null` outside the waves. */
+export function waveOf(path: string): 1 | 2 | 3 | null {
   const name = path.split('/')[1] ?? ''
   if (name === 'testing') return TESTING_WAVE_1.includes(path) ? 1 : 2
   if (WAVE_1.includes(name)) return 1
-  return WAVE_2.includes(name) ? 2 : null
+  if (WAVE_2.includes(name)) return 2
+  return WAVE_3.includes(name) ? 3 : null
 }
 
-/** A language's first parity map: nothing ported, every entry pending its wave's task. */
+/**
+ * A language's first parity map (M15): nothing ported, every entry of waves 1 and 2 pending its
+ * wave's task, and one `out-of-scope` row per other package, wave 3 included, as it was then.
+ */
 export function initialParityMap(
   suite: readonly SuiteFile[],
   language: string,
@@ -410,7 +455,7 @@ export function initialParityMap(
   const outside = new Map<string, number>()
   for (const file of suite) {
     const wave = waveOf(file.path)
-    if (wave === null) {
+    if (wave === null || wave === 3) {
       const name = `packages/${file.path.split('/')[1] ?? ''}`
       outside.set(name, (outside.get(name) ?? 0) + file.entries.length)
       continue
@@ -462,9 +507,7 @@ export async function runParityCheck(
   const divergences = [
     ...(await read('conformance/divergences.md')).matchAll(/^\| (D-\d+) \|/gm),
   ].map((match) => match[1] ?? '')
-  const milestone = parseMilestones(await read('docs/context/plan.md'), 15).find(
-    (item) => item.name === 'M15',
-  )
+  const statuses = waveStatuses(await read('docs/context/plan.md'))
   const out: string[] = []
   const err: string[] = []
   for (const language of LANGUAGES) {
@@ -476,7 +519,8 @@ export async function runParityCheck(
       modules: await readTestModules(root, language),
       guarded: guarded.entries,
       divergences,
-      status: milestone?.status ?? null,
+      status: statuses.m15,
+      wave3Status: statuses.m18,
     })
     err.push(...problems.map((problem) => `check-parity: ${problem}`))
     const { rows } = parseParityMap(await read(mapPath))
@@ -504,13 +548,13 @@ export type UsageShare = { readonly ported: number; readonly counted: number }
 
 /**
  * The thresholds of FR-LANG13 over the rows of one wave of a parity map (`testing` rows by their
- * wave mark): no `pending` gap; every strict entry ported or a divergence; every guarded entry
+ * wave mark; wave 3 is M18's, ADR 0021 §2): no `pending` gap; every strict entry ported or a divergence; every guarded entry
  * ported; every usage gap `ts-only` or a divergence; per package, at least 90 % of the counted
  * usage entries ported. Rows named in `awaiting` are skipped.
  */
 export function waveThresholds(
   text: string,
-  wave: 1 | 2,
+  wave: 1 | 2 | 3,
   guarded: readonly GuardedEntry[],
   awaiting: Readonly<Record<string, string>> = {},
 ): { problems: string[]; shares: Map<string, UsageShare> } {
@@ -518,7 +562,7 @@ export function waveThresholds(
   const shares = new Map<string, UsageShare>()
   for (const row of parseParityMap(text).rows) {
     const [, pkg = '', , folder = ''] = row.file.split('/')
-    const packages = wave === 1 ? WAVE_1 : WAVE_2
+    const packages = wave === 1 ? WAVE_1 : wave === 2 ? WAVE_2 : WAVE_3
     const inWave = pkg === 'testing' ? row.wave === `wave ${wave}` : packages.includes(pkg)
     if (!inWave || awaiting[row.file] !== undefined) continue
     for (const gap of row.gaps) {

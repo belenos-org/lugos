@@ -1,4 +1,75 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
-  "files": {}
+  "files": {
+    "scripts/test/deps-languages.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/licences-languages.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/python-test.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/readme-languages.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/readme-rust.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/rust-test.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/rust-workspace.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/size-languages.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/size-rust.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ],
+    "scripts/test/usage-languages.test.ts": [
+      {
+        "task": "M18 T1 (lugos-gw4.1)",
+        "date": "7 Dec",
+        "decision": "Maintainer: M18 approved"
+      }
+    ]
+  }
 }

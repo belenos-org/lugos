@@ -2019,7 +2019,7 @@ Authorised by the maintainer on 2026-12-07 ("Autoriser"; decisions, 7 Dec). Each
 
 ## M18 — specification
 
-**Status:** approved (2026-12-07, by the maintainer: Q1 "Approve", Q2 "A", Q3 "Approve", Q4 "Authorise"; decisions, 7 Dec, "Maintainer: M18 approved"). Before that: proposed (2026-12-07, by the agent, with [ADR 0021](../decisions/0021-models-context-governance-ports.md); revised the same day after independent review 1, verdict "revise": B1 to B3, I1 to I14, M1 to M6, and its delta review, verdict "revise": D1 to D9, all applied, ADR 0021 §11). M18 is outside the delegated approval: the maintainer approves it, and answers Q2 (the cipher), Q3 (the sizes) and Q4 (the window entries and the pin move) of ADR 0021 §12. Ticket `lugos-z1o` (ADR 0018, Follow-ups).
+**Status:** in progress (2026-12-07: T1, `lugos-gw4.1`, opens the pin window for the ten pinned gate tests of ADR 0021 §2 and adds the wave-3 gates; decisions, 7 Dec, "(agent) M18 T1 (`lugos-gw4.1`)"). Before that: approved (2026-12-07, by the maintainer: Q1 "Approve", Q2 "A", Q3 "Approve", Q4 "Authorise"; decisions, 7 Dec, "Maintainer: M18 approved"). Before that: proposed (2026-12-07, by the agent, with [ADR 0021](../decisions/0021-models-context-governance-ports.md); revised the same day after independent review 1, verdict "revise": B1 to B3, I1 to I14, M1 to M6, and its delta review, verdict "revise": D1 to D9, all applied, ADR 0021 §11). M18 is outside the delegated approval: the maintainer approves it, and answers Q2 (the cipher), Q3 (the sizes) and Q4 (the window entries and the pin move) of ADR 0021 §12. Ticket `lugos-z1o` (ADR 0018, Follow-ups).
 
 **Implementations:** python, rust
 
@@ -2082,7 +2082,7 @@ The error codes are the reference's: `cache_entry_invalid`, `prompt_not_found`, 
 
 ### Amended rows of earlier milestones (Q4)
 
-Through the window, with the maintainer's decision: the pinned gate tests that hold M15's literal package lists (`size-languages`, `size-rust`, `python-test`, `rust-test`, `usage-languages`, `readme-languages`, `readme-rust`, `rust-workspace`, `licences-languages`, `deps-languages`) keep the pin's literals for waves 1 and 2 and gain a wave-3 literal filtered by the package directories that exist; `m18-evidence.test.ts` asserts the exact wave-3 set at exit (FR-LANG19, FR-LANG31, FR-LANG32, FR-LANG38, FR-LANG41, FR-LANG44 keep their meaning for those waves); `parity-wave2.test.ts`'s `hitl` count becomes 62 / 62 in both maps once the two `opaque fields:` entries are ported.
+Through the window, with the maintainer's decision: the pinned gate tests that hold M15's literal package lists (`size-languages`, `size-rust`, `python-test`, `rust-test`, `usage-languages`, `readme-languages`, `readme-rust`, `rust-workspace`, `licences-languages`, `deps-languages`) keep the pin's literals for waves 1 and 2 and gain a wave-3 literal filtered by the package directories that exist; `m18-evidence.test.ts` asserts the exact wave-3 set at exit (FR-LANG19, FR-LANG31, FR-LANG32, FR-LANG38, FR-LANG41, FR-LANG44 keep their meaning for those waves); `parity-wave2.test.ts`'s `hitl` count becomes 62 / 62 in both maps once the two `opaque fields:` entries are ported. **FR-FU17** (M16, `m16-evidence.test.ts`, not covered by the pin record) is narrowed: the window may hold no M16 change, and entries of a later milestone are allowed, each checked against its decisions row (maintainer, 7 Dec, "M18 T1: FR-FU17 narrowed to M16").
 
 ### Non-functional requirements
 

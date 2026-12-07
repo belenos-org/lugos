@@ -114,15 +114,21 @@ describe('Rust size report', () => {
   })
 
   it('FR-LANG38: the Rust targets are the maintainer’s D5 numbers for wave 1, with the core row of the D1-yes branch, and his wave-2 numbers of 5 Dec, rag raised on 6 Dec (FR-LANG30)', () => {
+    // Wave 3 beside them, and testing raised to 3,800 for its generic shapes, the maintainer's
+    // Q3 of 7 Dec (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
+    const wave3 = { testing: 3800, context: 480, models: 720, governance: 2300 }
     expect(SIZE_TARGETS_RS).toEqual({
-      core: 3950,
-      testing: 3650,
-      'provider-http': 2800,
-      tools: 850,
-      hitl: 2300,
-      rag: 1000,
-      evals: 2450,
-      otel: 1250,
+      ...{
+        core: 3950,
+        testing: 3650,
+        'provider-http': 2800,
+        tools: 850,
+        hitl: 2300,
+        rag: 1000,
+        evals: 2450,
+        otel: 1250,
+      },
+      ...wave3,
     })
   })
 })

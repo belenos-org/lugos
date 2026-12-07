@@ -13,6 +13,7 @@ import {
   parseDistMetadata,
   readEnvironment,
 } from '../lib/licences-python.ts'
+import { presentWave3 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -168,15 +169,19 @@ describe('the repository', () => {
     ]
     expect(locked.map(({ name }) => name)).toEqual(['coverage', 'ruff', 'uv-build'])
     // Each environment holds the locked tools and the workspace's own distributions (editable).
+    // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const workspace = [
-      'lugos-core',
-      'lugos-evals',
-      'lugos-hitl',
-      'lugos-otel',
-      'lugos-provider-http',
-      'lugos-rag',
-      'lugos-testing',
-      'lugos-tools',
+      ...[
+        'lugos-core',
+        'lugos-evals',
+        'lugos-hitl',
+        'lugos-otel',
+        'lugos-provider-http',
+        'lugos-rag',
+        'lugos-testing',
+        'lugos-tools',
+      ],
+      ...presentWave3(ROOT, 'python').map((name) => `lugos-${name}`),
     ]
     for (const { dists } of environments) {
       expect(dists?.map(({ name }) => normalisePythonName(name)).sort()).toEqual(
