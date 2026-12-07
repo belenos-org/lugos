@@ -1,0 +1,466 @@
+{
+  "fixture": "envelopes",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/governance/test/acceptance/encrypted.test.ts",
+  "title": "FR-GOV19: given two sealed records of each kind, when a ciphertext byte changes, a sealed value moves to another record, tenant, field or store kind, a key id names no key, a clear value stands where a sealed one is expected, and a durable run’s key ring rejects at a save point, then each read rejects store_decrypt_failed, or store_key_unavailable for the unknown key, and the run ends run_store_failed",
+  "keys": [
+    {
+      "kid": "k1",
+      "key": "03f18a6584b68c6f00862945323702ec4a1b0b5c0cd75775f0aa950f57c6abe3"
+    },
+    {
+      "kid": "k2",
+      "key": "db85db7d6eb88c802cbeb124dccd409b212659af8943396e7a3741e51ae13b36"
+    },
+    {
+      "kid": "clé\u0001🔑",
+      "key": "fee56c5fe5a87eece2d8b1e55809d0c306edf44cc9358c9f439be8a6d778017d"
+    },
+    {
+      "kid": "k1-again",
+      "key": "03f18a6584b68c6f00862945323702ec4a1b0b5c0cd75775f0aa950f57c6abe3"
+    }
+  ],
+  "sealed": [
+    {
+      "name": "a run state, sorted keys, tenant acme",
+      "kid": "k1",
+      "iv": "98c76bce6a8684a833242a6f",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-1",
+        "field": "state"
+      },
+      "aad": "[1,\"k1\",\"run\",\"acme\",\"run-1\",\"state\"]",
+      "plaintext": "{\"messages\":[{\"content\":\"Hello\",\"role\":\"user\"}],\"runId\":\"run-1\",\"step\":1}",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"mMdrzmqGhKgzJCpv\",\"ct\":\"F7PjBXrEkmfJvx1WhsN2r5aZ3U3lbKXpvEpynnCOkUBkmlveIxAK0Mx35sg5Zo_c-2LiGyAvYQymSLKCeb0XoEqClmiuoKANO5zl-ZvRUACMHovehN9dp2c\"}"
+    },
+    {
+      "name": "a journal value, a number, no tenant",
+      "kid": "k1",
+      "iv": "7234da1a5fb806e3c887758b",
+      "place": {
+        "kind": "run",
+        "tenant": null,
+        "id": "run-1",
+        "field": "journal:run-1:1:0"
+      },
+      "aad": "[1,\"k1\",\"run\",null,\"run-1\",\"journal:run-1:1:0\"]",
+      "plaintext": "42",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"cjTaGl-4BuPIh3WL\",\"ct\":\"q14rF2siI062FaL1aSsS9nfx\"}"
+    },
+    {
+      "name": "a run end output, null, the empty-string tenant",
+      "kid": "k2",
+      "iv": "e02f415f5fff2b58cff5592e",
+      "place": {
+        "kind": "run",
+        "tenant": "",
+        "id": "run-2",
+        "field": "end"
+      },
+      "aad": "[1,\"k2\",\"run\",\"\",\"run-2\",\"end\"]",
+      "plaintext": "null",
+      "envelope": "{\"v\":1,\"kid\":\"k2\",\"iv\":\"4C9BX1__K1jP9Vku\",\"ct\":\"5MrJaLmIVehHx-e8FMfStjmE1-k\"}"
+    },
+    {
+      "name": "a run end output, a number ECMAScript writes with an exponent, tenant globex",
+      "kid": "k2",
+      "iv": "fbada7343392cdb25ef044c1",
+      "place": {
+        "kind": "run",
+        "tenant": "globex",
+        "id": "run-3",
+        "field": "end"
+      },
+      "aad": "[1,\"k2\",\"run\",\"globex\",\"run-3\",\"end\"]",
+      "plaintext": "1e+21",
+      "envelope": "{\"v\":1,\"kid\":\"k2\",\"iv\":\"-62nNDOSzbJe8ETB\",\"ct\":\"H7SA2Z4d8Ui7uwRmJSttlDZyEWlp\"}"
+    },
+    {
+      "name": "an approval input, sorted keys, tenant acme",
+      "kid": "k1",
+      "iv": "e40c00c8c790fb61b5b41c72",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-1",
+        "field": "input"
+      },
+      "aad": "[1,\"k1\",\"approval\",\"acme\",\"req-1\",\"input\"]",
+      "plaintext": "{\"amount\":12.5,\"to\":\"ana@example.org\",\"urgent\":true}",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"5AwAyMeQ-2G1tBxy\",\"ct\":\"DcMU6g0ojoUCiBZOLuQNm8oNT2qWBF2qjtrv935ymdfBV3GwQjwaoOQF_BoxgKZpgsHWPQqAW6zmd4US_dhuTvsLVgc\"}"
+    },
+    {
+      "name": "an approval reason, a string with non-ASCII, a line feed and U+2028, no tenant",
+      "kid": "k2",
+      "iv": "4dc54eba8e8c0515f600cefa",
+      "place": {
+        "kind": "approval",
+        "tenant": null,
+        "id": "req-2",
+        "field": "reason"
+      },
+      "aad": "[1,\"k2\",\"approval\",null,\"req-2\",\"reason\"]",
+      "plaintext": "\"Refusé : hors budget ✓\\n fin\"",
+      "envelope": "{\"v\":1,\"kid\":\"k2\",\"iv\":\"TcVOuo6MBRX2AM76\",\"ct\":\"EoF_jHg4PPRCtwG8PBuzhSzLaw6auPJTtZ5yZ-3z369lvVh35syGVL3AEzRb2pmGdiI_\"}"
+    },
+    {
+      "name": "an approval elicitation, sorted keys, tenant acme",
+      "kid": "k1",
+      "iv": "56532dd0448a9ca03ffcfa79",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-3",
+        "field": "elicitation"
+      },
+      "aad": "[1,\"k1\",\"approval\",\"acme\",\"req-3\",\"elicitation\"]",
+      "plaintext": "{\"message\":\"Pick one\",\"requestedSchema\":{\"properties\":{\"pick\":{\"type\":\"string\"}},\"type\":\"object\"}}",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"VlMt0ESKnKA__Pp5\",\"ct\":\"uBHj1bP-IT0tnS6ODFTJzPIWrVfZPtnOK7d43hRhxRkKPcta7ECY3dpw0X5RdJnn3TSxCwQx5pbIiVxRdu1PiG9Tvhu_0lX4VqhE-XLFUhnJM2REcU5peW0ghELwdOPDkd06xkM8z36TtnI8RDs5tfxv\"}"
+    },
+    {
+      "name": "an approval stored run state under a non-ASCII kid, with an id holding control characters",
+      "kid": "clé\u0001🔑",
+      "iv": "096014c9db74675366d334b7",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "requête\t\u001f😀",
+        "field": "state"
+      },
+      "aad": "[1,\"clé\\u0001🔑\",\"approval\",\"acme\",\"requête\\t\\u001f😀\",\"state\"]",
+      "plaintext": "\"sealed under an awkward kid\"",
+      "envelope": "{\"v\":1,\"kid\":\"clé\\u0001🔑\",\"iv\":\"CWAUydt0Z1Nm0zS3\",\"ct\":\"fPMzzc3Il59vRT3DgjFAadWakssy90KTBvMeoFTAsfk1mUT8qo8TgwiWLWmM\"}"
+    },
+    {
+      "name": "a conversation input, a string, tenant acme",
+      "kid": "k1",
+      "iv": "b91172bec686dc46952e3d18",
+      "place": {
+        "kind": "conversation",
+        "tenant": "acme",
+        "id": "conv-1",
+        "field": "input:run-7"
+      },
+      "aad": "[1,\"k1\",\"conversation\",\"acme\",\"conv-1\",\"input:run-7\"]",
+      "plaintext": "\"What is the weather in Lyon?\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"uRFyvsaG3EaVLj0Y\",\"ct\":\"7A3bvzQtgxzYp7HMw5IaIimwd-1OVcjtbfM4GeOVWgHutiPkqPCbpBc5EHqKcg\"}"
+    },
+    {
+      "name": "a conversation output, sorted keys, no tenant",
+      "kid": "k2",
+      "iv": "0995223ebdba0fae5f5674a3",
+      "place": {
+        "kind": "conversation",
+        "tenant": null,
+        "id": "conv-1",
+        "field": "output:run-7"
+      },
+      "aad": "[1,\"k2\",\"conversation\",null,\"conv-1\",\"output:run-7\"]",
+      "plaintext": "{\"answer\":\"Sunny\",\"sources\":[\"a\",\"b\"]}",
+      "envelope": "{\"v\":1,\"kid\":\"k2\",\"iv\":\"CZUiPr26D65fVnSj\",\"ct\":\"L1QPGZtGukg_aI2s7gprT-i4lSoqLQVvCN3Ij0eDLKm0uRsSc7HOar7KmTCadN2n_I84dc2T\"}"
+    },
+    {
+      "name": "an approval content, keys not sorted (D-9)",
+      "kid": "k1",
+      "iv": "c902b804523cdf3e58bb07d3",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-4",
+        "field": "content"
+      },
+      "aad": "[1,\"k1\",\"approval\",\"acme\",\"req-4\",\"content\"]",
+      "plaintext": "{\"zeta\":1,\"alpha\":{\"b\":2,\"a\":1}}",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"yQK4BFI83z5YuwfT\",\"ct\":\"y_dFGy5-OyN5SYJ-n_D0cIgPwVGlJ1WI_0GUhlwyORhDbOB09RxZOjq_LnOgIYLk\"}",
+      "d9": true
+    }
+  ],
+  "lenient": [
+    {
+      "name": "padded: the ct ends with =",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-5",
+        "field": "input"
+      },
+      "plaintext": "\"pads!\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HobfSoEE_NxpzYm-2028YsKc2BC9NIk=\"}",
+      "written": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HobfSoEE_NxpzYm-2028YsKc2BC9NIk\"}"
+    },
+    {
+      "name": "padded: the ct ends with ==",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-5",
+        "field": "input"
+      },
+      "plaintext": "\"pads\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HobfSoEHUTX2wVpL3JEJRJPtZnlWPA==\"}",
+      "written": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HobfSoEHUTX2wVpL3JEJRJPtZnlWPA\"}"
+    },
+    {
+      "name": "whitespace: spaces, tabs, line feeds, carriage returns and form feeds in the iv and the ct",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-5",
+        "field": "input"
+      },
+      "plaintext": "\"spaced\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\" \\t---- ____\\nAAEC\\r\\nAwQF\\f \",\"ct\":\" \\tHoXO T5FA\\nuvHW\\r\\ncnrn\\fzb_s2snP9vIBF5Pb \"}",
+      "written": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HoXOT5FAuvHWcnrnzb_s2snP9vIBF5Pb\"}"
+    },
+    {
+      "name": "standard alphabet: + and / for - and _ in the iv and the ct",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-5",
+        "field": "input"
+      },
+      "plaintext": "\"standard\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"++++////AAECAwQF\",\"ct\":\"HoXKT5xBv6FfcK8juGf3TjrmYPltW38v214\"}",
+      "written": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HoXKT5xBv6FfcK8juGf3TjrmYPltW38v214\"}"
+    },
+    {
+      "name": "standard alphabet and padded together",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "req-5",
+        "field": "input"
+      },
+      "plaintext": "\"pads!\"",
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"++++////AAECAwQF\",\"ct\":\"HobfSoEE/NxpzYm+2028YsKc2BC9NIk=\"}",
+      "written": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"----____AAECAwQF\",\"ct\":\"HobfSoEE_NxpzYm-2028YsKc2BC9NIk\"}"
+    }
+  ],
+  "tampered": [
+    {
+      "name": "ct: one character changed",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzARXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "ct: shorter than the tag",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "ct: one character too many (length 1 mod 4)",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSHA\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "ct: padding inside the text",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4y=BzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "IV length: 8 bytes",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGz\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "IV length: 16 bytes, which WebCrypto opens",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm3fdusw\",\"ct\":\"hIB-79rpXJIQvORTDSR-uyoPCvowXW8J\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "unknown kid: no key has this id",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"retired\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_key_unavailable"
+    },
+    {
+      "name": "kid relabelled: another id for the same key",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1-again\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: another id",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-8",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: another tenant",
+      "place": {
+        "kind": "run",
+        "tenant": "globex",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: no tenant",
+      "place": {
+        "kind": "run",
+        "tenant": null,
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: the empty-string tenant",
+      "place": {
+        "kind": "run",
+        "tenant": "",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: sealed without a tenant, read under the empty-string tenant",
+      "place": {
+        "kind": "run",
+        "tenant": "",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeTceZDqHWIx869FNtdTPirl\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: another field",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "end"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "moved: another store kind",
+      "place": {
+        "kind": "approval",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "outside both alphabets: * in the ct",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNB*XRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "outside both alphabets: . in the iv",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\".wGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "not an envelope: version 2",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":2,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\",\"ct\":\"4yNBzXRXXeSo-QKRSQyGA6_PuUe55iSH\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "not an envelope: no ct",
+      "place": {
+        "kind": "run",
+        "tenant": "acme",
+        "id": "run-9",
+        "field": "state"
+      },
+      "envelope": "{\"v\":1,\"kid\":\"k1\",\"iv\":\"QwGpd3jaIGzTgmhm\"}",
+      "code": "store_decrypt_failed"
+    },
+    {
+      "name": "not an envelope: text that is not JSON, in a text slot",
+      "place": {
+        "kind": "conversation",
+        "tenant": "acme",
+        "id": "conv-9",
+        "field": "input:run-9"
+      },
+      "envelope": "not an envelope",
+      "code": "store_decrypt_failed"
+    }
+  ]
+}

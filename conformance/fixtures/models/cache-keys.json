@@ -1,0 +1,370 @@
+{
+  "fixture": "cache-keys",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/models/test/acceptance/cached-model.test.ts",
+  "title": "FR-RES17: given the default key, when a request streams, then the key is the SHA-256 hex digest of JSON.stringify([port.id, request without signal])",
+  "scenarios": [
+    {
+      "name": "a text run with instructions",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "assistant",
+          "instructions": "Answer in one sentence.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:text",
+          "turns": [
+            [
+              {
+                "type": "text-delta",
+                "delta": "Lyon is in France."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Where is Lyon?"
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:text\",{\"messages\":[{\"role\":\"system\",\"content\":\"Answer in one sentence.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Where is Lyon?\"}]}],\"tools\":[],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "384dbe968e1a7fbdf1e612fa6cf45fa9f731f94e033b122ff68ed704ca79c2f7"
+        }
+      ]
+    },
+    {
+      "name": "a tool loop with an output limit and tool choice auto",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "weather",
+          "instructions": "Use the lookup tool.",
+          "budget": {
+            "maxSteps": 4,
+            "maxOutputTokens": 500
+          },
+          "toolChoice": "auto",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Looks up the weather of a city.",
+              "inputSchema": {
+                "properties": {
+                  "city": {
+                    "description": "The city.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "city": "Lyon",
+                    "temperature": 12,
+                    "unit": "C"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:tools",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "lookup",
+                "input": "{\"city\":\"Lyon\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "It is 12 °C in Lyon."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "What is the weather in Lyon? Café, s’il vous plaît."
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:tools\",{\"messages\":[{\"role\":\"system\",\"content\":\"Use the lookup tool.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the weather in Lyon? Café, s’il vous plaît.\"}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"properties\":{\"city\":{\"description\":\"The city.\",\"type\":\"string\"}},\"required\":[\"city\"],\"type\":\"object\"}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"},\"maxOutputTokens\":500}]",
+          "key": "bf4acf0d89cbabe238f7b43fbea43c15fb8bc1544e6b99b3f365630b48753073"
+        },
+        {
+          "request": "[\"scripted:tools\",{\"messages\":[{\"role\":\"system\",\"content\":\"Use the lookup tool.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the weather in Lyon? Café, s’il vous plaît.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"lookup\",\"input\":\"{\\\"city\\\":\\\"Lyon\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"lookup\",\"kind\":\"value\",\"output\":{\"city\":\"Lyon\",\"temperature\":12,\"unit\":\"C\"}}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"properties\":{\"city\":{\"description\":\"The city.\",\"type\":\"string\"}},\"required\":[\"city\"],\"type\":\"object\"}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"},\"maxOutputTokens\":495}]",
+          "key": "44614cc78b4856330527659cf440aef5814517f5f87b05faa344a3890a74a122"
+        }
+      ]
+    },
+    {
+      "name": "a tool error result, then an end tool under tool choice required",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "weather",
+          "budget": {
+            "maxSteps": 4
+          },
+          "toolChoice": "required",
+          "endOn": "finish",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Looks up the weather of a city.",
+              "inputSchema": {
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "error": {
+                    "code": "tool_failed",
+                    "message": "The service is down."
+                  }
+                }
+              }
+            },
+            {
+              "name": "finish",
+              "description": "Gives the final answer.",
+              "inputSchema": {
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-2": {
+                  "value": {
+                    "answer": "unknown"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:errors",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "lookup",
+                "input": "{\"city\":\"Oslo\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-2",
+                "name": "finish",
+                "input": "{\"answer\":\"unknown\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Weather in Oslo?"
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:errors\",{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Weather in Oslo?\"}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"properties\":{\"city\":{\"type\":\"string\"}},\"type\":\"object\"}},{\"name\":\"finish\",\"description\":\"Gives the final answer.\",\"inputSchema\":{\"properties\":{\"answer\":{\"type\":\"string\"}},\"type\":\"object\"}}],\"toolChoice\":\"required\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "5ab075c9336bd4ea08f22afe58058b1c22257046cc7f9713ce78e93d53ea9a75"
+        },
+        {
+          "request": "[\"scripted:errors\",{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Weather in Oslo?\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"lookup\",\"input\":\"{\\\"city\\\":\\\"Oslo\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"lookup\",\"kind\":\"error\",\"output\":{\"code\":\"tool_failed\",\"message\":\"The service is down.\"}}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"properties\":{\"city\":{\"type\":\"string\"}},\"type\":\"object\"}},{\"name\":\"finish\",\"description\":\"Gives the final answer.\",\"inputSchema\":{\"properties\":{\"answer\":{\"type\":\"string\"}},\"type\":\"object\"}}],\"toolChoice\":\"required\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "359cbfcd0364e6c7f4e19db666e400f254beb529849b48d3cfa0f0eeda4f4d9f"
+        }
+      ]
+    },
+    {
+      "name": "a tool schema, input and output whose keys are not sorted (D-9)",
+      "d9": true,
+      "setup": {
+        "agent": {
+          "name": "weather",
+          "budget": {
+            "maxSteps": 4
+          },
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Looks up the weather of a city.",
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "city"
+                ],
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "unit": "C",
+                    "temperature": 12,
+                    "city": "Lyon"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:unsorted",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "lookup",
+                "input": "{\"units\":\"metric\",\"city\":\"Lyon\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "It is 12 °C."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Weather in Lyon?"
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:unsorted\",{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Weather in Lyon?\"}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"type\":\"object\",\"required\":[\"city\"],\"properties\":{\"city\":{\"type\":\"string\"}}}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "f77fa1339531c5603f7877055c765336efe6fc1a2f7d0a63a6bee1a7855be8cf"
+        },
+        {
+          "request": "[\"scripted:unsorted\",{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Weather in Lyon?\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"lookup\",\"input\":\"{\\\"units\\\":\\\"metric\\\",\\\"city\\\":\\\"Lyon\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"lookup\",\"kind\":\"value\",\"output\":{\"unit\":\"C\",\"temperature\":12,\"city\":\"Lyon\"}}]}],\"tools\":[{\"name\":\"lookup\",\"description\":\"Looks up the weather of a city.\",\"inputSchema\":{\"type\":\"object\",\"required\":[\"city\"],\"properties\":{\"city\":{\"type\":\"string\"}}}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "4908998355594b7e15a283013577eed76b3a8619d09df849f86756b8fe2cc854"
+        }
+      ]
+    }
+  ]
+}

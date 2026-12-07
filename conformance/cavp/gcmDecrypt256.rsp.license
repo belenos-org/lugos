@@ -1,0 +1,7 @@
+SPDX-FileCopyrightText: National Institute of Standards and Technology (NIST), a work of the United States Government
+SPDX-License-Identifier: NIST-PD
+
+An excerpt of gcmDecrypt256.rsp from the NIST Cryptographic Algorithm Validation Program's
+GCM test vectors, https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip,
+retrieved on 2026-12-07 (its header says what was kept). A work of the United States Government,
+not subject to copyright protection in the United States (17 U.S.C. 105).

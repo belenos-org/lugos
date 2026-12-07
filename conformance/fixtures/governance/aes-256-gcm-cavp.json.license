@@ -1,0 +1,8 @@
+SPDX-FileCopyrightText: National Institute of Standards and Technology (NIST), a work of the United States Government
+SPDX-License-Identifier: NIST-PD
+
+The vectors of aes-256-gcm-cavp.json are an excerpt of gcmEncryptExtIV256.rsp and gcmDecrypt256.rsp from the NIST
+Cryptographic Algorithm Validation Program's GCM test vectors, https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip,
+retrieved on 2026-12-07. They are a work of the United States Government and are not subject
+to copyright protection in the United States (17 U.S.C. 105). The generator of lugos writes
+this file from conformance/cavp/ (scripts/conformance/wave3/cavp.ts).

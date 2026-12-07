@@ -1,0 +1,254 @@
+{
+  "fixture": "audit",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/governance/test/acceptance/stores.test.ts",
+  "title": "FR-GOV12: given audited stores of each kind under a view of tenant A, with a recording sink and then a rejecting one, when delete, prune and every other method are called, then the sink receives store.deleted ok then missing and store.pruned with its count and before, nothing else, each method returns what the store returns, and a rejecting sink makes delete reject with audit_failed after the deletion",
+  "d9": false,
+  "setup": {
+    "agent": {
+      "name": "assistant",
+      "budget": {
+        "maxSteps": 4
+      },
+      "tools": [
+        {
+          "name": "send",
+          "description": "Sends a message.",
+          "inputSchema": {
+            "properties": {
+              "body": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "effect": "write",
+          "needsApproval": true,
+          "calls": {
+            "call-1": {
+              "value": "sent"
+            }
+          }
+        }
+      ],
+      "clock": {
+        "start": 1000,
+        "step": 1
+      }
+    },
+    "model": {
+      "id": "scripted:unused"
+    },
+    "audit": {
+      "clock": {
+        "start": 5000,
+        "step": 10
+      },
+      "actor": "ops",
+      "tenant": "acme",
+      "content": "none"
+    },
+    "desk": null,
+    "stores": {
+      "seeds": [
+        {
+          "at": 100,
+          "tenant": "acme",
+          "run": {
+            "runId": "run-1",
+            "state": {
+              "version": 1,
+              "runId": "run-1",
+              "agent": "assistant",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Hello."
+                    }
+                  ]
+                }
+              ],
+              "step": 1,
+              "usage": {
+                "inputTokens": 1,
+                "outputTokens": 0
+              },
+              "pendingToolCalls": [],
+              "toolResults": [],
+              "approvals": []
+            },
+            "status": "ended",
+            "end": {
+              "stopReason": "end",
+              "output": "Done."
+            },
+            "version": 1,
+            "journal": []
+          }
+        },
+        {
+          "at": 100,
+          "tenant": null,
+          "run": {
+            "runId": "run-2",
+            "state": {
+              "version": 1,
+              "runId": "run-2",
+              "agent": "assistant",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Hello."
+                    }
+                  ]
+                }
+              ],
+              "step": 1,
+              "usage": {
+                "inputTokens": 1,
+                "outputTokens": 0
+              },
+              "pendingToolCalls": [],
+              "toolResults": [],
+              "approvals": []
+            },
+            "status": "ended",
+            "end": {
+              "stopReason": "end",
+              "output": "Done."
+            },
+            "version": 1,
+            "journal": []
+          }
+        },
+        {
+          "at": 100,
+          "tenant": "acme",
+          "saveRun": {
+            "runId": "run-1",
+            "state": {
+              "version": 1,
+              "runId": "run-1",
+              "agent": "assistant",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Hello."
+                    }
+                  ]
+                }
+              ],
+              "step": 1,
+              "usage": {
+                "inputTokens": 1,
+                "outputTokens": 0
+              },
+              "pendingToolCalls": [],
+              "toolResults": [],
+              "approvals": []
+            }
+          }
+        },
+        {
+          "at": 100,
+          "tenant": "acme",
+          "append": {
+            "conversationId": "conv-1",
+            "exchange": {
+              "runId": "run-1",
+              "input": "Hello.",
+              "output": "Hi."
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": {
+        "op": "delete",
+        "store": "run",
+        "id": "run-1",
+        "tenant": "acme"
+      },
+      "outcome": "{\"kind\":\"ok\"}",
+      "lines": [
+        "{\"at\":5000,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"store.deleted\",\"store\":\"run\",\"id\":\"run-1\",\"outcome\":\"ok\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "delete",
+        "store": "run",
+        "id": "run-1",
+        "tenant": "acme"
+      },
+      "outcome": "{\"kind\":\"missing\"}",
+      "lines": [
+        "{\"at\":5010,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"store.deleted\",\"store\":\"run\",\"id\":\"run-1\",\"outcome\":\"missing\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "delete",
+        "store": "run",
+        "id": "run-2",
+        "tenant": null
+      },
+      "outcome": "{\"kind\":\"ok\"}",
+      "lines": [
+        "{\"at\":5020,\"actor\":\"ops\",\"type\":\"store.deleted\",\"store\":\"run\",\"id\":\"run-2\",\"outcome\":\"ok\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "delete",
+        "store": "approval",
+        "id": "run-1",
+        "tenant": "acme"
+      },
+      "outcome": "{\"kind\":\"ok\"}",
+      "lines": [
+        "{\"at\":5030,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"store.deleted\",\"store\":\"approval\",\"id\":\"run-1\",\"outcome\":\"ok\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "delete",
+        "store": "conversation",
+        "id": "conv-1",
+        "tenant": "acme"
+      },
+      "outcome": "{\"kind\":\"ok\"}",
+      "lines": [
+        "{\"at\":5040,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"store.deleted\",\"store\":\"conversation\",\"id\":\"conv-1\",\"outcome\":\"ok\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "delete",
+        "store": "conversation",
+        "id": "conv-1",
+        "tenant": "globex"
+      },
+      "outcome": "{\"kind\":\"missing\"}",
+      "lines": [
+        "{\"at\":5050,\"actor\":\"ops\",\"tenant\":\"globex\",\"type\":\"store.deleted\",\"store\":\"conversation\",\"id\":\"conv-1\",\"outcome\":\"missing\"}"
+      ]
+    }
+  ]
+}

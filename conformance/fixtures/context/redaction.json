@@ -1,0 +1,287 @@
+{
+  "fixture": "redaction",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/context/test/acceptance/redaction.test.ts",
+  "title": "FR-CTX16: given redaction(redact) with a redact that replaces a marker and records where, and a transcript holding the marker in the system message, user text, assistant text, a tool call's input (as a string leaf and as an object key), a tool result's output, provider data and a tool description, when the request is prepared, then the model receives the marker replaced in user text, assistant text, the tool call's string leaf (its input still valid JSON) and the tool result; the system message, the object key, provider data and the tool spec are unchanged; state.messages still holds the marker; redactMessages gives the same messages",
+  "cases": [
+    {
+      "name": "markers in the system message, the input, tool arguments, tool results and the reply",
+      "d9": false,
+      "markers": [
+        "ana@example.org",
+        "555-0100"
+      ],
+      "setup": {
+        "agent": {
+          "name": "mailer",
+          "instructions": "Never write to ana@example.org without asking.",
+          "budget": {
+            "maxSteps": 4
+          },
+          "tools": [
+            {
+              "name": "send",
+              "description": "Sends a message.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "delivered": [
+                      "ana@example.org"
+                    ],
+                    "phone": "555-0100",
+                    "retries": 0
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:redaction",
+          "turns": [
+            [
+              {
+                "type": "text-delta",
+                "delta": "Writing to ana@example.org."
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "send",
+                "input": "{\"body\": {\"lines\": [\"Call 555-0100\"], \"urgent\": true}, \"to\": \"ana@example.org\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Sent to ana@example.org."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Mail ana@example.org, phone 555-0100."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Never write to ana@example.org without asking.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org, phone 555-0100.\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"properties\":{\"body\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"}},\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Never write to ana@example.org without asking.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user], phone [user].\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"properties\":{\"body\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Never write to ana@example.org without asking.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org, phone 555-0100.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Writing to ana@example.org.\"},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"body\\\": {\\\"lines\\\": [\\\"Call 555-0100\\\"], \\\"urgent\\\": true}, \\\"to\\\": \\\"ana@example.org\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"value\",\"output\":{\"delivered\":[\"ana@example.org\"],\"phone\":\"555-0100\",\"retries\":0}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"properties\":{\"body\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"}},\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Never write to ana@example.org without asking.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user], phone [user].\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Writing to [assistant].\"},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"body\\\":{\\\"lines\\\":[\\\"Call [tool.arguments]\\\"],\\\"urgent\\\":true},\\\"to\\\":\\\"[tool.arguments]\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"value\",\"output\":{\"delivered\":[\"[tool.result]\"],\"phone\":\"[tool.result]\",\"retries\":0}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"properties\":{\"body\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"}},\"type\":\"object\"}}]}"
+        }
+      ]
+    },
+    {
+      "name": "a tool call whose input is not JSON",
+      "d9": false,
+      "markers": [
+        "ana@example.org",
+        "555-0100"
+      ],
+      "setup": {
+        "agent": {
+          "name": "mailer",
+          "budget": {
+            "maxSteps": 4
+          },
+          "tools": [
+            {
+              "name": "send",
+              "description": "Sends a message.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": "sent"
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:not-json",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "send",
+                "input": "to ana@example.org"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Done."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Mail ana@example.org."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"to ana@example.org\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"error\",\"output\":{\"code\":\"input_invalid\",\"message\":\"Invalid input: not valid JSON\"}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"to [tool.arguments]\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"error\",\"output\":{\"code\":\"input_invalid\",\"message\":\"Invalid input: not valid JSON\"}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        }
+      ]
+    },
+    {
+      "name": "tool arguments and a tool result whose keys are not sorted (D-9)",
+      "d9": true,
+      "markers": [
+        "ana@example.org",
+        "555-0100"
+      ],
+      "setup": {
+        "agent": {
+          "name": "mailer",
+          "budget": {
+            "maxSteps": 4
+          },
+          "tools": [
+            {
+              "name": "send",
+              "description": "Sends a message.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "to": "ana@example.org",
+                    "id": 7
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:unsorted",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "send",
+                "input": "{\"to\":\"ana@example.org\",\"body\":{\"z\":\"555-0100\",\"a\":1}}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Done."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Mail ana@example.org."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"to\\\":\\\"ana@example.org\\\",\\\"body\\\":{\\\"z\\\":\\\"555-0100\\\",\\\"a\\\":1}}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"value\",\"output\":{\"to\":\"ana@example.org\",\"id\":7}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"to\\\":\\\"[tool.arguments]\\\",\\\"body\\\":{\\\"z\\\":\\\"[tool.arguments]\\\",\\\"a\\\":1}}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"value\",\"output\":{\"to\":\"[tool.result]\",\"id\":7}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        }
+      ]
+    }
+  ]
+}

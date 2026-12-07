@@ -1,0 +1,724 @@
+{
+  "fixture": "compaction",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/context/test/acceptance/compaction.test.ts",
+  "title": "FR-CTX12: given compaction with a trigger false for 4 steps then true, keepSteps 2, chunkSteps 3, a counting summarize and a Map memo, assistant messages carrying provider data, then two namespaces sharing one memo, when a run of 10 steps is made and then a second run with the same memo and transcript, then the requests are unchanged while the trigger is false or the head is empty, then [system, summary, …tail] with the head cut at floor((S − 2) / 3) × 3 units, no provider data in the tail, the summarizer called only when the head grows, the prefix identical between moves, no summarizer call in the second run, and one summary per namespace",
+  "cases": [
+    {
+      "name": "keepSteps 2, chunkSteps 2: untriggered, a cut too short, cuts, a memo hit",
+      "d9": false,
+      "options": {
+        "requestBytesAtLeast": 900,
+        "keepSteps": 2,
+        "chunkSteps": 2,
+        "namespace": null,
+        "summary": "The notes so far"
+      },
+      "setup": {
+        "agent": {
+          "name": "reader",
+          "instructions": "Summarise the notes.",
+          "budget": {
+            "maxSteps": 8
+          },
+          "tools": [
+            {
+              "name": "notes",
+              "description": "Reads a note.",
+              "inputSchema": {
+                "properties": {
+                  "page": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "page": 1,
+                    "text": "Note 1."
+                  }
+                },
+                "call-2": {
+                  "value": {
+                    "page": 2,
+                    "text": "Note 2."
+                  }
+                },
+                "call-3": {
+                  "value": {
+                    "page": 3,
+                    "text": "Note 3."
+                  }
+                },
+                "call-4": {
+                  "value": {
+                    "page": 4,
+                    "text": "Note 4."
+                  }
+                },
+                "call-5": {
+                  "value": {
+                    "page": 5,
+                    "text": "Note 5."
+                  }
+                },
+                "call-6": {
+                  "value": {
+                    "page": 6,
+                    "text": "Note 6."
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:compaction",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "notes",
+                "input": "{\"page\":1}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-2",
+                "name": "notes",
+                "input": "{\"page\":2}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-3",
+                "name": "notes",
+                "input": "{\"page\":3}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-4",
+                "name": "notes",
+                "input": "{\"page\":4}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-5",
+                "name": "notes",
+                "input": "{\"page\":5}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-6",
+                "name": "notes",
+                "input": "{\"page\":6}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Done."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Read the notes, then summarise them."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 285,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 531,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 777,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1023,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1269,
+          "memoKey": "2d5c1239be1520dabea56250e07e3d9280f6666fac28c579d1528d38dd24f3d3",
+          "head": "[null,[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}]]",
+          "summarized": true,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"The notes so far (5 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1515,
+          "memoKey": "2d5c1239be1520dabea56250e07e3d9280f6666fac28c579d1528d38dd24f3d3",
+          "head": "[null,[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}]]",
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"The notes so far (5 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-6\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":6}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-6\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":6,\"text\":\"Note 6.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1761,
+          "memoKey": "0ca0267c293b4285d98e6fe515eeff1c8ad0822cdeb36e1cd123db9533ba390c",
+          "head": "[null,[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]}]]",
+          "summarized": true,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"The notes so far (9 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-6\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":6}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-6\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":6,\"text\":\"Note 6.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        }
+      ]
+    },
+    {
+      "name": "keepSteps 1, chunkSteps 3, a namespace, provider data dropped from the tail",
+      "d9": false,
+      "options": {
+        "requestBytesAtLeast": 0,
+        "keepSteps": 1,
+        "chunkSteps": 3,
+        "namespace": "tenant-a",
+        "summary": "Earlier notes"
+      },
+      "setup": {
+        "agent": {
+          "name": "reader",
+          "instructions": "Summarise the notes.",
+          "budget": {
+            "maxSteps": 7
+          },
+          "tools": [
+            {
+              "name": "notes",
+              "description": "Reads a note.",
+              "inputSchema": {
+                "properties": {
+                  "page": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "page": 1,
+                    "text": "Note 1."
+                  }
+                },
+                "call-2": {
+                  "value": {
+                    "page": 2,
+                    "text": "Note 2."
+                  }
+                },
+                "call-3": {
+                  "value": {
+                    "page": 3,
+                    "text": "Note 3."
+                  }
+                },
+                "call-4": {
+                  "value": {
+                    "page": 4,
+                    "text": "Note 4."
+                  }
+                },
+                "call-5": {
+                  "value": {
+                    "page": 5,
+                    "text": "Note 5."
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:provider-data",
+          "turns": [
+            [
+              {
+                "type": "provider-data",
+                "source": "scripted",
+                "data": {
+                  "reasoning": "step 1"
+                }
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "notes",
+                "input": "{\"page\":1}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "provider-data",
+                "source": "scripted",
+                "data": {
+                  "reasoning": "step 2"
+                }
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-2",
+                "name": "notes",
+                "input": "{\"page\":2}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "provider-data",
+                "source": "scripted",
+                "data": {
+                  "reasoning": "step 3"
+                }
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-3",
+                "name": "notes",
+                "input": "{\"page\":3}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "provider-data",
+                "source": "scripted",
+                "data": {
+                  "reasoning": "step 4"
+                }
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-4",
+                "name": "notes",
+                "input": "{\"page\":4}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "provider-data",
+                "source": "scripted",
+                "data": {
+                  "reasoning": "step 5"
+                }
+              },
+              {
+                "type": "tool-call",
+                "callId": "call-5",
+                "name": "notes",
+                "input": "{\"page\":5}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Done."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Read the notes, then summarise them."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 285,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 606,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 927,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1248,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 4\"}},{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1569,
+          "memoKey": "c8ebb3f7686918c0618de7ce29a49d0bd58d20b3f38bf1de77da685e2c201672",
+          "head": "[\"tenant-a\",[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}]]",
+          "summarized": true,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Earlier notes (7 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 4\"}},{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 5\"}},{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}",
+          "requestBytes": 1890,
+          "memoKey": "c8ebb3f7686918c0618de7ce29a49d0bd58d20b3f38bf1de77da685e2c201672",
+          "head": "[\"tenant-a\",[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 1\"}},{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":1,\"text\":\"Note 1.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 2\"}},{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":2,\"text\":\"Note 2.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"provider-data\",\"source\":\"scripted\",\"data\":{\"reasoning\":\"step 3\"}},{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":3,\"text\":\"Note 3.\"}}]}]]",
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Earlier notes (7 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-4\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":4}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-4\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":4,\"text\":\"Note 4.\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-5\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":5}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-5\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"page\":5,\"text\":\"Note 5.\"}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"properties\":{\"page\":{\"type\":\"integer\"}},\"type\":\"object\"}}]}"
+        }
+      ]
+    },
+    {
+      "name": "tool outputs and a schema whose keys are not sorted (D-9)",
+      "d9": true,
+      "options": {
+        "requestBytesAtLeast": 0,
+        "keepSteps": 1,
+        "chunkSteps": 1,
+        "namespace": null,
+        "summary": "Unsorted notes"
+      },
+      "setup": {
+        "agent": {
+          "name": "reader",
+          "instructions": "Summarise the notes.",
+          "budget": {
+            "maxSteps": 5
+          },
+          "tools": [
+            {
+              "name": "notes",
+              "description": "Reads a note.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "text": "Note 1.",
+                    "page": 1
+                  }
+                },
+                "call-2": {
+                  "value": {
+                    "text": "Note 2.",
+                    "page": 2,
+                    "meta": {
+                      "z": true,
+                      "a": false
+                    }
+                  }
+                },
+                "call-3": {
+                  "value": {
+                    "text": "Note 3.",
+                    "page": 3
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:unsorted",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "notes",
+                "input": "{\"page\":1}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-2",
+                "name": "notes",
+                "input": "{\"page\":2}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-3",
+                "name": "notes",
+                "input": "{\"page\":3}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Done."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Read the notes, then summarise them."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}",
+          "requestBytes": 285,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}",
+          "requestBytes": 531,
+          "memoKey": null,
+          "head": null,
+          "summarized": false,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 2.\",\"page\":2,\"meta\":{\"z\":true,\"a\":false}}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}",
+          "requestBytes": 805,
+          "memoKey": "6019b87458987455de8acfec7794b3d8388bc6f7fcffb7bacb8a91375363a751",
+          "head": "[null,[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]}]]",
+          "summarized": true,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Unsorted notes (3 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 2.\",\"page\":2,\"meta\":{\"z\":true,\"a\":false}}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 2.\",\"page\":2,\"meta\":{\"z\":true,\"a\":false}}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 3.\",\"page\":3}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}",
+          "requestBytes": 1051,
+          "memoKey": "1101dd9cc9e4e61465623c58024373140276d3c3275490a245aaf55e728da138",
+          "head": "[null,[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Read the notes, then summarise them.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":1}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 1.\",\"page\":1}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-2\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":2}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-2\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 2.\",\"page\":2,\"meta\":{\"z\":true,\"a\":false}}}]}]]",
+          "summarized": true,
+          "after": "{\"messages\":[{\"role\":\"system\",\"content\":\"Summarise the notes.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Unsorted notes (5 messages)\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-3\",\"name\":\"notes\",\"input\":\"{\\\"page\\\":3}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-3\",\"name\":\"notes\",\"kind\":\"value\",\"output\":{\"text\":\"Note 3.\",\"page\":3}}]}],\"tools\":[{\"name\":\"notes\",\"description\":\"Reads a note.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"integer\"}}}}]}"
+        }
+      ]
+    }
+  ]
+}

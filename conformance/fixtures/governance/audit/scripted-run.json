@@ -1,0 +1,173 @@
+{
+  "fixture": "audit",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/governance/test/acceptance/audit.test.ts",
+  "title": "FR-GOV13: given an audited agent with a write tool needing approval and a beforeTool hook denying a second tool, resumed twice through an inner agent that records its first pull, and a second agent whose model fails, when they run, then each auditable event gives one entry in event order, a resume's run.started and approval.applied come before the first pull, and the failed run ends with run.ended error and the error's code",
+  "d9": false,
+  "setup": {
+    "agent": {
+      "name": "assistant",
+      "budget": {
+        "maxSteps": 4
+      },
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Looks a word up.",
+          "inputSchema": {
+            "properties": {
+              "word": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "effect": "read",
+          "calls": {
+            "call-1": {
+              "value": {
+                "definition": "A greeting.",
+                "word": "hello"
+              }
+            }
+          }
+        },
+        {
+          "name": "wipe",
+          "description": "Wipes the notes.",
+          "inputSchema": {
+            "type": "object"
+          },
+          "effect": "write",
+          "calls": {}
+        }
+      ],
+      "decisions": [
+        {
+          "hook": "beforeTool",
+          "toolName": "wipe",
+          "decision": {
+            "kind": "deny",
+            "reason": "Wiping is not allowed."
+          }
+        }
+      ],
+      "clock": {
+        "start": 1000,
+        "step": 1
+      }
+    },
+    "model": {
+      "id": "scripted:audit"
+    },
+    "audit": {
+      "clock": {
+        "start": 5000,
+        "step": 10
+      },
+      "actor": "ops",
+      "tenant": "acme",
+      "content": "entry"
+    },
+    "desk": null,
+    "stores": null
+  },
+  "steps": [
+    {
+      "do": {
+        "op": "run",
+        "input": "Look up hello, then wipe the notes.",
+        "turns": [
+          [
+            {
+              "type": "tool-call",
+              "callId": "call-1",
+              "name": "lookup",
+              "input": "{\"word\":\"hello\"}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ],
+          [
+            {
+              "type": "tool-call",
+              "callId": "call-2",
+              "name": "wipe",
+              "input": "{}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ],
+          [
+            {
+              "type": "text-delta",
+              "delta": "I could not wipe the notes."
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "stop"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "ids": {
+          "prefix": "run-"
+        }
+      },
+      "outcome": "{\"stopReason\":\"end\"}",
+      "lines": [
+        "{\"at\":5000,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.started\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"resumed\":false}",
+        "{\"at\":5010,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"hook.decision\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"hook\":\"beforeTool\",\"outcome\":\"deny\",\"reason\":\"Wiping is not allowed.\"}",
+        "{\"at\":5020,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.ended\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"outcome\":\"end\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "run",
+        "input": "Try again.",
+        "turns": [
+          [
+            {
+              "type": "error",
+              "error": {
+                "name": "LugosError",
+                "message": "Slow down.",
+                "code": "rate_limited"
+              }
+            }
+          ]
+        ],
+        "ids": {
+          "prefix": "failed-"
+        }
+      },
+      "outcome": "{\"error\":null}",
+      "lines": [
+        "{\"at\":5030,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.started\",\"runId\":\"failed-1\",\"agent\":\"assistant\",\"resumed\":false}",
+        "{\"at\":5040,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.ended\",\"runId\":\"failed-1\",\"agent\":\"assistant\",\"outcome\":\"error\"}"
+      ]
+    }
+  ]
+}

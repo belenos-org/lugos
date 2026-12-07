@@ -1,0 +1,173 @@
+{
+  "fixture": "audit",
+  "version": 1,
+  "pin": "90685289",
+  "source": "packages/governance/test/acceptance/audit.test.ts",
+  "title": "FR-GOV14: given an audited durable desk, requests p and q recorded by u0, e past its expiry and an elicitation recorded by u1, when they are answered, refused, resumed and released, then the sink receives approval.requested, approval.answered for every answer refused or not, resume.refused, run.claimed and run.released in call order, and the desk returns what the unwrapped desk returns",
+  "d9": true,
+  "setup": {
+    "agent": {
+      "name": "assistant",
+      "budget": {
+        "maxSteps": 4
+      },
+      "tools": [
+        {
+          "name": "send",
+          "description": "Sends a message.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string"
+              }
+            }
+          },
+          "effect": "write",
+          "needsApproval": true,
+          "calls": {
+            "call-1": {
+              "value": "sent"
+            }
+          }
+        }
+      ],
+      "clock": {
+        "start": 1000,
+        "step": 1
+      }
+    },
+    "model": {
+      "id": "scripted:unsorted"
+    },
+    "audit": {
+      "clock": {
+        "start": 5000,
+        "step": 10
+      },
+      "actor": "ops",
+      "tenant": "acme",
+      "content": "entry"
+    },
+    "desk": {
+      "clock": {
+        "start": 2000,
+        "step": 0
+      }
+    },
+    "stores": null
+  },
+  "steps": [
+    {
+      "do": {
+        "op": "run",
+        "input": "Send hello to Bob.",
+        "turns": [
+          [
+            {
+              "type": "tool-call",
+              "callId": "call-1",
+              "name": "send",
+              "input": "{\"to\":\"bob@example.org\",\"body\":\"hello\"}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "ids": {
+          "prefix": "run-"
+        }
+      },
+      "outcome": "{\"stopReason\":\"interrupted\"}",
+      "lines": [
+        "{\"at\":5000,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.started\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"resumed\":false}",
+        "{\"at\":5010,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"approval.raised\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"requestId\":\"run-3\",\"callId\":\"call-1\",\"toolName\":\"send\",\"effect\":\"write\",\"reason\":\"send needs approval\"}",
+        "{\"at\":5020,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.ended\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"outcome\":\"interrupted\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "record",
+        "options": {
+          "assignees": [
+            "ana"
+          ],
+          "ttlMs": 86400000,
+          "asker": "u0"
+        }
+      },
+      "outcome": "[\"ok\"]",
+      "lines": [
+        "{\"at\":5030,\"actor\":\"u0\",\"tenant\":\"acme\",\"type\":\"approval.requested\",\"runId\":\"run-1\",\"requestId\":\"run-3\",\"callId\":\"call-1\",\"toolName\":\"send\",\"effect\":\"write\",\"outcome\":\"ok\",\"reason\":\"send needs approval\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "answer",
+        "requestId": "run-3",
+        "input": {
+          "actor": "ana",
+          "answer": "approved",
+          "input": {
+            "to": "robert@example.org",
+            "body": "hello"
+          }
+        }
+      },
+      "outcome": "{\"kind\":\"ok\"}",
+      "lines": [
+        "{\"at\":5040,\"actor\":\"ana\",\"tenant\":\"acme\",\"type\":\"approval.answered\",\"runId\":\"run-1\",\"requestId\":\"run-3\",\"callId\":\"call-1\",\"toolName\":\"send\",\"effect\":\"write\",\"outcome\":\"edited\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "resumeOptions",
+        "runId": "run-1"
+      },
+      "outcome": "{\"ready\":true}",
+      "lines": [
+        "{\"at\":5050,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.claimed\",\"runId\":\"run-1\"}"
+      ]
+    },
+    {
+      "do": {
+        "op": "resume",
+        "turns": [
+          [
+            {
+              "type": "text-delta",
+              "delta": "Sent."
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "stop"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "ids": {
+          "prefix": "resumed-"
+        }
+      },
+      "outcome": "{\"stopReason\":\"end\"}",
+      "lines": [
+        "{\"at\":5060,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.started\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"resumed\":true}",
+        "{\"at\":5070,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"approval.applied\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"requestId\":\"run-3\",\"callId\":\"call-1\",\"toolName\":\"send\",\"effect\":\"write\",\"outcome\":\"edited\"}",
+        "{\"at\":5080,\"actor\":\"ops\",\"tenant\":\"acme\",\"type\":\"run.ended\",\"runId\":\"run-1\",\"agent\":\"assistant\",\"outcome\":\"end\"}"
+      ]
+    }
+  ]
+}
