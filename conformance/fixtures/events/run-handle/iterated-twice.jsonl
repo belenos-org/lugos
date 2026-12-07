@@ -1,4 +1,4 @@
-{"driver":"code","fixture":"events","order":"exact","pin":"b09d3264","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/run-handle.test.ts","title":"FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw","version":1}
+{"driver":"code","fixture":"events","order":"exact","pin":"af167225","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/run-handle.test.ts","title":"FR-C3: given a run handle, when only result is awaited, it is iterated twice, or it is iterated after result drained it, then result resolves without iteration and the second and the late iteration throw","version":1}
 {"agent":"echo","model":"test:scripted","runId":"id-1","type":"run.started"}
 {"step":1,"type":"step.started"}
 {"delta":"ok","messageId":"id-2","type":"text.delta"}
