@@ -6,16 +6,29 @@
 //! deletes, prunes and lists its records under a tenant scope, and sweep and list it page by
 //! page. The managed store traits are `lugos-hitl`'s `ManagedRunStoreShape` and
 //! `ManagedApprovalStoreShape` and this crate's `ManagedConversationStoreShape`, each over
-//! `LifecycleShape`.
+//! `LifecycleShape`. The record shapes are generic over their slots (`RunRecordOf`,
+//! `ApprovalRecordOf` and their kin): with `serde_json::Value` slots an adapter keeps any JSON
+//! there, which is what an encrypting wrapper needs. A Rust type test is a trait bound or a type
+//! the compiler checks (divergence D-40).
+
+mod support;
 
 use futures::FutureExt;
 use futures::executor::block_on;
 use futures::future::{self, BoxFuture};
 use lugos_core::BoxError;
-use lugos_hitl::{
-    Deleted, LifecycleShape, ListQueryShape, Page, PruneQueryShape, ScopeShape, SummaryShape,
+use lugos_core::{
+    ApprovalRecord, ApprovalStore, ConversationStore, Elicitation, RunStore, SerializedRunState,
 };
-use serde_json::json;
+use lugos_governance::{ManagedConversationStoreShape, scoped};
+use lugos_hitl::{
+    ApprovalRecordOf, ApprovalWriteOf, Deleted, LabelsShape, LifecycleShape, ListQueryShape,
+    ManagedApprovalStoreShape, ManagedRunStoreShape, Page, PruneQueryShape, RunClaimOf,
+    RunRecordOf, RunWriteOf, ScopeShape, StoredRunOf, SummaryShape, managed_memory_approval_store,
+    managed_memory_run_store,
+};
+use serde_json::{Value, json};
+use std::sync::Arc;
 use std::sync::Mutex;
 
 type Out<'a, T> = BoxFuture<'a, Result<T, BoxError>>;
@@ -102,6 +115,54 @@ impl LifecycleShape for Records {
         let page = serde_json::from_value(json!({ "items": items, "cursor": cursor }));
         future::ready(page.map_err(BoxError::from)).boxed()
     }
+}
+
+/// Compiles only when `T` is `U`.
+fn same_type<T, U: Same<T>>() {}
+trait Same<T> {}
+impl<T> Same<T> for T {}
+
+/// Compiles only when the store goes where a core store goes.
+fn run_port(_: &dyn RunStore) {}
+fn approval_port(_: &dyn ApprovalStore) {}
+fn conversation_port(_: &dyn ConversationStore) {}
+
+/// given the managed store types, when an adapter is typed with them, then it is assignable to its
+/// core port, and its generic slots hold sealed JSON
+#[test]
+fn typed_with_the_managed_store_types() {
+    let clock: Arc<dyn lugos_core::Clock> = Arc::new(lugos_testing::fixed_clock(0, 0));
+    let runs: Arc<dyn ManagedRunStoreShape> = Arc::new(managed_memory_run_store(clock.clone()));
+    let approvals: Arc<dyn ManagedApprovalStoreShape> =
+        Arc::new(managed_memory_approval_store(clock.clone()));
+    let conversations: Arc<dyn ManagedConversationStoreShape> = support::conversations(clock);
+    run_port(&scoped(runs, ScopeShape::default()));
+    approval_port(&scoped(approvals, ScopeShape::default()));
+    conversation_port(&scoped(conversations, ScopeShape::default()));
+
+    // With `Value` slots an adapter keeps any JSON there: what an encrypting wrapper needs.
+    let record: RunRecordOf<Value> = serde_json::from_value(json!({
+        "runId": "r", "state": { "v": 1, "kid": "k", "iv": "aaaa", "ct": "bbbb" },
+        "status": "running", "version": 0, "journal": [],
+    }))
+    .unwrap();
+    let state: Value = record.state;
+    assert_eq!(state["kid"], "k");
+    let write: RunWriteOf<Value> = RunWriteOf::default();
+    let _: Option<Value> = write.state;
+    same_type::<<SerializedRunState as lugos_hitl::StateSlot>::Stored, lugos_core::StoredRun>();
+    let stored = StoredRunOf { state: json!("sealed"), version: 1, claimed: false };
+    assert!(matches!(RunClaimOf::Ok(stored), RunClaimOf::Ok(StoredRunOf { claimed: false, .. })));
+    same_type::<<Elicitation as lugos_hitl::AskSlot>::Record, ApprovalRecord>();
+    let record: ApprovalRecordOf<Value> = support::from_json(json!({
+        "requestId": "q", "runId": "r", "assignees": [], "createdAt": 0, "expiresAt": 1,
+        "status": "pending", "version": 0, "elicitation": "sealed",
+    }));
+    let ApprovalWriteOf::Ok(written) = ApprovalWriteOf::Ok(record) else { unreachable!() };
+    let ask: Option<Value> = written.elicitation;
+    assert_eq!(ask, Some(json!("sealed")));
+    let labels: LabelsShape = ScopeShape::tenant("A").with_labels([("subject", "u1")]).labels;
+    assert_eq!(labels.get("subject").map(String::as_str), Some("u1"));
 }
 
 /// given a store of five ended records, when the caller sweeps and lists it, then prune is

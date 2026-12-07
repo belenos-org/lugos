@@ -94,7 +94,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/governance/test/usage/keep-tenants-apart-and-forget-a-subject.test.ts` | 1 / 1 | — |
 | `packages/governance/test/usage/keep-your-keys-in-a-key-ring.test.ts` | 0 / 1 | "given one AES-GCM 256-bit key per tenant, when the ring is asked for the current key and a key by id, then it answers from the scope and the key id only": pending T8b |
 | `packages/governance/test/usage/seal-stored-content-with-your-keys.test.ts` | 0 / 1 | "given a conversation store wrapped with encrypted and a key ring that rotates, when exchanges are appended before and after the rotation, then they read back in clear, the database holds no content, and a value moved to another conversation is refused": pending T8b |
-| `packages/governance/test/usage/type-a-store-adapter-as-a-managed-store.test.ts` | 1 / 2 | "given the managed store types, when an adapter is typed with them, then it is assignable to its core port, and its generic slots hold sealed JSON": pending T8a |
+| `packages/governance/test/usage/type-a-store-adapter-as-a-managed-store.test.ts` | 2 / 2 | — |
 | `packages/governance/test/usage/write-audit-entries-as-json-lines.test.ts` | 1 / 1 | — |
 | `packages/hitl/test/acceptance/approval-effect.test.ts` | 1 / 1 | — |
 | `packages/hitl/test/acceptance/approvals.test.ts` | 2 / 2 | — |
