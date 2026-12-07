@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # Ports: packages/governance/test/acceptance/stores.test.ts
-"""FR-GOV9 to FR-GOV12 and FR-GOV24 (ADR 0017, sections 2 to 4 and 6): the managed store types,
-scoped views, `forget`, audited stores and the deletion order.
+"""FR-GOV9 to FR-GOV12, FR-GOV24 and FR-GOV29's rejections (ADR 0017, sections 2 to 4 and 6):
+the managed store types, scoped views, `forget`, audited stores and the deletion order.
 
-FR-GOV29 needs the encrypted wrappers: it is ported with them (M18 T5b), as are FR-GOV9's checks
-of their types. FR-GOV9's compile-time refusals are pyright's checks of the assignments below and
-runtime refusals (divergence D-30).
+FR-GOV9's compile-time refusals are pyright's checks of the assignments below and runtime
+refusals (divergence D-30).
 """
 
 import inspect
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -32,6 +32,8 @@ from lugos.core import (
 from lugos.governance import (
     AuditEntry,
     AuditOptions,
+    CurrentKey,
+    EncryptOptions,
     ForgetStores,
     Lifecycle,
     ListQuery,
@@ -42,6 +44,7 @@ from lugos.governance import (
     ScopedLifecycle,
     StoreSummary,
     audited,
+    encrypted,
     forget,
     scoped,
 )
@@ -73,6 +76,7 @@ from lugos.testing import (
     seeded_random,
 )
 
+from ..support.aes_gcm import AesGcm
 from ..support.runs import (
     DAY,
     LEASE_MS,
@@ -152,6 +156,18 @@ def untyped(function: Callable[..., object]) -> Callable[..., object]:
     return function
 
 
+class UnusedKeys:
+    """A key ring the test never reaches."""
+
+    async def current(self, scope: Scope | None) -> CurrentKey:
+        """Reject: the key ring is unused."""
+        raise RuntimeError("unused")
+
+    def by_id(self, id: str, scope: Scope | None) -> bytes | None:
+        """Return no key."""
+        return None
+
+
 class StoresTest(OfflineAsyncTestCase):
     """Managed store types, scoped views and forget."""
 
@@ -176,7 +192,17 @@ class StoresTest(OfflineAsyncTestCase):
             len(conversation_store_lifecycle_contract(lambda _clock: conversations)), 0
         )
 
+        clock, keys = fixed_clock(0), EncryptOptions(keys=UnusedKeys(), aead=AesGcm)
+        sealed: tuple[ManagedRunStore, ManagedApprovalStore, ManagedConversationStore] = (
+            encrypted(memory_run_store(clock, opaque=True), keys),
+            encrypted(memory_approval_store(clock, opaque=True), keys),
+            encrypted(memory_conversation_store(clock), keys),
+        )
+        self.assertEqual(len(sealed), 3)
+
         view = scoped(runs, {"tenant": "A"})
+        with self.assertRaises(LugosConfigError):
+            untyped(encrypted)(view, keys)
         as_core: RunStore = view
         self.assertNotIn("scope", inspect.signature(as_core.load).parameters)
         misuse = untyped(scoped)
@@ -422,6 +448,49 @@ class StoresTest(OfflineAsyncTestCase):
         record = await only.stores.runs.load(only.durable_run, scope=a)
         self.assertEqual(None if record is None else record.status, "interrupted")
         self.assertIsInstance(await only.durable.resume_options(only.durable_run), ResumeReady)
+
+    async def test_rejections(self) -> None:
+        """FR-GOV29: given the memory stores, the audited and encrypted wrappers and forget, when
+        prune is called with no before, NaN or Infinity, and forget with empty labels, then each
+        rejects with LugosConfigError and deletes nothing
+        """
+        entries: list[AuditEntry] = []
+        options = AuditOptions(sink=entries.append, clock=fixed_clock(0))
+        keys = EncryptOptions(keys=UnusedKeys(), aead=AesGcm)
+        plain = memory_stores(fixed_clock(0))
+        stores: list[Lifecycle] = [
+            plain.runs,
+            plain.approvals,
+            plain.conversations,
+            audited(memory_run_store(fixed_clock(0)), options),
+            audited(memory_approval_store(fixed_clock(0)), options),
+            audited(memory_conversation_store(fixed_clock(0)), options),
+            encrypted(memory_run_store(fixed_clock(0), opaque=True), keys),
+            encrypted(memory_approval_store(fixed_clock(0), opaque=True), keys),
+            encrypted(memory_conversation_store(fixed_clock(0)), keys),
+        ]
+        await plain.conversations.append(
+            "c", ConversationExchange(run_id="r", input="i", output="o")
+        )
+        for store in stores:
+            # `before` is required: lugos has no default retention period.
+            unbounded = untyped(store.prune)({})
+            assert inspect.isawaitable(unbounded)
+            with self.assertRaises(LugosConfigError):
+                await unbounded
+            with self.assertRaises(LugosConfigError):
+                await store.prune({"before": math.nan})
+            with self.assertRaises(LugosConfigError):
+                await store.prune({"before": math.inf})
+        with self.assertRaises(LugosConfigError):
+            await forget(
+                ForgetStores(
+                    runs=plain.runs, approvals=plain.approvals, conversations=plain.conversations
+                ),
+                labels={},
+            )
+        self.assertEqual(entries, [])
+        self.assertEqual(len(await listed(plain.conversations)), 1)
 
     async def _interleavings(self) -> None:
         """Run 200 seeded interleavings of writes, reads, lists, deletes and prunes over views of

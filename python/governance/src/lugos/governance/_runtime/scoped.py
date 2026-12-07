@@ -162,6 +162,11 @@ def is_approvals(store: object) -> TypeGuard[ManagedApprovalStore]:
     return hasattr(store, "claim_run")
 
 
+def is_view(store: object) -> bool:
+    """Whether `store` is a view, which has no kind (divergence D-30)."""
+    return isinstance(store, _View)
+
+
 def is_conversations(store: object) -> TypeGuard[ManagedConversationStore]:
     """Whether a managed store is a conversation store: it has `append`."""
     return hasattr(store, "append")
@@ -179,7 +184,7 @@ def scoped(store: Lifecycle, scope: Scope) -> _View:
     Build one per request, where the tenant and the subject are known. A view is bound to its
     scope: scoping it again raises `LugosConfigError` (divergence D-30).
     """
-    if isinstance(store, _View):
+    if is_view(store):
         raise LugosConfigError("a view is bound to its scope: it cannot be scoped again")
     if is_runs(store):
         return RunStoreView(store, scope)
