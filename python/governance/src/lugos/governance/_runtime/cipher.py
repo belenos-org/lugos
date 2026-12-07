@@ -19,9 +19,9 @@ from typing import TypeVar
 
 from lugos.core import JsonValue, LugosConfigError, LugosError, json_text
 
-from .._domain.keys import envelope_of
+from .._domain.keys import envelope_of, refuse_constant
 from .._domain.stores import Scope, StoreKind
-from .keys import AeadFactory, KeyRing
+from .keys import Aead, AeadFactory, KeyRing
 
 T = TypeVar("T")
 
@@ -48,15 +48,28 @@ class Place:
     field: str
 
 
-def checked_factory(aead: AeadFactory) -> AeadFactory:
-    """Return `aead` when it seals the known-answer vector as AES-256-GCM does.
+def _refuses(box: Aead, iv: bytes, sealed: bytes, aad: bytes) -> bool:
+    """Whether `box` refuses `sealed` once one bit of its tag is flipped."""
+    try:
+        box.decrypt(iv, sealed[:-1] + bytes([sealed[-1] ^ 1]), aad)
+    except Exception:
+        return True
+    return False
 
-    Otherwise raise `LugosConfigError`: an AES-128 or ChaCha20 factory would seal `v: 1` envelopes
-    that no other implementation opens.
+
+def checked_factory(aead: AeadFactory) -> AeadFactory:
+    """Return `aead` when it seals and authenticates as AES-256-GCM does.
+
+    It must seal the known-answer vector, and its `decrypt` must refuse the vector with one bit of
+    its tag flipped. Otherwise raise `LugosConfigError`: an AES-128 or ChaCha20 factory would seal
+    `v: 1` envelopes that no other implementation opens, and a `decrypt` that skips the tag opens
+    forgeries. What `decrypt` returns is not compared: an authenticating decrypt of another cipher
+    refuses every envelope, and each refusal is `store_decrypt_failed` (D-45).
     """
     key, iv, aad, plaintext, sealed = (bytes.fromhex(text) for text in _KNOWN_ANSWER)
     try:
-        matches = aead(key).encrypt(iv, plaintext, aad) == sealed
+        box = aead(key)
+        matches = box.encrypt(iv, plaintext, aad) == sealed and _refuses(box, iv, sealed, aad)
     except Exception:
         matches = False
     if not matches:
@@ -64,11 +77,11 @@ def checked_factory(aead: AeadFactory) -> AeadFactory:
     return aead
 
 
-def _checked(key: bytes) -> bytes:
-    """Return `key` when it holds 32 bytes, an AES-256 key; else a config error (D-44)."""
-    if len(key) != 32:
+def _checked(key: object) -> bytes:
+    """Return `key` when it is 32 bytes, an AES-256 key; else a config error (D-44)."""
+    if not isinstance(key, (bytes, bytearray)) or len(key) != 32:
         raise LugosConfigError("a key ring must give 32-byte keys, for AES-256-GCM")
-    return key
+    return bytes(key)
 
 
 async def _settled(value: T | Awaitable[T]) -> T:
@@ -101,14 +114,14 @@ def _bytes_of(text: str) -> bytes | None:
     return base64.b64decode(text + "=" * (-len(text) % 4))
 
 
-def _refuse(constant: str) -> float:
-    raise ValueError(f"{constant} is not JSON")
-
-
 async def seal(
     value: JsonValue, keys: KeyRing, aead: AeadFactory, scope: Scope | None, place: Place
 ) -> dict[str, JsonValue]:
-    """Seal the JSON of `value` with the ring's current key for `scope`, bound to `place`."""
+    """Seal the JSON of `value` with the ring's current key for `scope`, bound to `place`.
+
+    An exception of the factory's `encrypt` propagates as it is, as a rejection of
+    `crypto.subtle.encrypt` does in the reference.
+    """
     current = await _settled(keys.current(scope))
     iv = secrets.token_bytes(12)
     box = aead(_checked(current.key))
@@ -138,8 +151,10 @@ async def open_sealed(
     try:
         iv, data = _bytes_of(envelope["iv"]), _bytes_of(envelope["ct"])
         if iv is not None and len(iv) == 12 and data is not None and len(data) >= _TAG_BYTES:
-            text = box.decrypt(iv, data, _associated(kid, scope, place)).decode(errors="replace")
-            opened.append(json.loads(text, parse_constant=_refuse))
+            text = box.decrypt(iv, data, _associated(kid, scope, place)).decode(
+                "utf-8-sig", errors="replace"
+            )
+            opened.append(json.loads(text, parse_constant=refuse_constant))
     except Exception:
         opened.clear()
     if not opened:

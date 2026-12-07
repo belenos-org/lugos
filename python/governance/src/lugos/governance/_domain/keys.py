@@ -17,12 +17,20 @@ class Envelope(TypedDict):
     ct: str
 
 
+def refuse_constant(constant: str) -> float:
+    """Refuse `NaN` and `Infinity`, which `JSON.parse` does not read."""
+    raise ValueError(f"{constant} is not JSON")
+
+
 def envelope_of(sealed: JsonValue) -> Envelope | None:
-    """Return the envelope `sealed` holds, as an object or as its JSON text; None for any other."""
+    """Return the envelope `sealed` holds, as an object or as its JSON text; None for any other.
+
+    The text is read as `JSON.parse` reads it: `NaN` and `Infinity` make it no envelope.
+    """
     value: JsonValue = sealed
     if isinstance(sealed, str):
         try:
-            value = json.loads(sealed)
+            value = json.loads(sealed, parse_constant=refuse_constant)
         except (ValueError, RecursionError):
             return None
     if not isinstance(value, dict):
