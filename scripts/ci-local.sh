@@ -222,17 +222,17 @@ interop() {
     LUGOS_CONFORMANCE_FROM=rust bun scripts/conformance/interop.ts'
 }
 
-LIVE_DIR='./packages/provider-http/test/live'
+LIVE_DIR='./typescript/packages/provider-http/test/live'
 LIVE_CASES='smoke completion-tokens responses reasoning messages'
 
 # live [case]: the case file and the folder its cassettes go to, from the allow-list only.
 live() {
   case "${1:-smoke}" in
-    smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live' ;;
-    completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m4' ;;
-    responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m7' ;;
-    reasoning) LIVE_TEST="$LIVE_DIR/reasoning.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m8/reasoning' ;;
-    messages) LIVE_TEST="$LIVE_DIR/messages.live.ts" LIVE_CASSETTES='packages/provider-http/test/cassettes/live-m8/messages' ;;
+    smoke) LIVE_TEST="$LIVE_DIR/smoke.live.ts" LIVE_CASSETTES='typescript/packages/provider-http/test/cassettes/live' ;;
+    completion-tokens) LIVE_TEST="$LIVE_DIR/completion-tokens.live.ts" LIVE_CASSETTES='typescript/packages/provider-http/test/cassettes/live-m4' ;;
+    responses) LIVE_TEST="$LIVE_DIR/responses.live.ts" LIVE_CASSETTES='typescript/packages/provider-http/test/cassettes/live-m7' ;;
+    reasoning) LIVE_TEST="$LIVE_DIR/reasoning.live.ts" LIVE_CASSETTES='typescript/packages/provider-http/test/cassettes/live-m8/reasoning' ;;
+    messages) LIVE_TEST="$LIVE_DIR/messages.live.ts" LIVE_CASSETTES='typescript/packages/provider-http/test/cassettes/live-m8/messages' ;;
     *)
       echo "unknown live case: $1 (expected one of: $LIVE_CASES)" >&2
       exit 2
@@ -264,8 +264,8 @@ live() {
   return "$status"
 }
 
-RECORD_GOLDEN='./examples/golden-live/record.live.ts'
-GOLDEN_LIVE='examples/golden-live'
+RECORD_GOLDEN='./typescript/examples/golden-live/record.live.ts'
+GOLDEN_LIVE='typescript/examples/golden-live'
 
 # need_key <label> [variable] [what]: reads the provider key without echo when it is not in the
 # environment and a terminal is attached; the key lives only in this process and the container it

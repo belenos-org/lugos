@@ -10,7 +10,7 @@ coverage/
 
 # Archives and SBOMs written by scripts/pack.ts (ADR 0013, sections 5 and 6)
 .pack/
-packages/*/sbom.cdx.json
+typescript/packages/*/sbom.cdx.json
 
 # Environment and secrets
 .env

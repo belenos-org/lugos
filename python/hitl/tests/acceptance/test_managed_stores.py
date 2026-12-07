@@ -39,6 +39,7 @@ from lugos.testing import (
 
 BADFABC = (
     Path(__file__).resolve().parents[4]
+    / "typescript"
     / "packages"
     / "hitl"
     / "test"

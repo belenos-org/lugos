@@ -13,6 +13,7 @@
       "!.beads",
       "!.entire",
       "!.claude",
+      "!typescript/api",
       "!api",
       "!**/test/cassettes/live",
       "!.pack",
@@ -42,7 +43,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/core/**"],
+      "includes": ["typescript/packages/core/**"],
       "linter": {
         "rules": {
           "correctness": {
@@ -52,7 +53,7 @@
       }
     },
     {
-      "includes": ["packages/*/src/**"],
+      "includes": ["typescript/packages/*/src/**"],
       "linter": {
         "rules": {
           "suspicious": {

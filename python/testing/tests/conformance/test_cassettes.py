@@ -28,7 +28,7 @@ from ..support.http import form, signal, text
 
 ROOT = Path(__file__).resolve().parents[4]
 WIRE = ROOT / "conformance" / "fixtures" / "wire" / "cassette.json"
-CASSETTES = ROOT / "packages" / "provider-http" / "test" / "cassettes"
+CASSETTES = ROOT / "typescript" / "packages" / "provider-http" / "test" / "cassettes"
 
 
 def tone_wav(seconds: int = 1, rate: int = 16_000, frequency: int = 440) -> bytes:

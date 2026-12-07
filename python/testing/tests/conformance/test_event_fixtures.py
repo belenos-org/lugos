@@ -103,7 +103,9 @@ def read_fixture(path: Path) -> tuple[Mapping[str, JsonValue], list[JsonValue]]:
 
 CORE_FILES = {
     path.name.removesuffix(".test.ts")
-    for path in (EVENTS.parents[2] / "packages" / "core" / "test" / "acceptance").glob("*.test.ts")
+    for path in (
+        EVENTS.parents[2] / "typescript" / "packages" / "core" / "test" / "acceptance"
+    ).glob("*.test.ts")
 }
 """The folders of the core's event fixtures: one per acceptance file of the reference's core."""
 

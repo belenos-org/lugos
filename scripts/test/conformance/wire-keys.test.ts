@@ -6,10 +6,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { referenceFile } from '../../lib/layout.ts'
 import { type SpannedToken, tokenizeWithSpans } from '../../lib/lexer.ts'
 
 const root = join(import.meta.dirname, '../../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 type WireFile = { cases: { name: string; json: string }[] }
 

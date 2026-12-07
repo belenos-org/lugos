@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { denyNetwork } from '@lugos/testing/deny-network'
 import { describe, expect, it } from 'vitest'
-import { REPOSITORY, repositoryLayout } from '../scripts/lib/layout.ts'
-import { writeBlocks, writeReadmeBlocks } from '../scripts/lib/readme.ts'
+import { REPOSITORY, repositoryLayout } from '../../scripts/lib/layout.ts'
+import { writeBlocks, writeReadmeBlocks } from '../../scripts/lib/readme.ts'
 
 const ROOT = REPOSITORY
 const OUT = join(ROOT, 'node_modules/.cache/readme-blocks-run')

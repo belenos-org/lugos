@@ -19,9 +19,10 @@ import {
 } from '../../conformance/events.ts'
 import { SCENARIOS } from '../../conformance/scenarios/index.ts'
 import { checkSchema } from '../../conformance/schema.ts'
+import { referenceFile } from '../../lib/layout.ts'
 
 const root = join(import.meta.dirname, '../../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
 const EVENTS = 'conformance/fixtures/events'
 
 type Header = {
@@ -178,7 +179,7 @@ describe('the event fixtures', () => {
 
     // Coverage: every core acceptance file, the four tools and the three wire formats.
     const sources = new Set(headers.map(({ header }) => header.source))
-    const acceptance = readdirSync(join(root, 'packages/core/test/acceptance'))
+    const acceptance = readdirSync(referenceFile(root, 'packages/core/test/acceptance'))
       .filter((name) => name.endsWith('.test.ts'))
       .map((name) => `packages/core/test/acceptance/${name}`)
     expect(acceptance).toHaveLength(26)

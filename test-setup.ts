@@ -3,7 +3,7 @@
 // Suite-wide network denial (FR-K2, ADR 0002 section 9), loaded by bunfig.toml [test] preload and
 // Vitest setupFiles. Every test must end with no new refused attempt, so each file ends with 0.
 import { afterEach, expect } from 'vitest'
-import { denyNetwork } from './packages/testing/src/deny-network.ts'
+import { denyNetwork } from './typescript/packages/testing/src/deny-network.ts'
 
 const suite = denyNetwork()
 let checked = 0

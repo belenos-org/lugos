@@ -11,9 +11,10 @@ import { describe, expect, it } from 'vitest'
 import { canonicalize } from '../../conformance/canonical.ts'
 import { compareFiles, generateFiles, writeFiles } from '../../conformance/fixtures.ts'
 import { checkAbsentOrNull, WIRE_TYPES } from '../../conformance/wire.ts'
+import { referenceFile } from '../../lib/layout.ts'
 
 const root = join(import.meta.dirname, '../../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
 type WireFile = { source: string; cases: { name: string; json: string }[] }
 
 /** The `type` tags of `AgentEvent`, read from the snapshot with a regular expression. */

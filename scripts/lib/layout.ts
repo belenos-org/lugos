@@ -7,7 +7,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
 /** Each language's tree, relative to the repository root (ADR 0019 §1). */
-export const LANGUAGE_ROOTS = { typescript: '.', python: 'python', rust: 'rust' } as const
+export const LANGUAGE_ROOTS = { typescript: 'typescript', python: 'python', rust: 'rust' } as const
 
 /** The Python and Rust API snapshots, relative to the repository root. */
 export const SNAPSHOT_DIRECTORIES = { python: 'api/python', rust: 'api/rust' } as const

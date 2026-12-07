@@ -41,7 +41,7 @@ const NOT_CHECKED: [&str; 19] = [
 ];
 
 fn test_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/provider-http/test")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../typescript/packages/provider-http/test")
 }
 
 fn read(path: &Path) -> String {

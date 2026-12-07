@@ -7,9 +7,11 @@ import { join } from 'node:path'
 import { defineAgent, type Tool } from '@lugos/core'
 import { httpProvider } from '@lugos/provider-http'
 import { recordReplay } from '@lugos/testing'
+import { repositoryLayout } from '../../lib/layout.ts'
 import type { CodeScenario } from '../events.ts'
 
-const root = join(import.meta.dirname, '../../..')
+/** The TypeScript tree, where the cassette identities below are rooted (ADR 0019 §2). */
+const root = repositoryLayout().typescript
 const CASSETTES = 'packages/provider-http/test/cassettes'
 const replay = (folder: string) =>
   recordReplay({ dir: join(root, CASSETTES, folder), mode: 'replay' })

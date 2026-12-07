@@ -13,9 +13,10 @@ import { describe, expect, it } from 'vitest'
 import { extractEntries, plainTextCounts } from '../../conformance/extract.ts'
 import { compareFiles, generateFiles } from '../../conformance/fixtures.ts'
 import { buildSpecSuite, type SpecSuite } from '../../conformance/spec-suite.ts'
+import { referenceFile } from '../../lib/layout.ts'
 
 const root = join(import.meta.dirname, '../../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
 const pinHashes: Record<string, string> = JSON.parse(
   read('scripts/test/fixtures/m15-pin-d93b935.json'),
 ).files

@@ -15,9 +15,10 @@ import { canonicalize } from '../../conformance/canonical.ts'
 import { compareFiles, generateFiles } from '../../conformance/fixtures.ts'
 import { WAVE2_ABSENT_OR_NULL, WAVE2_WIRE_TYPES } from '../../conformance/wave2/index.ts'
 import { checkAbsentOrNull, scanAbsentOrNull } from '../../conformance/wire.ts'
+import { referenceFile } from '../../lib/layout.ts'
 
 const root = join(import.meta.dirname, '../../..')
-const read = (path: string) => readFileSync(join(root, path), 'utf8')
+const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
 const files = await generateFiles(root)
 const under = (prefix: string) => [...files.keys()].filter((path) => path.startsWith(prefix))
 const parse = (path: string) => JSON.parse(files.get(path) ?? 'null')

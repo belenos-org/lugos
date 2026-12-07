@@ -18,7 +18,7 @@ from lugos.testing import OfflineAsyncTestCase, record_replay
 
 CASSETTE = (
     Path(__file__).resolve().parents[4]
-    / "packages/provider-http/test/cassettes/transcription-segments"
+    / "typescript/packages/provider-http/test/cassettes/transcription-segments"
 )
 # The file the reference's transcription test uploads: its cassette keeps its size and digest.
 AUDIO = b"RIFF fake audio WAVE"

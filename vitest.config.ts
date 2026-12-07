@@ -29,15 +29,17 @@ const THRESHOLDS = { lines: 90, branches: 85 }
 export default defineConfig({
   resolve: { alias: sourceAliases(import.meta.dirname) },
   test: {
-    include: ['packages/*/test/**/*.test.ts', 'examples/**/*.test.ts'],
+    include: ['typescript/packages/*/test/**/*.test.ts', 'typescript/examples/**/*.test.ts'],
     setupFiles: ['./test-setup.ts'],
     coverage: {
       provider: 'v8',
-      include: COVERED.map((name) => `packages/${name}/src/**/*.ts`),
+      include: COVERED.map((name) => `typescript/packages/${name}/src/**/*.ts`),
       reporter: ['text'],
       thresholds: {
         ...THRESHOLDS,
-        ...Object.fromEntries(COVERED.map((name) => [`packages/${name}/src/**`, THRESHOLDS])),
+        ...Object.fromEntries(
+          COVERED.map((name) => [`typescript/packages/${name}/src/**`, THRESHOLDS]),
+        ),
       },
     },
   },

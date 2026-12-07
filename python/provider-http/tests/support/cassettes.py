@@ -28,7 +28,7 @@ from lugos.core import (
 from lugos.testing import record_replay
 
 ROOT = Path(__file__).resolve().parents[4]
-CASSETTES = ROOT / "packages" / "provider-http" / "test" / "cassettes"
+CASSETTES = ROOT / "typescript" / "packages" / "provider-http" / "test" / "cassettes"
 BASE_URL = "https://api.example.invalid/v1"
 
 

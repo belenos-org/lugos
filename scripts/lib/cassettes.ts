@@ -5,7 +5,7 @@
 // patterns are the ones the recorder redacts.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { findKeyLike } from '../../packages/testing/src/index.ts'
+import { findKeyLike } from '../../typescript/packages/testing/src/index.ts'
 import { layoutOf, type Root } from './layout.ts'
 
 /** A cassette with key-like strings, and the 1-based lines where they are. Values are not reported. */

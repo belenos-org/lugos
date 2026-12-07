@@ -56,7 +56,7 @@ fn recorded(cassette: &Cassette) -> Option<HttpRequest> {
 #[test]
 fn every_text_cassette_replays_in_place_and_a_changed_body_fails() {
     let mut found = BTreeMap::new();
-    folders(&root().join("packages/provider-http/test/cassettes"), &mut found);
+    folders(&root().join("typescript/packages/provider-http/test/cassettes"), &mut found);
     let mut replayed = 0;
     for (dir, files) in &found {
         let mut options = RecordReplayOptions::default();
@@ -77,7 +77,7 @@ fn every_text_cassette_replays_in_place_and_a_changed_body_fails() {
     // The 124 text-body cassettes at the pin; the two multipart ones are replayed in T16b.
     assert_eq!(replayed, 124);
 
-    let dir = root().join("packages/provider-http/test/cassettes/auth-retry-503");
+    let dir = root().join("typescript/packages/provider-http/test/cassettes/auth-retry-503");
     let text =
         std::fs::read_to_string(dir.join("001-post-v1-chat-completions.json")).expect("readable");
     let cassette: Cassette = serde_json::from_str(&text).expect("a cassette");

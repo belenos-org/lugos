@@ -100,7 +100,7 @@ impl HttpTransport for Scripted {
 /// The folder of a reference cassette set, read in place.
 pub fn cassettes(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../packages/provider-http/test/cassettes")
+        .join("../../typescript/packages/provider-http/test/cassettes")
         .join(name)
 }
 

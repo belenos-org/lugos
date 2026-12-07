@@ -42,7 +42,7 @@
         "zod": "4.6.7",
       },
     },
-    "packages/a2a": {
+    "typescript/packages/a2a": {
       "name": "@lugos/a2a",
       "version": "0.9.0",
       "dependencies": {
@@ -50,14 +50,14 @@
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/a2ui": {
+    "typescript/packages/a2ui": {
       "name": "@lugos/a2ui",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/ag-ui": {
+    "typescript/packages/ag-ui": {
       "name": "@lugos/ag-ui",
       "version": "0.9.0",
       "dependencies": {
@@ -65,21 +65,21 @@
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/context": {
+    "typescript/packages/context": {
       "name": "@lugos/context",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/core": {
+    "typescript/packages/core": {
       "name": "@lugos/core",
       "version": "0.9.0",
       "dependencies": {
         "@standard-schema/spec": "1.1.0",
       },
     },
-    "packages/elysia": {
+    "typescript/packages/elysia": {
       "name": "@lugos/elysia",
       "version": "0.9.0",
       "dependencies": {
@@ -91,14 +91,14 @@
         "elysia": ">=1.4.32 <2",
       },
     },
-    "packages/evals": {
+    "typescript/packages/evals": {
       "name": "@lugos/evals",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/governance": {
+    "typescript/packages/governance": {
       "name": "@lugos/governance",
       "version": "0.9.0",
       "dependencies": {
@@ -106,14 +106,14 @@
         "@lugos/hitl": "workspace:*",
       },
     },
-    "packages/hitl": {
+    "typescript/packages/hitl": {
       "name": "@lugos/hitl",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/mcp": {
+    "typescript/packages/mcp": {
       "name": "@lugos/mcp",
       "version": "0.9.0",
       "dependencies": {
@@ -122,14 +122,14 @@
         "@modelcontextprotocol/client": "2.4.0",
       },
     },
-    "packages/models": {
+    "typescript/packages/models": {
       "name": "@lugos/models",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/otel": {
+    "typescript/packages/otel": {
       "name": "@lugos/otel",
       "version": "0.9.0",
       "dependencies": {
@@ -139,7 +139,7 @@
         "@opentelemetry/api": "^1.9.0",
       },
     },
-    "packages/provider-http": {
+    "typescript/packages/provider-http": {
       "name": "@lugos/provider-http",
       "version": "0.9.0",
       "dependencies": {
@@ -147,21 +147,21 @@
         "eventsource-parser": "4.1.3",
       },
     },
-    "packages/rag": {
+    "typescript/packages/rag": {
       "name": "@lugos/rag",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/testing": {
+    "typescript/packages/testing": {
       "name": "@lugos/testing",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
       },
     },
-    "packages/tools": {
+    "typescript/packages/tools": {
       "name": "@lugos/tools",
       "version": "0.9.0",
       "dependencies": {
@@ -318,37 +318,37 @@
 
     "@lit/reactive-element": ["@lit/reactive-element@2.1.2", "", { "dependencies": { "@lit-labs/ssr-dom-shim": "^1.5.0" } }, "sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A=="],
 
-    "@lugos/a2a": ["@lugos/a2a@workspace:packages/a2a"],
+    "@lugos/a2a": ["@lugos/a2a@workspace:typescript/packages/a2a"],
 
-    "@lugos/a2ui": ["@lugos/a2ui@workspace:packages/a2ui"],
+    "@lugos/a2ui": ["@lugos/a2ui@workspace:typescript/packages/a2ui"],
 
-    "@lugos/ag-ui": ["@lugos/ag-ui@workspace:packages/ag-ui"],
+    "@lugos/ag-ui": ["@lugos/ag-ui@workspace:typescript/packages/ag-ui"],
 
-    "@lugos/context": ["@lugos/context@workspace:packages/context"],
+    "@lugos/context": ["@lugos/context@workspace:typescript/packages/context"],
 
-    "@lugos/core": ["@lugos/core@workspace:packages/core"],
+    "@lugos/core": ["@lugos/core@workspace:typescript/packages/core"],
 
-    "@lugos/elysia": ["@lugos/elysia@workspace:packages/elysia"],
+    "@lugos/elysia": ["@lugos/elysia@workspace:typescript/packages/elysia"],
 
-    "@lugos/evals": ["@lugos/evals@workspace:packages/evals"],
+    "@lugos/evals": ["@lugos/evals@workspace:typescript/packages/evals"],
 
-    "@lugos/governance": ["@lugos/governance@workspace:packages/governance"],
+    "@lugos/governance": ["@lugos/governance@workspace:typescript/packages/governance"],
 
-    "@lugos/hitl": ["@lugos/hitl@workspace:packages/hitl"],
+    "@lugos/hitl": ["@lugos/hitl@workspace:typescript/packages/hitl"],
 
-    "@lugos/mcp": ["@lugos/mcp@workspace:packages/mcp"],
+    "@lugos/mcp": ["@lugos/mcp@workspace:typescript/packages/mcp"],
 
-    "@lugos/models": ["@lugos/models@workspace:packages/models"],
+    "@lugos/models": ["@lugos/models@workspace:typescript/packages/models"],
 
-    "@lugos/otel": ["@lugos/otel@workspace:packages/otel"],
+    "@lugos/otel": ["@lugos/otel@workspace:typescript/packages/otel"],
 
-    "@lugos/provider-http": ["@lugos/provider-http@workspace:packages/provider-http"],
+    "@lugos/provider-http": ["@lugos/provider-http@workspace:typescript/packages/provider-http"],
 
-    "@lugos/rag": ["@lugos/rag@workspace:packages/rag"],
+    "@lugos/rag": ["@lugos/rag@workspace:typescript/packages/rag"],
 
-    "@lugos/testing": ["@lugos/testing@workspace:packages/testing"],
+    "@lugos/testing": ["@lugos/testing@workspace:typescript/packages/testing"],
 
-    "@lugos/tools": ["@lugos/tools@workspace:packages/tools"],
+    "@lugos/tools": ["@lugos/tools@workspace:typescript/packages/tools"],
 
     "@manypkg/find-root": ["@manypkg/find-root@3.1.0", "", { "dependencies": { "@manypkg/tools": "^2.1.0" } }, "sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA=="],
 

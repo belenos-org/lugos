@@ -144,7 +144,7 @@ fn existing_contracts_old_json_and_tenants_through_json() {
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../packages/hitl/test/fixtures/approval-store-badfabc.json"
+        "/../../typescript/packages/hitl/test/fixtures/approval-store-badfabc.json"
     );
     let old: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let json: MemoryApprovalStoreJson = from_json(old.clone());

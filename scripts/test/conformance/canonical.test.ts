@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { canonical } from '../../../packages/testing/src/store-contracts.ts'
+import { canonical } from '../../../typescript/packages/testing/src/store-contracts.ts'
 import { canonicalize } from '../../conformance/canonical.ts'
 import { JCS_CASES, type JcsCase } from '../../conformance/jcs.ts'
 
