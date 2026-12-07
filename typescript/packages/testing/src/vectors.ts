@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // A deterministic embedder and an in-memory VectorPort for offline tests (ADR 0004, sections 3
 // and 6).
+import { Buffer } from 'node:buffer'
 import {
   type EmbeddingPort,
   LugosConfigError,
@@ -85,12 +86,31 @@ function cosine(a: readonly number[], b: readonly number[]): number {
   return lengths === 0 ? 0 : dot / lengths
 }
 
+/** Orders well-formed strings by Unicode code point, as UTF-8 bytes compare. */
+const byCodePoint = (a: string, b: string) => Buffer.compare(Buffer.from(a), Buffer.from(b))
+
+/**
+ * A `VectorPort` that also lists its documents, declared structurally: this package cannot import
+ * `@lugos/rag`, whose `ListableVectorPort` is assignable to this type and back. `limit` is an
+ * integer from 1 to 1,000, another value is refused with `config_invalid` before any read; the
+ * cursor is opaque; the last page has none. Every document present for the whole paging is listed
+ * exactly once, one deleted between two pages is not listed, and the order is stable for
+ * unchanged documents.
+ */
+export interface ListableVectorPortShape extends VectorPort {
+  listDocuments(query: { readonly limit: number; readonly cursor?: string | undefined }): Promise<{
+    readonly items: readonly { readonly documentId: string; readonly fingerprint: string }[]
+    readonly cursor?: string
+  }>
+}
+
 /**
  * A `VectorPort` held in memory. `query` keeps the records whose metadata satisfies the filter,
  * as `matchesFilter` defines it, scores them by cosine similarity (0 against a zero vector), and
- * returns at most `topK`, by similarity descending, equal similarities by `id`.
+ * returns at most `topK`, by similarity descending, equal similarities by `id`. `listDocuments`
+ * lists in ascending order of document id by Unicode code point; the cursor is the last id listed.
  */
-export function memoryVectorPort(): VectorPort {
+export function memoryVectorPort(): ListableVectorPortShape {
   const documents = new Map<string, { fingerprint: string; chunks: readonly VectorRecord[] }>()
   return {
     async replaceDocument({ documentId, fingerprint, chunks }) {
@@ -109,6 +129,19 @@ export function memoryVectorPort(): VectorPort {
         .map(({ vector: stored, ...hit }) => ({ ...hit, similarity: cosine(stored, vector) }))
         .sort((a, b) => b.similarity - a.similarity || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
         .slice(0, Math.max(0, topK))
+    },
+    async listDocuments({ limit, cursor }) {
+      if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) {
+        throw new LugosConfigError('memoryVectorPort: `limit` is an integer from 1 to 1,000')
+      }
+      const after = [...documents]
+        .filter(([id]) => cursor === undefined || byCodePoint(id, cursor) > 0)
+        .sort(([a], [b]) => byCodePoint(a, b))
+      const items = after
+        .slice(0, limit)
+        .map(([documentId, { fingerprint }]) => ({ documentId, fingerprint }))
+      const last = items.at(-1)
+      return after.length > limit && last ? { items, cursor: last.documentId } : { items }
     },
   }
 }

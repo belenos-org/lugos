@@ -12,6 +12,8 @@
       }
     ],
     "api/otel.d.ts": [{ "task": "M16 T6", "date": "7 Dec", "decision": "M16 T6" }],
+    "api/rag.d.ts": [{ "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }],
+    "api/testing.d.ts": [{ "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }],
     "examples/guides.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
     ],
@@ -50,6 +52,33 @@
     ],
     "packages/otel/test/acceptance/evaluation-redact.test.ts": [
       { "task": "M16 T6", "date": "7 Dec", "decision": "M16 T6" }
+    ],
+    "packages/rag/src/index.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/rag/src/runtime/indexing.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/src/contracts.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/src/index.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/src/store-contracts.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/src/vectors.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/test/contracts/listable-vector-port-cases.test.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
+    ],
+    "packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts": [
+      { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
     ],
     "scripts/test/m11-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }

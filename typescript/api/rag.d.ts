@@ -86,7 +86,7 @@ export type { SourceDocument } from './domain/document.ts';
 export type { Passage, Retrieval } from './domain/filter.ts';
 export type { GroundedCitationsOptions } from './runtime/grounding.ts';
 export { groundedCitations } from './runtime/grounding.ts';
-export type { IndexOptions, IndexReport } from './runtime/indexing.ts';
+export type { IndexOptions, IndexReport, ListableVectorPort } from './runtime/indexing.ts';
 export { indexDocuments } from './runtime/indexing.ts';
 export type { MandatoryFilter, RetrievalInput, RetrieveOptions, Retriever, RetrieverOptions, } from './runtime/retriever.ts';
 export { retrievalTool, retriever } from './runtime/retriever.ts';
@@ -114,6 +114,26 @@ export declare function groundedCitations(options: GroundedCitationsOptions): Mi
 import type { EmbeddingPort, VectorPort } from '@lugos/core';
 import { type ChunkOptions } from '../domain/chunker.ts';
 import { type SourceDocument } from '../domain/document.ts';
+/**
+ * A `VectorPort` that also lists its documents, so that an application finds every document to
+ * erase or re-index (ADR 0020, section 7). `limit` is an integer from 1 to 1,000, another value is
+ * refused with `config_invalid` before any read; the cursor is opaque; the last page has none.
+ * Every document present for the whole paging is listed exactly once, one deleted between two
+ * pages is not listed and does not fail the paging, and the order is stable for unchanged
+ * documents. `listableVectorPortContract` of `@lugos/testing/contracts` checks an adapter.
+ */
+export interface ListableVectorPort extends VectorPort {
+    listDocuments(query: {
+        readonly limit: number;
+        readonly cursor?: string | undefined;
+    }): Promise<{
+        readonly items: readonly {
+            readonly documentId: string;
+            readonly fingerprint: string;
+        }[];
+        readonly cursor?: string;
+    }>;
+}
 export type IndexOptions = {
     readonly embedder: EmbeddingPort;
     readonly vectors: VectorPort;

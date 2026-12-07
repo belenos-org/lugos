@@ -95,7 +95,7 @@ A new public type `History` holds the messages of a run as a shared, copy-on-wri
 | elysia | 325 | +12 to +20 | 400 |
 | otel | 643 | +2 to +4 | 650 (its 628 tripwire passed in M14; target kept by the maintainer; any overrun stops T6) |
 | rag | 446 | +15 to +25 | 900 |
-| testing | 2,214 | +40 to +60 | 2,300 / tripwire 2,215 → **2,290** (maintainer, 7 Dec) |
+| testing | 2,214 | +40 to +60 (T7 measured +82, 2,296) | 2,300 / tripwire 2,215 → 2,290 → **2,300** (maintainer, 7 Dec; the last raise after T7, "Seuil à 2 300") |
 | Python core, otel, rag, testing | 3,206, 807, 549, 2,589 | +3 to +6, +3 to +6, +12 to +20, +40 to +60 | unchanged targets and tripwires (rag 580 is the tightest) |
 | Rust core | 3,718 | +40 to +55 (`History`, its serde, the two fixes) | 3,950 / tripwire 3,750 → **3,800** (maintainer, 7 Dec) |
 | Rust otel, rag, testing | 938, 879, 3,345 | +8 to +15, +15 to +25, +50 to +80 | unchanged targets and tripwires |

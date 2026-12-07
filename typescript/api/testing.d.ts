@@ -27,7 +27,8 @@ export { approvalStoreLifecycleContract, conversationStoreLifecycleContract, opa
 export type { LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { promptSourceContract } from './prompt-contract.ts';
 export type { PromptEntry, PromptSourceShape } from './prompts.ts';
-export { approvalStoreContract, conversationStoreContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
+export { approvalStoreContract, conversationStoreContract, listableVectorPortContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
+export type { ListableVectorPortShape } from './vectors.ts';
 // conversations.d.ts
 import type { Clock, ConversationStore } from '@lugos/core';
 import { type ManagedConversationStoreShape } from './managed.ts';
@@ -142,7 +143,7 @@ export { memoryConversationStore } from './conversations.ts';
 export type { LifecycleShape, ListQueryShape, ManagedConversationStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { memoryPromptSource, type PromptEntry, type PromptSourceShape } from './prompts.ts';
 export { type SeededRandom, seededRandom } from './random.ts';
-export { hashEmbedder, memoryVectorPort } from './vectors.ts';
+export { hashEmbedder, type ListableVectorPortShape, memoryVectorPort } from './vectors.ts';
 // lifecycle-contracts.d.ts
 import type { Clock, JsonValue } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
@@ -354,6 +355,7 @@ export declare function seededRandom(seed: number): SeededRandom;
 // store-contracts.d.ts
 import type { ApprovalRecord, ApprovalStore, ConversationStore, RunStore, SerializedRunState, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
+import type { ListableVectorPortShape } from './vectors.ts';
 /** JSON with sorted keys, so that values compare whatever the adapter's key order. */
 export declare const canonical: (value: unknown) => string;
 export declare function expectSame(what: string, actual: unknown, expected: unknown): void;
@@ -379,6 +381,15 @@ export declare function conversationStoreContract(makeStore: () => ConversationS
  * once. Every loaded record must equal itself after a JSON round trip; journal order is free.
  */
 export declare function runStoreContract(makeStore: () => RunStore | Promise<RunStore>): ContractCase[];
+/**
+ * The listable vector port contract cases (ADR 0020, section 7). Each case stores seven
+ * documents, `d` twice, and pages through them with `limit` 2; after the first page it deletes
+ * the last document listed, which the cursor may name, and one not listed yet. Every other
+ * document is listed exactly once, with the fingerprint it was last stored with, in three pages
+ * of two, and the one deleted before its page is not. `makePort()` returns a fresh, empty port of
+ * 3-dimensional vectors; each case calls it once.
+ */
+export declare function listableVectorPortContract(makePort: () => ListableVectorPortShape | Promise<ListableVectorPortShape>): ContractCase[];
 // vectors.d.ts
 import { type EmbeddingPort, type VectorPort } from '@lugos/core';
 /**
@@ -392,8 +403,29 @@ export declare function hashEmbedder(options: {
     readonly id?: string;
 }): EmbeddingPort;
 /**
+ * A `VectorPort` that also lists its documents, declared structurally: this package cannot import
+ * `@lugos/rag`, whose `ListableVectorPort` is assignable to this type and back. `limit` is an
+ * integer from 1 to 1,000, another value is refused with `config_invalid` before any read; the
+ * cursor is opaque; the last page has none. Every document present for the whole paging is listed
+ * exactly once, one deleted between two pages is not listed, and the order is stable for
+ * unchanged documents.
+ */
+export interface ListableVectorPortShape extends VectorPort {
+    listDocuments(query: {
+        readonly limit: number;
+        readonly cursor?: string | undefined;
+    }): Promise<{
+        readonly items: readonly {
+            readonly documentId: string;
+            readonly fingerprint: string;
+        }[];
+        readonly cursor?: string;
+    }>;
+}
+/**
  * A `VectorPort` held in memory. `query` keeps the records whose metadata satisfies the filter,
  * as `matchesFilter` defines it, scores them by cosine similarity (0 against a zero vector), and
- * returns at most `topK`, by similarity descending, equal similarities by `id`.
+ * returns at most `topK`, by similarity descending, equal similarities by `id`. `listDocuments`
+ * lists in ascending order of document id by Unicode code point; the cursor is the last id listed.
  */
-export declare function memoryVectorPort(): VectorPort;
+export declare function memoryVectorPort(): ListableVectorPortShape;

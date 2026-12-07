@@ -9,6 +9,21 @@ import { type ChunkOptions, checkChunkOptions, chunkMarkdown } from '../domain/c
 import { fingerprintSource, normalizeText, type SourceDocument } from '../domain/document.ts'
 import { sha256 } from './fingerprint.ts'
 
+/**
+ * A `VectorPort` that also lists its documents, so that an application finds every document to
+ * erase or re-index (ADR 0020, section 7). `limit` is an integer from 1 to 1,000, another value is
+ * refused with `config_invalid` before any read; the cursor is opaque; the last page has none.
+ * Every document present for the whole paging is listed exactly once, one deleted between two
+ * pages is not listed and does not fail the paging, and the order is stable for unchanged
+ * documents. `listableVectorPortContract` of `@lugos/testing/contracts` checks an adapter.
+ */
+export interface ListableVectorPort extends VectorPort {
+  listDocuments(query: { readonly limit: number; readonly cursor?: string | undefined }): Promise<{
+    readonly items: readonly { readonly documentId: string; readonly fingerprint: string }[]
+    readonly cursor?: string
+  }>
+}
+
 export type IndexOptions = {
   readonly embedder: EmbeddingPort
   readonly vectors: VectorPort

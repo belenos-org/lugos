@@ -378,4 +378,4 @@ export type {
 } from './managed.ts'
 export { memoryPromptSource, type PromptEntry, type PromptSourceShape } from './prompts.ts'
 export { type SeededRandom, seededRandom } from './random.ts'
-export { hashEmbedder, memoryVectorPort } from './vectors.ts'
+export { hashEmbedder, type ListableVectorPortShape, memoryVectorPort } from './vectors.ts'

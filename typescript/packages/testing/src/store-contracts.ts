@@ -18,6 +18,7 @@ import type {
   VectorRecord,
 } from '@lugos/core'
 import type { ContractCase } from './contracts.ts'
+import type { ListableVectorPortShape } from './vectors.ts'
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -732,4 +733,72 @@ export function runStoreContract(makeStore: () => RunStore | Promise<RunStore>):
       },
     },
   ]
+}
+
+const STORED = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+const STORED_CHUNKS = STORED.map((id) => chunk(`${id}#0`, X))
+
+/**
+ * The listable vector port contract cases (ADR 0020, section 7). Each case stores seven
+ * documents, `d` twice, and pages through them with `limit` 2; after the first page it deletes
+ * the last document listed, which the cursor may name, and one not listed yet. Every other
+ * document is listed exactly once, with the fingerprint it was last stored with, in three pages
+ * of two, and the one deleted before its page is not. `makePort()` returns a fresh, empty port of
+ * 3-dimensional vectors; each case calls it once.
+ */
+export function listableVectorPortContract(
+  makePort: () => ListableVectorPortShape | Promise<ListableVectorPortShape>,
+): ContractCase[] {
+  async function paging() {
+    const port = await makePort()
+    await store(port, STORED_CHUNKS)
+    await port.replaceDocument({ documentId: 'd', fingerprint: 'd-v2', chunks: [chunk('d#0', X)] })
+    const pages = [await port.listDocuments({ limit: 2 })]
+    const first = pages[0]?.items.map((item) => item.documentId) ?? []
+    const gone = STORED.find((id) => !first.includes(id)) ?? ''
+    for (const id of [first.at(-1) ?? '', gone]) await port.deleteDocument(id)
+    for (let cursor = pages[0]?.cursor; cursor !== undefined && pages.length < 10; ) {
+      pages.push(await port.listDocuments({ limit: 2, cursor }))
+      cursor = pages.at(-1)?.cursor
+    }
+    const items = pages.flatMap((page) => page.items)
+    const listed = STORED.filter((id) => id !== gone)
+    return { pages, items, ids: items.map((item) => item.documentId), listed }
+  }
+  const cases: [string, () => Promise<void>][] = [
+    [
+      'a page holds at most limit documents, and only the last page has no cursor',
+      async () => {
+        const { pages } = await paging()
+        const sizes = pages.map((page) => page.items.length)
+        const cursors = pages.map((page) => page.cursor !== undefined)
+        expectSame('page sizes', sizes, [2, 2, 2])
+        expectSame('cursors', cursors, [true, true, false])
+      },
+    ],
+    [
+      'no document is listed twice across the pages',
+      async () => {
+        const { ids } = await paging()
+        expectSame('listed ids', ids.length, new Set(ids).size)
+      },
+    ],
+    [
+      'every document present for the whole paging is listed, and one deleted before its page is not',
+      async () => {
+        const { ids, listed } = await paging()
+        expectSame('listed ids', [...new Set(ids)].sort(byName), listed)
+      },
+    ],
+    [
+      'each document is listed with the fingerprint it was last stored with',
+      async () => {
+        const { items, listed } = await paging()
+        const got = items.map((item) => `${item.documentId}:${item.fingerprint}`)
+        const want = listed.map((id) => `${id}:${id}-v${id === 'd' ? 2 : 1}`)
+        expectSame('fingerprints', got.sort(byName), want)
+      },
+    ],
+  ]
+  return cases.map(([name, run]) => ({ name: `listDocuments: ${name}`, run }))
 }

@@ -7,7 +7,7 @@ export type { SourceDocument } from './domain/document.ts'
 export type { Passage, Retrieval } from './domain/filter.ts'
 export type { GroundedCitationsOptions } from './runtime/grounding.ts'
 export { groundedCitations } from './runtime/grounding.ts'
-export type { IndexOptions, IndexReport } from './runtime/indexing.ts'
+export type { IndexOptions, IndexReport, ListableVectorPort } from './runtime/indexing.ts'
 export { indexDocuments } from './runtime/indexing.ts'
 export type {
   MandatoryFilter,

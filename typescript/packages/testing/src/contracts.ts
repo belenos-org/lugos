@@ -183,6 +183,8 @@ export type { PromptEntry, PromptSourceShape } from './prompts.ts'
 export {
   approvalStoreContract,
   conversationStoreContract,
+  listableVectorPortContract,
   runStoreContract,
   vectorPortContract,
 } from './store-contracts.ts'
+export type { ListableVectorPortShape } from './vectors.ts'
