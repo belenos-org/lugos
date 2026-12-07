@@ -23,4 +23,4 @@ The milestones of lugos and what each one delivered. The current state of the wo
 | M15 (accepted) | Python and Rust implementations of eight packages, gated by a cross-language suite: the reference's tests as the specification, parity maps, shared fixtures and durable runs across languages |
 | M16 (accepted) | The follow-ups of M13 to M15 |
 | M17 (accepted) | One folder per language: `typescript/`, `python/`, `rust/` |
-| M18 (approved) | Python and Rust implementations of `models`, `context` and `governance` |
+| M18 (accepted) | Python and Rust implementations of `models`, `context` and `governance` |
