@@ -255,7 +255,7 @@ def _is_limit(limit: int) -> bool:
 
 def check_prune(query: PruneQueryShape) -> None:
     """Raise `LugosConfigError` unless `before` is finite and `limit` from 1 to 1,000."""
-    if not math.isfinite(query["before"]):
+    if not math.isfinite(query.get("before", math.nan)):
         raise _fail("prune needs a finite `before`")
     limit = query.get("limit")
     if limit is not None and not _is_limit(limit):
