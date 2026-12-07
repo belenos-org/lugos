@@ -52,3 +52,7 @@ Caps were raised mid-milestone twice in a row (M4: 180 to 230; M5: now). Estimat
 ## Amendment 2026-12-02: milestones renumbered
 
 *Milestones renumbered on 2026-12-02 (decisions, 12:57):* the maintainer inserted M8, an open model boundary ([ADR 0012](0012-open-model-boundary.md)), before `1.0`, which becomes **M9**. Decision 3's cap of 250 core lines for "M6 to M8" now covers M6 to M9 (`1.0`), with ADR 0012's at most 40 lines for the new M8 inside it; decision 4's review of a core split happens at M9.
+
+## Amendment 2026-12-07: M16
+
+*M16 (decisions, 7 Dec, "Maintainer: M16 sizes"):* the maintainer set no per-milestone core cap for M16 ("relève la taille core TypeScript à 2300 lignes"): the core may grow up to this ADR's 2,300-line target. The tripwire is 2,250 lines, the agent's reversible assumption, since the answer named none ([ADR 0020](0020-pin-window-and-follow-ups.md), section 9).

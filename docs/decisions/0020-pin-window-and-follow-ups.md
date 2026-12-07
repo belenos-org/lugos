@@ -1,6 +1,6 @@
 # ADR 0020 — The pin window, and the follow-ups of M13 to M15 (M16)
 
-- **Status:** Proposed (2026-12-07), revised the same day after independent review 1 ("approvable after changes": B1 to B4 and N1 to N13, applied) and its delta review ("approvable after one fix": D1 and N-d1 to N-d5, applied). The agent may approve it under the delegation (M16 is in its range: decisions, 4 Dec, "M15 approved; … the follow-ups go to M16") after an independent review with no blocking finding, except section 1 and the numbers of section 9, which amend frozen evidence of earlier milestones and the size tripwires, and section 11, whose public name is the maintainer's: those need his yes (the [M16 specification](../context/plan.md#m16--specification), "Maintainer-only decisions").
+- **Status:** Approved under the delegation (pending the light recheck), 2026-12-07. The maintainer answered on 2026-12-07 (decisions, 7 Dec, "Maintainer: M16 …"): section 1 "Autoriser"; section 9 "Approuver, relève la taille core TypeScript à 2300 lignes" (the testing and Rust core tripwires as proposed; no per-milestone core cap, the core bounded by its 2,300 target; tripwire 2,250, the agent's reversible assumption); section 11 "Oui, dans M16". Before that: proposed the same day, revised after independent review 1 ("approvable after changes": B1 to B4 and N1 to N13, applied) and its delta review ("approvable after one fix": D1 and N-d1 to N-d5, applied). The agent approves the rest under the delegation (M16 is in its range: decisions, 4 Dec) once a light recheck finds nothing blocking.
 - **Decider:** the maintainer for the evidence amendments (section 1), the size numbers (section 9) and the Python JSON writer (section 11); the agent, under the delegation, for the rest.
 - **Sources:**
   - Beads epic `lugos-ppx` and its children `lugos-u9c`, `lugos-41l`, `lugos-mlq`, `lugos-crz`, `lugos-j3n`, `lugos-nmg`, `lugos-0ur.32`, `lugos-ppx.1`; the pin-move tickets `lugos-2mx` and `lugos-602`; `lugos-cvn`;
@@ -90,25 +90,25 @@ A new public type `History` holds the messages of a run as a shared, copy-on-wri
 
 | Package | At `3213bca1` | Estimate | Target / tripwire |
 |---|---|---|---|
-| TypeScript core | 2,201 | +4 to +6 | 2,300 / cap **8**, tripwire **6** (maintainer) |
+| TypeScript core | 2,201 | +4 to +6 | **2,300**, no per-milestone cap (maintainer, 7 Dec) / tripwire **2,250** (agent's assumption, reversible) |
 | ag-ui | 572 | +10 to +16 | 600 |
 | elysia | 325 | +12 to +20 | 400 |
 | otel | 643 | +2 to +4 | 650 (its 628 tripwire passed in M14; target kept by the maintainer; any overrun stops T6) |
 | rag | 446 | +15 to +25 | 900 |
-| testing | 2,214 | +40 to +60 | 2,300 / tripwire 2,215 → **2,290** (maintainer) |
+| testing | 2,214 | +40 to +60 | 2,300 / tripwire 2,215 → **2,290** (maintainer, 7 Dec) |
 | Python core, otel, rag, testing | 3,206, 807, 549, 2,589 | +3 to +6, +3 to +6, +12 to +20, +40 to +60 | unchanged targets and tripwires (rag 580 is the tightest) |
-| Rust core | 3,718 | +40 to +55 (`History`, its serde, the two fixes) | 3,950 / tripwire 3,750 → **3,800** (maintainer) |
+| Rust core | 3,718 | +40 to +55 (`History`, its serde, the two fixes) | 3,950 / tripwire 3,750 → **3,800** (maintainer, 7 Dec) |
 | Rust otel, rag, testing | 938, 879, 3,345 | +8 to +15, +15 to +25, +50 to +80 | unchanged targets and tripwires |
 
-No size target changes, so `scripts/test/size.test.ts` (frozen) is untouched; tripwires are recorded here and in the decisions log, as before. Passing a tripwire stops the task for a decision (ADR 0009). Section 11 lowers the Python sizes if it is done.
+No size target changes, so `scripts/test/size.test.ts` (frozen) is untouched; tripwires are recorded here and in the decisions log, as before. Passing a tripwire stops the task for a decision (ADR 0009). Section 11 lowers the Python sizes. No size target changes: the core's 2,300 target is already the value of `scripts/lib/size.ts`, and only the Rust core tripwire comment in `scripts/lib/size-languages.ts` changes.
 
 ### 10. Two follow-ups become guide recipes
 
 Per-value key derivation (`lugos-crz`) stays a rejected alternative of ADR 0017: the governance guide gains a recipe that retires a key before it seals 2^32 values, by adding a new current key to the caller's key ring. Search over conversations (`lugos-j3n`) stays the caller's projection: the rag guide gains a recipe that indexes conversation exchanges, read through the caller's conversation store, into the caller's own vector port with `@lugos/rag`. Both tickets close with their recipe.
 
-### 11. A public JSON text writer in Python's core, if the maintainer says so
+### 11. A public JSON text writer in Python's core
 
-`lugos.core.json_text(value) -> str` writes a JSON value as the reference's `JSON.stringify` does, as `lugos_core::json_text` does in Rust (decisions, 6 Dec), and replaces the seven private copies of the ECMAScript number writer in `core`, `tools`, `provider-http`, `otel`, `evals`, `rag` and `testing`'s canonical form, each package keeping its own key order where the reference's differs (D-9, D-12). It is a new public name, so it needs the maintainer's yes (Q5 of the specification); without it, `lugos-cvn` stays a follow-up.
+`lugos.core.json_text(value) -> str` writes a JSON value as the reference's `JSON.stringify` does, as `lugos_core::json_text` does in Rust (decisions, 6 Dec), and replaces the seven private copies of the ECMAScript number writer in `core`, `tools`, `provider-http`, `otel`, `evals`, `rag` and `testing`'s canonical form, each package keeping its own key order where the reference's differs (D-9, D-12). The maintainer approved the name and its place in M16 on 2026-12-07 ("Oui, dans M16").
 
 ## Alternatives rejected
 
@@ -130,7 +130,7 @@ Per-value key derivation (`lugos-crz`) stays a rejected alternative of ADR 0017:
 - FR-GOV1 records the core hashes after M16; the next change to the core adds rows, with the maintainer.
 - The cross-language suite gains an event fixture with two approval requests in one batch, exact under every completion order, and one with a save that fails while usage is held; both languages reproduce them.
 - The glossary gains *Pin window*, *Pin record*, *Resume refusal* and *Document listing*.
-- Public API: `approvals.onRefusal` (elysia), the amended `release` rule (ag-ui), the `redact` option of `evaluationEvent` (otel, three languages), `ListableVectorPort` (rag) and `ListableVectorPortShape` with `listableVectorPortContract` (testing), in three languages; in Rust, `History` and the options of `evaluation_event`; in Python, `json_text` if Q5 is yes. Each TypeScript change ships with a minor changeset.
+- Public API: `approvals.onRefusal` (elysia), the amended `release` rule (ag-ui), the `redact` option of `evaluationEvent` (otel, three languages), `ListableVectorPort` (rag) and `ListableVectorPortShape` with `listableVectorPortContract` (testing), in three languages; in Rust, `History` and the options of `evaluation_event`; in Python, `json_text`. Each TypeScript change ships with a minor changeset.
 
 ## Follow-ups
 

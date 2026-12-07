@@ -1811,7 +1811,7 @@ Sizes: S (under one session), M (one session), L (more than one session; none re
 
 ## M16 — specification
 
-**Status:** proposed (2026-12-07), with [ADR 0020](../decisions/0020-pin-window-and-follow-ups.md); revised the same day after independent review 1 ("approvable after changes": B1 to B4, N1 to N13, all applied) and its delta review ("approvable after one fix": D1 and N-d1 to N-d5, applied). The agent may approve it under the delegation (decisions, 4 Dec, "M15 approved; … a small M16 … with its specification approved under the delegation") after an independent review with no blocking finding, once the maintainer has answered the maintainer-only decisions below; no task starts before both. Epic `lugos-ppx`: `lugos-u9c`, `lugos-41l`, the rag half of `lugos-mlq` (the model-cache encryption half stays deferred), `lugos-crz` and `lugos-j3n` (guide recipes, then closed), `lugos-nmg` and `lugos-0ur.32` (reference defects held from M15); the pin move `lugos-2mx` and the frozen references `lugos-602` join it. **Beyond the "small M16" of 4 Dec:** `lugos-ppx.1` (the Rust step cost, found on 6 Dec, added by the agent; Rust only, an unpublished crate), and `lugos-cvn` (a public Python JSON writer, placed "for M16" by the maintainer on 6 Dec) as an optional task that waits for his answer to Q5.
+**Status:** approved under the delegation (pending the light recheck), 2026-12-07. The maintainer answered Q1 to Q5 on 2026-12-07 (decisions, 7 Dec, "Maintainer: M16 …"): Q1 "Autoriser"; Q2 to Q4 "Approuver, relève la taille core TypeScript à 2300 lignes" (no per-milestone core cap: the core may grow to its 2,300-line target; tripwire 2,250, the agent's reversible assumption); Q5 "Oui, dans M16". Before that: proposed the same day, with [ADR 0020](../decisions/0020-pin-window-and-follow-ups.md), and revised after independent review 1 ("approvable after changes": B1 to B4, N1 to N13, all applied) and its delta review ("approvable after one fix": D1 and N-d1 to N-d5, applied); the agent approves it under the delegation (decisions, 4 Dec, "M15 approved; … a small M16 … with its specification approved under the delegation") once a light recheck of these answers finds nothing blocking; no task starts before. Epic `lugos-ppx`: `lugos-u9c`, `lugos-41l`, the rag half of `lugos-mlq` (the model-cache encryption half stays deferred), `lugos-crz` and `lugos-j3n` (guide recipes, then closed), `lugos-nmg` and `lugos-0ur.32` (reference defects held from M15); the pin move `lugos-2mx` and the frozen references `lugos-602` join it. **Beyond the "small M16" of 4 Dec:** `lugos-ppx.1` (the Rust step cost, found on 6 Dec, added by the agent; Rust only, an unpublished crate), and `lugos-cvn` (a public Python JSON writer, placed "for M16" by the maintainer on 6 Dec, confirmed with its name `lugos.core.json_text` on 7 Dec: "Oui, dans M16").
 
 **Implementations:** python, rust
 
@@ -1827,7 +1827,7 @@ Each item is a documented limit or defect today. A resume refused by an audit si
 - **G4.** The Rust core's own cost per step does not grow with the run's length (a provider still serializes the history at each model call).
 - **G5.** The reference changes enter the cross-language suite through a pin move at the end of M16; pin moves and later amendments of frozen gate tests are data (ADR 0020 §1).
 - **G6.** Key rotation and search over conversations are documented as caller recipes.
-- **G7 (if Q5 is yes).** One public JSON text writer in Python's core instead of seven private copies.
+- **G7.** One public JSON text writer in Python's core instead of seven private copies.
 
 ### Non-goals
 
@@ -1848,25 +1848,25 @@ Each item is a documented limit or defect today. A resume refused by an audit si
 - **S6.** A Rust caller running long agent loops pays a constant core cost per step. → FR-FU13, FR-FU14
 - **S7.** A maintainer moves the pin, and amends a frozen gate after it, without a new kind of gate change. → FR-FU0, FR-FU1, FR-FU2, FR-FU16, FR-FU17
 - **S8.** A caller learns key rotation and conversation search from the guides. → FR-FU15
-- **S9 (if Q5 is yes).** A Python caller writes JSON text exactly as the reference does through one public function. → FR-FU19
+- **S9.** A Python caller writes JSON text exactly as the reference does through one public function. → FR-FU19
 
 ### Sizes
 
-Non-test lines, `bun run size`. Numbers in bold are the maintainer's (Q2 to Q4); the others are existing targets. Passing a tripwire stops the task (ADR 0009).
+Non-test lines, `bun run size`. Numbers in bold are the maintainer's (7 Dec, Q2 to Q4) or, for the core tripwire, the agent's reversible assumption under his answer; the others are existing targets. Passing a tripwire stops the task (ADR 0009).
 
 | Package | At `3213bca1` | Estimate | Target / tripwire | Task |
 |---|---|---|---|---|
-| TypeScript core | 2,201 | +4 to +6 | 2,300 / cap **8**, tripwire **6** | T2 |
+| TypeScript core | 2,201 | +4 to +6 | **2,300** (no per-milestone cap: the maintainer, 7 Dec) / tripwire **2,250** (agent's assumption) | T2 |
 | ag-ui | 572 | +10 to +16 | 600 | T4 |
 | elysia | 325 | +12 to +20 | 400 | T5 |
 | otel | 643 | +2 to +4 | 650 (an overrun stops T6) | T6 |
 | rag | 446 | +15 to +25 | 900 | T7 |
-| testing | 2,214 | +40 to +60 | 2,300 / tripwire **2,290** (was 2,215) | T7 |
+| testing | 2,214 | +40 to +60 | 2,300 / tripwire **2,290** (was 2,215; maintainer, 7 Dec) | T7 |
 | Python core / otel / rag / testing | 3,206 / 807 / 549 / 2,589 | +3 to +6 / +3 to +6 / +12 to +20 / +40 to +60 | 3,400 / 3,250; 950 / 880; 650 / 580; 3,050 / 2,900 | T3, T6, T8 |
-| Rust core | 3,718 | +40 to +55 | 3,950 / tripwire **3,800** (was 3,750) | T3, T9 |
+| Rust core | 3,718 | +40 to +55 | 3,950 / tripwire **3,800** (was 3,750; maintainer, 7 Dec) | T3, T9 |
 | Rust otel / rag / testing | 938 / 879 / 3,345 | +8 to +15 / +15 to +25 / +50 to +80 | 1,250 / 1,160; 1,000 / 950; 3,650 / 3,450 | T6, T8 |
 
-T15 (if Q5 is yes) lowers the Python sizes of the seven packages it touches.
+T15 lowers the Python sizes of the seven packages it touches.
 
 ### Criteria
 
@@ -1890,8 +1890,8 @@ T15 (if Q5 is yes) lowers the Python sizes of the seven packages it touches.
 | FR-FU15 | S8 | The governance and rag guides | The guides test and a recipe check run | The governance guide has a recipe that rotates the current key before it seals 2^32 values; the rag guide has a recipe that indexes conversation exchanges into the caller's own vector port; each recipe's code block type-checks; the guide count stays 16 | `examples/guides.test.ts` (unchanged), `scripts/test/m16-recipes.test.ts` (new) | T11 |
 | FR-FU16 | S7 | The six frozen references of `lugos-602` | The layout test resolves them | The four usage-test URLs name `tree/main/typescript/packages/…` and the two comments name `typescript/AGENTS.md`; each file is in the window with its decision and in the `AMENDED` tables of FR-RES0, FR-CTX0 and FR-GOV0 where their suites hold it | `scripts/test/layout.test.ts` (a new FR-FU16 case; the file is not covered by the `d93b935` record, so it is not listed in the window) | T10 |
 | FR-FU17 | S1, S7 | The window's last commit *X* | The pin moves (T12) | `conformance/pin.json` and `PIN` name *X*; the spec suite and every fixture are regenerated and `--check` passes; `m15-pin-<X>.json` holds the hashes and `meta` at *X*, and the `pin` stage passes against it; the window lists no file; no file the new record covers differs from *X* (so `scripts/test/m16-evidence.test.ts` is created after *X*); the event fixtures gain a batch with two approval requests, `exact` under every completion order, and a save that fails while usage is held; Python and Rust reproduce both exactly; every new reference test entry is ported in both maps or carries a `ts-only` or `divergence D-n` gap, and the `ag-ui` and `elysia` totals are updated | `scripts/test/m16-evidence.test.ts` (new), `check-parity`, `generate.ts --check`, `py-test`, `rs-test`, `interop` | T12 |
-| FR-FU18 | all | The red-evidence record `docs/context/usage/m16-red-evidence.md`, the new exports, the glossary | `scripts/test/m16-evidence.test.ts` and `check-usage` run | Each capability of FR-FU3 to FR-FU14 (and FR-FU19 if done) has a row whose first test exists and carries its criterion, and whose API element (when there is one) was absent at `3213bca1` and is now in its snapshot; every new export of the three languages is used by a usage test or excluded with a reason; the glossary has *Pin window*, *Pin record*, *Resume refusal* and *Document listing* | `scripts/test/m16-evidence.test.ts` | T13 |
-| FR-FU19 | S9 | (Only if Q5 is yes; otherwise this row is removed before approval.) `conformance/fixtures/jcs.json`'s number cases and the texts `JSON.stringify` writes in Bun for the M15 T23 cases (integral doubles, `1e21`, `1e-7`, `2**60`, index keys) | `lugos.core.json_text` writes each value; then each of the seven former copies' call sites writes its value | Each text equals the reference's; no package keeps a private ECMAScript number writer (a scan of `python/*/src`) | Python core conformance test and a scan test, new files | T15 |
+| FR-FU18 | all | The red-evidence record `docs/context/usage/m16-red-evidence.md`, the new exports, the glossary | `scripts/test/m16-evidence.test.ts` and `check-usage` run | Each capability of FR-FU3 to FR-FU14 and FR-FU19 has a row whose first test exists and carries its criterion, and whose API element (when there is one) was absent at `3213bca1` and is now in its snapshot; every new export of the three languages is used by a usage test or excluded with a reason; the glossary has *Pin window*, *Pin record*, *Resume refusal* and *Document listing* | `scripts/test/m16-evidence.test.ts` | T13 |
+| FR-FU19 | S9 | `conformance/fixtures/jcs.json`'s number cases and the texts `JSON.stringify` writes in Bun for the M15 T23 cases (integral doubles, `1e21`, `1e-7`, `2**60`, index keys) | `lugos.core.json_text` writes each value; then each of the seven former copies' call sites writes its value | Each text equals the reference's; no package keeps a private ECMAScript number writer (a scan of `python/*/src`) | Python core conformance test and a scan test, new files | T15 |
 
 ### Errors and boundaries
 
@@ -1913,7 +1913,7 @@ Each needs the maintainer's yes (Q1); none is changed before it. Line numbers ar
 
 - **NFR-FU1.** The sizes table, each tripwire a stop-and-report; never met by compressing code (ADR 0009). `api/core.d.ts` byte-identical; no size target changes.
 - **NFR-FU2.** No new dependency in any language (dev included), no Cargo feature, no new package, no new edge of `dependency-graph.json`; `check-licences` unchanged.
-- **NFR-FU3.** Every commit passes `scripts/ci-local.sh all`. Gate files change only in these tasks: T1 (the files of the amended rows above, `scripts/conformance/` and `scripts/lib/` as the window needs, the new `pin-window.test.ts`, `pin-record.test.ts` and `scripts/pin-record.ts`, the `pin` stage of `scripts/ci-local.sh` and its line in `scripts/AGENTS.md`); T2 (FR-GOV1's table and count); T10 (the twelve `AMENDED` rows, the FR-FU16 case in `layout.test.ts`, which the `d93b935` record does not cover); T11 (the new `m16-recipes.test.ts`); T12 (`PIN`, the new record, the new `m16-evidence.test.ts`); T13 (`m16-evidence.test.ts`). Every covered file that differs from the pin is in the window with its task.
+- **NFR-FU3.** Every commit passes `scripts/ci-local.sh all`. Gate files change only in these tasks: T1 (the tripwire comments of `scripts/lib/size-languages.ts` (Rust core 3,800) and the tripwire record of ADR 0020 §9 (TypeScript core 2,250, testing 2,290), the only size numbers M16 changes, since the targets, `scripts/lib/size.ts` and the frozen `scripts/test/size.test.ts` keep their values (the core target is already 2,300 at `scripts/lib/size.ts:23`); the files of the amended rows above, `scripts/conformance/` and `scripts/lib/` as the window needs, the new `pin-window.test.ts`, `pin-record.test.ts` and `scripts/pin-record.ts`, the `pin` stage of `scripts/ci-local.sh` and its line in `scripts/AGENTS.md`); T2 (FR-GOV1's table and its exact count after T2, which may reach the 2,300 target); T10 (the twelve `AMENDED` rows, the FR-FU16 case in `layout.test.ts`, which the `d93b935` record does not cover); T11 (the new `m16-recipes.test.ts`); T12 (`PIN`, the new record, the new `m16-evidence.test.ts`); T13 (`m16-evidence.test.ts`). Every covered file that differs from the pin is in the window with its task.
 - **NFR-FU4.** Rust core step cost: FR-FU13's bounds (10,000 steps under 5 s of thread CPU time in a debug build; 20,000 steps under 2.6 times that); the existing 30 s long-run test stays as it is.
 - **NFR-FU5.** Coverage stays at the gated thresholds (core 90 % lines, 85 % branches or regions in each language; the M15 lists for Python and Rust).
 - **NFR-FU6.** Public documents name no other agent framework or vendor; no claim of compliance.
@@ -1923,13 +1923,13 @@ Each needs the maintainer's yes (Q1); none is changed before it. Line numbers ar
 
 The outer check of S1 is FR-FU17: the two new event fixtures reproduced by the reference and both languages after the pin move; FR-FU3 and FR-FU4 are its inner loop at the reference's public seam (`agent.run` events and `result`) with gated tools as the scheduler. S2 and S3 are checked at the HTTP seam (a served `Request` and its `Response`), with a fake agent stream, and for FR-FU7's second case a test agent that runs the approved tool before yielding the audited refusal's two events (no release is the oracle; that a released non-durable claim would let the tool run twice is ADR 0020's fact 8, read from the hitl desk); S4 at `evaluationEvent`'s return value; S5 at the port and the contract, with planted faulty stores as oracles; S6 by CPU time with a request-dropping model and by kept requests (a wrong copy-on-write shows as a kept request that changed); S7 by planted scratch trees, as the M15 and M17 gates do, and by `pin-record.ts verify` on planted blob data in the container, fed from host git by the `pin` stage in `all`. Each task starts with its criterion's test, observed red on its assertion, and the red is recorded for FR-FU18. Python and Rust tests written during the window are `Ports: none` modules titled with their criterion; T12 gives those that reproduce a new reference entry its title in a `Ports:` module.
 
-### Maintainer-only decisions
+### Maintainer decisions (answered 7 Dec)
 
-- **Q1. Evidence amendments.** Authorise every amendment listed under "Amended rows of earlier milestones": FR-LANG0, the spec-suite test and the runs test reading the pin, the pin record and the window instead of literals (with the thirteen M17 rows moved into the window); FR-LAY3's new oracle (literal hashes for the four fixtures that never change, consistency for `pin.json`) and a new `pin` stage in `all` that checks the record against git by piping the host's `git cat-file --batch` into the container, as the `dco` stage does; FR-GOV1's amendment table and new exact core count, `api/core.d.ts` unchanged; the twelve `AMENDED` rows of `lugos-602` in FR-RES0, FR-CTX0 and FR-GOV0; the window as the path for later amendments of covered gate tests, each still with your yes; and the amendment of ADR 0018 §1 (ADR 0020 §1)? Agent's recommendation: yes. Blocks T1, T2, T10, T12.
-- **Q2. Core cap.** Allow M16 up to 8 core lines, tripwire 6 (estimate +4 to +6)? Recommendation: yes. Blocks T2.
-- **Q3. Testing tripwire.** Raise the TypeScript `testing` tripwire from 2,215 to 2,290, the 2,300 target unchanged (estimate +40 to +60 for the listing shape, the memory port and the contract)? Recommendation: yes; otherwise FR-FU11 and FR-FU12 leave M16. Blocks T7.
-- **Q4. Rust core tripwire.** Raise it from 3,750 to 3,800, the 3,950 target unchanged (estimate +40 to +55: `History`, its serde, the two fixes)? Recommendation: yes. Blocks T9 (T3 fits under 3,750).
-- **Q5. `lugos-cvn`.** Does the public Python `lugos.core.json_text(value) -> str` join M16 (T15, FR-FU19, ADR 0020 §11), or stay a follow-up? Recommendation: join; it is small, mirrors Rust's `json_text`, and removes seven copies. Blocks T15 only.
+- **Q1. Evidence amendments: "Autoriser".** Every amendment listed under "Amended rows of earlier milestones": FR-LANG0, the spec-suite test and the runs test reading the pin, the pin record and the window instead of literals (the thirteen M17 rows moved into the window); FR-LAY3's new oracle (literal hashes for the four fixtures that never change, consistency for `pin.json`) and a new `pin` stage in `all` that checks the record against git by piping the host's `git cat-file --batch` into the container, as the `dco` stage does; FR-GOV1's amendment table and new exact core count, `api/core.d.ts` unchanged; the twelve `AMENDED` rows of `lugos-602` in FR-RES0, FR-CTX0 and FR-GOV0; the window as the path for later amendments of covered gate tests, each still with his yes; the amendment of ADR 0018 §1 (ADR 0020 §1).
+- **Q2. Core size: "relève la taille core TypeScript à 2300 lignes".** No per-milestone core cap for M16: the core may grow to its 2,300-line target (ADR 0009), already the value of `scripts/lib/size.ts`. He gave no tripwire; the agent assumes 2,250 (reversible; recorded in decisions, 7 Dec). The exact count after T2 is still recorded in FR-GOV1.
+- **Q3. Testing tripwire: approved.** 2,215 → 2,290, the 2,300 target unchanged.
+- **Q4. Rust core tripwire: approved.** 3,750 → 3,800, the 3,950 target unchanged.
+- **Q5. `lugos-cvn`: "Oui, dans M16".** T15 and FR-FU19 are in scope; the name `lugos.core.json_text` is approved.
 
 For the milestone summary: under ADR 0020 §4, a non-durable resume that approved a tool call and is refused (even before its first pull, the most common case of `lugos-u9c`) still needs a manual release; the handler cannot tell it from a refusal after the tool ran.
 
@@ -1960,8 +1960,8 @@ Before approval: independent review 1 of this specification and ADR 0020 ("appro
 | T9 | Rust `History` for `RunState`, `ModelRequest`, `PreparedRequest` and `StepContext` (FR-FU13, FR-FU14); `rust/api/core.txt` | T3, Q4 | M |
 | T10 | `lugos-602`: the six frozen references and their twelve `AMENDED` rows (FR-FU16) | T1 | S |
 | T11 | Guides and documents: the two recipes (FR-FU15), the elysia, ag-ui, otel, rag, testing and governance guide sections and READMEs; glossary rows; then `lugos-crz` and `lugos-j3n` are closed citing the recipes (a task outcome, not a criterion) | T4 to T8 | S |
-| T15 | (Only if Q5 is yes.) `lugos.core.json_text` and the seven call sites (FR-FU19); `python/api/core.pyi` | T3 | S |
-| T12 | The pin move (FR-FU17): the two event scenarios, `PIN` to *X*, regeneration, the record of *X* and its host verification, the Python and Rust tests of T3, T6 and T8 that reproduce new reference entries given their `Ports:` lines and titles (FR-FU5's property tests stay `Ports: none`), parity rows, window emptied, `m16-evidence.test.ts` created; close `lugos-2mx`, `lugos-602`, `lugos-nmg`, `lugos-0ur.32` | T2 to T11, T15 if done | M |
+| T15 | `lugos.core.json_text` and the seven call sites (FR-FU19); `python/api/core.pyi` | T3 | S |
+| T12 | The pin move (FR-FU17): the two event scenarios, `PIN` to *X*, regeneration, the record of *X* and its host verification, the Python and Rust tests of T3, T6 and T8 that reproduce new reference entries given their `Ports:` lines and titles (FR-FU5's property tests stay `Ports: none`), parity rows, window emptied, `m16-evidence.test.ts` created; close `lugos-2mx`, `lugos-602`, `lugos-nmg`, `lugos-0ur.32` | T2 to T11, T15 | M |
 | T13 | Exit: red-evidence record and `m16-evidence.test.ts` (FR-FU18), sizes, context README, status `in exit` | T12 | S |
 | T14 | Independent judgment, three lenses; corrections reopen the window and repeat the move | T13 | M |
 
