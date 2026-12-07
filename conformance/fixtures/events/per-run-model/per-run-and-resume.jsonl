@@ -1,4 +1,4 @@
-{"driver":"code","fixture":"events","order":"exact","pin":"af167225","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/per-run-model.test.ts","title":"FR-MD1: given an agent whose model id is a:m, a run with a per-run model of the same id, and a resume, when they run, then each run.started carries model: 'a:m'","version":1}
+{"driver":"code","fixture":"events","order":"exact","pin":"91128970","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/per-run-model.test.ts","title":"FR-MD1: given an agent whose model id is a:m, a run with a per-run model of the same id, and a resume, when they run, then each run.started carries model: 'a:m'","version":1}
 {"agent":"a","model":"a:m","runId":"id-1","type":"run.started"}
 {"step":1,"type":"step.started"}
 {"delta":"agent","messageId":"id-2","type":"text.delta"}
