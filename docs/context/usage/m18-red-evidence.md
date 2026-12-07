@@ -67,3 +67,24 @@ stubbed `AuditOptions::send` (every entry dropped, accepted) and `forget` (nothi
 store contracts, interleavings and type bounds of FR-GOV9 and FR-GOV10 were observed red with
 `scoped` dropping its scope (`acceptance_stores.rs:113`, `left: []` against `["run-1"]`).
 | FR-PRT11 | Rust | `rust/governance/tests/conformance_audit.rs` (`FR-PRT11:`) | `AuditOptions::send` as a stub accepting every entry without calling the sink | `38e69f6b` | `assert_eq!` on the lines of `scripted-run` step 0: `[]` against the reference lines, from `{"at":5000,"actor":"ops","tenant":"acme","type":"run.started",…}` |
+## Rust encryption (T8b)
+The encrypted wrapper, the key ring and the cipher of `lugos-governance` (ADR 0021, section 6).
+The tests run with `cargo test -p lugos-governance --test <file>` in `rust/`, the script test with
+`bun test` in the Bun image; the base is the commit the task started from. The red runs stubbed
+the cipher (`seal` returning an envelope with an empty IV and ciphertext, `open` failing with
+`store_decrypt_failed`); FR-PRT13 checks the third-party primitive, so its red was a planted
+fault in the test (the tag left out of the expected ciphertext). The ported entries of the
+encrypted wrapper ran red against the same stubs: FR-GOV17 (`acceptance_encrypted.rs`) on
+`assert_eq!` over the failed contract cases, every case (`create: stores a new record, …
+store_decrypt_failed: stub`, …) against `[]`; FR-GOV18 and FR-GOV20 on `expect("put")` at the
+first approval put, the stub's `store_decrypt_failed`; FR-GOV29 (`acceptance_stores.rs`), with
+the wrapper's `prune` as a stub answering `[]`, on `expect_err("rejected")` for the encrypted run
+store's prune with `limit` 0; the usage test `usage_seal_stored_content_with_your_keys.rs` on
+`expect("read")` at the conversation's load, and `usage_keep_your_keys_in_a_key_ring.rs`, with
+`Envelope` reading any `v`, on the `assert!` that an envelope of version 2 does not read.
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT12 | Rust | `rust/governance/tests/conformance_envelopes.rs` (`FR-PRT12:`) | `seal` and `open` of `runtime/cipher.rs` as stubs | `928febb3` | `assert_eq!` on the first sealed case opened: `None` against the fixture value `{"messages":[…],"runId":"run-1","step":1}` |
+| FR-PRT13 | Rust | `rust/governance/tests/unit_cipher.rs` (`FR-PRT13:`) | the tag in the expected sealed bytes (planted fault) | `928febb3` | `assert_eq!` on `gcmEncryptExtIV256.rsp` count 0: the 16 tag bytes `[62, 93, …]` against `[]` |
+| FR-PRT14 | Rust | `rust/governance/tests/acceptance_ivs.rs` (`FR-PRT14:`) | `seal` as a stub | `928febb3` | `assert_eq!` on the first IV's length: `0` against `12` |
+| FR-PRT19 | Rust | `scripts/test/rust-cipher-import.test.ts` (`FR-PRT19:`) | `findCipherUse` of `scripts/lib/deps-rust.ts` as a stub finding nothing | `928febb3` | `toEqual` on the planted uses: `[]` against `["rust/core/src/domain/keys.rs line 1", "rust/governance/src/runtime/encrypted.rs line 3"]` |

@@ -1,12 +1,14 @@
 # lugos-governance
 
-> **Status: pre-alpha, not published.** The Rust implementation of `@lugos/governance` (milestone M18, wave 3), without the encrypted wrapper yet.
+> **Status: pre-alpha, not published.** The Rust implementation of `@lugos/governance` (milestone M18, wave 3).
 
 ## Purpose
 
-`lugos-governance` gives lugos stores and runs what an operator needs to keep tenants apart, answer for decisions and erase a subject. `scoped` binds a managed store to one tenant and its labels, and the view goes wherever a core store goes. `audited_agent`, `audited_desk` and `audited` give an `AuditEntry` to your sink for each run started and ended, hook decision, approval raised, requested, answered and applied, claim, refused resume, release, deletion and prune. The sink is awaited before the event is yielded or the result returned: when it fails, the operation fails with `audit_failed` (fail-closed). `forget` deletes every record of a subject, runs first.
+`lugos-governance` gives lugos stores and runs what an operator needs to keep tenants apart, answer for decisions and erase a subject. `scoped` binds a managed store to one tenant and its labels, and the view goes wherever a core store goes. `audited_agent`, `audited_desk` and `audited` give an `AuditEntry` to your sink for each run started and ended, hook decision, approval raised, requested, answered and applied, claim, refused resume, release, deletion and prune. The sink is awaited before the event is yielded or the result returned: when it fails, the operation fails with `audit_failed` (fail-closed). `forget` deletes every record of a subject, runs first. `encrypted` keeps a store's content sealed with your keys.
 
 Entries hold ids, names, outcomes and codes, never a message, tool input or output; with `AuditContent::Entry` they add the free-text reasons only. lugos makes no network call: the sink, the clock and the stores are yours.
+
+`encrypted` wraps a managed store whose slots hold JSON (`Arc<dyn ManagedRunStoreShape<Value>>`, `Arc<dyn ManagedApprovalStoreShape<Value, Value>>`, or a conversation store) and gives a managed store of the core's types: each content field (a run's state, journal outcomes and end, a request's input, reasons, edited input, question and answer, an exchange's input and output) is sealed with AES-256-GCM under your key ring's current key and stored as an envelope `{"v":1,"kid":…,"iv":…,"ct":…}`; ids, times, statuses and labels stay clear, so the store still filters and orders. Each envelope is bound to its key id, store kind, tenant, record and field: moved elsewhere or tampered with, it fails with `store_decrypt_failed`, and a key id your ring does not hold gives `store_key_unavailable`. Your `KeyRing` gives raw 32-byte keys and is read at every operation, so rotating needs no migration. The IVs come from the operating system through `getrandom`; no function takes one. Envelopes are the same in every language: a store sealed by the reference opens here, and the other way round.
 
 ## Install
 
@@ -60,13 +62,18 @@ The whole surface, one line per item, is [`rust/api/governance.txt`](../api/gove
 | `AuditOptions::new(sink, clock)` | The `AuditSink` and the clock, then optional fields: `actor`, `tenant` and `content` (`AuditContent::None` by default) |
 | `AuditEntry` | One entry: `kind` (serialized `type`), `at` and the optional fields of its type, serialized in the reference's field order |
 | `AuditFailed` | The error of a refused entry, coded `audit_failed`, holding the sink's error |
+| `encrypted(store, EncryptOptions)` | An `Encrypted` managed store of the same kind whose content slots are sealed in `store`; `EncryptOptions::new(keys)` takes an `Arc<dyn KeyRing>` |
+| `KeyRing`, `CurrentKey` | Your keys: `current(scope)` gives the id and 32 bytes of the key that seals, `by_id(id, scope)` the key that opens, or `None` |
+| `Envelope` | A sealed value's JSON form, with its `kid`, `iv` and `ct`; serde reads and writes it |
+| `CipherError` | A value that did not open: `DecryptFailed` (`store_decrypt_failed`) or `KeyUnavailable` (`store_key_unavailable`), never holding the plaintext |
 | `ManagedConversationStoreShape`, `ManagedKind` | The managed conversation store trait, and the kind (`run`, `approval`, `conversation`) each managed store trait names in its entries |
 
 ## Non-goals
 
 - No sink, log store or retention period of its own: the caller writes entries where it wants and decides what is old.
 - No content in entries by default, and no policy: who may delete or forget is the caller's rule.
-- No encryption yet: the encrypted wrapper and its key ring come with a later task.
+- No key generation, storage or caching, no key derivation and no `zeroize`: keys are yours, read at every operation. Protection is AES-256-GCM's as `aes-gcm` gives it, no more.
+- `wasm32-unknown-unknown` has no operating-system random source: building there needs a `getrandom` backend that your application chooses (ADR 0021, section 8).
 - No network call and no telemetry.
 
 ## Licence

@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 //! Ports: packages/governance/test/acceptance/stores.test.ts
 //!
-//! FR-GOV9 to FR-GOV12 and FR-GOV24 (ADR 0017, sections 2 to 4 and 6): the managed store types,
-//! scoped views, `forget`, audited stores and the deletion order. The encrypted wrapper of
-//! FR-GOV9 and the rejections of FR-GOV29 are ported with the encrypted wrapper. FR-GOV9's type
-//! tests are trait bounds and coercions (divergence D-40).
+//! FR-GOV9 to FR-GOV12, FR-GOV24 and FR-GOV29's rejections (ADR 0017, sections 2 to 4 and 6):
+//! the managed store types, scoped views, `forget`, audited stores and the deletion order.
+//! FR-GOV9's type tests are trait bounds and coercions (divergence D-40).
 
 mod support;
 
@@ -15,19 +14,20 @@ use lugos_core::{
     ApprovalStore, BoxError, Clock, ConversationStore, ErrorCode, LugosError, RunStore,
 };
 use lugos_governance::{
-    ForgetStores, Forgotten, ManagedConversationStoreShape, RunStoreView, ScopedLifecycle, audited,
-    forget, scoped,
+    EncryptOptions, ForgetStores, Forgotten, ManagedConversationStoreShape, RunStoreView,
+    ScopedLifecycle, audited, encrypted, forget, scoped,
 };
 use lugos_hitl::{
-    Deleted, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedRunStoreShape, Page,
-    PruneQueryShape, ScopeShape,
+    Deleted, LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedRunStoreShape,
+    MemoryApprovalStore, MemoryRunStore, Page, PruneQueryShape, ScopeShape,
 };
 use lugos_testing::{
     approval_store_contract, conversation_store_contract, run_store_contract, seeded_random,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
+use support::keys::Broken;
 use support::{
     Conversations, DAY, LEASE_MS, MovableClock, RunWorld, Stores, approved_run, asked, call_turn,
     collect, ended, exchange, fixed, from_json, interrupts, keeping, listed, listed_with,
@@ -73,6 +73,15 @@ fn managed_store_types() {
     let _: Arc<dyn RunStore> = Arc::new(view);
     let _: Arc<dyn ApprovalStore> = Arc::new(scoped(stores.approvals, tenant_a()));
     let _: Arc<dyn ConversationStore> = Arc::new(scoped(stores.conversations, tenant_a()));
+    // `encrypted` over stores whose slots hold JSON gives the managed stores of the core types;
+    // its bound is `LifecycleShape`, which a view does not implement: a view cannot be encrypted.
+    let keys = EncryptOptions::new(Arc::new(Broken));
+    let runs = Arc::new(MemoryRunStore::<Value>::managed(fixed(0)));
+    let approvals = Arc::new(MemoryApprovalStore::<Value, Value>::managed(fixed(0)));
+    let runs = encrypted(runs as Arc<dyn ManagedRunStoreShape<Value>>, keys.clone());
+    let _: Arc<dyn ManagedRunStoreShape> = Arc::new(runs);
+    let approvals = encrypted(approvals as Arc<dyn ManagedApprovalStoreShape<Value, Value>>, keys);
+    let _: Arc<dyn ManagedApprovalStoreShape> = Arc::new(approvals);
 }
 
 /// FR-GOV10: given scoped views of tenant A with labels subject u1 over a memory store of each
@@ -699,4 +708,52 @@ fn interleavings() {
             }
         }
     });
+}
+
+/// FR-GOV29: given the memory stores, the audited and encrypted wrappers and forget, when prune is
+/// called with no before, NaN or Infinity, and forget with empty labels, then each rejects with
+/// LugosConfigError and deletes nothing
+#[test]
+fn prune_and_forget_rejections() {
+    // `before` is a required `u64`: no before, NaN and Infinity cannot be written (divergence
+    // D-43). A `limit` of 0, the invalid prune query Rust can write, stands for them.
+    let none = ScopeShape::default();
+    let (options, kept) = keeping(fixed(0));
+    let unused = EncryptOptions::new(Arc::new(Broken));
+    let plain = memory_stores(fixed(0));
+    let other = memory_stores(fixed(0));
+    let value_runs = Arc::new(MemoryRunStore::<Value>::managed(fixed(0)));
+    let value_approvals = Arc::new(MemoryApprovalStore::<Value, Value>::managed(fixed(0)));
+    let stores: Vec<Arc<dyn LifecycleShape>> = vec![
+        plain.lifecycles[0].clone(),
+        plain.lifecycles[1].clone(),
+        plain.lifecycles[2].clone(),
+        Arc::new(audited(other.runs, options.clone())),
+        Arc::new(audited(other.approvals, options.clone())),
+        Arc::new(audited(other.conversations, options)),
+        Arc::new(encrypted(value_runs as Arc<dyn ManagedRunStoreShape<Value>>, unused.clone())),
+        Arc::new(encrypted(
+            value_approvals as Arc<dyn ManagedApprovalStoreShape<Value, Value>>,
+            unused.clone(),
+        )),
+        Arc::new(encrypted(
+            support::conversations(fixed(0)) as Arc<dyn ManagedConversationStoreShape>,
+            unused,
+        )),
+    ];
+    block_on(plain.conversations.append("c", exchange("r", "i", "o"), &none)).expect("appended");
+    let mut query = PruneQueryShape::new(1_000);
+    query.limit = Some(0);
+    for store in &stores {
+        let refused = block_on(store.prune(&query, &none)).expect_err("rejected");
+        assert!(is_config(&refused), "{refused}");
+    }
+    let mut forgotten = ForgetStores::default();
+    forgotten.runs = Some(plain.lifecycles[0].clone());
+    forgotten.approvals = Some(plain.lifecycles[1].clone());
+    forgotten.conversations = Some(plain.lifecycles[2].clone());
+    let refused = block_on(forget(&forgotten, &BTreeMap::new(), &none)).expect_err("rejected");
+    assert!(is_config(&refused), "{refused}");
+    assert!(support::entries(&kept).is_empty());
+    assert_eq!(listed(&*plain.lifecycles[2], &none).len(), 1);
 }

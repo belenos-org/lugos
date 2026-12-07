@@ -19,3 +19,4 @@ serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 futures = { version = "=0.3.34", default-features = false, features = ["std"] }
 regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode"] }
 unicode-normalization = "=0.1.25"
+aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "alloc", "getrandom"] }

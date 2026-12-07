@@ -34,7 +34,10 @@ export const DENIED_CRATES: readonly string[] = [
  * and `regex` and `unicode-normalization` on 2026-12-05 (wave 2, `evals` and `rag`): the direct
  * dependencies at their exact versions, and their own dependencies at any version.
  * `unicode-normalization` is pinned at 0.1.25, because 0.1.26 adds `Unicode-3.0` to its licence
- * (decisions, 5 Dec). Any other registry crate stops the work for the maintainer.
+ * (decisions, 5 Dec). `aes-gcm` 0.11.1 and its tree, for `lugos-governance` only, on 2026-12-07 (ADR 0021
+ * §6, Q2: decisions, 7 Dec, "Maintainer: M18 approved"); `r-efi`, on UEFI targets only, is
+ * `MIT OR Apache-2.0 OR LGPL-2.1-or-later`. Any other registry crate stops the work for the
+ * maintainer.
  */
 export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   serde: '1.0.229',
@@ -64,6 +67,28 @@ export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   'aho-corasick': null,
   'unicode-normalization': '0.1.25',
   tinyvec: null,
+  'aes-gcm': '0.11.1',
+  aead: null,
+  aes: null,
+  'block-buffer': null,
+  'cfg-if': null,
+  cipher: null,
+  cmov: null,
+  cpubits: null,
+  cpufeatures: null,
+  'crypto-common': null,
+  ctr: null,
+  ctutils: null,
+  getrandom: null,
+  ghash: null,
+  'hybrid-array': null,
+  inout: null,
+  libc: null,
+  polyval: null,
+  'r-efi': null,
+  rand_core: null,
+  typenum: null,
+  'universal-hash': null,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -4,7 +4,7 @@ Rules for the Rust implementation under `rust/`, on top of the [root contract](.
 
 ## Layout
 
-- `rust/` is a Cargo workspace (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` pinning 1.85.1 with `rustfmt`, `clippy` and `llvm-tools`, `clippy.toml`). Each folder mirrors a folder of `typescript/packages/` and holds one crate: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `models/` (wave 3, M18).
+- `rust/` is a Cargo workspace (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` pinning 1.85.1 with `rustfmt`, `clippy` and `llvm-tools`, `clippy.toml`). Each folder mirrors a folder of `typescript/packages/` and holds one crate: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18).
 - A crate has `Cargo.toml` with `edition = "2024"`, `rust-version = "1.85"` and `license = "CECILL-C"` written literally (the workspace root states the licence in `[workspace.package]` too), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lib.rs` and `tests/`. `lib.rs` starts with `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]`.
 - Layers keep the reference's names as private modules (`domain`, `ports`, `runtime`; `mapping`, `transport` in the provider); `lib.rs` re-exports the public API with `pub use`, and nothing else is public, but two `#[doc(hidden)]` modules that are not API: `lugos-core`'s `machine`, the pure state machine, reachable for the tests shared with the reference and their property cases, and `lugos-provider-http`'s `internal`, the hand-written transport pieces (SSE, base64, multipart, base-URL joining, the retrying post), reachable for their implementation tests.
 - Crate names and versions (`lugos-core` 0.1.0, …) are working names. Nothing is published or reserved.
@@ -19,7 +19,7 @@ Rules for the Rust implementation under `rust/`, on top of the [root contract](.
 
 ## Dependencies
 
-- **Only** `serde` (with `derive`) 1.0.229, `serde_json` 1.0.154 and `futures` 0.3.34 without default features (`std`; `executor` for tests), pinned exactly in the workspace's `[workspace.dependencies]`, and lugos's own crates along `dependency-graph.json`, whose `rust` key lists the crates each package may use. Any other crate, or a new crate in `Cargo.lock`, needs the maintainer's yes (ADR 0018, section 11).
+- **Only** `serde` (with `derive`) 1.0.229, `serde_json` 1.0.154 and `futures` 0.3.34 without default features (`std`; `executor` for tests), `regex` 1.13.2 (`lugos-testing`, `lugos-evals`) and `unicode-normalization` 0.1.25 (`lugos-testing`, `lugos-rag`), and `aes-gcm` 0.11.1 without default features (`aes`, `alloc`, `getrandom`; `lugos-governance` only, named by `runtime/cipher.rs` alone: ADR 0021, section 6), pinned exactly in the workspace's `[workspace.dependencies]`, and lugos's own crates along `dependency-graph.json`, whose `rust` key lists the crates each package may use. `aes-gcm`'s tree is the 22 crates ADR 0021 lists, `getrandom` held at 0.4.3 (`cargo update -p getrandom --precise 0.4.3`). Any other crate, or a new crate in `Cargo.lock`, needs the maintainer's yes (ADR 0018, section 11).
 - No `std::net` anywhere (`clippy.toml`, then the text scan of `check-deps`). The caller brings the HTTP transport.
 
 ## Tests
