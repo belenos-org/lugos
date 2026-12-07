@@ -8,9 +8,9 @@ within the cap.
 
 from typing import Literal, TypedDict
 
-from lugos.core import JsonValue
+from lugos.core import JsonValue, json_text
 
-from .json import json_text, utf8_length
+from .json import utf8_length
 
 
 class TruncatedResult(TypedDict):

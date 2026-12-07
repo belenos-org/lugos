@@ -5,9 +5,7 @@
 The list is the whole plan at each call; a content is non-empty, a status one of three.
 """
 
-from lugos.core import JsonSchema, JsonValue
-
-from .json import json_text
+from lugos.core import JsonSchema, JsonValue, json_text
 
 STATUSES = ("pending", "in_progress", "completed")
 

@@ -25,9 +25,9 @@ from lugos.core import (
     ToolCalled,
     ToolResultReported,
     UsageReported,
+    json_text,
 )
 
-from .json import json_text
 from .ports import Attributes, SpanKind
 
 GEN_AI_SEMCONV = "v0.1.0"

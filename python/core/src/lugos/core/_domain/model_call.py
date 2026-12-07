@@ -176,8 +176,10 @@ def json_text(value: JsonValue) -> str:
     """Return the text of `JSON.stringify(value)`.
 
     It is compact, writes numbers as ECMAScript does (`1`, not `1.0`; `1e-7`; a large integer
-    rounded to a double), keeps non-ASCII characters as they are, escapes lone surrogates and
-    puts the keys that are array indexes first, in ascending order, as an ECMAScript object does.
+    rounded to a double; `null` for a non-finite one), keeps non-ASCII characters as they are,
+    escapes lone surrogates and puts the keys that are array indexes first, in ascending order,
+    as an ECMAScript object does; the other keys keep their order. Every lugos package writes
+    JSON text with it.
     """
     if value is None or isinstance(value, bool):
         return json.dumps(value)

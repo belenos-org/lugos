@@ -12,10 +12,9 @@ import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from lugos.core import JsonValue
+from lugos.core import JsonValue, json_text
 
 from .chunker import ChunkOptions
-from .json import stringify
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,6 +50,6 @@ def _canonical(value: JsonValue) -> JsonValue:
 def fingerprint_source(document: SourceDocument, chunking: ChunkOptions, model: str) -> str:
     """Return the text whose SHA-256 is the fingerprint of `document`, whose text is normalized."""
     metadata = _canonical(dict(document.metadata or {}))
-    return stringify(
+    return json_text(
         ["lugos.rag.v1", document.text, chunking.size, chunking.overlap, model, metadata]
     )

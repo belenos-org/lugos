@@ -10,10 +10,10 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeAlias, TypeGuard, TypeVar
 
-from lugos.core import AbortSignal, JsonValue, LugosConfigError
+from lugos.core import AbortSignal, JsonValue, LugosConfigError, json_text
 
 from .._mapping.errors import ProviderError
-from .._mapping.request import JsonObject, json_text
+from .._mapping.request import JsonObject
 
 T = TypeVar("T")
 

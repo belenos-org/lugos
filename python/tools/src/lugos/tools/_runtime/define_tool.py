@@ -24,9 +24,10 @@ from lugos.core import (
     ToolContext,
     ToolError,
     Validator,
+    json_text,
 )
 
-from .._domain.json import is_json, is_whole, json_text, utf8_length
+from .._domain.json import is_json, is_whole, utf8_length
 from .._domain.schema import ToolInputSchema
 from .._domain.truncation import MINIMUM_RESULT_BYTES, truncate
 from .execute import execute as run_execute

@@ -11,9 +11,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeGuard
 
-from lugos.core import UNSET, JsonValue, LugosConfigError
+from lugos.core import UNSET, JsonValue, LugosConfigError, json_text
 
-from .json import WHITESPACE, json_text, parse
+from .json import WHITESPACE, parse
 from .score import EvalCase, Expected, TrajectoryEntry
 
 _TYPED = ("id", "shouldAbstain", "expected")

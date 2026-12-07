@@ -8,7 +8,7 @@ object's own keys) and the reference's JSON forms; a form the reference does not
 `LugosError` `wire_invalid` (divergence D-2).
 """
 
-from lugos.core import JsonValue, LugosError, Usage
+from lugos.core import JsonValue, LugosError, Usage, json_text
 from lugos.evals import (
     EvalCase,
     Expected,
@@ -20,7 +20,6 @@ from lugos.evals import (
     read_cases,
     report_from_json,
 )
-from lugos.evals._domain.json import json_text
 from lugos.evals._domain.markdown import fixed
 from lugos.evals._domain.report import score_from_json, score_to_json
 from lugos.testing import OfflineTestCase

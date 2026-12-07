@@ -8,11 +8,11 @@ from lugos.core import (
     EmbeddingResponse,
     TranscriptionRequest,
     TranscriptionResponse,
+    json_text,
 )
 
 from .._mapping.embedding import embedding_body, embedding_response_of
 from .._mapping.errors import ProviderError
-from .._mapping.request import json_text
 from .._mapping.transcription import (
     file_name_of,
     transcription_fields,

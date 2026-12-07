@@ -17,9 +17,10 @@ from lugos.core import (
     EmbeddingPort,
     EmbeddingRequest,
     JsonValue,
+    json_text,
 )
 
-from .._domain.json import json_text, parse
+from .._domain.json import parse
 from .._domain.score import EvalCase, NotScored, Scored, ScoreResult, ScorerInput
 from .._domain.trajectory import equal
 from .scorers import Scorer, define_scorer

@@ -10,9 +10,8 @@ import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from lugos.core import Clock, JsonValue
+from lugos.core import Clock, JsonValue, json_text
 
-from .json import json_text
 from .report import by_name
 from .score import NotScoredCode, Scored, ScoreResult
 

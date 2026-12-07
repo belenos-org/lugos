@@ -1339,6 +1339,18 @@ def journal_entry_to_json(entry: JournalEntry) -> JsonObject:
     """Return the reference's JSON form of a journal entry."""
     ...
 
+# json_text (lugos.core._domain.model_call)
+def json_text(value: JsonValue) -> str:
+    """Return the text of `JSON.stringify(value)`.
+
+    It is compact, writes numbers as ECMAScript does (`1`, not `1.0`; `1e-7`; a large integer
+    rounded to a double; `null` for a non-finite one), keeps non-ASCII characters as they are,
+    escapes lone surrogates and puts the keys that are array indexes first, in ascending order,
+    as an ECMAScript object does; the other keys keep their order. Every lugos package writes
+    JSON text with it.
+    """
+    ...
+
 # matches_filter (lugos.core._domain.filter)
 def matches_filter(metadata: Mapping[str, JsonValue], filter: Filter) -> bool:
     """Return whether `metadata` satisfies every clause of `filter`.

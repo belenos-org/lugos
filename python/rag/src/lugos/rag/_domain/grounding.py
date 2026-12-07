@@ -8,9 +8,7 @@ that are not among them.
 
 from collections.abc import Sequence
 
-from lugos.core import JsonValue, Message, ToolMessage
-
-from .json import quoted
+from lugos.core import JsonValue, Message, ToolMessage, json_text
 
 
 def _passage_ids(output: JsonValue) -> list[str]:
@@ -58,6 +56,6 @@ def grounding_feedback(ids: Sequence[str], tool: str) -> str:
     """Return the default guidance: it names the ungrounded ids, quoted as JSON strings."""
     return (
         f"Your reply cites passage ids that no {tool} result returned in this run:"
-        f" {', '.join(quoted(id) for id in ids)}. Cite only passage ids from an earlier {tool}"
+        f" {', '.join(json_text(id) for id in ids)}. Cite only passage ids from an earlier {tool}"
         " result, or abstain."
     )

@@ -26,10 +26,10 @@ from lugos.core import (
     Usage,
     Valid,
     define_agent,
+    json_text,
 )
 
 from .._domain.dataset import JsonCase, entry_to_json
-from .._domain.json import json_text
 from .._domain.score import EvalCase, NotScored, Scored, ScoreResult, ScorerInput
 from .._domain.trajectory import trajectory_of
 from .scorers import Scorer, define_scorer
