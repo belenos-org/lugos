@@ -181,7 +181,9 @@ describe('wave 3 in the parity check', () => {
       '',
     ].join('\n')
     expect(waveStatuses(plan)).toEqual({ m15: 'done (2026-12-06).', m18: 'in exit (2026-12-20).' })
-    expect(waveStatuses(read('docs/context/plan.md')).m18).toMatch(/^(?:approved|in progress)/)
+    expect(waveStatuses(read('docs/context/plan.md')).m18).toMatch(
+      /^(?:approved|in progress|in exit|done)\b/,
+    )
   })
 
   it('FR-PRT2: given wave-3 usage rows below 90 % ported once ts-only and divergence gaps leave the denominator, and at 90 %, when the thresholds are read and check-parity runs with M18 in exit, then below fails naming the package and at 90 % passes', () => {
