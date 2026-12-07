@@ -251,6 +251,25 @@ class InterruptOrderTest(OfflineAsyncTestCase):
                 done = await resumed(state)
                 self.assertEqual(done[-1], RunFinished(stop_reason="end", output="Done."))
 
+    async def test_tool_calls_settling_together(self) -> None:
+        """FR-FU3: given the same three batches whose gated tool calls settle together, every gate
+        opened at once in each of the six orders, and one gate then the other two at once, and two
+        at once then the third, when the run interrupts, then call 0 gets the first-drawn id and
+        the state and events are byte-identical to those of the tool calls settling one at a time
+        """
+        for names in (
+            ("approve", "look", "approve"),
+            ("ask", "look", "ask"),
+            ("approve", "look", "ask"),
+        ):
+            events, state = await interrupted(names, (0, 1, 2))
+            self.assertEqual(asked(events), [("c0", "id-3"), ("c2", "id-4")])
+            for a, b, c in itertools.permutations((0, 1, 2)):
+                for order in (((a, b, c),), (a, (b, c)), ((a, b), c)):
+                    with self.subTest(names=names, order=order):
+                        together = await interrupted(names, order)
+                        self.assertEqual(text_of(*together), text_of(events, state))
+
     async def test_before_tool_request_first(self) -> None:
         """FR-FU3: given a batch with a beforeTool interrupt on call 2 and a needsApproval on call
         0, and a batch with one request, when each interrupts in every completion order, then the

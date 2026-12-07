@@ -31,7 +31,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/acceptance/tool-usage.test.ts` | 3 / 3 | — |
 | `packages/core/test/acceptance/usage-details.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/failed-save-usage.test.ts` | 1 / 1 | — |
-| `packages/core/test/unit/interrupt-order.test.ts` | 2 / 2 | — |
+| `packages/core/test/unit/interrupt-order.test.ts` | 3 / 3 | — |
 | `packages/core/test/unit/prepare-model.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/transition.test.ts` | 1 / 1 | — |
 | `packages/core/test/unit/unsaved-usage.test.ts` | 2 / 2 | — |
@@ -103,7 +103,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/otel/test/acceptance/conventions.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/disabled.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/evaluation-event.test.ts` | 1 / 1 | — |
-| `packages/otel/test/acceptance/evaluation-redact.test.ts` | 1 / 1 | — |
+| `packages/otel/test/acceptance/evaluation-redact.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/metrics.test.ts` | 3 / 3 | — |
 | `packages/otel/test/acceptance/prompt-and-usage.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/redact.test.ts` | 1 / 1 | — |

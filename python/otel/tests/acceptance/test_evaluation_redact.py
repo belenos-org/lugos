@@ -7,6 +7,7 @@ The explanation recorded on the evaluation event is model output, so it is redac
 `"assistant"`.
 """
 
+import json
 from dataclasses import dataclass
 
 from lugos.otel import RedactWhere, evaluation_event
@@ -81,3 +82,16 @@ class EvaluationRedactTest(OfflineTestCase):
         )
         self.assertEqual(evaluation_event(SCORED), none)
         self.assertEqual(evaluation_event(SCORED, content="none"), none)
+
+    def test_redact_without_text(self) -> None:
+        """FR-FU10: given a redact function that returns no text, as an untyped caller may write,
+        when evaluationEvent builds the event with content event, then the explanation is not
+        recorded as it was given
+        """
+
+        def forgetful(_text: str, _where: RedactWhere) -> str:
+            # What an untyped caller's function returns: no text at all.
+            return json.loads("null")
+
+        event = evaluation_event(SCORED, content="event", redact=forgetful)
+        self.assertNotIn("jane@example.com", repr(event))

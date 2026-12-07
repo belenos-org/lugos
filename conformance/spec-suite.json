@@ -1,5 +1,5 @@
 {
-  "pin": "90cce01e",
+  "pin": "90685289",
   "counts": {
     "a2a": {
       "files": 17,
@@ -55,7 +55,7 @@
     },
     "core": {
       "files": 49,
-      "plain": 168,
+      "plain": 169,
       "each": 0,
       "template": 3,
       "dynamic": 0,
@@ -146,7 +146,7 @@
     },
     "otel": {
       "files": 19,
-      "plain": 33,
+      "plain": 34,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -1391,11 +1391,15 @@
     },
     {
       "path": "packages/core/test/unit/interrupt-order.test.ts",
-      "sha256": "73c17cbe0c1a49ad166dd63bb5ca9f9ba0e89dc393006a8f50c9fe908bbf93f6",
+      "sha256": "b42a5a8933c45e2fb06b16594a69a505d364afd1075ac9751d7b4cceb8b32ff9",
       "entries": [
         {
           "kind": "plain",
           "title": "FR-FU3: given a batch of three tool calls whose calls 0 and 2 raise a request while the tools run (two needsApproval tools, two returned asks, a needsApproval on call 0 and a returned ask on call 2), each settling in every one of the six completion orders through gated tools, when the run interrupts, then the interrupt events, approvals and pendingToolCalls list call 0 before call 2 with the first-drawn id on call 0, the state and events are byte-identical across the six orders, and a resume that answers both by id runs to its end"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU3: given the same three batches whose gated tool calls settle together, every gate opened at once in each of the six orders, and one gate then the other two at once, and two at once then the third, when the run interrupts, then call 0 gets the first-drawn id and the state and events are byte-identical to those of the tool calls settling one at a time"
         },
         {
           "kind": "plain",
@@ -3793,11 +3797,15 @@
     },
     {
       "path": "packages/otel/test/acceptance/evaluation-redact.test.ts",
-      "sha256": "8cb3744a6220f6b781af97dccefa4109b4130413548dce21ea412801059b9206",
+      "sha256": "1197550f1455759a1efc6f33715bf52f81061c743ca0a9ac243dbb0f6700adf5",
       "entries": [
         {
           "kind": "plain",
           "title": "FR-FU10: given an evaluation record with an explanation and a redact function, when evaluationEvent builds the event with content event, none or absent, then without redact, then with event the explanation is redact(explanation, assistant) and redact ran once with assistant, with none or absent redact never runs and no explanation is set, and without redact the event is identical to today"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU10: given a redact function that returns no text, as an untyped caller may write, when evaluationEvent builds the event with content event, then the explanation is not recorded as it was given"
         }
       ]
     },

@@ -326,6 +326,36 @@ fn tool_phase_requests_in_call_order() {
     }
 }
 
+/// FR-FU3: given the same three batches whose gated tool calls settle together, every gate
+/// opened at once in each of the six orders, and one gate then the other two at once, and two at
+/// once then the third, when the run interrupts, then call 0 gets the first-drawn id and the state
+/// and events are byte-identical to those of the tool calls settling one at a time
+#[test]
+fn tool_calls_settling_together() {
+    let text = |(events, state): &(Vec<AgentEvent>, Option<SerializedRunState>)| {
+        serde_json::to_string(&json!([events, state])).expect("JSON")
+    };
+    for names in
+        [["approve", "look", "approve"], ["ask", "look", "ask"], ["approve", "look", "ask"]]
+    {
+        let apart = interrupted(&names, &[0, 1, 2], Vec::new());
+        assert_eq!(
+            asked(&apart.0),
+            [("c0".to_owned(), "id-3".to_owned()), ("c2".to_owned(), "id-4".to_owned())],
+            "{names:?}"
+        );
+        for order in permutations(&[0, 1, 2]) {
+            let (a, b, c) = (order[0], order[1], order[2]);
+            for groups in
+                [vec![vec![a, b, c]], vec![vec![a], vec![b, c]], vec![vec![a, b], vec![c]]]
+            {
+                let together = interrupted_in_groups(&names, &groups, Vec::new());
+                assert_eq!(text(&together), text(&apart), "{names:?} {groups:?}");
+            }
+        }
+    }
+}
+
 /// FR-FU3: given a batch with a beforeTool interrupt on call 2 and a needsApproval on call 0, and
 /// a batch with one request, when each interrupts in every completion order, then the beforeTool
 /// request comes first with the id drawn at its consult and the single request keeps its id, as

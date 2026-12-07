@@ -19,7 +19,7 @@ import { WAVE2_ABSENT_OR_NULL, WAVE2_WIRE_TYPES, wave2Fixtures } from './wave2/i
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
 /** The reference commit the implementations follow (ADR 0018, section 4). */
-export const PIN = '90cce01e'
+export const PIN = '90685289'
 
 /** The seed of `fixtures/seeded.json` (ADR 0018, section 3). */
 const SEED = 1414

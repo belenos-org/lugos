@@ -74,3 +74,19 @@ fn redact_applies_to_the_explanation_at_the_assistant_place() {
     assert_eq!(evaluation_event(&scored, EvaluationEventOptions::default()), none);
     assert_eq!(evaluation_event(&scored, options(EvaluationContent::None, None)), none);
 }
+
+/// FR-FU10: given a redact function that returns no text, as an untyped caller may write, when
+/// evaluationEvent builds the event with content event, then the explanation is not recorded as it
+/// was given
+///
+/// A Rust `Redact` returns a `String`, so no text is the empty string.
+#[test]
+fn redact_that_returns_no_text_never_records_the_explanation() {
+    let mut scored = Evaluation::new("judge");
+    scored.explanation =
+        Some("The answer repeats the customer address jane@example.com.".to_owned());
+    let forgetful: Redact = Arc::new(|_: &str, _: RedactWhere| String::new());
+    let event = evaluation_event(&scored, options(EvaluationContent::Event, Some(forgetful)));
+    let text = serde_json::to_string(&event.attributes).expect("JSON");
+    assert!(!text.contains("jane@example.com"), "{text}");
+}
