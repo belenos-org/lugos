@@ -28,7 +28,7 @@ Every reuse is checked in CI. Licences must be in the allow-list. `@ai-sdk/gatew
 5. A serialized interrupted run can be resumed in another process and produces the same events as an uninterrupted run would have, given the same model script.
 6. With `denyNetwork()` active, the whole test suite passes.
 7. Importing any package has no side effects: no network, no timers, no global patching.
-8. `packages/core` contains no `node:*` import (lint rule).
+8. `typescript/packages/core` contains no `node:*` import (lint rule).
 
 ## Event model
 

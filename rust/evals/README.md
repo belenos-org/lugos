@@ -32,7 +32,7 @@ assert!(format_report(&report).contains("| exactMatch | 1.000 | 1 | 0 |"));
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/evals.txt`](../../api/rust/evals.txt). In short:
+The whole surface, one line per item, is [`rust/api/evals.txt`](../api/evals.txt). In short:
 
 | Item | What it is |
 |---|---|

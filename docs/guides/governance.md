@@ -1,6 +1,6 @@
 # Guide: govern what lugos stores and decides with `@lugos/governance`
 
-This guide prepares a multi-tenant support assistant for its governance: its stores keep each organisation's records apart and seal their content with the organisation's key, every approval and resume leaves an audit entry, old records are swept by your own job, and everything about one person can be deleted on request. The reference for every function is the [`@lugos/governance` README](../../packages/governance/README.md).
+This guide prepares a multi-tenant support assistant for its governance: its stores keep each organisation's records apart and seal their content with the organisation's key, every approval and resume leaves an audit entry, old records are swept by your own job, and everything about one person can be deleted on request. The reference for every function is the [`@lugos/governance` README](../../typescript/packages/governance/README.md).
 
 ## The problem
 

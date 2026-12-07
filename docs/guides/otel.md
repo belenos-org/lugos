@@ -1,6 +1,6 @@
 # Guide: trace runs with `@lugos/otel`
 
-This guide traces an agent with OpenTelemetry: one span per run, per model call and per tool call, with token usage and stop reasons, and no message content unless you ask for it. The reference for every option and attribute is the [`@lugos/otel` README](../../packages/otel/README.md).
+This guide traces an agent with OpenTelemetry: one span per run, per model call and per tool call, with token usage and stop reasons, and no message content unless you ask for it. The reference for every option and attribute is the [`@lugos/otel` README](../../typescript/packages/otel/README.md).
 
 ## The problem
 

@@ -1,6 +1,6 @@
 # Guide: fall back, route, cache and limit model calls, and read prompts, with `@lugos/models`
 
-This guide keeps an assistant answering when its provider is overloaded, sends each model call to the model the application chooses, replays repeated answers from a cache, keeps model calls under a provider's limits, and reads the assistant's instructions from a prompt registry. The reference for every option is the [`@lugos/models` README](../../packages/models/README.md).
+This guide keeps an assistant answering when its provider is overloaded, sends each model call to the model the application chooses, replays repeated answers from a cache, keeps model calls under a provider's limits, and reads the assistant's instructions from a prompt registry. The reference for every option is the [`@lugos/models` README](../../typescript/packages/models/README.md).
 
 ## The problem
 

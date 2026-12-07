@@ -363,7 +363,7 @@ describe('M17 layout', () => {
     expect(rootAnchored.test("include: ['typescript/packages/*/test/**']")).toBe(false)
   })
 
-  it('FR-LAY5: given the root AGENTS.md, every folder AGENTS.md and the root README, when the layout evidence test reads them, then the root table lists typescript/AGENTS.md, which holds the rules of the former packages/ and examples/ files, and no moved path, and every relative link of an AGENTS.md resolves', () => {
+  it('FR-LAY5: given the root AGENTS.md, every folder AGENTS.md and the root README, when the layout evidence test reads them, then the root table lists typescript/AGENTS.md, which holds the rules of the former packages/ and examples/ files, and no moved path, every relative link of an AGENTS.md or of the README resolves, and the README describes the per-language tree', () => {
     const table = [...read('AGENTS.md').matchAll(/^\| \[([\w./-]+\/)\]\(\1AGENTS\.md\) \|/gm)].map(
       (match) => match[1],
     )
@@ -383,5 +383,20 @@ describe('M17 layout', () => {
     )
     expect(folders.length).toBeGreaterThan(5)
     expect(broken).toEqual([])
+
+    const readme = read('README.md')
+    const layout =
+      readme.split('\n').find((line) => line.startsWith('**Repository layout.**')) ?? ''
+    for (const folder of ['typescript/packages/', 'typescript/api/', 'typescript/examples/']) {
+      expect(layout).toContain(`\`${folder}\``)
+    }
+    for (const folder of ['python/', 'rust/', 'conformance/', 'scripts/']) {
+      expect(layout).toContain(`[\`${folder}\`]`)
+    }
+    const links = [...readme.matchAll(/\]\((?!https?:|#)([^)#\s]+)(?:#[^)]*)?\)/g)].map(
+      (match) => match[1] ?? '',
+    )
+    expect(links.length).toBeGreaterThan(20)
+    expect(links.filter((link) => !existsSync(join(REPOSITORY, link)))).toEqual([])
   })
 })

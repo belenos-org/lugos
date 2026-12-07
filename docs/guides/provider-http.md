@@ -1,6 +1,6 @@
 # Guide: connect a model endpoint with `@lugos/provider-http`
 
-This guide connects the order assistant of the [core guide](core.md) to an HTTP inference endpoint, with a key the application supplies at each request. The reference for every option, wire format and behaviour is the [`@lugos/provider-http` README](../../packages/provider-http/README.md).
+This guide connects the order assistant of the [core guide](core.md) to an HTTP inference endpoint, with a key the application supplies at each request. The reference for every option, wire format and behaviour is the [`@lugos/provider-http` README](../../typescript/packages/provider-http/README.md).
 
 ## The problem
 

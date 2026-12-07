@@ -1,6 +1,6 @@
 # lugos-hitl (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/hitl`](../../packages/hitl/README.md); the managed stores (tenants, `delete`, `prune`, `list`) come with the next task (T20a2).
+> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/hitl`](../../typescript/packages/hitl/README.md); the managed stores (tenants, `delete`, `prune`, `list`) come with the next task (T20a2).
 
 **Usage tests:** [python/hitl/tests/usage/](tests/usage), one complete offline program per task (record approval requests, answer them, approve a tool call later, let requests expire, list a reviewer's queue, survive a process restart, ask the user a question, check a form and its answer, recover a run after a crash, report a run as a task).
 
@@ -104,7 +104,7 @@ asyncio.run(main())
 
 ## API surface
 
-Everything public is listed in `lugos.hitl.__all__`; the snapshot is [api/python/hitl.pyi](../../api/python/hitl.pyi).
+Everything public is listed in `lugos.hitl.__all__`; the snapshot is [python/api/hitl.pyi](../api/hitl.pyi).
 
 - `create_approvals(*, store, clock, runs=None)` returns an `ApprovalDesk`: `record(events, options)`, `get(request_id)`, `answer(request_id, input)`, `resume_options(run_id, *, agent=None)`, `release(run_id, version)`, `run_agent(run_id)`, `queue(assignee)`, and `durable_run()` on a desk created with `runs` (`DurableRuns(store, ids, lease_ms)`). `RecordOptions`, `AnswerInput` and `AnswerOutcome` are its data; `resume_options` gives `ResumeReady`, `ResumePending`, `ResumeUnavailable`, `ResumeUnrecorded` or `ResumeEnded` (a `ResumeReadiness`).
 - `ask_tool(*, name="ask", description=...)`: a `read` tool whose input is an MCP form request; `parse_elicitation(params)` and `check_elicitation(requested_schema, content)` check a form and an answer.

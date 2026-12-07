@@ -4,7 +4,7 @@
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, embed texts, transcribe audio), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, embed texts, transcribe audio), which you can copy.
 
 ## Purpose
 

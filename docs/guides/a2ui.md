@@ -1,6 +1,6 @@
 # Guide: show validated interfaces with `@lugos/a2ui`
 
-This guide has an agent show a booking card, with a confirm button, instead of a paragraph of text: the model fills the application's own blocks, the code renders them into an A2UI surface, and only a surface valid against the application's closed catalogue ever reaches the page. The reference for every option is the [`@lugos/a2ui` README](../../packages/a2ui/README.md).
+This guide has an agent show a booking card, with a confirm button, instead of a paragraph of text: the model fills the application's own blocks, the code renders them into an A2UI surface, and only a surface valid against the application's closed catalogue ever reaches the page. The reference for every option is the [`@lugos/a2ui` README](../../typescript/packages/a2ui/README.md).
 
 ## The problem
 

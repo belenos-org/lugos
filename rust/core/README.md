@@ -58,7 +58,7 @@ An `AbortController`'s signal, passed in `RunOptions::signal`, ends the run with
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/core.txt`](../../api/rust/core.txt). In short:
+The whole surface, one line per item, is [`rust/api/core.txt`](../api/core.txt). In short:
 
 | Item | What it is |
 |---|---|

@@ -61,7 +61,7 @@ assert_eq!(result.output, Some(serde_json::json!("Hello")));
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/provider-http.txt`](../../api/rust/provider-http.txt). In short:
+The whole surface, one line per item, is [`rust/api/provider-http.txt`](../api/provider-http.txt). In short:
 
 | Item | What it is |
 |---|---|

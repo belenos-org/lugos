@@ -55,7 +55,7 @@ assert!(retrieval.passages.iter().all(|passage| passage.document_id == "tides"))
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/rag.txt`](../../api/rust/rag.txt). In short:
+The whole surface, one line per item, is [`rust/api/rag.txt`](../api/rag.txt). In short:
 
 | Item | What it is |
 |---|---|

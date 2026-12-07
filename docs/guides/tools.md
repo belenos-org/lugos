@@ -1,6 +1,6 @@
 # Guide: define tools from a schema with `@lugos/tools`
 
-This guide gives an agent two tools defined from schemas: one that reads, one that writes behind a human's approval. The reference for every option is the [`@lugos/tools` README](../../packages/tools/README.md).
+This guide gives an agent two tools defined from schemas: one that reads, one that writes behind a human's approval. The reference for every option is the [`@lugos/tools` README](../../typescript/packages/tools/README.md).
 
 ## The problem
 

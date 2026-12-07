@@ -26,12 +26,12 @@ Every fault caught by the baseline is caught by the final suite (FR-USE4), and t
 
 | User task | Exports it uses | Guide section | Usage test |
 |---|---|---|---|
-| Cut a Markdown document into chunks | `chunkMarkdown`, `Chunk`, `ChunkOptions` | [The steps](../../guides/rag.md#the-steps), step 1 | [chunk-a-markdown-document](../../../packages/rag/test/usage/chunk-a-markdown-document.test.ts) |
-| Index documents, and index them again when they change | `indexDocuments`, `IndexOptions`, `IndexReport`, `SourceDocument`, `chunkMarkdown` | [Failure cases](../../guides/rag.md#failure-cases) | [index-documents](../../../packages/rag/test/usage/index-documents.test.ts) |
-| Retrieve passages, or abstain | `retriever`, `Retriever`, `RetrieverOptions`, `RetrieveOptions`, `Retrieval`, `Passage`, `indexDocuments` | [A complete program](../../guides/rag.md#a-complete-program), step 4 | [retrieve-passages](../../../packages/rag/test/usage/retrieve-passages.test.ts) |
-| Restrict retrieval with a mandatory filter | `retriever`, `MandatoryFilter` | [The steps](../../guides/rag.md#the-steps), step 2 | [restrict-retrieval-with-a-mandatory-filter](../../../packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts) |
-| Give the model a search tool | `retrievalTool`, `RetrievalInput`, `MandatoryFilter`, `retriever`, `indexDocuments` | [The steps](../../guides/rag.md#the-steps), step 3 | [give-the-model-a-search-tool](../../../packages/rag/test/usage/give-the-model-a-search-tool.test.ts) |
-| Make the model cite only retrieved passages | `groundedCitations`, `GroundedCitationsOptions`, `retrievalTool`, `RetrievalInput`, `retriever`, `indexDocuments` | [The steps](../../guides/rag.md#the-steps), step 5 | [cite-only-retrieved-passages](../../../packages/rag/test/usage/cite-only-retrieved-passages.test.ts) |
+| Cut a Markdown document into chunks | `chunkMarkdown`, `Chunk`, `ChunkOptions` | [The steps](../../guides/rag.md#the-steps), step 1 | [chunk-a-markdown-document](../../../typescript/packages/rag/test/usage/chunk-a-markdown-document.test.ts) |
+| Index documents, and index them again when they change | `indexDocuments`, `IndexOptions`, `IndexReport`, `SourceDocument`, `chunkMarkdown` | [Failure cases](../../guides/rag.md#failure-cases) | [index-documents](../../../typescript/packages/rag/test/usage/index-documents.test.ts) |
+| Retrieve passages, or abstain | `retriever`, `Retriever`, `RetrieverOptions`, `RetrieveOptions`, `Retrieval`, `Passage`, `indexDocuments` | [A complete program](../../guides/rag.md#a-complete-program), step 4 | [retrieve-passages](../../../typescript/packages/rag/test/usage/retrieve-passages.test.ts) |
+| Restrict retrieval with a mandatory filter | `retriever`, `MandatoryFilter` | [The steps](../../guides/rag.md#the-steps), step 2 | [restrict-retrieval-with-a-mandatory-filter](../../../typescript/packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts) |
+| Give the model a search tool | `retrievalTool`, `RetrievalInput`, `MandatoryFilter`, `retriever`, `indexDocuments` | [The steps](../../guides/rag.md#the-steps), step 3 | [give-the-model-a-search-tool](../../../typescript/packages/rag/test/usage/give-the-model-a-search-tool.test.ts) |
+| Make the model cite only retrieved passages | `groundedCitations`, `GroundedCitationsOptions`, `retrievalTool`, `RetrievalInput`, `retriever`, `indexDocuments` | [The steps](../../guides/rag.md#the-steps), step 5 | [cite-only-retrieved-passages](../../../typescript/packages/rag/test/usage/cite-only-retrieved-passages.test.ts) |
 
 ## Usage tests and what they alone guard
 

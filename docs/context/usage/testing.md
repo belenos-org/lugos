@@ -18,7 +18,7 @@ FR-USE4: every fault caught in the baseline is caught in the final report; no ba
 
 ## User tasks → exports → guide → usage test
 
-All files are in [`packages/testing/test/usage/`](../../../packages/testing/test/usage/). Guide: [docs/guides/testing.md](../../guides/testing.md).
+All files are in [`packages/testing/test/usage/`](../../../typescript/packages/testing/test/usage/). Guide: [docs/guides/testing.md](../../guides/testing.md).
 
 | User task | Exports | Guide section | Usage test |
 |---|---|---|---|
@@ -39,7 +39,7 @@ All files are in [`packages/testing/test/usage/`](../../../packages/testing/test
 | Check a managed store: deletion, pruning, listing and tenant isolation; keep any JSON in state slots (added in M14 T3) | `runStoreLifecycleContract`, `approvalStoreLifecycleContract`, `conversationStoreLifecycleContract`, `opaqueFieldContract`, the managed shapes (`./contracts`, the conversation ones also `.`) | Check a managed store with the lifecycle contracts | `check-a-managed-store-with-the-lifecycle-contracts.test.ts` (M14 T3) |
 | Keep conversations per tenant in memory for a test (added in M14 T3) | `memoryConversationStore` (with `{ clock }`), `ManagedConversationStoreShape` | Check a managed store with the lifecycle contracts | `keep-conversations-per-tenant-in-memory.test.ts` (M14 T3) |
 
-**Exclusions.** [`exclusions.json`](../../../packages/testing/test/usage/exclusions.json) is empty: every export of the three entry points is used by a usage test.
+**Exclusions.** [`exclusions.json`](../../../typescript/packages/testing/test/usage/exclusions.json) is empty: every export of the three entry points is used by a usage test.
 
 ## Pre-existing tests and their decisions
 

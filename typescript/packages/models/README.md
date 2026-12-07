@@ -4,7 +4,7 @@
 
 **Guide:** [Falling back, routing, caching and limiting model calls, and reading prompts](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter, read a prompt through a cache), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/models/test/usage), one complete, runnable program per task (fall back to another model, route each model call, replay a cached reply, wait for your rate limiter, read a prompt through a cache), each run offline in CI.
 
 ## Purpose
 

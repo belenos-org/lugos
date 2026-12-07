@@ -4,7 +4,7 @@
 
 **Guide:** [Using tools from an MCP server](https://github.com/belenos-org/lugos/blob/main/docs/guides/mcp.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/mcp/test/usage), one complete, runnable program per task (connect, decide effects, answer a server's question, recover after a crash…).
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/mcp/test/usage), one complete, runnable program per task (connect, decide effects, answer a server's question, recover after a crash…).
 
 ## Purpose
 

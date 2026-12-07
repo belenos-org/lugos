@@ -1,6 +1,6 @@
 # Guide: compact long runs, select tools and redact model requests with `@lugos/context`
 
-This guide offers a helpdesk assistant only the tools each step needs, keeps customers' e-mail addresses out of what its model calls send, and keeps a long research run inside the model's context window. The reference for every option is the [`@lugos/context` README](../../packages/context/README.md).
+This guide offers a helpdesk assistant only the tools each step needs, keeps customers' e-mail addresses out of what its model calls send, and keeps a long research run inside the model's context window. The reference for every option is the [`@lugos/context` README](../../typescript/packages/context/README.md).
 
 ## The problem
 

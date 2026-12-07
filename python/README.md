@@ -1,6 +1,6 @@
 # lugos in Python
 
-> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [packages/](../packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2. A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
 
 ## Packages
 
@@ -62,7 +62,7 @@ asyncio.run(main())
 
 ## Commands
 
-`scripts/ci-local.sh py-check` runs ruff, pyright strict, `pyright --verifytypes` and the API snapshots ([api/python/](../api/python)); `py-test` and `py-test-latest` run every package's `unittest` suite on 3.11 (with coverage) and on 3.14, and the README blocks tagged `python runnable`; `py-pack` builds the wheels offline and runs the usage tests against them. [python/AGENTS.md](AGENTS.md) holds the rules for contributors.
+`scripts/ci-local.sh py-check` runs ruff, pyright strict, `pyright --verifytypes` and the API snapshots ([python/api/](api)); `py-test` and `py-test-latest` run every package's `unittest` suite on 3.11 (with coverage) and on 3.14, and the README blocks tagged `python runnable`; `py-pack` builds the wheels offline and runs the usage tests against them. [python/AGENTS.md](AGENTS.md) holds the rules for contributors.
 
 ## Non-goals
 

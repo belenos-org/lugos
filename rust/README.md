@@ -2,7 +2,7 @@
 
 > **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
 
-lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`packages/`](../packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
+lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`typescript/packages/`](../typescript/packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
 
 ## The crates
 
@@ -36,7 +36,7 @@ See [`core/README.md`](core/README.md#example): an agent over the caller's model
 
 ## API surface
 
-Each crate's public API, one line per item, is in [`api/rust/`](../api/rust/), generated from rustdoc and checked by `scripts/ci-local.sh rs-check`. Each crate's usage tests (`tests/usage_*.rs`) are complete, offline programs, one per user task.
+Each crate's public API, one line per item, is in [`rust/api/`](api/), generated from rustdoc and checked by `scripts/ci-local.sh rs-check`. Each crate's usage tests (`tests/usage_*.rs`) are complete, offline programs, one per user task.
 
 ## Non-goals
 

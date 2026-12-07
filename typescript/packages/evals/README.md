@@ -4,7 +4,7 @@
 
 **Guide:** [Measuring an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/evals.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/evals/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/evals/test/usage), one complete offline program per task (run a golden set, read cases from JSONL, write a scorer, score abstention, citations, forbidden sources and structured output, render a report, gate CI on thresholds).
+**Usage tests:** [packages/evals/test/usage/](https://github.com/belenos-org/lugos/tree/main/typescript/packages/evals/test/usage), one complete offline program per task (run a golden set, read cases from JSONL, write a scorer, score abstention, citations, forbidden sources and structured output, render a report, gate CI on thresholds).
 
 ## Purpose
 

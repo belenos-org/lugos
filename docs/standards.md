@@ -2,7 +2,7 @@
 
 lugos follows published standards where they cover a concern. The table below says, for each standard or format, which version lugos follows, the role lugos plays, the parts it covers and the parts it does not, and the tests that are its evidence. Every test runs offline.
 
-The table cannot drift from the code: `scripts/check-standards.ts`, part of the repository's `check` gate, reads it, checks that each evidence path exists, and compares each pinned version (the first value in backticks of the Version column) with the value read from the code or the test fixtures.
+The table cannot drift from the code: `scripts/check-standards.ts`, part of the repository's `check` gate, reads it, checks that each evidence path exists, and compares each pinned version (the first value in backticks of the Version column) with the value read from the code or the test fixtures. An evidence path under `packages/` is relative to the TypeScript tree, `typescript/` ([ADR 0019](decisions/0019-symmetric-language-layout.md), section 2).
 
 ## How strong the evidence is
 

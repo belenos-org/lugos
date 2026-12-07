@@ -1,6 +1,6 @@
 # lugos-evals (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/evals`](../../packages/evals/README.md).
+> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/evals`](../../typescript/packages/evals/README.md).
 
 **Usage tests:** [python/evals/tests/usage/](tests/usage), one complete offline program per task (run a golden set and read its report, read a golden set from JSONL, render a report as Markdown, gate CI on thresholds, measure a flaky agent over several trials, score answers against the expected output, score the tool calls of a run, score abstention, validate structured output, write a scorer of your own, grade answers with a judge model, compare two versions with a pairwise judge, compare a new version with the last report, score production runs in the background, keep scores as feedback records, check that citations were retrieved, forbid sources, turn a production run into a regression case).
 
@@ -60,7 +60,7 @@ assert report.scorers["exactMatch"].mean == 1
 
 ## API surface
 
-Everything public is listed in `lugos.evals.__all__`; the snapshot is [api/python/evals.pyi](../../api/python/evals.pyi).
+Everything public is listed in `lugos.evals.__all__`; the snapshot is [python/api/evals.pyi](../api/evals.pyi).
 
 - `read_cases(text)` and `format_cases(cases)`: JSONL datasets, written as the reference writes them, byte for byte. `JsonCase.fields` keeps every member of a line.
 - `format_report(report)`, `report_to_json(report)`, `report_from_json(value)`: the Markdown and JSON forms of a `GoldenSetReport`.

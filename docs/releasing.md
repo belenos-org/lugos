@@ -28,7 +28,7 @@ Before 1.0.0, write each changeset one level lower than the table of [docs/versi
 
 Check the result before going on:
 
-- every `packages/*/package.json` reads the new version (0.9.0 for the first release), and internal dependencies stay `workspace:*`;
+- every `typescript/packages/*/package.json` reads the new version (0.9.0 for the first release), and internal dependencies stay `workspace:*`;
 - each package has a `CHANGELOG.md` whose new section lists the changesets that were pending;
 - `.changeset/` holds only `config.json` and `README.md`.
 

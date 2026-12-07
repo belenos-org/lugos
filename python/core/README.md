@@ -1,6 +1,6 @@
 # lugos-core (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/core`](../../packages/core/README.md), which stays the reference: its tests at the spec pin are this package's specification ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md)).
+> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/core`](../../typescript/packages/core/README.md), which stays the reference: its tests at the spec pin are this package's specification ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md)).
 
 **Usage tests:** [python/core/tests/usage/](tests/usage), one complete offline program per task, ported from the reference's (answer with a tool, approve a tool call and resume, ask the user a question, cancel a run, continue a conversation, make a run durable, keep a run as JSON, …).
 
@@ -99,7 +99,7 @@ Every value that crosses a process has the reference's JSON form: camelCase keys
 
 ## API surface
 
-Everything public is listed in `lugos.core.__all__`; the snapshot is [api/python/core.pyi](../../api/python/core.pyi).
+Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api/core.pyi](../api/core.pyi).
 
 - **Agents and runs:** `define_agent`, `Agent`, `RunHandle` (iterate it with `async for`, await `run.result`), `RunResult`, `result_from_events`, `Budget`, `Conversation`, `ToolChoice`, `NamedTool`, `OutputSchema`, `StopReason`, `Approvals`.
 - **Events** (`AgentEvent`, one frozen dataclass per variant, consumed with `match`): `RunStarted`, `StepStarted`, `TextDelta`, `ObjectDelta`, `ToolCalled`, `ToolResultReported`, `DecisionMade`, `Interrupted`, `UsageReported`, `RunFinished`, `RunFailed`.

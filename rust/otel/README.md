@@ -26,7 +26,7 @@ assert_eq!(event.attributes["gen_ai.evaluation.score.value"], 1.0);
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/otel.txt`](../../api/rust/otel.txt). The spans, metrics and attributes are the reference's: see [`@lugos/otel`](../../packages/otel/README.md) for their tables.
+The whole surface, one line per item, is [`rust/api/otel.txt`](../api/otel.txt). The spans, metrics and attributes are the reference's: see [`@lugos/otel`](../../typescript/packages/otel/README.md) for their tables.
 
 | Item | What it is |
 |---|---|

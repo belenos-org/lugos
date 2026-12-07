@@ -1,6 +1,6 @@
 # Guide: delegate to a remote agent with `@lugos/a2a`
 
-This guide lets an agent hand a task to another organisation's agent over the A2A 1.0 protocol: the remote agent becomes one lugos tool, a person approves before anything is sent, and a question from the remote agent pauses the run until a person answers. The reference for every option is the [`@lugos/a2a` README](../../packages/a2a/README.md).
+This guide lets an agent hand a task to another organisation's agent over the A2A 1.0 protocol: the remote agent becomes one lugos tool, a person approves before anything is sent, and a question from the remote agent pauses the run until a person answers. The reference for every option is the [`@lugos/a2a` README](../../typescript/packages/a2a/README.md).
 
 ## The problem
 

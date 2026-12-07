@@ -1,6 +1,6 @@
 # Guide: test an agent with `@lugos/testing`
 
-This guide tests the order assistant of the [core guide](core.md) the way lugos tests itself: offline, deterministic, and without stubbing anything lugos does not own. The reference for every helper is the [`@lugos/testing` README](../../packages/testing/README.md).
+This guide tests the order assistant of the [core guide](core.md) the way lugos tests itself: offline, deterministic, and without stubbing anything lugos does not own. The reference for every helper is the [`@lugos/testing` README](../../typescript/packages/testing/README.md).
 
 ## The problem
 

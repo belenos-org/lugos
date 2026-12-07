@@ -14,11 +14,11 @@
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/context#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/typescript/packages/context#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/belenos-org/lugos.git",
-    "directory": "packages/context"
+    "directory": "typescript/packages/context"
   },
   "bugs": {
     "url": "https://github.com/belenos-org/lugos/issues"

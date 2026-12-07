@@ -4,7 +4,7 @@
 
 **Guide:** [Answering from your documents](https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/rag/test/usage), one small offline program per user task (chunk, index, retrieve, filter, search tool, grounded citations), to copy from.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/rag/test/usage), one small offline program per user task (chunk, index, retrieve, filter, search tool, grounded citations), to copy from.
 
 ## Purpose
 

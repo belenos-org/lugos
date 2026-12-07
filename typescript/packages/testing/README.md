@@ -4,7 +4,7 @@
 
 **Guide:** [Testing an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/testing.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/testing/test/usage), one complete, offline program per task (script a model, forbid the network, replay cassettes, check an adapter with a contract suite), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/testing/test/usage), one complete, offline program per task (script a model, forbid the network, replay cassettes, check an adapter with a contract suite), which you can copy.
 
 ## Purpose
 

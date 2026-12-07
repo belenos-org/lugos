@@ -1,6 +1,6 @@
 # lugos-rag (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/rag`](../../packages/rag/README.md): retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing that skips unchanged documents.
+> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/rag`](../../typescript/packages/rag/README.md): retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing that skips unchanged documents.
 
 **Usage tests:** [python/rag/tests/usage/](tests/usage), one complete offline program per task (chunk a Markdown document, index documents, retrieve passages, restrict retrieval with a mandatory filter, give the model a search tool, cite only retrieved passages).
 
@@ -108,7 +108,7 @@ assert output["passages"][0]["source"] == {"title": "Tides"}
 
 ## API surface
 
-Everything public is listed in `lugos.rag.__all__`; the snapshot is [api/python/rag.pyi](../../api/python/rag.pyi). Options are keyword arguments where the reference takes an options object.
+Everything public is listed in `lugos.rag.__all__`; the snapshot is [python/api/rag.pyi](../api/rag.pyi). Options are keyword arguments where the reference takes an options object.
 
 - `chunk_markdown(markdown, options)`: the `Chunk`s (`content`, `heading_path`) of a document, in order. `ChunkOptions(size, overlap)` count Unicode code points; sections start at ATX headings outside fenced code, cuts fall on paragraph, line, then word boundaries, and a fenced block is never split.
 - `index_documents(*, embedder, vectors, chunking, documents, signal=None)`: indexes each `SourceDocument` (`document_id`, `text`, `metadata`) unless its fingerprint is unchanged, and returns an `IndexReport` (`indexed`, `unchanged`). Chunk ids are `<document_id>#<index>`; each chunk carries the document's metadata and its `headingPath`. A wrong embedding count raises `LugosError` `embedding_invalid`.

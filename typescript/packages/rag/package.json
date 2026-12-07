@@ -12,11 +12,11 @@
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/rag#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/typescript/packages/rag#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/belenos-org/lugos.git",
-    "directory": "packages/rag"
+    "directory": "typescript/packages/rag"
   },
   "bugs": {
     "url": "https://github.com/belenos-org/lugos/issues"

@@ -1,10 +1,10 @@
 # Usage registry: `@lugos/elysia`
 
-M10, task T3 (D-1). The usage tests of `@lugos/elysia` in [`packages/elysia/test/usage/`](../../../packages/elysia/test/usage/), what each one documents, and what became of every test that existed before them. The fault reports are [`elysia.baseline.json`](elysia.baseline.json) (T2, on the suite before any change) and [`elysia.writer.json`](elysia.writer.json) (this task, on the final suite), both from the catalogue [`scripts/faults/elysia.json`](../../../scripts/faults/elysia.json).
+M10, task T3 (D-1). The usage tests of `@lugos/elysia` in [`packages/elysia/test/usage/`](../../../typescript/packages/elysia/test/usage/), what each one documents, and what became of every test that existed before them. The fault reports are [`elysia.baseline.json`](elysia.baseline.json) (T2, on the suite before any change) and [`elysia.writer.json`](elysia.writer.json) (this task, on the final suite), both from the catalogue [`scripts/faults/elysia.json`](../../../scripts/faults/elysia.json).
 
 ## User tasks, exports and usage tests
 
-The entry point `@lugos/elysia` exports `lugos`, `LugosOptions` and `LugosApprovals`. `check-usage` reports 3/3 used, 0 excluded, 0 missing, so [`exclusions.json`](../../../packages/elysia/test/usage/exclusions.json) is empty.
+The entry point `@lugos/elysia` exports `lugos`, `LugosOptions` and `LugosApprovals`. `check-usage` reports 3/3 used, 0 excluded, 0 missing, so [`exclusions.json`](../../../typescript/packages/elysia/test/usage/exclusions.json) is empty.
 
 | User task | Exports used | Guide or README section | Usage test |
 |---|---|---|---|
@@ -14,7 +14,7 @@ The entry point `@lugos/elysia` exports `lugos`, `LugosOptions` and `LugosApprov
 | Ask the user through a form (`askTool()`, MCP `ElicitResult`) | `lugos` | README, Resume entries (no guide section runs it over HTTP) | `ask-the-user-through-a-form.test.ts` |
 | Show a reviewer their queue, `GET <prefix>/approvals` | `lugos`, `LugosApprovals` | Guide, [A complete program](../../guides/elysia.md#a-complete-program) (step 2) | `list-the-approval-queue.test.ts` |
 | Keep conversations on the server, keyed by user and thread | `lugos` | README, Security notes (no guide section runs it over HTTP) | `keep-conversations-on-the-server.test.ts` |
-| Serve durable runs and recover one whose process died | `lugos` | README, [Durable runs](../../../packages/elysia/README.md#durable-runs) | `recover-a-durable-run.test.ts` |
+| Serve durable runs and recover one whose process died | `lugos` | README, [Durable runs](../../../typescript/packages/elysia/README.md#durable-runs) | `recover-a-durable-run.test.ts` |
 | Give the plugin a desk of your own and know what each desk refusal becomes | `lugos` | README, Routes and status codes | `wrap-the-approval-desk.test.ts` |
 
 ## Pre-existing tests and their decisions

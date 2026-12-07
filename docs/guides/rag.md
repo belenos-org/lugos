@@ -1,6 +1,6 @@
 # Guide: answer from your documents with `@lugos/rag`
 
-This guide builds a help-centre assistant that answers from a shared document index, sees only the documents of the customer's own workspace, cites what it read, and abstains when nothing relevant is found. The reference for every option is the [`@lugos/rag` README](../../packages/rag/README.md).
+This guide builds a help-centre assistant that answers from a shared document index, sees only the documents of the customer's own workspace, cites what it read, and abstains when nothing relevant is found. The reference for every option is the [`@lugos/rag` README](../../typescript/packages/rag/README.md).
 
 ## The problem
 

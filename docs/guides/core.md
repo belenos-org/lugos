@@ -1,6 +1,6 @@
 # Guide: your first agent with `@lugos/core`
 
-This guide builds an order-status assistant: an agent that answers a customer's question by calling one tool, within limits you set, and that tells you why it stopped. It is the first guide; it needs no other lugos knowledge. The reference for every option is the [`@lugos/core` README](../../packages/core/README.md).
+This guide builds an order-status assistant: an agent that answers a customer's question by calling one tool, within limits you set, and that tells you why it stopped. It is the first guide; it needs no other lugos knowledge. The reference for every option is the [`@lugos/core` README](../../typescript/packages/core/README.md).
 
 ## The problem
 

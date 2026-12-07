@@ -4,7 +4,7 @@
 
 **Guide:** [Compacting, selecting tools and redacting model requests](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/context/test/usage), one complete, runnable program per task (keep a long run inside the context window, offer only the tools a step needs, redact what a model call sends), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/context/test/usage), one complete, runnable program per task (keep a long run inside the context window, offer only the tools a step needs, redact what a model call sends), each run offline in CI.
 
 ## Purpose
 

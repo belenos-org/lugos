@@ -57,7 +57,7 @@ assert_eq!(output, ToolOutput::Value(json!("Lyon")));
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/tools.txt`](../../api/rust/tools.txt). In short:
+The whole surface, one line per item, is [`rust/api/tools.txt`](../api/tools.txt). In short:
 
 | Item | What it is |
 |---|---|

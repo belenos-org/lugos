@@ -4,7 +4,7 @@
 
 **Guide:** [Tracing runs](https://github.com/belenos-org/lugos/blob/main/docs/guides/otel.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [test/usage](https://github.com/belenos-org/lugos/tree/main/packages/otel/test/usage), one small offline program per task an application performs with this package.
+**Usage tests:** [test/usage](https://github.com/belenos-org/lugos/tree/main/typescript/packages/otel/test/usage), one small offline program per task an application performs with this package.
 
 ## Purpose
 

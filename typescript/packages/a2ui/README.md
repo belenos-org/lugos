@@ -4,7 +4,7 @@
 
 **Guide:** [Rendering an answer as an interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2ui.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [packages/a2ui/test/usage/](https://github.com/belenos-org/lugos/tree/main/packages/a2ui/test/usage), one complete offline program per task: read a closed catalogue, describe properties with the schema subset, check a surface before rendering, let the model repair an invalid interface, and send only valid surfaces to the client.
+**Usage tests:** [packages/a2ui/test/usage/](https://github.com/belenos-org/lugos/tree/main/typescript/packages/a2ui/test/usage), one complete offline program per task: read a closed catalogue, describe properties with the schema subset, check a surface before rendering, let the model repair an invalid interface, and send only valid surfaces to the client.
 
 ## Purpose
 

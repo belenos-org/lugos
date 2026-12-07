@@ -72,6 +72,8 @@ All packages share one version and are released together; [Versioning and the pu
 
 **Python and Rust.** [`python/`](python/README.md) and [`rust/`](rust/README.md) hold hand-written, idiomatic implementations of `core`, `testing`, `provider-http`, `tools`, `hitl`, `rag`, `evals` and `otel` (pre-alpha, not published). The TypeScript packages are the reference: their tests are the specification, counted by a parity map per language ([`conformance/parity/`](conformance/parity/python.md)); fixtures the reference writes are reproduced byte for byte; a durable run interrupted in one language resumes in another; and each intended difference is listed in [`conformance/divergences.md`](conformance/divergences.md) with its reason ([ADR 0018](docs/decisions/0018-multi-language-ports.md)).
 
+**Repository layout.** One folder per language ([ADR 0019](docs/decisions/0019-symmetric-language-layout.md)): [`typescript/`](typescript/AGENTS.md) holds the reference, its packages under `typescript/packages/`, their API snapshots under `typescript/api/` and the runnable examples under `typescript/examples/`; [`python/`](python/README.md) and [`rust/`](rust/README.md) each hold an implementation and its API snapshots under `api/`. What the languages share stays at the root: the cross-language suite in [`conformance/`](conformance/divergences.md), the documents in [`docs/`](docs/), the gates in [`scripts/`](scripts/AGENTS.md), and the Bun workspace that runs them (`package.json`, `bun.lock`, `biome.json`, `vitest.config.ts`).
+
 ---
 
 ## Quick look
@@ -125,7 +127,7 @@ console.log(output, usage, stopReason)
 
 ### `@lugos/core`
 
-The run loop: the model decides, tools act, middleware governs. See the [package README](packages/core/README.md) for the full API.
+The run loop: the model decides, tools act, middleware governs. See the [package README](typescript/packages/core/README.md) for the full API.
 
 - **`defineAgent`.** Name, static instructions, model, tools, middleware, optional typed output, budget, and injectable `clock` and `ids`. It validates the configuration and performs no I/O.
 - **Model-driven tool loop.** The model chooses tools. The tool calls of one reply run concurrently (`maxParallelTools`, default 4), and their results go back to the model in call order until it answers or a limit is reached. An unknown tool, invalid input, a thrown error or a denial goes back to the model as a coded tool error `{ code, message }` (`unknown_tool`, `input_invalid`, `tool_failed`, `denied`, and `output_invalid` or `tool_timeout` from `@lugos/tools`); a tool can return one itself with `toolError(code, message)`, and `isToolError(value)` tells such a value from a plain object of the same shape.
@@ -189,7 +191,7 @@ export type StepContext<Context = unknown> = {
 
 ### `@lugos/provider-http`
 
-One adapter for HTTP inference endpoints in three wire formats, whether hosted in the EU or self-hosted. See the [package README](packages/provider-http/README.md) and the [wire-format matrix](docs/context/wire-formats.md).
+One adapter for HTTP inference endpoints in three wire formats, whether hosted in the EU or self-hosted. See the [package README](typescript/packages/provider-http/README.md) and the [wire-format matrix](docs/context/wire-formats.md).
 
 - **Chat completions** with SSE streaming, tool calls and JSON-schema structured output.
 - **Open Responses** 2026-04-24 (`provider.responses(modelId)`), the second wire format: stateless, with the whole history at each model call, `store: false` and no stored item referenced; refusals and annotations are dropped, and reasoning items with encrypted content are kept as *provider data* and sent back; with `reasoningText: true`, so is raw reasoning text, for servers that return no encrypted content. `max_output_tokens` is sent as is, even below 16, so on a server that refuses that a run near the end of its budget may end with `run.error` instead of `budget`.
@@ -237,7 +239,7 @@ httpProvider({ baseURL: 'https://inference.example.com/v1', maxTokensField: 'max
 
 ### `@lugos/models`
 
-Keeps an agent answering when a provider fails, without a change to the core. See the [package README](packages/models/README.md).
+Keeps an agent answering when a provider fails, without a change to the core. See the [package README](typescript/packages/models/README.md).
 
 - **`fallbackModel(ports, { shouldFallBack?, onFallBack? })`** moves a model call to the next port when the current one fails before its first part, by default only on a failure marked `retryable: true`. Once a part was yielded, a failure passes through; a finish, a refusal included, is never a reason to fall back, and an aborted model call never falls back.
 - **`routedModel(choose, { id })`** streams each model call from the port your `choose(request)` returns.
@@ -248,7 +250,7 @@ Keeps an agent answering when a provider fails, without a change to the core. Se
 
 ### `@lugos/context`
 
-Controls what each model call sends, over the core's `prepareModel` hook, never what the run keeps. See the [package README](packages/context/README.md).
+Controls what each model call sends, over the core's `prepareModel` hook, never what the run keeps. See the [package README](typescript/packages/context/README.md).
 
 - **`compaction({ trigger, summarize, keepSteps, chunkSteps, memo, namespace?, onUsage? })`** replaces the oldest steps of a long request with one user message holding your summarizer's summary, once your trigger holds; it keeps the last `keepSteps` steps without their provider data, moves the cut by whole chunks of `chunkSteps` steps, never separates a tool call from its result, and memoises each summary in your `memo`. The summarizer's usage goes to your `onUsage`, never to the run's budget.
 - **`toolSelection({ select, always?, endOn? })`** offers at each step only the tools your `select` names; a hidden tool the model calls anyway gets `tool_not_offered` and never runs. Selection is not an authorization boundary across a recovery from a `reply` save point: deny in `beforeTool` what a tenant may not do.
@@ -257,7 +259,7 @@ Controls what each model call sends, over the core's `prepareModel` hook, never 
 
 ### `@lugos/tools`
 
-Tools are typed, bounded and honest about what they do. See the [package README](packages/tools/README.md).
+Tools are typed, bounded and honest about what they do. See the [package README](typescript/packages/tools/README.md).
 
 - **`defineTool`** returns a plain core `Tool`, so any agent accepts it.
 - **Schemas.** The input is a Standard Schema that also implements Standard JSON Schema (for example `zod` 4), or a JSON Schema plus a Standard Schema validator. The model sees its draft 2020-12 JSON Schema, the input is validated before `execute` runs, and `execute` receives it typed. An optional `output` schema validates the result: a refused value goes back as `output_invalid` and the run continues. A `toolError(…)` value passes through unchanged; a plain `{ code, message }` object is a value, checked by the schema. Only tools with an `output` schema have their results validated, so give one to an end tool.
@@ -269,7 +271,7 @@ Tools are typed, bounded and honest about what they do. See the [package README]
 
 ### `@lugos/rag`
 
-Retrieval that can't be talked out of its boundaries. See the [package README](packages/rag/README.md).
+Retrieval that can't be talked out of its boundaries. See the [package README](typescript/packages/rag/README.md).
 
 - **Mandatory filters.** A retriever's mandatory filter, such as `[{ status: 'published' }]` or a function of the run's `context`, always comes first; caller and model clauses are added after it and can never replace it. Every hit is checked again, so even a vector store that ignores filters cannot leak a passage. An empty mandatory filter throws.
 - **Citations and abstention.** Every passage carries `id`, `documentId`, `content`, `similarity` and the `source` metadata you choose to expose. Below `minSimilarity`, which you calibrate for your embedding model, the result is `{ abstain: true, passages: [] }`.
@@ -281,7 +283,7 @@ Retrieval that can't be talked out of its boundaries. See the [package README](p
 
 ### `@lugos/hitl`
 
-Humans stay in charge of what matters. See the [package README](packages/hitl/README.md).
+Humans stay in charge of what matters. See the [package README](typescript/packages/hitl/README.md).
 
 - **Approval desk.** `createApprovals({ store, clock })` records the approval requests of an interrupted run with assignees and a time to live, answers them, lists each assignee's queue and returns the options to resume the run.
 - **What the reviewer sees.** Each record carries the tool's `effect` (`read`, `write` or `external`; none for a `beforeModel` interrupt) and the request's own reason as `requestReason`, apart from the reason of a denied answer.
@@ -325,7 +327,7 @@ Humans stay in charge of what matters. See the [package README](packages/hitl/RE
 
 ### `@lugos/governance`
 
-The mechanisms an application's governance needs, outside the core. See the [package README](packages/governance/README.md).
+The mechanisms an application's governance needs, outside the core. See the [package README](typescript/packages/governance/README.md).
 
 - **Managed stores.** `ManagedRunStore`, `ManagedApprovalStore` and `ManagedConversationStore` are store adapters that also `delete` a record by id, `prune` records last written before a time, and `list` summaries with closed filters and a cursor, each method taking an optional last scope `{ tenant, labels }`. They are extension types: the core and its ports do not change, and a managed store goes wherever a store goes. Your database adapter runs the lifecycle contracts of `@lugos/testing/contracts`.
 - **Tenants and subjects.** A tenant partitions every method; an absent tenant is its own partition, never a wildcard. `scoped(store, scope)` binds a scope once per request; record labels such as `{ subject }` let `forget(stores, { labels, scope })` delete every record of one person, runs first, then approvals, then conversations, so that no decided request can be decided again.
@@ -335,12 +337,12 @@ The mechanisms an application's governance needs, outside the core. See the [pac
 
 ### `@lugos/evals`
 
-Measure an agent offline. See the [package README](packages/evals/README.md).
+Measure an agent offline. See the [package README](typescript/packages/evals/README.md).
 
 - **Deterministic scorers:** `abstainedCorrectly`, `citationsInContext`, `noForbiddenSource`, and `schemaValid`, plus `defineScorer` for your own. A scorer reads a run's events and `RunResult` and returns a score in [0, 1].
 - **Unscorable cases** are reported as *not scored*, never silently as zero.
 - **`runGoldenSet({ cases, run, scorers })`** runs the cases one after another and returns a JSON report with, per scorer, the mean over scored cases and the scored and not-scored counts. A deterministic run gives the same report every time.
-- **Example.** [`examples/golden-set`](examples/golden-set/README.md) runs a 30-question golden set offline, with a scripted model and a deterministic embedder.
+- **Example.** [`typescript/examples/golden-set`](typescript/examples/golden-set/README.md) runs a 30-question golden set offline, with a scripted model and a deterministic embedder.
 - **Datasets.** `readCases(text)` reads JSONL text (one case per line, in file order) that you version with your code; a malformed line or a repeated `id` throws `LugosConfigError` naming the line. It touches no file system.
 - **Markdown reports.** `formatReport(report)` renders a report as deterministic Markdown, with no date: the same report gives the same bytes.
 - **CI thresholds.** `checkThresholds(report, { [scorer]: minimum })` returns one check per scorer; a scorer with no scored case fails, and not-scored cases never count as 0. Failing the CI job is your script's decision.
@@ -348,7 +350,7 @@ Measure an agent offline. See the [package README](packages/evals/README.md).
 
 ### `@lugos/otel`
 
-Traces runs with OpenTelemetry, only when you ask. See the [package README](packages/otel/README.md).
+Traces runs with OpenTelemetry, only when you ask. See the [package README](typescript/packages/otel/README.md).
 
 - **`tracedAgent(agent, { tracer })`** returns an agent whose runs re-yield the inner agent's events unchanged and record spans derived from them, in the tracer you pass: `invoke_agent {agent}` (INTERNAL), one `chat {model}` (CLIENT) per step and one `execute_tool {tool}` (INTERNAL) per tool call, children of the agent span, with the attributes of the GenAI semantic conventions `v0.1.0` (`GEN_AI_SEMCONV`) and the run's usage.
 - **Nothing without it.** lugos never reads the global tracer provider or the active context; `parent` sets the agent span's parent explicitly. `@opentelemetry/api` is a peer dependency, and you bring your own SDK and exporter.
@@ -361,7 +363,7 @@ Traces runs with OpenTelemetry, only when you ask. See the [package README](pack
 
 ### `@lugos/ag-ui`
 
-Streams a run to any AG-UI 1.0 client. See the [package README](packages/ag-ui/README.md).
+Streams a run to any AG-UI 1.0 client. See the [package README](typescript/packages/ag-ui/README.md).
 
 - **`aguiEvents`** is a pure mapping of a run's events to AG-UI events, with the client's `threadId` and `runId`: text messages, steps, tool calls and results, usage as a `CUSTOM` event, and a clean end (`success`, `cancelled`, `interrupt` or `RUN_ERROR`). The same events always give the same AG-UI events.
 - **`aguiHandler`** takes a `Request` whose body is a `RunAgentInput` and returns a `Response` streaming Server-Sent Events, one event per frame, on any Web-standard server. The application's `start` hook chooses the input, context and per-run model, or refuses with a `Response` such as 401 or 429.
@@ -377,7 +379,7 @@ Streams a run to any AG-UI 1.0 client. See the [package README](packages/ag-ui/R
 
 ### `@lugos/a2ui`
 
-Agents show interfaces that a renderer can trust. See the [package README](packages/a2ui/README.md).
+Agents show interfaces that a renderer can trust. See the [package README](typescript/packages/a2ui/README.md).
 
 - **Closed catalogue.** `readCatalog` reads the application's own A2UI v1.0 catalogue, shipped as JSON and never fetched. A component, property or common type it does not declare is refused.
 - **Validation as values.** `checkMessages` returns the errors of a payload, with A2UI codes and JSON Pointer paths, and never throws. It checks the schema and the integrity rules: one root, unique ids, resolved references, everything reachable, no cycle, allowed parents and children.
@@ -386,7 +388,7 @@ Agents show interfaces that a renderer can trust. See the [package README](packa
 
 ### `@lugos/mcp`
 
-Uses an MCP server's tools from a lugos agent. See the [package README](packages/mcp/README.md).
+Uses an MCP server's tools from a lugos agent. See the [package README](typescript/packages/mcp/README.md).
 
 - **`connectMcp({ url, fetch })`** connects to a server speaking MCP 2026-07-28, through the official TypeScript client SDK and the `fetch` you pass, lists its tools once and returns them as lugos tools, with `close()`. A server that cannot be reached or does not speak 2026-07-28 rejects with `LugosError` code `mcp_unavailable`. Importing the package touches no global and makes no request; the first `connectMcp` loads the SDK, whose zod adds two `globalThis` keys.
 - **Names are never rewritten.** A tool's name is `prefix + MCP name`; an invalid, too long or repeated name rejects with `LugosConfigError`, and `include` drops tools.
@@ -399,7 +401,7 @@ Uses an MCP server's tools from a lugos agent. See the [package README](packages
 
 ### `@lugos/a2a`
 
-Uses a remote A2A 1.0 agent from a lugos agent. See the [package README](packages/a2a/README.md).
+Uses a remote A2A 1.0 agent from a lugos agent. See the [package README](typescript/packages/a2a/README.md).
 
 - **`connectA2a({ url, fetch })`** reads the agent card once at `<url>/.well-known/agent-card.json`, through the official A2A JavaScript SDK (`@a2a-js/sdk` 1.3.0) and the `fetch` you pass, and returns `{ tool, card }`: the remote agent as one lugos tool. A card that cannot be read or offers no JSON-RPC interface at A2A 1.0 rejects with `LugosError` code `a2a_unavailable`. Importing the package touches no global and makes no request.
 - **Only where you said.** The card's JSON-RPC endpoint must be on the URL's origin, or on one you list in `origins`, else `connectA2a` rejects with `LugosConfigError`; no redirect is followed; `headers` is read at each request and may not set `A2A-Version` or `Content-Type`.
@@ -411,7 +413,7 @@ Uses a remote A2A 1.0 agent from a lugos agent. See the [package README](package
 
 ### `@lugos/testing`
 
-See the [package README](packages/testing/README.md).
+See the [package README](typescript/packages/testing/README.md).
 
 - **`fakeModel(script)`** gives deterministic scripted replies, tool calls and usage, and records every request it receives.
 - **`recordReplay({ dir, mode, redactHeaders? })`** records real HTTP exchanges once into JSON cassettes, with secrets and the headers you list in `redactHeaders` redacted, then replays them offline. It returns a fetch function and never patches the global one.
@@ -428,7 +430,7 @@ See the [package README](packages/testing/README.md).
 
 ### `@lugos/elysia`
 
-Mounts agents in an Elysia 1.4 application. See the [package README](packages/elysia/README.md).
+Mounts agents in an Elysia 1.4 application. See the [package README](typescript/packages/elysia/README.md).
 
 - **Runs.** `POST <prefix>/agents/:name/runs` is the AG-UI endpoint of each agent, served by `aguiHandler`: a new run, cancelled when the client disconnects, or the resume of an interrupted run when the body carries `resume` entries.
 - **Approvals.** `GET <prefix>/approvals` returns the caller's queue. Answers are written only by a resume, after every check: the actor first, then the named requests, then `canAnswer(actor, record, answer)` for each one, which sees the planned answer so an application can allow approving but refuse editing. A run resumes once, and only on its own agent's route.
@@ -488,15 +490,15 @@ app.listen(3000)
 
 Each example runs offline in CI, with scripted models.
 
-- [`examples/agent-with-tool`](examples/agent-with-tool): an agent with one tool, on Bun and Node.
-- [`examples/golden-set`](examples/golden-set/README.md): a 30-question golden set scored with the deterministic scorers.
-- [`examples/reader-conversation`](examples/reader-conversation/README.md): a reader asks questions through the official AG-UI client and gets A2UI answer cards whose citations can only name published passages the run retrieved, under the mandatory filter and the grounding guard. The agent runs in tool-only mode: a run ends only on its `answer` tool, and free text never reaches the client. Follow-ups are answered from a conversation stored on the server under the reader and the thread, and an ambiguous follow-up makes the model `ask` the reader with a form that a resume answers. Its 30-question golden set is read from JSONL, rendered as Markdown reports and checked against thresholds.
-- [`examples/compacted-thinking`](examples/compacted-thinking): a Messages-format transcript with thinking blocks, compacted and sent through the Messages model over a generated cassette: no thinking block follows the summary and each tool use is followed by its result.
-- [`examples/shared-redaction`](examples/shared-redaction): one redaction function for model requests and trace content.
-- [`examples/governed-run`](examples/governed-run): a durable run with an approval over stores sealed with the tenant's key, audited and bound to one tenant and subject, killed after a save point, recovered, approved and resumed; then its subject is forgotten.
-- [`examples/trace-propagation`](examples/trace-propagation): two concurrent traced runs put their own trace context on their model, A2A and MCP requests through per-run carriers.
-- [`examples/subagent-approval`](examples/subagent-approval): a subagent's approval surfaces in its parent's run, and its carry reaches no AG-UI client.
-- [`examples/summary-to-validate`](examples/summary-to-validate/README.md): publishing a drafted summary needs approval; an editor approves it, edits it or denies it from an A2UI approval surface, possibly after a restart, and the run resumes once.
+- [`typescript/examples/agent-with-tool`](typescript/examples/agent-with-tool): an agent with one tool, on Bun and Node.
+- [`typescript/examples/golden-set`](typescript/examples/golden-set/README.md): a 30-question golden set scored with the deterministic scorers.
+- [`typescript/examples/reader-conversation`](typescript/examples/reader-conversation/README.md): a reader asks questions through the official AG-UI client and gets A2UI answer cards whose citations can only name published passages the run retrieved, under the mandatory filter and the grounding guard. The agent runs in tool-only mode: a run ends only on its `answer` tool, and free text never reaches the client. Follow-ups are answered from a conversation stored on the server under the reader and the thread, and an ambiguous follow-up makes the model `ask` the reader with a form that a resume answers. Its 30-question golden set is read from JSONL, rendered as Markdown reports and checked against thresholds.
+- [`typescript/examples/compacted-thinking`](typescript/examples/compacted-thinking): a Messages-format transcript with thinking blocks, compacted and sent through the Messages model over a generated cassette: no thinking block follows the summary and each tool use is followed by its result.
+- [`typescript/examples/shared-redaction`](typescript/examples/shared-redaction): one redaction function for model requests and trace content.
+- [`typescript/examples/governed-run`](typescript/examples/governed-run): a durable run with an approval over stores sealed with the tenant's key, audited and bound to one tenant and subject, killed after a save point, recovered, approved and resumed; then its subject is forgotten.
+- [`typescript/examples/trace-propagation`](typescript/examples/trace-propagation): two concurrent traced runs put their own trace context on their model, A2A and MCP requests through per-run carriers.
+- [`typescript/examples/subagent-approval`](typescript/examples/subagent-approval): a subagent's approval surfaces in its parent's run, and its carry reaches no AG-UI client.
+- [`typescript/examples/summary-to-validate`](typescript/examples/summary-to-validate/README.md): publishing a drafted summary needs approval; an editor approves it, edits it or denies it from an A2UI approval surface, possibly after a restart, and the run resumes once.
 
 ---
 

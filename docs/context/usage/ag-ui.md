@@ -4,7 +4,7 @@ Written by the T3 writer (task lugos-aj9.3). The fault catalogue is [`scripts/fa
 
 ## User tasks, exports, guide and usage tests
 
-All usage tests are in [`packages/ag-ui/test/usage/`](../../../packages/ag-ui/test/usage/). They import lugos only through `@lugos/ag-ui`, `@lugos/core` and `@lugos/testing`, and run offline with fake models.
+All usage tests are in [`packages/ag-ui/test/usage/`](../../../typescript/packages/ag-ui/test/usage/). They import lugos only through `@lugos/ag-ui`, `@lugos/core` and `@lugos/testing`, and run offline with fake models.
 
 | User task | Exports used | Guide or README section | Usage test |
 |---|---|---|---|
@@ -19,7 +19,7 @@ All usage tests are in [`packages/ag-ui/test/usage/`](../../../packages/ag-ui/te
 | Show a rich view for some events (activities) | `aguiHandler`, `AguiActivity` | README, "The handler's options" | `show-tool-results-as-activities.test.ts` |
 | Serve a durable run, recover unrecorded requests and an unknown outcome | `aguiHandler`, `AguiUnrecorded`, `AguiRequestContext`, `InterruptEvent` | README, "Durable runs" | `serve-a-durable-run.test.ts` |
 
-**Export coverage** (`check-usage`): `@lugos/ag-ui .: 18/18 used, 0 excluded, 0 missing`. **Exclusions:** none; [`exclusions.json`](../../../packages/ag-ui/test/usage/exclusions.json) is `{}`.
+**Export coverage** (`check-usage`): `@lugos/ag-ui .: 18/18 used, 0 excluded, 0 missing`. **Exclusions:** none; [`exclusions.json`](../../../typescript/packages/ag-ui/test/usage/exclusions.json) is `{}`.
 
 Tool-only answer mode (`endOn`) and held text (`streamText: 'held'`) are core options (`defineAgent`), documented by the usage tests of `@lugos/core`; their AG-UI effect is shown by the FR-TC7 and FR-HT3 acceptance tests, which must read through the official client, and no usage test of this package repeats them. A cold reader (T6) given only this package's usage tests should therefore not be expected to know these options; the README's "What reaches the browser" states the AG-UI consequence (render `RUN_FINISHED.result`, never `TOOL_CALL_ARGS`).
 

@@ -1,6 +1,6 @@
 # lugos-tools (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/tools`](../../packages/tools/README.md).
+> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/tools`](../../typescript/packages/tools/README.md).
 
 **Usage tests:** [python/tools/tests/usage/](tests/usage), one complete offline program per task (define a tool from a schema, bring your own JSON Schema, validate what a tool returns, report a failure to the model, bound a tool call in time, cap its result, ask approval, declare it idempotent, retry an idempotent tool, fix a refused definition, plan a long run with a todo list, delegate a task to a subagent).
 
@@ -100,7 +100,7 @@ asyncio.run(main())
 
 ## API surface
 
-Everything public is listed in `lugos.tools.__all__`; the snapshot is [api/python/tools.pyi](../../api/python/tools.pyi).
+Everything public is listed in `lugos.tools.__all__`; the snapshot is [python/api/tools.pyi](../api/tools.pyi).
 
 - `define_tool(*, name, description, input, effect, execute, output, idempotent, needs_approval, timeout_ms, timeout_signal, max_result_bytes)`: returns a core `Tool` whose `input_schema` is `input.schema`, given as is, and whose validator is `input.validate`. `output` validates what `execute` returns (a refused value becomes `output_invalid`); `timeout_ms` bounds a tool call (`tool_timeout`, at once, the work left running); `max_result_bytes` caps the UTF-8 size of the result's JSON text. Raises `LugosConfigError` for an input schema that is not a JSON object of JSON data, a `timeout_ms` that is not a positive number, or a `max_result_bytes` that is not an integer of at least 64.
 - `ToolInputSchema(schema, validate)`: the JSON Schema the model sees and the validator that gives `execute` its value.

@@ -1,6 +1,6 @@
 # Guide: measure an agent with `@lugos/evals`
 
-This guide measures the help-centre assistant of the [rag guide](rag.md) on a golden set: does it abstain when it should, does it cite only what it retrieved, does it ever touch another workspace's documents? The result is a JSON report, a Markdown table and thresholds a CI job can enforce. The reference for every option is the [`@lugos/evals` README](../../packages/evals/README.md).
+This guide measures the help-centre assistant of the [rag guide](rag.md) on a golden set: does it abstain when it should, does it cite only what it retrieved, does it ever touch another workspace's documents? The result is a JSON report, a Markdown table and thresholds a CI job can enforce. The reference for every option is the [`@lugos/evals` README](../../typescript/packages/evals/README.md).
 
 ## The problem
 

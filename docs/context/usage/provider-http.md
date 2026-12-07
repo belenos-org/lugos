@@ -18,7 +18,7 @@ FR-USE4: every fault caught in the baseline is caught in the final report; none 
 
 ## User tasks → exports → guide → usage test
 
-All files are in [`packages/provider-http/test/usage/`](../../../packages/provider-http/test/usage/). Guide: [docs/guides/provider-http.md](../../guides/provider-http.md). Reference: the [package README](../../../packages/provider-http/README.md).
+All files are in [`packages/provider-http/test/usage/`](../../../typescript/packages/provider-http/test/usage/). Guide: [docs/guides/provider-http.md](../../guides/provider-http.md). Reference: the [package README](../../../typescript/packages/provider-http/README.md).
 
 | User task | Exports | Guide or README section | Usage test |
 |---|---|---|---|
@@ -38,7 +38,7 @@ All files are in [`packages/provider-http/test/usage/`](../../../packages/provid
 | Tell why a model call failed (context overflow, rate limit, quota, overload) and whether to retry it (added in M12 T4) | `httpProvider`, `Fetch`, `ProviderError` | Guide: Failure cases; README: Error codes | `branch-on-why-a-model-call-failed.test.ts` |
 | Use a provider's prompt cache through `body`: the Messages API's `cache_control`, a `prompt_cache_key` per tenant (added in M13 T10) | `httpProvider`, `Fetch`, `JsonObject` | Guide: Use a provider's prompt cache; README: Cache hints | `use-a-provider-prompt-cache.test.ts` |
 
-**Exclusions** ([`exclusions.json`](../../../packages/provider-http/test/usage/exclusions.json)): `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
+**Exclusions** ([`exclusions.json`](../../../typescript/packages/provider-http/test/usage/exclusions.json)): `ProviderErrorOptions`, the constructor options of `ProviderError`, which only the adapter builds.
 
 ## Pre-existing tests and their decisions
 

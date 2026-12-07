@@ -1,6 +1,6 @@
 # @lugos/mcp: usage registry (M10, D-1)
 
-The usage tests of `@lugos/mcp` live in [`packages/mcp/test/usage/`](../../../packages/mcp/test/usage/). This registry maps the package's user tasks to its exports, the guide and the tests; it records the decision taken on each test that existed before M10, and the fault reports: the baseline [`mcp.baseline.json`](mcp.baseline.json) (T2, on the suite before any change) and the writer's [`mcp.writer.json`](mcp.writer.json) (T3, on the final suite), both from the catalogue [`scripts/faults/mcp.json`](../../../scripts/faults/mcp.json).
+The usage tests of `@lugos/mcp` live in [`packages/mcp/test/usage/`](../../../typescript/packages/mcp/test/usage/). This registry maps the package's user tasks to its exports, the guide and the tests; it records the decision taken on each test that existed before M10, and the fault reports: the baseline [`mcp.baseline.json`](mcp.baseline.json) (T2, on the suite before any change) and the writer's [`mcp.writer.json`](mcp.writer.json) (T3, on the final suite), both from the catalogue [`scripts/faults/mcp.json`](../../../scripts/faults/mcp.json).
 
 ## User tasks
 
@@ -10,14 +10,14 @@ The usage tests of `@lugos/mcp` live in [`packages/mcp/test/usage/`](../../../pa
 | Decide what a server's tools may do (effects, trust, approval, include) | `connectMcp`, `McpOptions`, `McpToolInfo`, `Fetch` | README "Effects"; guide "A complete program" | `decide-effects-and-approval.test.ts` |
 | Keep tool names valid and apart from your own | `connectMcp`, `Fetch` | guide "Failure cases" | `keep-tool-names-apart.test.ts` |
 | Read what the model receives from a tool call | `connectMcp`, `Fetch` | README "API surface" (last paragraph); guide "Failure cases" | `read-tool-results.test.ts` |
-| Put the run's trace context in each `tools/call` request's `_meta` (added in M14 T9) | `connectMcp`, `McpOptions` (`meta`) | guide "Propagate trace context to the server"; README "Options" | none in `usage/`: `meta` is an option, not an export; [`examples/trace-propagation/trace-propagation.test.ts`](../../../examples/trace-propagation/trace-propagation.test.ts) holds FR-GOV26 |
+| Put the run's trace context in each `tools/call` request's `_meta` (added in M14 T9) | `connectMcp`, `McpOptions` (`meta`) | guide "Propagate trace context to the server"; README "Options" | none in `usage/`: `meta` is an option, not an export; [`examples/trace-propagation/trace-propagation.test.ts`](../../../typescript/examples/trace-propagation/trace-propagation.test.ts) holds FR-GOV26 |
 | Stop a run while a tool call is in flight | `connectMcp`, `Fetch` | guide "Failure cases" (`aborted`) | `abort-a-tool-call.test.ts` |
 | Answer or deny a server's question, across processes | `connectMcp`, `Fetch` | README "Server questions (input-required rounds)" | `answer-a-server-question.test.ts` |
 | Follow several questions and rounds; bound them with `maxRounds` | `connectMcp`, `Fetch` | README "Server questions", items "Rounds" and "What lugos does not answer" | `follow-rounds-of-questions.test.ts` |
 | Handle a server that is unreachable or speaks another version | `connectMcp` (dynamic import of the entry point) | guide "Failure cases" (`mcp_unavailable`) | `handle-an-unavailable-server.test.ts` |
 | Recover a question in a durable run after a crash (`@lugos/hitl` desk) | `connectMcp`, `Fetch` | README "Server questions", items "`requestState` is sensitive" and "After a crash" | `recover-a-question-in-a-durable-run.test.ts` |
 
-Export coverage (`check-usage`): `@lugos/mcp .: 5/5 used, 0 excluded, 0 missing`. [`exclusions.json`](../../../packages/mcp/test/usage/exclusions.json) is empty: every export is used.
+Export coverage (`check-usage`): `@lugos/mcp .: 5/5 used, 0 excluded, 0 missing`. [`exclusions.json`](../../../typescript/packages/mcp/test/usage/exclusions.json) is empty: every export is used.
 
 ## Criterion IDs
 

@@ -38,7 +38,7 @@ assert!(matches!(&events[0], AgentEvent::RunStarted { run_id, .. } if run_id == 
 
 ## API surface
 
-The whole surface, one line per item, is [`api/rust/testing.txt`](../../api/rust/testing.txt). In short:
+The whole surface, one line per item, is [`rust/api/testing.txt`](../api/testing.txt). In short:
 
 | Item | What it is |
 |---|---|

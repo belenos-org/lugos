@@ -15,11 +15,11 @@
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/governance#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/typescript/packages/governance#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/belenos-org/lugos.git",
-    "directory": "packages/governance"
+    "directory": "typescript/packages/governance"
   },
   "bugs": {
     "url": "https://github.com/belenos-org/lugos/issues"

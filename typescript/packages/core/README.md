@@ -4,7 +4,7 @@
 
 **Guide:** [Your first agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/core.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/core/test/usage) holds one complete, offline program per user task (answer with a tool, limit tokens, cancel, approve and resume, durable runs and more), each named after what it shows.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/core/test/usage) holds one complete, offline program per user task (answer with a tool, limit tokens, cancel, approve and resume, durable runs and more), each named after what it shows.
 
 ## Purpose
 

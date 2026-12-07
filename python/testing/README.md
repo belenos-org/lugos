@@ -1,6 +1,6 @@
 # lugos-testing (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2: the Python implementation of [`@lugos/testing`](../../packages/testing/README.md) ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9).
+> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2: the Python implementation of [`@lugos/testing`](../../typescript/packages/testing/README.md) ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9).
 
 **Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store, an approval store or a prompt source with its contract, check a managed store with the lifecycle contracts, keep conversations per tenant in memory, compare JSON across languages).
 
@@ -53,7 +53,7 @@ In a test suite, derive every test class from `OfflineTestCase` or `OfflineAsync
 
 ## API surface
 
-Everything public is listed in `lugos.testing.__all__`; the snapshot is [api/python/testing.pyi](../../api/python/testing.pyi).
+Everything public is listed in `lugos.testing.__all__`; the snapshot is [python/api/testing.pyi](../api/testing.pyi).
 
 - **Scripted model:** `fake_model`, `FakeModel`, `Turn`.
 - **Clock, ids and draws:** `fixed_clock`, `sequential_ids`, `seeded_random`, `SeededRandom`.

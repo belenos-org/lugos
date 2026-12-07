@@ -1,6 +1,6 @@
 # Guide: let a human approve with `@lugos/hitl`
 
-This guide builds a refund assistant whose large refunds wait for a person in the finance team: the run pauses, the request survives a restart, a reviewer approves or edits it, and the run resumes exactly once. The reference for every option is the [`@lugos/hitl` README](../../packages/hitl/README.md).
+This guide builds a refund assistant whose large refunds wait for a person in the finance team: the run pauses, the request survives a restart, a reviewer approves or edits it, and the run resumes exactly once. The reference for every option is the [`@lugos/hitl` README](../../typescript/packages/hitl/README.md).
 
 ## The problem
 

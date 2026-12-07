@@ -1,6 +1,6 @@
 # Guide: serve agents over HTTP with `@lugos/elysia`
 
-This guide mounts an agent in an Elysia application: a writer starts a run from a browser, the run pauses before it publishes, an editor finds the request in a queue and approves it, and the run finishes. The reference for every option, route and status code is the [`@lugos/elysia` README](../../packages/elysia/README.md).
+This guide mounts an agent in an Elysia application: a writer starts a run from a browser, the run pauses before it publishes, an editor finds the request in a queue and approves it, and the run finishes. The reference for every option, route and status code is the [`@lugos/elysia` README](../../typescript/packages/elysia/README.md).
 
 ## The problem
 

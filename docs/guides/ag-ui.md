@@ -1,6 +1,6 @@
 # Guide: stream a run to a web client with `@lugos/ag-ui`
 
-This guide serves an agent to a browser over AG-UI: the client posts a question, receives the run as Server-Sent Events, and answers an approval request from the page, which resumes the run on the server. The reference for every option is the [`@lugos/ag-ui` README](../../packages/ag-ui/README.md).
+This guide serves an agent to a browser over AG-UI: the client posts a question, receives the run as Server-Sent Events, and answers an approval request from the page, which resumes the run on the server. The reference for every option is the [`@lugos/ag-ui` README](../../typescript/packages/ag-ui/README.md).
 
 ## The problem
 

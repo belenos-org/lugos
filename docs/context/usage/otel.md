@@ -4,19 +4,19 @@ M10 deliverable D-1 for `@lugos/otel` (task T3). The fault catalogue is [`script
 
 ## User tasks, exports, guide and usage tests
 
-The entry point `@lugos/otel` exports `tracedAgent`, `TraceOptions` and `GEN_AI_SEMCONV`. All three are used by usage tests; [`exclusions.json`](../../../packages/otel/test/usage/exclusions.json) lists none.
+The entry point `@lugos/otel` exports `tracedAgent`, `TraceOptions` and `GEN_AI_SEMCONV`. All three are used by usage tests; [`exclusions.json`](../../../typescript/packages/otel/test/usage/exclusions.json) lists none.
 
 | User task | Exports used | Guide section ([otel.md](../../guides/otel.md)) | Usage test |
 |---|---|---|---|
-| Trace an agent's runs with my own tracer, nested under my request span | `tracedAgent`, `TraceOptions`, `GEN_AI_SEMCONV` | A complete program; The steps, 1 to 3 and 5 | [`trace-agent-runs.test.ts`](../../../packages/otel/test/usage/trace-agent-runs.test.ts) |
-| Tell failed runs and tool calls from stop reasons, across an approval pause, a resume and a crash recovery | `tracedAgent` | Failure cases | [`read-run-outcomes-from-spans.test.ts`](../../../packages/otel/test/usage/read-run-outcomes-from-spans.test.ts) |
-| Attach my agent id and a pseudonymous user id to traces | `tracedAgent`, `TraceOptions` | The steps, 4 | [`attach-caller-identity.test.ts`](../../../packages/otel/test/usage/attach-caller-identity.test.ts) |
-| Record message content for a backend allowed to hold it (off by default) | `tracedAgent`, `TraceOptions` | The steps, 6 | [`record-message-content.test.ts`](../../../packages/otel/test/usage/record-message-content.test.ts) |
-| Use the traced agent wherever an agent goes: iterate, await the result only, break, cancel, serve over AG-UI | `tracedAgent` | The steps, 3 | [`use-a-traced-agent-like-any-agent.test.ts`](../../../packages/otel/test/usage/use-a-traced-agent-like-any-agent.test.ts) |
-| See which prompt version answered, and the cached and reasoning tokens of each model call (added in M12 T9) | `tracedAgent`, `TraceOptions` | The steps, 7 | [`record-prompt-and-token-details.test.ts`](../../../packages/otel/test/usage/record-prompt-and-token-details.test.ts) |
-| Record message content with my own redaction, so that no secret reaches the backend (added in M13 T7) | `tracedAgent`, `Redact`, `RedactWhere` | The steps, 6; Redact recorded content | [`redact-recorded-content.test.ts`](../../../packages/otel/test/usage/redact-recorded-content.test.ts) |
-| Put the run's trace context on my own model, A2A and MCP requests (added in M14 T9) | `traceCarrier`, `TraceCarrier`, `tracedAgent`, `TraceOptions` | Propagate trace context | [`propagate-trace-context.test.ts`](../../../packages/otel/test/usage/propagate-trace-context.test.ts) |
-| Record the GenAI metrics through my own `Meter` (added in M14 T8) | `tracedAgent`, `TraceOptions` (`meter`) | Record the GenAI metrics | none in `usage/`: `meter` is an option, not an export; [`acceptance/metrics.test.ts`](../../../packages/otel/test/acceptance/metrics.test.ts) holds FR-GOV21 to FR-GOV23 |
+| Trace an agent's runs with my own tracer, nested under my request span | `tracedAgent`, `TraceOptions`, `GEN_AI_SEMCONV` | A complete program; The steps, 1 to 3 and 5 | [`trace-agent-runs.test.ts`](../../../typescript/packages/otel/test/usage/trace-agent-runs.test.ts) |
+| Tell failed runs and tool calls from stop reasons, across an approval pause, a resume and a crash recovery | `tracedAgent` | Failure cases | [`read-run-outcomes-from-spans.test.ts`](../../../typescript/packages/otel/test/usage/read-run-outcomes-from-spans.test.ts) |
+| Attach my agent id and a pseudonymous user id to traces | `tracedAgent`, `TraceOptions` | The steps, 4 | [`attach-caller-identity.test.ts`](../../../typescript/packages/otel/test/usage/attach-caller-identity.test.ts) |
+| Record message content for a backend allowed to hold it (off by default) | `tracedAgent`, `TraceOptions` | The steps, 6 | [`record-message-content.test.ts`](../../../typescript/packages/otel/test/usage/record-message-content.test.ts) |
+| Use the traced agent wherever an agent goes: iterate, await the result only, break, cancel, serve over AG-UI | `tracedAgent` | The steps, 3 | [`use-a-traced-agent-like-any-agent.test.ts`](../../../typescript/packages/otel/test/usage/use-a-traced-agent-like-any-agent.test.ts) |
+| See which prompt version answered, and the cached and reasoning tokens of each model call (added in M12 T9) | `tracedAgent`, `TraceOptions` | The steps, 7 | [`record-prompt-and-token-details.test.ts`](../../../typescript/packages/otel/test/usage/record-prompt-and-token-details.test.ts) |
+| Record message content with my own redaction, so that no secret reaches the backend (added in M13 T7) | `tracedAgent`, `Redact`, `RedactWhere` | The steps, 6; Redact recorded content | [`redact-recorded-content.test.ts`](../../../typescript/packages/otel/test/usage/redact-recorded-content.test.ts) |
+| Put the run's trace context on my own model, A2A and MCP requests (added in M14 T9) | `traceCarrier`, `TraceCarrier`, `tracedAgent`, `TraceOptions` | Propagate trace context | [`propagate-trace-context.test.ts`](../../../typescript/packages/otel/test/usage/propagate-trace-context.test.ts) |
+| Record the GenAI metrics through my own `Meter` (added in M14 T8) | `tracedAgent`, `TraceOptions` (`meter`) | Record the GenAI metrics | none in `usage/`: `meter` is an option, not an export; [`acceptance/metrics.test.ts`](../../../typescript/packages/otel/test/acceptance/metrics.test.ts) holds FR-GOV21 to FR-GOV23 |
 
 ## Pre-existing tests and their decisions
 

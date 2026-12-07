@@ -1,6 +1,6 @@
 # Guide: use the tools of an MCP server with `@lugos/mcp`
 
-This guide connects an agent to a remote MCP server: its tools become ordinary lugos tools, the ones that act on the world wait for a human, and what the server returns stays untrusted content. The reference for every option is the [`@lugos/mcp` README](../../packages/mcp/README.md).
+This guide connects an agent to a remote MCP server: its tools become ordinary lugos tools, the ones that act on the world wait for a human, and what the server returns stays untrusted content. The reference for every option is the [`@lugos/mcp` README](../../typescript/packages/mcp/README.md).
 
 ## The problem
 

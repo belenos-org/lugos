@@ -4,7 +4,7 @@
 
 **Guide:** [Delegating to a remote agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2a.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/packages/a2a/test/usage) holds one short, complete program per user task (connect, delegate, handle a failed task, answer a question, approve, stop, credentials, origins), each run offline in CI.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/a2a/test/usage) holds one short, complete program per user task (connect, delegate, handle a failed task, answer a question, approve, stop, credentials, origins), each run offline in CI.
 
 ## Purpose
 

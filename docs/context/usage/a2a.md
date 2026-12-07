@@ -1,6 +1,6 @@
 # Usage registry: `@lugos/a2a` (M10, D-1)
 
-The usage tests of `@lugos/a2a` live in [`packages/a2a/test/usage/`](../../../packages/a2a/test/usage/). Each file is one user task, a complete program that imports lugos only through `@lugos/*` and talks to a remote agent written by hand as a `Request => Response` function, so it runs offline. The fault catalogue is [`scripts/faults/a2a.json`](../../../scripts/faults/a2a.json); its baseline report is [`a2a.baseline.json`](a2a.baseline.json) and the report on the final suite is [`a2a.writer.json`](a2a.writer.json).
+The usage tests of `@lugos/a2a` live in [`packages/a2a/test/usage/`](../../../typescript/packages/a2a/test/usage/). Each file is one user task, a complete program that imports lugos only through `@lugos/*` and talks to a remote agent written by hand as a `Request => Response` function, so it runs offline. The fault catalogue is [`scripts/faults/a2a.json`](../../../scripts/faults/a2a.json); its baseline report is [`a2a.baseline.json`](a2a.baseline.json) and the report on the final suite is [`a2a.writer.json`](a2a.writer.json).
 
 ## User tasks
 
@@ -15,7 +15,7 @@ The usage tests of `@lugos/a2a` live in [`packages/a2a/test/usage/`](../../../pa
 | Have a person approve each message before it leaves | `approve-before-a-message-is-sent.test.ts` | `connectA2a`, `Fetch` | A complete program; The steps (3, 4) |
 | Stop waiting for a remote agent | `stop-a-delegated-task.test.ts` | `connectA2a`, `Fetch` | Failure cases (`aborted`) |
 
-Export coverage (`check-usage`): 5 of 5 exports used, 0 excluded, 0 missing. [`exclusions.json`](../../../packages/a2a/test/usage/exclusions.json) is empty.
+Export coverage (`check-usage`): 5 of 5 exports used, 0 excluded, 0 missing. [`exclusions.json`](../../../typescript/packages/a2a/test/usage/exclusions.json) is empty.
 
 ## Existing tests
 

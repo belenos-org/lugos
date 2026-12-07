@@ -11,11 +11,11 @@
   "type": "module",
   "license": "CECILL-C",
   "author": "Jonathan Mercier",
-  "homepage": "https://github.com/belenos-org/lugos/tree/main/packages/testing#readme",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/typescript/packages/testing#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/belenos-org/lugos.git",
-    "directory": "packages/testing"
+    "directory": "typescript/packages/testing"
   },
   "bugs": {
     "url": "https://github.com/belenos-org/lugos/issues"
