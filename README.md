@@ -3,7 +3,7 @@
 **Build AI agents you can test offline, run within a budget, and connect to the models and services you choose.**
 
 [![CI](https://github.com/belenos-org/lugos/actions/workflows/ci.yml/badge.svg)](https://github.com/belenos-org/lugos/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@lugos/core?label=%40lugos%2Fcore)](https://www.npmjs.com/package/@lugos/core)
+[![npm](https://img.shields.io/npm/v/%40lugos%2Fcore?label=npm)](https://www.npmjs.com/package/@lugos/core)
 [![Licence: CeCILL-C](https://img.shields.io/badge/licence-CeCILL--C-blue)](#licence)
 
 Lugos is a free-software SDK for building agents that call your tools and stream typed events as they run. Your application supplies the model, tools and storage. Lugos runs the agent loop, applies step and token limits, and can pause for human approval or resume from a checkpoint.
@@ -13,8 +13,8 @@ Lugos is a free-software SDK for building agents that call your tools and stream
 | Language | Availability | Start here |
 |---|---|---|
 | TypeScript | Reference SDK. Version 0.9.0 is on npm for 13 packages. Runs on Bun 1.4+ or Node.js 22+. | [Quickstart](#typescript) · [Core guide](docs/guides/core.md) |
-| Python | Pre-alpha SDK for Python 3.11+. Eight packages available from source. | [Quickstart](#python) · [Python SDK](python/README.md) |
-| Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Eight crates available from source. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
+| Python | Pre-alpha SDK for Python 3.11+. Eight packages, installed from GitHub. | [Quickstart](#python) · [Python SDK](python/README.md) |
+| Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Eight crates, added from GitHub. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
 
 All three SDKs cover the agent loop, test helpers, HTTP inference, tools, approvals, retrieval, evaluations and OpenTelemetry. Python and Rust are independent implementations tested against shared fixtures from the TypeScript reference. See the [Python parity map](conformance/parity/python.md), [Rust parity map](conformance/parity/rust.md) and [known differences](conformance/divergences.md).
 
@@ -77,21 +77,21 @@ node --experimental-strip-types hello.ts
 
 </details>
 
-### Get the source for Python or Rust
-
-Start at the root of a Lugos checkout that contains the `python/` and `rust/` directories. For a new checkout:
-
-```sh
-git clone https://github.com/belenos-org/lugos.git
-cd lugos
-```
-
 <a name="python"></a>
 <details>
 <summary>Python</summary>
 
 
-Start at the [root of your Lugos checkout](#get-the-source-for-python-or-rust).
+Create a project and install the packages from GitHub:
+
+```sh
+mkdir lugos-hello-py
+cd lugos-hello-py
+python3 -m venv .venv
+. .venv/bin/activate
+pip install "lugos-core @ git+https://github.com/belenos-org/lugos.git#subdirectory=python/core" \
+  "lugos-testing @ git+https://github.com/belenos-org/lugos.git#subdirectory=python/testing"
+```
 
 Save as `hello.py`:
 
@@ -122,10 +122,8 @@ async def main():
 asyncio.run(main())
 ```
 
-Run it with the core and testing packages directly from the checkout:
-
 ```sh
-PYTHONPATH="$PWD/python/core/src:$PWD/python/testing/src" python3 hello.py
+python hello.py
 ```
 
 [Explore the Python packages and workspace](python/README.md).
@@ -137,14 +135,12 @@ PYTHONPATH="$PWD/python/core/src:$PWD/python/testing/src" python3 hello.py
 <summary>Rust</summary>
 
 
-From the [root of your Lugos checkout](#get-the-source-for-python-or-rust), create a sibling project and add the source crates by path:
+Create a project and add the crates from GitHub:
 
 ```sh
-lugos_source="$PWD"
-cargo new --bin ../lugos-hello-rust
-cd ../lugos-hello-rust
-cargo add --path "$lugos_source/rust/core"
-cargo add --path "$lugos_source/rust/testing"
+cargo new --bin lugos-hello-rust
+cd lugos-hello-rust
+cargo add lugos-core lugos-testing --git https://github.com/belenos-org/lugos.git
 cargo add futures@0.3.34 --no-default-features --features executor
 ```
 
