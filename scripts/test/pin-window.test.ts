@@ -5,18 +5,20 @@
 // generator writes the spec suite as it is at the pin. FR-FU2: the pin files agree on one commit
 // whose record exists. Each case plants a scratch tree.
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildPinnedSuite, buildSpecSuite } from '../conformance/spec-suite.ts'
 import { checkAmendedHashes } from '../lib/frozen.ts'
-import { REPOSITORY } from '../lib/layout.ts'
+import { REPOSITORY, referenceFile } from '../lib/layout.ts'
 import {
   checkPinAgreement,
   checkReference,
   coveredIdentities,
+  metaPath,
   type PinWindow,
+  readPin,
   readWindow,
 } from '../lib/pin.ts'
 import { measureWorkspace } from '../lib/size.ts'
@@ -93,12 +95,17 @@ async function plantedPin(): Promise<string> {
   return scratch
 }
 
+/** Whether the pin is the first one, whose record keeps its meta in a sibling file. */
+const firstPin = () => existsSync(referenceFile(REPOSITORY, metaPath(readPin(REPOSITORY))))
+
 describe('the pin window', () => {
   it('FR-FU0: given a pin record with its meta, an empty pin window and a scratch tree at the pin, when the FR-LANG0 check runs, then it passes; and every covered file of the real tree that differs from d93b935 is in the window with an existing decisions row', async () => {
     const root = await plantedPin()
     expect(await checkReference(root, { targets: TARGETS })).toEqual([])
     expect(await checkReference(REPOSITORY)).toEqual([])
-    expect(Object.keys(readWindow(REPOSITORY)).length).toBeGreaterThan(0)
+    // The window is open while the pin is the first one, whose meta is a sibling file; the pin
+    // move empties it (FR-FU17; amended in M16 T12).
+    if (firstPin()) expect(Object.keys(readWindow(REPOSITORY)).length).toBeGreaterThan(0)
   })
 
   it('FR-FU0: given a covered reference source changed and listed with its decision, when the FR-LANG0 check runs, then it passes, and its package is measured against SIZE_TARGETS instead of the record; above its target, the package fails', async () => {
@@ -185,7 +192,9 @@ describe('the pin window', () => {
     const m17 = Object.keys(real).filter((path) =>
       real[path]?.some((change) => change.decision === 'M17 evidence amendments'),
     )
-    expect(m17.length).toBe(13)
+    // After the pin move the pinned tree holds the M17 edits and the window lists none of them
+    // (amended in M16 T12).
+    expect(m17.length).toBe(firstPin() ? 13 : 0)
     expect(await checkReference(REPOSITORY)).toEqual([])
     for (const path of m17) {
       const { [path]: _, ...rest } = real
