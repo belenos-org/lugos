@@ -148,9 +148,15 @@ def batch_of(names: Sequence[str]) -> list[ModelStreamPart]:
 
 
 async def interrupted(
-    names: Sequence[str], order: Sequence[int], middleware: Sequence[Middleware] = ()
+    names: Sequence[str],
+    order: Sequence[int | Sequence[int]],
+    middleware: Sequence[Middleware] = (),
 ) -> tuple[list[AgentEvent], SerializedRunState | None]:
-    """Run the batch, its gated tool calls settling in `order`, until the run interrupts."""
+    """Run the batch, its gated tool calls settling in `order`, until the run interrupts.
+
+    A group of indexes in `order` opens its gates at once, so its tool calls settle together.
+    """
+    groups = [(group,) if isinstance(group, int) else tuple(group) for group in order]
     gate = Gates()
     agent = define_agent(
         name="a",
@@ -163,9 +169,10 @@ async def interrupted(
     )
     run = agent.run("Go")
     events = asyncio.ensure_future(collect(run))
-    await gate.holding(len(order))
-    for at in order:
-        gate.open(at)
+    await gate.holding(sum(len(group) for group in groups))
+    for group in groups:
+        for at in group:
+            gate.open(at)
         for _ in range(10):
             await asyncio.sleep(0)
     return await events, (await run.result).state

@@ -761,7 +761,8 @@ function gate(
     const retry = unknown ? { unknown } : attempt && { attempt }
     calls.push({ ...runnable(state, index, call), ...asked, ...retry })
   }
-  // The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+  // The cleared indexes stay until the next batch or resume replaces them: `interrupt` reads them
+  // to tell the requests raised while the tools run apart.
   let next = flushResults({ ...state, status: 'tools' })
   for (const [index, outcome] of journaled) {
     const settled = settleTool(next.state, index, outcome)
@@ -901,13 +902,17 @@ function interrupt(state: RunState): Transition {
   const at = ({ call }: ApprovalRequest) =>
     state.batch.findIndex((each) => each.callId === call?.callId)
   const ran = (request: ApprovalRequest) => state.cleared.includes(at(request))
-  // Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
-  // id just before it settles the call, and feeds the settled calls one at a time.
+  // Settled calls reach the core in the order their ids were drawn: the shell draws an id just
+  // before it settles the call, and feeds the settled calls in the order they settled.
   const drawn = state.requests.filter(ran)
   const sorted = drawn.toSorted((a, b) => at(a) - at(b))
   const requests = [
     ...state.requests.filter((request) => !ran(request)),
-    ...sorted.map((request, n) => ({ ...request, requestId: drawn[n]?.requestId ?? '' })),
+    ...sorted.map((request, n) => {
+      const requestId = drawn[n]?.requestId
+      if (requestId === undefined) throw new Error('lugos defect: a request without a drawn id')
+      return { ...request, requestId }
+    }),
   ]
   const saved = serializeRunState({ ...state, requests })
   const asked = requests.map((request) => ({

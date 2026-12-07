@@ -1059,7 +1059,8 @@ fn gate(
         });
     }
     let step = state.step;
-    // The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+    // The cleared indexes stay until the next batch or resume replaces them: `interrupt` reads
+    // them to tell the requests raised while the tools run apart.
     let mut next = flush_results(RunState { status: Status::Tools, ..state });
     for (index, outcome) in journaled {
         let settled = settle_tool(next.state, index, outcome);
@@ -1267,12 +1268,14 @@ fn interrupt(mut state: RunState) -> Transition {
         let index = state.batch.iter().position(|call| Some(&call.call_id) == call_id);
         index.filter(|index| state.cleared.contains(index))
     };
-    // Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
-    // id just before it settles the call, and feeds the settled calls one at a time.
+    // Settled calls reach the core in the order their ids were drawn: the shell draws an id in
+    // the poll that settles the call, and feeds the settled calls in the order they settled.
     let (drawn, mut requests): (Vec<_>, Vec<_>) =
         std::mem::take(&mut state.requests).into_iter().partition(|request| ran(request).is_some());
     let mut ordered = drawn.clone();
     ordered.sort_by_key(ran);
+    // A sort keeps the length: every request gets a drawn id, none is dropped by the zip.
+    debug_assert_eq!(ordered.len(), drawn.len(), "lugos defect: a request without a drawn id");
     for (request, first) in ordered.iter_mut().zip(&drawn) {
         request.request_id.clone_from(&first.request_id);
     }

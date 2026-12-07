@@ -51,4 +51,14 @@ describe('FR-FU10', () => {
     expect(evaluationEvent(scored)).toStrictEqual(none)
     expect(evaluationEvent(scored, { content: 'none' })).toStrictEqual(none)
   })
+
+  it('FR-FU10: given a redact function that returns no text, as an untyped caller may write, when evaluationEvent builds the event with content event, then the explanation is not recorded as it was given', () => {
+    // A JavaScript caller's function, typed only by the check a caller's code may make.
+    const forgetful: unknown = () => undefined
+    const isRedact = (value: unknown): value is (text: string, where: RedactWhere) => string =>
+      typeof value === 'function'
+    if (!isRedact(forgetful)) throw new Error('not a function')
+    const event = evaluationEvent(scored, { content: 'event', redact: forgetful })
+    expect(JSON.stringify(event)).not.toContain('jane@example.com')
+  })
 })

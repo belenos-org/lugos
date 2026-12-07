@@ -46,7 +46,8 @@ export function evaluationEvent(
       ...(value !== undefined && { 'gen_ai.evaluation.score.value': value }),
       ...(label !== undefined && { 'gen_ai.evaluation.score.label': label }),
       ...(recordContent && {
-        'gen_ai.evaluation.explanation': options.redact?.(explanation, 'assistant') ?? explanation,
+        'gen_ai.evaluation.explanation':
+          options.redact === undefined ? explanation : options.redact(explanation, 'assistant'),
       }),
       ...(responseId !== undefined && { 'gen_ai.response.id': responseId }),
       ...(error !== undefined && { 'error.type': CODES.includes(error) ? error : '_OTHER' }),

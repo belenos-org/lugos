@@ -1150,7 +1150,8 @@ def _gate(
                 attempt=None if unknown else attempt or None,
             )
         )
-    # The cleared indexes are kept until the batch ends: they tell its tool-phase requests apart.
+    # The cleared indexes stay until the next batch or resume replaces them: `_interrupt` reads
+    # them to tell the requests raised while the tools run apart.
     next_state = _flush_results(replace(state, status="tools"))
     for index, outcome in journaled:
         next_state = _then(next_state, _settle_tool(next_state.state, index, outcome))
@@ -1289,8 +1290,8 @@ def _interrupt(state: RunState) -> Transition:
         call_id = None if request.call is None else request.call.call_id
         return calls.index(call_id) if call_id in calls else -1
 
-    # Assumes settled calls reach the core in the order their ids were drawn: the shell draws an
-    # id just before it settles the call, and feeds the settled calls one at a time.
+    # Settled calls reach the core in the order their ids were drawn: the shell draws an id just
+    # before it settles the call, and feeds the settled calls in the order they settled.
     drawn = [request for request in state.requests if at(request) in state.cleared]
     ordered = sorted(drawn, key=at)
     requests = (

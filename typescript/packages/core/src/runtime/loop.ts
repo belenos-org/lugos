@@ -64,7 +64,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
   const tools = new Map(setup.tools.map((tool) => [tool.name, tool]))
   /** The tool calls waiting for a slot and those running, shared by every `run-tools` command. */
   const waiting: { readonly call: RunnableToolCall; readonly step: number }[] = []
-  const running = new Map<RunnableToolCall, Promise<readonly [RunnableToolCall, LoopInput]>>()
+  const running = new Set<RunnableToolCall>()
   let pumping = false
 
   /**
@@ -246,26 +246,39 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
 
   /**
    * Runs at most `maxParallelTools` tool calls at a time, those of every `run-tools` command, and
-   * yields their outcomes as they settle. On abort it stops waiting, so a tool that ignores its
-   * signal cannot hold the run; late results are lost, as are those of a finished run.
+   * yields their outcomes in the order they settle, even when several settle while the run is
+   * busy, so the core reads them in the order they drew their request ids (ADR 0020 §2). On abort
+   * it stops waiting, so a tool that ignores its signal cannot hold the run; late results are
+   * lost, as are those of a finished run.
    */
   async function* pump(): Source {
     const abort = abortion(setup.signal)
+    const settled: (readonly [RunnableToolCall, LoopInput])[] = []
+    let wake = () => {}
     try {
       for (;;) {
         for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) {
           const { call, step } = next
-          running.set(
-            call,
-            runTool(call, step).then((input) => [call, input] as const),
-          )
+          running.add(call)
+          void runTool(call, step).then((input) => {
+            settled.push([call, input])
+            wake()
+          })
           if (running.size >= setup.maxParallelTools) break
         }
-        const settled = await Promise.race([abort.fired, ...running.values()])
-        if (settled === null || setup.signal.aborted) return aborted
-        running.delete(settled[0])
-        if (running.size === 0 && waiting.length === 0) return settled[1]
-        yield settled[1]
+        let first = settled.shift()
+        while (first === undefined) {
+          const woken = new Promise<true>((resolve) => {
+            wake = () => resolve(true)
+          })
+          if ((await Promise.race([abort.fired, woken])) === null) return aborted
+          first = settled.shift()
+        }
+        if (setup.signal.aborted) return aborted
+        const [call, input] = first
+        running.delete(call)
+        if (running.size === 0 && waiting.length === 0) return input
+        yield input
       }
     } finally {
       abort.stop()

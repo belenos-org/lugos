@@ -76,13 +76,18 @@ const AMENDED: Record<string, string> = {
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'packages/core/src/domain/transition.ts': {
-    sha256: '3de3d026e1fc0acc1339eb478689b8d26404f5202e54e879b948f7bc23b79449',
+    sha256: '98116ad09afe9bad8dd7e94e3ed1d53ccedc5061266aede4ac039b230e23b663',
     decision:
-      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"',
+      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"',
+  },
+  'packages/core/src/runtime/loop.ts': {
+    sha256: 'f22a62eab21d1533258601b9672e69ad3b905236f08e2e0a624621da570669ed',
+    decision:
+      'M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"',
   },
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
-const CORE_LINES = 2214
+const CORE_LINES = 2229
 
 type SuiteFixture = {
   commit: string

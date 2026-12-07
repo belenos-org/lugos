@@ -132,6 +132,8 @@ class _Shell:
         # The tool calls waiting for a slot and those running, shared by every `RunTools` command.
         self.waiting: list[tuple[RunnableToolCall, int]] = []
         self.running: list[asyncio.Future[LoopInput]] = []
+        # The running calls in the order they settled, which is the order they drew their ids.
+        self.settled: list[asyncio.Future[LoopInput]] = []
         self.pumping = False
 
     async def drive(self, first: LoopInput) -> AsyncGenerator[AgentEvent, None]:
@@ -397,7 +399,9 @@ class _Shell:
     async def _pump(self) -> Source:
         """Run at most `max_parallel_tools` tool calls at a time, and yield outcomes as they settle.
 
-        It runs those of every `RunTools` command. On abort it stops waiting, so a tool that
+        It runs those of every `RunTools` command, and yields their outcomes in the order they
+        settled, even when several settle while the run is busy, so the core reads them in the
+        order they drew their request ids (ADR 0020 §2). On abort it stops waiting, so a tool that
         ignores its signal cannot hold the run; late results are lost, as are those of a finished
         run.
         """
@@ -407,6 +411,7 @@ class _Shell:
                 while self.waiting:
                     call, step = self.waiting.pop(0)
                     task = asyncio.ensure_future(self._run_tool(call, step))
+                    task.add_done_callback(self.settled.append)
                     _detach(task)
                     self.running.append(task)
                     if len(self.running) >= self.setup.max_parallel_tools:
@@ -420,7 +425,8 @@ class _Shell:
                 if self.setup.signal.aborted:
                     ended = True
                 else:
-                    done = next(task for task in self.running if task.done())
+                    # A task's callbacks run before `wait` returns, so it is queued by then.
+                    done = self.settled.pop(0)
                     self.running.remove(done)
                     ended = not self.running and not self.waiting
                     outcome = done.result()

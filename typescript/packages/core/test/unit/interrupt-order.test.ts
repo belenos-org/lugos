@@ -107,10 +107,13 @@ async function collect(events: AsyncIterable<AgentEvent>): Promise<AgentEvent[]>
   return seen
 }
 
-/** Runs the batch, its gated tool calls settling in `order`, until the run interrupts. */
+/**
+ * Runs the batch, its gated tool calls settling in `order`, until the run interrupts. A group of
+ * indexes in `order` opens its gates at once, so its tool calls settle together.
+ */
 async function interrupted(
   names: readonly string[],
-  order: readonly number[],
+  order: readonly (number | readonly number[])[],
   middleware: Middleware[] = [],
 ) {
   const gate = gates()
@@ -125,9 +128,9 @@ async function interrupted(
   })
   const run = agent.run('Go')
   const events = collect(run)
-  await gate.holding(order.length)
-  for (const at of order) {
-    gate.open(at)
+  await gate.holding(order.flat().length)
+  for (const group of order) {
+    for (const at of [group].flat()) gate.open(at)
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
   return { events: await events, state: (await run.result).state }
@@ -196,6 +199,31 @@ describe('the order of a batch interrupts', () => {
         stopReason: 'end',
         output: 'Done.',
       })
+    }
+  })
+
+  it('FR-FU3: given the same three batches whose gated tool calls settle together, every gate opened at once in each of the six orders, and one gate then the other two at once, and two at once then the third, when the run interrupts, then call 0 gets the first-drawn id and the state and events are byte-identical to those of the tool calls settling one at a time', async () => {
+    for (const names of [
+      ['approve', 'look', 'approve'],
+      ['ask', 'look', 'ask'],
+      ['approve', 'look', 'ask'],
+    ]) {
+      const label = names.join(', ')
+      const apart = await interrupted(names, [0, 1, 2])
+      expect(asked(apart.events), label).toEqual([
+        ['c0', 'id-3'],
+        ['c2', 'id-4'],
+      ])
+      for (const each of permutations([0, 1, 2])) {
+        const [first, rest] = [each.slice(0, 1), each.slice(1)]
+        const [pair, last] = [each.slice(0, 2), each.slice(2)]
+        for (const order of [[each], [...first, rest], [pair, ...last]]) {
+          const together = await interrupted(names, order)
+          const how = `${label} / ${JSON.stringify(order)}`
+          expect(JSON.stringify(together.events), how).toBe(JSON.stringify(apart.events))
+          expect(JSON.stringify(together.state), how).toBe(JSON.stringify(apart.state))
+        }
+      }
     }
   })
 

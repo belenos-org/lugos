@@ -1,4 +1,52 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
-  "files": {}
+  "files": {
+    "packages/core/src/domain/transition.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ],
+    "packages/core/src/runtime/loop.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ],
+    "packages/core/test/unit/interrupt-order.test.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ],
+    "packages/otel/src/domain/evaluation.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ],
+    "packages/otel/test/acceptance/evaluation-redact.test.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ],
+    "scripts/test/m14-evidence.test.ts": [
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "Maintainer: M16 evidence amendments"
+      },
+      {
+        "task": "M16 J-1",
+        "date": "7 Dec",
+        "decision": "(agent) M16 J-1 correction"
+      }
+    ]
+  }
 }

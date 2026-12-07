@@ -191,6 +191,17 @@ fn interrupted(
     order: &[usize],
     middleware: Vec<Middleware>,
 ) -> (Vec<AgentEvent>, Option<SerializedRunState>) {
+    let groups: Vec<Vec<usize>> = order.iter().map(|&at| vec![at]).collect();
+    interrupted_in_groups(names, &groups, middleware)
+}
+
+/// Runs the batch until the run interrupts, each group of `groups` opening its gates at once, so
+/// its tool calls settle together.
+fn interrupted_in_groups(
+    names: &[&str],
+    groups: &[Vec<usize>],
+    middleware: Vec<Middleware>,
+) -> (Vec<AgentEvent>, Option<SerializedRunState>) {
     let gates = Arc::new(Gates::default());
     let mut options = settings::<()>("a");
     options.tools = tools(&gates);
@@ -200,9 +211,11 @@ fn interrupted(
     let mut run = agent.run("Go", RunOptions::default()).expect("the run starts");
     block_on(async {
         let open = async {
-            gates.holding(order.len()).await;
-            for &at in order {
-                gates.open(at);
+            gates.holding(groups.iter().map(Vec::len).sum()).await;
+            for group in groups {
+                for &at in group {
+                    gates.open(at);
+                }
                 for _ in 0..10 {
                     yield_now().await;
                 }
