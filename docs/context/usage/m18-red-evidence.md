@@ -130,3 +130,15 @@ its GHASH multiplication stubbed to return 0.
 | FR-PRT13 | Python | `python/governance/tests/unit/test_aes_gcm.py` (`FR-PRT13:`) | the GHASH multiplication of `tests/support/aes_gcm.py` (a stub returning 0) | `a0cbeb19` | `assertEqual` on `gcmEncryptExtIV256.rsp 0`: the tag `d2cd4e34…` against `3e5d486a…` |
 | FR-PRT14 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT14:`) | `seal` (a stub returning `{}`) and `checked_factory` (accepting any factory) | `a0cbeb19` | `KeyError: 'iv'` reading the first sealed input's IV (no envelope was written) |
 | FR-PRT16 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT16:`) | `seal` and `open_sealed` as stubs | `a0cbeb19` | `KeyError: 'ct'` reading the sealed output's ciphertext (no envelope was written) |
+## Coverage registrations (T10)
+
+The coverage of the six wave-3 packages (ADR 0021, section 2): `PY_COVERED` and `RS_COVERED` held
+against the reference's `vitest.config.ts`. The test runs with `bun test
+scripts/test/m18-coverage.test.ts`; the base is the commit the task started from. The lists already
+held the three packages (each joined when its directory appeared, T3 to T8b), so the red was
+observed with `coverageProblems` of the test as a stub returning `[]`, against its planted lists.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT18 | Python | `scripts/test/m18-coverage.test.ts` (`FR-PRT18:`) | the check of `PY_COVERED` and `PY_COVERAGE_THRESHOLDS` against `vitest.config.ts` (`coverageProblems` a stub returning `[]`) | `d479c85a` | `toEqual` on the planted Python list without `governance`: `[]` against `python/governance: not covered` |
+| FR-PRT18 | Rust | `scripts/test/m18-coverage.test.ts` (`FR-PRT18:`) | the check of `RS_COVERED` and `RS_COVERAGE_THRESHOLDS` against `vitest.config.ts` (the same stub) | `d479c85a` | `toEqual` on the planted Rust registration at 80 % of regions: `[]` against `rust: branches threshold 80 % is not the reference's 85 %` (observed once the Python assertion was set aside) |
