@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The lugos side of the A2A tests: an agent whose scripted model calls the remote agent's tool,
-// with a fixed clock and ids (packages/AGENTS.md, Tests), and the resume of its interrupts as a
+// with a fixed clock and ids (typescript/AGENTS.md, Tests), and the resume of its interrupts as a
 // restarted process would resume them, through JSON.
 import type {
   Agent,

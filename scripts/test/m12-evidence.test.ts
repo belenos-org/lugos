@@ -24,6 +24,10 @@ const lineHash = (line: string) => createHash('sha256').update(line).digest('hex
 const M17 =
   'the layout of ADR 0019: identities resolved under the language roots (decisions, 7 Dec, "M17 evidence amendments")'
 
+/** The reason of the M16 amendments of `lugos-602` (ADR 0020; plan.md, FR-FU16). */
+const M16 =
+  'the frozen references of lugos-602 name the layout of ADR 0019 (M16 T10; decisions, 7 Dec, "M16 evidence amendments")'
+
 /** Files whose change only adds lines: the lines at `5769429` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
   'examples/no-side-effects.test.ts': 'imports @lugos/models with the other packages',
@@ -53,6 +57,10 @@ const AMENDED: Record<string, string> = {
   'scripts/test/reachability.test.ts': M17,
   'scripts/test/sbom.test.ts': M17,
   'examples/readme-blocks.test.ts': M17,
+  'packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts': M16,
+  'packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts': M16,
+  'packages/elysia/test/usage/recover-a-durable-run.test.ts': M16,
+  'packages/elysia/test/usage/wrap-the-approval-desk.test.ts': M16,
 }
 
 type SuiteFixture = {

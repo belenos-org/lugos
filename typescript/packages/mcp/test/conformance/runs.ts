@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The lugos side of the ported scenarios: an agent whose scripted model calls the tools that
-// `connectMcp` listed, with a fixed clock and ids (packages/AGENTS.md, Tests).
+// `connectMcp` listed, with a fixed clock and ids (typescript/AGENTS.md, Tests).
 import type { JsonValue, ModelStreamPart, Tool } from '@lugos/core'
 import { defineAgent } from '@lugos/core'
 import { type FakeModel, fakeModel, fixedClock, sequentialIds } from '@lugos/testing'

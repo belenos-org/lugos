@@ -19,6 +19,17 @@ the pinned Bun image (`bun test <file>`); the base is the commit the task starte
 | FR-FU2 (the pin files agree) | `scripts/test/pin-window.test.ts` (the two `FR-FU2:` cases) | `checkPinAgreement` of `scripts/lib/pin.ts` returning `[]` | `4481cd03` | `toEqual` on the planted `PIN` naming another commit: `[]` against `scripts/conformance/fixtures.ts: names the pin beef456, but conformance/pin.json names cafe123`; the scan of the gate tests: `[]` against `m15-evidence.test.ts`, `spec-suite.test.ts` and `runs.test.ts`, which named the pin outside a title |
 | FR-GOV1's amendment table | `scripts/test/pin-window.test.ts` (`the amendment table of FR-GOV1`) | `checkAmendedHashes` of `scripts/lib/frozen.ts` returning `[]` | `4481cd03` | `toEqual` on a changed, unlisted core file: `[]` against `packages/core/src/a.ts: differs from its recorded hash and the amendment table does not list it` |
 
+## Gates (T10)
+
+The six frozen references of `lugos-602` (FR-FU16), run as the T1 gates are. The case was written
+first and run with the six files unchanged; its last assertion was also observed alone (the two
+direct checks disabled for that run, then restored), so that the scan of every reference source is
+seen to catch the six.
+
+| Criterion | First test | Stub at start | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-FU16 | `scripts/test/layout.test.ts` (`FR-FU16:`) | none: the six files at the base, with their pre-M17 URLs and comments | `aa901650` | `toContain` on `describe-properties-with-the-schema-subset.test.ts`: no `// https://github.com/belenos-org/lugos/tree/main/typescript/packages/a2ui/README.md#supported-scope` line (it named `blob/main/packages/a2ui/README.md`); the scan alone: `toEqual([])` against the six, the four `blob/main/packages/…` URLs and the two `packages/AGENTS.md` comments |
+
 ## Capabilities
 
 | Capability | Criterion | Language | First test | Snapshot | Missing at start | Base | First failing assertion |

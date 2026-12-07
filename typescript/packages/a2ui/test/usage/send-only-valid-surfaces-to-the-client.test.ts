@@ -3,7 +3,7 @@
 // Task: turn the surfaces of tool results into AG-UI activities, so that only valid ones reach
 // the client. The guide serves them through aguiHandler; the README maps the events of a run:
 // https://github.com/belenos-org/lugos/blob/main/docs/guides/a2ui.md#a-complete-program
-// https://github.com/belenos-org/lugos/blob/main/packages/a2ui/README.md#minimal-example
+// https://github.com/belenos-org/lugos/tree/main/typescript/packages/a2ui/README.md#minimal-example
 import { type A2uiActivity, a2uiActivity, a2uiPayload, readCatalog } from '@lugos/a2ui'
 import { type AgentEvent, defineAgent, type JsonValue, type ToolResult } from '@lugos/core'
 import { fakeModel } from '@lugos/testing'

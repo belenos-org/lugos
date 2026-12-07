@@ -6,7 +6,7 @@
 // other than `ok` or `expired` stops the resume with its status, before the run is claimed:
 // `forbidden` 403, `invalid` 400, `missing` 404, `conflict` 409. A desk that no longer holds the
 // run's state when the plugin asks for its resume options gives 404. The README's status table:
-// https://github.com/belenos-org/lugos/blob/main/packages/elysia/README.md#routes-and-status-codes
+// https://github.com/belenos-org/lugos/tree/main/typescript/packages/elysia/README.md#routes-and-status-codes
 import { defineAgent, type Tool } from '@lugos/core'
 import { lugos } from '@lugos/elysia'
 import {

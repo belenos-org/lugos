@@ -80,18 +80,39 @@
     "packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts": [
       { "task": "M16 T7", "date": "7 Dec", "decision": "(agent) M16 T7" }
     ],
+    "packages/a2a/test/support/runs.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "packages/elysia/test/usage/recover-a-durable-run.test.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "packages/elysia/test/usage/wrap-the-approval-desk.test.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
+    "packages/mcp/test/conformance/runs.ts": [
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+    ],
     "scripts/test/m11-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
     ],
     "scripts/test/m12-evidence.test.ts": [
-      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" },
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
     ],
     "scripts/test/m13-evidence.test.ts": [
-      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+      { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" },
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
     ],
     "scripts/test/m14-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" },
-      { "task": "M16 T1", "date": "7 Dec", "decision": "M16 evidence amendments" }
+      { "task": "M16 T1", "date": "7 Dec", "decision": "M16 evidence amendments" },
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
     ],
     "scripts/test/pack.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }

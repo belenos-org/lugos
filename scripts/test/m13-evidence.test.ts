@@ -27,6 +27,10 @@ const lineHash = (line: string) => createHash('sha256').update(line).digest('hex
 const M17 =
   'the layout of ADR 0019: identities resolved under the language roots (decisions, 7 Dec, "M17 evidence amendments")'
 
+/** The reason of the M16 amendments of `lugos-602` (ADR 0020; plan.md, FR-FU16). */
+const M16 =
+  'the frozen references of lugos-602 name the layout of ADR 0019 (M16 T10; decisions, 7 Dec, "M16 evidence amendments")'
+
 /** Files whose change only adds lines: the lines at `5fedb32` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
   'examples/no-side-effects.test.ts': 'imports @lugos/context with the other packages',
@@ -35,7 +39,7 @@ const ADDED_ONLY: Record<string, string> = {
 /** Files whose existing assertions changed, each for a reason FR-CTX0 or ADR 0016 §13 gives. */
 const AMENDED: Record<string, string> = {
   'examples/guides.test.ts': `FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
-  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M17}`,
+  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M16}; and ${M17}`,
   'scripts/test/size.test.ts':
     'the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03)',
   'scripts/test/licences.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
@@ -49,6 +53,10 @@ const AMENDED: Record<string, string> = {
   'scripts/test/reachability.test.ts': M17,
   'scripts/test/sbom.test.ts': M17,
   'examples/readme-blocks.test.ts': M17,
+  'packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts': M16,
+  'packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts': M16,
+  'packages/elysia/test/usage/recover-a-durable-run.test.ts': M16,
+  'packages/elysia/test/usage/wrap-the-approval-desk.test.ts': M16,
 }
 
 type SuiteFixture = {

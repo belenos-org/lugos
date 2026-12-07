@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // Task: describe a component's properties with the supported JSON Schema subset (type, const,
 // enum, oneOf, $ref into the catalogue's own $defs), and know how checkMessages reads them:
-// https://github.com/belenos-org/lugos/blob/main/packages/a2ui/README.md#supported-scope
+// https://github.com/belenos-org/lugos/tree/main/typescript/packages/a2ui/README.md#supported-scope
 import { checkMessages, readCatalog } from '@lugos/a2ui'
 import type { JsonValue } from '@lugos/core'
 import { describe, expect, it } from 'vitest'

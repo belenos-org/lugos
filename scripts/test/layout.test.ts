@@ -6,6 +6,7 @@
 // every fixture byte for byte, and the pin files agree (M16 T1). FR-LAY4: after stage 1, the root holds no TypeScript tree
 // and no snapshot, and the configuration files name no root-anchored path. FR-LAY5: the AGENTS.md
 // files follow the tree. FR-LAY6: the relative links of the package, language and guide documents resolve.
+// M16 (plan.md, ADR 0020): FR-FU16, the six references of lugos-602 name the current layout.
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -451,5 +452,71 @@ describe('M17 layout', () => {
       `[usage](https://github.com/belenos-org/lugos/tree/main/${root}packages/tools/test/usage)`
     expect(linksUsageTests(usage('typescript/'), 'tools')).toBe(true)
     expect(linksUsageTests(usage(''), 'tools')).toBe(false)
+  })
+})
+
+describe('M16 frozen references', () => {
+  it('FR-FU16: given the six frozen references of lugos-602 and every reference source under typescript/, when the layout test resolves them, then the four usage-test URLs name tree/main/typescript/packages/ and resolve to a file and its heading, the two comments name typescript/AGENTS.md and its Tests section, and no reference source cites a URL or an AGENTS.md path that does not resolve', () => {
+    const PREFIX = 'https://github.com/belenos-org/lugos/'
+    const URLS: Record<string, string> = {
+      'typescript/packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts':
+        'typescript/packages/a2ui/README.md#supported-scope',
+      'typescript/packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts':
+        'typescript/packages/a2ui/README.md#minimal-example',
+      'typescript/packages/elysia/test/usage/recover-a-durable-run.test.ts':
+        'typescript/packages/elysia/README.md#durable-runs',
+      'typescript/packages/elysia/test/usage/wrap-the-approval-desk.test.ts':
+        'typescript/packages/elysia/README.md#routes-and-status-codes',
+    }
+    const COMMENTS = [
+      'typescript/packages/a2a/test/support/runs.ts',
+      'typescript/packages/mcp/test/conformance/runs.ts',
+    ]
+    for (const [path, target] of Object.entries(URLS)) {
+      expect(read(path), path).toContain(`// ${PREFIX}tree/main/${target}\n`)
+    }
+    for (const path of COMMENTS) {
+      expect(read(path).replaceAll(/\n\/\/ /g, ' '), path).toContain(
+        '(typescript/AGENTS.md, Tests)',
+      )
+    }
+
+    // GitHub's anchor of a Markdown heading: lower case, punctuation dropped, spaces as hyphens.
+    const anchors = (path: string) =>
+      [...read(path).matchAll(/^#{1,6} (.+)$/gm)].map((match) =>
+        (match[1] ?? '')
+          .trim()
+          .toLowerCase()
+          .replaceAll(/[^\w\- ]/g, '')
+          .replaceAll(' ', '-'),
+      )
+    const SKIPPED = new Set(['node_modules', 'dist', '.pack'])
+    const sources = (directory: string): string[] =>
+      readdirSync(join(REPOSITORY, directory), { withFileTypes: true }).flatMap((entry) => {
+        const path = `${directory}/${entry.name}`
+        if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : sources(path)
+        return entry.name.endsWith('.ts') ? [path] : []
+      })
+    const files = sources('typescript')
+    expect(files).toEqual(expect.arrayContaining([...Object.keys(URLS), ...COMMENTS]))
+    const broken: string[] = []
+    for (const path of files) {
+      const text = read(path)
+      for (const match of text.matchAll(
+        /https:\/\/github\.com\/belenos-org\/lugos\/(?:tree|blob)\/main\/([\w./-]+)(?:#([\w-]+))?/g,
+      )) {
+        const [url, target = '', anchor] = match
+        if (target.includes('${') || text.slice(match.index + url.length).startsWith('${')) continue
+        if (!existsSync(join(REPOSITORY, target))) broken.push(`${path}: ${url}`)
+        else if (anchor !== undefined && !anchors(target).includes(anchor)) {
+          broken.push(`${path}: ${url}`)
+        }
+      }
+      for (const [cited] of text.matchAll(/(?<![\w./-])[\w./-]*AGENTS\.md/g)) {
+        if (!existsSync(join(REPOSITORY, cited))) broken.push(`${path}: ${cited}`)
+      }
+    }
+    expect(broken).toEqual([])
+    expect(anchors('typescript/AGENTS.md')).toContain('tests')
   })
 })

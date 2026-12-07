@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // Task: serve durable runs, so that a run whose process dies while it runs an approved tool can
 // be recovered by sending the same resume again. The README section:
-// https://github.com/belenos-org/lugos/blob/main/packages/elysia/README.md#durable-runs
+// https://github.com/belenos-org/lugos/tree/main/typescript/packages/elysia/README.md#durable-runs
 // Here a tool call that never settles stands for a process that died in the middle of it: its
 // lease is never renewed, and the clock is moved past it.
 import { defineAgent, type Tool } from '@lugos/core'
