@@ -14,8 +14,9 @@
 | [lugos-hitl](hitl/README.md) | `lugos.hitl` | Approval requests, questions to the user, durable runs and their task status (wave 2) |
 | [lugos-rag](rag/README.md) | `lugos.rag` | Retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing (wave 2) |
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
+| [lugos-governance](governance/README.md) | `lugos.governance` | Scoped views of managed stores, erasure by subject and audit wrappers of stores, desks and agents (wave 3) |
 
-Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`.
+Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 adds `governance`.
 
 ## Install
 

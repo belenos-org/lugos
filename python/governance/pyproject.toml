@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# A distribution of the Python implementation (ADR 0018, sections 2, 6 and 12; ADR 0021): a working
+# name and a 0.y version until parity; nothing is published.
+[build-system]
+requires = ["uv_build==0.13.12"]
+build-backend = "uv_build"
+
+[project]
+name = "lugos-governance"
+version = "0.1.0"
+description = "Governance for lugos stores and runs: scope by tenant, forget a subject, audit decisions."
+requires-python = ">=3.11"
+license = "CECILL-C"
+license-files = ["LICENSE", "LICENSE.fr"]
+dependencies = ["lugos-core", "lugos-hitl"]
+
+[tool.uv.build-backend]
+module-name = "lugos.governance"
+
+[tool.uv.sources]
+lugos-core = { workspace = true }
+lugos-hitl = { workspace = true }

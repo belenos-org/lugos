@@ -13,7 +13,15 @@ import { pythonPackageDirectories } from './size-languages.ts'
 
 export const PY_COVERAGE_THRESHOLDS = { lines: 90, branches: 85 } as const
 /** The packages `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel in wave 2. */
-export const PY_COVERED: readonly string[] = ['core', 'tools', 'hitl', 'rag', 'evals', 'otel']
+export const PY_COVERED: readonly string[] = [
+  'core',
+  'tools',
+  'hitl',
+  'rag',
+  'evals',
+  'otel',
+  'governance',
+]
 
 export type CoverageTotals = { lines: number; branches: number }
 
