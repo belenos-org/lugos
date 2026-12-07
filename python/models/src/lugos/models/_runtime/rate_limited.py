@@ -59,22 +59,26 @@ class _Limited:
                 except Exception:
                     return
 
-        signal.throw_if_aborted()
-        waiter = asyncio.ensure_future(signal.wait())
-        waiter.add_done_callback(on_abort)
-        parts = self._port.stream(request, signal)
+        waiter: asyncio.Future[None] | None = None
+        parts: Parts | None = None
         try:
+            signal.throw_if_aborted()
+            waiter = asyncio.ensure_future(signal.wait())
+            waiter.add_done_callback(on_abort)
+            parts = self._port.stream(request, signal)
             async for part in parts:
                 record = self._limiter.record
                 if isinstance(part, FinishPart) and part.usage is not None and record is not None:
                     record(part.usage, request)
                 yield part
         finally:
-            waiter.cancel()
+            if waiter is not None:
+                waiter.cancel()
             try:
                 release()
             finally:
-                await close(parts)
+                if parts is not None:
+                    await close(parts)
 
 
 def rate_limited(port: ModelPort, limiter: RateLimiter) -> ModelPort:
