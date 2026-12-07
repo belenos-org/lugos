@@ -2,6 +2,20 @@
 # SPDX-License-Identifier: CECILL-C
 # lugos.governance: the declarations of __all__, from pyright --createstub (FR-LANG16).
 
+# Aead (lugos.governance._runtime.keys)
+class Aead(Protocol):
+    """An AEAD over one key, with the method signatures of `cryptography`'s `AESGCM`."""
+    def encrypt(self, nonce: bytes, data: bytes, associated_data: bytes, /) -> bytes:
+        """Return the ciphertext of `data` followed by its tag."""
+        ...
+    
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes, /) -> bytes:
+        """Return the plaintext of `data`, ciphertext and tag; raise if it does not authenticate."""
+        ...
+
+# AeadFactory (lugos.governance._runtime.keys)
+AeadFactory: TypeAlias = Callable[[bytes], Aead]
+
 # ApprovalRecordOf
 from lugos.hitl import ApprovalRecordOf as ApprovalRecordOf
 
@@ -246,6 +260,113 @@ class ConversationStoreView(_View):
         """Append one exchange under the view's scope."""
         ...
 
+# CurrentKey (lugos.governance._runtime.keys)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CurrentKey:
+    """The key that seals, 32 raw bytes, with its id."""
+    id: str
+    key: bytes
+    ...
+
+# EncryptOptions (lugos.governance._runtime.encrypted)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EncryptOptions:
+    """The options of `encrypted`.
+
+    `keys` is the caller's key ring, read at every operation. `aead` builds the AES-256-GCM of one
+    32-byte key, such as `cryptography`'s `AESGCM`; `encrypted` checks it once against a CAVP
+    known-answer vector and raises `LugosConfigError` if it does not match.
+    """
+    keys: KeyRing
+    aead: AeadFactory
+    ...
+
+# EncryptedApprovalStore (lugos.governance._runtime.encrypted)
+class EncryptedApprovalStore(_Encrypted):
+    """A managed approval store whose run states, inputs, answers and asks are sealed."""
+    def __init__(self, store: ManagedApprovalStoreOf[JsonValue, JsonValue], options: EncryptOptions) -> None:
+        """Wrap `store`; use `encrypted`."""
+        ...
+    
+    async def save_run(self, run_id: str, state: SerializedRunState, *, scope: Scope | None = ...) -> None:
+        """Store a new latest state of the run, sealed."""
+        ...
+    
+    async def load_run(self, run_id: str, *, scope: Scope | None = ...) -> StoredRun | None:
+        """Return the run's latest state, opened, or None."""
+        ...
+    
+    async def claim_run(self, run_id: str, version: int, *, scope: Scope | None = ...) -> RunClaim | None:
+        """Claim the run, as the store does; the run comes back opened."""
+        ...
+    
+    async def put(self, record: ApprovalRecord, *, scope: Scope | None = ...) -> ApprovalWrite:
+        """Store a new record, its content sealed; the stored record comes back opened."""
+        ...
+    
+    async def get(self, request_id: str, *, scope: Scope | None = ...) -> ApprovalRecord | None:
+        """Return the record of `request_id`, opened, or None."""
+        ...
+    
+    async def answer(self, request_id: str, version: int, update: ApprovalUpdate, *, scope: Scope | None = ...) -> ApprovalWrite | None:
+        """Apply `update`, its answer fields sealed; the record comes back opened."""
+        ...
+    
+    async def pending_for(self, assignee: str | None = ..., *, scope: Scope | None = ...) -> Sequence[ApprovalRecord]:
+        """List the pending records, opened."""
+        ...
+    
+    async def for_run(self, run_id: str, *, scope: Scope | None = ...) -> Sequence[ApprovalRecord]:
+        """List the records of one run, opened."""
+        ...
+
+# EncryptedConversationStore (lugos.governance._runtime.encrypted)
+class EncryptedConversationStore(_Encrypted):
+    """A managed conversation store whose exchanges' inputs and outputs are sealed."""
+    def __init__(self, store: ManagedConversationStore, options: EncryptOptions) -> None:
+        """Wrap `store`; use `encrypted`."""
+        ...
+    
+    async def load(self, conversation_id: str, last: int, *, scope: Scope | None = ...) -> Sequence[ConversationExchange]:
+        """Return the last exchanges of the conversation, opened."""
+        ...
+    
+    async def append(self, conversation_id: str, exchange: ConversationExchange, *, scope: Scope | None = ...) -> None:
+        """Append one exchange, its input and output sealed."""
+        ...
+
+# EncryptedRunStore (lugos.governance._runtime.encrypted)
+class EncryptedRunStore(_Encrypted):
+    """A managed run store whose states, journal outcomes and ends are sealed in its inner store."""
+    def __init__(self, store: ManagedRunStoreOf[JsonValue], options: EncryptOptions) -> None:
+        """Wrap `store`; use `encrypted`."""
+        ...
+    
+    async def create(self, record: RunRecord, *, scope: Scope | None = ...) -> Literal["ok", "conflict"]:
+        """Store a new record, its content sealed."""
+        ...
+    
+    async def load(self, run_id: str, *, scope: Scope | None = ...) -> RunRecord | None:
+        """Return the run's record, its content opened, or None."""
+        ...
+    
+    async def acquire(self, run_id: str, version: int, lease: Lease, now: int, *, scope: Scope | None = ...) -> tuple[Literal["ok", "conflict"], RunRecord] | None:
+        """Take the run's lease, as the store does; the record comes back opened."""
+        ...
+    
+    async def write(self, run_id: str, owner: str, version: int, update: RunWrite, *, scope: Scope | None = ...) -> Literal["ok", "lost"]:
+        """Apply `update` under a lease, sealing the state, entry and end it writes."""
+        ...
+
+# Envelope (lugos.governance._domain.keys)
+class Envelope(TypedDict):
+    """A sealed value: the key id in clear, the IV and the ciphertext with its tag in base64url."""
+    v: Literal[1]
+    kid: str
+    iv: str
+    ct: str
+    ...
+
 # ForgetStores (lugos.governance._runtime.forget)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ForgetStores:
@@ -262,6 +383,21 @@ class Forgotten:
     approvals: Sequence[str]
     conversations: Sequence[str]
     ...
+
+# KeyRing (lugos.governance._runtime.keys)
+class KeyRing(Protocol):
+    """The caller's keys: either method may be async. Both receive the call's scope.
+
+    `current` gives the AES-256 key that seals, with its id; `by_id` the key that opens a value
+    sealed under that id, or None. Choose keys by tenant or by key id, never by record labels.
+    """
+    def current(self, scope: Scope | None, /) -> CurrentKey | Awaitable[CurrentKey]:
+        """Return the key that seals under `scope`, with its id."""
+        ...
+    
+    def by_id(self, id: str, scope: Scope | None, /) -> bytes | Awaitable[bytes | None] | None:
+        """Return the key of `id` under `scope`, or None when there is none."""
+        ...
 
 # Lifecycle (lugos.governance._runtime.managed)
 Lifecycle: TypeAlias = LifecycleShape
@@ -386,6 +522,11 @@ def audited_desk(desk: ApprovalDesk, options: AuditOptions) -> AuditedDesk:
     the claim is released and `resume_options` raises `audit_failed`; the other methods raise it
     after their operation took effect.
     """
+    ...
+
+# encrypted (lugos.governance._runtime.encrypted)
+@overload
+def encrypted(store: ManagedRunStoreOf[JsonValue], options: EncryptOptions) -> EncryptedRunStore:
     ...
 
 # forget (lugos.governance._runtime.forget)

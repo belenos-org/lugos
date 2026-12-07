@@ -1,8 +1,13 @@
 {
+  "Aead": "The protocol an AEAD factory's product meets, cryptography's AESGCM as it is; an application passes the factory (test_seal_stored_content_with_your_keys.py) and never names the protocol.",
+  "AeadFactory": "The type of EncryptOptions.aead; an application passes AESGCM or its own factory (test_seal_stored_content_with_your_keys.py) and never names the alias.",
   "AuditableAgent": "The structural type audited_agent takes: an Agent, a wrapped one or any object that runs like one; an application passes its agent (test_audit_who_decided_what.py) and never names the protocol.",
   "AuditedAgent": "The class audited_agent() returns; an application calls the function (test_audit_who_decided_what.py) and never names the class.",
   "AuditedApprovalStore": "The class audited() returns for an approval store; an application calls the function (test_keep_tenants_apart_and_forget_a_subject.py) and never names the class.",
   "AuditedConversationStore": "The class audited() returns for a conversation store; an application calls the function (test_keep_tenants_apart_and_forget_a_subject.py) and never names the class.",
   "AuditedDesk": "The class audited_desk() returns, a subclass of ApprovalDesk; an application calls the function (test_audit_who_decided_what.py) and never names the class.",
-  "AuditedRunStore": "The class audited() returns for a run store; an application calls the function (test_keep_tenants_apart_and_forget_a_subject.py) and never names the class."
+  "AuditedRunStore": "The class audited() returns for a run store; an application calls the function (test_keep_tenants_apart_and_forget_a_subject.py) and never names the class.",
+  "EncryptedApprovalStore": "The class encrypted() returns for an approval store; an application calls the function (test_seal_stored_content_with_your_keys.py) and never names the class.",
+  "EncryptedConversationStore": "The class encrypted() returns for a conversation store; an application calls the function (test_seal_stored_content_with_your_keys.py) and never names the class.",
+  "EncryptedRunStore": "The class encrypted() returns for a run store; an application calls the function (test_seal_stored_content_with_your_keys.py) and never names the class."
 }

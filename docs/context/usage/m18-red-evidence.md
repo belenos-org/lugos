@@ -115,3 +115,18 @@ store's prune with `limit` 0; the usage test `usage_seal_stored_content_with_you
 | FR-PRT13 | Rust | `rust/governance/tests/unit_cipher.rs` (`FR-PRT13:`) | the tag in the expected sealed bytes (planted fault) | `928febb3` | `assert_eq!` on `gcmEncryptExtIV256.rsp` count 0: the 16 tag bytes `[62, 93, …]` against `[]` |
 | FR-PRT14 | Rust | `rust/governance/tests/acceptance_ivs.rs` (`FR-PRT14:`) | `seal` as a stub | `928febb3` | `assert_eq!` on the first IV's length: `0` against `12` |
 | FR-PRT19 | Rust | `scripts/test/rust-cipher-import.test.ts` (`FR-PRT19:`) | `findCipherUse` of `scripts/lib/deps-rust.ts` as a stub finding nothing | `928febb3` | `toEqual` on the planted uses: `[]` against `["rust/core/src/domain/keys.rs line 1", "rust/governance/src/runtime/encrypted.rs line 3"]` |
+## Python `encrypted` and the cipher (T5b)
+`lugos.governance`'s encrypting wrappers, key ring and cipher (ADR 0021, section 6). The tests run
+with `python -m unittest` from `python/governance` in the uv 3.11 image; the base is the commit the
+task started from. The wrappers were drafted beside their tests; the first red was observed with
+`_runtime/cipher.py` stubbed (`checked_factory` accepting any factory, `seal` returning `{}`,
+`open_sealed` returning what it was given), which failed 8 of the 34 tests (4 on their assertions,
+4 on the missing envelope fields: FR-GOV18, FR-GOV19, FR-PRT14 and FR-PRT16 reading `iv` or
+`ct`), FR-GOV17 with 31 failed contract cases and the usage test `seal-stored-content` reading
+`input='{}'`; FR-GOV29 first failed with a `KeyError` from `check_prune` of the memory stores of
+`lugos.hitl` and `lugos.testing`, now `LugosConfigError`. The test cipher's own test ran red with
+its GHASH multiplication stubbed to return 0.
+| FR-PRT12 | Python | `python/governance/tests/conformance/test_envelopes.py` (`FR-PRT12:`) | `seal` and `open_sealed` of `lugos.governance._runtime.cipher` as stubs | `a0cbeb19` | `assertEqual` on the first sealed case's opened text: the envelope's own JSON text against `{"messages":[{"content":"Hello","role":"u…` |
+| FR-PRT13 | Python | `python/governance/tests/unit/test_aes_gcm.py` (`FR-PRT13:`) | the GHASH multiplication of `tests/support/aes_gcm.py` (a stub returning 0) | `a0cbeb19` | `assertEqual` on `gcmEncryptExtIV256.rsp 0`: the tag `d2cd4e34…` against `3e5d486a…` |
+| FR-PRT14 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT14:`) | `seal` (a stub returning `{}`) and `checked_factory` (accepting any factory) | `a0cbeb19` | `KeyError: 'iv'` reading the first sealed input's IV (no envelope was written) |
+| FR-PRT16 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT16:`) | `seal` and `open_sealed` as stubs | `a0cbeb19` | `KeyError: 'ct'` reading the sealed output's ciphertext (no envelope was written) |

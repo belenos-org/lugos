@@ -16,7 +16,7 @@
 | [lugos-otel](otel/README.md) | `lugos.otel` | Spans and metrics of the GenAI semantic conventions for agent runs, the evaluation event and trace propagation, through the caller's tracer and meter (wave 2) |
 | [lugos-context](context/README.md) | `lugos.context` | Compaction, tool selection and redaction of model requests, as middleware on the `prepare_model` hook (wave 3) |
 | [lugos-models](models/README.md) | `lugos.models` | Fall back, route, cache and rate-limit model calls, and cache a prompt source (wave 3) |
-| [lugos-governance](governance/README.md) | `lugos.governance` | Scoped views of managed stores, erasure by subject and audit wrappers of stores, desks and agents (wave 3) |
+| [lugos-governance](governance/README.md) | `lugos.governance` | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and encrypting stores (wave 3) |
 
 Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 (M18, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) adds `context`, `models` and `governance`.
 

@@ -1,8 +1,8 @@
 # lugos-governance (Python)
 
-> **Status: pre-alpha, not published.** Milestone M18, wave 3. The Python implementation of [`@lugos/governance`](../../typescript/packages/governance/README.md), without its encrypting stores yet: scoped views of managed stores, erasure by subject, and the audit wrappers of stores, desks and agents.
+> **Status: pre-alpha, not published.** Milestone M18, wave 3. The Python implementation of [`@lugos/governance`](../../typescript/packages/governance/README.md): scoped views of managed stores, erasure by subject, the audit wrappers of stores, desks and agents, and encrypting stores.
 
-**Usage tests:** [python/governance/tests/usage/](tests/usage), one complete offline program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines).
+**Usage tests:** [python/governance/tests/usage/](tests/usage), one complete offline program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring, seal stored content with your keys).
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Not published yet; the distribution names are working names, TBD. Once published
 pip install lugos-governance lugos-hitl lugos-core  # names TBD, not published
 ```
 
-It needs Python 3.11 or later, and no dependency outside lugos.
+It needs Python 3.11 or later, and no dependency outside lugos. `encrypted` needs an AES-256-GCM of your choice, such as the one of the `cryptography` distribution (see [Keys and encryption](#keys-and-encryption)): lugos ships no cipher.
 
 ## Example
 
@@ -76,9 +76,28 @@ Everything public is listed in `lugos.governance.__all__`; the snapshot is [pyth
 - `AuditOptions(sink, clock, actor=None, tenant=None, content="none")`: the `AuditSink` receives each `AuditEntry` and is awaited; a failure is fail-closed, as `LugosError` `audit_failed`. Free-text reasons are written only with `content="entry"`. An `AuditEntry` is a dict of strings, numbers and booleans with snake_case keys; `audit_entry_to_json(entry)` gives the reference's JSON form, camelCase keys in the reference's order (divergence D-31).
 - Store shapes: `Lifecycle`, `ManagedRunStore`, `ManagedApprovalStore`, `ManagedConversationStore`, with `ListQuery`, `ListPage`, `StoreSummary` and `PruneQuery`; generic over their slots, `ManagedRunStoreOf` and `ManagedApprovalStoreOf`, over the records `RunRecordOf`, `RunWriteOf`, `StoredRunOf`, `RunClaimOf`, `ApprovalRecordOf` and `ApprovalWriteOf` (`lugos.hitl`'s). A Python managed store has no `kind`: the wrappers tell a run store by `acquire` and an approval store by `claim_run` (divergence D-30).
 
+### Keys and encryption
+
+`KeyRing` is yours: `current(scope)` gives a `CurrentKey` (its `id`, and `key`, 32 raw bytes) and `by_id(id, scope)` the 32 bytes that open a value sealed under `id`, or None; either may be async. Keys are read at every operation: choose them by tenant or key id, never by record labels. `Envelope` is the form of a sealed value, `{"v": 1, "kid", "iv", "ct"}`, `iv` and `ct` in unpadded base64url.
+
+- `encrypted(store, options)`, with `EncryptOptions(keys=..., aead=...)`: the same managed store (`EncryptedRunStore`, `EncryptedApprovalStore`, `EncryptedConversationStore`) over an inner store whose state and ask slots are `JsonValue` (`memory_run_store(clock, opaque=True)`, `memory_approval_store(clock, opaque=True)`, a conversation store). It seals on the way in and opens on the way out: a run's state, its journal outcomes (value or message) and its end (output or error message); a request's `input`, `edited_input`, `content`, `reason`, `request_reason` and `elicitation`, and the stored run's state; an exchange's input and output. A string slot holds the envelope's JSON text. Ids, statuses, versions, times, leases, assignees, labels and tenants stay clear. Lifecycle methods pass through; a view cannot be encrypted (`LugosConfigError`).
+- **The cipher is yours.** `aead` is an `AeadFactory`: given a 32-byte key, it returns an `Aead` with `encrypt(nonce, data, associated_data)` and `decrypt(nonce, data, associated_data)`, which is the shape of `cryptography`'s `AESGCM`. `encrypted` checks it once against a NIST CAVP AES-256-GCM vector and raises `LugosConfigError` (`config_invalid`) if it does not match, so an AES-128 or ChaCha20 factory, whose envelopes no other implementation would open, is refused before anything is sealed. A key that is not 32 bytes raises `LugosConfigError` where it is used (divergence D-44). With `cryptography` installed, the adapter is the class itself:
+
+  ```python
+  from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+  from lugos.governance import EncryptOptions, encrypted
+
+  sealed_runs = encrypted(inner_runs, EncryptOptions(keys=my_key_ring, aead=AESGCM))
+  ```
+
+- **IVs are lugos's.** Each sealed value gets a random 96-bit IV from `secrets.token_bytes(12)`; no API takes an IV. The associated data binds each ciphertext to its key id, store kind, tenant (an empty-string tenant stays `""`, no tenant is `null`), record id and field: a value moved to another record, field, tenant or store kind does not open. The wire format is the reference's, so envelopes sealed by one implementation open in the others; `iv` and `ct` are read as leniently as the reference reads them (padding, ASCII whitespace and the standard alphabet are accepted).
+- **Refusals.** A value that does not open (changed, moved, clear where a sealed one is expected, an IV that is not 12 bytes, a ciphertext shorter than its tag, a plaintext that is not JSON, any exception of `decrypt`) raises `LugosError` `store_decrypt_failed`, with neither `__cause__` nor `__context__`, so no plaintext travels with it (divergence D-45); a key id `by_id` does not know raises `store_key_unavailable`. A ring that fails at a durable run's save point ends the run with `run_store_failed`.
+- **Rotation, order and limits** are the reference's: each write seals the fields it writes with `current(scope)` and reads open by `kid`, so older values open as long as `by_id` gives their key; wrap as `scoped(audited(encrypted(store)))`; retire a key before it seals 2^32 values; a ciphertext's length follows its plaintext's.
+
 ## Non-goals
 
-- No encrypting store yet: `encrypted` and its key ring come with the next task of M18.
+- No cipher, key generation or key storage: the AES-256-GCM and the keys are the application's; the test cipher under `tests/support/` is test-only, neither constant-time nor reviewed, and never exported.
 - No retention period, sweep, timer, role or default tenant: lugos provides the mechanisms, the application its policies.
 - No storage engine, no network call of its own and no telemetry; entries hold no content by default.
 

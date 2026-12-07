@@ -7,9 +7,10 @@ tools whose calls return a value or an error result, some needing approval, a `b
 deciding on one tool by name, the clock and the id prefix.
 """
 
+import asyncio
 from collections.abc import AsyncIterable, AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Never, get_args
+from typing import Literal, Never, get_args
 
 from lugos.core import (
     AbortSignal,
@@ -24,6 +25,7 @@ from lugos.core import (
     FinishPart,
     FinishReason,
     Interrupted,
+    JournalEntry,
     JsonValue,
     Middleware,
     ModelRequest,
@@ -31,6 +33,8 @@ from lugos.core import (
     Proceed,
     RunResult,
     RunStore,
+    Save,
+    SavePort,
     StepContext,
     TextDeltaPart,
     Tool,
@@ -289,3 +293,84 @@ async def approved_run(
         conversation=Conversation(store=conversations),
     ).result
     return Approved(desk=desk, run_id=interrupt.state.run_id, request_id=request_id, result=result)
+
+
+class KilledAfter:
+    """`port`, in a process that dies after the save `point`: every later save never answers.
+
+    `killed` is set at the first save after `point`.
+    """
+
+    def __init__(self, port: SavePort, point: str) -> None:
+        """Wrap `port`."""
+        self._port, self._point, self._dead = port, point, False
+        self.killed = asyncio.Event()
+
+    @property
+    def journal(self) -> Sequence[JournalEntry]:
+        """The wrapped port's journal."""
+        return self._port.journal
+
+    async def save(self, save: Save) -> Literal["ok", "lost"]:
+        """Apply the save, unless the process died; never answer once it did."""
+        if self._dead:
+            self.killed.set()
+            await asyncio.Event().wait()
+        self._dead = save.point == self._point
+        return await self._port.save(save)
+
+
+async def recovered_run(
+    *,
+    runs: RunStore,
+    approvals: ApprovalStore,
+    conversations: ConversationStore,
+    clock: MovableClock,
+    input: str,
+) -> RunResult:
+    """Run `send` durably through a desk on the stores; kill it after its `reply` save point.
+
+    Recover it once its lease expired, interrupted, approved by `ana` and resumed to its end, with
+    one exchange appended to conversation `c1`. Return the final result.
+    """
+    leases = DurableRuns(store=runs, ids=sequential_ids("lease-"), lease_ms=LEASE_MS)
+    desk = create_approvals(store=approvals, clock=clock, runs=leases)
+    tools = [write_tool("send")]
+    port = KilledAfter(desk.durable_run(), "reply")
+    dying = scripted(tools, [call_turn(["send"])], clock, "run-")
+    conversation = Conversation(store=conversations, id="c1")
+    task = asyncio.create_task(collect(dying.run(input, durable=port, conversation=conversation)))
+    await port.killed.wait()
+    task.cancel()
+    stranded = await runs.load("run-1")
+    assert stranded is not None and stranded.lease is not None
+    clock.time = stranded.lease.expires_at
+    recovering = await desk.resume_options("run-1")
+    if not isinstance(recovering, ResumeReady):
+        raise AssertionError(f"not recovered: {recovering!r}")
+    asked = interrupts_in(
+        await collect(
+            scripted(tools, [], clock, "p2-").run(
+                resume=recovering.resume,
+                approvals=recovering.approvals,
+                durable=recovering.durable,
+                conversation=Conversation(store=conversations),
+            )
+        )
+    )
+    await desk.record(asked, RecordOptions(assignees=["ana"], ttl_ms=DAY))
+    request_id = asked[0].request.request_id
+    await desk.answer(request_id, AnswerInput(actor="ana", answer=ApprovedAnswer()))
+    ready = await desk.resume_options("run-1")
+    if not isinstance(ready, ResumeReady):
+        raise AssertionError(f"not ready: {ready!r}")
+    return (
+        await scripted(tools, [text_turn("Sent.")], clock, "p3-")
+        .run(
+            resume=ready.resume,
+            approvals=ready.approvals,
+            durable=ready.durable,
+            conversation=Conversation(store=conversations),
+        )
+        .result
+    )
