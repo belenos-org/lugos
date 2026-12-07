@@ -72,7 +72,7 @@ The whole surface, one line per item, is [`rust/api/models.txt`](../api/models.t
 ## Non-goals
 
 - No cache store, no cache lifetime, no limiter policy and no prompt registry: they are yours.
-- No background work and no timer: the queued writes and revalidations run only when you drive `flush()` and `refresh()`; a cached model never flushed stores nothing.
+- No background work and no timer: the queued writes and revalidations run only when you drive `flush()` and `refresh()`; a cached model never flushed stores nothing. The queue has no bound: each complete reply stays in memory, with its write, until `flush()` runs it, so flush as often as your traffic needs. The clones of a `CachedModel` share the queue, and dropping every clone and every `flush()` future discards the writes still queued.
 - No network call of its own. A default cache key holds an object's keys sorted, so it equals another language's key only for objects whose keys are sorted; to share a cache across languages, pass your own `key`.
 
 ## Licence
