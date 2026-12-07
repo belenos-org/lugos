@@ -10,8 +10,8 @@ use futures::future::{self, BoxFuture};
 use futures::stream::{self, BoxStream};
 use futures::{FutureExt, StreamExt};
 use lugos_core::{
-    AgentEvent, AgentOptions, AssistantPart, BoxError, Budget, Decided, Decision, Effect, IdGen,
-    Message, Middleware, ModelPort, ModelRequest, ModelStreamPart, RunHandle, RunOptions,
+    AgentEvent, AgentOptions, AssistantPart, BoxError, Budget, Decided, Decision, Effect, History,
+    IdGen, Message, Middleware, ModelPort, ModelRequest, ModelStreamPart, RunHandle, RunOptions,
     StepContext, StopReason, Tool, ToolCall, ToolContext, ToolOutput, ToolResult, ToolSpec, Usage,
     define_agent,
 };
@@ -274,11 +274,11 @@ fn a_before_model_guide_adds_feedback_that_later_hooks_read() {
         { "role": "user", "content": [{ "type": "text", "text": "Answer in French." }] },
     ]))
     .expect("messages");
-    assert_eq!(model.requests()[0].messages, sent);
+    assert_eq!(*model.requests()[0].messages, sent);
     let usage = Usage { input_tokens: 10, output_tokens: 5, ..Usage::default() };
     assert_eq!(
         *seen.lock().expect("unpoisoned"),
-        vec![("run-1".to_owned(), 1, sent, usage, Session::Reader)]
+        vec![("run-1".to_owned(), 1, History::from(sent), usage, Session::Reader)]
     );
 }
 

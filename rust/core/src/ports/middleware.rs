@@ -5,7 +5,7 @@
 use super::BoxError;
 use super::signal::AbortSignal;
 use crate::domain::decision::{Decision, HookName};
-use crate::domain::messages::Message;
+use crate::domain::messages::{History, Message};
 use crate::domain::model_call::PreparedRequest;
 use crate::domain::tool_call::{ToolCall, ToolResult};
 use crate::domain::usage::Usage;
@@ -22,7 +22,7 @@ pub struct StepContext<C = ()> {
     /// The step.
     pub step: u64,
     /// The transcript so far.
-    pub messages: Vec<Message>,
+    pub messages: History,
     /// The run's usage so far.
     pub usage: Usage,
     /// The caller's own value.
@@ -36,7 +36,7 @@ impl<C> StepContext<C> {
     pub fn new(
         run_id: String,
         step: u64,
-        messages: Vec<Message>,
+        messages: History,
         usage: Usage,
         context: Arc<C>,
     ) -> Self {

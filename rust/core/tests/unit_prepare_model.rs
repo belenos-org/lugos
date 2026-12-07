@@ -63,7 +63,7 @@ fn settle(state: &RunState, input: LoopInput) -> Transition {
 
 fn request(messages: Vec<Message>, max_output_tokens: u64) -> ModelRequest {
     let mut request = ModelRequest::default();
-    request.messages = messages;
+    request.messages = messages.into();
     request.tools = vec![look()];
     request.tool_choice = ToolChoice::Auto;
     request.response_format = ResponseFormat::Text;
@@ -153,7 +153,10 @@ fn prepared_input_is_pure() {
         at_step.commands,
         [Command::PrepareModel {
             step: 1,
-            request: PreparedRequest { messages: vec![system(), user("Hi")], tools: vec![look()] },
+            request: PreparedRequest {
+                messages: vec![system(), user("Hi")].into(),
+                tools: vec![look()]
+            },
         }]
     );
     assert_eq!(at_step.state.step, 0);
@@ -161,7 +164,7 @@ fn prepared_input_is_pure() {
     let extra = user("Recall.");
     let input = LoopInput::Prepared {
         request: PreparedRequest {
-            messages: vec![system(), extra.clone(), user("Hi")],
+            messages: vec![system(), extra.clone(), user("Hi")].into(),
             tools: Vec::new(),
         },
     };
@@ -172,12 +175,12 @@ fn prepared_input_is_pure() {
     // untransformed transcript.
     let applied = transition(&once.state, LoopInput::Saved);
     let mut sent = ModelRequest::default();
-    sent.messages = vec![system(), extra, user("Hi")];
+    sent.messages = vec![system(), extra, user("Hi")].into();
     sent.tool_choice = ToolChoice::Auto;
     sent.response_format = ResponseFormat::Text;
     assert_eq!(
         applied.commands,
         [Command::Emit(AgentEvent::StepStarted { step: 1 }), Command::CallModel(sent),]
     );
-    assert_eq!(applied.state.messages, [system(), user("Hi")]);
+    assert_eq!(*applied.state.messages, [system(), user("Hi")]);
 }

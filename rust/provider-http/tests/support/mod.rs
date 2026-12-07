@@ -164,7 +164,7 @@ pub fn provider_with(
 /// A model request with one user message.
 pub fn ask(text: &str) -> ModelRequest {
     let mut request = ModelRequest::default();
-    request.messages = vec![user(text)];
+    request.messages = vec![user(text)].into();
     request
 }
 

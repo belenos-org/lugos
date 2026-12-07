@@ -510,7 +510,8 @@ fn only_own_provider_data_goes_back() {
                 { "type": "tool-call", "callId": "toolu_1", "name": "get_weather", "input": "{\"city\":\"Paris\"}" },
             ],
         })),
-    ];
+    ]
+    .into();
     let model =
         provider(Arc::new(recording.clone()), &[]).messages("m", options(None)).expect("a model");
     parts(model.as_ref(), request);

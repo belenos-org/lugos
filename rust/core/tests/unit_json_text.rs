@@ -25,7 +25,7 @@ fn request_byte_length_counts_the_reference_text_of_numbers() {
     let result =
         ToolResult { call_id: "c1".into(), name: "f".into(), kind: ToolResultKind::Value, output };
     let mut request = ModelRequest::default();
-    request.messages = vec![Message::Tool { content: vec![ToolPart::ToolResult(result)] }];
+    request.messages = vec![Message::Tool { content: vec![ToolPart::ToolResult(result)] }].into();
     assert_eq!(request_byte_length(&request), 247);
 }
 

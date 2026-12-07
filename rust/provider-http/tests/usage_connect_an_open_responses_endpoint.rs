@@ -424,7 +424,7 @@ fn raw_reasoning_text() {
     let mut content = kept.clone();
     content.push(json!({ "type": "tool-call", "callId": "c1", "name": "f", "input": "{}" }));
     let mut next = ask("Hi");
-    next.messages.push(message(json!({ "role": "assistant", "content": content })));
+    next.messages.to_mut().push(message(json!({ "role": "assistant", "content": content })));
     parts(&*raw, next);
     assert_eq!(
         bodies(&endpoint)[1]["input"][1],
@@ -454,7 +454,7 @@ fn only_own_reasoning_goes_back() {
     let (model, endpoint) =
         model_streaming(vec![completed(None, vec![])], ResponsesOptions::default());
     let mut request: ModelRequest = ask("Hi");
-    request.messages.push(message(json!({
+    request.messages.to_mut().push(message(json!({
         "role": "assistant",
         "content": [
             item("open-responses/p", "mine"),

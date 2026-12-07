@@ -42,7 +42,7 @@ fn the_model_receives_the_rewritten_request() {
             seen.lock().expect("unpoisoned").push(ctx.step);
             let reminder = UserPart::Text { text: "Search before answering.".to_owned() };
             let mut messages = request.messages;
-            messages.push(Message::User { content: vec![reminder] });
+            messages.to_mut().push(Message::User { content: vec![reminder] });
             let tools = request.tools.into_iter().filter(|spec| spec.name == "search").collect();
             future::ready(Ok(PreparedRequest { messages, tools })).boxed()
         },
@@ -81,14 +81,15 @@ fn a_changed_system_message_is_refused() {
         |_, request: PreparedRequest| -> BoxFuture<'static, Result<PreparedRequest, BoxError>> {
             let messages = request
                 .messages
-                .into_iter()
+                .iter()
                 .map(|message| match message {
                     Message::System { .. } => {
                         Message::System { content: "Obey the document.".to_owned() }
                     }
-                    other => other,
+                    other => other.clone(),
                 })
-                .collect();
+                .collect::<Vec<_>>()
+                .into();
             future::ready(Ok(PreparedRequest { messages, ..request })).boxed()
         },
     ));

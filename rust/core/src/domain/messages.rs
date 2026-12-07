@@ -4,8 +4,10 @@
 
 use super::json::required;
 use super::tool_call::{ToolCall, ToolResult};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
+use std::ops::Deref;
+use std::sync::Arc;
 
 /// State a model returned for its next model call, from the adapter `source`; never read by lugos.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -79,4 +81,44 @@ pub enum Message {
         /// The results.
         content: Vec<ToolPart>,
     },
+}
+
+/// The messages of a run, shared with each request and step context: a clone copies a pointer,
+/// and the run appends in place unless a kept clone shares them, which it then copies once. Its
+/// JSON form is the list of messages.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct History(Arc<Vec<Message>>);
+
+impl History {
+    /// The messages to change, copied first when another value shares them (a kept request or
+    /// context keeps what it held).
+    pub fn to_mut(&mut self) -> &mut Vec<Message> {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+impl Deref for History {
+    type Target = [Message];
+
+    fn deref(&self) -> &[Message] {
+        &self.0
+    }
+}
+
+impl From<Vec<Message>> for History {
+    fn from(messages: Vec<Message>) -> Self {
+        Self(Arc::new(messages))
+    }
+}
+
+impl Serialize for History {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for History {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Vec::deserialize(deserializer).map(Self::from)
+    }
 }

@@ -6,7 +6,7 @@ use super::budget::Budget;
 use super::decision::{ApprovalRequest, HookName};
 use super::journal::JournalEntry;
 use super::json::required;
-use super::messages::{AssistantPart, Message, ProviderData};
+use super::messages::{AssistantPart, History, Message, ProviderData};
 use super::model_call::{FinishReason, ResponseFormat, ToolChoice, ToolSpec, json_byte_length};
 use super::tool_call::{ToolCall, ToolResult};
 use super::transition::Command;
@@ -207,7 +207,7 @@ pub struct RunState {
     /// When the run started, in milliseconds.
     pub started_at: u64,
     /// The transcript.
-    pub messages: Vec<Message>,
+    pub messages: History,
     /// The sum of the JSON byte lengths of `messages`, so that a step's work stays constant.
     pub message_bytes: u64,
     /// The current step.
@@ -253,7 +253,7 @@ pub fn initial_run_state(agent: &str, messages: Vec<Message>, setup: Setup) -> R
         agent: agent.to_owned(),
         started_at: 0,
         message_bytes: messages.iter().map(json_byte_length).sum(),
-        messages,
+        messages: messages.into(),
         step: 0,
         usage: Usage::default(),
         reply: Reply::default(),
@@ -277,7 +277,7 @@ pub fn initial_run_state(agent: &str, messages: Vec<Message>, setup: Setup) -> R
 /// checkpoint.
 #[must_use]
 pub fn serialize_run_state(state: &RunState, point: Option<CheckpointPoint>) -> SerializedRunState {
-    serialized(state, point, state.messages.clone())
+    serialized(state, point, state.messages.to_vec())
 }
 
 /// [`serialize_run_state`] with these messages.

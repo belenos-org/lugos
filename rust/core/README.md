@@ -68,6 +68,7 @@ The whole surface, one line per item, is [`rust/api/core.txt`](../api/core.txt).
 | `AgentEvent`, `RunResult`, `StopReason`, `Usage` | The events and the result, with the reference's JSON forms |
 | `ModelPort`, `Tool`, `Clock`, `IdGen`, `SavePort`, `RunStore`, `ConversationStore`, `ApprovalStore`, `VectorPort`, `EmbeddingPort`, `TranscriptionPort` | The ports the caller implements |
 | `Middleware` | The hooks: `before_model`, `prepare_model`, `after_model`, `before_tool`, `after_tool` |
+| `History` | The messages of a request, a prepared request or a step context: shared with the run, not copied at each step. It reads as a slice of `Message` and serializes as a list; build one from a `Vec<Message>` with `.into()`, change one with `to_mut()`, which copies it first when another value shares it |
 | `RandomIds` | The default id generator (random version-4 UUIDs) |
 | `LugosError`, `ErrorCode` | Errors, with stable codes |
 | `json_text(&value)` | A JSON value's text as the reference's `JSON.stringify` writes it: numbers as ECMAScript writes them, array-index keys first; the other keys in the `Value`'s sorted order (divergence D-9) |

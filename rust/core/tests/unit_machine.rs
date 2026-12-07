@@ -598,7 +598,7 @@ fn scenarios() -> Vec<(&'static str, Value)> {
         s
     };
     let s = preparing(Box::new(|mut request| {
-        request.messages.remove(0);
+        request.messages = request.messages[1..].to_vec().into();
         request
     }));
     record("prepared-system", &s, json!({}));

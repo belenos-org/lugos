@@ -119,7 +119,7 @@ fn output_tokens_left_bound_the_next_request() {
 fn input_tokens_bound_the_request() {
     let user = Message::User { content: vec![UserPart::Text { text: "Go".to_owned() }] };
     let mut request = ModelRequest::default();
-    request.messages = vec![user];
+    request.messages = vec![user].into();
     let bound = request_byte_length(&request);
     let run = |max_input: u64| {
         let model = Arc::new(ScriptedModel::new(vec![text_turn(&["ok"], 10, 1)]));

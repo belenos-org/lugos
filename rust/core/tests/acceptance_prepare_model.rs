@@ -138,7 +138,7 @@ fn a_prepare_model_pipeline() {
         (
             run_id.clone(),
             *step,
-            messages.clone(),
+            messages.to_vec(),
             *usage,
             context.tenant.clone(),
             signal.is_aborted(),
@@ -152,7 +152,7 @@ fn a_prepare_model_pipeline() {
                 log.lock().expect("unpoisoned").push(format!("first:{}", ctx.step));
                 seen.lock().expect("unpoisoned").push(note(&ctx, &request));
                 let mut out = request;
-                out.messages.push(user_text("A"));
+                out.messages.to_mut().push(user_text("A"));
                 returned.lock().expect("unpoisoned").push(out.clone());
                 future::ready(Ok(out)).boxed()
             },
@@ -229,7 +229,7 @@ fn a_prepare_model_pipeline() {
     assert_eq!(first_step.3, Usage::default());
     assert_eq!((first_step.4.as_str(), first_step.5), ("t1", false));
     assert_eq!(first_step.2, [system("Answer."), user_text("Look."), user_text("Be brief.")]);
-    assert_eq!(seen[0].6.messages, first_step.2);
+    assert_eq!(*seen[0].6.messages, first_step.2);
     let usage = Usage { input_tokens: 10, output_tokens: 5, ..Usage::default() };
     assert_eq!(
         (seen[2].0.as_str(), seen[2].1, seen[2].3, seen[2].4.as_str()),
@@ -268,7 +268,7 @@ fn segments(hooked: bool, prepares: &Arc<AtomicUsize>, marker: &'static str) -> 
         let prepares = Arc::clone(prepares);
         middleware.push(rewriting(move |mut request| {
             prepares.fetch_add(1, Ordering::SeqCst);
-            request.messages.push(user_text(marker));
+            request.messages.to_mut().push(user_text(marker));
             request
         }));
     }
@@ -448,11 +448,11 @@ fn generated_prepare_hooks_keep_the_system_messages() {
             let (random, mark) = (Arc::clone(&random), mark.clone());
             rewriting(move |request| {
                 let mut random = random.lock().expect("unpoisoned");
-                let messages = chosen.iter().fold(request.messages, |messages, op| {
+                let messages = chosen.iter().fold(request.messages.to_vec(), |messages, op| {
                     apply(*op, messages, &mark, &mut random)
                 });
                 PreparedRequest {
-                    messages,
+                    messages: messages.into(),
                     tools: if hide_tools { Vec::new() } else { request.tools },
                 }
             })
@@ -590,7 +590,7 @@ fn budgets_apply_to_the_prepared_request() {
     let long = "x".repeat(2000);
     let shrink = || {
         rewriting(|mut request| {
-            for message in &mut request.messages {
+            for message in request.messages.to_mut() {
                 if matches!(message, Message::User { .. }) {
                     *message = user_text("short");
                 }
@@ -601,7 +601,7 @@ fn budgets_apply_to_the_prepared_request() {
     let grow = {
         let long = long.clone();
         rewriting(move |mut request| {
-            request.messages.push(user_text(&long));
+            request.messages.to_mut().push(user_text(&long));
             request
         })
     };
@@ -620,7 +620,7 @@ fn budgets_apply_to_the_prepared_request() {
             (model, events, result)
         };
     let mut planned = ModelRequest::default();
-    planned.messages = vec![user_text(&long)];
+    planned.messages = vec![user_text(&long)].into();
     planned.tools = vec![named::<()>("look").spec];
     let untransformed = request_byte_length(&planned);
 
@@ -629,7 +629,7 @@ fn budgets_apply_to_the_prepared_request() {
         run_with(shrink(), budget(1, Some(untransformed - 1), None), vec![stop.clone()], &long);
     let sent = model.sent();
     assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0].messages, [user_text("short")]);
+    assert_eq!(*sent[0].messages, [user_text("short")]);
     let usage = events.iter().find(|event| matches!(event, AgentEvent::Usage { .. }));
     assert_eq!(usage, Some(&usage_event(input_bound(&sent[0]), 0, true)));
 
@@ -739,7 +739,7 @@ fn a_failing_or_aborted_prepare_model() {
 /// The byte length of a request of `messages` with no tool.
 fn planned(messages: &[Message]) -> u64 {
     let mut request = ModelRequest::default();
-    request.messages = messages.to_vec();
+    request.messages = messages.to_vec().into();
     request_byte_length(&request)
 }
 
@@ -753,7 +753,7 @@ fn a_recovery_charges_the_untransformed_request() {
     let long = "y".repeat(3000);
     let compact = || {
         rewriting(|mut request| {
-            for message in &mut request.messages {
+            for message in request.messages.to_mut() {
                 if matches!(message, Message::User { .. }) {
                     *message = user_text("summary");
                 }

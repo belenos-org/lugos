@@ -86,7 +86,7 @@ fn answered(answer: ApprovalAnswer) -> Answered {
     let (events, result) =
         drive(second.agent.resume(&state, approvals, RunOptions::default()).expect("resumes"));
     let sent =
-        second.model.sent().first().map(|request| request.messages.clone()).unwrap_or_default();
+        second.model.sent().first().map(|request| request.messages.to_vec()).unwrap_or_default();
     let executed = second.executed.lock().expect("unpoisoned").clone();
     Answered { executed, events, sent, result }
 }

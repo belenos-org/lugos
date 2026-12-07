@@ -144,7 +144,7 @@ fn input_tokens_bound_the_request() {
     // The request the agent will send: its input bound is request_byte_length of this request.
     let mut planned = ModelRequest::default();
     planned.messages =
-        vec![Message::User { content: vec![UserPart::Text { text: question.to_owned() }] }];
+        vec![Message::User { content: vec![UserPart::Text { text: question.to_owned() }] }].into();
     let bound = request_byte_length(&planned);
 
     let fits = Arc::new(ScriptedModel::new(vec![text_turn("Elle arrive jeudi.", 10, 5)]));
@@ -178,7 +178,8 @@ fn request_byte_length_is_the_utf8_length_of_its_json() {
             "role": "assistant", "content": [{ "type": "text", "text": "Bonjour !" }]
         }))
         .expect("an assistant message"),
-    ];
+    ]
+    .into();
     request.tools = vec![ToolSpec {
         name: "echo".to_owned(),
         description: "Écho.".to_owned(),
@@ -188,7 +189,7 @@ fn request_byte_length_is_the_utf8_length_of_its_json() {
     let utf8 = serde_json::to_string(&request).expect("a request has a JSON form").len();
 
     assert_eq!(request_byte_length(&request), u64::try_from(utf8).expect("small"));
-    request.messages = Vec::new();
+    request.messages = Vec::new().into();
     let empty = serde_json::to_string(&request).expect("a request has a JSON form").len();
     assert_eq!(request_byte_length(&request), u64::try_from(empty).expect("small"));
 }

@@ -472,7 +472,7 @@ fn checkpoint(point: CheckpointPoint, state: &RunState, then: Transition) -> Tra
 
 /// The checkpoint of `state` at `point`.
 fn checkpoint_of(point: CheckpointPoint, state: &RunState) -> Save {
-    let messages = if state.setup.durable { state.messages.clone() } else { Vec::new() };
+    let messages = if state.setup.durable { state.messages.to_vec() } else { Vec::new() };
     Save::Checkpoint { point, state: serialized(state, Some(point), messages) }
 }
 
@@ -931,7 +931,7 @@ fn with_feedback(state: RunState, feedback: String) -> RunState {
 
 fn with_message(mut state: RunState, message: Message) -> RunState {
     state.message_bytes += json_byte_length(&message);
-    state.messages.push(message);
+    state.messages.to_mut().push(message);
     state
 }
 
@@ -1305,7 +1305,7 @@ fn with_history(mut state: RunState, exchanges: &[ConversationExchange]) -> RunS
         .collect();
     state.message_bytes += history.iter().map(json_byte_length).sum::<u64>();
     let at = state.messages.len().saturating_sub(1);
-    state.messages.splice(at..at, history);
+    state.messages.to_mut().splice(at..at, history);
     state
 }
 

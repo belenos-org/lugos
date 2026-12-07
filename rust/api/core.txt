@@ -72,6 +72,7 @@ impl Clone for EmbeddingResponse
 impl Clone for EndOutput
 impl Clone for ErrorCode
 impl Clone for FinishReason
+impl Clone for History
 impl Clone for HookName
 impl Clone for JournalEntry
 impl Clone for Lease
@@ -169,6 +170,7 @@ impl Debug for EmbeddingResponse
 impl Debug for EndOutput
 impl Debug for ErrorCode
 impl Debug for FinishReason
+impl Debug for History
 impl Debug for HookName
 impl Debug for JournalEntry
 impl Debug for Lease
@@ -226,6 +228,7 @@ impl Default for AbortController
 impl Default for AbortSignal
 impl Default for EmbeddingRequest
 impl Default for EmbeddingResponse
+impl Default for History
 impl Default for ModelRequest
 impl Default for PartialUsage
 impl Default for PreparedRequest
@@ -239,6 +242,7 @@ impl Default for ToolChoice
 impl Default for TranscriptionRequest
 impl Default for TranscriptionResponse
 impl Default for Usage
+impl Deref for History
 impl Display for ErrorCode
 impl Display for LugosError
 impl Eq for ApprovalStatus
@@ -280,6 +284,7 @@ impl From<&LugosError> for SerializableError
 impl From<ToolElicitation> for ToolOutput
 impl From<ToolError> for ToolOutput
 impl From<Value> for ToolOutput
+impl From<Vec<Message>> for History
 impl Hash for ApprovalStatus
 impl Hash for CheckpointPoint
 impl Hash for DenialAction
@@ -316,6 +321,7 @@ impl PartialEq for EmbeddingResponse
 impl PartialEq for EndOutput
 impl PartialEq for ErrorCode
 impl PartialEq for FinishReason
+impl PartialEq for History
 impl PartialEq for HookName
 impl PartialEq for JournalEntry
 impl PartialEq for Lease
@@ -383,6 +389,7 @@ impl Serialize for ElicitationAction
 impl Serialize for EndOutput
 impl Serialize for ErrorCode
 impl Serialize for FinishReason
+impl Serialize for History
 impl Serialize for HookName
 impl Serialize for JournalEntry
 impl Serialize for Message
@@ -440,6 +447,7 @@ impl StructuralPartialEq for EmbeddingResponse
 impl StructuralPartialEq for EndOutput
 impl StructuralPartialEq for ErrorCode
 impl StructuralPartialEq for FinishReason
+impl StructuralPartialEq for History
 impl StructuralPartialEq for HookName
 impl StructuralPartialEq for JournalEntry
 impl StructuralPartialEq for Lease
@@ -507,6 +515,7 @@ impl<'de> Deserialize<'de> for ElicitationAction
 impl<'de> Deserialize<'de> for EndOutput
 impl<'de> Deserialize<'de> for ErrorCode
 impl<'de> Deserialize<'de> for FinishReason
+impl<'de> Deserialize<'de> for History
 impl<'de> Deserialize<'de> for HookName
 impl<'de> Deserialize<'de> for JournalEntry
 impl<'de> Deserialize<'de> for Message
@@ -644,7 +653,7 @@ pub field lugos_core::Middleware::before_model: Option<BeforeModel<C>>
 pub field lugos_core::Middleware::before_tool: Option<BeforeTool<C>>
 pub field lugos_core::Middleware::prepare_model: Option<PrepareModel<C>>
 pub field lugos_core::ModelRequest::max_output_tokens: Option<u64>
-pub field lugos_core::ModelRequest::messages: Vec<Message>
+pub field lugos_core::ModelRequest::messages: History
 pub field lugos_core::ModelRequest::response_format: ResponseFormat
 pub field lugos_core::ModelRequest::seed: Option<i64>
 pub field lugos_core::ModelRequest::temperature: Option<f64>
@@ -660,7 +669,7 @@ pub field lugos_core::PartialUsage::estimated: Option<bool>
 pub field lugos_core::PartialUsage::input_tokens: Option<u64>
 pub field lugos_core::PartialUsage::output_tokens: Option<u64>
 pub field lugos_core::PartialUsage::reasoning_tokens: Option<u64>
-pub field lugos_core::PreparedRequest::messages: Vec<Message>
+pub field lugos_core::PreparedRequest::messages: History
 pub field lugos_core::PreparedRequest::tools: Vec<ToolSpec>
 pub field lugos_core::ProviderData::data: Value
 pub field lugos_core::ProviderData::source: String
@@ -712,7 +721,7 @@ pub field lugos_core::SerializedRunState::tool_results: Vec<ToolResult>
 pub field lugos_core::SerializedRunState::usage: Usage
 pub field lugos_core::SerializedRunState::version: u64
 pub field lugos_core::StepContext::context: Arc<C>
-pub field lugos_core::StepContext::messages: Vec<Message>
+pub field lugos_core::StepContext::messages: History
 pub field lugos_core::StepContext::run_id: String
 pub field lugos_core::StepContext::signal: AbortSignal
 pub field lugos_core::StepContext::step: u64
@@ -790,6 +799,7 @@ pub fn lugos_core::ConversationStore::append<'a>(&'a self, conversation_id: &'a 
 pub fn lugos_core::ConversationStore::load<'a>(&'a self, conversation_id: &'a str, last: usize) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
 pub fn lugos_core::EmbeddingPort::embed(&self, request: EmbeddingRequest) -> BoxFuture<'_, Result<EmbeddingResponse, BoxError>>
 pub fn lugos_core::EmbeddingPort::id(&self) -> &str
+pub fn lugos_core::History::to_mut(&mut self) -> &mut Vec<Message>
 pub fn lugos_core::IdGen::next_id(&self) -> String
 pub fn lugos_core::LugosError::config(message: impl Into<String>) -> Self
 pub fn lugos_core::LugosError::new(code: ErrorCode, message: impl Into<String>) -> Self
@@ -806,7 +816,7 @@ pub fn lugos_core::RunStore::load<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a
 pub fn lugos_core::RunStore::write<'a>(&'a self, run_id: &'a str, lease: Lease, update: RunWrite) -> BoxFuture<'a, Result<Written, BoxError>>
 pub fn lugos_core::SavePort::journal(&self) -> &[JournalEntry]
 pub fn lugos_core::SavePort::save(&self, save: Save) -> BoxFuture<'_, Result<Written, BoxError>>
-pub fn lugos_core::StepContext::new(run_id: String, step: u64, messages: Vec<Message>, usage: Usage, context: Arc<C>) -> Self
+pub fn lugos_core::StepContext::new(run_id: String, step: u64, messages: History, usage: Usage, context: Arc<C>) -> Self
 pub fn lugos_core::Tool::effect(&self) -> Effect
 pub fn lugos_core::Tool::elicitation(&self, input: &Value) -> Option<Elicitation> (provided)
 pub fn lugos_core::Tool::execute(&self, input: Value, ctx: ToolContext<C>) -> BoxFuture<'static, Result<ToolOutput, BoxError>>
@@ -834,6 +844,7 @@ pub struct lugos_core::Elicitation { … }
 pub struct lugos_core::EmbeddingResponse { … }
 pub struct lugos_core::EndOutput { … }
 pub struct lugos_core::FinishReason { … }
+pub struct lugos_core::History(…)
 pub struct lugos_core::JournalEntry { … }
 pub struct lugos_core::Lease { … }
 pub struct lugos_core::NamedTool { … }

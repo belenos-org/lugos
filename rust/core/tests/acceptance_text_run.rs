@@ -61,7 +61,7 @@ fn events_and_result() {
     assert_eq!(result.usage, usage);
     let requests = model.requests.lock().expect("the lock is not poisoned");
     assert_eq!(
-        requests[0].messages,
+        *requests[0].messages,
         [
             Message::System { content: "Greet the user.".to_owned() },
             Message::User { content: vec![UserPart::Text { text: "Hi".to_owned() }] },

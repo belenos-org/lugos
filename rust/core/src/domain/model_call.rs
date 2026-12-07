@@ -3,7 +3,7 @@
 //! What one model call sends and what its stream yields.
 
 use super::json::{JsonSchema, json_text, required};
-use super::messages::{Message, ProviderData};
+use super::messages::{History, ProviderData};
 use super::tool_call::ToolCall;
 use super::usage::ReportedUsage;
 use serde::{Deserialize, Serialize};
@@ -85,7 +85,7 @@ pub enum ResponseFormat {
 #[non_exhaustive]
 pub struct ModelRequest {
     /// The conversation so far.
-    pub messages: Vec<Message>,
+    pub messages: History,
     /// The tools the model may call.
     pub tools: Vec<ToolSpec>,
     /// Whether and which tools the model may call.
@@ -171,7 +171,7 @@ pub enum ModelStreamPart {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct PreparedRequest {
     /// The messages sent.
-    pub messages: Vec<Message>,
+    pub messages: History,
     /// The tools offered.
     pub tools: Vec<ToolSpec>,
 }
@@ -187,7 +187,7 @@ pub fn request_byte_length(request: &ModelRequest) -> u64 {
 /// are not serialized again, so the work does not grow with the transcript.
 pub(crate) fn request_bytes(request: &ModelRequest, message_bytes: u64) -> u64 {
     let rest = ModelRequest {
-        messages: Vec::new(),
+        messages: History::default(),
         tools: request.tools.clone(),
         tool_choice: request.tool_choice.clone(),
         response_format: request.response_format.clone(),

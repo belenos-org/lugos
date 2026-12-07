@@ -25,7 +25,7 @@ use support::RecordingTool;
 fn request(text: &str) -> ModelRequest {
     let mut request = ModelRequest::default();
     request.messages =
-        vec![Message::User { content: vec![UserPart::Text { text: text.to_owned() }] }];
+        vec![Message::User { content: vec![UserPart::Text { text: text.to_owned() }] }].into();
     request
 }
 

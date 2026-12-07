@@ -81,7 +81,7 @@ fn scenario(
     let mut request = ModelRequest::default();
     let user = Message::User { content: vec![UserPart::Text { text: text.to_owned() }] };
     request.messages =
-        vec![Message::System { content: "You are a terse assistant.".to_owned() }, user];
+        vec![Message::System { content: "You are a terse assistant.".to_owned() }, user].into();
     request.response_format = ResponseFormat::Text;
     request.max_output_tokens = Some(if tools.is_empty() { 16 } else { 64 });
     request.temperature = Some(0.0);
