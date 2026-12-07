@@ -1811,7 +1811,7 @@ Sizes: S (under one session), M (one session), L (more than one session; none re
 
 ## M17 — specification
 
-**Status:** in progress (approved by the maintainer on 2026-12-07 with [ADR 0019](../decisions/0019-symmetric-language-layout.md): "Approuver (c)" for the layout, "Autoriser" for the amended evidence rows below, "Accepter" for the broken links of the published 0.9.0 archives; decisions, 7 Dec). M17 is outside the delegated approval (M2 to M8, M12 to M14, M16). Epic `lugos-gj4`; stages 0 to 3 are its tasks `lugos-gj4.1` to `lugos-gj4.4`. The research (the inventory script and its output, a trial move in a scratch clone) is private, in `docs/context/local/layout-research.md` and `docs/context/local/m17/`.
+**Status:** in exit (2026-12-07: stages 0 to 3 committed on `m17/layout`, each passing `scripts/ci-local.sh all`; FR-LAY0 to FR-LAY5 covered, 6 of 6; the equivalence evidence of NFR-LAY2 is in the decisions row of 7 Dec, "M17 in exit"; the maintainer's acceptance remains; nothing pushed). Before that: in progress (approved by the maintainer on 2026-12-07 with [ADR 0019](../decisions/0019-symmetric-language-layout.md): "Approuver (c)" for the layout, "Autoriser" for the amended evidence rows below, "Accepter" for the broken links of the published 0.9.0 archives; decisions, 7 Dec). M17 is outside the delegated approval (M2 to M8, M12 to M14, M16). Epic `lugos-gj4`; stages 0 to 3 are its tasks `lugos-gj4.1` to `lugos-gj4.4`. The research (the inventory script and its output, a trial move in a scratch clone) is private, in `docs/context/local/layout-research.md` and `docs/context/local/m17/`.
 
 ### Goals
 
