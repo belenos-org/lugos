@@ -102,13 +102,13 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/hitl/test/acceptance/durable-config.test.ts` | 1 / 1 | — |
 | `packages/hitl/test/acceptance/durable-runs.test.ts` | 7 / 7 | — |
 | `packages/hitl/test/acceptance/kill-points.test.ts` | 4 / 4 | — |
-| `packages/hitl/test/acceptance/managed-stores.test.ts` | 6 / 8 | "FR-GOV6: given opaqueFieldContract and the memory run and approval stores with JsonValue slots, when the contract runs, then any JSON object or string in the state slot and an array in the ask slot read back deep-equal": divergence D-16<br>"given managed memory stores whose clock gives negative times or times that String writes in exponent form, when every unit is listed one per page, then each page accepts the cursor the store issued and every unit is listed once": divergence D-10 |
+| `packages/hitl/test/acceptance/managed-stores.test.ts` | 7 / 8 | "given managed memory stores whose clock gives negative times or times that String writes in exponent form, when every unit is listed one per page, then each page accepts the cursor the store issued and every unit is listed once": divergence D-10 |
 | `packages/hitl/test/acceptance/task-status.test.ts` | 3 / 3 | — |
 | `packages/hitl/test/usage/answer-an-approval-request.test.ts` | 4 / 4 | — |
 | `packages/hitl/test/usage/approve-a-tool-call-later.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/ask-the-user-a-question.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/check-a-form-and-its-answer.test.ts` | 5 / 5 | — |
-| `packages/hitl/test/usage/keep-runs-and-approvals-per-tenant.test.ts` | 25 / 27 | "opaque fields: a run store keeps any JSON in its state slot, through create, write and load": divergence D-16<br>"opaque fields: an approval store keeps any JSON in its state and ask slots, through saveRun, loadRun, claimRun, put, get and answer": divergence D-16 |
+| `packages/hitl/test/usage/keep-runs-and-approvals-per-tenant.test.ts` | 27 / 27 | — |
 | `packages/hitl/test/usage/let-unanswered-requests-expire.test.ts` | 2 / 2 | — |
 | `packages/hitl/test/usage/list-a-reviewers-queue.test.ts` | 2 / 2 | — |
 | `packages/hitl/test/usage/record-approval-requests.test.ts` | 3 / 3 | — |
@@ -182,7 +182,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/rag/test/usage/index-documents.test.ts` | 5 / 6 | "given a signal that the application aborts, when documents are indexed, then the embedder receives that signal and indexing rejects with its reason": divergence D-3 |
 | `packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts` | 3 / 3 | — |
 | `packages/rag/test/usage/retrieve-passages.test.ts` | 4 / 5 | "given a signal that the application aborts, when the retriever runs, then the embedder receives that signal and the retrieval rejects with its reason": divergence D-3 |
-| `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 4 / 6 | "FR-GOV6: given opaqueFieldContract, reference run and approval stores with JsonValue slots, and a run store that rebuilds its state from typed fields, when the contract runs against each, then an envelope object, a string and a JSON array read back deep-equal through create, write, load, saveRun, loadRun, claimRun, put, get and answer, and the rebuilding store fails": divergence D-16<br>"given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once": divergence D-10 |
+| `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 5 / 6 | "given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once": divergence D-10 |
 | `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 6 / 9 | "passes the abort case for a port that rejects with the reason before any part": divergence D-3<br>"passes the abort case for a port that yields a provider-data part before the reason": divergence D-3<br>"fails the abort case for a port that %s": divergence D-3 |
 | `packages/testing/test/contracts/prompt-source-cases.test.ts` wave 2 | 1 / 1 | — |

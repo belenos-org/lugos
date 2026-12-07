@@ -50,7 +50,7 @@ describe('the wave-2 parity thresholds', () => {
     expect(wave2Problems(text)).toEqual([])
     expect(Object.fromEntries(wave2Usage(text))).toEqual({
       evals: { ported: 41, counted: 41 },
-      hitl: { ported: 60, counted: 60 },
+      hitl: { ported: 62, counted: 62 },
       otel: { ported: 19, counted: 19 },
       rag: firstPin() ? { ported: 26, counted: 26 } : { ported: 27, counted: 27 },
       testing: firstPin() ? { ported: 57, counted: 57 } : { ported: 60, counted: 60 },

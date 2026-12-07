@@ -29,3 +29,13 @@ commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT4 | gates | `scripts/test/conformance/wave3.test.ts` (`FR-PRT4:`) | `wave3Fixtures`, `wave3Problems` and `envelopeFixture` of `scripts/conformance/wave3/index.ts` as stubs (an empty map, `[]`, an empty fixture), wired into `fixtures.ts` | `496d976d` | `toEqual` on the wave-3 files the generator writes: `[]` against the twelve files under `conformance/fixtures/{models,context,governance}`; in the other four tests, `toBe(true)` on the presence of `governance/envelopes.json`, `models/cache-keys.json` and `governance/aes-256-gcm-cavp.json`: `false` |
+
+## Rust generic store shapes (T8a)
+
+The shapes of `lugos-hitl` and `lugos-testing` generic over their slots, and `opaque_field_contract`
+(ADR 0021, section 5). The tests run with `cargo test -p <crate> --test <file>` in `rust/`; the
+base is the commit the task started from.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT10 | Rust | `rust/hitl/tests/acceptance_generic_shapes.rs` (`FR-PRT10:`) | `opaque_field_contract` of `lugos-testing` as a stub returning no case, beside the generic shapes and `MemoryRunStore::<Value>::managed` it needs to compile; the same stub first failed the ported `FR-GOV6:` tests of `rust/testing/tests/unit_lifecycle_cases.rs` and `rust/hitl/tests/acceptance_managed_stores.rs` and the two `opaque fields:` tests of `usage_keep_runs_and_approvals_per_tenant.rs` | `38e69f6b` | `assert_eq!` on the number of opaque-field cases: `0` against `2` |
