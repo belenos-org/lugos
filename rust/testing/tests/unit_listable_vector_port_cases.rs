@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/testing/test/contracts/listable-vector-port-cases.test.ts
 //!
 //! The listable vector port contract (ADR 0020, section 7): `memory_vector_port` passes every
 //! case, and each planted port fails the case named for its fault. `lugos-rag` runs the same

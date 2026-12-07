@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts
 //!
 //! Task: page through every document a `memory_vector_port` holds, to erase or re-index them (ADR
 //! 0020, section 7). `list_documents` answers at most `limit` documents with their fingerprints,
@@ -94,7 +94,7 @@ fn a_deleted_document_is_not_listed() {
 /// FR-FU11: given memoryVectorPort holding five documents, when limit is 0, 1,001 or not an
 /// integer, then each is refused with config_invalid before any read
 ///
-/// A limit that is not an integer cannot be written: `limit` is a `usize`.
+/// A limit that is not an integer cannot be written: `limit` is a `usize` (divergence D-10).
 #[test]
 fn an_invalid_limit_is_refused() {
     block_on(async {

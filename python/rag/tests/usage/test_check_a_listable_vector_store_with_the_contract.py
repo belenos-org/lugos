@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts
 """Task: give a vector store adapter `list_documents`, so that an application can find every
 document to erase or re-index, and check it with listable_vector_port_contract (ADR 0020,
 section 7).

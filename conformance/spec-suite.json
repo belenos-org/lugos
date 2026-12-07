@@ -1,5 +1,5 @@
 {
-  "pin": "d93b935",
+  "pin": "90cce01e",
   "counts": {
     "a2a": {
       "files": 17,
@@ -28,8 +28,8 @@
       }
     },
     "ag-ui": {
-      "files": 16,
-      "plain": 39,
+      "files": 17,
+      "plain": 41,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -54,8 +54,8 @@
       }
     },
     "core": {
-      "files": 46,
-      "plain": 163,
+      "files": 49,
+      "plain": 168,
       "each": 0,
       "template": 3,
       "dynamic": 0,
@@ -67,8 +67,8 @@
       }
     },
     "elysia": {
-      "files": 15,
-      "plain": 29,
+      "files": 16,
+      "plain": 31,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -145,8 +145,8 @@
       }
     },
     "otel": {
-      "files": 18,
-      "plain": 32,
+      "files": 19,
+      "plain": 33,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -171,8 +171,8 @@
       }
     },
     "rag": {
-      "files": 6,
-      "plain": 29,
+      "files": 7,
+      "plain": 30,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -184,8 +184,8 @@
       }
     },
     "testing": {
-      "files": 20,
-      "plain": 68,
+      "files": 22,
+      "plain": 72,
       "each": 8,
       "template": 0,
       "dynamic": 7,
@@ -463,7 +463,7 @@
     },
     {
       "path": "packages/a2ui/test/usage/describe-properties-with-the-schema-subset.test.ts",
-      "sha256": "16d770b7cf1322e3bc9baf54d3da95ad80cd1af82e29d666eeb7ed2a03c294c3",
+      "sha256": "07f5a9003ab5f1338ea9f8ed4b2bd4001232feb15dc2ceb583a6f24024b72af4",
       "entries": [
         {
           "kind": "plain",
@@ -505,7 +505,7 @@
     },
     {
       "path": "packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts",
-      "sha256": "2aa99abcea51fab28323bbf8a3e91b19665d4a984a53512eebf2be2eb8afd096",
+      "sha256": "767573b2184db2b09f7f8839b8d322b27e09386b8a4d9e363abcc8559652418a",
       "entries": [
         {
           "kind": "plain",
@@ -528,6 +528,20 @@
         {
           "kind": "plain",
           "title": "FR-HT3: given the 'held' run of FR-HT1, with a sentinel in the guided reply's text, served, when the client runs it, then the guided reply opens no TEXT_MESSAGE_START and no CUSTOM lugos.discarded is sent; the sentinel appears in no frame; the second reply's text comes as one TEXT_MESSAGE_START, one TEXT_MESSAGE_CONTENT and one TEXT_MESSAGE_END, before its TOOL_CALL_START; the client completes the stream"
+        }
+      ]
+    },
+    {
+      "path": "packages/ag-ui/test/acceptance/claim-release.test.ts",
+      "sha256": "c76c40b8bad88addd0f841ba4e7165df614e857a112a496266320b6af7ad8884",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU6: given aguiHandler serving resumes with release whose run emits run.started, then only usage events or none, then run.error (codes audit_failed, run_store_failed, lease_lost), for a durable resume that approved a tool call and for a non-durable resume whose approvals approve no tool call (a denial, or an approval of a request about no tool call), when each resume is served, then release is called exactly once, after the run emitted its terminal event; the client receives RUN_STARTED and RUN_ERROR with the code; and a release that rejects leaves the response unchanged"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU7: given resumes served with release: a non-durable resume that approved a tool call, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500"
         }
       ]
     },
@@ -1366,6 +1380,30 @@
       ]
     },
     {
+      "path": "packages/core/test/unit/failed-save-usage.test.ts",
+      "sha256": "a9a4e2c2e4c9b82739308cd75af30fc3f5ad04317073969aebdcd41104805399",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU4: given 200 durable runs generated from a fixed seed, with read and write tools that report usage, and one save rejected, thrown or answered lost at a generated save point, when each runs, then its usage events sum to every model call and tool call it charged, except a tool usage held behind a lost settle save, and to RunResult.usage"
+        }
+      ]
+    },
+    {
+      "path": "packages/core/test/unit/interrupt-order.test.ts",
+      "sha256": "73c17cbe0c1a49ad166dd63bb5ca9f9ba0e89dc393006a8f50c9fe908bbf93f6",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU3: given a batch of three tool calls whose calls 0 and 2 raise a request while the tools run (two needsApproval tools, two returned asks, a needsApproval on call 0 and a returned ask on call 2), each settling in every one of the six completion orders through gated tools, when the run interrupts, then the interrupt events, approvals and pendingToolCalls list call 0 before call 2 with the first-drawn id on call 0, the state and events are byte-identical across the six orders, and a resume that answers both by id runs to its end"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU3: given a batch with a beforeTool interrupt on call 2 and a needsApproval on call 0, and a batch with one request, when each interrupts in every completion order, then the beforeTool request comes first with the id drawn at its consult and the single request keeps its id, as before"
+        }
+      ]
+    },
+    {
       "path": "packages/core/test/unit/prepare-model.test.ts",
       "sha256": "f33c63fcd600985b2e23b82bb19952c0125853fd991b3497b90f2da55ae8e635",
       "entries": [
@@ -1386,6 +1424,20 @@
         {
           "kind": "plain",
           "title": "charges a model call that fails after it was sent, then ends with run.error and ignores later inputs"
+        }
+      ]
+    },
+    {
+      "path": "packages/core/test/unit/unsaved-usage.test.ts",
+      "sha256": "c9b3647e03d4aadcfae2966f0bba12775114427ee3197886d47b97549ab4fdac",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU4: given a durable run whose write tool reports usage and whose settle save is rejected, throws or is answered lost, when the execution ends, then a failed save gives the held run.started, the held usage in order, then run.error run_store_failed, with no tool result, model call or further save, and the usage events sum to RunResult.usage; a lost save gives run.error lease_lost without the held usage, as before"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU4: given the transition of a recovery whose created save holds a journaled tool usage and a recovery from the model checkpoint whose created save holds the lost model call's charge, when the save fails, then the usage events it emits sum to what the execution added to its state's usage; when the save is lost, it emits run.started and run.error only"
         }
       ]
     },
@@ -1868,6 +1920,20 @@
       ]
     },
     {
+      "path": "packages/elysia/test/acceptance/refusals.test.ts",
+      "sha256": "8d22b1fffe75a1225893a7b013e0f35598a2c13ff36d6e5ce16c0ec21a398f6b",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU8: given the Elysia plugin with approvals.onRefusal and resumes it refuses before the desk (a record of another agent's run 404, each refusal of the resume plan 400, 403, 404 and 409, a refusal by canAnswer 403), resumes refused by the desk, by the caller's actor or start Response, by a throwing canAnswer (500), or accepted, then onRefusal given as a non-function, when the resumes are posted and the plugin is built, then onRefusal is called once per pre-desk refusal, before the response, with status, actor, runId when one run is known and the answers' requestIds; it is not called for the others; without onRefusal every response is as today; a non-function onRefusal is refused when the plugin is built, as a missing required hook is"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU9: given onRefusal that throws, and one that rejects, when a resume is refused before the desk, then the plugin answers 500 (the desk is not called)"
+        }
+      ]
+    },
+    {
       "path": "packages/elysia/test/acceptance/release.test.ts",
       "sha256": "47aceea8fe421e0d7f3e663a12f867b3abbcf402a0a907f81e54883415b63d7d",
       "entries": [
@@ -1959,7 +2025,7 @@
     },
     {
       "path": "packages/elysia/test/usage/recover-a-durable-run.test.ts",
-      "sha256": "acca9df9873cb7dd4a5795e1d2ddedad345f00624ef9c2dba531df11416aaba0",
+      "sha256": "014d6f15b19b11c2a72dc0063c44ca310bf66af7e56ef91d802390d8c4b0c781",
       "entries": [
         {
           "kind": "plain",
@@ -1987,7 +2053,7 @@
     },
     {
       "path": "packages/elysia/test/usage/wrap-the-approval-desk.test.ts",
-      "sha256": "8b288411cc03e8fac1505c0f63c83e3181a4927e43c30264be893039c2d0519a",
+      "sha256": "ce7e9b13db7bd9c6497e15de65f76e0cdc2dcc6b69097fb8445809ae5d6792d9",
       "entries": [
         {
           "kind": "plain",
@@ -3726,6 +3792,16 @@
       ]
     },
     {
+      "path": "packages/otel/test/acceptance/evaluation-redact.test.ts",
+      "sha256": "8cb3744a6220f6b781af97dccefa4109b4130413548dce21ea412801059b9206",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU10: given an evaluation record with an explanation and a redact function, when evaluationEvent builds the event with content event, none or absent, then without redact, then with event the explanation is redact(explanation, assistant) and redact ran once with assistant, with none or absent redact never runs and no explanation is set, and without redact the event is identical to today"
+        }
+      ]
+    },
+    {
       "path": "packages/otel/test/acceptance/metrics.test.ts",
       "sha256": "01798f42980bdcbf7472b0a97a03710af00813fee099d29aa4992be447ca57b2",
       "entries": [
@@ -4618,6 +4694,16 @@
       ]
     },
     {
+      "path": "packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts",
+      "sha256": "f5ca1b9aeab7fe2e5bcd8e7bc6432306c6848b8eb11dd6ac1989eda857fa9baf",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU12: given an adapter that implements ListableVectorPort, when listableVectorPortContract runs against it, then it passes every case, and an application pages through it to erase every document"
+        }
+      ]
+    },
+    {
       "path": "packages/rag/test/usage/chunk-a-markdown-document.test.ts",
       "sha256": "a1e58050372da5182857ee4da74b7f34748e582f38cc3c841c7726aaa2751c7a",
       "entries": [
@@ -4796,6 +4882,16 @@
         {
           "kind": "plain",
           "title": "given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once"
+        }
+      ]
+    },
+    {
+      "path": "packages/testing/test/contracts/listable-vector-port-cases.test.ts",
+      "sha256": "41f5b9b2fde4f10b66592bdacdfab37efb679a32bec54b3678cbdd6fd4c1296d",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU12: given listableVectorPortContract and planted ports that repeat an id across pages, drop a document, ignore limit or list a wrong fingerprint, when the contract runs against each and against memoryVectorPort, then the memory port passes every case and each planted port fails the case named for its fault"
         }
       ]
     },
@@ -5371,6 +5467,24 @@
         {
           "kind": "plain",
           "title": "given a memory conversation store with a clock, when two tenants append, list, prune and delete, then each tenant sees only its own conversations, and the empty tenant is refused"
+        }
+      ]
+    },
+    {
+      "path": "packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts",
+      "sha256": "d56c9d62c834ce8369eb94c7aeda2fc090f79b32223a4137b2b852487013a65e",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-FU11: given memoryVectorPort holding five documents, when listDocuments pages with limit 2 to the end, then each document id appears exactly once with its fingerprint, in ascending code-point order, and the last page has no cursor"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU11: given memoryVectorPort holding five documents, when a document is deleted between two pages, then it is not listed and the paging does not fail"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-FU11: given memoryVectorPort holding five documents, when limit is 0, 1,001 or not an integer, then each is refused with config_invalid before any read"
         }
       ]
     },

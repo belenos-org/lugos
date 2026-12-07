@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/core/test/unit/interrupt-order.test.ts
 //!
 //! The order of a batch's interrupts (M16, ADR 0020 §2 as amended in T2): the requests raised
 //! while the tools run are listed in tool-call order with the ids drawn for them in draw order,
@@ -17,7 +17,8 @@ use futures::future::{self, BoxFuture};
 use futures::stream::StreamExt;
 use lugos_core::{
     AgentEvent, Approvals, BoxError, Budget, Decision, Effect, Elicitation, Middleware, RunOptions,
-    SerializedRunState, Tool, ToolContext, ToolElicitation, ToolOutput, ToolSpec, define_agent,
+    RunResult, SerializedRunState, Tool, ToolContext, ToolElicitation, ToolOutput, ToolSpec,
+    define_agent,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -246,6 +247,17 @@ fn resumed(state: &SerializedRunState) -> Vec<AgentEvent> {
     block_on(run.collect())
 }
 
+/// The lines of the event fixture `interrupt-order/two-requests-in-one-batch` (FR-FU17), after
+/// its header.
+fn fixture_lines() -> Vec<Value> {
+    let fixture = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../conformance/fixtures/events/interrupt-order/two-requests-in-one-batch.jsonl"
+    ))
+    .expect("the fixture is readable");
+    fixture.lines().skip(1).map(|line| serde_json::from_str(line).expect("JSON")).collect()
+}
+
 /// FR-FU3: given a batch of three tool calls whose calls 0 and 2 raise a request while the tools
 /// run (two needsApproval tools, two returned asks, a needsApproval on call 0 and a returned ask
 /// on call 2), each settling in every one of the six completion orders through gated tools, when
@@ -285,6 +297,12 @@ fn tool_phase_requests_in_call_order() {
         };
         for run in &runs {
             assert_eq!(text(run), text(&runs[0]), "{names:?}");
+        }
+        if names == ["approve", "look", "approve"] {
+            // The event fixture of this batch, exact under every completion order (FR-FU17).
+            let mut lines: Vec<Value> = events.iter().map(|event| json!(event)).collect();
+            lines.push(json!({ "result": RunResult::from_events(events) }));
+            assert_eq!(lines, fixture_lines());
         }
         let done = resumed(state);
         assert_eq!(

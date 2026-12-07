@@ -11,6 +11,7 @@ import {
   type JsonValue,
   type Middleware,
   type ModelStreamPart,
+  type SavePort,
   type Tool,
   toolElicitation,
 } from '@lugos/core'
@@ -19,6 +20,7 @@ import type { CodeScenario } from '../events.ts'
 import { deferred, SCRIPTED, savePort, schema, stub, textTurn, toolTurn } from './support.ts'
 
 const acceptance = (file: string) => `packages/core/test/acceptance/${file}.test.ts`
+const unit = (file: string) => `packages/core/test/unit/${file}.test.ts`
 const setup = { ids: { prefix: 'id-' }, clock: { start: 0, step: 1 } } as const
 
 /** A middleware whose `afterModel` decides `first` on the first reply, then proceeds. */
@@ -601,6 +603,76 @@ export const CORE_CODE: readonly CodeScenario[] = [
         ...harness.settings(0, 1, 'id-'),
       })
       await harness.record(agent.run('Work.'))
+    },
+  },
+  {
+    driver: 'code',
+    source: unit('interrupt-order'),
+    case: 'two-requests-in-one-batch',
+    title:
+      'FR-FU3: given a batch of three tool calls whose calls 0 and 2 raise a request while the tools run (two needsApproval tools, two returned asks, a needsApproval on call 0 and a returned ask on call 2), each settling in every one of the six completion orders through gated tools, when the run interrupts, then the interrupt events, approvals and pendingToolCalls list call 0 before call 2 with the first-drawn id on call 0, the state and events are byte-identical across the six orders, and a resume that answers both by id runs to its end',
+    // FR-FU17: two approval requests raised while one batch's tools run, listed in tool-call
+    // order with their ids in draw order, whatever the order in which the calls complete.
+    exact: true,
+    parallel: 3,
+    setup,
+    async run(harness) {
+      const approve: Tool = {
+        ...stub('approve', 'write'),
+        needsApproval: true,
+        execute: () => 'approved',
+      }
+      const agent = defineAgent({
+        name: 'a',
+        model: harness.scripted(SCRIPTED, [
+          toolTurn([
+            ['c0', 'approve', '{"at":0}'],
+            ['c1', 'look', '{"at":1}'],
+            ['c2', 'approve', '{"at":2}'],
+          ]),
+        ]),
+        tools: [harness.gate(approve), harness.gate(looks())],
+        budget: { maxSteps: 2 },
+        ...harness.settings(0, 1, 'id-'),
+      })
+      await harness.record(agent.run('Go'))
+    },
+  },
+  {
+    driver: 'code',
+    source: unit('unsaved-usage'),
+    case: 'failed-settle-save',
+    title:
+      'FR-FU4: given a durable run whose write tool reports usage and whose settle save is rejected, throws or is answered lost, when the execution ends, then a failed save gives the held run.started, the held usage in order, then run.error run_store_failed, with no tool result, model call or further save, and the usage events sum to RunResult.usage; a lost save gives run.error lease_lost without the held usage, as before',
+    // FR-FU17: a durable run whose settle save fails while the write tool's usage is held.
+    exact: true,
+    setup,
+    async run(harness) {
+      const write: Tool = {
+        ...stub('write', 'write'),
+        execute: (_input, ctx) => {
+          ctx.reportUsage?.({ inputTokens: 5, outputTokens: 3 })
+          return 'written'
+        },
+      }
+      const agent = defineAgent({
+        name: 'writer',
+        model: harness.scripted(SCRIPTED, [
+          toolTurn([['c1', 'write', '{}']]),
+          textTurn(['Done.'], 20, 7),
+        ]),
+        tools: [harness.gate(write)],
+        budget: { maxSteps: 3 },
+        ...harness.settings(0, 1, 'id-'),
+      })
+      const durable: SavePort = {
+        journal: [],
+        save: (save) =>
+          save.point === 'settle'
+            ? Promise.reject(new Error('the run store is down'))
+            : Promise.resolve({ kind: 'ok' }),
+      }
+      await harness.record(agent.run('Write.', { durable }))
     },
   },
 ]

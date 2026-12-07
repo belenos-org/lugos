@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/core/test/unit/unsaved-usage.test.ts
 //!
 //! Usage held behind a save that fails or is fenced out (M16, ADR 0020 §3 as amended in T2): a
 //! failed save still reports the usage its execution charged; a lost one leaves it to the
@@ -105,6 +105,16 @@ fn failing_at(pick: fn(&Save) -> bool, answer: SaveAnswer) -> Ran {
     Ran { events, result, saves: port.saved() }
 }
 
+/// The lines of the event fixture `unsaved-usage/failed-settle-save`, after its header.
+fn fixture_lines() -> Vec<serde_json::Value> {
+    let fixture = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../conformance/fixtures/events/unsaved-usage/failed-settle-save.jsonl"
+    ))
+    .expect("the fixture is readable");
+    fixture.lines().skip(1).map(|line| serde_json::from_str(line).expect("JSON")).collect()
+}
+
 /// FR-FU4: given a durable run whose write tool reports usage and whose settle save is rejected,
 /// throws or is answered lost, when the execution ends, then a failed save gives the held
 /// run.started, the held usage in order, then run.error run_store_failed, with no tool result,
@@ -123,6 +133,11 @@ fn a_failed_settle_save_reports_its_held_usage() {
         assert_eq!(usage_of(&failed.events), [model_usage(), tool_usage()], "{answer:?}");
         assert_eq!(failed.result.usage, sum(&usage_of(&failed.events)), "{answer:?}");
         assert_eq!(failed.saves.last().map(point).as_deref(), Some("settle"), "{answer:?}");
+        // The event fixture `unsaved-usage/failed-settle-save` (FR-FU17), line for line.
+        let mut lines: Vec<serde_json::Value> =
+            failed.events.iter().map(|event| json!(event)).collect();
+        lines.push(json!({ "result": RunResult::from_events(&failed.events) }));
+        assert_eq!(lines, fixture_lines(), "{answer:?}");
     }
 
     let lost = failing_at(|save| point(save) == "settle", SaveAnswer::Lost);

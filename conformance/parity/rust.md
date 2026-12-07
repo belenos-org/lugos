@@ -30,8 +30,11 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/acceptance/tool-not-offered.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/tool-usage.test.ts` | 3 / 3 | — |
 | `packages/core/test/acceptance/usage-details.test.ts` | 2 / 2 | — |
+| `packages/core/test/unit/failed-save-usage.test.ts` | 1 / 1 | — |
+| `packages/core/test/unit/interrupt-order.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/prepare-model.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/transition.test.ts` | 1 / 1 | — |
+| `packages/core/test/unit/unsaved-usage.test.ts` | 2 / 2 | — |
 | `packages/core/test/usage/answer-with-a-tool.test.ts` | 5 / 5 | — |
 | `packages/core/test/usage/approve-a-tool-call-and-resume.test.ts` | 8 / 8 | — |
 | `packages/core/test/usage/ask-the-user-a-question.test.ts` | 3 / 3 | — |
@@ -100,6 +103,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/otel/test/acceptance/conventions.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/disabled.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/evaluation-event.test.ts` | 1 / 1 | — |
+| `packages/otel/test/acceptance/evaluation-redact.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/metrics.test.ts` | 3 / 3 | — |
 | `packages/otel/test/acceptance/prompt-and-usage.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/redact.test.ts` | 1 / 1 | — |
@@ -144,6 +148,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts` | 7 / 8 | "given credentials of the wrong type, when the provider or a model is built, then it throws LugosConfigError before any request": ts-only: `api_key` is a `Resolvable<String>` and `headers` a `Supplied<Vec<(String, String)>>`, so the type checker refuses credentials of another type |
 | `packages/provider-http/test/usage/transcribe-audio.test.ts` | 4 / 4 | — |
 | `packages/provider-http/test/usage/use-a-provider-prompt-cache.test.ts` | 2 / 2 | — |
+| `packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts` | 1 / 1 | — |
 | `packages/rag/test/usage/chunk-a-markdown-document.test.ts` | 5 / 5 | — |
 | `packages/rag/test/usage/cite-only-retrieved-passages.test.ts` | 6 / 6 | — |
 | `packages/rag/test/usage/give-the-model-a-search-tool.test.ts` | 3 / 4 | "given an application that aborts a run while the search tool is embedding the model's query, when the run ends, then the embedding adapter saw the abort on its signal, so it could cancel its request": divergence D-3 |
@@ -151,6 +156,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts` | 3 / 3 | — |
 | `packages/rag/test/usage/retrieve-passages.test.ts` | 4 / 5 | "given a signal that the application aborts, when the retriever runs, then the embedder receives that signal and the retrieval rejects with its reason": divergence D-3 |
 | `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 4 / 6 | "FR-GOV6: given opaqueFieldContract, reference run and approval stores with JsonValue slots, and a run store that rebuilds its state from typed fields, when the contract runs against each, then an envelope object, a string and a JSON array read back deep-equal through create, write, load, saveRun, loadRun, claimRun, put, get and answer, and the rebuilding store fails": divergence D-16<br>"given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once": divergence D-10 |
+| `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 6 / 9 | "passes the abort case for a port that rejects with the reason before any part": divergence D-3<br>"passes the abort case for a port that yields a provider-data part before the reason": divergence D-3<br>"fails the abort case for a port that %s": divergence D-3 |
 | `packages/testing/test/contracts/prompt-source-cases.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/run-store-contract.test.ts` wave 1 | 1 / 1 | — |
@@ -165,6 +171,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/testing/test/usage/draw-repeatable-random-values.test.ts` wave 1 | 3 / 3 | — |
 | `packages/testing/test/usage/forbid-network-access-in-tests.test.ts` wave 1 | 5 / 6 | "given a runtime without EventSource, when a denial is installed and restored, then EventSource is absent again": ts-only: Rust has no EventSource, nor any other ambient network global for a denial to install or remove; a denial is a transport the caller passes |
 | `packages/testing/test/usage/keep-conversations-per-tenant-in-memory.test.ts` wave 2 | 1 / 1 | — |
+| `packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts` wave 2 | 3 / 3 | — |
 | `packages/testing/test/usage/pin-the-clock-and-ids.test.ts` wave 1 | 2 / 2 | — |
 | `packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts` wave 1 | 5 / 5 | — |
 | `packages/testing/test/usage/replay-recorded-http-exchanges.test.ts` wave 1 | 8 / 8 | — |
@@ -187,9 +194,9 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/tools/test/usage/validate-what-a-tool-returns.test.ts` | 3 / 3 | — |
 | `packages/a2a` | 0 / 28 | "*": out-of-scope |
 | `packages/a2ui` | 0 / 14 | "*": out-of-scope |
-| `packages/ag-ui` | 0 / 39 | "*": out-of-scope |
+| `packages/ag-ui` | 0 / 41 | "*": out-of-scope |
 | `packages/context` | 0 / 11 | "*": out-of-scope |
-| `packages/elysia` | 0 / 29 | "*": out-of-scope |
+| `packages/elysia` | 0 / 31 | "*": out-of-scope |
 | `packages/governance` | 0 / 28 | "*": out-of-scope |
 | `packages/mcp` | 0 / 27 | "*": out-of-scope |
 | `packages/models` | 0 / 77 | "*": out-of-scope |

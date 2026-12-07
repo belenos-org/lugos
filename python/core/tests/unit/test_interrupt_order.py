@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/core/test/unit/interrupt-order.test.ts
 """The order of a batch's interrupts (M16, ADR 0020 §2 as amended in T2).
 
 The requests raised while the tools run are listed in tool-call order with the ids drawn for them

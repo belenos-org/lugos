@@ -1,4 +1,4 @@
-{"driver":"code","fixture":"events","order":"exact","pin":"d93b935","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/abort-hooks.test.ts","title":"given a ${name} hook that never settles, when the signal fires, then the run ends with aborted at once","version":1}
+{"driver":"code","fixture":"events","order":"exact","pin":"90cce01e","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/abort-hooks.test.ts","title":"given a ${name} hook that never settles, when the signal fires, then the run ends with aborted at once","version":1}
 {"agent":"hooked","model":"test:scripted","runId":"id-1","type":"run.started"}
 {"step":1,"type":"step.started"}
 {"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/core/test/unit/unsaved-usage.test.ts
 """Usage held behind a save that fails or is fenced out (M16, ADR 0020 §3 as amended in T2).
 
 A failed save still reports the usage its execution charged; a lost one leaves it to the execution

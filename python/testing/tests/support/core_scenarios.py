@@ -623,6 +623,67 @@ async def reported_twice(harness: Recorder) -> None:
     await harness.record(agent.run("Work."))
 
 
+async def two_requests_in_one_batch(harness: Recorder) -> None:
+    """interrupt-order/two-requests-in-one-batch (FR-FU17)."""
+    approve = Tool[object](
+        name="approve",
+        description="The approve tool.",
+        input_schema={"type": "object"},
+        effect="write",
+        needs_approval=True,
+        execute=lambda _input, _ctx: "approved",
+    )
+    agent = define_agent(
+        name="a",
+        model=scripted(
+            [
+                tool_turn(
+                    [
+                        ("c0", "approve", '{"at":0}'),
+                        ("c1", "look", '{"at":1}'),
+                        ("c2", "approve", '{"at":2}'),
+                    ]
+                )
+            ]
+        ),
+        tools=[approve, stub("look", lambda _i, _c: "seen", description="Looks.")],
+        budget=Budget(max_steps=2),
+        clock=fixed_clock(0, 1),
+        ids=sequential_ids("id-"),
+    )
+    await harness.record(agent.run("Go"))
+
+
+class FailingSettlePort(OkPort):
+    """A save port whose settle saves fail, as a store that is down."""
+
+    async def save(self, save: Save) -> Literal["ok", "lost"]:
+        """Keep the save, then fail it if it is a settle save."""
+        self.saves.append(save)
+        if save.point == "settle":
+            raise RuntimeError("the run store is down")
+        return "ok"
+
+
+async def failed_settle_save(harness: Recorder) -> None:
+    """unsaved-usage/failed-settle-save (FR-FU17)."""
+
+    def write(_input: object, ctx: ToolContext) -> str:
+        assert ctx.report_usage is not None
+        ctx.report_usage(PartialUsage(input_tokens=5, output_tokens=3))
+        return "written"
+
+    agent = define_agent(
+        name="writer",
+        model=scripted([tool_turn([("c1", "write", "{}")]), text_turn(["Done."], 20, 7)]),
+        tools=[stub("write", write, "write")],
+        budget=Budget(max_steps=3),
+        clock=fixed_clock(0, 1),
+        ids=sequential_ids("id-"),
+    )
+    await harness.record(agent.run("Write.", durable=FailingSettlePort()))
+
+
 CORE_CODE: dict[str, Callable[[Recorder], Awaitable[None]]] = {
     "abort-hooks/before-tool-hangs.jsonl": before_tool_hangs,
     "answer-channel/double-answer.jsonl": double_answer,
@@ -630,6 +691,7 @@ CORE_CODE: dict[str, Callable[[Recorder], Awaitable[None]]] = {
     "durable-runs/idempotency-keys.jsonl": idempotency_keys,
     "elicitation/interrupted-on-ask.jsonl": interrupted_on_ask,
     "held-text/held-after-guide.jsonl": held_after_guide,
+    "interrupt-order/two-requests-in-one-batch.jsonl": two_requests_in_one_batch,
     "middleware/before-tool-deny-and-guide.jsonl": before_tool_deny_and_guide,
     "per-run-model/per-run-and-resume.jsonl": per_run_and_resume,
     "prepare-model/pipeline-with-guide.jsonl": pipeline_with_guide,
@@ -639,5 +701,6 @@ CORE_CODE: dict[str, Callable[[Recorder], Awaitable[None]]] = {
     "structured-output/invalid-answer.jsonl": invalid_answer,
     "tool-not-offered/offered-only-a.jsonl": offered_only_a,
     "tool-usage/reported-twice.jsonl": reported_twice,
+    "unsaved-usage/failed-settle-save.jsonl": failed_settle_save,
 }
 """The core's code scenarios, by fixture path under fixtures/events."""

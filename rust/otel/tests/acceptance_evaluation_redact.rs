@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/otel/test/acceptance/evaluation-redact.test.ts
 //!
 //! FR-FU10 (ADR 0020, section 6): the trace's redact applied to a judge's explanation recorded on
 //! the evaluation event, at the place `Assistant`, since the explanation is model output.
