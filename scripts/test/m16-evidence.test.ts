@@ -20,6 +20,7 @@ import { runParityCheck } from '../lib/parity.ts'
 import {
   checkPinAgreement,
   checkReference,
+  isAllowedOutside,
   readPin,
   readPinRecord,
   readWindow,
@@ -215,8 +216,10 @@ describe('M16 evidence', () => {
     expect(record.meta.coreLines).toBe(record.meta.sizes.core?.[0])
     expect(checkPinAgreement(REPOSITORY)).toEqual([])
     const laterMilestone = /^M(?:1[7-9]|[2-9]\d)\b/
-    const m16Changes = Object.entries(readWindow(REPOSITORY)).filter(([, changes]) =>
-      changes.some((change) => !laterMilestone.test(change.task)),
+    // An entry the maintainer allowed outside any milestone is not an M16 change (decisions,
+    // 7 Dec, "Maintainer: documents may name other frameworks").
+    const m16Changes = Object.entries(readWindow(REPOSITORY)).filter(([id, changes]) =>
+      changes.some((change) => !laterMilestone.test(change.task) && !isAllowedOutside(id, change)),
     )
     expect(m16Changes).toEqual([])
     expect(await checkReference(REPOSITORY)).toEqual([])

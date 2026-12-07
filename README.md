@@ -133,18 +133,19 @@ What you just ran, in a picture. The core knows only interfaces, called *ports*;
 
 ## How lugos compares
 
-On 7 December 2026 we compared lugos with six widely used agent frameworks, five of them in TypeScript, reading each one's own code, manifests and pricing pages. The named table, with every source, is in **[docs/comparison.md](docs/comparison.md)**. In short:
+Checked on 7 December 2026 in each project's own code, package manifest and pricing page. The full table, with every source and three more criteria, is in **[docs/comparison.md](docs/comparison.md)**.
 
-| What we checked | How many of the six | lugos |
-|---|---|---|
-| Telemetry is on by default | 3 | never |
-| A model name given as a string is sent to a vendor or a hosted gateway | 6 | no default: you pass an adapter |
-| A paid platform, hosted gateway or licence-key code sits around the library | 4 | none |
-| The core package depends on a vendor, platform or telemetry client | 6 | none |
-| The core npm package unpacks to more than 5 MB | 5 of the 5 on npm | 0.2 MB |
-| A fake model for offline tests is documented | 2 (1 not checked) | yes, plus record and replay |
+| | Telemetry by default | A model given as a string, or none | Paid layer around the library | Core npm package |
+|---|---|---|---|---|
+| **lugos** | none | no default: you pass an adapter | none | 1 dependency, 0.2 MB |
+| LangChain.js / LangGraph.js | none (opt-in) | vendor guessed from the name | platform, paid agent server | 7 deps, 8.0 MB |
+| Mastra | **on** | resolved through a model catalogue | platform, licence-key code in `ee/` | 30 deps, 44.2 MB |
+| Strands Agents | none | a cloud vendor's model | none | 9 deps, 5.7 MB |
+| CrewAI | **on** | a vendor's model | platform | Python only |
+| AI SDK | opt-in | sent to a hosted gateway | hosted gateway | 3 deps, 8.6 MB |
+| OpenAI Agents JS | **on** (Node) | the vendor's model | none in the library | 4 deps, 11.1 MB |
 
-Budgets, human approval and resumable state now exist almost everywhere: lugos does not claim them alone. Other frameworks have strengths lugos does not try to match: many more integrations, hosted studios, Python-first APIs and large communities. **Pick lugos** when you want a small library you fully own, tests that never touch the network, and no vendor in the dependency tree. **Pick another** when you want a platform.
+Budgets, human approval and resumable state now exist almost everywhere: lugos does not claim them alone. These frameworks have strengths lugos does not try to match: many more integrations, hosted studios, Python-first APIs and large communities. **Pick lugos** when you want a small library you fully own, tests that never touch the network, and no vendor in the dependency tree. **Pick another** when you want a platform. Harness², often cited next to them, is a research method from Google for improving an agent's harness, not an SDK: see [the comparison page](docs/comparison.md#harness).
 
 <br>
 

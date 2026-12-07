@@ -4,8 +4,8 @@
 // frameworks"): the documentation may name and compare other agent frameworks; the code does not.
 // No source file of typescript/, python/, rust/ or scripts/ names another agent framework. The
 // names are kept as SHA-256 digests, so that this file, which is code, names none of them either.
-// Until the pin moves, the M15 document scan of m15-evidence.test.ts, a frozen gate test, still
-// reads the documents it lists, the root README among them; docs/comparison.md is not one of them.
+// It replaces the M15 document scan of m15-evidence.test.ts, removed through a pin-window entry
+// the maintainer allowed outside M18 (decisions, 7 Dec, "Maintainer: a window entry outside M18").
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

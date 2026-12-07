@@ -13,12 +13,13 @@
 //   the reworded Oracle row.
 // - FR-LANG41 (the documents, T22): every divergence has a reason and a decision, and each is
 //   cited by a parity gap or by the code; docs/standards.md lists RFC 8785; the root AGENTS.md
-//   table lists every folder AGENTS.md; no M15 public document names another agent framework or
-//   vendor.
+//   table lists every folder AGENTS.md. The scan of the documents for names of other frameworks
+//   and vendors left on 7 Dec, when the maintainer let the documentation name them (decisions,
+//   7 Dec, "Maintainer: documents may name other frameworks"); framework-names.test.ts checks
+//   that the code names none.
 // - FR-LANG42 (T22): each row of docs/context/usage/m15-red-evidence.md names a test that exists
 //   and carries its criterion, and an element the snapshot now has; a row the rules cannot
 //   confirm has a disposition in the record's "Checked in T22" table.
-import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -27,7 +28,6 @@ import { checkReference, readPin, readPinRecord } from '../lib/pin.ts'
 
 const root = join(import.meta.dirname, '../..')
 const read = (path: string) => readFileSync(join(root, resolveReference(path)))
-const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
 const record = readPinRecord(root, readPin(root))
 
@@ -217,123 +217,6 @@ function dispositions(markdown: string): Map<string, string> {
 
 const RED_RECORD = 'docs/context/usage/m15-red-evidence.md'
 
-/**
- * SHA-256 digests of the lowercase names of other agent frameworks and of vendors, kept as digests
- * so that this public file names none of them (AGENTS.md, "Public documentation").
- */
-const UNNAMED = new Set([
-  '07c6b9b5d5617e3120c04022ee800a285cc746f657719927fa29a8cdcd493366',
-  '0b79cf2de0ee6b8ee227d9ebfe69b91aa92b1d2509641c4b743518447dbc4c68',
-  '0caee180da9d0f3f29af4cd0013dc302f229b87ff05b2697f8700f592fb3a955',
-  '11e0e34bd35e12185cfacd5e5a256ab4292bfa3616d8d5b74e20eca36feed228',
-  '2086d0f715be4a4ddc952562fd2ebf4b87103aa1c20577746b92f887d343f716',
-  '2d7f45d7b98b427f824e0c643295583e9cf013faffdb5e7095d070ff85276bf4',
-  '378d20480713fb84a75d91e7c3dfb420fe535aea0529aab40ae4604fff4efeb5',
-  '3a1c177e9457fd9ca858f07e34d29ed922c925c751c8d2b097f0a87ff52e536e',
-  '3c362ed0ec33d74d96388006acd0243c76fd2d01cf3c05acaab4c166551cf292',
-  '3f29e2edecdbc0a47b91f17802840b8d1a745e2d9fe7a14f63489c0d2f5bff34',
-  '3feb1417824fbc3483e8f60c686a4baa24107d3731a264cb76acf3b7459f9a31',
-  '41a24366212bb5c169dec92ce0c93dc167219a1ca9fcc6ec8d5ce27f190e0baa',
-  '45d780f82c9247fc1142f8b60c12b6c6cd3d9f23dd836cfa6e84c498d2f83292',
-  '49d765a2e4d7bc6d3fe07b17c6c2c69f58baccaff2c49ca5017383403d611c5b',
-  '4d50c52025f8bc9d06fe9f5ca6470e9433baa8509e127b059b6b286f8b4dc71d',
-  '51ccd5dbd57006df9a3c014fd5a718b53e36145ceeacfe2d623449046a993351',
-  '57090017a8df30273ee714bb3d7d7f55db7f7e1c3063b9b4aa3c6a5d852bd981',
-  '5d72436256ada53828b51895a94bb8489e9f1ac4fe937a8024ef1594e7045ff6',
-  '5e990a9d7965a852a4fae78ee0e8d4bd76347263275b9935ef9821916989a9a9',
-  '5fd7b74f4f0fa25d57f24ef828e42727aee83a8f0a5d56c543253a15893d7a76',
-  '6366233f6ef384378474702390c9c5cb784f7c52ed486ac14766de2ffce79210',
-  '67f2d22514622d1be30c14ee9f3cb104503a159a33a656ca91a1953aa9616429',
-  '6c8f4e88ef789f9941f1e8120bd538d9edcf60be64d915f4f999edf76ea2c9b2',
-  '6f7ac1823da81d2e52d1a1549ee69c85bbf8bb56d06682849e7c09da2785ce3b',
-  '6fcba5d96a4fadfdd63064cf21da843c31de9a702bbee7fe306d4754fc9dd262',
-  '72e8088a05b38ae3cffbc126c1c2095046c7700edab31ce35867ce8ee3ac8932',
-  '73cef263081c4e542cb08d87ba6b32af146ab9ceb0a8a547712983d9ad6bffb5',
-  '763268b8dbdcf327570527acbf826901b855f9bb1921e7d92b3b69a3d69052b6',
-  '76e3c7bfe641ea125c0c2e1c5f89349e17b352ed128d528de2443794e7acf870',
-  '79f43c3b9c23fbdf293bdba80dab38ba194fc1da79187091b3d3760dad840bf8',
-  '7d1507284a5757cac6b62708a4ef00bfc5d695256489cb704f12b4b9e6255df2',
-  '7d3194f79e645c42e4396dda38be04766810ec6a00d00aced3ffc2a0a1f1a9ef',
-  '7dc6841f0818bcf8b7fdc531a8cb7404200df1f858f3c4a534a4f110d369facf',
-  '7f871cbf905f6e0cd598b11609f33f609e60a61892ac6b37e80cf1de282ee367',
-  '8d4321d936320802386311d254c4af52951abb880b47fb077edf3d89c150b289',
-  '90642c3dd333bc0e602c9fa887ab0f0482886d0ed52ce8762a27a5f901528fcc',
-  '920510199770f4d65cb8aaa2cd12bdb2b8c37f5b3907c50a734a0e3409da2823',
-  '9d3508a8484ee2520ca5fe0e52eab835774efa3fe533267e914eb00ad78d2579',
-  '9fbf261b62c1d7c00db73afb81dd97fdf20b3442e36e338cb9359b856a03bdc8',
-  'acbe5993eb7b17150ad36921576f66801c9115cefaf242d0525217db110ca9b5',
-  'ad3fc2c957602b6377c2bb1aba065717736fab1d12de083a7edb1206757dd788',
-  'add92b9cde2bdbf3daaf65a0db79e9b1a7fa428b71b4d6ce38c742eb6dca0c1c',
-  'b23b068c8142639b4246e0e924954869cb48a4de5fa9b73935a4c47231ce84a3',
-  'bbdefa2950f49882f295b1285d4fa9dec45fc4144bfb07ee6acc68762d12c2e3',
-  'c70eca6b0f88f44d81a41311647e50fda1ac454ec04ffd442b0eb4743a993131',
-  'c857d09db23e6822e3600bc06ad8d58f92ed62bc8efd81c753f77048662cb97d',
-  'c8a1d9e65757af548bf2b82578d281623683d6bc4b65d73849fd109a4d87b4f2',
-  'c974063d44d9203f544c5c58e29cd1ea4842f70c8e5c947bf7fa60cffec89ca6',
-  'cbc62794911ff31b2864ecd3dbbbee7ebcb7ea41c5a42e2cba377f3cfdb42811',
-  'cfc35d18e7332fde265d77541e0fc0165a811854f7158046053adb9674f9e866',
-  'd203a277f19a8f7d78fe8e9a621534b2cbd8ef1f0d809908ffc481e778858872',
-  'd6bed788702b9a651051ed07b3252f648e6916296a0fcab65075ef8ce3463867',
-  'dcc8d7506b63db23eb69667c87a92d82a8bfa0f1320fda7c40f425b5b5db8d42',
-  'e1b683e26a3aad218df6aa63afe9cf57fdb5dfaf5eb20cddac14305d67f48a02',
-  'e2fde0483fc8158ca118f4a1f275bc6feb0298f82ea31bc6b5cde828f5463515',
-  'e3ce9cc5efa9354c42b30704bed3e17cfad9ba9968592ffaa06b41dc7256cf4c',
-  'ea3f2c381cdbe297bb4054eb58f5d80f0bc074571b6a3c9411ea3e7ee06642db',
-  'f15fec7e3baa8938b4b404fb5e157a65f68e9b96df382b6db162b391692a473d',
-  'f3f2184b56f946c6275818ac52ec46744944aa53a6bc8b65d6c796db83529fee',
-  'fc5a1047f5919892fcdf8aa79ea5d6bb6531b5c176939ef0110906cb225941c1',
-  'fc5d59d6913ddf04504cad4b89e9f7182a0153158e6d1eafca1f21938b491d36',
-])
-
-/**
- * Phrases a document may keep: the Messages API's owner, named as the format's owner by the
- * maintainer's answer to P3 (decisions, 13:19, 2 Dec), and the version header that format defines.
- */
-const NAMED_OWNER: Record<string, readonly string[]> = {
-  'README.md': ['the format Anthropic defines'],
-  'docs/standards.md': ['the API is defined by Anthropic', 'sent as `anthropic-version`'],
-}
-
-/** The words and word pairs of `text` whose digest is in `digests`, with their line numbers. */
-function unnamedHits(text: string, digests: ReadonlySet<string>): number[] {
-  const hits: number[] = []
-  for (const [index, line] of text.split('\n').entries()) {
-    const words = line
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean)
-    const terms = [...words, ...words.slice(1).map((word, at) => `${words[at]} ${word}`)]
-    if (terms.some((term) => digests.has(sha256(Buffer.from(term))))) hits.push(index + 1)
-  }
-  return hits
-}
-
-/** The public documents M15 writes or changes, which FR-LANG41 reads. */
-function m15Documents(): string[] {
-  const readmes = ['python', 'rust'].flatMap((language) => [
-    `${language}/README.md`,
-    `${language}/AGENTS.md`,
-    ...readdirSync(join(root, language), { withFileTypes: true })
-      .filter(
-        (entry) => entry.isDirectory() && existsSync(join(root, language, entry.name, 'README.md')),
-      )
-      .map((entry) => `${language}/${entry.name}/README.md`),
-  ])
-  return [
-    'README.md',
-    ...readmes,
-    'conformance/divergences.md',
-    'conformance/parity/python.md',
-    'conformance/parity/rust.md',
-    'docs/context/glossary.md',
-    'docs/standards.md',
-    'docs/decisions/0018-multi-language-ports.md',
-    RED_RECORD,
-    'docs/context/usage/m15-faults-python.md',
-    'docs/context/usage/m15-faults-rust.md',
-  ]
-}
-
 /** The files under `directory` with one of `extensions`, skipping hidden and build folders. */
 function sourcesUnder(directory: string, extensions: readonly string[]): string[] {
   const found: string[] = []
@@ -402,25 +285,6 @@ describe('M15 evidence, the documents (T22)', () => {
     expect(folders).toContain('python/')
     expect(folders).toContain('rust/')
     expect(folders.filter((folder) => !listed.includes(folder))).toEqual([])
-  })
-
-  it('FR-LANG41: given the public documents M15 writes, when the evidence test reads them, then none names another agent framework or vendor, the Messages API owner named by the maintainer excepted', () => {
-    const found: string[] = []
-    for (const path of m15Documents()) {
-      let text = read(path).toString('utf8')
-      for (const phrase of NAMED_OWNER[path] ?? []) text = text.replaceAll(phrase, '')
-      for (const line of unnamedHits(text, UNNAMED)) found.push(`${path}:${line}`)
-    }
-    expect(found).toEqual([])
-  })
-
-  it('FR-LANG41: given a document that names a planted name, as a word or inside a hyphenated word, when the scan reads it, then it reports the line', () => {
-    const planted = new Set([sha256(Buffer.from('zorblax')), sha256(Buffer.from('quux corp'))])
-    expect(
-      unnamedHits('first line\nan adapter for Zorblax-compatible servers\nthe end', planted),
-    ).toEqual([2])
-    expect(unnamedHits('made by Quux Corp.', planted)).toEqual([1])
-    expect(unnamedHits('zorblaxes and quux', planted)).toEqual([])
   })
 
   it('FR-LANG42: given docs/context/usage/m15-red-evidence.md, when the evidence test reads it, then each row names a test that exists and carries its criterion and an element the snapshot now has, or has a disposition in the record, and every disposition answers a row the rules cannot confirm', () => {

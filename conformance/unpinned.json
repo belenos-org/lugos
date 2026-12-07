@@ -15,6 +15,13 @@
         "decision": "Maintainer: M18 approved"
       }
     ],
+    "scripts/test/m15-evidence.test.ts": [
+      {
+        "task": "lugos-gx9",
+        "date": "7 Dec",
+        "decision": "Maintainer: documents may name other frameworks"
+      }
+    ],
     "scripts/test/python-test.test.ts": [
       {
         "task": "M18 T1 (lugos-gw4.1)",

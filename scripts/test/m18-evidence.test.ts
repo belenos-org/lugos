@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY } from '../lib/layout.ts'
 import { WAVE_3, waveStatuses } from '../lib/parity.ts'
-import { checkReference, type PinWindow, readWindow } from '../lib/pin.ts'
+import { checkReference, isAllowedOutside, type PinWindow, readWindow } from '../lib/pin.ts'
 import { PY_COVERED } from '../lib/python-test.ts'
 import { RS_COVERED } from '../lib/rust-test.ts'
 import { SIZE_TARGETS_PY, SIZE_TARGETS_RS } from '../lib/size-languages.ts'
@@ -44,12 +44,20 @@ const AMENDED_LATER = ['scripts/test/parity-wave2.test.ts']
 /**
  * The problems of a pin window under FR-PRT0: a listed reference file (an identity under
  * `packages/`, `api/` or `examples/`), a listed file that is not one of ADR 0021 §2's gate tests,
- * and a change that is not an M18 task under a maintainer's row of `decisions`.
+ * and a change that is not an M18 task under a maintainer's row of `decisions`. An entry
+ * `OUTSIDE_MILESTONES` allows (that file under that maintainer's row) is accepted as it is.
  */
 function windowProblems(window: PinWindow, decisions: string): string[] {
   const problems: string[] = []
   const rows = decisions.split('\n')
   for (const [id, changes] of Object.entries(window)) {
+    const outside = changes.filter((change) => isAllowedOutside(id, change))
+    for (const { date, decision } of outside) {
+      if (!rows.some((line) => line.startsWith(`| ${date} | **${decision}`))) {
+        problems.push(`${id}: cites "${decision}", not a maintainer's decisions row`)
+      }
+    }
+    if (outside.length === changes.length) continue
     if (/^(?:packages|api|examples)\//.test(id)) {
       problems.push(`${id}: a reference file, which M18 does not change`)
       continue
@@ -57,7 +65,7 @@ function windowProblems(window: PinWindow, decisions: string): string[] {
     if (![...AMENDED_IN_T1, ...AMENDED_LATER].includes(id)) {
       problems.push(`${id}: not a pinned gate test ADR 0021 §2 names`)
     }
-    for (const { task, date, decision } of changes) {
+    for (const { task, date, decision } of changes.filter((c) => !isAllowedOutside(id, c))) {
       if (!/^M18 T\d+/.test(task)) problems.push(`${id}: changed by ${task}, not an M18 task`)
       const row = rows.find((line) => line.startsWith(`| ${date} | **${decision}`))
       if (!decision.startsWith('Maintainer:') || row === undefined) {
@@ -201,6 +209,28 @@ describe('M18 evidence', () => {
       'scripts/test/pin-window.test.ts: not a pinned gate test ADR 0021 §2 names',
       'scripts/test/size-rust.test.ts: cites "(agent) M18 proposed", not a maintainer\'s decisions row',
       'scripts/test/size-rust.test.ts: changed by M16 J-1, not an M18 task',
+    ])
+    // The one entry outside M18 the maintainer allowed (decisions, 7 Dec, "Maintainer: documents
+    // may name other frameworks"): that file, that row, nothing else.
+    const named = {
+      task: 'lugos-gx9',
+      date: '7 Dec',
+      decision: 'Maintainer: documents may name other frameworks',
+    }
+    expect(windowProblems({ 'scripts/test/m15-evidence.test.ts': [named] }, decisions)).toEqual([])
+    expect(
+      windowProblems(
+        {
+          'scripts/test/m15-evidence.test.ts': [{ ...named, decision: 'Maintainer: M18 approved' }],
+          'scripts/test/m14-evidence.test.ts': [named],
+        },
+        decisions,
+      ),
+    ).toEqual([
+      'scripts/test/m15-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m15-evidence.test.ts: changed by lugos-gx9, not an M18 task',
+      'scripts/test/m14-evidence.test.ts: not a pinned gate test ADR 0021 §2 names',
+      'scripts/test/m14-evidence.test.ts: changed by lugos-gx9, not an M18 task',
     ])
   })
 

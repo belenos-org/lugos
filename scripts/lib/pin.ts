@@ -28,6 +28,19 @@ export type WindowChange = {
 /** The pin window: each covered file that differs from the pin, or is new under `packages/`. */
 export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
 
+/**
+ * The window entries a maintainer allowed outside a milestone's own tasks, each file with the
+ * one decisions title that allows it: the M15 document scan, lifted when documents could name
+ * other frameworks (decisions, 7 Dec, "Maintainer: documents may name other frameworks").
+ */
+export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
+  'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
+}
+
+/** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */
+export const isAllowedOutside = (id: string, change: WindowChange): boolean =>
+  OUTSIDE_MILESTONES[id] === change.decision
+
 const readJson = (root: Root, id: string): unknown =>
   JSON.parse(readFileSync(referenceFile(root, id), 'utf8'))
 
