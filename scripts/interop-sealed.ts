@@ -12,11 +12,14 @@
 // into `opened-<party>.json` beside its own. `check` has the reference open each language's
 // store, and compares every opened record with the input as canonical JSON: sealed bytes differ
 // by their random IVs, so only opened records are compared. A language with no writer in the tree
-// is skipped. Exits 1 on any problem, each naming a file and a record.
+// is skipped while M18 is not in exit; once `docs/context/plan.md` puts M18 in exit or done, a
+// missing writer is a problem, since both exist from T9 on. Exits 1 on any problem, each naming a
+// file and a record.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { LANGUAGES, type Language, type Writer } from './lib/interop.ts'
+import { waveStatuses } from './lib/parity.ts'
 
 /** Who seals and opens: the reference and each language. */
 export type Party = 'reference' | Language
@@ -31,6 +34,9 @@ export const sealedOf = (party: Party) => `conformance/out/${party}/sealed`
 
 const PYTHON_WRITER = 'python/governance/tests/conformance/test_sealed_interop.py'
 const RUST_WRITER = 'rust/governance/tests/conformance_sealed_interop.rs'
+const WRITER_OF: Record<Language, string> = { python: PYTHON_WRITER, rust: RUST_WRITER }
+/** The statuses in which every language's writer must be in the tree, as `check-parity` reads them. */
+const ENFORCED = /^(?:in exit|done)\b/i
 /** Each writer's test for each step. */
 const TESTS = {
   seal: { python: 'test_seals_the_store', rust: 'seals_the_store' },
@@ -100,7 +106,8 @@ function parsed(tree: string, file: string): { value: unknown } | { problem: str
 
 /**
  * The problems of the tree's sealed stores and opened files: for each language with a writer, the
- * reference opens its store, and its opened file of each other party's store equals the input.
+ * reference opens its store, and its opened file of each other party's store equals the input;
+ * once the tree's plan puts M18 in exit or done, each missing writer, which is then not skipped.
  */
 export async function checkSealed(
   tree: string,
@@ -112,8 +119,15 @@ export async function checkSealed(
   )
   const parties = PARTIES.filter((party) => party === 'reference' || !skipped.includes(party))
   const problems: string[] = []
+  const plan = join(tree, 'docs/context/plan.md')
+  const m18 = existsSync(plan) ? waveStatuses(readFileSync(plan, 'utf8')).m18 : null
+  const enforced = m18 !== null && ENFORCED.test(m18)
   for (const language of LANGUAGES) {
     const folder = sealedOf(language)
+    if (skipped.includes(language) && enforced) {
+      const must = `M18 is in exit or done, so the ${language} writer must seal and open`
+      problems.push(`${WRITER_OF[language]}: missing; ${must}`)
+    }
     if (skipped.includes(language)) {
       if (existsSync(join(tree, folder))) {
         problems.push(`${folder}: files with no ${language} writer in the tree; they are stale`)
@@ -146,7 +160,7 @@ export async function checkSealed(
       }
     }
   }
-  return { skipped, problems }
+  return { skipped: enforced ? [] : skipped, problems }
 }
 
 /** Runs each writer of `language` for `step`; the number that failed. */
