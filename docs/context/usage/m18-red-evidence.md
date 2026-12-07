@@ -245,3 +245,24 @@ is disclosed here first. The rows are not rewritten:
 T9's language writers (`test_sealed_interop.py`, `conformance_sealed_interop.rs`) were written after
 `scripts/interop-sealed.ts`'s red, as its row says. Each slip concerns code under a criterion whose
 first test is recorded red above, by restoring a stub; no criterion lacks a red.
+
+## Judgment corrections
+
+The independent judgment of M18 (T12) at `8bdce0c4` found one blocking defect (J-1) and nine
+others (N-1 to N-12). Each correction below started from that commit with its test, run against
+the unchanged code. N-1 and N-2 were observed red too (two tasks driving `refresh()` or `flush()`
+at once: `assert_eq!` on the drivers that completed, `1` against `2`; work queued while queued work
+runs: the time limit of `refresh()` passed), but their fix takes `lugos-models` to 658 non-test
+lines, above its tripwire of 640, so it is held for the maintainer and neither its tests nor its
+code are committed. N-4 is a README sentence and N-7 keeps the reference's behaviour (decisions,
+"(agent) M18 judgment corrections"); neither has a test that could fail first.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT6 | Python | `python/models/tests/unit/test_late_acquire.py` (`FR-PRT6:`) | J-1: `rate_limited` checked the signal and called the port before the `try` whose `finally` releases | `8bdce0c4` | `assertEqual` on the releases of a limiter whose `acquire` settles after the abort: `[]` against `['release']` |
+| FR-PRT14 | Python | `python/governance/tests/unit/test_cipher_checks.py` (`FR-PRT14:`) | N-5: the factory check sealed the known-answer vector but never opened it | `8bdce0c4` | `assertRaises(LugosError)` on `encrypted` with a factory whose `decrypt` skips the tag: `LugosError not raised` |
+| FR-PRT14 | Python | `python/governance/tests/unit/test_cipher_checks.py` (`FR-PRT14:`) | N-6: the key check read only `len(key)`, so a 32-character text passed it | `8bdce0c4` | `assertRaises(LugosError)` on sealing with a text key: the test cipher's key expansion raised `TypeError: list indices must be integers or slices, not str` instead of `config_invalid` |
+| FR-PRT12 | Python | `python/governance/tests/unit/test_cipher_checks.py` (`FR-PRT12:`) | N-8: the plaintext was decoded without dropping a leading byte order mark, as `TextDecoder` does | `8bdce0c4` | `assertEqual` on the opened value: opening raised `store_decrypt_failed` instead of returning `{'a': 'é'}` |
+| FR-PRT16 | Python | `python/governance/tests/unit/test_cipher_checks.py` (`FR-PRT16:`) | N-8: `envelope_of` read an envelope text holding `NaN` or `Infinity`, which `JSON.parse` refuses | `8bdce0c4` | `assertRaises(LugosError)` on opening the envelope text with `"x":NaN`: `LugosError not raised` |
+| FR-PRT8 | Rust | `rust/models/tests/unit_settling_flight.rs` (`FR-PRT8:`) | N-3: a settling source call let its flight go before caching its prompt | `8bdce0c4` | `assert_eq!` on the source calls after a fetch that starts between the two steps: `2` against `1` |
+| FR-PRT15 | gates | `scripts/test/interop-sealed-exit.test.ts` (`FR-PRT15:`) | N-9: `check` skipped a language whose writer is missing whatever M18's status | `8bdce0c4` | `toEqual` on the exit code and output with M18 in exit and no writer: `[0, "interop-sealed: no python writer in the tree yet; nothing to open…"]` against `[1, '']` |
