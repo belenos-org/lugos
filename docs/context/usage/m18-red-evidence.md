@@ -94,3 +94,18 @@ assertions, the others being those a pass-through already meets (the prompt sour
 and fallback rows where the first port answers). The base is the commit the task started from.
 | FR-PRT6 | Python | `python/models/tests/conformance/test_cache_keys.py` (`FR-PRT6:`) | `request_json` and the default key of `cached_model` (a stub returning `{}` and passing the port through) | `38e69f6b` | `assertEqual` on the request texts of "a text run with instructions": `['["scripted:text",{}]']` against the fixture's `["scripted:text",{"messages":[…` (and on each of the four scenarios) |
 | FR-PRT17 | Python | `python/models/tests/test_package.py` (`FR-PRT17:`) | the usage test `test_replay_a_cached_reply.py`, set aside while the test ran | `38e69f6b` | `assertEqual` on the unused names: `['ModelCache', 'cached_model']` against `[]` |
+## Python `encrypted` and the cipher (T5b)
+`lugos.governance`'s encrypting wrappers, key ring and cipher (ADR 0021, section 6). The tests run
+with `python -m unittest` from `python/governance` in the uv 3.11 image; the base is the commit the
+task started from. The wrappers were drafted beside their tests; the first red was observed with
+`_runtime/cipher.py` stubbed (`checked_factory` accepting any factory, `seal` returning `{}`,
+`open_sealed` returning what it was given), which failed 8 of the 34 tests (4 on their assertions,
+4 on the missing envelope fields: FR-GOV18, FR-GOV19, FR-PRT14 and FR-PRT16 reading `iv` or
+`ct`), FR-GOV17 with 31 failed contract cases and the usage test `seal-stored-content` reading
+`input='{}'`; FR-GOV29 first failed with a `KeyError` from `check_prune` of the memory stores of
+`lugos.hitl` and `lugos.testing`, now `LugosConfigError`. The test cipher's own test ran red with
+its GHASH multiplication stubbed to return 0.
+| FR-PRT12 | Python | `python/governance/tests/conformance/test_envelopes.py` (`FR-PRT12:`) | `seal` and `open_sealed` of `lugos.governance._runtime.cipher` as stubs | `a0cbeb19` | `assertEqual` on the first sealed case's opened text: the envelope's own JSON text against `{"messages":[{"content":"Hello","role":"u…` |
+| FR-PRT13 | Python | `python/governance/tests/unit/test_aes_gcm.py` (`FR-PRT13:`) | the GHASH multiplication of `tests/support/aes_gcm.py` (a stub returning 0) | `a0cbeb19` | `assertEqual` on `gcmEncryptExtIV256.rsp 0`: the tag `d2cd4e34…` against `3e5d486a…` |
+| FR-PRT14 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT14:`) | `seal` (a stub returning `{}`) and `checked_factory` (accepting any factory) | `a0cbeb19` | `KeyError: 'iv'` reading the first sealed input's IV (no envelope was written) |
+| FR-PRT16 | Python | `python/governance/tests/acceptance/test_cipher.py` (`FR-PRT16:`) | `seal` and `open_sealed` as stubs | `a0cbeb19` | `KeyError: 'ct'` reading the sealed output's ciphertext (no envelope was written) |
