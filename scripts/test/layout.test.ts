@@ -3,9 +3,18 @@
 // M17 (plan.md, ADR 0019): the repository layout. FR-LAY0: path identities resolve under their
 // language roots. FR-LAY1: the gates read the TypeScript tree under its language root. FR-LAY2: a
 // gate's entry point fails on an empty TypeScript tree. FR-LAY3: the evidence amendments keep
-// every fixture and the pin byte for byte.
+// every fixture and the pin byte for byte. FR-LAY4: after stage 1, the root holds no TypeScript tree
+// and no snapshot, and the configuration files name no root-anchored path.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -24,6 +33,7 @@ import {
   referenceFile,
   referenceLayout,
   resolveReference,
+  SNAPSHOT_DIRECTORIES,
 } from '../lib/layout.ts'
 import { packAll } from '../lib/pack.ts'
 import { findPublishInvocations } from '../lib/publish.ts'
@@ -311,5 +321,44 @@ describe('M17 layout', () => {
       }
     }
     expect(problems).toEqual([])
+  })
+
+  it('FR-LAY4: given the tree after stage 1, when the layout evidence test reads it, then no packages/, examples/, api/*.d.ts, api/python/ or api/rust/ is at the root, typescript/, python/api/ and rust/api/ hold them, and the configuration files name no root-anchored packages/ or examples/ path', () => {
+    const atRoot = ['packages', 'examples', 'api', 'tsconfig.base.json', 'tsconfig.build.json']
+    expect(atRoot.filter((path) => existsSync(join(REPOSITORY, path)))).toEqual([])
+    const holds = (directory: string, suffix: string) =>
+      readdirSync(join(REPOSITORY, directory)).filter((name) => name.endsWith(suffix)).length
+    expect(holds('typescript/packages', '')).toBeGreaterThan(0)
+    expect(holds('typescript/examples', '')).toBeGreaterThan(0)
+    expect(holds('typescript/api', '.d.ts')).toBeGreaterThan(0)
+    expect(holds('python/api', '.pyi')).toBeGreaterThan(0)
+    expect(holds('rust/api', '.txt')).toBeGreaterThan(0)
+    expect(LANGUAGE_ROOTS.typescript).toBe('typescript')
+    expect(SNAPSHOT_DIRECTORIES).toEqual({ python: 'python/api', rust: 'rust/api' })
+
+    const configurations = [
+      'package.json',
+      'tsconfig.json',
+      'scripts/tsconfig.json',
+      'biome.json',
+      'vitest.config.ts',
+      'test-setup.ts',
+      '.gitignore',
+      'bunfig.toml',
+      'bunfig.live.toml',
+      'scripts/ci-local.sh',
+    ]
+    const rootAnchored = /(?<![\w./-])(?:\.\/)?(?:packages|examples)\//
+    const found = configurations.flatMap((path) =>
+      read(path)
+        .split('\n')
+        .flatMap((line, index) =>
+          rootAnchored.test(line) ? [`${path}:${index + 1}: ${line}`] : [],
+        ),
+    )
+    expect(found).toEqual([])
+    expect(rootAnchored.test("include: ['packages/*/test/**']")).toBe(true)
+    expect(rootAnchored.test('LIVE_DIR=./examples/golden-live')).toBe(true)
+    expect(rootAnchored.test("include: ['typescript/packages/*/test/**']")).toBe(false)
   })
 })

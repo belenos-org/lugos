@@ -291,14 +291,14 @@ describe('check-api over Rust', () => {
     async () => {
       plantWorkspace()
       expect(await checkRustApi(root, { update: true })).toEqual([])
-      const snapshot = readFileSync(join(root, 'api/rust/core.txt'), 'utf8')
+      const snapshot = readFileSync(join(root, 'rust/api/core.txt'), 'utf8')
       expect(snapshot).toContain('pub fn lugos_core::double(value: i32) -> i32')
       expect(await checkRustApi(root)).toEqual([])
       put('rust/core/src/lib.rs', LIB.replace('double(value: i32)', 'double(value: i64)'))
       expect(await checkRustApi(root)).toEqual([
         {
           crate: 'lugos-core',
-          snapshot: 'api/rust/core.txt',
+          snapshot: 'rust/api/core.txt',
           reason: expect.stringContaining('pub fn lugos_core::double(value: i64) -> i32'),
         },
       ])
@@ -315,7 +315,7 @@ describe('check-api over Rust', () => {
         withItem('#[doc(hidden)]\npub mod machine {\n    /// Hidden.\n    pub fn step() {}\n}'),
       )
       expect(await checkRustApi(root, { update: true })).toEqual([])
-      expect(readFileSync(join(root, 'api/rust/core.txt'), 'utf8')).not.toContain('step')
+      expect(readFileSync(join(root, 'rust/api/core.txt'), 'utf8')).not.toContain('step')
     },
     TIMEOUT,
   )
