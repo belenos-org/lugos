@@ -1,19 +1,31 @@
 #[must_use] pub fn lugos_governance::AuditFailed::code(&self) -> &'static str
 #[must_use] pub fn lugos_governance::AuditFailed::serializable(&self) -> SerializableError
 #[must_use] pub fn lugos_governance::AuditedAgent::name(&self) -> &str
+#[must_use] pub fn lugos_governance::CipherError::code(&self) -> &'static str
+#[must_use] pub fn lugos_governance::CurrentKey::new(id: &str, key: [u8; 32]) -> Self
+#[must_use] pub fn lugos_governance::EncryptOptions::new(keys: Arc<dyn KeyRing>) -> Self
 #[must_use] pub fn lugos_governance::audited<T: ManagedKind + ?Sized>(store: Arc<T>, options: AuditOptions) -> Audited<T>
 #[must_use] pub fn lugos_governance::audited_agent<C>(agent: Agent<C>, options: AuditOptions) -> AuditedAgent<C>
 #[must_use] pub fn lugos_governance::audited_desk(desk: Arc<ApprovalDesk>, options: AuditOptions) -> AuditedDesk
+#[must_use] pub fn lugos_governance::encrypted<T: LifecycleShape + ?Sized>(store: Arc<T>, options: EncryptOptions) -> Encrypted<T>
 #[must_use] pub fn lugos_governance::scoped<T: ManagedKind + ?Sized>(store: Arc<T>, scope: ScopeShape) -> Scoped<T>
 #[non_exhaustive] pub enum lugos_governance::AuditContent
+#[non_exhaustive] pub enum lugos_governance::CipherError
 #[non_exhaustive] pub struct lugos_governance::AuditEntry { … }
 #[non_exhaustive] pub struct lugos_governance::AuditOptions { … }
+#[non_exhaustive] pub struct lugos_governance::CurrentKey { … }
+#[non_exhaustive] pub struct lugos_governance::EncryptOptions { … }
+#[non_exhaustive] pub struct lugos_governance::Envelope { … }
 #[non_exhaustive] pub struct lugos_governance::ForgetStores { … }
 #[non_exhaustive] pub struct lugos_governance::Forgotten { … }
 impl ApprovalStore for Scoped<dyn ManagedApprovalStoreShape>
 impl Clone for AuditContent
 impl Clone for AuditEntry
 impl Clone for AuditOptions
+impl Clone for CipherError
+impl Clone for CurrentKey
+impl Clone for EncryptOptions
+impl Clone for Envelope
 impl Clone for ForgetStores
 impl Clone for Forgotten
 impl ConversationStore for Scoped<dyn ManagedConversationStoreShape>
@@ -22,31 +34,52 @@ impl Debug for AuditContent
 impl Debug for AuditEntry
 impl Debug for AuditFailed
 impl Debug for AuditOptions
+impl Debug for CipherError
+impl Debug for CurrentKey
+impl Debug for EncryptOptions
+impl Debug for Envelope
 impl Debug for Forgotten
 impl Default for AuditContent
 impl Default for AuditEntry
 impl Default for ForgetStores
 impl Default for Forgotten
 impl Display for AuditFailed
+impl Display for CipherError
 impl Eq for AuditContent
 impl Eq for AuditEntry
+impl Eq for CipherError
+impl Eq for CurrentKey
+impl Eq for Envelope
 impl Eq for Forgotten
 impl Error for AuditFailed
+impl Error for CipherError
 impl ManagedApprovalStoreShape for Audited<dyn ManagedApprovalStoreShape>
 impl ManagedConversationStoreShape for Audited<dyn ManagedConversationStoreShape>
+impl ManagedConversationStoreShape for Encrypted<dyn ManagedConversationStoreShape>
 impl ManagedRunStoreShape for Audited<dyn ManagedRunStoreShape>
 impl PartialEq for AuditContent
 impl PartialEq for AuditEntry
+impl PartialEq for CipherError
+impl PartialEq for CurrentKey
+impl PartialEq for Envelope
 impl PartialEq for Forgotten
 impl RunStore for Scoped<dyn ManagedRunStoreShape>
 impl Serialize for AuditEntry
+impl Serialize for Envelope
 impl Serialize for Forgotten
 impl Stream for AuditedRunHandle
 impl StructuralPartialEq for AuditContent
 impl StructuralPartialEq for AuditEntry
+impl StructuralPartialEq for CipherError
+impl StructuralPartialEq for CurrentKey
+impl StructuralPartialEq for Envelope
 impl StructuralPartialEq for Forgotten
 impl<'de> Deserialize<'de> for AuditEntry
+impl<'de> Deserialize<'de> for Envelope
 impl<'de> Deserialize<'de> for Forgotten
+impl<S, A> ManagedApprovalStoreShape<S, A> for Encrypted<dyn ManagedApprovalStoreShape<Value, Value>> where S: StateSlot + Serialize + DeserializeOwned, A: AskSlot + Serialize + DeserializeOwned
+impl<S> ManagedRunStoreShape<S> for Encrypted<dyn ManagedRunStoreShape<Value>> where S: StateSlot + Serialize + DeserializeOwned
+impl<T: LifecycleShape + ?Sized> LifecycleShape for Encrypted<T>
 impl<T: LifecycleShape + ?Sized> ScopedLifecycle for Scoped<T>
 impl<T: LifecycleShape + ManagedKind + ?Sized> LifecycleShape for Audited<T>
 pub async fn lugos_governance::AuditedDesk::answer(&self, request_id: &str, input: AnswerInput) -> Result<AnswerOutcome, BoxError>
@@ -84,6 +117,12 @@ pub field lugos_governance::AuditOptions::clock: Arc<dyn Clock>
 pub field lugos_governance::AuditOptions::content: AuditContent
 pub field lugos_governance::AuditOptions::sink: AuditSink
 pub field lugos_governance::AuditOptions::tenant: Option<String>
+pub field lugos_governance::CurrentKey::id: String
+pub field lugos_governance::CurrentKey::key: [u8; 32]
+pub field lugos_governance::EncryptOptions::keys: Arc<dyn KeyRing>
+pub field lugos_governance::Envelope::ct: String
+pub field lugos_governance::Envelope::iv: String
+pub field lugos_governance::Envelope::kid: String
 pub field lugos_governance::ForgetStores::approvals: Option<Arc<dyn LifecycleShape>>
 pub field lugos_governance::ForgetStores::conversations: Option<Arc<dyn LifecycleShape>>
 pub field lugos_governance::ForgetStores::runs: Option<Arc<dyn LifecycleShape>>
@@ -94,6 +133,8 @@ pub fn lugos_governance::AuditOptions::new(sink: impl Fn(AuditEntry) -> BoxFutur
 pub fn lugos_governance::AuditedAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
 pub fn lugos_governance::AuditedAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
 pub fn lugos_governance::AuditedDesk::durable_run(&self) -> Result<Arc<dyn SavePort>, LugosError>
+pub fn lugos_governance::KeyRing::by_id<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<[u8; 32]>, BoxError>>
+pub fn lugos_governance::KeyRing::current<'a>(&'a self, scope: &'a ScopeShape) -> BoxFuture<'a, Result<CurrentKey, BoxError>>
 pub fn lugos_governance::ManagedConversationStoreShape::append<'a>(&'a self, conversation_id: &'a str, exchange: ConversationExchange, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
 pub fn lugos_governance::ManagedConversationStoreShape::load<'a>(&'a self, conversation_id: &'a str, last: usize, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
 pub fn lugos_governance::ScopedLifecycle::delete<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<Deleted, BoxError>>
@@ -104,7 +145,9 @@ pub struct lugos_governance::Audited<T: ?Sized> { … }
 pub struct lugos_governance::AuditedAgent<C = ()> { … }
 pub struct lugos_governance::AuditedDesk { … }
 pub struct lugos_governance::AuditedRunHandle { … }
+pub struct lugos_governance::Encrypted<T: ?Sized> { … }
 pub struct lugos_governance::Scoped<T: ?Sized> { … }
+pub trait lugos_governance::KeyRing: Send + Sync
 pub trait lugos_governance::ManagedConversationStoreShape: LifecycleShape
 pub trait lugos_governance::ManagedKind
 pub trait lugos_governance::ScopedLifecycle: Send + Sync
@@ -114,3 +157,5 @@ pub type lugos_governance::ConversationStoreView = Scoped<dyn ManagedConversatio
 pub type lugos_governance::RunStoreView = Scoped<dyn ManagedRunStoreShape>
 pub variant lugos_governance::AuditContent::Entry
 pub variant lugos_governance::AuditContent::None
+pub variant lugos_governance::CipherError::DecryptFailed(String)
+pub variant lugos_governance::CipherError::KeyUnavailable(String)

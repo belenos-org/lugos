@@ -15,6 +15,9 @@
 //   `crate::` and `super::` paths; a pure layer uses no async, time, randomness or I/O; in the
 //   runtime only the `ambient` files (`runtime/clock.ts` read as `runtime/clock.rs`) read the
 //   clock or randomness; no `utils` or `helpers` module. Unit-test files (`tests.rs`) are tests.
+// - FR-PRT19 (ADR 0021, sections 2 and 6): only `rust/governance/src/runtime/cipher.rs` names
+//   `aes_gcm` among the sources, so the cipher's types stay out of every public API; the tests of
+//   `lugos-governance` may name it, to check the primitive and recompute ciphertexts.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { DENIED_CRATES } from './licences-rust.ts'
@@ -220,6 +223,22 @@ export function findStdNet(path: string, content: string): RustViolation[] {
     .map((line) => ({ path, reason: `line ${line}: ${NET_REASON}` }))
 }
 
+/** The one source file of rust/ that may name `aes_gcm` (ADR 0021, section 6). */
+export const CIPHER_MODULE = 'rust/governance/src/runtime/cipher.rs'
+
+const CIPHER_REASON = `names aes_gcm: only ${CIPHER_MODULE} seals and opens, so no public API holds the cipher's types (ADR 0021, section 6)`
+
+/** The lines where a file other than the cipher module or a governance test names `aes_gcm`. */
+export function findCipherUse(path: string, content: string): RustViolation[] {
+  if (path === CIPHER_MODULE || path.startsWith('rust/governance/tests/')) return []
+  const { code } = lexRust(content)
+  const lines = new Set<number>()
+  for (const match of code.matchAll(/\baes_gcm\b/g)) lines.add(lineAt(code, match.index))
+  return [...lines]
+    .sort((a, b) => a - b)
+    .map((line) => ({ path, reason: `line ${line}: ${CIPHER_REASON}` }))
+}
+
 type Dependency = { name: string; dev: boolean }
 
 /** The dependencies a Cargo.toml declares, read as text, with whether they are dev-only. */
@@ -311,6 +330,7 @@ export async function scanRust(
     const path = relative(root, file)
     const content = await readFile(file, 'utf8')
     violations.push(...findStdNet(path, content))
+    violations.push(...findCipherUse(path, content))
     const crate = path.split('/')[1] ?? ''
     const rules = crates.get(crate)
     if (rules === undefined || rules === null) continue

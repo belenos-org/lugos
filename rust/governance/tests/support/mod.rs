@@ -5,6 +5,10 @@
 //! `lugos-testing`'s memory conversation store seen through this crate's conversation shape.
 #![allow(dead_code, clippy::missing_panics_doc)]
 
+pub mod bridge;
+pub mod keys;
+pub mod recovered;
+
 use futures::executor::block_on;
 use futures::future::{self, BoxFuture};
 use futures::{FutureExt, StreamExt};
