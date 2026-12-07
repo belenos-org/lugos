@@ -24,8 +24,8 @@ export const PY_COVERED: readonly string[] = [
   'evals',
   'otel',
   'context',
-  'governance',
   'models',
+  'governance',
 ]
 
 export type CoverageTotals = { lines: number; branches: number }
