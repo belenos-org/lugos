@@ -112,7 +112,8 @@
     "scripts/test/m14-evidence.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" },
       { "task": "M16 T1", "date": "7 Dec", "decision": "M16 evidence amendments" },
-      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" }
+      { "task": "M16 T10", "date": "7 Dec", "decision": "M16 evidence amendments" },
+      { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
     ],
     "scripts/test/pack.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
@@ -134,6 +135,15 @@
     ],
     "scripts/test/usage-docs.test.ts": [
       { "task": "M17", "date": "7 Dec", "decision": "M17 evidence amendments" }
+    ],
+    "packages/core/src/domain/transition.ts": [
+      { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
+    ],
+    "packages/core/test/unit/failed-save-usage.test.ts": [
+      { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
+    ],
+    "packages/core/test/unit/unsaved-usage.test.ts": [
+      { "task": "M16 T2", "date": "7 Dec", "decision": "(agent) M16 T2 stop resolved" }
     ]
   }
 }

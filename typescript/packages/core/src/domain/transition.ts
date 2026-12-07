@@ -318,20 +318,22 @@ function saving(save: Save, then: Transition): Transition {
 
 /**
  * Ends an execution whose save was fenced out or failed, without saving again; `run.started`
- * still comes first when the created save held it.
+ * still comes first when the created save held it. A failed save still reports the usage held
+ * behind it; a fenced one leaves it to the execution that holds the run (ADR 0020 §3).
  */
 function unsaved(
   state: RunState,
   input: Extract<LoopInput, { type: 'lease-lost' | 'store-failed' }>,
 ): Transition {
-  const started = state.after.flatMap((each) =>
-    each.type === 'emit' && each.event.type === 'run.started' ? [each.event] : [],
+  const kept = input.type === 'store-failed' ? ['run.started', 'usage'] : ['run.started']
+  const held = state.after.flatMap((each) =>
+    each.type === 'emit' && kept.includes(each.event.type) ? [each.event] : [],
   )
   const error: SerializableError =
     input.type === 'store-failed'
       ? { name: 'LugosError', message: input.message, code: 'run_store_failed' }
       : { name: 'LugosError', message: 'another execution holds the run', code: 'lease_lost' }
-  return ended({ ...state, after: [] }, ...started, { type: 'run.error', error })
+  return ended({ ...state, after: [] }, ...held, { type: 'run.error', error })
 }
 
 /**

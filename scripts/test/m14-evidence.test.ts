@@ -74,9 +74,15 @@ const AMENDED: Record<string, string> = {
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
  * decision that allows it. `api/core.d.ts` is never listed.
  */
-const CORE_AMENDED: Readonly<Record<string, Amendment>> = {}
+const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
+  'packages/core/src/domain/transition.ts': {
+    sha256: '1d9d30d957086ab7d2786ce4f07e0ae83921698a288a2e264a45d506252ddf3a',
+    decision:
+      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; decisions, 7 Dec, "(agent) M16 T2 stop resolved"',
+  },
+}
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
-const CORE_LINES = 2201
+const CORE_LINES = 2202
 
 type SuiteFixture = {
   commit: string
