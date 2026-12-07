@@ -29,13 +29,6 @@ describe('usage documents', () => {
         'tools',
       ),
     ).toBe(true)
-    // The URL of the layout before M17 (ADR 0019) no longer resolves on main.
-    expect(
-      linksUsageTests(
-        '[usage](https://github.com/belenos-org/lugos/tree/main/packages/tools/test/usage)',
-        'tools',
-      ),
-    ).toBe(false)
   })
 
   it('FR-USE7: given the cold-reader report, when it is read, then every task has a result row and every gap names a usage test that exists', () => {

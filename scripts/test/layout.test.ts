@@ -42,6 +42,7 @@ import { writeBlocks } from '../lib/readme.ts'
 import { measureWorkspace } from '../lib/size.ts'
 import { checkLicenceCopies } from '../lib/spdx.ts'
 import { checkUsage } from '../lib/usage.ts'
+import { linksUsageTests } from '../lib/usage-docs.ts'
 
 const read = (path: string) => readFileSync(join(REPOSITORY, path), 'utf8')
 const sha256 = (path: string) =>
@@ -429,5 +430,12 @@ describe('M17 layout', () => {
         .map((link) => `${path}: ${link}`)
     })
     expect(broken).toEqual([])
+
+    // A README links its usage tests by the URL of the current layout; the URL of the layout
+    // before M17 no longer resolves on main, so FR-USE8's check refuses it.
+    const usage = (root: string) =>
+      `[usage](https://github.com/belenos-org/lugos/tree/main/${root}packages/tools/test/usage)`
+    expect(linksUsageTests(usage('typescript/'), 'tools')).toBe(true)
+    expect(linksUsageTests(usage(''), 'tools')).toBe(false)
   })
 })
