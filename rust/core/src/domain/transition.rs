@@ -344,10 +344,10 @@ pub(crate) fn step(mut state: RunState, input: LoopInput) -> Transition {
         }
         LoopInput::LeaseLost => {
             let message = "another execution holds the run".to_owned();
-            return unsaved(state, lugos("lease_lost", message));
+            return unsaved(state, lugos("lease_lost", message), false);
         }
         LoopInput::StoreFailed { message } => {
-            return unsaved(state, lugos("run_store_failed", message));
+            return unsaved(state, lugos("run_store_failed", message), true);
         }
         _ if state.status == Status::Finished => return stay(state),
         _ => {}
@@ -491,12 +491,14 @@ fn saving(save: Save, then: Transition) -> Transition {
 }
 
 /// Ends an execution whose save was fenced out or failed, without saving again; `run.started`
-/// still comes first when the created save held it.
-fn unsaved(mut state: RunState, error: SerializableError) -> Transition {
+/// still comes first when the created save held it. A failed save still reports the usage held
+/// behind it; a fenced one leaves it to the execution that holds the run (ADR 0020 §3).
+fn unsaved(mut state: RunState, error: SerializableError, failed: bool) -> Transition {
     let mut events: Vec<AgentEvent> = std::mem::take(&mut state.after)
         .into_iter()
         .filter_map(|command| match command {
             Command::Emit(event @ AgentEvent::RunStarted { .. }) => Some(event),
+            Command::Emit(event @ AgentEvent::Usage { .. }) if failed => Some(event),
             _ => None,
         })
         .collect();

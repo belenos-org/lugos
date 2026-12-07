@@ -691,18 +691,20 @@ def _saving(save: Save, then: Transition) -> Transition:
 def _unsaved(state: RunState, input: LeaseLost | StoreFailed) -> Transition:
     """End an execution whose save was fenced out or failed, without saving again.
 
-    `run.started` still comes first when the created save held it.
+    `run.started` still comes first when the created save held it. A failed save still reports the
+    usage held behind it; a fenced one leaves it to the execution that holds the run (ADR 0020 §3).
     """
-    started = [
+    kept = (RunStarted, UsageReported) if isinstance(input, StoreFailed) else (RunStarted,)
+    held = [
         command.event
         for command in state.after
-        if isinstance(command, Emit) and isinstance(command.event, RunStarted)
+        if isinstance(command, Emit) and isinstance(command.event, kept)
     ]
     if isinstance(input, StoreFailed):
         error = _lugos(input.message, "run_store_failed")
     else:
         error = _lugos("another execution holds the run", "lease_lost")
-    return _ended(replace(state, after=()), *started, RunFailed(error=error))
+    return _ended(replace(state, after=()), *held, RunFailed(error=error))
 
 
 def _resume(state: RunState, approvals: Approvals) -> Transition:

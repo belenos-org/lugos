@@ -50,6 +50,7 @@ from lugos.core import (
     ToolResultReported,
     ToolSpec,
     UnknownOutcome,
+    Usage,
     UsageReported,
     UserMessage,
     add_usage,
@@ -123,7 +124,8 @@ class Execution:
     recovered: str | None = None
     journal: dict[str, JournalEntry] = field(default_factory=dict[str, JournalEntry])
     crashed: bool = False
-    unsaved: bool = False
+    lost: list[Usage] = field(default_factory=list[Usage])
+    """The usage held behind a save answered lost, which the execution holding the run charges."""
 
 
 class Shell:
@@ -214,10 +216,13 @@ class Shell:
                     # The process may die once a begin is saved, before the tool call settles.
                     execution.crashed = save.point == "begin" and r.chance(0.3)
                 if r.chance(0.02):
-                    execution.unsaved = True
+                    execution.lost = [
+                        held.event.usage
+                        for held in execution.state.after
+                        if isinstance(held, Emit) and isinstance(held.event, UsageReported)
+                    ]
                     return [LeaseLost()]
                 if r.chance(0.02):
-                    execution.unsaved = True
                     return [StoreFailed(message="disk full")]
                 return [Saved()]
             case Emit(event=event):
@@ -372,12 +377,14 @@ class TransitionPropertiesTest(OfflineTestCase):
         self.assertEqual([random.next() for _ in fixture["draws"]], fixture["draws"])
 
     def test_generated_runs(self) -> None:
-        """Given 200 runs generated with seed 1414 (hooks, budgets, tools, replies, decisions, tool
-        outcomes, saves that fail, aborts, resumes and recoveries), when each is driven through
-        transition, then each transition is pure, each execution ends with exactly one run.finished
-        or run.error, last, after which an input changes nothing, its usage events sum to its usage,
-        its steps count up within the budget, each tool result follows its tool call, and every
-        event round-trips through its JSON form
+        """FR-FU5: given 200 runs generated with seed 1414 (hooks, budgets, tools, replies,
+        decisions, tool outcomes, saves that fail or are answered lost, aborts, resumes and
+        recoveries), when each is driven through transition, then each transition is pure, each
+        execution ends with exactly one run.finished or run.error, last, after which an input
+        changes nothing, its usage events sum to every charge of its usage, a failed save's
+        included, except the usage held behind a save answered lost, its steps count up within the
+        budget, each tool result follows its tool call, and every event round-trips through its JSON
+        form
         """
         random = Seeded(1414)
         ended: set[str] = set()
@@ -400,6 +407,8 @@ class TransitionPropertiesTest(OfflineTestCase):
                             if not isinstance(last, RunFinished)
                             else last.stop_reason
                         )
+                        if isinstance(last, RunFailed):
+                            ended.add(str(last.error.code))
                     interrupted = [
                         event.state for event in execution.events if isinstance(event, Interrupted)
                     ]
@@ -430,7 +439,9 @@ class TransitionPropertiesTest(OfflineTestCase):
                         break
         # The generated runs reach every way a run ends.
         self.assertLessEqual(
-            {"end", "max_steps", "budget", "aborted", "interrupted", "denied", "RunFailed"}, ended
+            {"end", "max_steps", "budget", "aborted", "interrupted", "denied", "RunFailed"}
+            | {"lease_lost", "run_store_failed"},
+            ended,
         )
 
     def check(self, execution: Execution, setup: Setup) -> None:
@@ -447,9 +458,11 @@ class TransitionPropertiesTest(OfflineTestCase):
         for event in events:
             if isinstance(event, UsageReported):
                 usage = add_usage(usage, event.usage)
-        # A failed save drops the events it held, so only a saved execution reports all its usage.
-        if not execution.unsaved:
-            self.assertEqual(usage, state.usage)
+        # Every charge is reported, a failed save's held usage included, but the usage held behind a
+        # save answered lost, which the execution that continues from the record charges.
+        for held in execution.lost:
+            usage = add_usage(usage, held)
+        self.assertEqual(usage, state.usage)
         steps = [event.step for event in events if isinstance(event, StepStarted)]
         # A model call lost at the `model` checkpoint is not a step: its step starts again.
         first = execution.start.step + (0 if execution.recovered == "model" else 1)
