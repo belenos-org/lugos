@@ -39,3 +39,15 @@ base is the commit the task started from.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PRT10 | Rust | `rust/hitl/tests/acceptance_generic_shapes.rs` (`FR-PRT10:`) | `opaque_field_contract` of `lugos-testing` as a stub returning no case, beside the generic shapes and `MemoryRunStore::<Value>::managed` it needs to compile; the same stub first failed the ported `FR-GOV6:` tests of `rust/testing/tests/unit_lifecycle_cases.rs` and `rust/hitl/tests/acceptance_managed_stores.rs` and the two `opaque fields:` tests of `usage_keep_runs_and_approvals_per_tenant.rs` | `38e69f6b` | `assert_eq!` on the number of opaque-field cases: `0` against `2` |
+
+## Governance in Rust (T8a, part B)
+
+The crate `lugos-governance` without the encrypted wrapper (ADR 0021, section 5). The tests run
+with `cargo test -p lugos-governance`; the base is the commit the task started from. The red run
+stubbed `AuditOptions::send` (every entry dropped, accepted) and `forget` (nothing deleted); the
+store contracts, interleavings and type bounds of FR-GOV9 and FR-GOV10 were observed red with
+`scoped` dropping its scope (`acceptance_stores.rs:113`, `left: []` against `["run-1"]`).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRT11 | Rust | `rust/governance/tests/conformance_audit.rs` (`FR-PRT11:`) | `AuditOptions::send` as a stub accepting every entry without calling the sink | `38e69f6b` | `assert_eq!` on the lines of `scripted-run` step 0: `[]` against the reference lines, from `{"at":5000,"actor":"ops","tenant":"acme","type":"run.started",…}` |

@@ -1,0 +1,116 @@
+#[must_use] pub fn lugos_governance::AuditFailed::code(&self) -> &'static str
+#[must_use] pub fn lugos_governance::AuditFailed::serializable(&self) -> SerializableError
+#[must_use] pub fn lugos_governance::AuditedAgent::name(&self) -> &str
+#[must_use] pub fn lugos_governance::audited<T: ManagedKind + ?Sized>(store: Arc<T>, options: AuditOptions) -> Audited<T>
+#[must_use] pub fn lugos_governance::audited_agent<C>(agent: Agent<C>, options: AuditOptions) -> AuditedAgent<C>
+#[must_use] pub fn lugos_governance::audited_desk(desk: Arc<ApprovalDesk>, options: AuditOptions) -> AuditedDesk
+#[must_use] pub fn lugos_governance::scoped<T: ManagedKind + ?Sized>(store: Arc<T>, scope: ScopeShape) -> Scoped<T>
+#[non_exhaustive] pub enum lugos_governance::AuditContent
+#[non_exhaustive] pub struct lugos_governance::AuditEntry { … }
+#[non_exhaustive] pub struct lugos_governance::AuditOptions { … }
+#[non_exhaustive] pub struct lugos_governance::ForgetStores { … }
+#[non_exhaustive] pub struct lugos_governance::Forgotten { … }
+impl ApprovalStore for Scoped<dyn ManagedApprovalStoreShape>
+impl Clone for AuditContent
+impl Clone for AuditEntry
+impl Clone for AuditOptions
+impl Clone for ForgetStores
+impl Clone for Forgotten
+impl ConversationStore for Scoped<dyn ManagedConversationStoreShape>
+impl Copy for AuditContent
+impl Debug for AuditContent
+impl Debug for AuditEntry
+impl Debug for AuditFailed
+impl Debug for AuditOptions
+impl Debug for Forgotten
+impl Default for AuditContent
+impl Default for AuditEntry
+impl Default for ForgetStores
+impl Default for Forgotten
+impl Display for AuditFailed
+impl Eq for AuditContent
+impl Eq for AuditEntry
+impl Eq for Forgotten
+impl Error for AuditFailed
+impl ManagedApprovalStoreShape for Audited<dyn ManagedApprovalStoreShape>
+impl ManagedConversationStoreShape for Audited<dyn ManagedConversationStoreShape>
+impl ManagedRunStoreShape for Audited<dyn ManagedRunStoreShape>
+impl PartialEq for AuditContent
+impl PartialEq for AuditEntry
+impl PartialEq for Forgotten
+impl RunStore for Scoped<dyn ManagedRunStoreShape>
+impl Serialize for AuditEntry
+impl Serialize for Forgotten
+impl Stream for AuditedRunHandle
+impl StructuralPartialEq for AuditContent
+impl StructuralPartialEq for AuditEntry
+impl StructuralPartialEq for Forgotten
+impl<'de> Deserialize<'de> for AuditEntry
+impl<'de> Deserialize<'de> for Forgotten
+impl<T: LifecycleShape + ?Sized> ScopedLifecycle for Scoped<T>
+impl<T: LifecycleShape + ManagedKind + ?Sized> LifecycleShape for Audited<T>
+pub async fn lugos_governance::AuditedDesk::answer(&self, request_id: &str, input: AnswerInput) -> Result<AnswerOutcome, BoxError>
+pub async fn lugos_governance::AuditedDesk::get(&self, request_id: &str) -> Result<Option<ApprovalRecord>, BoxError>
+pub async fn lugos_governance::AuditedDesk::queue(&self, assignee: &str) -> Result<Vec<ApprovalRecord>, BoxError>
+pub async fn lugos_governance::AuditedDesk::record(&self, events: &[AgentEvent], options: &RecordOptions) -> Result<Vec<ApprovalWrite>, BoxError>
+pub async fn lugos_governance::AuditedDesk::release(&self, run_id: &str, version: u64) -> Result<(), BoxError>
+pub async fn lugos_governance::AuditedDesk::resume_options(&self, run_id: &str, agent: Option<&str>) -> Result<ResumeReadiness, BoxError>
+pub async fn lugos_governance::AuditedDesk::run_agent(&self, run_id: &str) -> Result<Option<String>, BoxError>
+pub async fn lugos_governance::AuditedRunHandle::result(self) -> RunResult
+pub async fn lugos_governance::forget(stores: &ForgetStores, labels: &LabelsShape, scope: &ScopeShape) -> Result<Forgotten, BoxError>
+pub const lugos_governance::ManagedKind::KIND: &'static str
+pub field lugos_governance::AuditEntry::actor: Option<String>
+pub field lugos_governance::AuditEntry::agent: Option<String>
+pub field lugos_governance::AuditEntry::at: u64
+pub field lugos_governance::AuditEntry::before: Option<u64>
+pub field lugos_governance::AuditEntry::call_id: Option<String>
+pub field lugos_governance::AuditEntry::code: Option<String>
+pub field lugos_governance::AuditEntry::count: Option<u64>
+pub field lugos_governance::AuditEntry::effect: Option<Effect>
+pub field lugos_governance::AuditEntry::hook: Option<HookName>
+pub field lugos_governance::AuditEntry::id: Option<String>
+pub field lugos_governance::AuditEntry::kind: String
+pub field lugos_governance::AuditEntry::outcome: Option<String>
+pub field lugos_governance::AuditEntry::reason: Option<String>
+pub field lugos_governance::AuditEntry::request_id: Option<String>
+pub field lugos_governance::AuditEntry::resumed: Option<bool>
+pub field lugos_governance::AuditEntry::run_id: Option<String>
+pub field lugos_governance::AuditEntry::store: Option<String>
+pub field lugos_governance::AuditEntry::tenant: Option<String>
+pub field lugos_governance::AuditEntry::tool_name: Option<String>
+pub field lugos_governance::AuditFailed::0: BoxError
+pub field lugos_governance::AuditOptions::actor: Option<String>
+pub field lugos_governance::AuditOptions::clock: Arc<dyn Clock>
+pub field lugos_governance::AuditOptions::content: AuditContent
+pub field lugos_governance::AuditOptions::sink: AuditSink
+pub field lugos_governance::AuditOptions::tenant: Option<String>
+pub field lugos_governance::ForgetStores::approvals: Option<Arc<dyn LifecycleShape>>
+pub field lugos_governance::ForgetStores::conversations: Option<Arc<dyn LifecycleShape>>
+pub field lugos_governance::ForgetStores::runs: Option<Arc<dyn LifecycleShape>>
+pub field lugos_governance::Forgotten::approvals: Vec<String>
+pub field lugos_governance::Forgotten::conversations: Vec<String>
+pub field lugos_governance::Forgotten::runs: Vec<String>
+pub fn lugos_governance::AuditOptions::new(sink: impl Fn(AuditEntry) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static, clock: Arc<dyn Clock>) -> Self
+pub fn lugos_governance::AuditedAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
+pub fn lugos_governance::AuditedAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
+pub fn lugos_governance::AuditedDesk::durable_run(&self) -> Result<Arc<dyn SavePort>, LugosError>
+pub fn lugos_governance::ManagedConversationStoreShape::append<'a>(&'a self, conversation_id: &'a str, exchange: ConversationExchange, scope: &'a ScopeShape) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_governance::ManagedConversationStoreShape::load<'a>(&'a self, conversation_id: &'a str, last: usize, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Vec<ConversationExchange>, BoxError>>
+pub fn lugos_governance::ScopedLifecycle::delete<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<Deleted, BoxError>>
+pub fn lugos_governance::ScopedLifecycle::list<'a>(&'a self, query: &'a ListQueryShape) -> BoxFuture<'a, Result<Page, BoxError>>
+pub fn lugos_governance::ScopedLifecycle::prune<'a>(&'a self, query: &'a PruneQueryShape) -> BoxFuture<'a, Result<Vec<String>, BoxError>>
+pub struct lugos_governance::AuditFailed(…)
+pub struct lugos_governance::Audited<T: ?Sized> { … }
+pub struct lugos_governance::AuditedAgent<C = ()> { … }
+pub struct lugos_governance::AuditedDesk { … }
+pub struct lugos_governance::AuditedRunHandle { … }
+pub struct lugos_governance::Scoped<T: ?Sized> { … }
+pub trait lugos_governance::ManagedConversationStoreShape: LifecycleShape
+pub trait lugos_governance::ManagedKind
+pub trait lugos_governance::ScopedLifecycle: Send + Sync
+pub type lugos_governance::ApprovalStoreView = Scoped<dyn ManagedApprovalStoreShape>
+pub type lugos_governance::AuditSink = Arc<dyn Fn(AuditEntry) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync>
+pub type lugos_governance::ConversationStoreView = Scoped<dyn ManagedConversationStoreShape>
+pub type lugos_governance::RunStoreView = Scoped<dyn ManagedRunStoreShape>
+pub variant lugos_governance::AuditContent::Entry
+pub variant lugos_governance::AuditContent::None
