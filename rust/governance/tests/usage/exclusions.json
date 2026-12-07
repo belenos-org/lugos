@@ -1,0 +1,4 @@
+{
+  "ManagedKind": "The bound of `scoped` and `audited`, which this crate implements for the three managed store traits so that each wrapper names its store kind in entries; a caller passes an `Arc<dyn ManagedRunStoreShape>` (or the approval or conversation shape) and never names it, as usage_keep_tenants_apart_and_forget_a_subject.rs does.",
+  "Scoped": "The generic type behind `RunStoreView`, `ApprovalStoreView` and `ConversationStoreView`, which usage_keep_tenants_apart_and_forget_a_subject.rs names instead."
+}
