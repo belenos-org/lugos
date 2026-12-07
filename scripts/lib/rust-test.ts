@@ -14,7 +14,15 @@ import { rustCrateDirectories } from './size-languages.ts'
 
 export const RS_COVERAGE_THRESHOLDS = { lines: 90, regions: 85 } as const
 /** The crates whose reference package `vitest.config.ts` covers: core and tools in wave 1, then hitl, rag, evals and otel in wave 2, then governance in wave 3. */
-export const RS_COVERED: readonly string[] = ['core', 'tools', 'hitl', 'rag', 'evals', 'otel', 'governance']
+export const RS_COVERED: readonly string[] = [
+  'core',
+  'tools',
+  'hitl',
+  'rag',
+  'evals',
+  'otel',
+  'governance',
+]
 
 export type RustCoverage = { lines: number; regions: number }
 
