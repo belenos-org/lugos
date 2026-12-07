@@ -70,7 +70,8 @@ asyncio.run(main())
 ## Non-goals
 
 - Not a binding: each language implementation is written by hand, in its own idioms.
-- No framework adapters, servers or protocol bridges in Python yet (the reference's `a2a`, `mcp`, `ag-ui`, `a2ui` and `elysia` are out of M15).
+- No framework adapters, servers or protocol bridges in Python yet (the reference's `a2a`, `mcp`, `ag-ui`, `a2ui` and `elysia` are out of M15 and M18).
+- No cipher of its own: `lugos.governance`'s `encrypted` takes the application's AES-256-GCM through an AEAD factory (ADR 0021, section 6).
 
 ## Licence
 

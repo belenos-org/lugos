@@ -190,6 +190,23 @@ if (result.output !== 'urgent') throw new Error('the agent did not answer')
 
 Record `prompt.version` with the run: the [otel guide](otel.md) passes `{ name, version }` to `tracedAgent`, which sets `gen_ai.prompt.name` and `gen_ai.prompt.version` on each model call's span. A prompt becomes the system message, so a source holds only your application's own trusted text, and a reference is never built from user input.
 
+### In Python and Rust
+
+The Python and Rust implementations hold the same combinators, with the same behaviour and the same cache keys (their [READMEs](../../python/models/README.md) list every option).
+
+- **Python** (`lugos.models`): `fallback_model([primary, backup], should_fall_back=..., on_fall_back=...)`, `routed_model(choose, id="router")`, `cached_model(port, cache, key=..., on_error=...)`, `rate_limited(port, limiter)` and `cached_prompt_source(source, max_age_ms=60_000, clock=clock, fallback=...)`. Options are keyword arguments. A `ModelCache` is any object with `get(key)` and `set(key, parts)` returning awaitables; a `RateLimiter(acquire, record=None)` returns a `release` from `acquire(request, signal)`. As in TypeScript, the cache write starts in the background and a stale prompt is revalidated in the background.
+- **Rust** ([`lugos-models`](../../rust/models/README.md)): `fallback_model(ports, FallbackOptions::default())`, `routed_model(choose, "router")`, `cached_model(port, cache, CachedModelOptions::default())`, `rate_limited(port, limiter)` and `cached_prompt_source(source, CachedPromptSourceOptions::new(60_000, clock))`, each over `Arc<dyn ModelPort>`. lugos has no executor in Rust, so nothing runs in the background: a cached model queues each new reply until you drive `flush()`, and a prompt cache serves a stale prompt at once and queues its revalidation until you drive `refresh()` (divergences D-34 and D-35). Drive them where your application chooses, after a run or on a task of your executor:
+
+  ```rust
+  let model = Arc::new(cached_model(provider, cache, CachedModelOptions::default()));
+  let prompts = cached_prompt_source(registry, CachedPromptSourceOptions::new(60_000, clock));
+  // … runs that use `model` and read `prompts` …
+  model.flush().await; // the replies of those runs are written to your cache now
+  prompts.refresh().await; // the stale prompts served meanwhile are read again now
+  ```
+
+  A model call is aborted by dropping its stream, and `rate_limited` releases its slot when the stream ends or is dropped (D-3, D-36). The default cache key holds an object's keys sorted, so pass your own `key` to share one cache across languages (D-37).
+
 ## Failure cases
 
 - **A part was already yielded.** Once the current port has yielded any part, text, a tool call or provider data, its later failure passes through unchanged: a part already shown cannot be withdrawn. The run then ends with the error.

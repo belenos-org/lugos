@@ -141,6 +141,13 @@ if (last[1]?.role !== 'user' || !JSON.stringify(last[1]).includes('Read 5 messag
 3. **Bring a memo.** A `Map` fits; share one across runs of one agent to reuse summaries, and give each compaction sharing it a `namespace`. The memo key is the head alone: when your summarizer depends on the tenant in `context`, use one memo, or one `namespace`, per tenant.
 4. **Count the summarizer's usage.** It is not charged to the run: `onUsage` receives it with the run id and the step.
 
+### In Python and Rust
+
+The Python and Rust implementations give the same three middleware, with the same memo keys and the same redacted requests (their [READMEs](../../python/context/README.md) list every option).
+
+- **Python** (`lugos.context`): `compaction(trigger=..., summarize=..., keep_steps=1, chunk_steps=2, memo={})`, where `summarize(head, ctx)` is async and returns a `Summary(text=...)`, and a `dict` serves as the memo; `tool_selection(select=..., always=(...), end_on=...)`; `redaction(redact)` and `redact_messages(messages, redact)`, where `redact(text, where)` is a plain function. Put each in `define_agent(middleware=[...])`, redaction last.
+- **Rust** ([`lugos-context`](../../rust/context/README.md)): `compaction(CompactionOptions::new(trigger, summarize, 1, 2, memo))`, which returns `config_invalid` for a step count of 0, with `Mutex<HashMap<String, String>>` as a memo; `tool_selection(ToolSelectionOptions::new(select))`, then its `always` and `end_on` fields; `redaction(Arc::new(redact))` and `redact_messages(messages, redact)`, where `redact` is a `Fn(&str, RedactWhere) -> String`. Push each into `AgentOptions::middleware`. A Rust JSON object keeps its keys sorted, so a tool call's redacted input is written with sorted keys, and a head holding a caller object whose keys are not sorted has another memo key than the reference's (divergence D-9).
+
 ## Failure cases
 
 - **The summarizer fails.** Its error ends the run with `run.error`. Catch inside `summarize` to keep the run going with a shorter summary of your own.

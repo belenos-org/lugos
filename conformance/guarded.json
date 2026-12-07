@@ -1,5 +1,5 @@
 {
-  "$comment": "The spec-suite entries whose test asserts a promise of lugos, or FR-X1's immediate abort (ADR 0018, section 4): check-parity refuses any gap on them, ts-only and divergence included. Built in M15 T2 by reading each candidate test (the criteria of those guarantees, and the tests whose assertions name the system role, an effect, denyNetwork or telemetry); the independent judge of M15 reviews it.",
+  "$comment": "The spec-suite entries whose test asserts a promise of lugos, or FR-X1's immediate abort (ADR 0018, section 4): check-parity refuses any gap on them, ts-only and divergence included. Built in M15 T2 by reading each candidate test (the criteria of those guarantees, and the tests whose assertions name the system role, an effect, denyNetwork or telemetry); the independent judge of M15 reviews it. M18 T10 added the wave-3 entries of ADR 0021 §7 (redaction before a model call is sent, no plaintext from a tampered or moved envelope, no content in audit entries unless content: 'entry'), read from each candidate test.",
   "entries": [
     {
       "file": "packages/core/test/acceptance/tool-loop.test.ts",
@@ -85,6 +85,36 @@
       "file": "packages/core/test/acceptance/cancellation.test.ts",
       "title": "FR-X1: given an abort during a model stream whose port ignores its signal, when the signal fires, then the run ends with aborted at once and the model call is charged",
       "promise": "FR-X1, the run ends with aborted at once"
+    },
+    {
+      "file": "packages/context/test/acceptance/redaction.test.ts",
+      "title": "FR-CTX16: given redaction(redact) with a redact that replaces a marker and records where, and a transcript holding the marker in the system message, user text, assistant text, a tool call's input (as a string leaf and as an object key), a tool result's output, provider data and a tool description, when the request is prepared, then the model receives the marker replaced in user text, assistant text, the tool call's string leaf (its input still valid JSON) and the tool result; the system message, the object key, provider data and the tool spec are unchanged; state.messages still holds the marker; redactMessages gives the same messages",
+      "promise": "redaction before a model call is sent"
+    },
+    {
+      "file": "packages/context/test/usage/redact-what-a-model-call-sends.test.ts",
+      "title": "given an agent with redaction(redact) as its last middleware and a user message holding an e-mail address, when the run makes its model calls, then the model receives the address replaced in the user text and in the tool result, and the run result keeps the original answer",
+      "promise": "redaction before a model call is sent"
+    },
+    {
+      "file": "packages/governance/test/acceptance/encrypted.test.ts",
+      "title": "FR-GOV19: given two sealed records of each kind, when a ciphertext byte changes, a sealed value moves to another record, tenant, field or store kind, a key id names no key, a clear value stands where a sealed one is expected, and a durable run’s key ring rejects at a save point, then each read rejects store_decrypt_failed, or store_key_unavailable for the unknown key, and the run ends run_store_failed",
+      "promise": "no plaintext from a tampered or moved envelope"
+    },
+    {
+      "file": "packages/governance/test/usage/seal-stored-content-with-your-keys.test.ts",
+      "title": "given a conversation store wrapped with encrypted and a key ring that rotates, when exchanges are appended before and after the rotation, then they read back in clear, the database holds no content, and a value moved to another conversation is refused",
+      "promise": "no plaintext from a tampered or moved envelope"
+    },
+    {
+      "file": "packages/governance/test/acceptance/audit.test.ts",
+      "title": "FR-GOV16: given a scripted run and desk session giving every entry type, with canaries in the input, tool inputs, an edited input, an elicitation and its answer, the reasons and the output, when the entries are collected, then each is JSON-safe with strings, numbers and booleans only, none holds a canary by default, and with content entry exactly the reasons appear, in reason",
+      "promise": "no content in audit entries unless content: 'entry'"
+    },
+    {
+      "file": "packages/governance/test/usage/audit-who-decided-what.test.ts",
+      "title": "given an audited agent and an audited durable desk, when a run is interrupted, approved and resumed, then the trail names who did each step, holds no content, and a refused entry stops the resume before it runs",
+      "promise": "no content in audit entries unless content: 'entry'"
     }
   ]
 }
