@@ -75,4 +75,4 @@ Use the [glossary](docs/context/glossary.md) words in code, tests and documents.
 
 ## Public documentation
 
-Public documentation (English) describes lugos on its own terms and names no other agent framework or vendor. Comparisons belong only in the private `local.md`. CeCILL-C is FSF-free but not OSI-approved: never call lugos "OSI-approved".
+Public documentation (English) may name and compare other agent frameworks and vendors, so that a reader can choose: each claim is factual and fair, cites its source and the date it was checked, and is updated or removed when it no longer holds. Code names no other agent framework: sources, tests, examples, scripts and API snapshots, which `scripts/test/framework-names.test.ts` scans. Raw research and private notes stay in `local.md`. CeCILL-C is FSF-free but not OSI-approved: never call lugos "OSI-approved".

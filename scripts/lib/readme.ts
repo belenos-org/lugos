@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-D2 (ADR 0002, section 10), FR-GD2 and FR-GD3 (ADR 0013, section 3): every `ts` block of a
-// package README and of a guide in docs/guides/ is type-checked, and the blocks tagged
-// `ts runnable` are executed by examples/readme-blocks.test.ts.
+// FR-D2 (ADR 0002, section 10), FR-GD2 and FR-GD3 (ADR 0013, section 3): every `ts` block of the
+// root README (since 7 Dec), of a package README and of a guide in docs/guides/ is type-checked,
+// and the blocks tagged `ts runnable` are executed by examples/readme-blocks.test.ts.
 import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
@@ -78,15 +78,15 @@ export async function listGuides(root: string): Promise<string[]> {
 }
 
 /**
- * Writes the `ts` blocks of every `packages/*\/README.md` and every `docs/guides/*.md` under
- * `root` into `outDir`.
+ * Writes the `ts` blocks of the root `README.md`, every `packages/*\/README.md` and every
+ * `docs/guides/*.md` under `root` into `outDir`.
  */
 export async function writeBlocks(root: Root, outDir: string): Promise<ExtractedBlock[]> {
   const layout = layoutOf(root)
   await rm(outDir, { recursive: true, force: true })
   const blocks: ExtractedBlock[] = []
   const readmes = (await listPackages(layout)).map((name) => `packages/${name}/README.md`)
-  for (const readme of [...readmes, ...(await listGuides(layout.repository))]) {
+  for (const readme of ['README.md', ...readmes, ...(await listGuides(layout.repository))]) {
     const markdown = await readFile(referenceFile(layout, readme), 'utf8').catch(() => null)
     if (markdown !== null) blocks.push(...(await writeReadmeBlocks(readme, markdown, outDir)))
   }
