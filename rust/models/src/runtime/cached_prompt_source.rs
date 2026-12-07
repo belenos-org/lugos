@@ -98,11 +98,11 @@ impl Inner {
         let flight = async move {
             let fetched = source.get(&reference).await;
             if let Some(inner) = Weak::upgrade(&cache) {
-                lock(&inner.flights).remove(&key_owned);
                 if let Ok(prompt) = &fetched {
                     let at = inner.options.clock.now();
-                    lock(&inner.entries).insert(key_owned, (prompt.clone(), at));
+                    lock(&inner.entries).insert(key_owned.clone(), (prompt.clone(), at));
                 }
+                lock(&inner.flights).remove(&key_owned);
             }
             fetched.map_err(Arc::new)
         };
