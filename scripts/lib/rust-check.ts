@@ -7,6 +7,8 @@
 //   applies rust/clippy.toml: every `std::net` type and method is disallowed;
 // - `cargo clippy` over the libraries and binaries, outside tests, with `missing_docs`,
 //   `clippy::unwrap_used`, `clippy::expect_used` and `clippy::panic` denied;
+// - both Clippy runs again with `--all-features`, for the feature `ureq` of provider-http (ADR 0022,
+//   section 5);
 // - the doctests (`cargo test --doc`), `compile_fail` ones included;
 // - `cargo metadata`, written to .cache/rust/metadata.json for the licence check.
 // The rules are given on the command line, so a crate cannot loosen them; each crate also states
@@ -94,6 +96,17 @@ export async function checkRust(
   for (const [step, targets, rules] of [
     ['cargo clippy --all-targets', ['--all-targets'], CLIPPY_ALL_TARGETS],
     ['cargo clippy --lib --bins', ['--lib', '--bins'], CLIPPY_OUTSIDE_TESTS],
+    // ADR 0022, section 5: the feature `ureq` of provider-http, with the same rules.
+    [
+      'cargo clippy --all-targets --all-features',
+      ['--all-targets', '--all-features'],
+      CLIPPY_ALL_TARGETS,
+    ],
+    [
+      'cargo clippy --lib --bins --all-features',
+      ['--lib', '--bins', '--all-features'],
+      CLIPPY_OUTSIDE_TESTS,
+    ],
   ] as const) {
     const clippy = run(['clippy', ...OFFLINE, ...targets, '--message-format=short', '--', ...rules])
     failed(step, clippy.status, shortDiagnostics(clippy.output, 'rust'))

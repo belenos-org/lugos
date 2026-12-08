@@ -184,7 +184,7 @@ export const cargoPurl = (name: string, version: string): string => `pkg:cargo/$
  * one build compiles.
  */
 export const RUST_RESOLVE_NOTE =
-  'The components are the cargo metadata resolve of the lugos workspace through normal dependencies (dev and build dependencies excluded). Features are unified across the workspace and every target platform is kept, so the list can be wider than what one build compiles.'
+  'The components are the cargo metadata resolve of the lugos workspace through normal dependencies (dev and build dependencies excluded). Features are unified across the workspace and every target platform is kept, and optional dependencies are listed whether or not their feature is enabled, so the list can be wider than what one build compiles.'
 
 /** The workspace crates, by name, with their folder relative to the repository (`rust/<dir>`). */
 export function cargoMembers(metadata: CargoMetadata): { name: string; directory: string }[] {

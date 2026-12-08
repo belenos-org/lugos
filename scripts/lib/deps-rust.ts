@@ -20,7 +20,7 @@
 //   `lugos-governance` may name it, to check the primitive and recompute ciphertexts.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { DENIED_CRATES } from './licences-rust.ts'
+import { DENIED_CRATES, OPTIONAL_NETWORK } from './licences-rust.ts'
 import { lexRust } from './rust-lexer.ts'
 import { tomlTable } from './spdx-languages.ts'
 
@@ -203,8 +203,18 @@ const lineAt = (text: string, index: number): number => text.slice(0, index).spl
 const NET_REASON =
   'uses std::net: no network in rust/; the caller brings the HttpTransport (ADR 0018, section 7)'
 
+/**
+ * The test files that may use `std::net`: the loopback server that serves the cassettes to the
+ * `ureq` transport (ADR 0022, section 5). Clippy's rules are lifted in that file only, by its own
+ * `allow` attribute.
+ */
+export const NETWORK_TEST_FILES: readonly string[] = [
+  'rust/provider-http/tests/conformance_ureq_transport.rs',
+]
+
 /** The lines where a path goes through `std::net`, outside comments and literals. */
 export function findStdNet(path: string, content: string): RustViolation[] {
+  if (NETWORK_TEST_FILES.includes(path)) return []
   const { code } = lexRust(content)
   const lines = new Set<number>()
   for (const match of code.matchAll(/\bstd\s*::\s*net\b/g)) lines.add(lineAt(code, match.index))
@@ -239,18 +249,31 @@ export function findCipherUse(path: string, content: string): RustViolation[] {
     .map((line) => ({ path, reason: `line ${line}: ${CIPHER_REASON}` }))
 }
 
-type Dependency = { name: string; dev: boolean }
+type Dependency = { name: string; dev: boolean; optional: boolean }
 
-/** The dependencies a Cargo.toml declares, read as text, with whether they are dev-only. */
+/**
+ * The dependencies a Cargo.toml declares, read as text, with whether they are dev-only and
+ * whether they are optional (`optional = true`, inline or in their own table).
+ */
 function manifestDependencies(manifest: string): Dependency[] {
   const found: Dependency[] = []
   let table = ''
+  let own: Dependency | undefined
   for (const line of manifest.split('\n')) {
     const header = /^\s*\[([^\]]+)\]\s*(?:#.*)?$/.exec(line)
     if (header) {
       table = header[1]?.trim() ?? ''
       const sub = /(^|\.)((?:dev-|build-)?dependencies)\.("?)([\w-]+)\3$/.exec(table)
-      if (sub) found.push({ name: sub[4] ?? '', dev: sub[2] === 'dev-dependencies' })
+      own = sub
+        ? { name: sub[4] ?? '', dev: sub[2] === 'dev-dependencies', optional: false }
+        : undefined
+      if (own) found.push(own)
+      continue
+    }
+    if (own) {
+      if (/^\s*optional\s*=\s*true\b/.test(line)) own.optional = true
+      const renamed = /^\s*package\s*=\s*"([^"]+)"/.exec(line)?.[1]
+      if (renamed !== undefined) own.name = renamed
       continue
     }
     const kind = /(?:^|\.)((?:dev-|build-)?dependencies)$/.exec(table)?.[1]
@@ -258,7 +281,8 @@ function manifestDependencies(manifest: string): Dependency[] {
     const entry = /^\s*"?([\w-]+)"?\s*(?:\.\s*[\w-]+\s*)?=(.*)$/.exec(line)
     if (!entry) continue
     const renamed = /\bpackage\s*=\s*"([^"]+)"/.exec(entry[2] ?? '')?.[1]
-    found.push({ name: renamed ?? entry[1] ?? '', dev: kind === 'dev-dependencies' })
+    const optional = /\boptional\s*=\s*true\b/.test(entry[2] ?? '')
+    found.push({ name: renamed ?? entry[1] ?? '', dev: kind === 'dev-dependencies', optional })
   }
   return found
 }
@@ -306,8 +330,14 @@ export async function scanRust(
       })
       continue
     }
-    for (const { name, dev } of manifestDependencies(manifest)) {
-      if (DENIED_CRATES.includes(name)) {
+    for (const { name, dev, optional } of manifestDependencies(manifest)) {
+      // ADR 0022, section 5: `ureq` behind the feature of provider-http, and nowhere else.
+      const behindFeature =
+        `lugos-${entry.name}` === OPTIONAL_NETWORK.dependent &&
+        name === OPTIONAL_NETWORK.name &&
+        optional &&
+        !dev
+      if (DENIED_CRATES.includes(name) && !behindFeature) {
         violations.push({
           path,
           reason: `depends on "${name}", which is on the deny-list of async runtimes and network crates (ADR 0018, section 8)`,

@@ -151,7 +151,7 @@ source = { registry = "https://pypi.org/simple" }
   })
 })
 
-const METADATA = join(REPOSITORY, '.cache', 'rust', 'metadata.json')
+const METADATA = join(REPOSITORY, '.cache', 'rust', 'metadata-all-features.json')
 
 describe.skipIf(!existsSync(METADATA))('Rust SBOMs, from cargo metadata', () => {
   const metadata: CargoMetadata = existsSync(METADATA)

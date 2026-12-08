@@ -38,7 +38,9 @@ export const DENIED_CRATES: readonly string[] = [
  * (decisions, 5 Dec). `aes-gcm` 0.11.1 and its tree, for `lugos-governance` only, on 2026-12-07 (ADR 0021
  * §6, Q2: decisions, 7 Dec, "Maintainer: M18 approved"); `r-efi`, on UEFI targets only, is
  * `MIT OR Apache-2.0 OR LGPL-2.1-or-later`. Any other registry crate stops the work for the
- * maintainer.
+ * maintainer. `ureq` 3.6.0, `rustls` 0.23.48 and `rustls-native-certs` 0.8.5 and their trees, for the
+ * feature `ureq` of `lugos-provider-http` only, on 2026-12-08 (ADR 0022, Q1: decisions, 8 Dec,
+ * "Maintainer: ADR 0022 approved").
  */
 export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   serde: '1.0.229',
@@ -90,6 +92,46 @@ export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   rand_core: null,
   typenum: null,
   'universal-hash': null,
+  ureq: '3.6.0',
+  rustls: '0.23.48',
+  'rustls-native-certs': '0.8.5',
+  base64: null,
+  bitflags: null,
+  bytes: null,
+  cc: null,
+  'core-foundation': null,
+  'core-foundation-sys': null,
+  'find-msvc-tools': null,
+  http: null,
+  httparse: null,
+  log: null,
+  once_cell: null,
+  'openssl-probe': null,
+  'percent-encoding': null,
+  ring: null,
+  'rustls-pki-types': null,
+  'rustls-webpki': null,
+  schannel: null,
+  'security-framework': null,
+  'security-framework-sys': null,
+  shlex: null,
+  subtle: null,
+  untrusted: null,
+  'ureq-proto': null,
+  'utf8-zero': null,
+  wasi: null,
+  'windows-link': null,
+  'windows-sys': null,
+  'windows-targets': null,
+  windows_aarch64_gnullvm: null,
+  windows_aarch64_msvc: null,
+  windows_i686_gnu: null,
+  windows_i686_gnullvm: null,
+  windows_i686_msvc: null,
+  windows_x86_64_gnu: null,
+  windows_x86_64_gnullvm: null,
+  windows_x86_64_msvc: null,
+  zeroize: null,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -112,12 +154,18 @@ export function cargoPackages(metadata: unknown): CargoPackage[] {
   })
 }
 
-/** Every rule each package breaks; workspace and path packages (no source) are checked for licence only. */
-export function checkRustLicences(packages: readonly CargoPackage[]): RustLicenceViolation[] {
+/**
+ * Every rule each package breaks; workspace and path packages (no source) are checked for licence
+ * only. `allowed` names the denied crates `optionalNetworkProblems` lets through.
+ */
+export function checkRustLicences(
+  packages: readonly CargoPackage[],
+  allowed: readonly string[] = [],
+): RustLicenceViolation[] {
   const violations: RustLicenceViolation[] = []
   for (const { name, version, license, source } of packages) {
     const fail = (reason: string) => violations.push({ package: name, version, reason })
-    if (DENIED_CRATES.includes(name)) {
+    if (DENIED_CRATES.includes(name) && !allowed.includes(name)) {
       fail(
         'is on the deny-list of async runtimes and network crates: lugos chooses no runtime and opens no socket (ADR 0018, sections 7 and 8)',
       )
@@ -146,6 +194,13 @@ export function checkRustLicences(packages: readonly CargoPackage[]): RustLicenc
 /** Where `scripts/ci-local.sh install` and `rs-check` write the `cargo metadata` output. */
 export const METADATA_PATH = '.cache/rust/metadata.json'
 
+/**
+ * The same output with every feature enabled, which `install` also writes (ADR 0022, section 5):
+ * it holds the optional dependencies (the tree of the feature `ureq`), so the licence check and
+ * the SBOMs read it. The default-feature output stays for FR-LANG19's closure.
+ */
+export const METADATA_ALL_FEATURES_PATH = '.cache/rust/metadata-all-features.json'
+
 const exists = (path: string): Promise<boolean> =>
   stat(path).then(
     () => true,
@@ -158,13 +213,14 @@ const exists = (path: string): Promise<boolean> =>
  */
 export async function readCargoMetadata(
   root: string,
+  path: string = METADATA_PATH,
 ): Promise<{ packages: CargoPackage[]; problem: string | null }> {
   if (!(await exists(join(root, 'rust', 'Cargo.toml')))) return { packages: [], problem: null }
-  const text = await readFile(join(root, METADATA_PATH), 'utf8').catch(() => null)
+  const text = await readFile(join(root, path), 'utf8').catch(() => null)
   if (text === null) {
     return {
       packages: [],
-      problem: `${METADATA_PATH} is missing: run scripts/ci-local.sh install`,
+      problem: `${path} is missing: run scripts/ci-local.sh install`,
     }
   }
   return { packages: cargoPackages(JSON.parse(text)), problem: null }
@@ -186,3 +242,47 @@ export const checkCrateClosureLicences = (
         licence,
       })),
   )
+
+/**
+ * The one dependency the deny-list lets through, and the crate it may serve: `ureq`, behind the
+ * feature `ureq` of `lugos-provider-http` (ADR 0022, section 5).
+ */
+export const OPTIONAL_NETWORK = { name: 'ureq', dependent: 'lugos-provider-http' } as const
+
+const ALLOWED_ONLY = `${OPTIONAL_NETWORK.name} is allowed only behind the feature ${OPTIONAL_NETWORK.name} of ${OPTIONAL_NETWORK.dependent} (ADR 0022, section 5)`
+
+/**
+ * The crates that depend on `ureq` in a `cargo metadata` output: `ureq` is allowed (returned in
+ * `allowed`, for `checkRustLicences`) when its only dependent is `lugos-provider-http`, through a
+ * normal optional dependency; every other dependent is a problem, and `ureq` stays denied.
+ */
+export function optionalNetworkProblems(metadata: unknown): {
+  problems: RustLicenceViolation[]
+  allowed: string[]
+} {
+  const packages = isRecord(metadata) && Array.isArray(metadata.packages) ? metadata.packages : []
+  const problems: RustLicenceViolation[] = []
+  let dependents = 0
+  for (const entry of packages) {
+    if (!isRecord(entry) || !Array.isArray(entry.dependencies)) continue
+    for (const dependency of entry.dependencies) {
+      if (!isRecord(dependency) || dependency.name !== OPTIONAL_NETWORK.name) continue
+      dependents++
+      const name = String(entry.name)
+      const version = String(entry.version)
+      if (name !== OPTIONAL_NETWORK.dependent || dependency.kind !== null) {
+        problems.push({ package: name, version, reason: `depends on ureq: ${ALLOWED_ONLY}` })
+      } else if (dependency.optional !== true) {
+        problems.push({
+          package: name,
+          version,
+          reason: `depends on ureq without optional = true: ${ALLOWED_ONLY}`,
+        })
+      }
+    }
+  }
+  return {
+    problems,
+    allowed: dependents > 0 && problems.length === 0 ? [OPTIONAL_NETWORK.name] : [],
+  }
+}

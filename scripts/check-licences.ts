@@ -22,7 +22,8 @@ import {
 import {
   checkCrateClosureLicences,
   checkRustLicences,
-  METADATA_PATH,
+  METADATA_ALL_FEATURES_PATH,
+  optionalNetworkProblems,
   readCargoMetadata,
 } from './lib/licences-rust.ts'
 import { closureOf, parseLock, storeLicences, workspaceNames } from './lib/sbom.ts'
@@ -68,8 +69,14 @@ console.log(
   `licences: ${pythonLocked.length} locked Python packages checked, ${pythonViolations.length} violation(s)`,
 )
 
-const rust = await readCargoMetadata('.')
-const rustViolations = checkRustLicences(rust.packages)
+const rust = await readCargoMetadata('.', METADATA_ALL_FEATURES_PATH)
+// ADR 0022, section 5: `ureq` passes the deny-list only as provider-http's optional dependency.
+const network = optionalNetworkProblems(
+  rust.problem === null && rust.packages.length > 0
+    ? JSON.parse(readFileSync(METADATA_ALL_FEATURES_PATH, 'utf8'))
+    : {},
+)
+const rustViolations = [...network.problems, ...checkRustLicences(rust.packages, network.allowed)]
 if (rust.problem !== null) console.error(`licence: rust: ${rust.problem}`)
 for (const { package: name, version, reason } of rustViolations) {
   console.error(`licence: rust ${name}@${version}: ${reason}`)
@@ -84,7 +91,7 @@ const pythonClosures = uvMembers(uvPackages).map((name) =>
 )
 const cargoMetadata: CargoMetadata | null =
   rust.problem === null && rust.packages.length > 0
-    ? JSON.parse(readFileSync(METADATA_PATH, 'utf8'))
+    ? JSON.parse(readFileSync(METADATA_ALL_FEATURES_PATH, 'utf8'))
     : null
 const crateClosures =
   cargoMetadata === null

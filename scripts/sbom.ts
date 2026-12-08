@@ -3,7 +3,7 @@
 // Usage: bun scripts/sbom.ts <@lugos/name>             prints that package's CycloneDX 1.6 SBOM
 //        bun scripts/sbom.ts --write                   writes typescript/packages/<dir>/sbom.cdx.json for every package
 //        bun scripts/sbom.ts --python <lugos-name>     prints that Python distribution's SBOM, from python/uv.lock
-//        bun scripts/sbom.ts --rust <lugos-name>       prints that crate's SBOM, from .cache/rust/metadata.json
+//        bun scripts/sbom.ts --rust <lugos-name>       prints that crate's SBOM, from .cache/rust/metadata-all-features.json
 //        bun scripts/sbom.ts --write-rust              writes rust/<dir>/sbom.cdx.json for every crate
 //        bun scripts/sbom.ts --wheels <dir>            writes its SBOM into each lugos wheel of <dir> (needs python3)
 // Read from the locks and the installed trees only (ADR 0013, section 6; ADR 0018, amendment of
@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readEnvironment } from './lib/licences-python.ts'
-import { METADATA_PATH } from './lib/licences-rust.ts'
+import { METADATA_ALL_FEATURES_PATH } from './lib/licences-rust.ts'
 import { addWheelSboms } from './lib/py-pack.ts'
 import {
   closureOf,
@@ -54,7 +54,9 @@ if (argument === '--wheels') {
     process.stdout.write(pythonSbom(packages, name, uvLicences(root, packages, dists ?? [])))
   }
 } else if (argument === '--rust' || argument === '--write-rust') {
-  const metadata: CargoMetadata = JSON.parse(readFileSync(join(root, METADATA_PATH), 'utf8'))
+  const metadata: CargoMetadata = JSON.parse(
+    readFileSync(join(root, METADATA_ALL_FEATURES_PATH), 'utf8'),
+  )
   const crates = cargoMembers(metadata).map((crate) => crate.name)
   if (argument === '--write-rust') {
     for (const path of writeRustSboms(root, metadata)) console.log(`sbom: ${path}`)

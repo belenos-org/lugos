@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`lugos-provider-http` builds lugos models over HTTP endpoints that speak one of three wire formats (chat completions, Open Responses, Messages), with embeddings and transcription. lugos ships no HTTP client: the caller implements `HttpTransport` (`send` and `sleep`) over the client and the runtime of its choice, and the response body is read as it arrives, so a stream of server-sent events is folded while the server writes it. Credentials are resolved at each request through the caller's callback, never stored.
+`lugos-provider-http` builds lugos models over HTTP endpoints that speak one of three wire formats (chat completions, Open Responses, Messages), with embeddings and transcription. By default lugos ships no HTTP client: the caller implements `HttpTransport` (`send` and `sleep`) over the client and the runtime of its choice, and the response body is read as it arrives, so a stream of server-sent events is folded while the server writes it. The opt-in feature `ureq` adds `UreqTransport`, a ready transport the caller constructs and passes in (ADR 0022). Credentials are resolved at each request through the caller's callback, never stored.
 
 ## Install
 
@@ -68,6 +68,7 @@ The whole surface, one line per item, is [`rust/api/provider-http.txt`](../api/p
 | `http_provider(HttpProviderConfig)`, `HttpProvider` | The provider over one base URL and one transport |
 | `HttpProvider::chat`, `responses`, `messages`, `embedding`, `transcription` | The models of each wire format, as core ports |
 | `HttpTransport`, `HttpRequest`, `HttpResponse`, `HttpBody` | What the caller implements over its HTTP client; retries wait through its `sleep` |
+| `UreqTransport` (feature `ureq`) | An `HttpTransport` over ureq with rustls and the system's root certificates. Each request runs on a thread of its own, so no async runtime is added. Every status is a response, redirects are not followed, no proxy is read from the environment and no `user-agent` is added. `with_timeouts(connect, read)` bounds the waits; a dropped body stops its thread at the next chunk |
 | `ModelOptions`, `ResponsesOptions`, `MessagesOptions`, `CredentialOptions` | Per-model options: credentials, headers, body fields |
 | `resolvable`, `Resolvable`, `Supplied`, `HeadersOption`, `BodyOption`, `JsonObject` | Values resolved at each request |
 | `ProviderError`, `ProviderErrorCode` | A failed model call, with the reference's stable codes |
@@ -77,7 +78,7 @@ The transport pieces `lugos_provider_http::internal` (server-sent events, base64
 
 ## Non-goals
 
-- No HTTP client, TLS stack or async runtime: the transport is the caller's.
+- No HTTP client or TLS stack unless the caller enables the feature `ureq`, and no async runtime in either case: the transport is the caller's, or one the caller constructs.
 - No default endpoint, model or key: every model is built from the caller's base URL and credentials.
 - No live calls in the tests: they replay the reference's cassettes in place.
 

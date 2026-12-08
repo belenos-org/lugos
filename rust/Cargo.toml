@@ -20,3 +20,7 @@ futures = { version = "=0.3.34", default-features = false, features = ["std"] }
 regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode"] }
 unicode-normalization = "=0.1.25"
 aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "alloc", "getrandom"] }
+# The feature `ureq` of lugos-provider-http only (ADR 0022, sections 3 and 5).
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "=0.8.5"

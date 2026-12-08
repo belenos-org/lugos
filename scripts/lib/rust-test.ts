@@ -169,7 +169,8 @@ export async function runRustTests(
       stdio: ['ignore', 'pipe', 'inherit'],
       maxBuffer: 256 * 1024 * 1024,
     })
-  const offline = ['--workspace', '--offline', '--locked']
+  // Every feature, so that the `ureq` transport's tests run (ADR 0022, section 5).
+  const offline = ['--workspace', '--offline', '--locked', '--all-features']
 
   if (!options.coverage) {
     const result = spawnSync('cargo', ['test', ...offline], { cwd: workspace, stdio: 'inherit' })

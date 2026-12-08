@@ -11,3 +11,5 @@ pub(crate) mod models;
 pub(crate) mod multipart;
 pub(crate) mod provider;
 pub(crate) mod sse;
+#[cfg(feature = "ureq")]
+pub(crate) mod ureq;

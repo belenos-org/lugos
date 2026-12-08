@@ -41,7 +41,7 @@ clearStaleLugos(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), verify)
 // Each crate ships its SBOM (ADR 0018, amendment of 2026-12-08), written at its root from this
 // image's own `cargo metadata`, offline and frozen, so that it describes the lock being packed.
 const metadata = run('cargo', [
-  ...['metadata', '--format-version', '1', '--frozen', '--offline'],
+  ...['metadata', '--format-version', '1', '--frozen', '--offline', '--all-features'],
   ...['--manifest-path', join(workspace, 'Cargo.toml')],
 ])
 if (metadata.status !== 0) {

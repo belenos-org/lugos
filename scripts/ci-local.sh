@@ -161,9 +161,11 @@ install() {
     run "$RUST_OPTIONS" "$image" sh -c \
       'if [ -f rust/Cargo.toml ]; then cargo fetch --locked --manifest-path rust/Cargo.toml; fi'
   done
-  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c 'rm -f .cache/rust/metadata.json
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c 'rm -f .cache/rust/metadata.json .cache/rust/metadata-all-features.json
     if [ -f rust/Cargo.toml ]; then mkdir -p .cache/rust && cargo metadata --offline --locked \
-      --format-version 1 --manifest-path rust/Cargo.toml > .cache/rust/metadata.json; fi'
+      --format-version 1 --manifest-path rust/Cargo.toml > .cache/rust/metadata.json &&
+      cargo metadata --offline --locked --all-features --format-version 1 \
+      --manifest-path rust/Cargo.toml > .cache/rust/metadata-all-features.json; fi'
 }
 
 check() {

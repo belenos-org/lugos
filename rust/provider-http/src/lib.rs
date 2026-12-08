@@ -22,6 +22,8 @@ pub use transport::http::{HttpBody, HttpRequest, HttpResponse, HttpTransport};
 pub use transport::provider::{
     HttpProvider, HttpProviderConfig, MessagesOptions, ResponsesOptions, http_provider,
 };
+#[cfg(feature = "ureq")]
+pub use transport::ureq::UreqTransport;
 
 /// The hand-written pieces of the transport: not part of the public API, and free to change in any
 /// release. They are reachable for their implementation tests (server-sent events, base64,
