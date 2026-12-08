@@ -38,7 +38,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * install line became the PyPI name before the first upload (8 Dec, "Maintainer: PyPI package
  * READMEs"), and the AG-UI handler's release rule, its option doc, snapshot and test, which keep a
  * durable resume's claim when it approved a tool call (8 Dec, "Maintainer: AG-UI release option
- * A", `lugos-cua`).
+ * A", `lugos-cua`), and the wave-3 adversarial tests: four new reference test files and the
+ * isolation case of the lifecycle contract (8 Dec, "Maintainer: M18 wave-3 adversarial window",
+ * `lugos-wzd`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -49,6 +51,15 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/ag-ui/src/runtime/handler.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/src/runtime/options.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/test/acceptance/claim-release.test.ts': 'Maintainer: AG-UI release option A',
+  'packages/context/test/acceptance/redaction-first-call.test.ts':
+    'Maintainer: M18 wave-3 adversarial window',
+  'packages/governance/test/acceptance/key-rotation.test.ts':
+    'Maintainer: M18 wave-3 adversarial window',
+  'packages/models/test/acceptance/cached-model-keys.test.ts':
+    'Maintainer: M18 wave-3 adversarial window',
+  'packages/models/test/acceptance/prompt-cache-keys.test.ts':
+    'Maintainer: M18 wave-3 adversarial window',
+  'packages/testing/src/lifecycle-contracts.ts': 'Maintainer: M18 wave-3 adversarial window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

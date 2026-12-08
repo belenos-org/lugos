@@ -285,6 +285,11 @@ function lifecycleCases<Store extends LifecycleShape>(
         expectSame('ids under A', await ids(store, A), ['a1', 'p'])
         expectSame('unscoped ids', await ids(store), ['n1', 'p'])
         expectSame("delete of B's unit under A", await store.delete('b1', A), { kind: 'missing' })
+        // A delete that drops the tenant removes the unscoped `p` instead of A's.
+        expectSame("delete of A's p", await store.delete('p', A), { kind: 'ok' })
+        expectSame('ids under A after the delete', await ids(store, A), ['a1'])
+        expectSame('units of B and unscoped after the delete', await reads(), others)
+        await fixture.write(store, 'p', 'a1', A)
         expectSame('prune under A', sorted((await store.prune({ before: 200 }, A)).deleted), [
           'a1',
           'p',

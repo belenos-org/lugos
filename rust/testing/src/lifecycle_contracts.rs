@@ -346,6 +346,12 @@ async fn isolation_lifecycle_case<S: LifecycleShape>(kit: Arc<Kit<S>>) -> Result
     same("unscoped ids", &ids(&store, &none).await?, &names(&["n1", "p"]))?;
     let deleted = store.delete("b1", &a).await.map_err(text)?;
     same("delete of B's unit under A", &deleted, &Deleted::Missing)?;
+    // A delete that drops the tenant removes the unscoped `p` instead of A's.
+    let deleted = store.delete("p", &a).await.map_err(text)?;
+    same("delete of A's p", &deleted, &Deleted::Ok)?;
+    same("ids under A after the delete", &ids(&store, &a).await?, &names(&["a1"]))?;
+    same("units of B and unscoped after the delete", &others(&kit, &store).await?, &before)?;
+    (kit.write)(&store, "p", "a1", &a, 0).await?;
     let pruned = prune(&store, PruneQueryShape::new(200), &a).await?;
     same("prune under A", &sorted(pruned), &names(&["a1", "p"]))?;
     same("ids of B", &ids(&store, &b).await?, &names(&["b1", "p"]))?;
