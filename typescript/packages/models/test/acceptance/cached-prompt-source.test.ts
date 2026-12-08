@@ -332,6 +332,28 @@ describe('cachedPromptSource', () => {
     ).toBe(controller.signal.reason)
   })
 
+  it('given one cachedPromptSource, when triage is fetched at version 1, at version 2 and by its bare name, then the source is called three times and each fetch gets its own text', async () => {
+    const { source, calls } = counting((ref) => prompt(ref, ref.version ?? '3'))
+    const cached = cachedPromptSource(source, { maxAgeMs: 60_000, clock })
+
+    const texts = [
+      (await cached.get({ name: 'triage', version: '1' })).text,
+      (await cached.get({ name: 'triage', version: '2' })).text,
+      (await cached.get({ name: 'triage' })).text,
+    ]
+
+    expect(calls.map((call) => call.ref)).toEqual([
+      { name: 'triage', version: '1' },
+      { name: 'triage', version: '2' },
+      { name: 'triage' },
+    ])
+    expect(texts).toEqual([
+      'Sort the tickets (v1).',
+      'Sort the tickets (v2).',
+      'Sort the tickets (v3).',
+    ])
+  })
+
   describe('FR-RES26: given cachedPromptSource(memoryPromptSource(…)), when promptSourceContract runs, then every case passes', () => {
     const cases = promptSourceContract((prompts) =>
       cachedPromptSource(memoryPromptSource(prompts), { maxAgeMs: 0, clock }),
