@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: CECILL-C
 # Ports: none
 """What the reference allows but its tests do not exercise: a factory that raises on the
-known-answer vector, sealed JSON a slot cannot hold, plaintext JSON that ECMAScript refuses, and
-erasure by subject over encrypted stores of several tenants and subjects.
+known-answer vector, sealed JSON a slot cannot hold, plaintext JSON that ECMAScript refuses,
+erasure by subject over encrypted stores of several tenants and subjects, and a key that leaves the
+ring and comes back.
 """
 
 from dataclasses import replace
@@ -22,7 +23,7 @@ from lugos.hitl import memory_approval_store, memory_run_store
 from lugos.testing import OfflineAsyncTestCase, fixed_clock, memory_conversation_store
 
 from ..support.aes_gcm import AesGcm
-from ..support.keys import Ring, one_key, sealing
+from ..support.keys import Ring, aes, one_key, sealing
 from ..support.runs import MovableClock, approved_run
 
 
@@ -169,3 +170,39 @@ class SealedEdgesTest(OfflineAsyncTestCase):
             )
             self.assertEqual(page["items"], [])
         self.assertEqual(await others(), before)
+
+    async def test_key_leaves_and_returns(self) -> None:
+        """Given one sealed store whose ring rotates from k1 to k2, when k1 leaves the ring and then
+        comes back, then the record sealed under k1 raises store_key_unavailable while k1 is gone
+        and opens again once it is back, and the record sealed under k2 opens throughout.
+        """
+        k1 = aes()
+        ring = Ring({"k1": k1, "k2": aes()}, "k1")
+        inner = memory_conversation_store(fixed_clock(0))
+        store = encrypted(inner, sealing(ring))
+
+        def exchange(run_id: str) -> ConversationExchange:
+            return ConversationExchange(run_id=run_id, input=f"in {run_id}", output=f"out {run_id}")
+
+        await store.append("a", exchange("a/1"))
+        ring.use("k2")
+        await store.append("b", exchange("b/1"))
+
+        async def kids(id: str) -> list[object]:
+            held = await inner.load(id, 1)
+            sealed = [envelope_of(field) for one in held for field in (one.input, one.output)]
+            return [envelope and envelope["kid"] for envelope in sealed]
+
+        self.assertEqual([await kids("a"), await kids("b")], [["k1", "k1"], ["k2", "k2"]])
+        self.assertEqual(await store.load("a", 1), [exchange("a/1")])
+        self.assertEqual(await store.load("b", 1), [exchange("b/1")])
+
+        del ring.keys["k1"]
+        with self.assertRaises(LugosError) as raised:
+            await store.load("a", 1)
+        self.assertEqual(raised.exception.code, "store_key_unavailable")
+        self.assertEqual(await store.load("b", 1), [exchange("b/1")])
+
+        ring.keys["k1"] = k1
+        self.assertEqual(await store.load("a", 1), [exchange("a/1")])
+        self.assertEqual(await store.load("b", 1), [exchange("b/1")])

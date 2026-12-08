@@ -41,6 +41,11 @@ impl Ring {
         self.keys.lock().expect("unpoisoned").insert(id.to_owned(), key);
     }
 
+    /// Takes the key `id` out of the ring and returns it.
+    pub fn remove(&self, id: &str) -> Option<[u8; 32]> {
+        self.keys.lock().expect("unpoisoned").remove(id)
+    }
+
     pub fn use_key(&self, id: &str) {
         *self.current.lock().expect("unpoisoned") = id.to_owned();
     }
