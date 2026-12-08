@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: CECILL-C
 # Ports: none
 """What the reference allows but its tests do not exercise: a factory that raises on the
-known-answer vector, sealed JSON a slot cannot hold, and plaintext JSON that ECMAScript refuses.
+known-answer vector, sealed JSON a slot cannot hold, plaintext JSON that ECMAScript refuses, and
+erasure by subject over encrypted stores of several tenants and subjects.
 """
 
 from dataclasses import replace
@@ -14,14 +15,15 @@ from lugos.core import (
     LugosError,
     json_text,
 )
-from lugos.governance import EncryptOptions, Scope, encrypted
+from lugos.governance import EncryptOptions, ForgetStores, Scope, encrypted, forget, scoped
 from lugos.governance._domain.keys import envelope_of
 from lugos.governance._runtime.cipher import Place, open_sealed, seal
-from lugos.hitl import memory_approval_store
+from lugos.hitl import memory_approval_store, memory_run_store
 from lugos.testing import OfflineAsyncTestCase, fixed_clock, memory_conversation_store
 
 from ..support.aes_gcm import AesGcm
 from ..support.keys import Ring, one_key, sealing
+from ..support.runs import MovableClock, approved_run
 
 
 class Failing:
@@ -108,3 +110,62 @@ class SealedEdgesTest(OfflineAsyncTestCase):
         with self.assertRaises(LugosError) as raised:
             await open_sealed("[1]", one_key(), AesGcm, None, Place("run", "r", "state"))
         self.assertEqual(raised.exception.code, "store_decrypt_failed")
+
+    async def test_forget_over_sealed_stores(self) -> None:
+        """Given encrypted memory stores holding, for subjects u1 and u2 in tenant A and u1 in
+        tenant B, a durable run, its approval and an exchange each, when forget runs for u1 in A
+        over the encrypted stores, then every record of u1 in A is gone and the records of u2 and
+        of tenant B are unchanged, sealed as they were, and still open
+        """
+        clock = MovableClock(1_000)
+        options = sealing(one_key())
+        inner_runs = memory_run_store(clock, opaque=True)
+        inner_approvals = memory_approval_store(clock, opaque=True)
+        inner_conversations = memory_conversation_store(clock)
+        runs = encrypted(inner_runs, options)
+        approvals = encrypted(inner_approvals, options)
+        conversations = encrypted(inner_conversations, options)
+        held: list[tuple[str, str, str]] = []
+        for index, (tenant, subject) in enumerate([("A", "u1"), ("A", "u2"), ("B", "u1")]):
+            scope: Scope = {"tenant": tenant, "labels": {"subject": subject}}
+            approved = await approved_run(
+                runs=scoped(runs, scope),
+                approvals=scoped(approvals, scope),
+                conversations=scoped(conversations, scope),
+                clock=clock,
+                prefix=f"run{index}-",
+                conversation_id=f"c-{subject}",
+            )
+            held.append((tenant, approved.run_id, f"c-{subject}"))
+
+        async def others() -> list[object]:
+            records: list[object] = []
+            for tenant, run_id, conversation_id in held[1:]:
+                scope: Scope = {"tenant": tenant}
+                records += [
+                    await inner_runs.load(run_id, scope=scope),
+                    await inner_approvals.for_run(run_id, scope=scope),
+                    await inner_conversations.load(conversation_id, 10, scope=scope),
+                    await runs.load(run_id, scope=scope),
+                    await approvals.for_run(run_id, scope=scope),
+                    await conversations.load(conversation_id, 10, scope=scope),
+                ]
+            return records
+
+        before = await others()
+        self.assertNotIn(None, before)
+
+        stores = ForgetStores(runs=runs, approvals=approvals, conversations=conversations)
+        forgotten = await forget(stores, labels={"subject": "u1"}, scope={"tenant": "A"})
+
+        first = held[0][1]
+        self.assertEqual(
+            (forgotten.runs, forgotten.approvals, forgotten.conversations),
+            ([first], [first], ["c-u1"]),
+        )
+        for store in (inner_runs, inner_approvals, inner_conversations):
+            page = await store.list(
+                {"limit": 10, "labels": {"subject": "u1"}}, scope={"tenant": "A"}
+            )
+            self.assertEqual(page["items"], [])
+        self.assertEqual(await others(), before)
