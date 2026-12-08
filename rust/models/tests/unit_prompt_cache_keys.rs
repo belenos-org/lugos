@@ -9,10 +9,38 @@
 mod support;
 
 use futures::executor::block_on;
-use lugos_models::{CachedPromptSourceOptions, PromptRef, PromptSource, cached_prompt_source};
+use futures::future::{BoxFuture, FutureExt};
+use lugos_core::BoxError;
+use lugos_models::{
+    CachedPromptSourceOptions, Prompt, PromptRef, PromptSource, cached_prompt_source,
+};
 use lugos_testing::fixed_clock;
-use std::sync::Arc;
-use support::{CountingSource, prompt};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use support::{CountingSource, Gate, lock, prompt};
+
+/// A source that records each reference it is asked, waits for that reference's gate if it has
+/// one, and answers version 1 for production, 2 for any other reference.
+#[derive(Default)]
+struct GatedSource {
+    calls: Mutex<Vec<PromptRef>>,
+    gates: Mutex<HashMap<PromptRef, Gate>>,
+}
+
+impl PromptSource for GatedSource {
+    fn get<'a>(&'a self, reference: &'a PromptRef) -> BoxFuture<'a, Result<Prompt, BoxError>> {
+        lock(&self.calls).push(reference.clone());
+        let gate = lock(&self.gates).get(reference).cloned();
+        async move {
+            if let Some(gate) = gate {
+                gate.wait().await;
+            }
+            let production = reference.label.as_deref() == Some("production");
+            Ok(prompt(reference, if production { "1" } else { "2" }))
+        }
+        .boxed()
+    }
+}
 
 /// given one cachedPromptSource, when triage is fetched at version 1, at version 2 and by its bare
 /// name, then the source is called three times and each fetch gets its own text
@@ -41,4 +69,28 @@ fn each_version_and_the_bare_name_have_their_own_entry() {
         texts,
         ["Sort the tickets (v1).", "Sort the tickets (v2).", "Sort the tickets (v3)."]
     );
+}
+
+/// given a miss of one reference whose source call waits on a gate, when another reference is
+/// fetched, then it resolves first with its own prompt and the source is called once for each
+#[test]
+fn a_waiting_reference_does_not_hold_up_another() {
+    let source = Arc::new(GatedSource::default());
+    let production = PromptRef::name("triage").label("production");
+    let staging = PromptRef::name("triage").label("staging");
+    let gate = Gate::new();
+    lock(&source.gates).insert(production.clone(), gate.clone());
+    let cached = cached_prompt_source(
+        source.clone(),
+        CachedPromptSourceOptions::new(60_000, Arc::new(fixed_clock(0, 0))),
+    );
+
+    let mut first = cached.get(&production);
+    assert!((&mut first).now_or_never().is_none());
+    let second =
+        cached.get(&staging).now_or_never().expect("staging resolves while production waits");
+    assert_eq!(second.expect("a prompt"), prompt(&staging, "2"));
+    gate.open();
+    assert_eq!(block_on(first).expect("a prompt").version, "1");
+    assert_eq!(*lock(&source.calls), [production, staging]);
 }

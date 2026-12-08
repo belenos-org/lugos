@@ -7,11 +7,14 @@ Written during the M18 wave-3 adversarial window (ADR 0020, section 1): the refe
 same name are not yet in the pin.
 """
 
+import asyncio
 from collections.abc import Callable
 
 from lugos.core import AbortSignal
 from lugos.models import cached_prompt_source
 from lugos.testing import OfflineAsyncTestCase, Prompt, PromptRef, fixed_clock
+
+from ..support.ports import settle
 
 
 def prompt(ref: PromptRef, version: str) -> Prompt:
@@ -22,16 +25,20 @@ def prompt(ref: PromptRef, version: str) -> Prompt:
 
 
 class CountingSource:
-    """A source that records each reference it is asked."""
+    """A source that records each reference it is asked, and waits for that reference's gate."""
 
     def __init__(self, answer: Callable[[PromptRef], Prompt]) -> None:
-        """Keep the answer."""
+        """Keep the answer; no reference is gated."""
         self.calls: list[PromptRef] = []
+        self.gates: dict[PromptRef, asyncio.Event] = {}
         self.answer = answer
 
     async def get(self, ref: PromptRef, signal: AbortSignal | None = None) -> Prompt:
-        """Record the call, then answer."""
+        """Record the call, wait for the reference's gate if it has one, then answer."""
         self.calls.append(ref)
+        gate = self.gates.get(ref)
+        if gate is not None:
+            await gate.wait()
         return self.answer(ref)
 
 
@@ -62,3 +69,34 @@ class PromptCacheKeysTest(OfflineAsyncTestCase):
         self.assertEqual(
             texts, ["Sort the tickets (v1).", "Sort the tickets (v2).", "Sort the tickets (v3)."]
         )
+
+    async def test_keys_do_not_wait_on_each_other(self) -> None:
+        """given a miss of one reference whose source call waits on a gate, when another reference
+        is fetched, then it resolves first with its own prompt and the source is called once for
+        each
+        """
+        production = PromptRef(name="triage", label="production")
+        staging = PromptRef(name="triage", label="staging")
+        source = CountingSource(lambda ref: prompt(ref, "1" if ref == production else "2"))
+        source.gates[production] = asyncio.Event()
+        cached = cached_prompt_source(source, max_age_ms=60_000, clock=fixed_clock(0))
+        settled: list[str] = []
+
+        async def fetch(ref: PromptRef) -> Prompt:
+            got = await cached.get(ref)
+            settled.append(ref.label or "")
+            return got
+
+        first = asyncio.ensure_future(fetch(production))
+        second = asyncio.ensure_future(fetch(staging))
+        await settle()
+
+        self.assertEqual(settled, ["staging"])
+        self.assertEqual(
+            await second,
+            Prompt(name="triage", version="2", text="Sort the tickets (v2).", label="staging"),
+        )
+        source.gates[production].set()
+        self.assertEqual((await first).version, "1")
+        self.assertEqual(settled, ["staging", "production"])
+        self.assertEqual(source.calls, [production, staging])

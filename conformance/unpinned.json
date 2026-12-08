@@ -34,6 +34,11 @@
         "task": "lugos-wzd.7",
         "date": "8 Dec",
         "decision": "Maintainer: M18 wave-3 adversarial window"
+      },
+      {
+        "task": "lugos-wzd.9",
+        "date": "8 Dec",
+        "decision": "Maintainer: M18 wave-3 adversarial window"
       }
     ],
     "scripts/test/m18-evidence.test.ts": [

@@ -354,6 +354,45 @@ describe('cachedPromptSource', () => {
     ])
   })
 
+  it('given a miss of one reference whose source call waits on a gate, when another reference is fetched, then it resolves first with its own prompt and the source is called once for each', async () => {
+    const gate = deferred()
+    const calls: PromptRef[] = []
+    const source: PromptSource = {
+      async get(ref) {
+        calls.push(ref)
+        if (ref.label === 'production') await gate.promise
+        return prompt(ref, ref.label === 'production' ? '1' : '2')
+      },
+    }
+    const cached = cachedPromptSource(source, { maxAgeMs: 60_000, clock })
+    const settled: string[] = []
+
+    const production = cached.get({ name: 'triage', label: 'production' }).then((got) => {
+      settled.push('production')
+      return got
+    })
+    const staging = cached.get({ name: 'triage', label: 'staging' }).then((got) => {
+      settled.push('staging')
+      return got
+    })
+    await settle()
+
+    expect(settled).toEqual(['staging'])
+    expect(await staging).toEqual({
+      name: 'triage',
+      version: '2',
+      text: 'Sort the tickets (v2).',
+      label: 'staging',
+    })
+    gate.open()
+    expect((await production).version).toBe('1')
+    expect(settled).toEqual(['staging', 'production'])
+    expect(calls).toEqual([
+      { name: 'triage', label: 'production' },
+      { name: 'triage', label: 'staging' },
+    ])
+  })
+
   describe('FR-RES26: given cachedPromptSource(memoryPromptSource(…)), when promptSourceContract runs, then every case passes', () => {
     const cases = promptSourceContract((prompts) =>
       cachedPromptSource(memoryPromptSource(prompts), { maxAgeMs: 0, clock }),
