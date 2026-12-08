@@ -272,3 +272,11 @@ m18-evidence amended through the window"). N-4 is a README sentence and N-7 keep
 | FR-PRT7 | Rust | `rust/models/tests/unit_queue_drivers.rs` (`FR-PRT7:`) | N-1: two tasks driving `flush()` at once, the same | `aa2dda72` | `assert_eq!` on the drivers that completed: `1` against `2` |
 | FR-PRT8 | Rust | `rust/models/tests/unit_queue_drivers.rs` (`FR-PRT8:`) | N-2: a revalidation that queues work while the queue's lock is held by the driver polling it | `aa2dda72` | `assert!` that `refresh()` completes within 10 s on its thread: the time limit passed |
 | FR-PRT0 | gates | `scripts/test/m18-evidence.test.ts` (`FR-PRT0:`) | The window check refused the judgment's corrections (a task other than `M18 T<n>`, a gate test outside ADR 0021 §2's eleven) | `49608691` | `toEqual([])` on `windowProblems` of the real window: four problems, `not a pinned gate test ADR 0021 §2 names` and `not an M18 task` for each of the two listed files |
+| FR-PRT0 | gates | `scripts/test/m18-evidence.test.ts` (`FR-PRT0:`) | N-14: a judgment correction was accepted under any maintainer's row, not only a "Maintainer: M18 judgment:" row | `f56ef281` | `toEqual` on `windowProblems` of a planted window holding a judgment correction under "Maintainer: M18 approved": the expected problem was missing |
+
+The follow-ups of the re-judgment at `e68741d7` (`lugos-gw4.15`) started from `35e2cd20`. N-14 is
+the last row above. N-13 and N-15 concern the crate-private queue behind `flush()` and `refresh()`,
+so their tests are in `rust/models/src/runtime/tests.rs` (`Ports: none`, no criterion ID):
+`queued_work_driving_its_own_queue_does_not_block` failed with `Err(Timeout)` against `Ok(true)`
+(queued work driving its own queue deadlocked in `drain()`), and `a_driver_polled_again_is_woken_once`
+failed with `2` against `1` (one waker per poll).

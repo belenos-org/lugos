@@ -115,7 +115,7 @@ pub fn cached_model(
 
 impl CachedModel {
     /// Runs the queued writes; completes once none is queued. A write that never completes keeps
-    /// this future pending, never a run.
+    /// this future pending, never a run; so does a write that awaits `flush()` itself.
     pub fn flush(&self) -> impl Future<Output = ()> + Send + use<> {
         Arc::clone(&self.shared.writes).drain()
     }

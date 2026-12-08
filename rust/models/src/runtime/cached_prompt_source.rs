@@ -136,7 +136,8 @@ pub fn cached_prompt_source(
 }
 
 impl CachedPromptSource {
-    /// Runs the queued revalidations; completes once none is queued.
+    /// Runs the queued revalidations; completes once none is queued. A revalidation that awaits
+    /// `refresh()` itself never completes, and keeps this future pending.
     pub fn refresh(&self) -> impl Future<Output = ()> + Send + use<> {
         Arc::clone(&self.inner.revalidations).drain()
     }

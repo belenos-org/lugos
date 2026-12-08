@@ -4,7 +4,7 @@
 //!
 //! SHA-256, written by hand, against the test vectors of FIPS 180-4 (the NIST examples for
 //! SHA-256: one block, two blocks, the 896-bit message and a million `a`) and the empty text; and
-//! the drivers of a queue, which the crate's public API cannot reach.
+//! the drivers of the crate-private queue behind `flush()` and `refresh()`.
 
 use super::hash::{request_text, sha256};
 use super::report::Queue;
@@ -63,6 +63,7 @@ impl ArcWake for Wakes {
 
 /// Queued work that drives its own queue puts a waker of the queue's among its drivers; waking the
 /// drivers wakes it, and so the drivers again, which must not wait on the lock it holds (N-13).
+/// That work never completes, so `drain()` stays pending.
 #[test]
 fn queued_work_driving_its_own_queue_does_not_block() {
     let (sender, receiver) = mpsc::channel();
@@ -75,7 +76,7 @@ fn queued_work_driving_its_own_queue_does_not_block() {
         sender.send(pending).ok();
     });
     let pending = receiver.recv_timeout(Duration::from_secs(10));
-    assert_eq!(pending, Ok(true), "drain() waits on the inner driver, and push() returns");
+    assert_eq!(pending, Ok(true), "one poll of drain() returns, pending, and push() returns");
 }
 
 /// A driver polled again with the same waker is kept once, so queued work wakes it once (N-15).

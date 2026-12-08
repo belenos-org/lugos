@@ -8,7 +8,7 @@
 // gate test; the window is either exactly those gate tests, in the window's last commit *X*, whose
 // pin is still the record of M16 (no wave-3 counts), or empty, once the pin has moved to *X* as
 // data and its record holds the spec suite's wave-3 counts. The judgment's corrections may then
-// reopen the window under a maintainer's row, for any pinned gate test, until the next move. A
+// reopen the window under a row of the judgment's, for any pinned gate test, until the next move. A
 // commit cannot name its own hash, so the move itself is checked by the `pin` stage against git.
 // FR-PRT20: the red-evidence record
 // `docs/context/usage/m18-red-evidence.md` has, for each criterion and language, a row naming a
@@ -61,13 +61,19 @@ const AMENDED_LATER = ['scripts/test/parity-wave2.test.ts']
  * pin (maintainer, 7 Dec, "M18 judgment: m18-evidence amended through the window").
  */
 const JUDGMENT = /^M18 judgment corrections\b/
+/**
+ * The rows a judgment correction cites (maintainer, 8 Dec, "M18 judgment: exemption tied to its
+ * rows").
+ */
+const JUDGMENT_ROW = 'Maintainer: M18 judgment:'
 
 /**
  * The problems of a pin window under FR-PRT0: a listed reference file (an identity under
  * `packages/`, `api/` or `examples/`), a listed file that is not one of ADR 0021 §2's gate tests
- * unless only the judgment's corrections change it, and a change that is not an M18 task or one of
- * the judgment's corrections under a maintainer's row of `decisions`. An entry
- * `OUTSIDE_MILESTONES` allows (that file under that maintainer's row) is accepted as it is.
+ * unless only the judgment's corrections change it, and a change that is not an M18 task under a
+ * maintainer's row of `decisions` or one of the judgment's corrections under a row of the
+ * judgment. An entry `OUTSIDE_MILESTONES` allows (that file under that maintainer's row) is
+ * accepted as it is.
  */
 function windowProblems(window: PinWindow, decisions: string): string[] {
   const problems: string[] = []
@@ -96,6 +102,10 @@ function windowProblems(window: PinWindow, decisions: string): string[] {
       const row = rows.find((line) => line.startsWith(`| ${date} | **${decision}`))
       if (!decision.startsWith('Maintainer:') || row === undefined) {
         problems.push(`${id}: cites "${decision}", not a maintainer's decisions row`)
+      } else if (JUDGMENT.test(task) && !decision.startsWith(JUDGMENT_ROW)) {
+        problems.push(
+          `${id}: a judgment correction under "${decision}", not a "${JUDGMENT_ROW}" row`,
+        )
       }
     }
   }
@@ -364,7 +374,8 @@ describe('M18 evidence', () => {
       'scripts/test/size-rust.test.ts: cites "(agent) M18 proposed", not a maintainer\'s decisions row',
       'scripts/test/size-rust.test.ts: changed by M16 J-1, not an M18 task',
     ])
-    // Planted judgment corrections: any pinned gate test under a maintainer's row, never an agent's.
+    // Planted judgment corrections: any pinned gate test under a "Maintainer: M18 judgment:" row,
+    // never an agent's row nor another maintainer's row.
     const judgment = {
       task: 'M18 judgment corrections (lugos-gw4.14)',
       date: '7 Dec',
@@ -377,12 +388,14 @@ describe('M18 evidence', () => {
       windowProblems(
         {
           'scripts/test/parity-wave3.test.ts': [{ ...judgment, decision: '(agent) M18 proposed' }],
+          'scripts/test/size-rust.test.ts': [{ ...judgment, decision: 'Maintainer: M18 approved' }],
           'packages/core/src/a.ts': [judgment],
         },
         decisions,
       ),
     ).toEqual([
       'scripts/test/parity-wave3.test.ts: cites "(agent) M18 proposed", not a maintainer\'s decisions row',
+      'scripts/test/size-rust.test.ts: a judgment correction under "Maintainer: M18 approved", not a "Maintainer: M18 judgment:" row',
       'packages/core/src/a.ts: a reference file, which M18 does not change',
     ])
     // The entries outside M18 the maintainer allowed (decisions, 7 Dec, "Maintainer: documents
