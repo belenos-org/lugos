@@ -5,9 +5,26 @@
 // virtual environment and runs each package's usage tests against them, from the package folder,
 // whose `src/` is not on the path: the tests import lugos as an application that installed it.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readEnvironment } from './licences-python.ts'
+import {
+  ADD_WHEEL_SBOM,
+  parseUvLock,
+  pythonSbom,
+  uvLicences,
+  uvMembers,
+  wheelSbomProblems,
+} from './sbom-ports.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
 
 /** The problems of one wheel, from its file names and its METADATA text, each naming the wheel. */
@@ -39,14 +56,59 @@ export function wheelProblems(
   return problems
 }
 
-/** A wheel's file names and METADATA, read with the interpreter's `zipfile`. */
-function readWheel(python: string, path: string): { names: string[]; metadata: string } {
+/** Writes the SBOM file `sbom` into `wheel`, at its PEP 770 place, with its RECORD line. */
+export function addSbomToWheel(python: string, wheel: string, sbom: string): void {
+  const result = spawnSync(python, ['-c', ADD_WHEEL_SBOM, wheel, sbom], { encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`cannot add the SBOM to ${wheel}: ${result.stderr}`)
+}
+
+/**
+ * Writes its SBOM into each lugos wheel of the folder `dist` (ADR 0018, amendment of 2026-12-08),
+ * as PEP 770 lets a tool that modifies a wheel do, since uv_build writes none, then reads each
+ * wheel back. The SBOM comes from `python/uv.lock`, the licences of registry packages from
+ * `python/.venv`. Returns the problems, each naming its wheel. py-pack runs it on the wheels it
+ * tests; `scripts/sbom.ts --wheels <dir>` runs it on the wheels of a release.
+ */
+export async function addWheelSboms(root: string, python: string, dist: string): Promise<string[]> {
+  const locked = parseUvLock(readFileSync(join(root, 'python', 'uv.lock'), 'utf8'))
+  const { dists } = await readEnvironment(join(root, 'python', '.venv'))
+  const licenceOf = uvLicences(root, locked, dists ?? [])
+  const members = new Map(uvMembers(locked).map((name) => [name.replaceAll('-', '_'), name]))
+  const problems: string[] = []
+  const scratch = mkdtempSync(join(tmpdir(), 'lugos-wheel-sbom-'))
+  try {
+    for (const wheel of readdirSync(dist)
+      .filter((file) => file.endsWith('.whl'))
+      .sort()) {
+      const name = members.get(wheel.split('-')[0] ?? '')
+      if (name === undefined) {
+        problems.push(`${wheel}: not a distribution of python/uv.lock`)
+        continue
+      }
+      const sbom = join(scratch, `${name}.cdx.json`)
+      writeFileSync(sbom, pythonSbom(locked, name, licenceOf))
+      addSbomToWheel(python, join(dist, wheel), sbom)
+      const { names, record } = readWheel(python, join(dist, wheel))
+      problems.push(...wheelSbomProblems(wheel, names, record))
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+  return problems
+}
+
+/** A wheel's file names, METADATA and RECORD, read with the interpreter's `zipfile`. */
+function readWheel(
+  python: string,
+  path: string,
+): { names: string[]; metadata: string; record: string } {
   const script = [
     'import json, sys, zipfile',
     'z = zipfile.ZipFile(sys.argv[1])',
     'names = z.namelist()',
     'meta = next(n for n in names if n.endswith(".dist-info/METADATA"))',
-    'print(json.dumps({"names": names, "metadata": z.read(meta).decode()}))',
+    'record = next(n for n in names if n.endswith(".dist-info/RECORD"))',
+    'print(json.dumps({"names": names, "metadata": z.read(meta).decode(), "record": z.read(record).decode()}))',
   ].join('\n')
   const result = spawnSync(python, ['-c', script, path], { encoding: 'utf8' })
   if (result.status !== 0) throw new Error(`cannot read ${path}: ${result.stderr}`)
@@ -99,6 +161,7 @@ async function packIn(root: string, python: string, label: string, base: string)
       ...wheelProblems(wheel, `lugos.${directory.replaceAll('-', '_')}`, names, metadata),
     )
   }
+  failures.push(...(await addWheelSboms(root, python, dist)))
   if (failures.length > 0) return failures
   const installed =
     run('uv', ['venv', '--offline', '--python', python, venv], root) &&

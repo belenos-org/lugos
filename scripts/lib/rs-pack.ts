@@ -34,6 +34,12 @@ export function crateProblems(archive: string, files: string[], manifest: string
   return problems
 }
 
+/** The problem of an archive without its SBOM at its root (ADR 0018, amendment of 2026-12-08). */
+export function crateSbomProblems(archive: string, files: readonly string[]): string[] {
+  const top = files.map((file) => file.split('/').slice(1).join('/'))
+  return top.includes('sbom.cdx.json') ? [] : [`${archive}: holds no sbom.cdx.json`]
+}
+
 /** The usage test targets of an archive (`tests/usage_*.rs`), sorted. */
 export function usageTestsOf(files: string[]): string[] {
   return files

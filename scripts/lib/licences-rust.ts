@@ -7,7 +7,8 @@
 // and network crates, and the closed list of registry crates the maintainer approved (D2).
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { exceptionsFor, isLicenceAllowed } from './licences.ts'
+import { type ClosureLicenceViolation, exceptionsFor, isLicenceAllowed } from './licences.ts'
+import type { Closure } from './sbom.ts'
 
 export type CargoPackage = {
   name: string
@@ -168,3 +169,20 @@ export async function readCargoMetadata(
   }
   return { packages: cargoPackages(JSON.parse(text)), problem: null }
 }
+
+/** The closure check of ADR 0013, section 6 for one crate's SBOM: the exception table applies. */
+export const checkCrateClosureLicences = (
+  closures: readonly Closure[],
+): ClosureLicenceViolation[] =>
+  closures.flatMap((closure) =>
+    closure.components
+      .filter(
+        (component) => !isLicenceAllowed(component.licence, exceptionsFor('cargo', component.name)),
+      )
+      .map(({ name, version, licence }) => ({
+        package: closure.root.name,
+        component: name,
+        version,
+        licence,
+      })),
+  )

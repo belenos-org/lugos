@@ -7,6 +7,9 @@ version.workspace = true
 edition = "2024"
 rust-version = "1.85"
 license = "CECILL-C"
+# What the crate ships: its sources, tests, licences, README, and the SBOM rs-pack writes, which
+# git ignores (ADR 0018, amendment of 2026-12-08).
+include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
 
 [dependencies]
 lugos-core = { path = "../core", version = "0.1.0" }

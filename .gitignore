@@ -11,6 +11,7 @@ coverage/
 # Archives and SBOMs written by scripts/pack.ts (ADR 0013, sections 5 and 6)
 .pack/
 typescript/packages/*/sbom.cdx.json
+rust/*/sbom.cdx.json
 
 # Environment and secrets
 .env

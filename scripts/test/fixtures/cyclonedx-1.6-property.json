@@ -1,0 +1,18 @@
+{
+  "$comment": "Excerpt of the CycloneDX 1.6 JSON schema (bom-1.6.schema.json), beside cyclonedx-1.6-excerpt.json: the definition property and the metadata property properties that refers to it, which the Rust SBOMs use for their resolve note (ADR 0018, amendment of 2026-12-08). Source: https://raw.githubusercontent.com/CycloneDX/specification/1.6/schema/bom-1.6.schema.json, read on 2026-12-08. Copyright OWASP Foundation; licensed under the Apache License 2.0 (https://github.com/CycloneDX/specification/blob/1.6/LICENSE). Descriptions are left out; types, required and additionalProperties are the schema's.",
+  "metadataProperties": {
+    "type": "array",
+    "title": "Properties",
+    "items": { "$ref": "#/definitions/property" }
+  },
+  "property": {
+    "type": "object",
+    "title": "Lightweight name-value pair",
+    "required": ["name"],
+    "properties": {
+      "name": { "type": "string", "title": "Name" },
+      "value": { "type": "string", "title": "Value" }
+    },
+    "additionalProperties": false
+  }
+}

@@ -366,9 +366,9 @@ Each gets a Beads ticket in T1:
 - moving the pin after a reference milestone: a regenerated snapshot, regenerated fixtures, FR-LANG0's fixture and the parity maps updated, as one change per reference milestone;
 - Java, if the maintainer brings it back.
 
-## Amendment 2026-12-08: SBOMs for the Python and Rust packages (proposed)
+## Amendment 2026-12-08: SBOMs for the Python and Rust packages
 
-**Status: proposed** (`lugos-i2v`). This ADR is M15's, outside the delegated approvals, so the maintainer approves the amendment before any code.
+**Status: approved** by the maintainer on 2026-12-08 (`lugos-i2v`; decisions, 8 Dec, "Maintainer: SBOM amendment approved"). This ADR is M15's, outside the delegated approvals.
 
 **Context.** The follow-up above asks for a CycloneDX SBOM per Python distribution and per Rust crate before their first release. Python 0.1.0 went to PyPI without one, under the maintainer's waiver (decisions, 8 Dec, "Maintainer: no SBOM for Python 0.1.0"); the next Python release and the first crates.io release need them. Facts checked on 8 Dec 2026:
 
@@ -376,7 +376,7 @@ Each gets a Beads ticket in T1:
 - Cargo's SBOM output is unstable (a 2026 Rust project goal), and a `.crate` has no SBOM convention. `cargo metadata --format-version 1 --frozen --offline` gives, offline in the pinned image, every package's licence expression and the resolved graph with each dependency's kind (normal, dev, build).
 - The licence allow-list already covers `python/uv.lock`, both Python environments and the `cargo metadata` output (FR-LANG34, `scripts/check-licences.ts`).
 
-**Decision (proposed).**
+**Decision.**
 
 1. **One generator, no new dependency.** `scripts/sbom.ts` gains a Python and a Rust source, under ADR 0013 §6's rules: CycloneDX 1.6 JSON; the package as `metadata.component`; its runtime closure as `components`, each with its `purl` (`pkg:pypi/…`, `pkg:cargo/…`), version and SPDX licence; the dependency graph; no timestamp and no serial number, so the same lock gives the same bytes; checked against the vendored CycloneDX 1.6 schema excerpt. The Python closure is the distribution's `dependencies` in `python/uv.lock`, transitively, without the dev group (today only `lugos-*` distributions). The Rust closure follows the `cargo metadata` resolve through normal dependencies only (dev and build dependencies are not shipped); like every metadata-based tool, it lists the workspace's feature resolve, which can be wider than what one build compiles, and the SBOM says so in `metadata.properties`.
 2. **Where it ships.** *Python:* `py-pack` writes the SBOM into each built wheel, at `<name>-<version>.dist-info/sboms/sbom.cdx.json`, adds its line to `RECORD` with its hash and size, and rewrites the archive deterministically (same entry order, fixed dates), as PEP 770 lets a wheel-modifying tool do; the sdist carries none, since whoever builds from it builds their own wheel. *Rust:* `sbom.cdx.json` is written at each crate's root before `cargo package`, listed in the crate's `include`, and git-ignored, as `sbom.cdx.json` is for npm.

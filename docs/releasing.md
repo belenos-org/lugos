@@ -68,3 +68,12 @@ npm publish .pack/lugos-core-0.9.0.tgz --access public
 - Check each package page on the registry, and install one package in an empty project to see the archive you published.
 - Tag the release commit (`git tag -a v0.9.0 -m "lugos 0.9.0"`) and push the commits and the tag, with the maintainer's yes.
 - Record the release in `docs/context/decisions.md`.
+
+## SBOMs of the Python and Rust packages
+
+Each Python wheel and each crate carries its CycloneDX 1.6 SBOM (ADR 0018, amendment of 2026-12-08), built from `python/uv.lock` or from `cargo metadata` as the npm SBOMs are from `bun.lock`:
+
+- **In a wheel**, at `lugos_<name>-<version>.dist-info/sboms/sbom.cdx.json` (PEP 770), listed in `RECORD`: `unzip -p <wheel> '*.dist-info/sboms/sbom.cdx.json'`. The sdists carry none: whoever builds from one builds their own wheel.
+- **In a crate**, at its root: `tar xzf <crate> -O lugos-<name>-<version>/sbom.cdx.json`. `rs-pack` writes `rust/<dir>/sbom.cdx.json` (git-ignored, listed in the crate's `include`) before `cargo package`; `bun scripts/sbom.ts --write-rust` writes them alone.
+
+`py-pack` and `rs-pack` write and check them on the archives they test, and `check-licences` checks each closure. `uv build` writes no SBOM: the wheels of a release get theirs in the uv image, after the build and before `twine check` and the SHA-256 sums, with `.cache/bin/bun scripts/sbom.ts --wheels .cache/pypi-dist`. The Python 0.1.0 wheels carry none, under the maintainer's waiver (decisions, 8 Dec, "Maintainer: no SBOM for Python 0.1.0").

@@ -243,9 +243,11 @@ faults() {
 }
 
 # py-pack: the wheels built offline from the uv cache, inspected, installed into a fresh virtual
-# environment and checked by the usage tests, on 3.11 and 3.14 (FR-LANG17).
+# environment and checked by the usage tests, on 3.11 and 3.14 (FR-LANG17). Each wheel gets its
+# SBOM first; the planted tests of that step need Python (ADR 0018, amendment of 2026-12-08).
 py_pack() {
   stage py-pack
+  run "$UV_OPTIONS --network=none" "$UV311_IMAGE" .cache/bin/bun test ./scripts/test/wheel-sbom.check.ts
   run "$UV_OPTIONS --network=none" "$UV311_IMAGE" .cache/bin/bun scripts/py-pack.ts 3.11
   run "$UV_OPTIONS --network=none" "$UV314_IMAGE" .cache/bin/bun scripts/py-pack.ts 3.14
 }

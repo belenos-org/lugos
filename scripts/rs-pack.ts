@@ -17,7 +17,14 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, readdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { clearStaleLugos, crateProblems, unpackCrate, usageTestsOf } from './lib/rs-pack.ts'
+import {
+  clearStaleLugos,
+  crateProblems,
+  crateSbomProblems,
+  unpackCrate,
+  usageTestsOf,
+} from './lib/rs-pack.ts'
+import { writeRustSboms } from './lib/sbom-ports.ts'
 
 const root = process.cwd()
 const workspace = join(root, 'rust')
@@ -31,6 +38,19 @@ const run = (program: string, args: string[], cwd = root) => {
 
 rmSync(packaged, { recursive: true, force: true })
 clearStaleLugos(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), verify)
+// Each crate ships its SBOM (ADR 0018, amendment of 2026-12-08), written at its root from this
+// image's own `cargo metadata`, offline and frozen, so that it describes the lock being packed.
+const metadata = run('cargo', [
+  ...['metadata', '--format-version', '1', '--frozen', '--offline'],
+  ...['--manifest-path', join(workspace, 'Cargo.toml')],
+])
+if (metadata.status !== 0) {
+  console.error(`rs-pack: cargo metadata failed: ${metadata.stderr}`)
+  process.exit(1)
+}
+for (const path of writeRustSboms(root, JSON.parse(metadata.stdout)))
+  console.log(`rs-pack: ${path}`)
+
 // The tree was checked by the stages before; the images have no git to tell clean from dirty.
 const pack = spawnSync(
   'cargo',
@@ -53,7 +73,7 @@ for (const archive of readdirSync(packaged)
     .filter((line) => line !== '')
   const top = files[0]?.split('/')[0] ?? ''
   const manifest = run('tar', ['xzf', path, '-O', `${top}/Cargo.toml`]).stdout
-  problems.push(...crateProblems(archive, files, manifest))
+  problems.push(...crateProblems(archive, files, manifest), ...crateSbomProblems(archive, files))
   const name = /^name\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? top
   const directory = join(root, '.cache', `rs-pack-${name}`)
   const unpacked = unpackCrate(path, directory)
