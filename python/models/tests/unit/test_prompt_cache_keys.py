@@ -24,6 +24,18 @@ def prompt(ref: PromptRef, version: str) -> Prompt:
     )
 
 
+class ManualClock:
+    """A clock the test moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 0."""
+        self.at = 0
+
+    def now(self) -> int:
+        """Return the time the test set."""
+        return self.at
+
+
 class CountingSource:
     """A source that records each reference it is asked, and waits for that reference's gate."""
 
@@ -100,3 +112,37 @@ class PromptCacheKeysTest(OfflineAsyncTestCase):
         self.assertEqual((await first).version, "1")
         self.assertEqual(settled, ["staging", "production"])
         self.assertEqual(source.calls, [production, staging])
+
+    async def test_retry_after_failed_revalidation(self) -> None:
+        """given a cached label whose revalidation rejected, when the source recovers and the label
+        is fetched stale again, then that revalidation replaces the stale entry and the next fetch
+        gets the new version
+        """
+        outage = OSError("registry unreachable")
+        down = False
+        version = "1"
+
+        def answer(ref: PromptRef) -> Prompt:
+            if down:
+                raise outage
+            return prompt(ref, version)
+
+        source = CountingSource(answer)
+        errors: list[BaseException] = []
+        time = ManualClock()
+        cached = cached_prompt_source(source, max_age_ms=1_000, clock=time, on_error=errors.append)
+        ref = PromptRef(name="triage", label="production")
+        self.assertEqual((await cached.get(ref)).version, "1")
+
+        down = True
+        time.at = 5_000
+        self.assertEqual((await cached.get(ref)).version, "1")
+        await settle()
+        self.assertEqual(errors, [outage])
+
+        down, version = False, "2"
+        self.assertEqual((await cached.get(ref)).version, "1")
+        await settle()
+        self.assertEqual((await cached.get(ref)).version, "2")
+        self.assertEqual(len(source.calls), 3)
+        self.assertEqual(errors, [outage])
