@@ -3,8 +3,8 @@
 # Ports: none
 """The Python cipher's own criteria (ADR 0021, section 6): IVs, keys, factories and failures.
 
-lugos draws every IV; the caller's AEAD factory is checked once against a CAVP known-answer
-vector, so a factory of another cipher is refused before anything is sealed; a key that is not 32
+lugos draws every IV; the caller's AEAD factory is checked once against two CAVP known-answer
+vectors, so a factory of another cipher is refused before anything is sealed; a key that is not 32
 bytes is refused where it is used. A value that does not open raises `store_decrypt_failed` with
 neither a cause nor a context, so no plaintext travels with it.
 """
@@ -58,22 +58,31 @@ class ChaChaLike:
         return bytes(byte ^ self._key[index % 32] for index, byte in enumerate(data[:-16]))
 
 
+def placed(associated_data: bytes | None) -> bool:
+    """Whether `associated_data` is a place lugos sealed at, the JSON text of `[1, ...]`, rather
+    than a known-answer vector's, which the factory must still open to pass the check.
+    """
+    return (associated_data or b"").startswith(b"[1,")
+
+
 class Raising(AesGcm):
-    """AES-256-GCM whose `decrypt` raises an error carrying the plaintext."""
+    """AES-256-GCM whose `decrypt` raises an error carrying the plaintext of any stored value."""
 
     def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
         """Raise with the plaintext in the message."""
         plaintext = super().decrypt(nonce, data, associated_data)
+        if not placed(associated_data):
+            return plaintext
         raise RuntimeError(f"cannot open {plaintext!r}")
 
 
 class NotJson(AesGcm):
-    """AES-256-GCM whose `decrypt` gives text that is not JSON."""
+    """AES-256-GCM whose `decrypt` gives text that is not JSON for any stored value."""
 
     def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
         """Return plaintext that no JSON parser reads."""
-        super().decrypt(nonce, data, associated_data)
-        return f"{SECRET} {{".encode()
+        plaintext = super().decrypt(nonce, data, associated_data)
+        return f"{SECRET} {{".encode() if placed(associated_data) else plaintext
 
 
 def unpadded(text: str) -> bytes:

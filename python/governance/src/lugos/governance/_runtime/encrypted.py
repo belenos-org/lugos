@@ -483,11 +483,11 @@ def encrypted(store: Lifecycle, options: EncryptOptions) -> _Encrypted:
     """Return `store` with its content sealed: its inner store holds envelopes, opened on reads.
 
     The run and approval stores it wraps have `JsonValue` slots, such as the memory stores built
-    with `opaque=True`. `options.aead` is checked first against a CAVP known-answer vector; a key
-    that is not 32 bytes raises `LugosConfigError` when it is used. A value that does not open, or
-    that moved to another record, field, tenant or store kind, raises `store_decrypt_failed`; a
-    key id the ring does not know, `store_key_unavailable`. A view has no kind and cannot be
-    encrypted (`LugosConfigError`, divergence D-46).
+    with `opaque=True`. `options.aead` is checked first against two CAVP known-answer vectors; a
+    key that is not 32 bytes raises `LugosConfigError` when it is used. A value that does not
+    open, or that moved to another record, field, tenant or store kind, raises
+    `store_decrypt_failed`; a key id the ring does not know, `store_key_unavailable`. A view has
+    no kind and cannot be encrypted (`LugosConfigError`, divergence D-46).
     """
     if is_view(store):
         raise LugosConfigError("a view has no kind: it cannot be encrypted")

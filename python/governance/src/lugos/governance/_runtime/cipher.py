@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: CECILL-C
 """The cipher of the encrypting wrappers (ADR 0017, section 7; ADR 0021, section 6).
 
-AES-256-GCM through the caller's AEAD factory, checked once against a CAVP known-answer vector: a
-random 96-bit IV per sealed value, drawn here and never the caller's, and the 128-bit tag, with
+AES-256-GCM through the caller's AEAD factory, checked once against two CAVP known-answer vectors:
+a random 96-bit IV per sealed value, drawn here and never the caller's, and the 128-bit tag, with
 associated data binding each ciphertext to its key id, store kind, tenant, record and field. The
 only file of the package that draws randomness.
 """
@@ -21,18 +21,31 @@ from lugos.core import JsonValue, LugosConfigError, LugosError, json_text
 
 from .._domain.keys import envelope_of, refuse_constant
 from .._domain.stores import Scope, StoreKind
-from .keys import Aead, AeadFactory, KeyRing
+from .keys import AeadFactory, KeyRing
 
 T = TypeVar("T")
 
-# gcmEncryptExtIV256.rsp, [Keylen = 256] [IVlen = 96] [PTlen = 128] [AADlen = 128] [Taglen = 128],
-# Count = 0: the key, IV, associated data, plaintext, and ciphertext followed by its tag.
-_KNOWN_ANSWER = (
-    "92e11dcdaa866f5ce790fd24501f92509aacf4cb8b1339d50c9c1240935dd08b",
-    "ac93a1a6145299bde902f21a",
-    "1e0889016f67601c8ebea4943bc23ad6",
-    "2d71bcfa914e4ac045b2aa60955fad24",
-    "8995ae2e6df3dbf96fac7b7137bae67feca5aa77d51d4a0a14d9c51e1da474ab",
+# gcmEncryptExtIV256.rsp (conformance/cavp/), [Keylen = 256] [IVlen = 96] [Taglen = 128]: the
+# key, IV, associated data, plaintext, and ciphertext followed by its tag of two vectors with
+# different keys and lengths, [PTlen = 128] [AADlen = 128] Count = 0 and [PTlen = 408]
+# [AADlen = 160] Count = 0.
+_KNOWN_ANSWERS = (
+    (
+        "92e11dcdaa866f5ce790fd24501f92509aacf4cb8b1339d50c9c1240935dd08b",
+        "ac93a1a6145299bde902f21a",
+        "1e0889016f67601c8ebea4943bc23ad6",
+        "2d71bcfa914e4ac045b2aa60955fad24",
+        "8995ae2e6df3dbf96fac7b7137bae67feca5aa77d51d4a0a14d9c51e1da474ab",
+    ),
+    (
+        "24501ad384e473963d476edcfe08205237acfd49b5b8f33857f8114e863fec7f",
+        "9ff18563b978ec281b3f2794",
+        "adb5ec720ccf9898500028bf34afccbcaca126ef",
+        "27f348f9cdc0c5bd5e66b1ccb63ad920ff2219d14e8d631b3872265cf117ee86"
+        "757accb158bd9abb3868fdc0d0b074b5f01b2c",
+        "eb7cb754c824e8d96f7c6d9b76c7d26fb874ffbf1d65c6f64a698d839b0b06145dae82057ad55994"
+        "cf59ad7f67c0fa5e85fab8bc95c532fecc594c36d1550286a7a3f0",
+    ),
 )
 _SPACE = re.compile("[\t\n\f\r ]")
 _ALPHABET = re.compile("[A-Za-z0-9+/]*")
@@ -48,28 +61,41 @@ class Place:
     field: str
 
 
-def _refuses(box: Aead, iv: bytes, sealed: bytes, aad: bytes) -> bool:
-    """Whether `box` refuses `sealed` once one bit of its tag is flipped."""
-    try:
-        box.decrypt(iv, sealed[:-1] + bytes([sealed[-1] ^ 1]), aad)
-    except Exception:
-        return True
-    return False
+def _flipped(sealed: bytes, index: int) -> bytes:
+    """Return `sealed` with the lowest bit of its byte at `index` flipped."""
+    return sealed[:index] + bytes([sealed[index] ^ 1]) + sealed[index + 1 :]
+
+
+def _passes(aead: AeadFactory, vector: tuple[str, ...]) -> bool:
+    """Whether a box of `aead` seals and opens `vector`, and refuses it once a bit is flipped.
+
+    The flipped bits are in the first ciphertext byte, the first tag byte and the last tag byte.
+    """
+    key, iv, aad, plaintext, sealed = (bytes.fromhex(text) for text in vector)
+    box = aead(key)
+    if box.encrypt(iv, plaintext, aad) != sealed or box.decrypt(iv, sealed, aad) != plaintext:
+        return False
+    for index in (0, -_TAG_BYTES, -1):
+        try:
+            box.decrypt(iv, _flipped(sealed, index % len(sealed)), aad)
+        except Exception:
+            continue
+        return False
+    return True
 
 
 def checked_factory(aead: AeadFactory) -> AeadFactory:
     """Return `aead` when it seals and authenticates as AES-256-GCM does.
 
-    It must seal the known-answer vector, and its `decrypt` must refuse the vector with one bit of
-    its tag flipped. Otherwise raise `LugosConfigError`: an AES-128 or ChaCha20 factory would seal
-    `v: 1` envelopes that no other implementation opens, and a `decrypt` that skips the tag opens
-    forgeries. What `decrypt` returns is not compared: an authenticating decrypt of another cipher
-    refuses every envelope, and each refusal is `store_decrypt_failed` (D-45).
+    For each of two known-answer vectors, with different keys and lengths, it must seal the
+    vector, its `decrypt` must open it to its plaintext, and refuse it with one bit flipped in its
+    ciphertext, in the first byte of its tag, or in the last. Otherwise raise `LugosConfigError`:
+    an AES-128 or ChaCha20 factory would seal `v: 1` envelopes that no other implementation opens,
+    a factory that ignores its key or knows only one vector seals nothing others can open, and a
+    `decrypt` that skips the tag, or checks only part of it, opens forgeries.
     """
-    key, iv, aad, plaintext, sealed = (bytes.fromhex(text) for text in _KNOWN_ANSWER)
     try:
-        box = aead(key)
-        matches = box.encrypt(iv, plaintext, aad) == sealed and _refuses(box, iv, sealed, aad)
+        matches = all(_passes(aead, vector) for vector in _KNOWN_ANSWERS)
     except Exception:
         matches = False
     if not matches:

@@ -3,12 +3,13 @@
 # Ports: none
 """What WebCrypto checks for the reference and the caller's AEAD factory does not.
 
-A factory whose `decrypt` skips the tag, a key ring that gives a text key, a plaintext that starts
-with the UTF-8 byte order mark `TextDecoder` drops, and an envelope text with `NaN`, which
-`JSON.parse` refuses.
+A factory whose `decrypt` skips the tag, a factory that seals only the known-answer vector, a key
+ring that gives a text key, a plaintext that starts with the UTF-8 byte order mark `TextDecoder`
+drops, and an envelope text with `NaN`, which `JSON.parse` refuses.
 """
 
 import json
+from pathlib import Path
 
 from lugos.core import JsonValue, LugosError, json_text
 from lugos.governance import EncryptOptions, encrypted
@@ -19,6 +20,89 @@ from ..support.aes_gcm import AesGcm
 from ..support.keys import Ring, one_key
 
 PLACE = Place("conversation", "c", "input:r")
+CAVP = (
+    Path(__file__).resolve().parents[4]
+    / "conformance"
+    / "fixtures"
+    / "governance"
+    / "aes-256-gcm-cavp.json"
+)
+
+
+def first_vector() -> tuple[bytes, bytes]:
+    """Return the key and the ciphertext with its tag of the CAVP excerpt's first vector with a
+    plaintext: gcmEncryptExtIV256.rsp, [PTlen = 128] [AADlen = 128], Count = 0.
+    """
+    for vector in json.loads(CAVP.read_text("utf-8"))["vectors"]:
+        if vector["file"] == "gcmEncryptExtIV256.rsp" and vector["ptBits"] == 128:
+            return bytes.fromhex(vector["key"]), bytes.fromhex(vector["ct"] + vector["tag"])
+    raise AssertionError("the CAVP excerpt has no 128-bit plaintext vector")
+
+
+class FixedKey(AesGcm):
+    """AES-256-GCM that ignores the key it is given and always uses the first vector's key."""
+
+    def __init__(self, key: bytes) -> None:
+        """Drop `key`."""
+        super().__init__(first_vector()[0])
+
+
+class Recorded:
+    """A factory that returns the first vector's ciphertext and tag whatever it seals, and refuses
+    to open anything.
+    """
+
+    def __init__(self, key: bytes) -> None:
+        """Keep the recorded output."""
+        self._sealed = first_vector()[1]
+
+    def encrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Return the recorded output."""
+        return self._sealed
+
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Refuse."""
+        raise ValueError("this factory opens nothing")
+
+
+class RefusesAll(AesGcm):
+    """AES-256-GCM whose `decrypt` refuses every value, valid ones included."""
+
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Refuse."""
+        raise ValueError("this factory opens nothing")
+
+
+class ChecksTagTail(AesGcm):
+    """AES-256-GCM whose `decrypt` compares the tag less its first byte."""
+
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Open `data` when the last 15 bytes of its tag match."""
+        plaintext = self.encrypt(nonce, data[:-16], None)[:-16]
+        if self.encrypt(nonce, plaintext, associated_data)[-15:] != data[-15:]:
+            raise ValueError("the tag does not match")
+        return plaintext
+
+
+class RemembersTags(AesGcm):
+    """AES-256-GCM whose `decrypt` opens any ciphertext carrying a tag its `encrypt` produced."""
+
+    def __init__(self, key: bytes) -> None:
+        """Start with no tag."""
+        super().__init__(key)
+        self._tags: set[bytes] = set()
+
+    def encrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Seal `data` and remember its tag."""
+        sealed = super().encrypt(nonce, data, associated_data)
+        self._tags.add(sealed[-16:])
+        return sealed
+
+    def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
+        """Open `data` when its tag is one already produced, whatever its ciphertext."""
+        if data[-16:] not in self._tags:
+            raise ValueError("the tag does not match")
+        return super().encrypt(nonce, data[:-16], None)[:-16]
 
 
 class SkipsTag(AesGcm):
@@ -57,6 +141,20 @@ class CipherChecksTest(OfflineAsyncTestCase):
         with self.assertRaises(LugosError) as raised:
             encrypted(memory_conversation_store(), EncryptOptions(keys=one_key(), aead=SkipsTag))
         self.assertEqual(raised.exception.code, "config_invalid")
+
+    async def test_factory_sealing_only_the_known_answer(self) -> None:
+        """Given AEAD factories that ignore their key, return the first CAVP vector's output
+        whatever they seal, open nothing, compare the tag less its first byte, or open any
+        ciphertext carrying a tag they produced, when encrypted is built with each, then it fails
+        with config_invalid before any seal
+        """
+        for factory in (FixedKey, Recorded, RefusesAll, ChecksTagTail, RemembersTags):
+            with self.subTest(factory.__name__):
+                ring = one_key()
+                with self.assertRaises(LugosError) as raised:
+                    encrypted(memory_conversation_store(), EncryptOptions(keys=ring, aead=factory))
+                self.assertEqual(raised.exception.code, "config_invalid")
+                self.assertEqual(ring.currents, [])
 
     async def test_text_key(self) -> None:
         """FR-PRT14: given a key ring whose key is a text of 32 characters, when a value is sealed

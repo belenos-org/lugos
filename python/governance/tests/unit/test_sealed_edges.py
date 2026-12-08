@@ -40,12 +40,14 @@ class Failing:
 
 
 class NotANumber(AesGcm):
-    """AES-256-GCM whose `decrypt` gives `NaN`, which `JSON.parse` refuses."""
+    """AES-256-GCM whose `decrypt` gives `NaN`, which `JSON.parse` refuses, for any stored value:
+    one whose associated data is a place, the JSON text of `[1, ...]`.
+    """
 
     def decrypt(self, nonce: bytes, data: bytes, associated_data: bytes | None) -> bytes:
         """Return `NaN`."""
-        super().decrypt(nonce, data, associated_data)
-        return b"NaN"
+        plaintext = super().decrypt(nonce, data, associated_data)
+        return b"NaN" if (associated_data or b"").startswith(b"[1,") else plaintext
 
 
 async def sealed_at(ring: Ring, place: Place, value: JsonValue, scope: Scope | None = None) -> str:
