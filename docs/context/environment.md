@@ -26,8 +26,8 @@
 ## Identities
 
 - **Git author:** `PhD Jonathan MERCIER <jonathan@mercier.paris>` (personal). Commits carry `Signed-off-by` (`git commit -s`).
-- **GitHub CLI:** `gh` is logged in on the **personal** account `bioinfornatics` (switched by the maintainer on 2026-11-29). Check `gh auth status` before any remote operation. Never use the professional account for this project.
-- **GitHub organisation:** the repository belongs to `belenos-org`, which gathers the maintainer's free-software projects with no toll (lugos and belisama); `bioinfornatics` is its administrator. Two-factor authentication is not required in the organisation for now, by the maintainer's choice, to be revisited before a second member joins or before the first publication. The belisama repository is not touched from lugos sessions.
+- **GitHub CLI:** `gh` is logged in on the **personal** account `agenturix` (renamed from `bioinfornatics` on 2026-12-08; switched by the maintainer on 2026-11-29). Check `gh auth status` before any remote operation. Never use the professional account for this project.
+- **GitHub organisation:** the repository belongs to `belenos-org`, which gathers the maintainer's free-software projects with no toll (lugos and belisama); `agenturix` (formerly `bioinfornatics`) is its administrator. Two-factor authentication is not required in the organisation for now, by the maintainer's choice, to be revisited before a second member joins or before the first publication. The belisama repository is not touched from lugos sessions.
 - **npm:** check `npm whoami` and the registry (`https://registry.npmjs.org/`) before anything related to publishing. Never publish to a company registry. npm scopes stay separate per project: `@lugos/*` for lugos, `@belisama/*` for belisama; the organisation is not an npm scope.
 
 ## Actions that need explicit approval
