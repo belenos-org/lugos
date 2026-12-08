@@ -1,8 +1,8 @@
 # lugos-testing (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, waves 1 and 2: the Python implementation of [`@lugos/testing`](../../typescript/packages/testing/README.md) ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 9).
+> **Status: pre-alpha.** Milestone M15, waves 1 and 2: the Python implementation of [`@lugos/testing`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/testing/README.md) ([ADR 0018](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0018-multi-language-ports.md), section 9).
 
-**Usage tests:** [python/testing/tests/usage/](tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store, an approval store or a prompt source with its contract, check a managed store with the lifecycle contracts, keep conversations per tenant in memory, compare JSON across languages).
+**Usage tests:** [python/testing/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/testing/tests/usage), one complete offline program per task (script a model, pin the clock and ids, draw repeatable random values, forbid network access in tests, record and replay HTTP exchanges without secrets, check a model port, a run store, a conversation store, an approval store or a prompt source with its contract, check a managed store with the lifecycle contracts, keep conversations per tenant in memory, compare JSON across languages).
 
 ## Purpose
 
@@ -10,10 +10,10 @@ Deterministic, offline tests for applications built on lugos: a scripted model, 
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published, as a development dependency:
+As a development dependency:
 
 ```sh
-pip install lugos-testing  # name TBD, not published
+pip install lugos-testing
 ```
 
 It needs Python 3.11 or later and depends on `lugos-core` only.
@@ -53,7 +53,7 @@ In a test suite, derive every test class from `OfflineTestCase` or `OfflineAsync
 
 ## API surface
 
-Everything public is listed in `lugos.testing.__all__`; the snapshot is [python/api/testing.pyi](../api/testing.pyi).
+Everything public is listed in `lugos.testing.__all__`; the snapshot is [python/api/testing.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/testing.pyi).
 
 - **Scripted model:** `fake_model`, `FakeModel`, `Turn`.
 - **Clock, ids and draws:** `fixed_clock`, `sequential_ids`, `seeded_random`, `SeededRandom`.
@@ -73,4 +73,4 @@ Everything public is listed in `lugos.testing.__all__`; the snapshot is [python/
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/testing/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/testing/LICENSE.fr)).

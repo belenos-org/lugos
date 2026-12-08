@@ -1,12 +1,12 @@
 # lugos-models (Python)
 
-> **Status: pre-alpha, not published.** Milestone M18, wave 3. The Python implementation of [`@lugos/models`](../../typescript/packages/models/README.md): `fallback_model` moves a model call to another model when one fails before its first part, `routed_model` sends each model call to the model the caller chooses, `cached_model` replays a stored reply from the caller's cache, and `rate_limited` waits for the caller's rate limiter. Each is a plain `ModelPort`. `cached_prompt_source` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
+> **Status: pre-alpha.** Milestone M18, wave 3. The Python implementation of [`@lugos/models`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/models/README.md): `fallback_model` moves a model call to another model when one fails before its first part, `routed_model` sends each model call to the model the caller chooses, `cached_model` replays a stored reply from the caller's cache, and `rate_limited` waits for the caller's rate limiter. Each is a plain `ModelPort`. `cached_prompt_source` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
 
-**Usage tests:** [python/models/tests/usage/](tests/usage), one complete offline program per task (fall back to another model, route each model call to a model you choose, replay a cached reply, wait for your rate limiter, read a prompt through a cache).
+**Usage tests:** [python/models/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/models/tests/usage), one complete offline program per task (fall back to another model, route each model call to a model you choose, replay a cached reply, wait for your rate limiter, read a prompt through a cache).
 
 ## Purpose
 
-Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](../../docs/decisions/0015-prompts-and-model-resilience.md), section 7; [ADR 0021](../../docs/decisions/0021-models-context-governance-ports.md), section 4). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `define_agent(model=...)`, a per-run model, or inside another combinator.
+Wraps model ports to make an agent resilient to a failing provider, with no change to the core ([ADR 0015](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0015-prompts-and-model-resilience.md), section 7; [ADR 0021](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0021-models-context-governance-ports.md), section 4). Each combinator returns a `ModelPort`, so it goes wherever a model goes: `define_agent(model=...)`, a per-run model, or inside another combinator.
 
 - **Mechanisms, not policies.** No default model, fallback chain, routing rule, cache store, cache lifetime or rate: the caller lists the ports, chooses when to fall back and how to route, and brings the cache and the limiter.
 - **Stateless.** A combinator keeps its state inside each `stream()` call, so one port is shared by every run, and two concurrent model calls decide apart.
@@ -14,10 +14,8 @@ Wraps model ports to make an agent resilient to a failing provider, with no chan
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-models lugos-core  # names TBD, not published
+pip install lugos-models lugos-core
 ```
 
 It needs Python 3.11 or later.
@@ -66,7 +64,7 @@ asyncio.run(main())
 
 ## API surface
 
-Everything public is listed in `lugos.models.__all__`; the snapshot is [python/api/models.pyi](../api/models.pyi). The behaviour is the reference's: see [`@lugos/models`](../../typescript/packages/models/README.md) for the details and "What to know before using it". The reference's option objects are keyword arguments here.
+Everything public is listed in `lugos.models.__all__`; the snapshot is [python/api/models.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/models.pyi). The behaviour is the reference's: see [`@lugos/models`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/models/README.md) for the details and "What to know before using it". The reference's option objects are keyword arguments here.
 
 - `fallback_model(ports, *, should_fall_back=None, on_fall_back=None)`: tries `ports` in order, moving on only before the first part, when the current port raises or yields an `error` part first and `should_fall_back(error)` accepts it (by default: the error's `retryable` attribute, or key for JSON data, is `True`). Never on abort: it raises `signal.reason`. `on_fall_back(error, port)` is called at each switch. The id is the first port's; an empty list raises `LugosConfigError`.
 - `routed_model(choose, *, id)`: hands each model call to the port `choose(request)` returns, with the same signal, and yields its parts unchanged. When `choose` raises, the stream raises its error and no port is called.
@@ -87,4 +85,4 @@ Everything public is listed in `lugos.models.__all__`; the snapshot is [python/a
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/models/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/models/LICENSE.fr)).

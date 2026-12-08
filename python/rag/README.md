@@ -1,8 +1,8 @@
 # lugos-rag (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/rag`](../../typescript/packages/rag/README.md): retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing that skips unchanged documents.
+> **Status: pre-alpha.** Milestone M15, wave 2. The Python implementation of [`@lugos/rag`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/rag/README.md): retrieval behind a mandatory filter, abstention, grounded citations, Markdown chunking and indexing that skips unchanged documents.
 
-**Usage tests:** [python/rag/tests/usage/](tests/usage), one complete offline program per task (chunk a Markdown document, index documents, retrieve passages, restrict retrieval with a mandatory filter, give the model a search tool, cite only retrieved passages).
+**Usage tests:** [python/rag/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/rag/tests/usage), one complete offline program per task (chunk a Markdown document, index documents, retrieve passages, restrict retrieval with a mandatory filter, give the model a search tool, cite only retrieved passages).
 
 ## Purpose
 
@@ -15,10 +15,8 @@ Retrieves passages that satisfy a mandatory filter nothing can bypass, returns t
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-rag lugos-core  # names TBD, not published
+pip install lugos-rag lugos-core
 ```
 
 It needs Python 3.11 or later, and no dependency other than `lugos-core`.
@@ -108,7 +106,7 @@ assert output["passages"][0]["source"] == {"title": "Tides"}
 
 ## API surface
 
-Everything public is listed in `lugos.rag.__all__`; the snapshot is [python/api/rag.pyi](../api/rag.pyi). Options are keyword arguments where the reference takes an options object.
+Everything public is listed in `lugos.rag.__all__`; the snapshot is [python/api/rag.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/rag.pyi). Options are keyword arguments where the reference takes an options object.
 
 - `chunk_markdown(markdown, options)`: the `Chunk`s (`content`, `heading_path`) of a document, in order. `ChunkOptions(size, overlap)` count Unicode code points; sections start at ATX headings outside fenced code, cuts fall on paragraph, line, then word boundaries, and a fenced block is never split.
 - `index_documents(*, embedder, vectors, chunking, documents, signal=None)`: indexes each `SourceDocument` (`document_id`, `text`, `metadata`) unless its fingerprint is unchanged, and returns an `IndexReport` (`indexed`, `unchanged`). Chunk ids are `<document_id>#<index>`; each chunk carries the document's metadata and its `headingPath`. A wrong embedding count raises `LugosError` `embedding_invalid`.
@@ -125,4 +123,4 @@ Everything public is listed in `lugos.rag.__all__`; the snapshot is [python/api/
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/rag/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/rag/LICENSE.fr)).

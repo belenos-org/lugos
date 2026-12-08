@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // FR-LANG41 (ADR 0018, section 8), Python part: the evidence test reads the Python READMEs. Each
-// package README states its purpose, the install line (marked unpublished, names TBD), a minimal
-// example that py-test runs (`python runnable`), the API surface and the non-goals.
+// package README states its purpose, the install line (`pip install lugos-<name>`, the PyPI name:
+// decisions, 8 Dec, "Maintainer: PyPI package READMEs"), a minimal example that py-test runs
+// (`python runnable`), the API surface and the non-goals.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -24,14 +25,15 @@ function sections(markdown: string): Map<string, string> {
 
 /** What a Python README misses, each naming it. */
 function readmeProblems(readme: string, markdown: string, exported: readonly string[]): string[] {
+  const distribution = `lugos-${readme.split('/')[1]}`
   const problems: string[] = []
   const parts = sections(markdown)
   for (const heading of ['Purpose', 'Install', 'Example', 'API surface', 'Non-goals']) {
     if (!(parts.get(heading) ?? '').trim()) problems.push(`${readme}: no "## ${heading}" section`)
   }
   const install = parts.get('Install') ?? ''
-  if (!/not published/i.test(install) || !/TBD/.test(install)) {
-    problems.push(`${readme}: the install line is not marked unpublished, names TBD`)
+  if (!install.includes(`pip install ${distribution}`) || /TBD|not published/i.test(install)) {
+    problems.push(`${readme}: the install line is not pip install ${distribution}`)
   }
   if (!(parts.get('Example') ?? '').includes('```python runnable')) {
     problems.push(`${readme}: the example is not a python runnable block`)
@@ -55,7 +57,7 @@ const packages = readdirSync(join(ROOT, 'python'), { withFileTypes: true })
   .sort()
 
 describe('the Python READMEs', () => {
-  it('FR-LANG41: given python/README.md and a README per implemented Python package, when the evidence test reads the documents, then every package README states the purpose, the install line (marked unpublished, names TBD), a minimal example, the API surface and the non-goals', () => {
+  it('FR-LANG41: given python/README.md and a README per implemented Python package, when the evidence test reads the documents, then every package README states the purpose, the install line (pip install lugos-<name>), a minimal example, the API surface and the non-goals', () => {
     // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     expect(packages).toEqual(
       [
@@ -85,13 +87,13 @@ describe('the Python READMEs', () => {
     expect(problems).toEqual([])
   })
 
-  it('FR-LANG41: given a README missing a section, an unmarked install line, an example that does not run and an API surface missing a name, when the evidence test reads it, then each is named', () => {
+  it('FR-LANG41: given a README missing a section, an install line still marked TBD, an example that does not run and an API surface missing a name, when the evidence test reads it, then each is named', () => {
     const markdown = [
       '# lugos-tools',
       '## Purpose',
       'Tools.',
       '## Install',
-      'pip install lugos-tools',
+      'pip install lugos-tools  # name TBD, not published',
       '## Example',
       '```python',
       'print(1)',
@@ -102,7 +104,7 @@ describe('the Python READMEs', () => {
     expect(readmeProblems('python/tools/README.md', markdown, ['define_tool', 'retrying'])).toEqual(
       [
         'python/tools/README.md: no "## Non-goals" section',
-        'python/tools/README.md: the install line is not marked unpublished, names TBD',
+        'python/tools/README.md: the install line is not pip install lugos-tools',
         'python/tools/README.md: the example is not a python runnable block',
         'python/tools/README.md: the API surface omits retrying',
       ],

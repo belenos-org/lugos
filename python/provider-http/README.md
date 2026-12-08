@@ -1,8 +1,8 @@
 # lugos-provider-http (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/provider-http`](../../typescript/packages/provider-http/README.md); its ported tests replay the reference's cassettes in place.
+> **Status: pre-alpha.** Milestone M15, wave 1. The Python implementation of [`@lugos/provider-http`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/provider-http/README.md); its ported tests replay the reference's cassettes in place.
 
-**Usage tests:** [python/provider-http/tests/usage/](tests/usage), one complete offline program per task (connect an agent to a chat endpoint, an Open Responses endpoint or a Messages endpoint, supply credentials at each request, handle endpoint failures and retries, embed texts, transcribe audio, choose the HTTP transport, …).
+**Usage tests:** [python/provider-http/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/provider-http/tests/usage), one complete offline program per task (connect an agent to a chat endpoint, an Open Responses endpoint or a Messages endpoint, supply credentials at each request, handle endpoint failures and retries, embed texts, transcribe audio, choose the HTTP transport, …).
 
 ## Purpose
 
@@ -10,10 +10,8 @@ An adapter for HTTP inference endpoints in three wire formats (chat completions,
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-provider-http lugos-core  # names TBD, not published
+pip install lugos-provider-http lugos-core
 ```
 
 It needs Python 3.11 or later and depends on `lugos-core` only. Requests go through the `HttpTransport` the caller passes, by default `stdlib_transport()`, built on the standard library's `http.client`.
@@ -84,7 +82,7 @@ Pass `model` to `define_agent` of `lugos.core` rather than streaming it yourself
 
 ## API surface
 
-Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [python/api/provider-http.pyi](../api/provider-http.pyi).
+Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [python/api/provider-http.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/provider-http.pyi).
 
 - `http_provider(*, base_url, transport, name, api_key, headers, body, max_retries, sleep, random, max_tokens_field)`: returns an `HttpProvider`, whose `chat`, `responses`, `messages`, `embedding` and `transcription` methods return the core's `ModelPort`, `EmbeddingPort` and `TranscriptionPort`.
 - `ProviderError`: a failed exchange with the endpoint, a `LugosError` whose `code` is `context_overflow`, `rate_limited`, `quota_exceeded`, `overloaded`, `credentials_unavailable` or `provider_error`, with the HTTP `status` (0 when no response arrived), the endpoint's `provider_code` and `retryable`.
@@ -99,4 +97,4 @@ Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [p
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/provider-http/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/provider-http/LICENSE.fr)).

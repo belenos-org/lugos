@@ -35,3 +35,16 @@ export function pyprojectMetadataProblems(path: string, pyproject: string): stri
   }
   return problems
 }
+
+/**
+ * The problems of one package README as its PyPI page: PyPI resolves no relative link, and the
+ * page of a published version must not say it is unpublished.
+ */
+export function pypiReadmeProblems(path: string, markdown: string): string[] {
+  const problems: string[] = []
+  for (const [, link = ''] of markdown.matchAll(/\]\((?!https?:|mailto:|#)([^)\s]+)\)/g)) {
+    problems.push(`${path}: relative link ${link}`)
+  }
+  if (/not published|TBD/i.test(markdown)) problems.push(`${path}: says it is unpublished`)
+  return problems
+}

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY } from '../lib/layout.ts'
-import { pyprojectMetadataProblems } from '../lib/py-metadata.ts'
+import { pypiReadmeProblems, pyprojectMetadataProblems } from '../lib/py-metadata.ts'
 import { pythonPackageDirectories } from '../lib/size-languages.ts'
 
 const COMPLETE = [
@@ -71,6 +71,33 @@ describe('PyPI metadata of the Python distributions', () => {
     const problems = directories.flatMap((directory) => {
       const path = `python/${directory}/pyproject.toml`
       return pyprojectMetadataProblems(path, readFileSync(join(REPOSITORY, path), 'utf8'))
+    })
+    expect(problems).toEqual([])
+  })
+
+  it('lugos-6cy: given a package README with a relative link and an unpublished status, when it is checked as a PyPI page, then each is named; absolute links and anchors pass', () => {
+    const markdown = [
+      '> **Status: pre-alpha, not published.** See [core](../core/README.md).',
+      '[usage](https://github.com/belenos-org/lugos/tree/main/python/tools/tests/usage)',
+      '[keys](#keys) and [mail](mailto:a@b.c)',
+    ].join('\n')
+    expect(pypiReadmeProblems('p', markdown)).toEqual([
+      'p: relative link ../core/README.md',
+      'p: says it is unpublished',
+    ])
+    expect(
+      pypiReadmeProblems(
+        'p',
+        markdown.replace(', not published', '').replace('../core/README.md', 'https://x.y/z'),
+      ),
+    ).toEqual([])
+  })
+
+  it('lugos-6cy: given every python/*/README.md, when each is checked as its PyPI page, then none has a relative link or an unpublished status', async () => {
+    const directories = await pythonPackageDirectories(REPOSITORY)
+    const problems = directories.flatMap((directory) => {
+      const path = `python/${directory}/README.md`
+      return pypiReadmeProblems(path, readFileSync(join(REPOSITORY, path), 'utf8'))
     })
     expect(problems).toEqual([])
   })

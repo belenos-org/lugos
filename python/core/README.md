@@ -1,8 +1,8 @@
 # lugos-core (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 1. The Python implementation of [`@lugos/core`](../../typescript/packages/core/README.md), which stays the reference: its tests at the spec pin are this package's specification ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md)).
+> **Status: pre-alpha.** Milestone M15, wave 1. The Python implementation of [`@lugos/core`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/core/README.md), which stays the reference: its tests at the spec pin are this package's specification ([ADR 0018](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0018-multi-language-ports.md)).
 
-**Usage tests:** [python/core/tests/usage/](tests/usage), one complete offline program per task, ported from the reference's (answer with a tool, approve a tool call and resume, ask the user a question, cancel a run, continue a conversation, make a run durable, keep a run as JSON, …).
+**Usage tests:** [python/core/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/core/tests/usage), one complete offline program per task, ported from the reference's (answer with a tool, approve a tool call and resume, ask the user a question, cancel a run, continue a conversation, make a run durable, keep a run as JSON, …).
 
 ## Purpose
 
@@ -10,10 +10,8 @@ The agent loop and its contracts: `define_agent` returns an immutable agent whos
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-core  # name TBD, not published
+pip install lugos-core
 ```
 
 It needs Python 3.11 or later and has no runtime dependency. In this repository, `scripts/ci-local.sh install` installs it, editable, in `python/.venv`.
@@ -95,7 +93,7 @@ asyncio.run(main())
 
 ## JSON forms
 
-Every value that crosses a process has the reference's JSON form: camelCase keys, the same `type` tags, absent fields left out. Inside Python, names are `snake_case`; the `*_to_json` and `*_from_json` functions are the only place where camelCase appears, and a reader raises `LugosError` with the code `wire_invalid` for any other form (divergence D-2). A field the reference may leave absent or set to `null` holds `UNSET` when absent and `None` for `null`. A record written here is resumed by the reference, and the other way round ([conformance/fixtures/runs/](../../conformance/fixtures/runs)).
+Every value that crosses a process has the reference's JSON form: camelCase keys, the same `type` tags, absent fields left out. Inside Python, names are `snake_case`; the `*_to_json` and `*_from_json` functions are the only place where camelCase appears, and a reader raises `LugosError` with the code `wire_invalid` for any other form (divergence D-2). A field the reference may leave absent or set to `null` holds `UNSET` when absent and `None` for `null`. A record written here is resumed by the reference, and the other way round ([conformance/fixtures/runs/](https://github.com/belenos-org/lugos/tree/main/conformance/fixtures/runs)).
 
 ## JSON text
 
@@ -110,7 +108,7 @@ assert text == '{"price":12,"stock":{"2":0,"10":1}}'
 
 ## API surface
 
-Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api/core.pyi](../api/core.pyi).
+Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api/core.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/core.pyi).
 
 - **Agents and runs:** `define_agent`, `Agent`, `RunHandle` (iterate it with `async for`, await `run.result`), `RunResult`, `result_from_events`, `Budget`, `Conversation`, `ToolChoice`, `NamedTool`, `OutputSchema`, `StopReason`, `Approvals`.
 - **Events** (`AgentEvent`, one frozen dataclass per variant, consumed with `match`): `RunStarted`, `StepStarted`, `TextDelta`, `ObjectDelta`, `ToolCalled`, `ToolResultReported`, `DecisionMade`, `Interrupted`, `UsageReported`, `RunFinished`, `RunFailed`.
@@ -134,8 +132,8 @@ Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api
 - No storage engine: stores are ports; the memory stores are in `lugos-hitl` and `lugos-testing`.
 - No scheduler, server or dashboard: lugos is a library.
 - No business policy: who may approve, quotas and prices are the caller's hooks.
-- Not a port of the reference's compile-time types: Python checks at run time where the reference relies on the TypeScript checker, and the differences are listed in [conformance/divergences.md](../../conformance/divergences.md).
+- Not a port of the reference's compile-time types: Python checks at run time where the reference relies on the TypeScript checker, and the differences are listed in [conformance/divergences.md](https://github.com/belenos-org/lugos/blob/main/conformance/divergences.md).
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/core/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/core/LICENSE.fr)).

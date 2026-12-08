@@ -1,8 +1,8 @@
 # lugos-otel (Python)
 
-> **Status: pre-alpha, not published.** Milestone M15, wave 2. The Python implementation of [`@lugos/otel`](../../typescript/packages/otel/README.md): spans and metrics of the GenAI semantic conventions `v0.1.0`, the evaluation event and trace propagation, through the caller's own tracer, meter and propagator.
+> **Status: pre-alpha.** Milestone M15, wave 2. The Python implementation of [`@lugos/otel`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/otel/README.md): spans and metrics of the GenAI semantic conventions `v0.1.0`, the evaluation event and trace propagation, through the caller's own tracer, meter and propagator.
 
-**Usage tests:** [python/otel/tests/usage/](tests/usage), one complete offline program per task (trace agent runs, read run outcomes from spans, record message content, redact recorded content, attach caller identity, record the prompt and token details, propagate trace context, record evaluation results, use a traced agent like any agent, bring your own tracer and meter).
+**Usage tests:** [python/otel/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/otel/tests/usage), one complete offline program per task (trace agent runs, read run outcomes from spans, record message content, redact recorded content, attach caller identity, record the prompt and token details, propagate trace context, record evaluation results, use a traced agent like any agent, bring your own tracer and meter).
 
 ## Purpose
 
@@ -12,10 +12,8 @@ This package imports no OpenTelemetry package, and no other dependency than `lug
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-otel lugos-core  # names TBD, not published
+pip install lugos-otel lugos-core
 ```
 
 It needs Python 3.11 or later. The application installs the OpenTelemetry API, SDK and exporter it wants; `lugos-otel` brings none of them.
@@ -93,7 +91,7 @@ The meter side needs no adapter: the API's `Meter`, `Counter` and `Histogram` ha
 
 ## API surface
 
-Everything public is listed in `lugos.otel.__all__`; the snapshot is [python/api/otel.pyi](../api/otel.pyi). The spans, metrics and attributes are the reference's: see [`@lugos/otel`](../../typescript/packages/otel/README.md) for their tables.
+Everything public is listed in `lugos.otel.__all__`; the snapshot is [python/api/otel.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/otel.pyi). The spans, metrics and attributes are the reference's: see [`@lugos/otel`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/otel/README.md) for their tables.
 
 - `traced_agent(agent, *, tracer, clock=None, parent=None, content="none", agent_id=None, prompt=None, redact=None, meter=None, run_attributes=None, carrier=None)`: a `TracedAgent` with the inner agent's name, whose runs re-yield every event unchanged and record spans. `agent` is any `TraceableAgent`: a name and core's `run` signature. Leaving the events early aborts the inner run through a signal of the traced agent's own, never the caller's, and every span still ends.
   - `content="span"` records the run's input and output and the tool calls' arguments and results; `redact`, a `Redact` called with each text and its `RedactWhere`, replaces what must not be recorded.
@@ -114,4 +112,4 @@ Everything public is listed in `lugos.otel.__all__`; the snapshot is [python/api
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/otel/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/otel/LICENSE.fr)).

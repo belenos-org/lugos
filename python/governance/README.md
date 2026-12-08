@@ -1,12 +1,12 @@
 # lugos-governance (Python)
 
-> **Status: pre-alpha, not published.** Milestone M18, wave 3. The Python implementation of [`@lugos/governance`](../../typescript/packages/governance/README.md): scoped views of managed stores, erasure by subject, the audit wrappers of stores, desks and agents, and encrypting stores.
+> **Status: pre-alpha.** Milestone M18, wave 3. The Python implementation of [`@lugos/governance`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/governance/README.md): scoped views of managed stores, erasure by subject, the audit wrappers of stores, desks and agents, and encrypting stores.
 
-**Usage tests:** [python/governance/tests/usage/](tests/usage), one complete offline program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring, seal stored content with your keys).
+**Usage tests:** [python/governance/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/governance/tests/usage), one complete offline program per task (type a store adapter as a managed store, keep tenants apart and forget a subject, audit who decided what, write audit entries as JSON lines, keep your keys in a key ring, seal stored content with your keys).
 
 ## Purpose
 
-Gives an application that embeds lugos the mechanisms its governance needs ([ADR 0017](../../docs/decisions/0017-governance-mechanisms.md)): delete a record, prune records by age, list them with closed filters, separate tenants and record who decided what.
+Gives an application that embeds lugos the mechanisms its governance needs ([ADR 0017](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0017-governance-mechanisms.md)): delete a record, prune records by age, list them with closed filters, separate tenants and record who decided what.
 
 - **Outside the core.** A managed store is an adapter of a core store port (`RunStore`, `ApprovalStore`, `ConversationStore`) that also implements `delete`, `prune` and `list`, each method taking a keyword `scope`. It goes wherever a store goes today; the core does not change. The memory stores of `lugos-hitl` and `lugos-testing` are managed stores.
 - **Mechanisms, not policies.** lugos ships no retention period, sweep, timer, role, key or default tenant: when to prune, what to keep and who may delete are yours.
@@ -15,10 +15,8 @@ Gives an application that embeds lugos the mechanisms its governance needs ([ADR
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-governance lugos-hitl lugos-core  # names TBD, not published
+pip install lugos-governance lugos-hitl lugos-core
 ```
 
 It needs Python 3.11 or later, and no dependency outside lugos. `encrypted` needs an AES-256-GCM of your choice, such as the one of the `cryptography` distribution (see [Keys and encryption](#keys-and-encryption)): lugos ships no cipher.
@@ -66,7 +64,7 @@ asyncio.run(main())
 
 ## API surface
 
-Everything public is listed in `lugos.governance.__all__`; the snapshot is [python/api/governance.pyi](../api/governance.pyi). The entries and their fields are the reference's: see [`@lugos/governance`](../../typescript/packages/governance/README.md).
+Everything public is listed in `lugos.governance.__all__`; the snapshot is [python/api/governance.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/governance.pyi). The entries and their fields are the reference's: see [`@lugos/governance`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/governance/README.md).
 
 - `scoped(store, scope)`: a view of a managed store bound to a `Scope` (a tenant and the `RecordLabels` written on new records): `RunStoreView`, `ApprovalStoreView` or `ConversationStoreView`, each with its core port's methods and the lifecycle methods (`ScopedLifecycle`), none taking a scope. Scoping a view again raises `LugosConfigError`.
 - `forget(stores, *, labels, scope=None)`: deletes every record whose labels include `labels` from the `ForgetStores` (runs first, then approvals, then conversations) and returns the ids per kind (`Forgotten`); empty labels raise `LugosConfigError`.
@@ -103,4 +101,4 @@ Everything public is listed in `lugos.governance.__all__`; the snapshot is [pyth
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/governance/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/governance/LICENSE.fr)).

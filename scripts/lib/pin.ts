@@ -34,12 +34,15 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * other frameworks (decisions, 7 Dec, "Maintainer: documents may name other frameworks"), and
  * the M16 and M18 evidence tests, which learnt that entry when `main` was merged into M18 after
  * the pin moved past them (decisions, 7 Dec, "Maintainer: a window entry outside M18"; 8 Dec,
- * "Maintainer: M18 landing: OUTSIDE_MILESTONES extended").
+ * "Maintainer: M18 landing: OUTSIDE_MILESTONES extended"), and the Python README test, whose
+ * install line became the PyPI name before the first upload (8 Dec, "Maintainer: PyPI package
+ * READMEs").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
   'scripts/test/m16-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/m18-evidence.test.ts': 'Maintainer: a window entry outside M18',
+  'scripts/test/readme-languages.test.ts': 'Maintainer: PyPI package READMEs',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

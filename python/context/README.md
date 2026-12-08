@@ -1,12 +1,12 @@
 # lugos-context (Python)
 
-> **Status: pre-alpha, not published.** Milestone M18, wave 3. The Python implementation of [`@lugos/context`](../../typescript/packages/context/README.md): compaction keeps a long run inside the model's context window with your own summarizer, tool selection offers the model only the tools a step needs with your own rule, and redaction replaces what must not leave the process in each model request with your own function.
+> **Status: pre-alpha.** Milestone M18, wave 3. The Python implementation of [`@lugos/context`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/context/README.md): compaction keeps a long run inside the model's context window with your own summarizer, tool selection offers the model only the tools a step needs with your own rule, and redaction replaces what must not leave the process in each model request with your own function.
 
-**Usage tests:** [python/context/tests/usage/](tests/usage), one complete offline program per task (keep a long run inside the context window, offer only the tools a step needs, redact what a model call sends).
+**Usage tests:** [python/context/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/context/tests/usage), one complete offline program per task (keep a long run inside the context window, offer only the tools a step needs, redact what a model call sends).
 
 ## Purpose
 
-Controls what each model call sends, without forking the agent loop ([ADR 0016](../../docs/decisions/0016-request-hook-and-context-control.md), sections 7 to 9). Each helper returns a `Middleware` whose `prepare_model` hook receives the planned request, its messages and tools, and returns the one to send.
+Controls what each model call sends, without forking the agent loop ([ADR 0016](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0016-request-hook-and-context-control.md), sections 7 to 9). Each helper returns a `Middleware` whose `prepare_model` hook receives the planned request, its messages and tools, and returns the one to send.
 
 - **A view, never stored.** The run's transcript, its state, the save points, the conversation store, the events and the `RunResult` keep the untransformed request; only the model receives the rewritten one.
 - **Mechanisms, not policies.** lugos ships no threshold, tokenizer, summary prompt, detector, pattern, selection rule or ranking: the trigger, the summarizer, the redaction function and the selection rule are yours.
@@ -15,10 +15,8 @@ Controls what each model call sends, without forking the agent loop ([ADR 0016](
 
 ## Install
 
-Not published yet; the distribution names are working names, TBD. Once published:
-
 ```sh
-pip install lugos-context lugos-core  # names TBD, not published
+pip install lugos-context lugos-core
 ```
 
 It needs Python 3.11 or later, and no dependency other than `lugos-core`.
@@ -72,7 +70,7 @@ assert "ada@example.org" not in str([message_to_json(m) for m in model.requests[
 
 ## API surface
 
-Everything public is listed in `lugos.context.__all__`; the snapshot is [python/api/context.pyi](../api/context.pyi). Options are keyword arguments where the reference takes an options object.
+Everything public is listed in `lugos.context.__all__`; the snapshot is [python/api/context.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/context.pyi). Options are keyword arguments where the reference takes an options object.
 
 - `compaction(*, trigger, summarize, keep_steps, chunk_steps, memo, namespace=None, on_usage=None)`: a `Middleware` that replaces the oldest steps of the planned messages with a summary once `trigger` holds. `trigger(view)` gets a `CompactionView` (`messages`, `request_bytes`, the UTF-8 length of the planned messages and tools as JSON, and the run's `usage`); `summarize(head, ctx)` is your async summarizer, given the head and the hook's `PrepareContext`, and returns a `Summary` (`text`, `usage=None`); `on_usage(usage, ctx)` receives that usage, which the run's budget and `RunResult.usage` never count. The last `keep_steps` steps are kept verbatim and the cut moves by whole chunks of `chunk_steps` steps (both integers ≥ 1, else `LugosConfigError`); a step is an assistant message with the messages after it, so a tool call stays with its results. The request sent is `[system, summary, …tail]`, the summary a user message holding exactly your text, and provider data is removed from the tail.
 - `CompactionMemo`: your store of summaries by key, any object with `get(key)` and `set(key, text)` (either may be async); a `dict`, or any `MutableMapping[str, str]`, fits as well. A hit calls neither `summarize` nor `on_usage`. The key holds neither the run nor its context: give two compactions sharing one memo their own `namespace`.
@@ -89,4 +87,4 @@ Everything public is listed in `lugos.context.__all__`; the snapshot is [python/
 
 ## Licence
 
-CeCILL-C, as the rest of lugos ([LICENSE](LICENSE), [LICENSE.fr](LICENSE.fr)).
+CeCILL-C, as the rest of lugos ([LICENSE](https://github.com/belenos-org/lugos/blob/main/python/context/LICENSE), [LICENSE.fr](https://github.com/belenos-org/lugos/blob/main/python/context/LICENSE.fr)).
