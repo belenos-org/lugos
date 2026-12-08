@@ -4,20 +4,21 @@
 """What WebCrypto checks for the reference and the caller's AEAD factory does not.
 
 A factory whose `decrypt` skips the tag, a factory that seals only the known-answer vector, a key
-ring that gives a text key, a plaintext that starts with the UTF-8 byte order mark `TextDecoder`
-drops, and an envelope text with `NaN`, which `JSON.parse` refuses.
+ring that gives a text key or a short key after valid ones, a plaintext that starts with the UTF-8
+byte order mark `TextDecoder` drops, and an envelope text with `NaN`, which `JSON.parse` refuses.
 """
 
 import json
+from collections.abc import Awaitable
 from pathlib import Path
 
-from lugos.core import JsonValue, LugosError, json_text
+from lugos.core import ConversationExchange, JsonValue, LugosError, json_text
 from lugos.governance import EncryptOptions, encrypted
 from lugos.governance._runtime.cipher import Place, open_sealed, seal
-from lugos.testing import OfflineAsyncTestCase, memory_conversation_store
+from lugos.testing import OfflineAsyncTestCase, fixed_clock, memory_conversation_store
 
 from ..support.aes_gcm import AesGcm
-from ..support.keys import Ring, one_key
+from ..support.keys import Ring, aes, one_key, sealing
 
 PLACE = Place("conversation", "c", "input:r")
 CAVP = (
@@ -131,6 +132,17 @@ class FailsToSeal(AesGcm):
         return super().encrypt(nonce, data, associated_data)
 
 
+async def code_of(action: Awaitable[object]) -> str:
+    """Return the code of the `LugosError` that `action` raises, or the name of another error."""
+    try:
+        await action
+    except LugosError as error:
+        return error.code
+    except Exception as error:
+        return type(error).__name__
+    return "nothing raised"
+
+
 class CipherChecksTest(OfflineAsyncTestCase):
     """The factory check, the key check, and what the reference's decoders accept and refuse."""
 
@@ -171,6 +183,30 @@ class CipherChecksTest(OfflineAsyncTestCase):
         with self.assertRaises(LugosError) as raised:
             await open_sealed(sealed, ring, AesGcm, None, PLACE)
         self.assertEqual(raised.exception.code, "config_invalid")
+
+    async def test_short_key_after_a_valid_one(self) -> None:
+        """Given one store that sealed under 32-byte keys, when the ring's current key moves to a
+        16-byte key and a value is written, then when the ring gives 16 bytes for a key id it
+        sealed under and the store is read, then both fail with config_invalid and nothing is
+        written
+        """
+        ring = Ring({"k1": aes(), "k2": aes()}, "k1")
+        inner = memory_conversation_store(fixed_clock(0))
+        conversations = encrypted(inner, sealing(ring))
+        await conversations.append("c", ConversationExchange(run_id="r1", input="a", output="b"))
+        ring.use("k2")
+        await conversations.append("c", ConversationExchange(run_id="r2", input="c", output="d"))
+        opened = await conversations.load("c", 2)
+        self.assertEqual([held.run_id for held in opened], ["r1", "r2"])
+
+        ring.keys["k3"] = aes()[:16]
+        ring.use("k3")
+        exchange = ConversationExchange(run_id="r3", input="e", output="f")
+        self.assertEqual(await code_of(conversations.append("c", exchange)), "config_invalid")
+        self.assertEqual(len(await inner.load("c", 3)), 2)
+
+        ring.keys["k2"] = ring.keys["k2"][:16]
+        self.assertEqual(await code_of(conversations.load("c", 2)), "config_invalid")
 
     async def test_byte_order_mark(self) -> None:
         """FR-PRT12: given a plaintext that starts with a UTF-8 byte order mark, when it is
