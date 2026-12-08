@@ -5,9 +5,12 @@
 //! The core's cost per step does not grow with the run's length (M16, ADR 0020 §8): the run
 //! shares its history with each request instead of copying it. The cost is the CPU time of the
 //! thread that drives the run (the runtime starts no thread), so that a loaded machine, where the
-//! thread waits for a processor, does not fail it; where the system gives no thread CPU time, the
-//! elapsed time stands in. The model drops each request it receives, as a provider that has sent
-//! it does, so that the history is shared with nothing that outlives the step.
+//! thread waits for a processor, does not fail it; where the system gives no thread CPU time (off
+//! Linux), the elapsed time stands in, as FR-FU13 says, so the bounds still hold there on an idle
+//! machine. Each size takes the median of three runs, so that one slow sample does not decide.
+//! The model drops each request it receives, as a provider that has sent it does, so that the
+//! history is shared with nothing that outlives the step. Out of this test's scope (ADR 0020 §8):
+//! a durable run's checkpoints still copy the history at each save point.
 
 mod support;
 
@@ -64,13 +67,20 @@ fn run_cost(steps: u64) -> Duration {
     }
 }
 
+/// The median cost of three runs of `steps` steps.
+fn median_cost(steps: u64) -> Duration {
+    let mut costs = [run_cost(steps), run_cost(steps), run_cost(steps)];
+    costs.sort();
+    costs[1]
+}
+
 /// FR-FU13: given a model that calls a tool at every step and drops each request, when a
 /// 10,000-step run and a 20,000-step run execute, then the first takes under 5 s of thread CPU
 /// time and the second under 2.6 times the first
 #[test]
 fn the_step_cost_does_not_grow_with_the_run() {
-    let ten = run_cost(10_000);
+    let ten = median_cost(10_000);
     assert!(ten < Duration::from_secs(5), "10,000 steps took {ten:?} of CPU time");
-    let twenty = run_cost(20_000);
+    let twenty = median_cost(20_000);
     assert!(twenty < ten.mul_f64(2.6), "20,000 steps took {twenty:?}, 10,000 took {ten:?}");
 }
