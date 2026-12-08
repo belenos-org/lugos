@@ -365,6 +365,156 @@
           "key": "4908998355594b7e15a283013577eed76b3a8619d09df849f86756b8fe2cc854"
         }
       ]
+    },
+    {
+      "name": "a tool choice naming the end tool, with a temperature and a seed",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "weather",
+          "budget": {
+            "maxSteps": 2
+          },
+          "toolChoice": {
+            "type": "tool",
+            "name": "finish"
+          },
+          "endOn": "finish",
+          "tools": [
+            {
+              "name": "finish",
+              "description": "Gives the final answer.",
+              "inputSchema": {
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": {
+                    "answer": "Lyon"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:named",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "finish",
+                "input": "{\"answer\":\"Lyon\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "sampling": {
+          "temperature": 0.7,
+          "seed": 42
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Which city is on the Rhône?"
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:named\",{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Which city is on the Rhône?\"}]}],\"tools\":[{\"name\":\"finish\",\"description\":\"Gives the final answer.\",\"inputSchema\":{\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}}],\"toolChoice\":{\"type\":\"tool\",\"name\":\"finish\"},\"responseFormat\":{\"type\":\"text\"},\"temperature\":0.7,\"seed\":42}]",
+          "key": "53c058a8149b792533d9878b0f1e0e838b794ff0a38396013492204b5ae726a4"
+        }
+      ]
+    },
+    {
+      "name": "a JSON response format and an output limit, with temperature 0 and seed 0",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "extractor",
+          "instructions": "Answer in JSON.",
+          "budget": {
+            "maxSteps": 1,
+            "maxOutputTokens": 64
+          },
+          "output": {
+            "schema": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "type": "object"
+            }
+          },
+          "tools": [],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:json",
+          "turns": [
+            [
+              {
+                "type": "text-delta",
+                "delta": "{\"city\":\"Lyon\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "sampling": {
+          "temperature": 0,
+          "seed": 0
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Which city is on the Rhône?"
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:json\",{\"messages\":[{\"role\":\"system\",\"content\":\"Answer in JSON.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Which city is on the Rhône?\"}]}],\"tools\":[],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"json\",\"schema\":{\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"],\"type\":\"object\"}},\"maxOutputTokens\":64,\"temperature\":0,\"seed\":0}]",
+          "key": "c461c9f4ed92c64acba2c952bd418377b56d68782b192fc2a79324ff4e440152"
+        }
+      ]
     }
   ]
 }

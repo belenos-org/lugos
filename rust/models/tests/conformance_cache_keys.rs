@@ -11,6 +11,9 @@
 //! its keys differ (divergence D-37). In every scenario, that one included, two model calls share a
 //! key exactly when the fixture's do and when this crate's JSON texts of their model id and request
 //! are the same. No SHA-256 is public to these tests, so a key is not recomputed from that text.
+//! A setup's `sampling` is what a caller's port wrapping `cached_model` sets on each request the
+//! core builds (the core sets no temperature and no seed), and its agent's `output` schema accepts
+//! any answer as it is.
 
 mod support;
 
@@ -18,8 +21,8 @@ use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::stream::BoxStream;
 use lugos_core::{
-    AgentOptions, BoxError, Budget, ModelPort, ModelRequest, ModelStreamPart, RunOptions,
-    StopReason, Tool, ToolSpec, define_agent, json_text,
+    AgentOptions, BoxError, Budget, ModelPort, ModelRequest, ModelStreamPart, OutputSchema,
+    RunOptions, StopReason, Tool, ToolSpec, define_agent, json_text,
 };
 use lugos_models::{CachedModelOptions, ModelCache, cached_model};
 use lugos_testing::{canonical, fake_model, fixed_clock, sequential_ids};
@@ -97,6 +100,29 @@ impl ModelPort for Recording {
     }
 }
 
+/// The port `inner`, given each request with the setup's temperature and seed.
+struct Sampled {
+    inner: Arc<dyn ModelPort>,
+    temperature: Option<f64>,
+    seed: Option<i64>,
+}
+
+impl ModelPort for Sampled {
+    fn id(&self) -> &str {
+        self.inner.id()
+    }
+
+    fn stream(&self, mut request: ModelRequest) -> BoxStream<'static, ModelStreamPart> {
+        if self.temperature.is_some() {
+            request.temperature = self.temperature;
+        }
+        if self.seed.is_some() {
+            request.seed = self.seed;
+        }
+        self.inner.stream(request)
+    }
+}
+
 fn number(value: &Value) -> u64 {
     value.as_u64().expect("a whole number")
 }
@@ -131,7 +157,7 @@ fn each_scenario_gives_the_reference_keys() {
     let fixture: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("the fixture")).expect("JSON");
     let scenarios = fixture["scenarios"].as_array().expect("the scenarios");
-    assert_eq!(scenarios.len(), 4);
+    assert_eq!(scenarios.len(), 6);
     for scenario in scenarios {
         let (name, setup) = (scenario["name"].as_str().expect("a name"), &scenario["setup"]);
         let agent_setup = &setup["agent"];
@@ -142,12 +168,22 @@ fn each_scenario_gives_the_reference_keys() {
             Arc::new(Recording { inner: Arc::new(scripted), requests: Mutex::default() });
         let cache = Arc::new(Missing::default());
         let model = cached_model(recording.clone(), cache.clone(), CachedModelOptions::default());
+        let sampling = &setup["sampling"];
+        let model: Arc<dyn ModelPort> = if sampling.is_null() {
+            Arc::new(model)
+        } else {
+            let (temperature, seed) = (sampling["temperature"].as_f64(), sampling["seed"].as_i64());
+            Arc::new(Sampled { inner: Arc::new(model), temperature, seed })
+        };
 
         let mut options = AgentOptions::default();
         options.name = agent_setup["name"].as_str().expect("a name").to_owned();
         options.instructions = agent_setup["instructions"].as_str().map(str::to_owned);
         options.tool_choice = serde_json::from_value(agent_setup["toolChoice"].clone()).ok();
         options.end_on = agent_setup["endOn"].as_str().map(str::to_owned);
+        options.output = agent_setup["output"]["schema"]
+            .as_object()
+            .map(|schema| OutputSchema::new(schema.clone(), Ok));
         options.tools = tools(&agent_setup["tools"]);
         let clock = &agent_setup["clock"];
         options.clock =
@@ -156,7 +192,7 @@ fn each_scenario_gives_the_reference_keys() {
         options.ids = Some(Arc::new(sequential_ids(prefix)));
         let mut budget = Budget::new(number(&agent_setup["budget"]["maxSteps"]));
         budget.max_output_tokens = agent_setup["budget"]["maxOutputTokens"].as_u64();
-        let agent = define_agent(Arc::new(model), budget, options).expect("a valid agent");
+        let agent = define_agent(model, budget, options).expect("a valid agent");
         let input = setup["input"].as_str().expect("an input");
         let handle = agent.run(input, RunOptions::default()).expect("the run starts");
         let result = futures::executor::block_on(handle.result());

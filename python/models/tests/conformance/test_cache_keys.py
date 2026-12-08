@@ -7,11 +7,14 @@ Each scenario's `setup` is a scripted run; it is replayed with the Python core, 
 being `cached_model` with the default key over the scripted port and a cache that always misses.
 Each model call's request text (`[port id, request JSON]`) and key must equal the fixture's, byte
 for byte, in every scenario: Python keeps the keys of a JSON object in their order, so the
-scenario marked `d9` (D-9, Rust only) is exact here too.
+scenario marked `d9` (D-9, Rust only) is exact here too. A setup's `sampling` is what a caller's
+port wrapping `cached_model` sets on each request the core builds (the core sets no temperature and
+no seed), and its agent's `output` schema accepts any answer as it is.
 """
 
 import json
 from collections.abc import AsyncIterator, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import get_args
 
@@ -23,11 +26,13 @@ from lugos.core import (
     ModelRequest,
     ModelStreamPart,
     NamedTool,
+    OutputSchema,
     Tool,
     ToolChoice,
     ToolContext,
     ToolError,
     ToolErrorCode,
+    Valid,
     define_agent,
     json_text,
     stream_part_from_json,
@@ -107,6 +112,40 @@ def tool_choice(value: JsonValue | None) -> ToolChoice | None:
             return NamedTool(name=as_str(as_object(value)["name"]))
 
 
+def accepted(value: JsonValue) -> Valid[JsonValue]:
+    """Accept any answer as it is."""
+    return Valid(value=value)
+
+
+def output(value: JsonValue | None) -> OutputSchema | None:
+    """Return the agent's output schema, if the setup names one."""
+    if value is None:
+        return None
+    return OutputSchema(schema=dict(as_object(as_object(value)["schema"])), validate=accepted)
+
+
+class Sampled:
+    """The port `inner`, given each request with the setup's temperature and seed."""
+
+    def __init__(self, inner: ModelPort, sampling: Mapping[str, JsonValue]) -> None:
+        """Keep the port and the fields."""
+        self.id = inner.id
+        self._inner = inner
+        temperature, seed = sampling.get("temperature"), sampling.get("seed")
+        if isinstance(temperature, bool) or not isinstance(temperature, (int, float, type(None))):
+            raise AssertionError(f"expected a temperature, got {temperature!r}")
+        self._temperature = None if temperature is None else float(temperature)
+        self._seed = None if seed is None else as_int(seed)
+
+    def stream(self, request: ModelRequest, signal: AbortSignal) -> AsyncIterator[ModelStreamPart]:
+        """Set the fields the setup gives, then stream."""
+        if self._temperature is not None:
+            request = replace(request, temperature=self._temperature)
+        if self._seed is not None:
+            request = replace(request, seed=self._seed)
+        return self._inner.stream(request, signal)
+
+
 class Recording:
     """The port `inner`, recording the text the default key hashes for each request it streams."""
 
@@ -148,7 +187,7 @@ class CacheKeysTest(OfflineAsyncTestCase):
         """
         fixture = as_object(json.loads(FIXTURE.read_text("utf-8")))
         scenarios = as_list(fixture["scenarios"])
-        self.assertEqual(len(scenarios), 4)
+        self.assertEqual(len(scenarios), 6)
         for each in scenarios:
             scenario = as_object(each)
             with self.subTest(scenario=scenario["name"]):
@@ -166,17 +205,21 @@ class CacheKeysTest(OfflineAsyncTestCase):
                 port = Recording(fake_model(turns, id=as_str(model["id"])), requests)
                 max_output = budget.get("maxOutputTokens")
                 instructions = agent.get("instructions")
+                sampling = setup.get("sampling")
+                cached = cached_model(port, cache)
+                model_port = cached if sampling is None else Sampled(cached, as_object(sampling))
                 end_on = agent.get("endOn")
                 result = (
                     await define_agent(
                         name=as_str(agent["name"]),
                         instructions=None if instructions is None else as_str(instructions),
-                        model=cached_model(port, cache),
+                        model=model_port,
                         tools=[stub(as_object(tool)) for tool in as_list(agent["tools"])],
                         budget=Budget(
                             max_steps=as_int(budget["maxSteps"]),
                             max_output_tokens=None if max_output is None else as_int(max_output),
                         ),
+                        output=output(agent.get("output")),
                         tool_choice=tool_choice(agent.get("toolChoice")),
                         end_on=None if end_on is None else as_str(end_on),
                         clock=fixed_clock(as_int(clock["start"]), as_int(clock["step"])),

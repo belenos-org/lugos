@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // The scripted runs of the wave-3 fixtures (ADR 0021, section 3), in a closed data vocabulary
-// that a port's replay reads: the agent's name, instructions, budget and tool choice; the
-// scripted model's id and turns; stub tools whose calls (by call id) return a value or an error
-// result, some needing approval; middleware that decides on one tool by name; the clock and the
-// id prefix; the input. No concurrency: each turn calls at most one tool, so the runs are exact.
+// that a port's replay reads: the agent's name, instructions, budget, tool choice and output
+// schema (whose answers are accepted as they are); the scripted model's id and turns; stub tools
+// whose calls (by call id) return a value or an error result, some needing approval; middleware
+// that decides on one tool by name; the clock and the id prefix; the input. No concurrency: each turn calls at most one tool, so the runs are exact.
 import {
+  type Agent,
   type AgentConfig,
   type Budget,
   type Decision,
   defineAgent,
   type HookName,
+  type JsonSchema,
   type Middleware,
   type ModelPort,
   type ModelStreamPart,
@@ -40,6 +42,8 @@ export type AgentSetup = {
   readonly instructions?: string
   readonly budget: Budget
   readonly toolChoice?: ToolChoice
+  /** The JSON Schema of a structured answer; any answer is accepted as it is. */
+  readonly output?: { readonly schema: JsonSchema }
   /** The end tool: a run whose tool choice is `required` ends when it returns. */
   readonly endOn?: string
   readonly tools: readonly StubTool[]
@@ -85,8 +89,8 @@ export function agentOf(
   model: ModelPort,
   prefix: string,
   middleware: readonly Middleware[] = [],
-) {
-  const { tools, decisions = [], clock, ...rest } = agent
+): Agent<unknown, unknown> {
+  const { tools, decisions = [], clock, output, ...rest } = agent
   const config: AgentConfig & { readonly output?: undefined } = {
     ...rest,
     model,
@@ -95,7 +99,17 @@ export function agentOf(
     clock: fixedClock(clock.start, clock.step),
     ids: sequentialIds(prefix),
   }
-  return defineAgent(config)
+  if (output === undefined) return defineAgent(config)
+  const { endOn, ...answered } = config
+  if (endOn !== undefined) throw new Error('endOn and output exclude each other')
+  const validate = {
+    '~standard': {
+      version: 1,
+      vendor: 'lugos-conformance',
+      validate: (value: unknown) => ({ value }),
+    },
+  } as const
+  return defineAgent({ ...answered, output: { schema: output.schema, validate } })
 }
 
 /** The scripted port of `setup`. */

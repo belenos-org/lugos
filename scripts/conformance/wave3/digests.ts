@@ -4,12 +4,14 @@
 // default keys of `cachedModel` for the model calls of scripted runs, as the reference core
 // builds each request. Each scenario's `setup` is a run in the vocabulary of `runs.ts`; its
 // agent's model is `cachedModel(port, cache)` with the default key, over the scripted port of
-// `setup.model` and a cache that always misses. Each entry of `calls` is one model call, in
-// order: `request`, the text `JSON.stringify([port.id, request without signal])` the reference
-// hashes, and `key`, the lowercase hex SHA-256 of its UTF-8, as `cache.get` received it. A port
-// replays the scenario with its own core and compares each key (and request text). Every
-// caller JSON value (tool schemas, tool inputs and outputs) has sorted keys, but in the scenario
-// marked `d9` (D-9).
+// `setup.model` and a cache that always misses. The core sets no temperature and no seed, so a
+// setup's optional `sampling` is what a caller's port wrapping `cachedModel` adds to each request
+// the core builds: `temperature`, then `seed`, after the core's fields. Each entry of `calls` is
+// one model call, in order: `request`, the text `JSON.stringify([port.id, request without
+// signal])` the reference hashes, and `key`, the lowercase hex SHA-256 of its UTF-8, as
+// `cache.get` received it. A port replays the scenario with its own core and compares each key
+// (and request text). Every caller JSON value (tool schemas, tool inputs and outputs, the output
+// schema) has sorted keys, but in the scenario marked `d9` (D-9).
 import { createHash } from 'node:crypto'
 import type { JsonValue, ModelPort } from '@lugos/core'
 import { cachedModel, type ModelCache } from '@lugos/models'
@@ -19,10 +21,13 @@ const SOURCE = 'packages/models/test/acceptance/cached-model.test.ts'
 const TITLE =
   'FR-RES17: given the default key, when a request streams, then the key is the SHA-256 hex digest of JSON.stringify([port.id, request without signal])'
 
+/** The sampling fields a caller's wrapper sets on each request. */
+export type Sampling = { readonly temperature?: number; readonly seed?: number }
+
 export type CacheKeyScenario = {
   readonly name: string
   readonly d9: boolean
-  readonly setup: RunSetup
+  readonly setup: RunSetup & { readonly sampling?: Sampling }
   readonly calls: readonly { readonly request: string; readonly key: string }[]
 }
 
@@ -146,6 +151,63 @@ const SCENARIOS: readonly Omit<CacheKeyScenario, 'calls'>[] = [
       input: 'Weather in Lyon?',
     },
   },
+  {
+    name: 'a tool choice naming the end tool, with a temperature and a seed',
+    d9: false,
+    setup: {
+      agent: {
+        name: 'weather',
+        budget: { maxSteps: 2 },
+        toolChoice: { type: 'tool', name: 'finish' },
+        endOn: 'finish',
+        tools: [
+          {
+            name: 'finish',
+            description: 'Gives the final answer.',
+            inputSchema: {
+              properties: { answer: { type: 'string' } },
+              required: ['answer'],
+              type: 'object',
+            },
+            effect: 'read',
+            calls: { 'call-1': { value: { answer: 'Lyon' } } },
+          },
+        ],
+        clock: { start: 1_000, step: 1 },
+      },
+      model: {
+        id: 'scripted:named',
+        turns: [toolReply('call-1', 'finish', { answer: 'Lyon' })],
+      },
+      sampling: { temperature: 0.7, seed: 42 },
+      ids: { prefix: 'run-' },
+      input: 'Which city is on the Rhône?',
+    },
+  },
+  {
+    name: 'a JSON response format and an output limit, with temperature 0 and seed 0',
+    d9: false,
+    setup: {
+      agent: {
+        name: 'extractor',
+        instructions: 'Answer in JSON.',
+        budget: { maxSteps: 1, maxOutputTokens: 64 },
+        output: {
+          schema: {
+            properties: { city: { type: 'string' } },
+            required: ['city'],
+            type: 'object',
+          },
+        },
+        tools: [],
+        clock: { start: 1_000, step: 1 },
+      },
+      model: { id: 'scripted:json', turns: [textReply('{"city":"Lyon"}')] },
+      sampling: { temperature: 0, seed: 0 },
+      ids: { prefix: 'run-' },
+      input: 'Which city is on the Rhône?',
+    },
+  },
 ]
 
 /** The port `inner`, recording the text the default key hashes for each request it streams. */
@@ -157,6 +219,19 @@ function recording(inner: ModelPort, requests: string[]): ModelPort {
       requests.push(text([inner.id, rest]))
       return inner.stream(request)
     },
+  }
+}
+
+/** The port `inner`, given each request with `sampling`'s fields after the core's. */
+function sampled(inner: ModelPort, { temperature, seed }: Sampling): ModelPort {
+  return {
+    id: inner.id,
+    stream: (request) =>
+      inner.stream({
+        ...request,
+        ...(temperature !== undefined && { temperature }),
+        ...(seed !== undefined && { seed }),
+      }),
   }
 }
 
@@ -174,7 +249,8 @@ export async function cacheKeyScenarios(): Promise<CacheKeyScenario[]> {
       },
       set: async () => {},
     }
-    const model = cachedModel(recording(modelOf(setup.model), requests), cache)
+    const cached = cachedModel(recording(modelOf(setup.model), requests), cache)
+    const model = setup.sampling === undefined ? cached : sampled(cached, setup.sampling)
     const result = await agentOf(setup.agent, model, setup.ids.prefix).run(setup.input).result
     if (result.stopReason !== 'end') throw new Error(`${scenario.name}: ${result.stopReason}`)
     if (keys.length !== requests.length || keys.length !== setup.model.turns.length) {
