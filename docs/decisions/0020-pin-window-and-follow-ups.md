@@ -76,6 +76,18 @@ A resume served with `release` calls it once, after the run's terminal event, wh
 
 Otherwise `release` is never called, as before. **Limit:** a non-durable resume that approved a tool call and is refused, even before its first pull (the most common case of `lugos-u9c`), still keeps its claim, and the caller releases it after checking, as the governance guide shows today; the handler cannot tell that case from fact 8's. The handler reads only core events and the resume it was given, never a governance code, so `@lugos/ag-ui` keeps its single edge to the core. A release that rejects is ignored, as today. The option's documented contract ("never otherwise") is amended to this rule.
 
+**Note (8 December 2026, `lugos-1uq`): the durable branch has a hole, and its fence is misdescribed.** A reproduction with the real core, `auditedAgent`, the durable hitl desk and the handler (`docs/context/usage/m16-1uq-release-repro.md`) finds:
+
+- **No save moves the version.** Only `acquire` does. What fences `release` is a dropped lease (end and interrupt saves) or a checkpoint that has moved past the tool.
+- **N-3's case is fenced.** One approved `read` call, then a failing end save: the `model` checkpoint, written while the inner run drains, holds the tool result, so the reopened claim resumes past it.
+- **The hole: an approved `read` tool runs again on the next resume** when nothing written after the claim survives. Two cases do it:
+  - the store fails during the resume, so the `model` checkpoint is lost;
+  - the batch is still open when the decision is refused (two approved calls, one still running), and the end save fails.
+
+  In both, the record keeps its interrupt state and lease, the desk's `release` reopens the claim, and the next resume reruns the call.
+
+A begin save keeps the lease too: a `write` or `external` tool is not fenced by it either, though its journal entry should turn the rerun into an `outcomeUnknown` approval (read from the code, not run). The case needs a run-store failure during the resume. The fix changes this section's rule and is the maintainer's to decide (`lugos-1uq` follow-up).
+
 ### 5. The Elysia plugin reports its own refusals through `approvals.onRefusal`
 
 `LugosApprovals` gains an optional `onRefusal(refusal)`, called once for each resume the plugin refuses before the approval desk: a record of another agent's run (404), a refusal of the resume plan (400, 403, 404 or 409) and a refusal by `canAnswer` (403). The refusal carries the HTTP `status`, the `actor`, the `runId` when one run is known, and the `requestIds` of the answers. It is awaited before the response; if it throws or rejects, the plugin answers 500 and the desk is not called (fail-closed, as an audit sink). Not reported: refusals the desk writes (an audited desk audits them), the caller's own `Response`s from `actor` or `start`, and a `canAnswer` that throws (a 500, not a refusal). The plugin's option check validates `onRefusal` as a function when present, beside the required hooks. The name follows the event: the plugin does not depend on `@lugos/governance`, and a caller maps a refusal to an audit entry in its own code. ADR 0017's working name `onAudit` is not used, because the plugin audits nothing.
