@@ -8,7 +8,9 @@
 //! always misses; each model call's key must equal the fixture's byte for byte, which, since it is
 //! the SHA-256 of the request text, means the text is the reference's too. The scenario marked
 //! `d9` holds objects whose keys the reference keeps unsorted: its requests are equal as JSON, and
-//! its keys differ (divergence D-37).
+//! its keys differ (divergence D-37). In every scenario, that one included, two model calls share a
+//! key exactly when the fixture's do and when this crate's JSON texts of their model id and request
+//! are the same. No SHA-256 is public to these tests, so a key is not recomputed from that text.
 
 mod support;
 
@@ -17,7 +19,7 @@ use futures::future::BoxFuture;
 use futures::stream::BoxStream;
 use lugos_core::{
     AgentOptions, BoxError, Budget, ModelPort, ModelRequest, ModelStreamPart, RunOptions,
-    StopReason, Tool, ToolSpec, define_agent,
+    StopReason, Tool, ToolSpec, define_agent, json_text,
 };
 use lugos_models::{CachedModelOptions, ModelCache, cached_model};
 use lugos_testing::{canonical, fake_model, fixed_clock, sequential_ids};
@@ -25,6 +27,36 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use support::{StubTool, lock};
+
+/// Checks that two model calls of a scenario, the one marked d9 included, share a key exactly
+/// when the fixture's share one, and exactly when this crate's JSON texts of their model id and
+/// request (`json_text`, the D-37 form) are the same.
+fn shared_keys(
+    name: &str,
+    keys: &[String],
+    calls: &[Value],
+    id: &Value,
+    requests: &[ModelRequest],
+) {
+    let texts: Vec<String> = requests
+        .iter()
+        .map(|request| {
+            json_text(&Value::Array(vec![id.clone(), serde_json::to_value(request).expect("JSON")]))
+        })
+        .collect();
+    for i in 0..keys.len() {
+        for j in i + 1..keys.len() {
+            let at = format!("{name}, calls {} and {}", i + 1, j + 1);
+            let shared = keys[i] == keys[j];
+            assert_eq!(
+                shared,
+                calls[i]["key"] == calls[j]["key"],
+                "{at}: shared as in the fixture"
+            );
+            assert_eq!(shared, texts[i] == texts[j], "{at}: shared as the request texts are");
+        }
+    }
+}
 
 /// A cache that always misses and records each key it is asked.
 #[derive(Default)]
@@ -134,6 +166,7 @@ fn each_scenario_gives_the_reference_keys() {
         let (keys, requests) = (lock(&cache.0).clone(), lock(&recording.requests).clone());
         assert_eq!((keys.len(), requests.len()), (calls.len(), calls.len()), "{name}");
         let d9 = scenario["d9"] == Value::Bool(true);
+        shared_keys(name, &keys, calls, &setup["model"]["id"], &requests);
         for ((call, key), request) in calls.iter().zip(&keys).zip(&requests) {
             let text = call["request"].as_str().expect("a request text");
             let expected: Value = serde_json::from_str(text).expect("JSON");

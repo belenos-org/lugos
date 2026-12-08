@@ -8,7 +8,10 @@
 //! compared with the fixture's `JSON.stringify` text, byte for byte. The memo key is this crate's
 //! SHA-256 of the head's text. In a case marked `d9`, a caller JSON object's keys are not sorted:
 //! a `serde_json::Value` keeps them sorted (divergence D-9), so its texts are compared as parsed
-//! JSON, tool call inputs included, and its memo keys, the digest of a text in another key order, are not compared.
+//! JSON, tool call inputs included, and its memo keys, the digest of a text in another key order,
+//! are not compared with the fixture's: each is present exactly when the fixture's is, and two
+//! model calls share one exactly when the fixture's and the heads this crate recorded do. No
+//! SHA-256 is public to these tests, so a memo key is not recomputed from its head.
 
 mod support;
 
@@ -84,6 +87,36 @@ fn compare(name: &str, d9: bool, recorded: &[Value], expected: &[Value], texts: 
             } else if !(d9 && field == "memoKey") {
                 assert_eq!(&got[field], value, "{at}");
             }
+        }
+    }
+}
+
+/// Checks the memo keys of a case, the one marked d9 included, whose keys are not the fixture's
+/// (D-9): a model call has a key exactly when the fixture's has one; each key is a lowercase hex
+/// SHA-256; and two model calls share a key exactly when the fixture's share one, and exactly when
+/// the heads this crate recorded for them are the same text.
+fn memo_keys(name: &str, recorded: &[Value], expected: &[Value]) {
+    let keys: Vec<(&Value, &Value, &Value)> = recorded
+        .iter()
+        .zip(expected)
+        .map(|(got, want)| (&got["memoKey"], &want["memoKey"], &got["head"]))
+        .collect();
+    for (index, (got, want, _)) in keys.iter().enumerate() {
+        let at = format!("{name}, call {}: memoKey", index + 1);
+        assert_eq!(got.is_null(), want.is_null(), "{at}: {got} where the fixture has {want}");
+        if let Some(key) = got.as_str() {
+            let hex =
+                key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+            assert!(key.len() == 64 && hex, "{at}: {key} is not a lowercase hex SHA-256");
+        }
+    }
+    let keyed: Vec<(usize, &(&Value, &Value, &Value))> =
+        keys.iter().enumerate().filter(|(_, (got, _, _))| !got.is_null()).collect();
+    for (first, (i, (got_i, want_i, head_i))) in keyed.iter().enumerate() {
+        for (j, (got_j, want_j, head_j)) in &keyed[first + 1..] {
+            let at = format!("{name}, calls {} and {}: memoKey", i + 1, j + 1);
+            assert_eq!(got_i == got_j, want_i == want_j, "{at}: shared as in the fixture");
+            assert_eq!(got_i == got_j, head_i == head_j, "{at}: shared as the heads are");
         }
     }
 }
@@ -169,6 +202,7 @@ fn compaction_replays_the_fixture() {
         assert_eq!(result.stop_reason, Some(StopReason::End), "{name}");
         let recorded = calls.lock().expect("unpoisoned").clone();
         let expected = case["calls"].as_array().expect("calls");
+        memo_keys(name, &recorded, expected);
         compare(name, d9, &recorded, expected, &["before", "after", "head"]);
     }
 }
