@@ -3,10 +3,18 @@
 //! Ports: none
 //!
 //! SHA-256, written by hand, against the test vectors of FIPS 180-4 (the NIST examples for
-//! SHA-256: one block, two blocks, the 896-bit message and a million `a`) and the empty text.
+//! SHA-256: one block, two blocks, the 896-bit message and a million `a`) and the empty text; and
+//! the drivers of a queue, which the crate's public API cannot reach.
 
 use super::hash::{request_text, sha256};
+use super::report::Queue;
+use futures::future::{self, FutureExt};
+use futures::task::{self, ArcWake};
 use lugos_core::ModelRequest;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, mpsc};
+use std::task::Context;
+use std::time::Duration;
 
 /// The digests of the FIPS 180-4 examples and of the empty text, in lower-case hexadecimal.
 #[test]
@@ -41,4 +49,48 @@ fn request_text_writes_numbers_as_ecmascript() {
         request_text("p", &request),
         r#"["p",{"messages":[],"tools":[],"toolChoice":"auto","responseFormat":{"type":"text"},"maxOutputTokens":5,"temperature":1e+21,"seed":-3}]"#
     );
+}
+
+/// Counts the times it is woken.
+#[derive(Default)]
+struct Wakes(AtomicUsize);
+
+impl ArcWake for Wakes {
+    fn wake_by_ref(wakes: &Arc<Self>) {
+        wakes.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// Queued work that drives its own queue puts a waker of the queue's among its drivers; waking the
+/// drivers wakes it, and so the drivers again, which must not wait on the lock it holds (N-13).
+#[test]
+fn queued_work_driving_its_own_queue_does_not_block() {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let queue = Arc::new(Queue::default());
+        let own = Arc::clone(&queue);
+        queue.push(async move { own.drain().await }.boxed());
+        let pending = Arc::clone(&queue).drain().now_or_never().is_none();
+        queue.push(future::ready(()).boxed());
+        sender.send(pending).ok();
+    });
+    let pending = receiver.recv_timeout(Duration::from_secs(10));
+    assert_eq!(pending, Ok(true), "drain() waits on the inner driver, and push() returns");
+}
+
+/// A driver polled again with the same waker is kept once, so queued work wakes it once (N-15).
+/// The first poll runs the pending work, after which the running set wakes the drivers once.
+#[test]
+fn a_driver_polled_again_is_woken_once() {
+    let queue = Arc::new(Queue::default());
+    queue.push(future::pending().boxed());
+    let wakes = Arc::new(Wakes::default());
+    let waker = task::waker(Arc::clone(&wakes));
+    let mut drain = Arc::clone(&queue).drain().boxed();
+    for _ in 0..3 {
+        assert!(drain.poll_unpin(&mut Context::from_waker(&waker)).is_pending());
+    }
+    let before = wakes.0.load(Ordering::SeqCst);
+    queue.push(future::ready(()).boxed());
+    assert_eq!(wakes.0.load(Ordering::SeqCst) - before, 1);
 }

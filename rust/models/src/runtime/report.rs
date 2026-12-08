@@ -35,13 +35,15 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The tasks driving a queue. Queued work wakes them all, so none waits on work another polled.
+/// The tasks driving a queue. Queued work wakes them all, so none waits on work another polled;
+/// they are woken outside the lock, since one may be the queue's own waker.
 #[derive(Default)]
 struct Drivers(Mutex<Vec<Waker>>);
 
 impl ArcWake for Drivers {
     fn wake_by_ref(drivers: &Arc<Self>) {
-        lock(&drivers.0).drain(..).for_each(Waker::wake);
+        let woken = mem::take(&mut *lock(&drivers.0));
+        woken.into_iter().for_each(Waker::wake);
     }
 }
 
@@ -64,7 +66,11 @@ impl Queue {
     /// driver that finds another polling waits to be woken by it.
     pub(crate) fn drain(self: Arc<Self>) -> impl Future<Output = ()> + Send {
         future::poll_fn(move |context| {
-            lock(&self.drivers.0).push(context.waker().clone());
+            let mut drivers = lock(&self.drivers.0);
+            if !drivers.iter().any(|driver| driver.will_wake(context.waker())) {
+                drivers.push(context.waker().clone());
+            }
+            drop(drivers);
             let Some(mut running) = self.running.try_lock() else { return Poll::Pending };
             let waker = task::waker(Arc::clone(&self.drivers));
             let mut polled = Poll::Ready(Some(()));
