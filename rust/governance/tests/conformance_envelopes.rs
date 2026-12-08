@@ -11,7 +11,9 @@
 //! fixture's byte for byte. Each fixture envelope, lenient ones included, is then put at its place
 //! and opened; each tampered one fails with its code. The case marked `d9` holds an object whose
 //! keys the reference keeps unsorted: Rust seals its keys sorted (divergence D-42), so only its
-//! opening is compared.
+//! opening is compared. A plaintext that authenticates at its place but is not JSON, sealed here
+//! by hand, fails with `store_decrypt_failed` too; no failure keeps a source error, and neither its
+//! `Display` nor its `Debug` text holds the plaintext.
 
 mod support;
 
@@ -410,6 +412,89 @@ fn envelopes() {
         let opened = Place::of(&case).open(&ring, case["envelope"].as_str().expect("text"));
         let error = opened.expect_err(case["name"].as_str().expect("a name"));
         assert_eq!(code(&error), case["code"].as_str(), "{}: {error}", case["name"]);
+        holds_nothing(&error, &[TAMPERED_VALUE], &format!("{}", case["name"]));
+    }
+}
+
+/// The value the reference's generator seals for the tampered cases (`JSON.stringify('tamper')`,
+/// `scripts/conformance/wave3/envelopes.ts`).
+const TAMPERED_VALUE: &str = "tamper";
+
+/// Checks that `error` keeps no underlying error as its source, and that neither its `Display`
+/// nor its `Debug` text holds any of `secrets`.
+fn holds_nothing(error: &BoxError, secrets: &[&str], at: &str) {
+    assert!(std::error::Error::source(&**error).is_none(), "{at}: a source in {error:?}");
+    for text in [format!("{error}"), format!("{error:?}")] {
+        for secret in secrets {
+            assert!(!text.contains(secret), "{at}: {secret:?} in {text:?}");
+        }
+    }
+}
+
+/// The unpadded base64url text of `bytes`.
+fn base64url(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let (mut text, mut word, mut bits) = (String::new(), 0u32, 0);
+    for byte in bytes {
+        word = (word << 8) | u32::from(*byte);
+        bits += 8;
+        while bits >= 6 {
+            bits -= 6;
+            text.push(char::from(ALPHABET[((word >> bits) & 63) as usize]));
+        }
+    }
+    if bits > 0 {
+        text.push(char::from(ALPHABET[((word << (6 - bits)) & 63) as usize]));
+    }
+    text
+}
+
+/// The JSON text of an envelope of `kid` and `iv` sealing `plaintext` with `key` and `aad`.
+fn sealed_by_hand(key: [u8; 32], kid: &str, iv: &[u8], aad: &str, plaintext: &[u8]) -> String {
+    let nonce = Nonce::try_from(iv).expect("12 bytes");
+    let payload = Payload { msg: plaintext, aad: aad.as_bytes() };
+    let ct = Aes256Gcm::new(&key.into()).encrypt(&nonce, payload).expect("sealed");
+    let field = |text: &str| serde_json::to_string(text).expect("JSON");
+    format!(
+        r#"{{"v":1,"kid":{},"iv":{},"ct":{}}}"#,
+        field(kid),
+        field(&base64url(iv)),
+        field(&base64url(&ct))
+    )
+}
+
+/// Given each place of the envelope fixtures, its key, IV and associated data, and plaintexts
+/// sealed there by hand with Aes256Gcm that authenticate but are not JSON, one of them not UTF-8,
+/// each holding a sentinel secret, when Rust opens each, then it fails with
+/// store_decrypt_failed, with no source error, and neither its Display nor its Debug text holds
+/// the sentinel
+#[test]
+fn authenticated_plaintexts_that_are_not_json_fail_without_their_content() {
+    const SENTINEL: &str = "SENTINEL-7f3a-do-not-leak";
+    let envelopes = fixture("envelopes.json");
+    for case in envelopes["sealed"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("a name");
+        let place = Place::of(case);
+        let kid = case["kid"].as_str().expect("kid");
+        let (ring, key) = (ring(&envelopes, kid), ring_key(&envelopes, kid));
+        let iv = hex(case["iv"].as_str().expect("iv"));
+        let aad = case["aad"].as_str().expect("aad");
+        // The same construction opens the fixture's own plaintext: the envelope is well formed and
+        // authenticated at this place, so only its plaintext fails below.
+        let plaintext = case["plaintext"].as_str().expect("plaintext");
+        let value: Value = serde_json::from_str(plaintext).expect("JSON");
+        let own = sealed_by_hand(key, kid, &iv, aad, plaintext.as_bytes());
+        assert_eq!(place.open(&ring, &own).ok(), Some(value), "{name}: the construction");
+
+        let (prose, not_utf8) =
+            (format!("{SENTINEL} is not JSON"), [SENTINEL.as_bytes(), &[0xff, 0xfe]].concat());
+        let texts: [&[u8]; 3] = [prose.as_bytes(), &not_utf8, SENTINEL.as_bytes()];
+        for text in texts {
+            let envelope = sealed_by_hand(key, kid, &iv, aad, text);
+            let error = place.open(&ring, &envelope).expect_err(name);
+            assert_eq!(code(&error), Some("store_decrypt_failed"), "{name}: {error}");
+            holds_nothing(&error, &[SENTINEL], name);
+        }
     }
 }
 
