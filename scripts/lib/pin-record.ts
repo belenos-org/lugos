@@ -9,10 +9,13 @@
 // `packages/…` at the root before M17, `typescript/packages/…` after. Waves 1 and 2 are counted in
 // every record; wave 3 (M18, ADR 0021 §2) when the commit holds a test file of one of its packages,
 // which every commit after M15 does, and a record captured before M18 holds no wave 3.
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { join } from 'node:path'
 import { extractEntries } from '../conformance/extract.ts'
-import { resolveReference } from './layout.ts'
+import { REPOSITORY, resolveReference } from './layout.ts'
 import { WAVE_1, WAVE_2, WAVE_3 } from './parity.ts'
+import { recordPath } from './pin.ts'
 import { countCodeLines, isCountedSource } from './size.ts'
 
 export type PinMeta = {
@@ -244,4 +247,25 @@ export function verifyRecord(record: PinRecord, output: Buffer, layout?: CommitL
     }
   }
   return problems
+}
+
+/**
+ * The text of the record file of `commit`: the record under its `$comment`, formatted by the
+ * workspace's Biome as `biome ci` expects it (short arrays on one line), so that a captured record
+ * needs no `biome format --write` by hand (lugos-llp).
+ */
+export function recordText(commit: string, record: PinRecord): string {
+  const content = {
+    $comment: `The SHA-256 at ${commit} of every covered file and its meta, captured from git by scripts/pin-record.ts (ADR 0020 §1).`,
+    ...record,
+  }
+  const biome = spawnSync(
+    join(REPOSITORY, 'node_modules/.bin/biome'),
+    ['format', `--stdin-file-path=${recordPath(commit)}`],
+    { cwd: REPOSITORY, input: `${JSON.stringify(content, null, 2)}\n`, encoding: 'utf8' },
+  )
+  if (biome.status !== 0) {
+    throw new Error(`pin-record: biome format failed (${biome.status}): ${biome.stderr}`)
+  }
+  return biome.stdout
 }

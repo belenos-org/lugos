@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { REPOSITORY, referenceFile } from './lib/layout.ts'
 import { coveredIdentities, readPin, readPinRecord, recordPath } from './lib/pin.ts'
-import { captureRecord, requestsFor, verifyRecord } from './lib/pin-record.ts'
+import { captureRecord, recordText, requestsFor, verifyRecord } from './lib/pin-record.ts'
 
 const [command, commit] = process.argv.slice(2)
 
@@ -33,14 +33,7 @@ if (command === 'requests') {
   process.exitCode = problems.length === 0 ? 0 : 1
 } else if (command === 'capture' && commit !== undefined) {
   const record = captureRecord(commit, coveredIdentities(REPOSITORY), readFileSync(0))
-  const content = {
-    $comment: `The SHA-256 at ${commit} of every covered file and its meta, captured from git by scripts/pin-record.ts (ADR 0020 §1).`,
-    ...record,
-  }
-  writeFileSync(
-    referenceFile(REPOSITORY, recordPath(commit)),
-    `${JSON.stringify(content, null, 2)}\n`,
-  )
+  writeFileSync(referenceFile(REPOSITORY, recordPath(commit)), recordText(commit, record))
   console.log(`pin: wrote ${recordPath(commit)} (${Object.keys(record.files).length} files)`)
 } else {
   console.error('usage: bun scripts/pin-record.ts requests [<commit>] | verify | capture <commit>')
