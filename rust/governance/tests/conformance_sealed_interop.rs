@@ -185,9 +185,50 @@ fn seals_the_store() {
     });
     let text = format!("{}\n", canonical(&written));
     std::fs::write(out().join("store.json"), &text).expect("the store is written");
-    assert!(!text.contains("Ada") && !text.contains("café"), "clear content in {text}");
+    let clear_text = clear_text_of(&written);
+    assert!(!clear_text.contains("Ada") && !clear_text.contains("café"), "clear content in {text}");
     let reopened = block_on(opened(&input, &store));
     assert_eq!(canonical(&reopened), canonical(&clear(&input)));
+}
+
+/// The text of a sealed store with every sealed envelope blanked, so that a search for clear
+/// content cannot match the random letters of a ciphertext.
+fn clear_text_of(value: &Value) -> String {
+    canonical(&blank_sealed(value))
+}
+
+/// The value with each envelope (an object with `ct` and `iv`, or a string that holds one) blanked.
+fn blank_sealed(value: &Value) -> Value {
+    let sealed = |v: &Value| v.get("ct").is_some() && v.get("iv").is_some();
+    match value {
+        Value::Object(_) if sealed(value) => json!("<sealed>"),
+        Value::Object(map) => {
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), blank_sealed(v))).collect())
+        }
+        Value::Array(items) => Value::Array(items.iter().map(blank_sealed).collect()),
+        Value::String(text) => match serde_json::from_str::<Value>(text) {
+            Ok(inner) if sealed(&inner) => json!("<sealed>"),
+            _ => value.clone(),
+        },
+        _ => value.clone(),
+    }
+}
+
+/// Given an envelope whose ciphertext holds "Ada" by chance, when its clear text is taken, then
+/// "Ada" is not in it
+#[test]
+fn a_ciphertext_is_not_clear_content() {
+    let envelope = json!({ "v": 1, "kid": "k", "iv": "Ada", "ct": "GquAdaC7" });
+    let nested = json!({ "state": envelope, "reason": envelope.to_string() });
+    assert!(!clear_text_of(&nested).contains("Ada"), "{}", clear_text_of(&nested));
+}
+
+/// Given a record whose value is clear, when its clear text is taken, then the value is in it
+#[test]
+fn a_clear_value_is_clear_content() {
+    let record = json!({ "answeredBy": "Ada", "reason": "café", "state": { "ct": "x" } });
+    let text = clear_text_of(&record);
+    assert!(text.contains("Ada") && text.contains("café"), "{text}");
 }
 
 /// FR-PRT15: given the stores the reference and Python sealed, when Rust opens each and writes the
