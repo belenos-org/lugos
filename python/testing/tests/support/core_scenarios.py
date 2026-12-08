@@ -654,6 +654,36 @@ async def two_requests_in_one_batch(harness: Recorder) -> None:
     await harness.record(agent.run("Go"))
 
 
+async def two_asks_in_one_batch(harness: Recorder) -> None:
+    """interrupt-order/two-asks-in-one-batch (lugos-u48)."""
+    form = Elicitation(
+        message="Which edition?",
+        requested_schema={"type": "object", "properties": {"edition": {"type": "integer"}}},
+    )
+    agent = define_agent(
+        name="a",
+        model=scripted(
+            [
+                tool_turn(
+                    [
+                        ("c0", "ask", '{"at":0}'),
+                        ("c1", "look", '{"at":1}'),
+                        ("c2", "ask", '{"at":2}'),
+                    ]
+                )
+            ]
+        ),
+        tools=[
+            stub("ask", lambda _i, _c: ToolElicitation(elicitation=form)),
+            stub("look", lambda _i, _c: "seen", description="Looks."),
+        ],
+        budget=Budget(max_steps=2),
+        clock=fixed_clock(0, 1),
+        ids=sequential_ids("id-"),
+    )
+    await harness.record(agent.run("Go"))
+
+
 class FailingSettlePort(OkPort):
     """A save port whose settle saves fail, as a store that is down."""
 
@@ -691,6 +721,7 @@ CORE_CODE: dict[str, Callable[[Recorder], Awaitable[None]]] = {
     "durable-runs/idempotency-keys.jsonl": idempotency_keys,
     "elicitation/interrupted-on-ask.jsonl": interrupted_on_ask,
     "held-text/held-after-guide.jsonl": held_after_guide,
+    "interrupt-order/two-asks-in-one-batch.jsonl": two_asks_in_one_batch,
     "interrupt-order/two-requests-in-one-batch.jsonl": two_requests_in_one_batch,
     "middleware/before-tool-deny-and-guide.jsonl": before_tool_deny_and_guide,
     "per-run-model/per-run-and-resume.jsonl": per_run_and_resume,

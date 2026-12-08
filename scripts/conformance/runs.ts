@@ -32,7 +32,7 @@ import {
 import { memoryRunStore } from '@lugos/hitl'
 import { fixedClock, memoryConversationStore, sequentialIds } from '@lugos/testing'
 import { canonicalize } from './canonical.ts'
-import { gates, type Orders, orderPairs, scripted } from './events.ts'
+import { gates, type Orders, orderPairs, samePhase, scripted } from './events.ts'
 import { checkSchema } from './schema.ts'
 
 /** One call's outcome in one process; with `abort`, it fires the run's signal as it starts. */
@@ -450,12 +450,11 @@ export async function generateRunFixture(
   if (baseline === undefined) throw new Error(`${nameOf(scenario)}: no order pair`)
   const differing = runs.filter((run) => run.text !== baseline.text)
   if (differing.length > 0) {
-    const same = (a: readonly number[], b: readonly number[]) => a.join() === b.join()
     const phases: string[] = []
-    if (differing.some((run) => same(run.orders.execution, baseline.orders.execution))) {
+    if (differing.some((run) => samePhase(run.orders, baseline.orders, 'execution'))) {
       phases.push('check')
     }
-    if (differing.some((run) => same(run.orders.check, baseline.orders.check))) {
+    if (differing.some((run) => samePhase(run.orders, baseline.orders, 'check'))) {
       phases.push('execution')
     }
     if (phases.length === 0) phases.push('check and execution')

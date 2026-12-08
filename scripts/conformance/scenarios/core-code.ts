@@ -640,6 +640,44 @@ export const CORE_CODE: readonly CodeScenario[] = [
   },
   {
     driver: 'code',
+    source: unit('interrupt-order'),
+    case: 'two-asks-in-one-batch',
+    title:
+      'FR-FU3: given a batch of three tool calls whose calls 0 and 2 raise a request while the tools run (two needsApproval tools, two returned asks, a needsApproval on call 0 and a returned ask on call 2), each settling in every one of the six completion orders through gated tools, when the run interrupts, then the interrupt events, approvals and pendingToolCalls list call 0 before call 2 with the first-drawn id on call 0, the state and events are byte-identical across the six orders, and a resume that answers both by id runs to its end',
+    // lugos-u48: the returned-ask batch of FR-FU3, whose three tool calls all settle in the
+    // execution phase, so the generator's groupings release them together in every order: the
+    // shape of M16 J-1, which the needsApproval batch above cannot reach (its requests settle in
+    // the check phase, its look in the execution phase).
+    exact: true,
+    parallel: 3,
+    setup,
+    async run(harness) {
+      const ask: Tool = {
+        ...stub('ask'),
+        execute: () =>
+          toolElicitation({
+            message: 'Which edition?',
+            requestedSchema: { type: 'object', properties: { edition: { type: 'integer' } } },
+          }),
+      }
+      const agent = defineAgent({
+        name: 'a',
+        model: harness.scripted(SCRIPTED, [
+          toolTurn([
+            ['c0', 'ask', '{"at":0}'],
+            ['c1', 'look', '{"at":1}'],
+            ['c2', 'ask', '{"at":2}'],
+          ]),
+        ]),
+        tools: [harness.gate(ask), harness.gate(looks())],
+        budget: { maxSteps: 2 },
+        ...harness.settings(0, 1, 'id-'),
+      })
+      await harness.record(agent.run('Go'))
+    },
+  },
+  {
+    driver: 'code',
     source: unit('unsaved-usage'),
     case: 'failed-settle-save',
     title:

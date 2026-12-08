@@ -260,14 +260,11 @@ fn resumed(state: &SerializedRunState) -> Vec<AgentEvent> {
     block_on(run.collect())
 }
 
-/// The lines of the event fixture `interrupt-order/two-requests-in-one-batch` (FR-FU17), after
-/// its header.
-fn fixture_lines() -> Vec<Value> {
-    let fixture = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/fixtures/events/interrupt-order/two-requests-in-one-batch.jsonl"
-    ))
-    .expect("the fixture is readable");
+/// The lines of an event fixture after its header: `two-requests-in-one-batch` (FR-FU17) or
+/// `two-asks-in-one-batch` (lugos-u48), by its path under the repository.
+fn fixture_lines(path: &str) -> Vec<Value> {
+    let path = format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"));
+    let fixture = std::fs::read_to_string(path).expect("the fixture is readable");
     fixture.lines().skip(1).map(|line| serde_json::from_str(line).expect("JSON")).collect()
 }
 
@@ -311,11 +308,21 @@ fn tool_phase_requests_in_call_order() {
         for run in &runs {
             assert_eq!(text(run), text(&runs[0]), "{names:?}");
         }
-        if names == ["approve", "look", "approve"] {
-            // The event fixture of this batch, exact under every completion order (FR-FU17).
+        // The event fixtures of two batches, exact under every completion order (FR-FU17,
+        // lugos-u48).
+        let case = match names {
+            ["approve", "look", "approve"] => {
+                Some("conformance/fixtures/events/interrupt-order/two-requests-in-one-batch.jsonl")
+            }
+            ["ask", "look", "ask"] => {
+                Some("conformance/fixtures/events/interrupt-order/two-asks-in-one-batch.jsonl")
+            }
+            _ => None,
+        };
+        if let Some(path) = case {
             let mut lines: Vec<Value> = events.iter().map(|event| json!(event)).collect();
             lines.push(json!({ "result": RunResult::from_events(events) }));
-            assert_eq!(lines, fixture_lines());
+            assert_eq!(lines, fixture_lines(path), "{names:?}");
         }
         let done = resumed(state);
         assert_eq!(

@@ -33,8 +33,20 @@ import { checkSchema } from './schema.ts'
 /** The two phases of a tool call that the generator orders: its checks, then its execution. */
 export type Phase = 'check' | 'execution'
 
-/** One run's order of each phase: the k-th call to reach a phase's gate takes rank `order[k]`. */
-export type Orders = { readonly [phase in Phase]: readonly number[] }
+/**
+ * One run's order of each phase: the k-th call to reach a phase's gate takes rank `order[k]`, and
+ * calls are released by rank. `together[phase][r - 1]` true releases rank r in the same tick as
+ * rank r - 1, so that the calls settle together, in rank order (lugos-u48).
+ */
+export type Orders = {
+  readonly [phase in Phase]: readonly number[]
+} & { readonly together?: { readonly [phase in Phase]?: readonly boolean[] } }
+
+/** Whether two order pairs order `phase` alike, groupings included. */
+export function samePhase(a: Orders, b: Orders, phase: Phase): boolean {
+  const ties = (orders: Orders) => (orders.together?.[phase] ?? []).map(String).join()
+  return a[phase].join() === b[phase].join() && ties(a) === ties(b)
+}
 
 /** How an implementation's events are compared with a fixture's. */
 export type Order = 'exact' | 'per-step-multiset'
@@ -135,6 +147,8 @@ const ORDER_SEED = 1515
 /** Up to this many calls, every pair of permutations runs; beyond, `SAMPLED_PAIRS` drawn pairs. */
 const ALL_PAIRS_UP_TO = 4
 const SAMPLED_PAIRS = 24
+/** Beyond `ALL_PAIRS_UP_TO` calls, this many drawn groupings per phase, besides all together. */
+const SAMPLED_GROUPINGS = 8
 
 function permutations(n: number): number[][] {
   if (n <= 1) return [[0]]
@@ -143,13 +157,42 @@ function permutations(n: number): number[][] {
   )
 }
 
-const identity = (n: number) => Array.from({ length: n }, (_, index) => index)
+/** Every way to cut `n` ranks into consecutive groups, as tie flags; the all-apart one first. */
+function cuts(n: number): boolean[][] {
+  if (n <= 1) return [[]]
+  return cuts(n - 1).flatMap((rest) => [
+    [...rest, false],
+    [...rest, true],
+  ])
+}
 
-/** The order pairs a scenario with `n` parallel calls runs under; the identity pair first. */
+const identity = (n: number) => Array.from({ length: n }, (_, index) => index)
+const byText = (a: readonly number[], b: readonly number[]) => a.join().localeCompare(b.join())
+
+/**
+ * The order pairs a scenario with `n` parallel calls runs under; the identity pair first. Every
+ * pair of permutations (calls settling one macrotask apart), then, for one phase at a time while
+ * the other keeps the identity order, every permutation with every cut of its ranks into groups
+ * that settle in the same tick (lugos-u48, the groupings of M16 J-1).
+ */
 export function orderPairs(n: number): Orders[] {
+  const straight = identity(n)
+  const grouped = (orders: readonly (readonly [number[], boolean[]])[]): Orders[] =>
+    (['check', 'execution'] as const).flatMap((phase) =>
+      orders.map(([order, ties]) => ({
+        check: phase === 'check' ? order : straight,
+        execution: phase === 'execution' ? order : straight,
+        together: { [phase]: ties },
+      })),
+    )
   if (n <= ALL_PAIRS_UP_TO) {
-    const all = permutations(n).sort((a, b) => a.join().localeCompare(b.join()))
-    return all.flatMap((check) => all.map((execution) => ({ check, execution })))
+    const all = permutations(n).sort(byText)
+    const pairs: Orders[] = all.flatMap((check) => all.map((execution) => ({ check, execution })))
+    const tied = cuts(n).filter((ties) => ties.includes(true))
+    return [
+      ...pairs,
+      ...grouped(all.flatMap((order) => tied.map((ties) => [order, ties] as const))),
+    ]
   }
   const random = seededRandom(ORDER_SEED)
   const shuffled = () => {
@@ -162,13 +205,20 @@ export function orderPairs(n: number): Orders[] {
   }
   const pairs: Orders[] = [{ check: identity(n), execution: identity(n) }]
   while (pairs.length < SAMPLED_PAIRS) pairs.push({ check: shuffled(), execution: shuffled() })
-  return pairs
+  const drawn: (readonly [number[], boolean[]])[] = [
+    [identity(n), Array.from({ length: n - 1 }, () => true)],
+  ]
+  while (drawn.length < SAMPLED_GROUPINGS + 1) {
+    const ties = Array.from({ length: n - 1 }, () => random.next() < 0.5)
+    if (ties.includes(true)) drawn.push([shuffled(), ties])
+  }
+  return [...pairs, ...grouped(drawn)]
 }
 
 /**
  * The gates of one run. A call waiting at a gate is released only when nothing else can move
- * (after a macrotask, once every microtask has run), one at a time: check-phase waiters first,
- * then the waiter of the lowest rank. The k-th call to reach a phase's gate while others wait
+ * (after a macrotask, once every microtask has run): check-phase waiters first, then the waiter
+ * of the lowest rank, with the next ranks its order releases together with it (lugos-u48). The k-th call to reach a phase's gate while others wait
  * there (or the first, once it is empty) takes rank `orders[phase][k]`, or k past the order.
  */
 export function gates(orders: Orders) {
@@ -184,14 +234,24 @@ export function gates(orders: Orders) {
   const tick = () => {
     ticking = false
     const phase: Phase = waiting.some((waiter) => waiter.phase === 'check') ? 'check' : 'execution'
-    let next: Waiter | undefined
-    for (const waiter of waiting) {
-      if (waiter.phase === phase && (next === undefined || waiter.rank < next.rank)) next = waiter
+    const lowest = (): Waiter | undefined => {
+      let next: Waiter | undefined
+      for (const waiter of waiting) {
+        if (waiter.phase === phase && (next === undefined || waiter.rank < next.rank)) next = waiter
+      }
+      return next
     }
-    if (next === undefined) return
-    waiting.splice(waiting.indexOf(next), 1)
+    const ties = orders.together?.[phase] ?? []
+    const released: Waiter[] = []
+    for (let next = lowest(); next !== undefined; next = lowest()) {
+      const previous = released.at(-1)
+      if (previous !== undefined && !(next.rank === previous.rank + 1 && ties[previous.rank])) break
+      waiting.splice(waiting.indexOf(next), 1)
+      released.push(next)
+    }
+    if (released.length === 0) return
     if (!waiting.some((waiter) => waiter.phase === phase)) arrivals[phase] = 0
-    next.release()
+    for (const waiter of released) waiter.release()
     schedule()
   }
   const wait = (phase: Phase) =>
@@ -405,10 +465,9 @@ export async function generateFixture(
   const order: Order = differing.length === 0 ? 'exact' : 'per-step-multiset'
   if (scenario.exact && order !== 'exact') {
     const first = pairs[0] ?? { check: [], execution: [] }
-    const same = (a: readonly number[], b: readonly number[]) => a.join() === b.join()
     const phases: string[] = []
-    if (differing.some((run) => same(run.orders.execution, first.execution))) phases.push('check')
-    if (differing.some((run) => same(run.orders.check, first.check))) phases.push('execution')
+    if (differing.some((run) => samePhase(run.orders, first, 'execution'))) phases.push('check')
+    if (differing.some((run) => samePhase(run.orders, first, 'check'))) phases.push('execution')
     if (phases.length === 0) phases.push('check and execution')
     throw new Error(
       `${nameOf(scenario)} is declared exact, but its output depends on the order in which the calls complete their ${phases.join(' and ')} phase`,
