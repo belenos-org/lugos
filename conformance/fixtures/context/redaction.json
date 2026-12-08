@@ -193,6 +193,97 @@
       ]
     },
     {
+      "name": "a tool error result whose message holds the markers",
+      "d9": false,
+      "markers": [
+        "ana@example.org",
+        "555-0100"
+      ],
+      "setup": {
+        "agent": {
+          "name": "mailer",
+          "budget": {
+            "maxSteps": 4
+          },
+          "tools": [
+            {
+              "name": "send",
+              "description": "Sends a message.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "error": {
+                    "code": "tool_failed",
+                    "message": "No mailbox for ana@example.org; call 555-0100."
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:tool-error",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "send",
+                "input": "{\"to\":\"ana@example.org\"}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Failed."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Mail ana@example.org."
+      },
+      "calls": [
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        },
+        {
+          "before": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail ana@example.org.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"to\\\":\\\"ana@example.org\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"error\",\"output\":{\"code\":\"tool_failed\",\"message\":\"No mailbox for ana@example.org; call 555-0100.\"}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}",
+          "after": "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Mail [user].\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"send\",\"input\":\"{\\\"to\\\":\\\"[tool.arguments]\\\"}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"send\",\"kind\":\"error\",\"output\":{\"code\":\"tool_failed\",\"message\":\"No mailbox for [tool.result]; call [tool.result].\"}}]}],\"tools\":[{\"name\":\"send\",\"description\":\"Sends a message.\",\"inputSchema\":{\"type\":\"object\"}}]}"
+        }
+      ]
+    },
+    {
       "name": "tool arguments and a tool result whose keys are not sorted (D-9)",
       "d9": true,
       "markers": [

@@ -9,20 +9,21 @@ use futures::future::{self, BoxFuture};
 use futures::{FutureExt, StreamExt};
 use lugos_core::{
     Agent, AgentEvent, AgentOptions, BoxError, Budget, Effect, Message, Middleware, ModelRequest,
-    ModelStreamPart, PreparedRequest, RunOptions, RunResult, Tool, ToolContext, ToolOutput,
-    ToolSpec, UserPart, define_agent,
+    ModelStreamPart, PreparedRequest, RunOptions, RunResult, Tool, ToolContext, ToolError,
+    ToolOutput, ToolSpec, UserPart, define_agent,
 };
 use lugos_testing::{FakeModel, fake_model, fixed_clock, sequential_ids};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-/// A stub tool: its output is `outputs[call id]`, else its input, else `<name> done`; each
-/// execution is logged by name.
+/// A stub tool: its output is `errors[call id]`, else `outputs[call id]`, else its input, else
+/// `<name> done`; each execution is logged by name.
 pub struct Stub {
     pub spec: ToolSpec,
     pub effect: Effect,
     pub outputs: HashMap<String, Value>,
+    pub errors: HashMap<String, ToolError>,
     pub echo: bool,
     pub executed: Arc<Mutex<Vec<String>>>,
 }
@@ -42,6 +43,9 @@ impl<C: Send + Sync + 'static> Tool<C> for Stub {
         ctx: ToolContext<C>,
     ) -> BoxFuture<'static, Result<ToolOutput, BoxError>> {
         self.executed.lock().expect("unpoisoned").push(self.spec.name.clone());
+        if let Some(error) = self.errors.get(&ctx.call_id) {
+            return future::ready(Ok(ToolOutput::from(error.clone()))).boxed();
+        }
         let output = match self.outputs.get(&ctx.call_id) {
             Some(output) => output.clone(),
             None if self.echo => input,
@@ -60,6 +64,7 @@ pub fn stub(name: &str, description: &str, outputs: Value) -> Stub {
         .expect("a tool spec"),
         effect: Effect::Read,
         outputs: serde_json::from_value(outputs).unwrap_or_default(),
+        errors: HashMap::new(),
         echo: false,
         executed: Arc::default(),
     }
@@ -146,8 +151,8 @@ pub fn preparing<C>(
 }
 
 /// The agent of a fixture's `setup` (the vocabulary of `scripts/conformance/wave3/runs.ts`, as
-/// the context fixtures use it: stub tools whose calls return a value), with `middleware`, and
-/// its scripted model.
+/// the context fixtures use it: stub tools whose calls return a value or a coded error), with
+/// `middleware`, and its scripted model.
 pub fn replayed(setup: &Value, middleware: Vec<Middleware>) -> (Agent, Arc<FakeModel>) {
     let config = &setup["agent"];
     let tools: Vec<Arc<dyn Tool>> = config["tools"]
@@ -155,7 +160,13 @@ pub fn replayed(setup: &Value, middleware: Vec<Middleware>) -> (Agent, Arc<FakeM
         .expect("tools")
         .iter()
         .map(|tool| {
-            let outputs = tool["calls"].as_object().expect("calls").iter();
+            let calls = tool["calls"].as_object().expect("calls");
+            let (failing, returning): (Vec<_>, Vec<_>) =
+                calls.iter().partition(|(_, call)| call.get("error").is_some());
+            let error = |call: &Value| {
+                let code = serde_json::from_value(call["code"].clone()).expect("a tool error code");
+                ToolError::new(code, call["message"].as_str().expect("a message"))
+            };
             let stub = Stub {
                 spec: serde_json::from_value(json!({
                     "name": tool["name"], "description": tool["description"],
@@ -163,7 +174,14 @@ pub fn replayed(setup: &Value, middleware: Vec<Middleware>) -> (Agent, Arc<FakeM
                 }))
                 .expect("a tool spec"),
                 effect: serde_json::from_value(tool["effect"].clone()).expect("an effect"),
-                outputs: outputs.map(|(id, call)| (id.clone(), call["value"].clone())).collect(),
+                outputs: returning
+                    .into_iter()
+                    .map(|(id, call)| (id.clone(), call["value"].clone()))
+                    .collect(),
+                errors: failing
+                    .into_iter()
+                    .map(|(id, call)| (id.clone(), error(&call["error"])))
+                    .collect(),
                 echo: false,
                 executed: Arc::default(),
             };

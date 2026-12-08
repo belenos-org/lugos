@@ -324,6 +324,39 @@ const REDACTIONS: readonly {
     },
   },
   {
+    name: 'a tool error result whose message holds the markers',
+    d9: false,
+    setup: {
+      agent: {
+        name: 'mailer',
+        budget: { maxSteps: 4 },
+        tools: [
+          {
+            name: 'send',
+            description: 'Sends a message.',
+            inputSchema: { type: 'object' },
+            effect: 'read',
+            calls: {
+              'call-1': {
+                error: {
+                  code: 'tool_failed',
+                  message: 'No mailbox for ana@example.org; call 555-0100.',
+                },
+              },
+            },
+          },
+        ],
+        clock: { start: 1_000, step: 1 },
+      },
+      model: {
+        id: 'scripted:tool-error',
+        turns: [toolReply('call-1', 'send', { to: 'ana@example.org' }), textReply('Failed.')],
+      },
+      ids: { prefix: 'run-' },
+      input: 'Mail ana@example.org.',
+    },
+  },
+  {
     name: 'tool arguments and a tool result whose keys are not sorted (D-9)',
     d9: true,
     setup: {
@@ -368,6 +401,14 @@ export async function redactionFile(pin: string) {
         after,
       }),
     )
+    for (const { after } of calls) {
+      const outputs = (JSON.parse(after) as PreparedRequest).messages.flatMap((message) =>
+        message.role === 'tool' ? message.content.map((part) => text(part.output)) : [],
+      )
+      if (outputs.some((output) => MARKERS.some((marker) => output.includes(marker)))) {
+        throw new Error(`${name}: a tool result still holds a marker`)
+      }
+    }
     cases.push({ name, d9, markers: MARKERS, setup, calls })
   }
   return {
