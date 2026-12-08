@@ -164,11 +164,11 @@ function approvesTool({ resume, approvals }: AguiResume<unknown>): boolean {
 /**
  * The resumed run's events, then a `release` once it ended with `run.error` right after
  * `run.started`, with only `usage` events between them, when no work can have happened: the
- * resume is durable, so a tool that ran moved the claim's version, or it approves no tool call
- * (ADR 0020, section 4).
+ * resume approves no tool call. A durable resume is no exception, since an approved tool may have
+ * run with nothing saved after the claim (ADR 0020, section 4, as amended on 8 December 2026).
  */
 async function* releasing(run: AsyncIterable<AgentEvent>, resumed: AguiResume<unknown>) {
-  if (resumed.durable === undefined && approvesTool(resumed)) return yield* run
+  if (approvesTool(resumed)) return yield* run
   let seen: 'none' | 'started' | 'progressed' | 'refused' = 'none'
   try {
     for await (const event of run) {

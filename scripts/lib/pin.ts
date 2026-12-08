@@ -36,13 +36,19 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * the pin moved past them (decisions, 7 Dec, "Maintainer: a window entry outside M18"; 8 Dec,
  * "Maintainer: M18 landing: OUTSIDE_MILESTONES extended"), and the Python README test, whose
  * install line became the PyPI name before the first upload (8 Dec, "Maintainer: PyPI package
- * READMEs").
+ * READMEs"), and the AG-UI handler's release rule, its option doc, snapshot and test, which keep a
+ * durable resume's claim when it approved a tool call (8 Dec, "Maintainer: AG-UI release option
+ * A", `lugos-cua`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
   'scripts/test/m16-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/m18-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/readme-languages.test.ts': 'Maintainer: PyPI package READMEs',
+  'api/ag-ui.d.ts': 'Maintainer: AG-UI release option A',
+  'packages/ag-ui/src/runtime/handler.ts': 'Maintainer: AG-UI release option A',
+  'packages/ag-ui/src/runtime/options.ts': 'Maintainer: AG-UI release option A',
+  'packages/ag-ui/test/acceptance/claim-release.test.ts': 'Maintainer: AG-UI release option A',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

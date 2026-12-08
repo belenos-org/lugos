@@ -1,6 +1,34 @@
 {
-  "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
+  "$comment": "The pin window (ADR 0020 \u00a71): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
   "files": {
+    "api/ag-ui.d.ts": [
+      {
+        "task": "lugos-cua",
+        "date": "8 Dec",
+        "decision": "Maintainer: AG-UI release option A"
+      }
+    ],
+    "packages/ag-ui/src/runtime/handler.ts": [
+      {
+        "task": "lugos-cua",
+        "date": "8 Dec",
+        "decision": "Maintainer: AG-UI release option A"
+      }
+    ],
+    "packages/ag-ui/src/runtime/options.ts": [
+      {
+        "task": "lugos-cua",
+        "date": "8 Dec",
+        "decision": "Maintainer: AG-UI release option A"
+      }
+    ],
+    "packages/ag-ui/test/acceptance/claim-release.test.ts": [
+      {
+        "task": "lugos-cua",
+        "date": "8 Dec",
+        "decision": "Maintainer: AG-UI release option A"
+      }
+    ],
     "scripts/test/m18-evidence.test.ts": [
       {
         "task": "M18 judgment corrections (lugos-gw4.15)",

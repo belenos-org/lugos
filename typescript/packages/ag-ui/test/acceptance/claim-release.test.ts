@@ -108,9 +108,9 @@ async function serveLogged(
 const durable = (): SavePort => savePort('durable', [])
 
 describe('FR-FU6', () => {
-  it('FR-FU6: given aguiHandler serving resumes with release whose run emits run.started, then only usage events or none, then run.error (codes audit_failed, run_store_failed, lease_lost), for a durable resume that approved a tool call and for a non-durable resume whose approvals approve no tool call (a denial, or an approval of a request about no tool call), when each resume is served, then release is called exactly once, after the run emitted its terminal event; the client receives RUN_STARTED and RUN_ERROR with the code; and a release that rejects leaves the response unchanged', async () => {
+  it('FR-FU6: given aguiHandler serving resumes with release whose run emits run.started, then only usage events or none, then run.error (codes audit_failed, run_store_failed, lease_lost), for a resume whose approvals approve no tool call, durable or not (a denial, or an approval of a request about no tool call), when each resume is served, then release is called exactly once, after the run emitted its terminal event; the client receives RUN_STARTED and RUN_ERROR with the code; and a release that rejects leaves the response unchanged', async () => {
     const resumes: Omit<AguiResume, 'release'>[] = [
-      { resume: STORED, approvals: APPROVED, durable: durable() },
+      { resume: STORED, approvals: DENIED, durable: durable() },
       { resume: STORED, approvals: DENIED },
       { resume: BEFORE_MODEL, approvals: APPROVED },
     ]
@@ -143,12 +143,20 @@ describe('FR-FU6', () => {
 })
 
 describe('FR-FU7', () => {
-  it('FR-FU7: given resumes served with release: a non-durable resume that approved a tool call, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500', async () => {
+  it('FR-FU7: given resumes served with release: a resume that approved a tool call, durable or not, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500', async () => {
     const approvedOnly = { resume: STORED, approvals: APPROVED }
 
-    // Refused before its first pull: the handler cannot tell it from the next case.
+    // Refused before its first pull: the handler cannot tell it from the next case. A durable
+    // resume is no exception: its approved read tool may have run with nothing saved after the
+    // claim, and a release would let a second resume run it again (lugos-1uq; decisions, 8 Dec,
+    // "Maintainer: AG-UI release option A").
     const beforePull = await serveLogged([STARTED, refused('audit_failed')], approvedOnly)
     expect(beforePull.log).toEqual(['run.started', 'run.error'])
+    const durableBeforePull = await serveLogged([STARTED, refused('audit_failed')], {
+      ...approvedOnly,
+      durable: durable(),
+    })
+    expect(durableBeforePull.log).toEqual(['run.started', 'run.error'])
     expect(parseFrames(beforePull.text).map((frame) => frame.type)).toEqual([
       'RUN_STARTED',
       'RUN_ERROR',
