@@ -8,8 +8,9 @@
 # `dco` reads the history with the host's git (the slim images have no git).
 # `pin` checks the pin record against git (ADR 0020 §1): the Bun image lists the objects to read,
 # the host's `git cat-file --batch` reads them, and the Bun image compares their hashes and meta
-# with the record; `pin capture <commit>` writes the record of <commit> the same way. The two
-# containers run one after the other, since two at once on the same :Z volume fail each other.
+# with the record; `pin capture <commit>` writes the record of <commit> the same way.
+# The tree is mounted with :z, the shared SELinux label, so that containers can run at once; :Z,
+# a label private to one container, made two at once fail each other (EACCES).
 # `live` is the live smoke test (ADR 0002, section 9): it has network access, needs
 # SCW_SECRET_KEY in the caller's environment (ANTHROPIC_API_KEY for `live messages`), passes it
 # by name only and is never part of `all`.
@@ -70,11 +71,57 @@ run() {
   image=$2
   shift 2
   # shellcheck disable=SC2086 # options are split on purpose; empty options expand to nothing
-  "$CONTAINER" run --rm $options -e DO_NOT_TRACK=1 -e NO_COLOR -v "$ROOT:/app:Z" -w /app "$image" "$@"
+  "$CONTAINER" run --rm $options -e DO_NOT_TRACK=1 -e NO_COLOR -v "$ROOT:/app:z" -w /app "$image" "$@"
 }
 
 stage() {
   printf '\n==> %s\n' "$1"
+}
+
+# self <stage>: runs one stage as its own invocation of this script, so that `set -e` holds inside
+# it (an `&&` list ignores it, which hid a failing first command of a stage). LUGOS_CI_SELF
+# replaces the script in its tests.
+self() {
+  "${LUGOS_CI_SELF:-$ROOT/scripts/ci-local.sh}" "$@"
+}
+
+# lane <name> <stage>...: runs the stages one after the other, until one fails, into a log of its own.
+lane() {
+  lane_name=$1
+  shift
+  for lane_stage in "$@"; do
+    self "$lane_stage" || return 1
+  done >"$LANE_LOGS/$lane_name.log" 2>&1
+}
+
+# all: dco, pin, install and check in order; then three lanes at once, each in its own order and
+# each with its own caches (node: dist/; python: the environments; rust: rust/target/); then
+# interop and pack, which read every language. `check` runs first since it lists the git-ignored
+# paths before scanning the tree, which the lanes write into.
+all() {
+  self dco && self pin && self install && self check || return 1
+  LANE_LOGS=$(mktemp -d "${TMPDIR:-/tmp}/lugos-ci-lanes.XXXXXX")
+  lane node test-bun test-node test-node24 test-node26 &
+  lanes="node:$!"
+  lane python py-check py-test py-test-latest py-pack &
+  lanes="$lanes python:$!"
+  lane rust rs-check rs-test rs-test-latest rs-pack &
+  lanes="$lanes rust:$!"
+  failed=''
+  for entry in $lanes; do
+    name=${entry%%:*}
+    lane_status=0
+    wait "${entry#*:}" || lane_status=$?
+    cat "$LANE_LOGS/$name.log"
+    rm -f "$LANE_LOGS/$name.log"
+    if [ "$lane_status" -ne 0 ]; then failed="$failed $name"; fi
+  done
+  rmdir "$LANE_LOGS"
+  if [ -n "$failed" ]; then
+    echo "all: failed lanes:$failed" >&2
+    return 1
+  fi
+  self interop && self pack
 }
 
 dco() {
@@ -355,9 +402,7 @@ case "${1:-all}" in
   rs-pack) rs_pack ;;
   interop) interop ;;
   pack) pack ;;
-  all) dco && pin && install && check && test_bun && test_node && test_node_latest test-node24 "$NODE24_IMAGE" &&
-    test_node_latest test-node26 "$NODE26_IMAGE" && py_check && py_test && py_test_latest &&
-    py_pack && rs_check && rs_test && rs_test_latest && rs_pack && interop && pack ;;
+  all) all ;;
   live) live "${2:-}" ;;
   record-golden) record_golden ;;
   *)
