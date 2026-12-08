@@ -314,6 +314,11 @@ def _lifecycle_cases(
         _same("ids under A", await _ids(store, _A), ["a1", "p"])
         _same("unscoped ids", await _ids(store), ["n1", "p"])
         _same("delete of B's unit under A", await store.delete("b1", scope=_A), "missing")
+        # A delete that drops the tenant removes the unscoped `p` instead of A's.
+        _same("delete of A's p", await store.delete("p", scope=_A), "ok")
+        _same("ids under A after the delete", await _ids(store, _A), ["a1"])
+        _same("units of B and unscoped after the delete", await reads(), others)
+        await fixture.write(store, "p", "a1", _A, 0)
         pruned = await store.prune({"before": 200}, scope=_A)
         _same("prune under A", sorted(pruned), ["a1", "p"])
         _same("ids of B", await _ids(store, _B), ["b1", "p"])
