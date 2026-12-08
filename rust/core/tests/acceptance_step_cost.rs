@@ -7,7 +7,10 @@
 //! thread that drives the run (the runtime starts no thread), so that a loaded machine, where the
 //! thread waits for a processor, does not fail it; where the system gives no thread CPU time (off
 //! Linux), the elapsed time stands in, as FR-FU13 says, so the bounds still hold there on an idle
-//! machine. Each size takes the median of three runs, so that one slow sample does not decide.
+//! machine. A thread's CPU time still grows when the other hardware threads are busy (its core's
+//! SMT sibling and a lower clock: 380 ms became 680 ms for the same 10,000 steps with all 32
+//! threads busy, `lugos-fc0`), so the two sizes are measured as a pair, back to back, under the
+//! same load, and the test takes the pair of median ratio out of three.
 //! The model drops each request it receives, as a provider that has sent it does, so that the
 //! history is shared with nothing that outlives the step. Out of this test's scope (ADR 0020 §8):
 //! a durable run's checkpoints still copy the history at each save point.
@@ -67,11 +70,16 @@ fn run_cost(steps: u64) -> Duration {
     }
 }
 
-/// The median cost of three runs of `steps` steps.
-fn median_cost(steps: u64) -> Duration {
-    let mut costs = [run_cost(steps), run_cost(steps), run_cost(steps)];
-    costs.sort();
-    costs[1]
+/// A 10,000-step and a 20,000-step run, back to back, so that both see the same load.
+fn paired_costs() -> (Duration, Duration) {
+    (run_cost(10_000), run_cost(20_000))
+}
+
+/// The pair of median ratio, out of three.
+fn median_pair() -> (Duration, Duration) {
+    let mut pairs = [paired_costs(), paired_costs(), paired_costs()];
+    pairs.sort_by(|(a, b), (c, d)| b.div_duration_f64(*a).total_cmp(&d.div_duration_f64(*c)));
+    pairs[1]
 }
 
 /// FR-FU13: given a model that calls a tool at every step and drops each request, when a
@@ -79,8 +87,7 @@ fn median_cost(steps: u64) -> Duration {
 /// time and the second under 2.6 times the first
 #[test]
 fn the_step_cost_does_not_grow_with_the_run() {
-    let ten = median_cost(10_000);
+    let (ten, twenty) = median_pair();
     assert!(ten < Duration::from_secs(5), "10,000 steps took {ten:?} of CPU time");
-    let twenty = median_cost(20_000);
     assert!(twenty < ten.mul_f64(2.6), "20,000 steps took {twenty:?}, 10,000 took {ten:?}");
 }
