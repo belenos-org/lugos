@@ -274,8 +274,9 @@ class EncryptOptions:
     """The options of `encrypted`.
 
     `keys` is the caller's key ring, read at every operation. `aead` builds the AES-256-GCM of one
-    32-byte key, such as `cryptography`'s `AESGCM`; `encrypted` checks it once against a CAVP
-    known-answer vector and raises `LugosConfigError` if it does not match.
+    32-byte key, such as `cryptography`'s `AESGCM`; `encrypted` checks it once against two CAVP
+    known-answer vectors, sealing and opening each and refusing each with a bit flipped, and raises
+    `LugosConfigError` if it does not match.
     """
     keys: KeyRing
     aead: AeadFactory
