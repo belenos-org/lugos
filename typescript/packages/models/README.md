@@ -145,7 +145,7 @@ The prompt source port. Your source implements `get(ref, { signal? })`:
 
 ### `ModelCache`
 
-Your store: `get(key)` resolves to the stored parts or `undefined`, `set(key, parts)` stores them. A `Map`, a key-value service or a file: the lifetime is yours.
+Your store: `get(key)` resolves to the stored parts or `undefined`, `set(key, parts)` stores them. A `Map`, a key-value service or a file: the lifetime is yours. `cachedModel` copies nothing: `set` receives the very part objects the consumer received, and a hit replays the objects `get` returns (all but `finish`). A store that keeps objects in memory, such as a `Map`, shares them with every consumer, so a consumer that mutates a part changes the next replay: copy the parts in your store (`structuredClone`), or serialise them, if a consumer may mutate them.
 
 ### `RateLimiter`
 
