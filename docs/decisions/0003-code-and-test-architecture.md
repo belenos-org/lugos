@@ -91,7 +91,7 @@ Each practice below was kept only if it serves a promise of lugos at a cost the 
 ### 6. Rejected or deferred practices
 
 - **Gherkin feature files and a step-definition runner: rejected.** They add a dependency tree and a glue layer between the specification and the code, for readers who all read TypeScript. The Given/When/Then tables in `plan.md`, plus the traceability check, give the same specification-by-example at no cost.
-- **Mutation testing: deferred to M4 (Quality).** It needs a licence probe of its dependency tree and an ROI measurement on the core.
+- **Mutation testing: deferred to M4 (Quality).** It needs a licence probe of its dependency tree and an ROI measurement on the core. **Amended 2026-12-09 (`lugos-f32`):** M4 shipped without a mutation harness, and none was adopted since. Faults are planted instead: by hand for each test, which must be seen failing on its assertion before the code is written (AGENTS.md); by each independent judge (M4's planted 88); and in the fault catalogues `scripts/faults/<package>.json` (M10, run by `scripts/ci-local.sh faults`). Adopting a harness would be a new decision, with the licence probe and ROI measurement above.
 - **A property-testing library: deferred.** The M1 generators are small enough for an in-repository seeded generator. Revisit in M4 if generators grow.
 - **Full tactical DDD and a dependency-injection container: rejected** (sections 1 and 3).
 

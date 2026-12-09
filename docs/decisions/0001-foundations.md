@@ -201,7 +201,7 @@ The M0 specification excludes the following. Each item has its milestone:
 **Follow-ups.**
 
 - **npm scope `@lugos`:** decide whether to reserve it now or at first publication. This is open question 2 in the decisions log and does not block M0.
-- **Bun 1.4.5 tag:** confirm the crash-report defaults at this exact tag; they were read on the `main` branch. This does not block M0, because `telemetry = false` covers both cases.
+- **Bun 1.4.5 tag:** confirm the crash-report defaults at this exact tag; they were read on the `main` branch. This does not block M0, because `telemetry = false` covers both cases. **Done 2026-12-09 (`lugos-f32`):** read at `bun-v1.4.5` (commit `a7733435cf40429e3b35c36072769df2052b80f1`), §8 holds. `src/crash_handler/lib.rs:2707` (`is_reporting_enabled`) returns false when `bun_analytics::is_enabled()` is false, before its default; the default then uploads only on macOS and Windows ("Change in v1.1.10"), and on every OS in canary builds, which the pinned release image is not. `src/bunfig/bunfig.rs:431-437` sets analytics off for `telemetry = false`, and `src/analytics/lib.rs:47` also turns it off for `DO_NOT_TRACK`. So both of §8's settings disable crash uploads on every OS.
 
 ## Amendment 2026-12-02: milestones renumbered
 
