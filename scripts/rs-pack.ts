@@ -24,6 +24,7 @@ import {
   unpackCrate,
   usageTestsOf,
 } from './lib/rs-pack.ts'
+import { publishProblems } from './lib/rs-publish.ts'
 import { writeRustSboms } from './lib/sbom-ports.ts'
 
 const root = process.cwd()
@@ -73,7 +74,11 @@ for (const archive of readdirSync(packaged)
     .filter((line) => line !== '')
   const top = files[0]?.split('/')[0] ?? ''
   const manifest = run('tar', ['xzf', path, '-O', `${top}/Cargo.toml`]).stdout
-  problems.push(...crateProblems(archive, files, manifest), ...crateSbomProblems(archive, files))
+  problems.push(
+    ...crateProblems(archive, files, manifest),
+    ...crateSbomProblems(archive, files),
+    ...publishProblems(archive, manifest),
+  )
   const name = /^name\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? top
   const directory = join(root, '.cache', `rs-pack-${name}`)
   const unpacked = unpackCrate(path, directory)

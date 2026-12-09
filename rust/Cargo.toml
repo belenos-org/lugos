@@ -12,6 +12,7 @@ members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel",
 version = "0.1.0"
 edition = "2024"
 license = "CECILL-C"
+repository = "https://github.com/belenos-org/lugos"
 
 [workspace.dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }
