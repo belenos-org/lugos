@@ -92,7 +92,7 @@ The eleven crates (`lugos-<name>`, under `rust/`) are published to crates.io by 
      -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty --dry-run
    ```
 
-3. **Publish.** The token is a crates.io API token with the scopes `publish-new` and `publish-update`, restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:
+3. **Publish.** The token is a crates.io API token with the scopes `publish-new`, `publish-update` and `yank` (to withdraw a broken release), restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:
 
    ```sh
    CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) sh -c \
