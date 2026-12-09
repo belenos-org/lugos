@@ -13,6 +13,7 @@ import type {
   RunRecord,
   SerializedRunState,
 } from '@lugos/core'
+import { LugosError } from '@lugos/core'
 import type { ApprovalRecordOf, RunRecordOf, Scope, StoredRunOf } from '../domain/stores.ts'
 import { open, type Place, seal } from './cipher.ts'
 import type { KeyRing } from './keys.ts'
@@ -26,27 +27,36 @@ export type EncryptOptions = { readonly keys: KeyRing }
  * wrapper for the same kind, record, field and tenant: the cipher authenticates that.
  */
 function sealer(keys: KeyRing, kind: Place['kind'], scope: Scope | undefined) {
-  const opened = (id: string, field: string, sealed: unknown) =>
-    open(sealed, keys, scope, { kind, id, field })
+  // A plaintext that authenticates but is not JSON fails like any value that does not open: a
+  // parser's own error would quote it.
+  const opened = async (id: string, field: string, sealed: unknown) => {
+    const text = await open(sealed, keys, scope, { kind, id, field })
+    try {
+      return JSON.parse(text)
+    } catch {
+      const where = `the sealed ${field} of ${kind} record ${id}`
+      throw new LugosError('store_decrypt_failed', `${where} failed to open`)
+    }
+  }
   return {
     seal: (id: string, field: string, value: unknown) =>
       seal(value, keys, scope, { kind, id, field }),
     text: async (id: string, field: string, value: string) =>
       JSON.stringify(await seal(value, keys, scope, { kind, id, field })),
     json: async (id: string, field: string, sealed: unknown) => {
-      const value: JsonValue = JSON.parse(await opened(id, field, sealed))
+      const value: JsonValue = await opened(id, field, sealed)
       return value
     },
     string: async (id: string, field: string, sealed: unknown) => {
-      const value: string = JSON.parse(await opened(id, field, sealed))
+      const value: string = await opened(id, field, sealed)
       return value
     },
     state: async (id: string, sealed: unknown) => {
-      const state: SerializedRunState = JSON.parse(await opened(id, 'state', sealed))
+      const state: SerializedRunState = await opened(id, 'state', sealed)
       return state
     },
     ask: async (id: string, sealed: unknown) => {
-      const ask: Elicitation = JSON.parse(await opened(id, 'elicitation', sealed))
+      const ask: Elicitation = await opened(id, 'elicitation', sealed)
       return ask
     },
   }
