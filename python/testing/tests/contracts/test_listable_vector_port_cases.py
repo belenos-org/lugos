@@ -123,7 +123,7 @@ class ListableVectorPortCasesTest(OfflineAsyncTestCase):
         planted port fails the case named for its fault
         """
         cases = listable_vector_port_contract(memory_vector_port)
-        self.assertEqual(len(cases), 4)
+        self.assertEqual(len(cases), 6)
         self.assertEqual(await failing(cases), [])
 
         faults: list[tuple[str, type[Planted]]] = [

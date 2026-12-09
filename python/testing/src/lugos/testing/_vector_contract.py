@@ -8,9 +8,10 @@ the cases import no test runner.
 
 import asyncio
 import inspect
+import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 
-from lugos.core import Filter, JsonValue, VectorPort, VectorRecord
+from lugos.core import Filter, JsonValue, LugosError, VectorPort, VectorRecord
 
 from ._contracts import ContractCase
 from ._vectors import DocumentPageShape, ListableVectorPortShape, ListedDocumentShape
@@ -213,28 +214,61 @@ def listable_vector_port_contract(
     with, in three pages of two, and the one deleted before its page is not. `make_port()` returns
     a fresh, empty port of 3-dimensional vectors; each case calls it once.
     """
+    # Beyond the summary above: a page holds at most `limit` documents (pages of 1, then 3, on one
+    # port in one case) and every page but the last has a cursor, and a limit of 0, 1,001 or 1.5
+    # raises `config_invalid`, on an empty port and on a full one.
 
-    async def paging() -> tuple[list[DocumentPageShape], list[ListedDocumentShape], list[str]]:
-        made = make_port()
-        port = await made if inspect.isawaitable(made) else made
+    async def made() -> ListableVectorPortShape:
+        port = make_port()
+        return await port if inspect.isawaitable(port) else port
+
+    async def paging(
+        limit: int = 2, port: ListableVectorPortShape | None = None
+    ) -> tuple[list[DocumentPageShape], list[ListedDocumentShape], list[str]]:
+        port = await made() if port is None else port
         await _store(port, [_chunk(f"{id}#0", _X) for id in _STORED])
         await port.replace_document("d", "d-v2", [_chunk("d#0", _X)])
-        pages = [await port.list_documents(2)]
+        pages = [await port.list_documents(limit)]
         first = [item["document_id"] for item in pages[0]["items"]]
         gone = next((id for id in _STORED if id not in first), "")
         for id in (first[-1] if first else "", gone):
             await port.delete_document(id)
         cursor = pages[0].get("cursor")
-        while cursor is not None and len(pages) < 10:
-            pages.append(await port.list_documents(2, cursor))
+        while cursor is not None and len(pages) < 20:
+            pages.append(await port.list_documents(limit, cursor))
             cursor = pages[-1].get("cursor")
         items = [item for page in pages for item in page["items"]]
         return pages, items, [id for id in _STORED if id != gone]
 
-    async def bounded() -> None:
-        pages, _, _ = await paging()
-        _same("page sizes", [len(page["items"]) for page in pages], [2, 2, 2])
-        _same("cursors", ["cursor" in page for page in pages], [True, True, False])
+    def bounded(pages: list[DocumentPageShape], limit: int = 2) -> None:
+        # At most `limit` per page, and a cursor on every page but the last, so the paging ended.
+        shape = [(len(page["items"]) <= limit, "cursor" in page) for page in pages]
+        want = [(True, index < len(pages) - 1) for index in range(len(pages))]
+        _same(f"pages (within limit {limit}, cursor)", shape, want)
+
+    async def at_most() -> None:
+        bounded((await paging())[0])
+
+    async def limits() -> None:
+        port = await made()
+        for limit in (1, 3):
+            pages, items, listed = await paging(limit, port)
+            bounded(pages, limit)
+            _same(f"listed ids at limit {limit}", sorted(i["document_id"] for i in items), listed)
+
+    async def refused() -> None:
+        port = await made()
+        invalid: tuple[int, ...] = (0, 1_001, json.loads("1.5"))
+        for cursor in (None, "a"):
+            if cursor:
+                await _store(port, [_chunk(f"{id}#0", _X) for id in _STORED])
+            for limit in invalid:
+                try:
+                    page = await port.list_documents(limit, cursor)
+                except LugosError as error:
+                    page = error.code
+                if page != "config_invalid":
+                    raise AssertionError(f"limit {limit}: gave {page!r}")
 
     async def once() -> None:
         _, items, _ = await paging()
@@ -251,7 +285,7 @@ def listable_vector_port_contract(
         _same("fingerprints", got, [f"{id}:{id}-v{2 if id == 'd' else 1}" for id in listed])
 
     cases = [
-        ("a page holds at most limit documents, and only the last page has no cursor", bounded),
+        ("a page holds at most limit documents, and only the last page has no cursor", at_most),
         ("no document is listed twice across the pages", once),
         (
             "every document present for the whole paging is listed, and one deleted before its"
@@ -259,5 +293,15 @@ def listable_vector_port_contract(
             every,
         ),
         ("each document is listed with the fingerprint it was last stored with", fingerprints),
+        (
+            "with limits 1 and 3 too, a page holds at most limit documents, only the last page has"
+            " no cursor, and every document is listed once",
+            limits,
+        ),
+        (
+            "a limit of 0, 1,001 or 1.5 rejects with a LugosError coded config_invalid before any"
+            " read",
+            refused,
+        ),
     ]
     return [ContractCase(name=f"listDocuments: {name}", run=run) for name, run in cases]
