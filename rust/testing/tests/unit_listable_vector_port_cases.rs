@@ -108,7 +108,7 @@ impl ListableVectorPortShape for Planted {
 #[test]
 fn each_planted_port_fails_the_case_named_for_its_fault() {
     let cases = listable_vector_port_contract(memory_vector_port);
-    assert_eq!(cases.len(), 4);
+    assert_eq!(cases.len(), 6);
     assert_eq!(failing(&cases), Vec::<String>::new());
 
     let names: Vec<String> = cases.iter().map(|case| case.name.clone()).collect();

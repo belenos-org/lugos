@@ -98,7 +98,7 @@ impl ListableVectorPortShape for ListableStore {
 #[test]
 fn an_adapter_passes_the_contract_and_pages_to_erase_every_document() {
     let cases = listable_vector_port_contract(listable_store);
-    assert_eq!(cases.len(), 4);
+    assert_eq!(cases.len(), 6);
     for case in &cases {
         assert_eq!(block_on(case.run()), Ok(()), "{}", case.name);
     }

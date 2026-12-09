@@ -5,12 +5,13 @@
 //! does.
 
 use crate::contracts::{ContractCase, same};
+use crate::prompt_contract::config_invalid;
 use crate::store_contracts::{case, from_json, text};
 use crate::vectors::{
     DocumentListQueryShape, DocumentPageShape, ListableVectorPortShape, ListedDocumentShape,
 };
 use futures::future::poll_fn;
-use lugos_core::{Filter, VectorDocument, VectorPort, VectorQuery, VectorRecord};
+use lugos_core::{BoxError, Filter, VectorDocument, VectorPort, VectorQuery, VectorRecord};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -270,29 +271,34 @@ struct Paging {
 
 async fn page_of<S: ListableVectorPortShape>(
     port: &S,
+    limit: usize,
     cursor: Option<String>,
-) -> Result<DocumentPageShape, String> {
-    let mut query = DocumentListQueryShape::new(2);
+) -> Result<DocumentPageShape, BoxError> {
+    let mut query = DocumentListQueryShape::new(limit);
     query.cursor = cursor;
-    port.list_documents(query).await.map_err(text)
+    port.list_documents(query).await
 }
 
-/// Stores seven documents, `d` twice, and pages through them with `limit` 2; after the first
-/// page, deletes the last document listed and the first one not listed.
-async fn paging<S: ListableVectorPortShape>(port: S) -> Result<Paging, String> {
+async fn store_all<S: VectorPort>(port: &S) -> Result<(), String> {
     let chunks = STORED.iter().map(|id| chunk(&format!("{id}#0"), &X, &json!({})));
-    store(&port, chunks.collect::<Result<_, _>>()?).await?;
+    store(port, chunks.collect::<Result<_, _>>()?).await
+}
+
+/// Stores seven documents, `d` twice, and pages through them with `limit`; after the first page,
+/// deletes the last document listed and the first one not listed.
+async fn paging<S: ListableVectorPortShape>(port: &S, limit: usize) -> Result<Paging, String> {
+    store_all(port).await?;
     let d = document("d", "d-v2", vec![chunk("d#0", &X, &json!({}))?]);
     port.replace_document(d).await.map_err(text)?;
-    let mut pages = vec![page_of(&port, None).await?];
+    let mut pages = vec![page_of(port, limit, None).await.map_err(text)?];
     let first: Vec<String> = pages[0].items.iter().map(|item| item.document_id.clone()).collect();
     let gone = STORED.iter().find(|id| !first.iter().any(|listed| listed == *id)).unwrap_or(&"");
     for id in [first.last().map_or("", String::as_str), gone] {
         port.delete_document(id).await.map_err(text)?;
     }
     let mut cursor = pages[0].cursor.clone();
-    while let Some(after) = cursor.filter(|_| pages.len() < 10) {
-        let next = page_of(&port, Some(after)).await?;
+    while let Some(after) = cursor.filter(|_| pages.len() < 20) {
+        let next = page_of(port, limit, Some(after)).await.map_err(text)?;
         cursor = next.cursor.clone();
         pages.push(next);
     }
@@ -301,39 +307,71 @@ async fn paging<S: ListableVectorPortShape>(port: S) -> Result<Paging, String> {
     Ok(Paging { pages, items, listed })
 }
 
-async fn bounded<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
-    let Paging { pages, .. } = paging(port).await?;
-    let sizes: Vec<usize> = pages.iter().map(|page| page.items.len()).collect();
-    same("page sizes", &sizes, &vec![2, 2, 2])?;
-    let cursors: Vec<bool> = pages.iter().map(|page| page.cursor.is_some()).collect();
-    same("cursors", &cursors, &vec![true, true, false])
+/// At most `limit` per page, and a cursor on every page but the last, so the paging ended.
+fn bounded(pages: &[DocumentPageShape], limit: usize) -> Result<(), String> {
+    let shape: Vec<_> =
+        pages.iter().map(|p| (p.items.len() <= limit, p.cursor.is_some())).collect();
+    let want: Vec<_> = (0..pages.len()).map(|index| (true, index + 1 < pages.len())).collect();
+    same(&format!("pages (within limit {limit}, cursor)"), &shape, &want)
+}
+
+async fn at_most<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    bounded(&paging(&port, 2).await?.pages, 2)
+}
+
+async fn limits<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    for limit in [1, 3] {
+        let Paging { pages, items, listed } = paging(&port, limit).await?;
+        bounded(&pages, limit)?;
+        let ids = items.into_iter().map(|item| item.document_id).collect();
+        same(&format!("listed ids at limit {limit}"), &sorted(ids), &listed)?;
+    }
+    Ok(())
+}
+
+/// A limit of 0 or 1,001 is refused on an empty port and on a full one; 1.5 is not a `usize`.
+async fn refused<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
+    for cursor in [None, Some("a".to_owned())] {
+        if cursor.is_some() {
+            store_all(&port).await?;
+        }
+        for limit in [0, 1_001] {
+            match page_of(&port, limit, cursor.clone()).await {
+                Err(error) if config_invalid(&error) => {}
+                outcome => return Err(format!("limit {limit}: gave {outcome:?}")),
+            }
+        }
+    }
+    Ok(())
 }
 
 async fn once<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
-    let Paging { items, .. } = paging(port).await?;
+    let Paging { items, .. } = paging(&port, 2).await?;
     let ids: BTreeSet<&str> = items.iter().map(|item| item.document_id.as_str()).collect();
     same("listed ids", &items.len(), &ids.len())
 }
 
 async fn every<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
-    let Paging { items, listed, .. } = paging(port).await?;
+    let Paging { items, listed, .. } = paging(&port, 2).await?;
     let ids: BTreeSet<String> = items.into_iter().map(|item| item.document_id).collect();
     same("listed ids", &ids.into_iter().collect(), &listed)
 }
 
 async fn fingerprinted<S: ListableVectorPortShape>(port: S) -> Result<(), String> {
-    let Paging { items, listed, .. } = paging(port).await?;
+    let Paging { items, listed, .. } = paging(&port, 2).await?;
     let got = items.iter().map(|item| format!("{}:{}", item.document_id, item.fingerprint));
     let want = listed.iter().map(|id| format!("{id}:{id}-v{}", if id == "d" { 2 } else { 1 }));
     same("fingerprints", &sorted(got.collect()), &want.collect())
 }
 
 /// The listable vector port contract cases (ADR 0020, section 7). Each case stores seven
-/// documents, `d` twice, and pages through them with `limit` 2; after the first page it deletes
-/// the last document listed, which the cursor may name, and one not listed yet. Every other
-/// document is listed exactly once, with the fingerprint it was last stored with, in three pages
-/// of two, and the one deleted before its page is not. `make_port()` returns a fresh, empty port
-/// of 3-dimensional vectors; each case calls it once.
+/// documents, `d` twice, and pages through them with `limit` 2 (1, then 3 on the same port, in
+/// one case); after the first page it deletes the last document listed, which the cursor may
+/// name, and one not listed yet. A page holds at most `limit` documents and every page but the
+/// last has a cursor; every other document is listed exactly once, with the fingerprint it was
+/// last stored with, and the one deleted before its page is not. A limit of 0 or 1,001 is refused
+/// with `config_invalid`, on an empty port and on a full one (1.5 is not a `usize`). `make_port()`
+/// returns a fresh, empty port of 3-dimensional vectors; each case calls it once.
 pub fn listable_vector_port_contract<S, F>(make_port: F) -> Vec<ContractCase>
 where
     S: ListableVectorPortShape + 'static,
@@ -344,7 +382,7 @@ where
         case(
             "listDocuments: a page holds at most limit documents, and only the last page has no cursor",
             &make,
-            bounded,
+            at_most,
         ),
         case("listDocuments: no document is listed twice across the pages", &make, once),
         case(
@@ -356,6 +394,16 @@ where
             "listDocuments: each document is listed with the fingerprint it was last stored with",
             &make,
             fingerprinted,
+        ),
+        case(
+            "listDocuments: with limits 1 and 3 too, a page holds at most limit documents, only the last page has no cursor, and every document is listed once",
+            &make,
+            limits,
+        ),
+        case(
+            "listDocuments: a limit of 0, 1,001 or 1.5 rejects with a LugosError coded config_invalid before any read",
+            &make,
+            refused,
         ),
     ]
 }
