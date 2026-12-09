@@ -43,13 +43,20 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * `lugos-wzd`), and the reference fixes of one window: a sealed value that is not JSON, Open
  * Responses cache writes with the live-m7 replays and their M13 and M14 evidence rows, and the
  * listable vector contract with its size target (9 Dec, "Maintainer: lugos-t72 reference
- * window", `lugos-t72`).
+ * window", `lugos-t72`), and the Rust README test, whose install line became the crates.io
+ * name after the first upload, with the Rust SBOM test, which reads the workspace version that
+ * 0.1.1 raised (9 Dec, "Maintainer: crates.io 0.1.1 with semver bounds, README
+ * window, yank of 0.1.0", `lugos-6g4`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
   'scripts/test/m16-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/m18-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/readme-languages.test.ts': 'Maintainer: PyPI package READMEs',
+  'scripts/test/sbom-ports.test.ts':
+    'Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0',
+  'scripts/test/readme-rust.test.ts':
+    'Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0',
   'api/ag-ui.d.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/src/runtime/handler.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/src/runtime/options.ts': 'Maintainer: AG-UI release option A',

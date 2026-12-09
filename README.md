@@ -14,7 +14,7 @@ Lugos is a free-software SDK for building agents that call your tools and stream
 |---|---|---|
 | TypeScript | Reference SDK. Version 0.9.0 is on npm for 13 packages. Runs on Bun 1.4+ or Node.js 22+. | [Quickstart](#typescript) · [Core guide](docs/guides/core.md) |
 | Python | Pre-alpha SDK for Python 3.11+. Eleven packages, installed from GitHub. | [Quickstart](#python) · [Python SDK](python/README.md) |
-| Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Eleven crates, added from GitHub. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
+| Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Version 0.1.1 is on crates.io for 11 crates. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
 
 All three SDKs cover the agent loop, test helpers, HTTP inference, tools, approvals, retrieval, evaluations and OpenTelemetry. Python and Rust are independent implementations tested against shared fixtures from the TypeScript reference. See the [Python parity map](conformance/parity/python.md), [Rust parity map](conformance/parity/rust.md) and [known differences](conformance/divergences.md).
 
@@ -135,12 +135,12 @@ python hello.py
 <summary>Rust</summary>
 
 
-Create a project and add the crates from GitHub:
+Create a project and add the released crates:
 
 ```sh
 cargo new --bin lugos-hello-rust
 cd lugos-hello-rust
-cargo add lugos-core lugos-testing --git https://github.com/belenos-org/lugos.git
+cargo add lugos-core@0.1.1 lugos-testing@0.1.1
 cargo add futures@0.3.34 --no-default-features --features executor
 ```
 

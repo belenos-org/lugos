@@ -1,6 +1,6 @@
 # lugos in Rust
 
-> **Status: pre-alpha, not published.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-context`, `lugos-models` and `lugos-governance`, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)). Nothing is published on crates.io and no crate name is reserved; the names and the `0.1.0` versions are working names.
+> **Status: pre-alpha, version 0.1.1 on crates.io.** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-context`, `lugos-models` and `lugos-governance`, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)). The eleven crates are published on crates.io since 0.1.1, under the names below (9 December 2026; 0.1.0 is yanked: it required a serde version that was itself yanked).
 
 lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`typescript/packages/`](../typescript/packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
 
@@ -31,7 +31,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 
 ## Install
 
-Not published yet, and the names are working names (TBD). Once published, each crate is added as usual, for example `cargo add lugos-core`. Until then, depend on the crates by path from this repository.
+Each crate is on crates.io and is added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. The crates are versioned together: take the same version of each.
 
 ## Example
 

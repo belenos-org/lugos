@@ -67,4 +67,24 @@ version = "*"
       `${ARCHIVE}: requires lugos-tools "0.2.0", not "0.1.0"`,
     ])
   })
+
+  it('names a registry requirement pinned to one version, which a yank or another crate breaks', () => {
+    const dependencies = `
+[dependencies.serde]
+version = "=1.0.229"
+features = ["derive"]
+
+[dependencies.unicode-normalization]
+version = ">=0.1.25, <0.1.26"
+
+[dev-dependencies.futures]
+version = "0.3.34"
+
+[dependencies.lugos-core]
+version = "0.1.0"
+`
+    expect(publishProblems(ARCHIVE, manifest(FIELDS, dependencies))).toEqual([
+      `${ARCHIVE}: requires serde "=1.0.229": a published crate takes a semver bound, not one version`,
+    ])
+  })
 })

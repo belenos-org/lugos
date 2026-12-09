@@ -8,7 +8,7 @@
 
 ## Install
 
-Not published yet, and the crate names are working names (TBD). Once published: `cargo add lugos-core`. Until then, depend on it by path from this repository.
+On crates.io: `cargo add lugos-core`. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 

@@ -80,24 +80,26 @@ Each Python wheel and each crate carries its CycloneDX 1.6 SBOM (ADR 0018, amend
 
 ## Rust (crates.io)
 
-The eleven crates (`lugos-<name>`, under `rust/`) are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, and names `README.md` and the repository. `rs-pack` checks both in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The names, the first version and the account wait for the maintainer (`lugos-6g4`). On 9 December 2026 the eleven `lugos-*` names and `lugos` were free.
+The eleven crates (`lugos-<name>`, under `rust/`) are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.
 
 1. **Version.** Raise `version` in `[workspace.package]` of `rust/Cargo.toml`, and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml`. Run `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
-2. **Dry run**, in the stable image with the network: `cargo publish --workspace` orders the crates by their dependencies and checks each one against the others.
+2. **Dry run**, in the stable image with the network. `cargo publish --workspace` orders the crates by their dependencies and checks each one against the others. Each crate's SBOM is git-ignored but packaged, so cargo counts it as an uncommitted change. `--allow-dirty` lets it through, after `git status` has shown that `rust/` holds no other change:
 
    ```sh
+   test -z "$(git status --porcelain rust)" || { echo "rust/ has uncommitted changes"; exit 1; }
    RUST_IMAGE=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep '^localhost/lugos-rust:1.100' | head -1)
    podman run --rm -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" \
-     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --dry-run
+     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty --dry-run
    ```
 
-3. **Publish.** Use a crates.io API token with the scopes `publish-new` and `publish-update`, restricted to the crates `lugos-*`, and keep it out of the shell history:
+3. **Publish.** The token is a crates.io API token with the scopes `publish-new` and `publish-update`, restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:
 
    ```sh
-   read -rsp 'crates.io token: ' CARGO_REGISTRY_TOKEN; echo; export CARGO_REGISTRY_TOKEN
-   podman run --rm -e CARGO_REGISTRY_TOKEN -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish \
-     -v "$PWD:/app:Z" -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked
-   unset CARGO_REGISTRY_TOKEN
+   CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) sh -c \
+     'curl -s -H "Authorization: $CARGO_REGISTRY_TOKEN" https://crates.io/api/v1/me' | jq -r .user.login
+   CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) podman run --rm -e CARGO_REGISTRY_TOKEN \
+     -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" -w /app/rust \
+     "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty
    ```
 
    A published version can be yanked, never replaced. A run that stops halfway is resumed by publishing the remaining crates in the printed order, with `-p <crate>` for each. crates.io limits how many new crates an account creates in a burst, so a new crate may have to wait.

@@ -36,7 +36,9 @@ describe('the Rust READMEs', () => {
     )
   })
 
-  it('FR-LANG41: given a README per implemented crate, when the evidence test reads them, then each states the purpose, the install line marked unpublished with names TBD, a minimal example, the API surface and the non-goals, and is its crate documentation', () => {
+  it('FR-LANG41: given a README per implemented crate, when the evidence test reads them, then each states the purpose, the crates.io install line, a minimal example, the API surface and the non-goals, and is its crate documentation', () => {
+    // The install line names the crates.io crate since 0.1.0 was published (amended on 9 Dec,
+    // decisions "Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0").
     const missing: string[] = []
     for (const crate of CRATES) {
       const path = `rust/${crate}/README.md`
@@ -46,8 +48,8 @@ describe('the Rust READMEs', () => {
         if (!headings(text).includes(heading)) missing.push(`${path}: no "## ${heading}" section`)
       }
       const install = text.split('## Install')[1]?.split('\n## ')[0] ?? ''
-      expect(install, path).toMatch(/not published/i)
-      expect(install, path).toMatch(/names are working names/i)
+      expect(install, path).toMatch(new RegExp(`cargo add (?:--dev )?lugos-${crate}\\b`))
+      expect(install, path).not.toMatch(/TBD|not published|working names/i)
       expect(text, path).toMatch(/```rust\n/)
       expect(read(`rust/${crate}/src/lib.rs`), path).toContain(
         '#![doc = include_str!("../README.md")]',

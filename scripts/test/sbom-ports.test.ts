@@ -56,6 +56,12 @@ type Bom = {
 const licenceOf = (component: Bom['components'][number]) =>
   component.licenses?.[0]?.license?.id ?? component.licenses?.[0]?.expression
 
+/** The version of the Rust workspace's crates, from `[workspace.package]`. */
+const WORKSPACE_VERSION =
+  /\[workspace\.package\]\nversion = "([^"]+)"/.exec(
+    readFileSync(join(import.meta.dirname, '../../rust/Cargo.toml'), 'utf8'),
+  )?.[1] ?? ''
+
 describe('Python SBOMs, from python/uv.lock', () => {
   it('given uv.lock, when sbom.ts --python runs twice for lugos-governance, then both outputs are identical, timestamp-free, valid, and list lugos-core and lugos-hitl with their licence and graph', () => {
     const first = runSbom('--python', 'lugos-governance')
@@ -167,21 +173,25 @@ describe.skipIf(!existsSync(METADATA))('Rust SBOMs, from cargo metadata', () => 
     expect(first.stdout).not.toMatch(/timestamp|serialNumber/)
 
     const bom: Bom = JSON.parse(first.stdout)
+    // The workspace version, which the crates.io releases raise (amended on 9 Dec, decisions
+    // "Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0").
+    const v = WORKSPACE_VERSION
+    expect(v).toMatch(/^\d+\.\d+\.\d+$/)
     expect(checkAgainst(excerpt, bom)).toEqual([])
-    expect(bom.metadata.component.purl).toBe('pkg:cargo/lugos-governance@0.1.0')
+    expect(bom.metadata.component.purl).toBe(`pkg:cargo/lugos-governance@${v}`)
     expect(bom.metadata.properties).toEqual([{ name: 'lugos:closure', value: RUST_RESOLVE_NOTE }])
     const listed = new Map(bom.components.map((c) => [c.purl, licenceOf(c)]))
-    expect(listed.get('pkg:cargo/lugos-core@0.1.0')).toBe('CECILL-C')
-    expect(listed.get('pkg:cargo/lugos-hitl@0.1.0')).toBe('CECILL-C')
+    expect(listed.get(`pkg:cargo/lugos-core@${v}`)).toBe('CECILL-C')
+    expect(listed.get(`pkg:cargo/lugos-hitl@${v}`)).toBe('CECILL-C')
     expect(listed.get('pkg:cargo/aes-gcm@0.11.1')).toBe('Apache-2.0 OR MIT')
     expect(listed.get('pkg:cargo/unicode-ident@1.0.27')).toBe('(MIT OR Apache-2.0) AND Unicode-3.0')
-    expect(listed.has('pkg:cargo/lugos-testing@0.1.0')).toBe(false)
+    expect(listed.has(`pkg:cargo/lugos-testing@${v}`)).toBe(false)
     const root = bom.dependencies.find((d) => d.ref === bom.metadata.component.purl)
     expect(root?.dependsOn).toEqual([
       'pkg:cargo/aes-gcm@0.11.1',
       'pkg:cargo/futures@0.3.34',
-      'pkg:cargo/lugos-core@0.1.0',
-      'pkg:cargo/lugos-hitl@0.1.0',
+      `pkg:cargo/lugos-core@${v}`,
+      `pkg:cargo/lugos-hitl@${v}`,
       'pkg:cargo/serde@1.0.229',
       'pkg:cargo/serde_json@1.0.154',
     ])

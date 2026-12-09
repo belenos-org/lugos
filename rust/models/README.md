@@ -10,7 +10,7 @@ Every combinator is itself a `ModelPort`, so it stands wherever a model does. lu
 
 ## Install
 
-Not published yet, and the crate names are working names (TBD). Once published: `cargo add lugos-models`. Until then, depend on it by path from this repository.
+On crates.io: `cargo add lugos-models`. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 

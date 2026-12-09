@@ -14,7 +14,7 @@
 
 ## Install
 
-Not published yet, and the crate names are working names (TBD). Once published: `cargo add lugos-context`. Until then, depend on it by path from this repository.
+On crates.io: `cargo add lugos-context`. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 

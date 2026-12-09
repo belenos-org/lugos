@@ -390,7 +390,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lugos-context"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -401,7 +401,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "serde",
@@ -410,7 +410,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-evals"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -422,7 +422,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-governance"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "futures",
@@ -435,7 +435,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-hitl"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-models"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-otel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -468,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-provider-http"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -481,7 +481,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-rag"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-testing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "lugos-tools"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "lugos-core",

@@ -384,3 +384,11 @@ Each gets a Beads ticket in T1:
 4. **Releases.** The waiver covers the eleven Python 0.1.0 distributions only. The next Python release and the first Rust release carry SBOMs; `docs/releasing.md` says where to read them.
 
 **Alternatives rejected.** *A third-party generator* (`cyclonedx-py`, `cargo-cyclonedx`): each is a new dependency with its own tree, and the locks already hold every fact. *Waiting for `uv_build` and Cargo to write SBOMs themselves:* neither has a date. *Shipping the SBOMs beside the archives only* (a release asset, not inside the wheel or crate): simpler, but a scanner reading an installed wheel or a downloaded crate would not find it, and it is detached from the file it describes; this is the fallback if the maintainer prefers not to rewrite wheels.
+
+## Amendment 2026-12-09: semver bounds in the Rust manifests
+
+Approved by the maintainer (decisions, 9 Dec, "Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0"; `lugos-6g4`).
+
+- **Found:** the eleven crates were published at 0.1.0 with every registry dependency required at one exact version (`serde = "=1.0.229"`). serde 1.0.229 was then yanked, so a new project could not resolve any lugos crate. One exact version in a published library also conflicts with any other crate of the application that needs another patch release.
+- **Decision:** §11 approves crates and the versions the gates check, not exact requirements. `Cargo.lock` locks each crate at the approved version, and `APPROVED_CRATES` checks it there. Each manifest requires it with a semver bound that starts at that version (`serde = "1.0.229"`, `regex = "1.13.2"`). `unicode-normalization` is bounded above, `>=0.1.25, <0.1.26`, because 0.1.26 adds Unicode-3.0. `rs-pack` refuses a packaged crate that requires a registry crate with `=` (`scripts/lib/rs-publish.ts`).
+- **Consequence:** a caller's project may resolve a later compatible release than the one the gates checked; its licence is the caller's to check, as with any Rust library. The crates go to 0.1.1, and 0.1.0 is yanked.

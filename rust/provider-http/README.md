@@ -8,7 +8,7 @@
 
 ## Install
 
-Not published yet, and the crate names are working names (TBD). Once published: `cargo add lugos-provider-http`. Until then, depend on it by path from this repository.
+On crates.io: `cargo add lugos-provider-http`. With the feature `ureq` for the `UreqTransport`: `cargo add lugos-provider-http --features ureq`. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 

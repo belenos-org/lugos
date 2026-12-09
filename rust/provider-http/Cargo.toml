@@ -13,7 +13,7 @@ repository.workspace = true
 include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
 
 [dependencies]
-lugos-core = { path = "../core", version = "0.1.0" }
+lugos-core = { path = "../core", version = "0.1.1" }
 futures = { workspace = true }
 serde_json = { workspace = true }
 ureq = { workspace = true, optional = true }
@@ -26,5 +26,5 @@ rustls-native-certs = { workspace = true, optional = true }
 ureq = ["dep:ureq", "dep:rustls", "dep:rustls-native-certs", "futures/executor"]
 
 [dev-dependencies]
-lugos-testing = { path = "../testing", version = "0.1.0" }
+lugos-testing = { path = "../testing", version = "0.1.1" }
 futures = { workspace = true, features = ["executor"] }

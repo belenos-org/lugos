@@ -8,7 +8,7 @@
 
 ## Install
 
-Not published yet, and the crate names are working names (TBD). Once published: `cargo add --dev lugos-testing`. Until then, depend on it by path from this repository.
+On crates.io: `cargo add --dev lugos-testing`. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 
