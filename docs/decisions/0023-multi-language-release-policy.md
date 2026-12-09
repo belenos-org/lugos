@@ -1,6 +1,6 @@
 # ADR 0023 — Release policy across TypeScript, Python and Rust
 
-- **Status:** Proposed by the agent on 2026-12-09, for the maintainer's approval. It amends ADR 0018 D6. Until it is approved, no version number, manifest or gate changes.
+- **Status:** Approved by the maintainer on 2026-12-09 with the recommendations of Q1 to Q7 (decisions, 9 Dec, "Maintainer: ADR 0023 approved"). Proposed by the agent the same day. It amends ADR 0018 D6 and §12, and ADR 0013 §2 (the package count).
 - **Decider:** the maintainer (product decision: versions and promises, AGENTS.md "Ask before acting").
 - **Sources:**
   - [ADR 0018](0018-multi-language-ports.md): D6, which recommends 0.y until parity thresholds, "then align their major and minor versions with the reference"; the status line records D6 as accepted only as "working names, `0.y`". §11 and its amendment of 2026-12-09 (semver bounds).
@@ -70,7 +70,7 @@ Option A until parity, then a joint 1.0 (option C).
    - Inside a language, every package moves in lockstep, as today: the TypeScript fixed group, the eleven Python distributions, the eleven crates.
    - The rules of [docs/versioning.md](../versioning.md) apply to each language's own public API.
 2. **Each port release declares the reference it follows.** That reference is the conformance pin, a commit, not an npm version.
-   - Cargo: `[package.metadata.lugos] reference = "<pin>"` in `[workspace.package]` metadata. Cargo keeps it in the packaged manifest; checked on 2026-12-09 with `cargo package`.
+   - Cargo: `[package.metadata.lugos] reference = "<pin>"` in each crate's manifest; Cargo does not inherit package metadata from the workspace. Cargo keeps it in the packaged manifest; checked on 2026-12-09 with `cargo package`.
    - Python: a `[project.urls]` entry, `Conformance = "https://github.com/belenos-org/lugos/tree/<pin>/conformance"`. It becomes a `Project-URL` shown on PyPI; `[tool]` tables do not reach the wheel.
    - Each port's changelog names the pin and its parity counts.
    - A gate in `rs-pack` and `py-pack` refuses an archive whose declared pin differs from `conformance/pin.json`. A prototype outside the repository, run on 2026-12-09 on the real `lugos-core-0.1.1.crate`, gave three results:

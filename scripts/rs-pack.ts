@@ -14,9 +14,10 @@
 // crates, every lugos dependency patched to its archive. It prints no publish command and runs
 // none. Exits 1 on any problem.
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { cargoReferenceProblems } from './lib/compatibility.ts'
 import {
   clearStaleLugos,
   crateProblems,
@@ -28,6 +29,7 @@ import { publishProblems } from './lib/rs-publish.ts'
 import { writeRustSboms } from './lib/sbom-ports.ts'
 
 const root = process.cwd()
+const pin = JSON.parse(readFileSync(join(root, 'conformance/pin.json'), 'utf8')).commit as string
 const workspace = join(root, 'rust')
 const verify = join(root, '.cache', 'rs-pack-verify')
 const packaged = join(verify, 'package')
@@ -78,6 +80,7 @@ for (const archive of readdirSync(packaged)
     ...crateProblems(archive, files, manifest),
     ...crateSbomProblems(archive, files),
     ...publishProblems(archive, manifest),
+    ...cargoReferenceProblems(archive, manifest, pin),
   )
   const name = /^name\s*=\s*"([^"]+)"/m.exec(manifest)?.[1] ?? top
   const directory = join(root, '.cache', `rs-pack-${name}`)

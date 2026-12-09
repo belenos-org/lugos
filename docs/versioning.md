@@ -4,7 +4,7 @@ lugos follows [Semantic Versioning](https://semver.org/); the current releases a
 
 ## One version for every package
 
-The 15 `@lugos/*` packages share one version and are released together. `@lugos/core` 1.4.0 goes with `@lugos/hitl` 1.4.0, and every `@lugos/*` dependency inside a release is pinned to that exact version. Upgrade them together.
+The 16 `@lugos/*` packages share one version and are released together (13 are on npm since 0.9.0; `context`, `models` and `governance` join at the next release). `@lugos/core` 1.4.0 goes with `@lugos/hitl` 1.4.0, and every `@lugos/*` dependency inside a release is pinned to that exact version. Upgrade them together.
 
 ## What the public API is
 
@@ -68,3 +68,13 @@ The first published release is 0.9.0. Its public API is the one described above,
 So a dependency range such as `~0.9.0` (or `^0.9.0`, which is the same for 0.x versions) receives the additions and fixes of the 0.9 line and never a breaking change. Upgrading from 0.9.x to 0.10.0 may need code changes; its changelog says which. The deprecation rule applies from 0.9.0 on.
 
 The repository's unpublished versions before 0.9.0 made no promise at all; the 0.9.0 changelog of each package gathers their changes.
+
+## Python and Rust
+
+The Python distributions (`lugos-*` on PyPI) and the Rust crates (`lugos-*` on crates.io) are independent implementations of the reference ([ADR 0023](decisions/0023-multi-language-release-policy.md)). Their numbers mean the following:
+
+- **Their own version line until 1.0.** Each language has its own 0.y line until the three reach 1.0.0 together. Inside a language, every package shares one version. The table above applies to each language's own API, so a Python 0.2.0 says nothing about Rust or TypeScript.
+- **A closed divergence is a change of the port.** When a port's behaviour moves to the reference's, the change is a minor release of that port before 1.0. The exception is a divergence whose row called the old behaviour a defect: that is a patch.
+- **The reference they follow is a commit.** Each port release names the conformance pin it was tested against: a crate in `[package.metadata.lugos] reference`, a Python distribution in its `Conformance` project URL. [compatibility.md](compatibility.md) lists, for each language, the version, the pin, the reference entries ported and the divergences.
+- **Data across languages.** Releases that follow the same pin read each other's run records and sealed stores. Data written by an older release is not promised before 1.0.
+- **After 1.0**, the three languages share the minor version, so a minor release means the same reference features. Patches and majors stay per language.

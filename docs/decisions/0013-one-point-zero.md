@@ -80,3 +80,7 @@ Publication stays a maintainer action, done from his machine with two-factor aut
 - The `check` gates grow by three checks (guides' blocks, the standards table, per-package SBOM licences) and CI by one stage (`pack`); each is a recorded gate change of this ADR.
 - The `@lugos/*` archives carry their licence texts and their SBOM, and are tested as installed, on every supported runtime.
 - The first publication still needs the maintainer's explicit yes on the day.
+
+## Amendment 2026-12-09: sixteen packages in the fixed group
+
+Recorded with [ADR 0023](0023-multi-language-release-policy.md) (decisions, 9 Dec, "Maintainer: ADR 0023 approved"). The fixed group of §2 now holds the 16 packages under `typescript/packages/` (`.changeset/config.json`). 13 were published at 0.9.0, and `context`, `models` and `governance` join at the next release. `docs/versioning.md` and `docs/releasing.md` say 16.

@@ -18,7 +18,7 @@ Lugos is a free-software SDK for building agents that call your tools and stream
 
 All three SDKs cover the agent loop, test helpers, HTTP inference, tools, approvals, retrieval, evaluations and OpenTelemetry. Python and Rust are independent implementations tested against shared fixtures from the TypeScript reference. See the [Python parity map](conformance/parity/python.md), [Rust parity map](conformance/parity/rust.md) and [known differences](conformance/divergences.md).
 
-Use TypeScript for the AG-UI, A2UI, Elysia, MCP and A2A packages. The TypeScript `models`, `context` and `governance` packages are available from the repository for the next release; their Python and Rust ports are in the repository too, not published. See the [versioning policy](docs/versioning.md) for API stability before 1.0.
+Use TypeScript for the AG-UI, A2UI, Elysia, MCP and A2A packages. The TypeScript `models`, `context` and `governance` packages are available from the repository for the next release; their Python and Rust ports are in the repository too, not published. See the [versioning policy](docs/versioning.md) for API stability before 1.0, and the [compatibility matrix](docs/compatibility.md) for the reference each Python and Rust release follows.
 
 ## Quickstart
 

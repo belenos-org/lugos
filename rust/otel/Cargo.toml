@@ -21,3 +21,8 @@ futures = { workspace = true }
 [dev-dependencies]
 lugos-testing = { path = "../testing", version = "0.1.1" }
 futures = { workspace = true, features = ["executor"] }
+
+# The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
+# with the pin.
+[package.metadata.lugos]
+reference = "a912c290"

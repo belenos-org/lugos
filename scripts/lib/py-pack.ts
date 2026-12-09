@@ -16,6 +16,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { wheelReferenceProblems } from './compatibility.ts'
 import { readEnvironment } from './licences-python.ts'
 import {
   ADD_WHEEL_SBOM,
@@ -138,6 +139,7 @@ async function packIn(root: string, python: string, label: string, base: string)
   const venv = join(base, 'venv')
   mkdirSync(dist)
   const packages = await pythonPackageDirectories(root)
+  const pin = JSON.parse(readFileSync(join(root, 'conformance/pin.json'), 'utf8')).commit as string
   for (const directory of packages) {
     const name = `lugos-${directory}`
     console.log(`py-pack: building ${name}`)
@@ -159,6 +161,7 @@ async function packIn(root: string, python: string, label: string, base: string)
     const { names, metadata } = readWheel(python, join(dist, wheel))
     failures.push(
       ...wheelProblems(wheel, `lugos.${directory.replaceAll('-', '_')}`, names, metadata),
+      ...wheelReferenceProblems(wheel, metadata, pin),
     )
   }
   failures.push(...(await addWheelSboms(root, python, dist)))

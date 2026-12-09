@@ -34,6 +34,7 @@ Homepage = "https://github.com/belenos-org/lugos"
 Documentation = "https://github.com/belenos-org/lugos/tree/main/python/otel#readme"
 Repository = "https://github.com/belenos-org/lugos"
 Issues = "https://github.com/belenos-org/lugos/issues"
+Conformance = "https://github.com/belenos-org/lugos/tree/a912c290/conformance"
 
 [tool.uv.build-backend]
 module-name = "lugos.otel"

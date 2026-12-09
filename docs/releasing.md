@@ -4,6 +4,19 @@ Only the maintainer publishes, from his own machine, with two-factor authenticat
 
 The 16 packages form one fixed version group: they are versioned, packed and published together. The archives published are exactly the files the `pack` stage built and tested, checked by their SHA-256 sums.
 
+## Every release, in every language
+
+ADR 0023 sets one checklist for npm, PyPI and crates.io. Each language keeps its own version line until the joint 1.0.0 ([versioning](versioning.md#python-and-rust)):
+
+1. The release commit is on `main` and pushed, and `scripts/ci-local.sh all` prints `0` there.
+2. Each Python or Rust package declares the conformance pin it follows, equal to `conformance/pin.json`. `bun scripts/compatibility.ts --write` sets it; the `check`, `py-pack` and `rs-pack` stages refuse any other. [docs/compatibility.md](compatibility.md) shows the version, pin, parity and divergences.
+3. Each archive carries its SBOM.
+4. A dry run passes: `npm pack` and the `pack` stage, `twine check`, or `cargo publish --dry-run`.
+5. The token is scoped to the lugos packages and read from `~/.config/lugos/` into one command's environment, never printed. The account and registry are the ones intended.
+6. After the upload, the release is checked in an empty project with the registry's own installer.
+7. A broken release is yanked or deprecated and fixed forward with a new version; a published version is never replaced.
+8. `docs/context/decisions.md` records the release, its pin and anything that went wrong.
+
 ## Before you start
 
 - The milestone is accepted, `main` is clean, and its commits are pushed.
