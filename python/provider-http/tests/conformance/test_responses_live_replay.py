@@ -129,7 +129,11 @@ class ResponsesLiveReplayTest(OfflineAsyncTestCase):
             FinishPart(
                 finish_reason=FinishReason(unified="stop", raw="completed"),
                 usage=ReportedUsage(
-                    input_tokens=93, output_tokens=95, cached_input_tokens=0, reasoning_tokens=65
+                    input_tokens=93,
+                    output_tokens=95,
+                    cached_input_tokens=0,
+                    cache_write_input_tokens=0,
+                    reasoning_tokens=65,
                 ),
             ),
         )
@@ -189,7 +193,11 @@ class ResponsesLiveReplayTest(OfflineAsyncTestCase):
             FinishPart(
                 finish_reason=FinishReason(unified="length", raw="max_output_tokens"),
                 usage=ReportedUsage(
-                    input_tokens=93, output_tokens=8, cached_input_tokens=0, reasoning_tokens=5
+                    input_tokens=93,
+                    output_tokens=8,
+                    cached_input_tokens=0,
+                    cache_write_input_tokens=0,
+                    reasoning_tokens=5,
                 ),
             ),
         )

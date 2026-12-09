@@ -110,12 +110,16 @@ function upsert(calls: readonly Call[], call: Call, item: unknown): readonly Cal
   return calls.map((other) => (other === found ? kept : other))
 }
 
-/** The usage of a terminal response; Open Responses reports no cache writes. */
+/**
+ * The usage of a terminal response. `cache_write_tokens` is outside the pinned 2026-04-24 schema
+ * excerpt, but servers send it (live-m7), so it is read as the chat format reads it (lugos-29d).
+ */
 const usageOf = (value: unknown): ReportedUsage | undefined =>
   reportedUsage({
     inputTokens: fieldOf(value, 'input_tokens'),
     outputTokens: fieldOf(value, 'output_tokens'),
     cachedInputTokens: fieldOf(fieldOf(value, 'input_tokens_details'), 'cached_tokens'),
+    cacheWriteInputTokens: fieldOf(fieldOf(value, 'input_tokens_details'), 'cache_write_tokens'),
     reasoningTokens: fieldOf(fieldOf(value, 'output_tokens_details'), 'reasoning_tokens'),
   })
 

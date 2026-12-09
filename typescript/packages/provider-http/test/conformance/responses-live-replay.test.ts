@@ -88,7 +88,13 @@ describe('the live Open Responses session against Scaleway, replayed (M7 Q1)', (
     expect(parts.at(-1)).toEqual({
       type: 'finish',
       finishReason: { unified: 'stop', raw: 'completed' },
-      usage: { inputTokens: 93, outputTokens: 95, cachedInputTokens: 0, reasoningTokens: 65 },
+      usage: {
+        inputTokens: 93,
+        outputTokens: 95,
+        cachedInputTokens: 0,
+        cacheWriteInputTokens: 0,
+        reasoningTokens: 65,
+      },
     })
   })
 
@@ -140,7 +146,13 @@ describe('the live Open Responses session against Scaleway, replayed (M7 Q1)', (
     expect(parts.at(-1)).toEqual({
       type: 'finish',
       finishReason: { unified: 'length', raw: 'max_output_tokens' },
-      usage: { inputTokens: 93, outputTokens: 8, cachedInputTokens: 0, reasoningTokens: 5 },
+      usage: {
+        inputTokens: 93,
+        outputTokens: 8,
+        cachedInputTokens: 0,
+        cacheWriteInputTokens: 0,
+        reasoningTokens: 5,
+      },
     })
   })
 })
