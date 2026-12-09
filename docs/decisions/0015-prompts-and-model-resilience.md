@@ -154,10 +154,11 @@ The rules:
 | Wire format | `cachedInputTokens` | `cacheWriteInputTokens` | `reasoningTokens` |
 |---|---|---|---|
 | Chat Completions | `usage.prompt_tokens_details.cached_tokens` | `usage.prompt_tokens_details.cache_write_tokens` | `usage.completion_tokens_details.reasoning_tokens` |
-| Open Responses | `usage.input_tokens_details.cached_tokens` | none | `usage.output_tokens_details.reasoning_tokens` |
+| Open Responses | `usage.input_tokens_details.cached_tokens` | `usage.input_tokens_details.cache_write_tokens` (amended 2026-12-09) | `usage.output_tokens_details.reasoning_tokens` |
 | Messages API | `cache_read_input_tokens` | `cache_creation_input_tokens` | `output_tokens_details.thinking_tokens` of the last `message_delta` |
 
 - A `null` detail object or count gives no field.
+- **Amended 2026-12-09** (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`): Open Responses' `cache_write_tokens` was first left unread, as outside the pinned 2026-04-24 schema excerpt. Servers send it (every recorded `live-m7` stream holds it, at 0), so it is read as Chat Completions reads it; the `live-m7` replays now report `cacheWriteInputTokens: 0`, and FR-RES0's M13 and M14 evidence list the replay test as amended.
 - The Messages API's `input_tokens` excludes cache reads and writes, so `inputTokens` keeps summing the three (ADR 0012, line 84). The two cache counts are then subsets of it, as elsewhere.
 - No Chat Completions cassette holds a detail count today, so T3 adds a hand-written one. The Messages reasoning count is confirmed in a stream by the recorded session `live-m8/messages/cache/002`; T3 adds a hand-written cassette of that shape.
 

@@ -20,7 +20,7 @@ export type LanguageSize = {
 /**
  * ADR 0018, section 9 (the maintainer's D5, 2026-12-04; wave 2 and the core row, 2026-12-05):
  * non-test line targets of the Python packages, by directory under `python/`. The tripwires
- * (core 3,250, testing 2,900, provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
+ * (core 3,250, testing 2,950 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
  * otel 880) stop the work for a decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3,
  * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
  * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). A target whose package does not exist yet is not
@@ -43,7 +43,7 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
 /**
  * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04;
  * wave 2, 2026-12-05): non-test line targets of the Rust crates, by directory under `rust/`. The
- * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,660 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9, then from 3,650 by the maintainer, 2026-12-08, for the wave-3 adversarial contract case, `lugos-wzd.3`), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
+ * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,660 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9, then from 3,650 by the maintainer, 2026-12-08, for the wave-3 adversarial contract case, `lugos-wzd.3`, then to 3,720 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
  * evals 2,350 (raised from 2,250 by the maintainer, 2026-12-05), otel 1,160) stop the work for a
  * decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3, 2026-12-07): context 480, models
  * 720, governance 2,300, with the tripwires context 420, models 670 (raised from 640 by the

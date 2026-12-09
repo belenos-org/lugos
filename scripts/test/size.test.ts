@@ -44,7 +44,7 @@ describe('size report', () => {
     expect(SIZE_TARGETS).toEqual({
       core: 2300,
       'provider-http': 1650,
-      testing: 2300,
+      testing: 2350,
       tools: 600,
       rag: 900,
       hitl: 1300,

@@ -1,4 +1,89 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
-  "files": {}
+  "files": {
+    "api/testing.d.ts": [
+      {
+        "task": "lugos-jn3",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/governance/src/runtime/encrypted.ts": [
+      {
+        "task": "lugos-59j",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/governance/test/acceptance/sealed-not-json.test.ts": [
+      {
+        "task": "lugos-59j",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/provider-http/src/mapping/responses-stream.ts": [
+      {
+        "task": "lugos-29d",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/provider-http/test/acceptance/responses-cache-writes.test.ts": [
+      {
+        "task": "lugos-29d",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/provider-http/test/conformance/responses-live-replay.test.ts": [
+      {
+        "task": "lugos-29d",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts": [
+      {
+        "task": "lugos-jn3",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/testing/src/store-contracts.ts": [
+      {
+        "task": "lugos-jn3",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "packages/testing/test/contracts/listable-vector-port-cases.test.ts": [
+      {
+        "task": "lugos-jn3",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "scripts/test/m13-evidence.test.ts": [
+      {
+        "task": "lugos-29d",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "scripts/test/m14-evidence.test.ts": [
+      {
+        "task": "lugos-29d",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ],
+    "scripts/test/size.test.ts": [
+      {
+        "task": "lugos-jn3",
+        "date": "9 Dec",
+        "decision": "Maintainer: lugos-t72 reference window"
+      }
+    ]
+  }
 }

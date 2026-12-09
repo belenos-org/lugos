@@ -596,11 +596,13 @@ def hash_embedder(dimensions: int, id: str | None = ...) -> EmbeddingPort:
 def listable_vector_port_contract(make_port: Callable[[], ListableVectorPortShape | Awaitable[ListableVectorPortShape]]) -> list[ContractCase]:
     """Return the listable vector port contract cases (ADR 0020, section 7).
 
-    Each case stores seven documents, `d` twice, and pages through them with `limit` 2; after the
-    first page it deletes the last document listed, which the cursor may name, and one not listed
-    yet. Every other document is listed exactly once, with the fingerprint it was last stored
-    with, in three pages of two, and the one deleted before its page is not. `make_port()` returns
-    a fresh, empty port of 3-dimensional vectors; each case calls it once.
+    Each case stores seven documents, `d` twice, and pages through them with `limit` 2 (one case
+    with 1, then 3); after the first page it deletes the last document listed, which the cursor
+    may name, and one not listed yet. Every other document is listed exactly once, with the
+    fingerprint it was last stored with, and the one deleted before its page is not. A page holds
+    at most `limit` documents, every page but the last has a cursor, and a limit of 0, 1,001 or
+    1.5 raises `config_invalid`, on an empty port and on a full one. `make_port()` returns a
+    fresh, empty port of 3-dimensional vectors; each case calls it once.
     """
     ...
 

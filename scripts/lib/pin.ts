@@ -40,7 +40,10 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * durable resume's claim when it approved a tool call (8 Dec, "Maintainer: AG-UI release option
  * A", `lugos-cua`), and the wave-3 adversarial tests: four new reference test files and the
  * isolation case of the lifecycle contract (8 Dec, "Maintainer: M18 wave-3 adversarial window",
- * `lugos-wzd`).
+ * `lugos-wzd`), and the reference fixes of one window: a sealed value that is not JSON, Open
+ * Responses cache writes with the live-m7 replays and their M13 and M14 evidence rows, and the
+ * listable vector contract with its size target (9 Dec, "Maintainer: lugos-t72 reference
+ * window", `lugos-t72`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -60,6 +63,24 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/models/test/acceptance/prompt-cache-keys.test.ts':
     'Maintainer: M18 wave-3 adversarial window',
   'packages/testing/src/lifecycle-contracts.ts': 'Maintainer: M18 wave-3 adversarial window',
+  'api/testing.d.ts': 'Maintainer: lugos-t72 reference window',
+  'packages/governance/src/runtime/encrypted.ts': 'Maintainer: lugos-t72 reference window',
+  'packages/governance/test/acceptance/sealed-not-json.test.ts':
+    'Maintainer: lugos-t72 reference window',
+  'packages/provider-http/src/mapping/responses-stream.ts':
+    'Maintainer: lugos-t72 reference window',
+  'packages/provider-http/test/acceptance/responses-cache-writes.test.ts':
+    'Maintainer: lugos-t72 reference window',
+  'packages/provider-http/test/conformance/responses-live-replay.test.ts':
+    'Maintainer: lugos-t72 reference window',
+  'packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts':
+    'Maintainer: lugos-t72 reference window',
+  'packages/testing/src/store-contracts.ts': 'Maintainer: lugos-t72 reference window',
+  'packages/testing/test/contracts/listable-vector-port-cases.test.ts':
+    'Maintainer: lugos-t72 reference window',
+  'scripts/test/m13-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
+  'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
+  'scripts/test/size.test.ts': 'Maintainer: lugos-t72 reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

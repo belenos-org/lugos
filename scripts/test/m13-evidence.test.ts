@@ -38,6 +38,8 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-CTX0 or ADR 0016 §13 gives. */
 const AMENDED: Record<string, string> = {
+  'packages/provider-http/test/conformance/responses-live-replay.test.ts':
+    'the live-m7 replays report cacheWriteInputTokens 0 (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`)',
   'examples/guides.test.ts': `FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
   'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M16}; and ${M17}`,
   'scripts/test/size.test.ts':
