@@ -191,6 +191,52 @@ def clear(data: dict[str, JsonValue]) -> dict[str, JsonValue]:
     return {"runs": data["runs"], "approvals": data["approvals"]}
 
 
+def clear_text_of(value: JsonValue) -> str:
+    """Return the text of a sealed store with every sealed envelope blanked.
+
+    A search for clear content then cannot match the random letters of a ciphertext.
+    """
+    return canonical(blank_sealed(value))
+
+
+def blank_sealed(value: JsonValue) -> JsonValue:
+    """Return the value with each envelope blanked: an object with `ct` and `iv`, or a string."""
+    if isinstance(value, dict):
+        if "ct" in value and "iv" in value:
+            return "<sealed>"
+        return {key: blank_sealed(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [blank_sealed(item) for item in value]
+    if isinstance(value, str):
+        try:
+            inner = json.loads(value)
+        except ValueError:
+            return value
+        if isinstance(inner, dict) and "ct" in inner and "iv" in inner:
+            return "<sealed>"
+    return value
+
+
+class ClearTextTest(OfflineAsyncTestCase):
+    """The clear-content search skips ciphertexts and still finds a clear value."""
+
+    def test_a_ciphertext_is_not_clear_content(self) -> None:
+        """Given an envelope whose ciphertext holds "Ada" by chance, when its clear text is taken,
+        then "Ada" is not in it
+        """
+        envelope: JsonValue = {"v": 1, "kid": "k", "iv": "Ada", "ct": "GquAdaC7"}
+        nested: JsonValue = {"state": envelope, "reason": canonical(envelope)}
+        self.assertNotIn("Ada", clear_text_of(nested))
+
+    def test_a_clear_value_is_clear_content(self) -> None:
+        """Given a record whose value is clear, when its clear text is taken, then the value is in
+        it
+        """
+        text = clear_text_of({"answeredBy": "Ada", "reason": "café", "state": {"ct": "x"}})
+        self.assertIn("Ada", text)
+        self.assertIn("café", text)
+
+
 class SealedInteropTest(OfflineAsyncTestCase):
     """Python seals the store every party opens, and opens the others'."""
 
@@ -222,8 +268,8 @@ class SealedInteropTest(OfflineAsyncTestCase):
         folder = OUT / "python" / "sealed"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "store.json").write_text(f"{canonical(written)}\n", "utf-8")
-        self.assertNotIn("Ada", canonical(written))
-        self.assertNotIn("café", canonical(written))
+        self.assertNotIn("Ada", clear_text_of(written))
+        self.assertNotIn("café", clear_text_of(written))
         self.assertEqual(canonical(await opened(data, store)), canonical(clear(data)))
 
     async def test_opens_the_other_stores(self) -> None:
