@@ -1,0 +1,16 @@
+{
+  "about": "Data written by Rust 0.1.1, installed from crates.io (ADR 0023, Q5), by scripts/corpus-write.ts; the interop stage reads it with the current code of every language. Never edit it.",
+  "language": "rust",
+  "version": "0.1.1",
+  "registry": "crates.io",
+  "installed": {
+    "lugos-core": "0.1.1",
+    "lugos-governance": "0.1.1",
+    "lugos-hitl": "0.1.1",
+    "lugos-testing": "0.1.1"
+  },
+  "writers": [
+    "tests/conformance_write_runs.rs of the lugos-testing 0.1.1 crate",
+    "tests/conformance_sealed_interop.rs (seals_the_store) of the lugos-governance 0.1.1 crate"
+  ]
+}

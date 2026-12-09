@@ -1,0 +1,4 @@
+{
+  "exchanges": [{ "input": "Draft a post.", "output": "Drafted.", "runId": "earlier-1" }],
+  "id": "thread-1"
+}

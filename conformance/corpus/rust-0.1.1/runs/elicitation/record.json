@@ -1,0 +1,39 @@
+{
+  "journal": [],
+  "runId": "w-1",
+  "state": {
+    "agent": "publisher",
+    "approvals": [
+      {
+        "call": { "callId": "c1", "input": "{}", "name": "greet" },
+        "carry": { "asked": 1 },
+        "effect": "read",
+        "elicitation": {
+          "message": "What is your name?",
+          "requestedSchema": {
+            "properties": { "name": { "type": "string" } },
+            "required": ["name"],
+            "type": "object"
+          }
+        },
+        "reason": "greet needs an answer",
+        "requestId": "w-3"
+      }
+    ],
+    "messages": [
+      { "content": [{ "text": "Greet me.", "type": "text" }], "role": "user" },
+      {
+        "content": [{ "callId": "c1", "input": "{}", "name": "greet", "type": "tool-call" }],
+        "role": "assistant"
+      }
+    ],
+    "pendingToolCalls": [{ "callId": "c1", "input": "{}", "name": "greet" }],
+    "runId": "w-1",
+    "step": 1,
+    "toolResults": [],
+    "usage": { "inputTokens": 10, "outputTokens": 5 },
+    "version": 1
+  },
+  "status": "interrupted",
+  "version": 0
+}

@@ -16,6 +16,7 @@ ADR 0023 sets one checklist for npm, PyPI and crates.io. Each language keeps its
 6. After the upload, the release is checked in an empty project with the registry's own installer.
 7. A broken release is yanked or deprecated and fixed forward with a new version; a published version is never replaced.
 8. `docs/context/decisions.md` records the release, its pin and anything that went wrong.
+9. The release joins the data corpus (ADR 0023, Q5): add it to `RELEASES` in `scripts/lib/corpus.ts`, run `scripts/corpus-write.ts` for it as its header shows (with the network: it installs the release from the registry), then `bun scripts/compatibility.ts --write`, and commit `conformance/corpus/<release>/` once `scripts/ci-local.sh all` prints `0`.
 
 ## Before you start
 

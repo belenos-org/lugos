@@ -1,0 +1,106 @@
+{
+  "about": "The approval store of the sealed-store interop (ADR 0021, section 3; FR-PRT15): each language and the reference seal it under this test key with encrypted, and each opens the others'. A test key, not a secret.",
+  "key": {
+    "kid": "interop-2026",
+    "key": "1be9e714bbd2a8920987e8b85c8dc5efb38566c109f010d2dcce43d50a6967a8"
+  },
+  "runs": [
+    {
+      "runId": "run-1",
+      "tenant": "acme",
+      "state": {
+        "agent": "assistant",
+        "approvals": [],
+        "messages": [
+          {
+            "content": [{ "text": "Send the report to Ada, café ☕", "type": "text" }],
+            "role": "user"
+          }
+        ],
+        "pendingToolCalls": [],
+        "runId": "run-1",
+        "step": 1,
+        "toolResults": [],
+        "usage": { "inputTokens": 12, "outputTokens": 3 },
+        "version": 1
+      }
+    },
+    {
+      "runId": "run-2",
+      "state": {
+        "agent": "planner",
+        "approvals": [],
+        "messages": [{ "content": [{ "text": "Book a slot", "type": "text" }], "role": "user" }],
+        "pendingToolCalls": [],
+        "runId": "run-2",
+        "step": 2,
+        "toolResults": [],
+        "usage": { "inputTokens": 7, "outputTokens": 0 },
+        "version": 1
+      }
+    }
+  ],
+  "approvals": [
+    {
+      "tenant": "acme",
+      "record": {
+        "answeredAt": 200,
+        "answeredBy": "ana",
+        "assignees": ["ana"],
+        "callId": "call-1",
+        "createdAt": 100,
+        "editedInput": { "body": "The report", "to": "ada@example.org" },
+        "effect": "write",
+        "expiresAt": 1000000000000,
+        "input": { "body": "The report", "to": "ada@example.com" },
+        "reason": "Use Ada's work address",
+        "requestId": "q1",
+        "requestReason": "Sends an email outside the company",
+        "runId": "run-1",
+        "status": "edited",
+        "toolName": "send",
+        "version": 1
+      }
+    },
+    {
+      "tenant": "acme",
+      "record": {
+        "assignees": ["ana", "bob"],
+        "callId": "call-2",
+        "createdAt": 150,
+        "effect": "external",
+        "expiresAt": 1000000000000,
+        "input": ["report.pdf", 2, true],
+        "requestId": "q2",
+        "requestReason": "Uploads a file",
+        "runId": "run-1",
+        "status": "pending",
+        "toolName": "upload",
+        "version": 0
+      }
+    },
+    {
+      "record": {
+        "action": "accept",
+        "answeredAt": 300,
+        "answeredBy": "bob",
+        "assignees": ["bob"],
+        "content": { "slot": "09:00" },
+        "createdAt": 100,
+        "elicitation": {
+          "message": "Which slot?",
+          "requestedSchema": {
+            "properties": { "slot": { "type": "string" } },
+            "required": ["slot"],
+            "type": "object"
+          }
+        },
+        "expiresAt": 1000000000000,
+        "requestId": "q3",
+        "runId": "run-2",
+        "status": "approved",
+        "version": 1
+      }
+    }
+  ]
+}

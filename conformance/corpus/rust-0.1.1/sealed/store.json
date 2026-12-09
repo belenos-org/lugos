@@ -1,0 +1,104 @@
+{
+  "approvals": [
+    {
+      "record": {
+        "answeredAt": 200,
+        "answeredBy": "ana",
+        "assignees": ["ana"],
+        "callId": "call-1",
+        "createdAt": 100,
+        "editedInput": {
+          "ct": "MlFKN9p7j9tgdH8rKDJ1hefWRY5WMZTwKDNzXsSE9lysxKOSZH7fDFEoD0NrR_17FMZW2cP1JsIvAIko",
+          "iv": "HBd8QvW-F2QCpPff",
+          "kid": "interop-2026",
+          "v": 1
+        },
+        "effect": "write",
+        "expiresAt": 1000000000000,
+        "input": {
+          "ct": "OjBDY0wQpcRlDbNUCi5Ocoz1gZXqEZwYHAxkc6fWTAlOsWOF4NPJd1uqY9bAnCLQzAi3L-kSjwcx0YjX",
+          "iv": "F_SLcQDnxTzLbR8h",
+          "kid": "interop-2026",
+          "v": 1
+        },
+        "reason": "{\"v\":1,\"kid\":\"interop-2026\",\"iv\":\"s3iyraVTUcEu-GK-\",\"ct\":\"boIoIweDoulatTksRxYMLI6q5x0KkEUK2LrGO04OIWBB5lRaurYr_A\"}",
+        "requestId": "q1",
+        "requestReason": "{\"v\":1,\"kid\":\"interop-2026\",\"iv\":\"aXTd_Gy3YlVCsrI4\",\"ct\":\"-nNDfZeinTc--3e3oOCLxpPXkI6fIxc7Gm_ZLA_YcGh8T_CgCvR0yN_JT4t3mqH7aUy6Lg\"}",
+        "runId": "run-1",
+        "status": "edited",
+        "toolName": "send",
+        "version": 1
+      },
+      "tenant": "acme"
+    },
+    {
+      "record": {
+        "assignees": ["ana", "bob"],
+        "callId": "call-2",
+        "createdAt": 150,
+        "effect": "external",
+        "expiresAt": 1000000000000,
+        "input": {
+          "ct": "OurhB-YdgTAhVZA30p4QK4nYl4Cd3rI46yEtyDVaT7AUVCjMKw",
+          "iv": "iNlPV5CmLyKwyyO3",
+          "kid": "interop-2026",
+          "v": 1
+        },
+        "requestId": "q2",
+        "requestReason": "{\"v\":1,\"kid\":\"interop-2026\",\"iv\":\"9rx-xeMsDypKO-Pw\",\"ct\":\"Hk8btb_LyIxFNGJPivSPH1tJ0zA6C98IDlN3k1Xe6wo\"}",
+        "runId": "run-1",
+        "status": "pending",
+        "toolName": "upload",
+        "version": 0
+      },
+      "tenant": "acme"
+    },
+    {
+      "record": {
+        "action": "accept",
+        "answeredAt": 300,
+        "answeredBy": "bob",
+        "assignees": ["bob"],
+        "content": {
+          "ct": "XND4GTrCt2pY5QU5guLZtiKNGQEYMnVtZ9uv2h3kJS8",
+          "iv": "k5bxWq7DfNNEy9dI",
+          "kid": "interop-2026",
+          "v": 1
+        },
+        "createdAt": 100,
+        "elicitation": {
+          "ct": "rXbOQPuxyijiRVLlpEbqpiWpuzESCzAsfgwPsXHNF3dwxC0P9csPy1l6_b-1kh8328xplR7hj8Xff40Z5SBZwH0AEw5_a2oKUudPsUksyG5_gRmFQ39SkT60efOPpd5_49sIHpRYjkDGWsv75W078i7dGyABi8H_S2AfaoHru7boDpbzjcqiSy4",
+          "iv": "05-WAF66X3WXe3L4",
+          "kid": "interop-2026",
+          "v": 1
+        },
+        "expiresAt": 1000000000000,
+        "requestId": "q3",
+        "runId": "run-2",
+        "status": "approved",
+        "version": 1
+      }
+    }
+  ],
+  "runs": [
+    {
+      "runId": "run-1",
+      "state": {
+        "ct": "gBcdCeTZS2olKDXhBz9Sx_xkjhWlR-J0hCCKiQP-GcmQknpY2OlWwpB4aykAiPJdn73hWib1vF7DJJwYrFxTi-5g7FJsvhP8vP0czeoYm98jfFc3jIUyOx1o3IaeXtpfw8ZQmebXZR40UodPs4_RH1zYKc9-8IjHFpnmhHxFUG6bkFBEHpXyIh7xZApLRXJSy-_Ent8PkE509HoDEJ7NtYRDGigLrxr1Mz9cf50a5jyleM62Adx6R8TBydJjdoWdPi-ipYDrbPf84X5jirOcovpkOD-hW93BSbJ2MkIKcfx5LH8LSjqN5JJ9z-wpXwIvCPrZHONZq6FgF6BiKJfMsCyCV1_Fti9YKbio14nHQKE",
+        "iv": "EHkCGiFIO8AlEHHL",
+        "kid": "interop-2026",
+        "v": 1
+      },
+      "tenant": "acme"
+    },
+    {
+      "runId": "run-2",
+      "state": {
+        "ct": "v_6nLri6NICFxk3Zj6YPzECYmIO3PRNv7T8Dacix-_0jdJV__jsTPdVjn5fBeJSn6bw-Bv7S5LItBXWTnveLbV0pYV6c38ql0cN3jjceXcNoptXuSaA_O-RSU4Pmvbzb1OCrm9Ilt2JCZsl07UnWbkM3mn50684vZsrR4jgaphg8sjJdQCrtW2iJUIFGhF9pGZ_udFfiUO6oHouO9S5IWLB03ZG_20N2NSSB_U-60uhDi-9XQpbU-dAMzU36eydaRJEcmLHdqJAatpF2CbYv5qn7Wdkbv7oDOcW067WHkpMWaR_AZo7gqjakwzZl8z9HQt4qBuz6Bg",
+        "iv": "8HjtvxCQtYZ4vPco",
+        "kid": "interop-2026",
+        "v": 1
+      }
+    }
+  ]
+}

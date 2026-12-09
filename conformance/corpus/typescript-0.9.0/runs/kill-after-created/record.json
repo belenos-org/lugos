@@ -1,0 +1,19 @@
+{
+  "journal": [],
+  "lease": { "expiresAt": 61000, "owner": "first-process" },
+  "runId": "w-1",
+  "state": {
+    "agent": "publisher",
+    "approvals": [],
+    "messages": [{ "content": [{ "text": "Publish my draft.", "type": "text" }], "role": "user" }],
+    "pendingToolCalls": [],
+    "runId": "w-1",
+    "saved": { "point": "created" },
+    "step": 0,
+    "toolResults": [],
+    "usage": { "inputTokens": 0, "outputTokens": 0 },
+    "version": 1
+  },
+  "status": "running",
+  "version": 0
+}

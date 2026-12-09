@@ -42,6 +42,9 @@
 # run writer yet has nothing to resume. Then the sealed-store interop (ADR 0021, section 3): the
 # reference, Python and Rust each seal an approval store, each language opens the other two's,
 # and the reference opens both languages' and compares every opened record with the input.
+# Last, the data corpus (ADR 0023, Q5): the run records and sealed stores each published release
+# wrote, under conformance/corpus/ (scripts/corpus-write.ts writes them once, with the network),
+# are read by the reference, then by Python and Rust (scripts/interop-corpus.ts).
 #
 # Usage: scripts/ci-local.sh [dco|pin [capture <commit>]|install|check|test-bun|test-node|test-node24|test-node26|py-check|py-test|py-test-latest|py-pack|faults <language> <name>|rs-check|rs-test|rs-test-latest|rs-pack|interop|pack|all|live [case]|record-golden]
 #        (default: all; live cases: smoke (default), completion-tokens)
@@ -299,6 +302,10 @@ interop() {
   run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/interop-sealed.ts open python
   run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/interop-sealed.ts open rust
   run --network=none "$BUN_IMAGE" bun scripts/interop-sealed.ts check
+  # The data corpus (ADR 0023, Q5): what each published release wrote, read by every language.
+  run --network=none "$BUN_IMAGE" bun scripts/interop-corpus.ts reference
+  run --network=none "$UV311_IMAGE" .cache/bin/bun scripts/interop-corpus.ts python
+  run "$RUST_OPTIONS --network=none" "$RUST_MSRV" .cache/bin/bun scripts/interop-corpus.ts rust
 }
 
 LIVE_DIR='./typescript/packages/provider-http/test/live'

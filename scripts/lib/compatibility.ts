@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: CECILL-C
 // ADR 0023: each port declares the reference pin it follows (Cargo `[package.metadata.lugos]`,
 // Python `[project.urls] Conformance`), and docs/compatibility.md is generated from the pin, the
-// parity maps and the manifests (`bun scripts/compatibility.ts --write`).
+// parity maps, the manifests and the data corpus (`bun scripts/compatibility.ts --write`).
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { corpusEntries, RELEASES } from './corpus.ts'
 import { parseParityMap } from './parity.ts'
 
 /** One port's line of the matrix. */
@@ -15,6 +16,39 @@ export type LanguageStatus = {
   readonly ported: number
   readonly total: number
   readonly divergences: readonly string[]
+}
+
+/** A release whose data the corpus keeps: its run records, and its sealed store if `sealed`. */
+export type CorpusRelease = {
+  readonly name: string
+  readonly version: string
+  readonly sealed: boolean
+}
+
+/** "a", "a and b", "a, b and c". */
+const listOf = (items: readonly string[]): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+
+/** The data promise: what the corpus holds and the interop stage reads, and nothing more. */
+function dataPromise(corpus: readonly CorpusRelease[]): string {
+  if (corpus.length === 0) {
+    return 'Data written by an older release is not promised before 1.0.'
+  }
+  const named = (sealed: boolean) =>
+    listOf(
+      corpus
+        .filter((release) => release.sealed === sealed)
+        .map((release) => `${release.name} ${release.version}`),
+    )
+  const wrote = [
+    ...(corpus.some((release) => !release.sealed)
+      ? [`the run records that ${named(false)} wrote`]
+      : []),
+    ...(corpus.some((release) => release.sealed)
+      ? [`the run records and sealed stores that ${named(true)} wrote`]
+      : []),
+  ].join(', and ')
+  return `\n- **Data written by a published release:** the current code of the three languages resumes ${wrote}, which the [data corpus](../conformance/corpus/) keeps; the \`interop\` stage tests it at every commit. Data written by any other release is not promised before 1.0.`
 }
 
 /** The repository's conformance folder at a commit, which a Python distribution links. */
@@ -66,6 +100,7 @@ export function compatibilityMarkdown(
   pin: string,
   reference: string,
   ports: readonly LanguageStatus[],
+  corpus: readonly CorpusRelease[] = [],
 ): string {
   const rows = ports.map(
     (port) =>
@@ -84,7 +119,7 @@ ${rows.join('\n')}
 
 - **Version** is the version in the repository; a release on the registry carries the same number.
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).
-- **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the \`interop\` stage tests it at every commit. Data written by an older release is not promised before 1.0.
+- **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the \`interop\` stage tests it at every commit.${corpus.length === 0 ? ' ' : ''}${dataPromise(corpus)}
 `
 }
 
@@ -126,8 +161,17 @@ export async function readCompatibility(root: string): Promise<string> {
     /^version\s*=\s*"([^"]+)"/m.exec(await read('python/core/pyproject.toml'))?.[1] ?? ''
   const rust =
     /\[workspace\.package\]\nversion\s*=\s*"([^"]+)"/.exec(await read('rust/Cargo.toml'))?.[1] ?? ''
-  return compatibilityMarkdown(pin, reference, [
-    await port('Python', 'PyPI', python),
-    await port('Rust', 'crates.io', rust),
-  ])
+  const entries = corpusEntries(root)
+  const corpus = RELEASES.flatMap((release) => {
+    const entry = entries.find((each) => each.id === release.id)
+    return entry === undefined
+      ? []
+      : [{ name: release.name, version: release.version, sealed: entry.sealed }]
+  })
+  return compatibilityMarkdown(
+    pin,
+    reference,
+    [await port('Python', 'PyPI', python), await port('Rust', 'crates.io', rust)],
+    corpus,
+  )
 }
