@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/provider-http/test/acceptance/responses-cache-writes.test.ts
 """Open Responses cache writes become `cache_write_input_tokens` (lugos-29d).
 
 `usage.input_tokens_details.cache_write_tokens` of the terminal response is read. Every recorded

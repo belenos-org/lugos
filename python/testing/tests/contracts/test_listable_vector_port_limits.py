@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/testing/test/contracts/listable-vector-port-cases.test.ts
 """The listable vector port contract on short pages, other limits and invalid limits.
 
-These tests carry the reference's new titles until the pin move, when they join the module that
-ports listable-vector-port-cases.test.ts.
+They port the three tests that listable-vector-port-cases.test.ts gained in `lugos-jn3`
+(ADR 0020 §7); `test_listable_vector_port_cases.py` ports the others.
 """
 
 from lugos.testing import (

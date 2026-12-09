@@ -1,5 +1,5 @@
 {
-  "pin": "6d6eaf7e",
+  "pin": "a912c290",
   "counts": {
     "a2a": {
       "files": 17,
@@ -93,8 +93,8 @@
       }
     },
     "governance": {
-      "files": 11,
-      "plain": 29,
+      "files": 12,
+      "plain": 30,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -158,8 +158,8 @@
       }
     },
     "provider-http": {
-      "files": 30,
-      "plain": 127,
+      "files": 31,
+      "plain": 128,
       "each": 0,
       "template": 3,
       "dynamic": 0,
@@ -185,7 +185,7 @@
     },
     "testing": {
       "files": 22,
-      "plain": 72,
+      "plain": 75,
       "each": 8,
       "template": 0,
       "dynamic": 7,
@@ -2556,6 +2556,16 @@
       ]
     },
     {
+      "path": "packages/governance/test/acceptance/sealed-not-json.test.ts",
+      "sha256": "e2849c4e7125b9e3fbef0e47bd2f276bc3f7d92ef0a98acb2fbe67d7d10bd502",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a conversation exchange whose input, then output, is sealed under the key of the ring at its place from a plaintext that is not JSON, when the conversation is loaded through encrypted, then it rejects store_decrypt_failed with the message the sealed <field> of conversation record c failed to open, with no cause, and nothing it carries holds a word of the plaintext"
+        }
+      ]
+    },
+    {
       "path": "packages/governance/test/acceptance/stores.test.ts",
       "sha256": "69cac2b0cb494e9ac75adfea263a7aad164531e358711a1ce3b20b211148f0da",
       "entries": [
@@ -4258,6 +4268,16 @@
       ]
     },
     {
+      "path": "packages/provider-http/test/acceptance/responses-cache-writes.test.ts",
+      "sha256": "658e32c24ed08247976f76bea8b842a1081debd29b5e3d92ce54e0ff140e1437",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given an Open Responses stream whose terminal usage reports input_tokens_details { cached_tokens: 3, cache_write_tokens: 7 }, and one whose input_tokens_details has no cache_write_tokens, when each is streamed, then the first finish usage has cachedInputTokens 3 and cacheWriteInputTokens 7, and the second no cacheWriteInputTokens"
+        }
+      ]
+    },
+    {
       "path": "packages/provider-http/test/acceptance/responses-schema.test.ts",
       "sha256": "3da195499821c014c39acd01cfc3507883da4f829e8c01e15ddb24f69b483229",
       "entries": [
@@ -4371,7 +4391,7 @@
     },
     {
       "path": "packages/provider-http/test/conformance/responses-live-replay.test.ts",
-      "sha256": "b465a16bab6a998a56f8e469c2fcef60729ee62579f738ab657e5363bdb79557",
+      "sha256": "cd49bb24f73cf7ebbe8df2b6044d283b9c279effbd0e9fc90a882c09beed7439",
       "entries": [
         {
           "kind": "plain",
@@ -4755,7 +4775,7 @@
     },
     {
       "path": "packages/rag/test/usage/check-a-listable-vector-store-with-the-contract.test.ts",
-      "sha256": "f5ca1b9aeab7fe2e5bcd8e7bc6432306c6848b8eb11dd6ac1989eda857fa9baf",
+      "sha256": "285005f9353a8adc8d39b1dd0f142cc825aef5595660e7feb859e09cef8eb066",
       "entries": [
         {
           "kind": "plain",
@@ -4947,11 +4967,23 @@
     },
     {
       "path": "packages/testing/test/contracts/listable-vector-port-cases.test.ts",
-      "sha256": "41f5b9b2fde4f10b66592bdacdfab37efb679a32bec54b3678cbdd6fd4c1296d",
+      "sha256": "10f743c1787f8f3572c1445255bc10a431ea9edd8b563f531e88e53e1aa1b101",
       "entries": [
         {
           "kind": "plain",
           "title": "FR-FU12: given listableVectorPortContract and planted ports that repeat an id across pages, drop a document, ignore limit or list a wrong fingerprint, when the contract runs against each and against memoryVectorPort, then the memory port passes every case and each planted port fails the case named for its fault"
+        },
+        {
+          "kind": "plain",
+          "title": "given a port that answers pages of one document and then an empty last page without a cursor, when listableVectorPortContract runs against it, then it passes every case"
+        },
+        {
+          "kind": "plain",
+          "title": "given a port that pages by two documents whatever the limit, when listableVectorPortContract runs against it, then it fails the case that pages with limits 1 and 3"
+        },
+        {
+          "kind": "plain",
+          "title": "given ports that accept a limit of 0, 1,001 or 1.5, when listableVectorPortContract runs against each, then each fails the case that refuses invalid limits"
         }
       ]
     },

@@ -1,7 +1,7 @@
 {
   "fixture": "aes-256-gcm-cavp",
   "version": 1,
-  "pin": "6d6eaf7e",
+  "pin": "a912c290",
   "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip",
   "archiveSha256": "f9fc479e134cde2980b3bb7cddbcb567b2cd96fd753835243ed067699f26a023",
   "retrieved": "2026-12-07",

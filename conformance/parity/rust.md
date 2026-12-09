@@ -90,6 +90,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/governance/test/acceptance/audit.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
+| `packages/governance/test/acceptance/sealed-not-json.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
 | `packages/governance/test/usage/audit-who-decided-what.test.ts` | 1 / 1 | — |
@@ -157,6 +158,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/acceptance/endpoint.test.ts` | 4 / 4 | — |
 | `packages/provider-http/test/acceptance/error-codes.test.ts` | 6 / 6 | — |
 | `packages/provider-http/test/acceptance/messages.test.ts` | 13 / 13 | — |
+| `packages/provider-http/test/acceptance/responses-cache-writes.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/responses-schema.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/responses.test.ts` | 14 / 15 | "FR-OR13: given reasoningText that is not a boolean, when the model is built, then LugosConfigError is thrown": divergence D-10 |
 | `packages/provider-http/test/acceptance/transcription.test.ts` | 1 / 1 | — |
@@ -187,7 +189,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts` | 3 / 3 | — |
 | `packages/rag/test/usage/retrieve-passages.test.ts` | 4 / 5 | "given a signal that the application aborts, when the retriever runs, then the embedder receives that signal and the retrieval rejects with its reason": divergence D-3 |
 | `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 5 / 6 | "given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once": divergence D-10 |
-| `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 1 / 1 | — |
+| `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 4 / 4 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 6 / 9 | "passes the abort case for a port that rejects with the reason before any part": divergence D-3<br>"passes the abort case for a port that yields a provider-data part before the reason": divergence D-3<br>"fails the abort case for a port that %s": divergence D-3 |
 | `packages/testing/test/contracts/prompt-source-cases.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/run-store-contract.test.ts` wave 1 | 1 / 1 | — |

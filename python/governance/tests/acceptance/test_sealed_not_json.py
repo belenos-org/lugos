@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/governance/test/acceptance/sealed-not-json.test.ts
 """A sealed value that authenticates but is not JSON (ADR 0021, sections 3 and 6; lugos-59j).
 
 A writer holding the caller's key sealed text that no JSON parser reads. Opening it fails like any

@@ -90,6 +90,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/governance/test/acceptance/audit.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
+| `packages/governance/test/acceptance/sealed-not-json.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
 | `packages/governance/test/usage/audit-who-decided-what.test.ts` | 1 / 1 | — |
@@ -157,6 +158,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/acceptance/endpoint.test.ts` | 4 / 4 | — |
 | `packages/provider-http/test/acceptance/error-codes.test.ts` | 6 / 6 | — |
 | `packages/provider-http/test/acceptance/messages.test.ts` | 13 / 13 | — |
+| `packages/provider-http/test/acceptance/responses-cache-writes.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/responses-schema.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/responses.test.ts` | 15 / 15 | — |
 | `packages/provider-http/test/acceptance/transcription.test.ts` | 1 / 1 | — |
@@ -187,7 +189,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts` | 3 / 3 | — |
 | `packages/rag/test/usage/retrieve-passages.test.ts` | 5 / 5 | — |
 | `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 6 / 6 | — |
-| `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 1 / 1 | — |
+| `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 4 / 4 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 9 / 9 | — |
 | `packages/testing/test/contracts/prompt-source-cases.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/run-store-contract.test.ts` wave 1 | 1 / 1 | — |

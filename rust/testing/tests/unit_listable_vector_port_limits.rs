@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/testing/test/contracts/listable-vector-port-cases.test.ts
 //!
-//! The listable vector port contract on short pages, other limits and invalid limits. These tests
-//! carry the reference's new titles until the pin move, when they join
-//! `unit_listable_vector_port_cases.rs`, which ports listable-vector-port-cases.test.ts. A limit of
-//! 1.5 cannot be written in Rust (`DocumentListQueryShape::limit` is a `usize`; divergence D-10).
+//! The listable vector port contract on short pages, other limits and invalid limits: the three
+//! tests that listable-vector-port-cases.test.ts gained in `lugos-jn3` (ADR 0020 §7);
+//! `unit_listable_vector_port_cases.rs` ports the others. A limit of 1.5 cannot be written in Rust (`DocumentListQueryShape::limit` is a `usize`; divergence D-10).
 
 use futures::FutureExt;
 use futures::executor::block_on;
