@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/models/test/acceptance/prompt-cache-keys.test.ts
 //!
-//! A cached prompt source keeps one entry and one source call per reference. Written during the
-//! M18 wave-3 adversarial window (ADR 0020, section 1): the reference tests of the same name are
-//! not yet in the pin.
+//! FR-RES24 to FR-RES26 (M12; ADR 0015, sections 2 and 8): a cached prompt source keys each
+//! reference apart, version included, keeps one key's source call from holding up another, and
+//! lets a failed revalidation be retried. A stale entry is revalidated through `refresh()`, where
+//! the reference lets its started call settle on its own (divergence D-35).
 
 mod support;
 

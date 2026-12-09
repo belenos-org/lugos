@@ -104,13 +104,6 @@ class RedactionTest(OfflineAsyncTestCase):
         result = await agent.run(f"Where is order {MARK}?").result
         self.assertEqual(result.stop_reason, "end")
 
-        self.assertEqual(
-            list(model.requests[0].messages),
-            [
-                SystemMessage(content=f"Never repeat {MARK}."),
-                UserMessage(content=(TextPart(text="Where is order [id]?"),)),
-            ],
-        )
         sent = model.requests[1].messages
         self.assertEqual(
             list(sent),

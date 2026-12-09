@@ -1,5 +1,5 @@
 {
-  "pin": "91128970",
+  "pin": "6d6eaf7e",
   "counts": {
     "a2a": {
       "files": 17,
@@ -41,8 +41,8 @@
       }
     },
     "context": {
-      "files": 6,
-      "plain": 11,
+      "files": 7,
+      "plain": 12,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -93,8 +93,8 @@
       }
     },
     "governance": {
-      "files": 10,
-      "plain": 28,
+      "files": 11,
+      "plain": 29,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -132,8 +132,8 @@
       }
     },
     "models": {
-      "files": 11,
-      "plain": 69,
+      "files": 13,
+      "plain": 74,
       "each": 0,
       "template": 0,
       "dynamic": 1,
@@ -533,15 +533,15 @@
     },
     {
       "path": "packages/ag-ui/test/acceptance/claim-release.test.ts",
-      "sha256": "c76c40b8bad88addd0f841ba4e7165df614e857a112a496266320b6af7ad8884",
+      "sha256": "64d03a37cc51399026b4a117843e8c928849ce19469b19391ab93c5de5c9303a",
       "entries": [
         {
           "kind": "plain",
-          "title": "FR-FU6: given aguiHandler serving resumes with release whose run emits run.started, then only usage events or none, then run.error (codes audit_failed, run_store_failed, lease_lost), for a durable resume that approved a tool call and for a non-durable resume whose approvals approve no tool call (a denial, or an approval of a request about no tool call), when each resume is served, then release is called exactly once, after the run emitted its terminal event; the client receives RUN_STARTED and RUN_ERROR with the code; and a release that rejects leaves the response unchanged"
+          "title": "FR-FU6: given aguiHandler serving resumes with release whose run emits run.started, then only usage events or none, then run.error (codes audit_failed, run_store_failed, lease_lost), for a resume whose approvals approve no tool call, durable or not (a denial, or an approval of a request about no tool call), when each resume is served, then release is called exactly once, after the run emitted its terminal event; the client receives RUN_STARTED and RUN_ERROR with the code; and a release that rejects leaves the response unchanged"
         },
         {
           "kind": "plain",
-          "title": "FR-FU7: given resumes served with release: a non-durable resume that approved a tool call, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500"
+          "title": "FR-FU7: given resumes served with release: a resume that approved a tool call, durable or not, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500"
         }
       ]
     },
@@ -798,6 +798,16 @@
         {
           "kind": "plain",
           "title": "FR-CTX14: given a summarize that returns usage with an onUsage, the same without onUsage, a memo hit, a summarize that throws, and keepSteps 0, chunkSteps 1.5 or no memo, when each runs or is built, then onUsage receives the usage once with that step's hook context and no usage event or RunResult.usage carries it, the run is unchanged without onUsage, a memo hit calls neither, the throw ends the run with its error, and the invalid options throw LugosConfigError"
+        }
+      ]
+    },
+    {
+      "path": "packages/context/test/acceptance/redaction-first-call.test.ts",
+      "sha256": "46552eb7c33fe951bf6d7b0d3e71ab4cfd06596deeef27994b23092991c6c4cb",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given redaction(redact) with a redact that replaces a marker, and a run whose instructions and user input hold the marker, when the run ends, then the request sent on model call 1 keeps the system message unchanged and holds the user text with the marker replaced"
         }
       ]
     },
@@ -2536,6 +2546,16 @@
       ]
     },
     {
+      "path": "packages/governance/test/acceptance/key-rotation.test.ts",
+      "sha256": "b4587929b1ead27605afb7f23a63b96cb9aae69ec8b8bfe289ed33f345ff3084",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given one sealed store whose ring rotates from k1 to k2, when k1 leaves the ring and then comes back, then the record sealed under k1 rejects store_key_unavailable while k1 is gone and opens again once it is back, and the record sealed under k2 opens throughout"
+        }
+      ]
+    },
+    {
       "path": "packages/governance/test/acceptance/stores.test.ts",
       "sha256": "69cac2b0cb494e9ac75adfea263a7aad164531e358711a1ce3b20b211148f0da",
       "entries": [
@@ -3371,6 +3391,20 @@
       ]
     },
     {
+      "path": "packages/models/test/acceptance/cached-model-keys.test.ts",
+      "sha256": "7997975d9d045a2f1c24d2b48151813bb9ae2f7a57cb39b983bb58e33be17a67",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a full request and variants that each change exactly one of its fields, when each streams through cachedModel with the default key, then each variant reads its own key, distinct from the base’s, and the base repeated reads the same key"
+        },
+        {
+          "kind": "plain",
+          "title": "given a caller key that names the current tenant, when the same request streams for acme, globex, acme, then globex, then the port is called after each 1, 2, 2 and 2 times, and acme and globex each replay their own reply"
+        }
+      ]
+    },
+    {
       "path": "packages/models/test/acceptance/cached-model.test.ts",
       "sha256": "7593345c56e5b3813214b645c11f5be9fa2bb9d0a1d8936e55f7992d90042fc6",
       "entries": [
@@ -3634,6 +3668,24 @@
         {
           "kind": "plain",
           "title": "FR-RES12: given fallbackModel whose first port fails with a retryable error part, routedModel, cachedModel with an empty cache, cachedModel with a cache pre-filled by a first pass, and rateLimited, each around fakeModel([scenario.reply]), when modelPortContract runs, then every case passes for each of the five"
+        }
+      ]
+    },
+    {
+      "path": "packages/models/test/acceptance/prompt-cache-keys.test.ts",
+      "sha256": "227ee330d536d7f122f25024e10c4012dd2145742c8123ce51000c0b007c99a6",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given one cachedPromptSource, when triage is fetched at version 1, at version 2 and by its bare name, then the source is called three times and each fetch gets its own text"
+        },
+        {
+          "kind": "plain",
+          "title": "given a miss of one reference whose source call waits on a gate, when another reference is fetched, then it resolves first with its own prompt and the source is called once for each"
+        },
+        {
+          "kind": "plain",
+          "title": "given a cached label whose revalidation rejected, when the source recovers and the label is fetched stale again, then that revalidation replaces the stale entry and the next fetch gets the new version"
         }
       ]
     },

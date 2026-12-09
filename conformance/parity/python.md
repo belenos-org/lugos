@@ -5,6 +5,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | Reference file | Ported | Gaps |
 |---|---|---|
 | `packages/context/test/acceptance/compaction.test.ts` | 3 / 3 | — |
+| `packages/context/test/acceptance/redaction-first-call.test.ts` | 1 / 1 | — |
 | `packages/context/test/acceptance/redaction.test.ts` | 2 / 2 | — |
 | `packages/context/test/acceptance/tool-selection.test.ts` | 1 / 1 | — |
 | `packages/context/test/usage/keep-a-long-run-inside-the-context-window.test.ts` | 2 / 2 | — |
@@ -88,6 +89,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/evals/test/usage/write-a-scorer-of-your-own.test.ts` | 3 / 3 | — |
 | `packages/governance/test/acceptance/audit.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
+| `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
 | `packages/governance/test/usage/audit-who-decided-what.test.ts` | 1 / 1 | — |
@@ -115,10 +117,12 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/hitl/test/usage/recover-a-run-after-a-crash.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/report-a-run-as-a-task.test.ts` | 3 / 3 | — |
 | `packages/hitl/test/usage/survive-a-process-restart.test.ts` | 1 / 1 | — |
+| `packages/models/test/acceptance/cached-model-keys.test.ts` | 2 / 2 | — |
 | `packages/models/test/acceptance/cached-model.test.ts` | 15 / 15 | — |
 | `packages/models/test/acceptance/cached-prompt-source.test.ts` | 23 / 23 | — |
 | `packages/models/test/acceptance/fallback-model.test.ts` | 20 / 20 | — |
 | `packages/models/test/acceptance/model-port-contract.test.ts` | 1 / 1 | — |
+| `packages/models/test/acceptance/prompt-cache-keys.test.ts` | 3 / 3 | — |
 | `packages/models/test/acceptance/rate-limited.test.ts` | 5 / 5 | — |
 | `packages/models/test/acceptance/routed-model.test.ts` | 2 / 2 | — |
 | `packages/models/test/usage/fall-back-to-another-model.test.ts` | 3 / 3 | — |

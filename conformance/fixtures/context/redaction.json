@@ -1,7 +1,7 @@
 {
   "fixture": "redaction",
   "version": 1,
-  "pin": "91128970",
+  "pin": "6d6eaf7e",
   "source": "packages/context/test/acceptance/redaction.test.ts",
   "title": "FR-CTX16: given redaction(redact) with a redact that replaces a marker and records where, and a transcript holding the marker in the system message, user text, assistant text, a tool call's input (as a string leaf and as an object key), a tool result's output, provider data and a tool description, when the request is prepared, then the model receives the marker replaced in user text, assistant text, the tool call's string leaf (its input still valid JSON) and the tool result; the system message, the object key, provider data and the tool spec are unchanged; state.messages still holds the marker; redactMessages gives the same messages",
   "cases": [

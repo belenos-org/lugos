@@ -5,6 +5,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | Reference file | Ported | Gaps |
 |---|---|---|
 | `packages/context/test/acceptance/compaction.test.ts` | 3 / 3 | — |
+| `packages/context/test/acceptance/redaction-first-call.test.ts` | 1 / 1 | — |
 | `packages/context/test/acceptance/redaction.test.ts` | 2 / 2 | — |
 | `packages/context/test/acceptance/tool-selection.test.ts` | 1 / 1 | — |
 | `packages/context/test/usage/keep-a-long-run-inside-the-context-window.test.ts` | 2 / 2 | — |
@@ -88,6 +89,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/evals/test/usage/write-a-scorer-of-your-own.test.ts` | 3 / 3 | — |
 | `packages/governance/test/acceptance/audit.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
+| `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
 | `packages/governance/test/usage/audit-who-decided-what.test.ts` | 1 / 1 | — |
@@ -115,10 +117,12 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/hitl/test/usage/recover-a-run-after-a-crash.test.ts` | 5 / 5 | — |
 | `packages/hitl/test/usage/report-a-run-as-a-task.test.ts` | 3 / 3 | — |
 | `packages/hitl/test/usage/survive-a-process-restart.test.ts` | 1 / 1 | — |
+| `packages/models/test/acceptance/cached-model-keys.test.ts` | 2 / 2 | — |
 | `packages/models/test/acceptance/cached-model.test.ts` | 13 / 15 | "FR-RES18: given a cache hit with a signal aborted before the model call, when it streams, then it rejects with signal.reason and yields no part": divergence D-3<br>"FR-RES18: given a cache whose set rejects and an onError that throws, when a request streams, then every part is delivered and no rejection is left unhandled": divergence D-34 |
 | `packages/models/test/acceptance/cached-prompt-source.test.ts` | 18 / 23 | "FR-RES26: given a cached label whose revalidation rejects and an onError that throws, when it is fetched stale, then the stale entry is returned and no rejection is left unhandled": divergence D-35<br>"FR-RES26: given a fallback and a failing source, when a miss is fetched with an aborted signal, before or during the source call, then it rejects with signal.reason and the fallback is not called": divergence D-3<br>"FR-RES26: given a warm cache, when a prompt is fetched with an aborted signal, then it rejects with signal.reason": divergence D-3<br>"FR-RES26: given the contract, then it has its seven cases": divergence D-3<br>"abort: a fetch with an aborted signal rejects with signal.reason, unwrapped": divergence D-3 |
 | `packages/models/test/acceptance/fallback-model.test.ts` | 16 / 20 | "FR-RES13: given row 7, the signal is aborted while a waits, when fallbackModel streams with the default predicate, then it rejects with signal.reason, unwrapped, and never calls b": divergence D-3<br>"FR-RES13: given row 8, a throws signal.reason after an abort and the reason has retryable: true, when fallbackModel streams with the default predicate, then it rejects with signal.reason and never calls b": divergence D-3<br>"FR-RES13: given row 14, a yields a retryable error part first and the signal is aborted inside onFallBack, when fallbackModel streams with the default predicate, then it rejects with signal.reason, unwrapped, and never calls b": divergence D-3<br>"FR-RES13: given a signal aborted before the model call and a that ignores it and yields a retryable error part first, when fallbackModel streams with the default predicate, then it rejects with signal.reason, unwrapped, and never calls b": divergence D-3 |
 | `packages/models/test/acceptance/model-port-contract.test.ts` | 1 / 1 | — |
+| `packages/models/test/acceptance/prompt-cache-keys.test.ts` | 3 / 3 | — |
 | `packages/models/test/acceptance/rate-limited.test.ts` | 4 / 5 | "FR-RES19: given a release that throws and an inner port still waiting, when the signal aborts, then release is called once, the abort raises nothing and no exception is left uncaught": divergence D-36 |
 | `packages/models/test/acceptance/routed-model.test.ts` | 2 / 2 | — |
 | `packages/models/test/usage/fall-back-to-another-model.test.ts` | 3 / 3 | — |

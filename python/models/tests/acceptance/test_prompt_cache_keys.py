@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-"""cached_prompt_source keeps one entry and one source call per reference.
+# Ports: packages/models/test/acceptance/prompt-cache-keys.test.ts
+"""FR-RES24 to FR-RES26 (plan.md, M12; ADR 0015, sections 2 and 8).
 
-Written during the M18 wave-3 adversarial window (ADR 0020, section 1): the reference tests of the
-same name are not yet in the pin.
+cached_prompt_source keys each reference apart, version included, keeps one key's source call from
+holding up another, and lets a failed revalidation be retried.
 """
 
 import asyncio
@@ -55,7 +55,7 @@ class CountingSource:
 
 
 class PromptCacheKeysTest(OfflineAsyncTestCase):
-    """cached_prompt_source, one reference at a time"""
+    """cachedPromptSource."""
 
     async def test_version_in_key(self) -> None:
         """given one cachedPromptSource, when triage is fetched at version 1, at version 2 and by

@@ -1,4 +1,4 @@
-{"driver":"code","fixture":"events","order":"exact","pin":"91128970","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/structured-output.test.ts","title":"FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'","version":1}
+{"driver":"code","fixture":"events","order":"exact","pin":"6d6eaf7e","setup":{"clock":{"start":0,"step":1},"ids":{"prefix":"id-"}},"source":"packages/core/test/acceptance/structured-output.test.ts","title":"FR-S1: given an agent with an output schema, when the run ends, then the request carries responseFormat: json with the schema. A valid answer gives a typed result.output; an invalid one gives run.error with code: 'output_invalid'","version":1}
 {"agent":"oracle","model":"test:scripted","runId":"id-1","type":"run.started"}
 {"step":1,"type":"step.started"}
 {"delta":"{\"answer\":","messageId":"id-2","type":"text.delta"}

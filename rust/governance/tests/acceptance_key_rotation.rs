@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/governance/test/acceptance/key-rotation.test.ts
 //!
 //! Key rotation on one sealed store (ADR 0017, section 7; ADR 0021, section 6): the ring is read
 //! at every operation, so a key that leaves the ring stops opening what it sealed, and opens it
@@ -17,7 +17,7 @@ use std::sync::Arc;
 use support::keys::{Ring, key, kid_of, refusal};
 use support::{conversations, exchange, fixed};
 
-/// Given one sealed store whose ring rotates from k1 to k2, when k1 leaves the ring and then comes
+/// given one sealed store whose ring rotates from k1 to k2, when k1 leaves the ring and then comes
 /// back, then the record sealed under k1 rejects store_key_unavailable while k1 is gone and opens
 /// again once it is back, and the record sealed under k2 opens throughout
 #[test]

@@ -20,7 +20,7 @@ import { wave3Fixtures, wave3Problems } from './wave3/index.ts'
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
 /** The reference commit the implementations follow (ADR 0018, section 4). */
-export const PIN = '91128970'
+export const PIN = '6d6eaf7e'
 
 /** The seed of `fixtures/seeded.json` (ADR 0018, section 3). */
 const SEED = 1414
