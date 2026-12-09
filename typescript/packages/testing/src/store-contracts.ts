@@ -17,6 +17,7 @@ import type {
   VectorPort,
   VectorRecord,
 } from '@lugos/core'
+import { LugosError } from '@lugos/core'
 import type { ContractCase } from './contracts.ts'
 import type { ListableVectorPortShape } from './vectors.ts'
 
@@ -749,32 +750,40 @@ const STORED_CHUNKS = STORED.map((id) => chunk(`${id}#0`, X))
 export function listableVectorPortContract(
   makePort: () => ListableVectorPortShape | Promise<ListableVectorPortShape>,
 ): ContractCase[] {
-  async function paging() {
-    const port = await makePort()
+  // Beyond the summary above: a page holds at most `limit` documents (pages of 1, then 3, on one
+  // port in one case) and every page but the last has a cursor, and a limit of 0, 1,001 or 1.5
+  // rejects with `config_invalid`, on an empty port and on a full one.
+  async function paging(limit = 2, made = makePort()) {
+    const port = await made
     await store(port, STORED_CHUNKS)
     await port.replaceDocument({ documentId: 'd', fingerprint: 'd-v2', chunks: [chunk('d#0', X)] })
-    const pages = [await port.listDocuments({ limit: 2 })]
+    const pages = [await port.listDocuments({ limit })]
     const first = pages[0]?.items.map((item) => item.documentId) ?? []
     const gone = STORED.find((id) => !first.includes(id)) ?? ''
     for (const id of [first.at(-1) ?? '', gone]) await port.deleteDocument(id)
-    for (let cursor = pages[0]?.cursor; cursor !== undefined && pages.length < 10; ) {
-      pages.push(await port.listDocuments({ limit: 2, cursor }))
+    for (let cursor = pages[0]?.cursor; cursor !== undefined && pages.length < 20; ) {
+      pages.push(await port.listDocuments({ limit, cursor }))
       cursor = pages.at(-1)?.cursor
     }
     const items = pages.flatMap((page) => page.items)
     const listed = STORED.filter((id) => id !== gone)
-    return { pages, items, ids: items.map((item) => item.documentId), listed }
+    // At most `limit` per page, and a cursor on every page but the last, so the paging ended.
+    const shape = pages.map((page) => [page.items.length <= limit, page.cursor !== undefined])
+    const want = shape.map((_, index) => [true, index < shape.length - 1])
+    const bounded = () => expectSame(`pages (within limit ${limit}, cursor)`, shape, want)
+    return { items, ids: items.map((item) => item.documentId), listed, bounded }
+  }
+  async function refused(port: ListableVectorPortShape, cursor?: string) {
+    for (const limit of [0, 1_001, 1.5]) {
+      const error = await port.listDocuments({ limit, cursor }).then(canonical, (e: unknown) => e)
+      if (!(error instanceof LugosError && error.code === 'config_invalid'))
+        throw new Error(`limit ${limit}: gave ${String(error)}`)
+    }
   }
   const cases: [string, () => Promise<void>][] = [
     [
       'a page holds at most limit documents, and only the last page has no cursor',
-      async () => {
-        const { pages } = await paging()
-        const sizes = pages.map((page) => page.items.length)
-        const cursors = pages.map((page) => page.cursor !== undefined)
-        expectSame('page sizes', sizes, [2, 2, 2])
-        expectSame('cursors', cursors, [true, true, false])
-      },
+      async () => (await paging()).bounded(),
     ],
     [
       'no document is listed twice across the pages',
@@ -797,6 +806,26 @@ export function listableVectorPortContract(
         const got = items.map((item) => `${item.documentId}:${item.fingerprint}`)
         const want = listed.map((id) => `${id}:${id}-v${id === 'd' ? 2 : 1}`)
         expectSame('fingerprints', got.sort(byName), want)
+      },
+    ],
+    [
+      'with limits 1 and 3 too, a page holds at most limit documents, only the last page has no cursor, and every document is listed once',
+      async () => {
+        const port = await makePort()
+        for (const limit of [1, 3]) {
+          const { ids, listed, bounded } = await paging(limit, port)
+          bounded()
+          expectSame(`listed ids at limit ${limit}`, ids.sort(byName), listed)
+        }
+      },
+    ],
+    [
+      'a limit of 0, 1,001 or 1.5 rejects with a LugosError coded config_invalid before any read',
+      async () => {
+        const port = await makePort()
+        await refused(port)
+        await store(port, STORED_CHUNKS)
+        await refused(port, 'a')
       },
     ],
   ]
