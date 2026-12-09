@@ -7,8 +7,8 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 | Language | Version | Registry | Follows the reference at | Reference entries ported | Divergences in its parity map |
 |---|---|---|---|---|---|
 | TypeScript (reference) | 0.9.0 | npm | itself | — | — |
-| Python | 0.1.0 | PyPI | `a912c290` | 827 of 831 | none |
-| Rust | 0.1.1 | crates.io | `a912c290` | 796 of 831 | D-3, D-7, D-10, D-34, D-35, D-36 |
+| Python | 0.1.0 | PyPI | `056c8083` | 827 of 831 | none |
+| Rust | 0.1.1 | crates.io | `056c8083` | 796 of 831 | D-3, D-7, D-10, D-34, D-35, D-36 |
 
 - **Version** is the version in the repository; a release on the registry carries the same number.
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).

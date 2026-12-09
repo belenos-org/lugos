@@ -34,7 +34,7 @@ Homepage = "https://github.com/belenos-org/lugos"
 Documentation = "https://github.com/belenos-org/lugos/tree/main/python/hitl#readme"
 Repository = "https://github.com/belenos-org/lugos"
 Issues = "https://github.com/belenos-org/lugos/issues"
-Conformance = "https://github.com/belenos-org/lugos/tree/a912c290/conformance"
+Conformance = "https://github.com/belenos-org/lugos/tree/056c8083/conformance"
 
 [tool.uv.build-backend]
 module-name = "lugos.hitl"
