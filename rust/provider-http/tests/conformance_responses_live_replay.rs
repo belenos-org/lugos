@@ -102,7 +102,7 @@ fn text_with_a_system_item() {
         Some(&json!({
             "type": "finish",
             "finishReason": { "unified": "stop", "raw": "completed" },
-            "usage": { "inputTokens": 93, "outputTokens": 95, "cachedInputTokens": 0, "reasoningTokens": 65 },
+            "usage": { "inputTokens": 93, "outputTokens": 95, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "reasoningTokens": 65 },
         }))
     );
 }
@@ -203,7 +203,7 @@ fn max_output_tokens_below_sixteen() {
         Some(&json!({
             "type": "finish",
             "finishReason": { "unified": "length", "raw": "max_output_tokens" },
-            "usage": { "inputTokens": 93, "outputTokens": 8, "cachedInputTokens": 0, "reasoningTokens": 5 },
+            "usage": { "inputTokens": 93, "outputTokens": 8, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "reasoningTokens": 5 },
         }))
     );
 }

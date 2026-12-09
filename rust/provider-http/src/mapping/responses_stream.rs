@@ -112,13 +112,15 @@ fn call_of(index: i64, item: &Value) -> Option<Call> {
     })
 }
 
-/// The usage of a terminal response; Open Responses reports no cache writes.
+/// The usage of a terminal response. `cache_write_tokens` is outside the pinned 2026-04-24 schema
+/// excerpt, but servers send it (live-m7), so it is read as the chat format reads it (lugos-29d).
 fn usage_of(value: &Value) -> Option<ReportedUsage> {
+    let details = field(value, "input_tokens_details");
     reported_usage([
         field(value, "input_tokens"),
         field(value, "output_tokens"),
-        field(field(value, "input_tokens_details"), "cached_tokens"),
-        &Value::Null,
+        field(details, "cached_tokens"),
+        field(details, "cache_write_tokens"),
         field(field(value, "output_tokens_details"), "reasoning_tokens"),
     ])
 }

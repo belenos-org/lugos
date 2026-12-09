@@ -88,11 +88,17 @@ def _call_of(index: int, item: JsonValue) -> _Call | None:
 
 
 def _usage_of(value: JsonValue) -> ReportedUsage | None:
-    """Return the usage of a terminal response; Open Responses reports no cache writes."""
+    """Return the usage of a terminal response.
+
+    `cache_write_tokens` is outside the pinned 2026-04-24 schema excerpt, but servers send it
+    (live-m7), so it is read as the chat format reads it (lugos-29d).
+    """
+    details = field_of(value, "input_tokens_details")
     return reported_usage(
         input_tokens=field_of(value, "input_tokens"),
         output_tokens=field_of(value, "output_tokens"),
-        cached_input_tokens=field_of(field_of(value, "input_tokens_details"), "cached_tokens"),
+        cached_input_tokens=field_of(details, "cached_tokens"),
+        cache_write_input_tokens=field_of(details, "cache_write_tokens"),
         reasoning_tokens=field_of(field_of(value, "output_tokens_details"), "reasoning_tokens"),
     )
 
