@@ -40,7 +40,10 @@ export const DENIED_CRATES: readonly string[] = [
  * `MIT OR Apache-2.0 OR LGPL-2.1-or-later`. Any other registry crate stops the work for the
  * maintainer. `ureq` 3.6.0, `rustls` 0.23.48 and `rustls-native-certs` 0.8.5 and their trees, for the
  * feature `ureq` of `lugos-provider-http` only, on 2026-12-08 (ADR 0022, Q1: decisions, 8 Dec,
- * "Maintainer: ADR 0022 approved").
+ * "Maintainer: ADR 0022 approved"). For the same feature, `aws-lc-rs` and its tree (`aws-lc-sys`,
+ * `cmake`, `dunce`, `fs_extra`, `jobserver`, `pkg-config`), rustls's provider in place of `ring`, on
+ * 2026-12-09 (ADR 0022, Q1 as amended: decisions, 9 Dec, "Maintainer: aws-lc-rs approved").
+ * `ring` stays listed: the lockfile still holds it, as an optional dependency of `rustls-webpki`.
  */
 export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   serde: '1.0.229',
@@ -132,6 +135,13 @@ export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   windows_x86_64_gnullvm: null,
   windows_x86_64_msvc: null,
   zeroize: null,
+  'aws-lc-rs': null,
+  'aws-lc-sys': null,
+  cmake: null,
+  dunce: null,
+  fs_extra: null,
+  jobserver: null,
+  'pkg-config': null,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

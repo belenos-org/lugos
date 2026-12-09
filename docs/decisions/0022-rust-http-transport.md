@@ -1,6 +1,6 @@
 # ADR 0022 — A Rust HTTP transport for `provider-http`, opt-in
 
-- **Status:** Approved by the maintainer on 2026-12-08 (decisions, 8 Dec, "Maintainer: ADR 0022 approved"): Q1 (the crates of §3) and Q2 (the gate changes of §5), as proposed. Proposed by the agent the same day (`lugos-9z3`).
+- **Status:** Approved by the maintainer on 2026-12-08 (decisions, 8 Dec, "Maintainer: ADR 0022 approved"): Q1 (the crates of §3) and Q2 (the gate changes of §5), as proposed. Proposed by the agent the same day (`lugos-9z3`). **Q1 amended on 2026-12-09** (decisions, 9 Dec, "Maintainer: aws-lc-rs approved"): rustls uses aws-lc-rs instead of ring (§3, `lugos-aci`).
 - **Decider:** the maintainer for the dependencies, the gates and approval; the agent for the design.
 - **Sources:**
   - Beads `lugos-9z3`; [ADR 0018](0018-multi-language-ports.md): §7 ("No HTTP client in lugos … a first-party adapter is a later decision with its own ADR"), §8 (the gates), §11 (the approved crates), Follow-ups ("a Rust HTTP adapter"); M15 judge N-5.
@@ -42,7 +42,7 @@ Facts:
 - **`send`** spawns a `std::thread` named `lugos-http`, which sends the request with ureq.
   - ureq is configured so that a non-2xx status is a response, not an error (`http_status_as_error(false)`).
   - Redirects are not followed (`max_redirects(0)`, `max_redirects_will_error(false)`): a redirect comes back as its response.
-  - TLS uses rustls with ring's provider, given explicitly (`unversioned_rustls_crypto_provider`, so no process-wide default is installed), and the system's roots, read once by `rustls_native_certs::load_native_certs` into `RootCerts::Specific`.
+  - TLS uses rustls with aws-lc-rs's provider (ring's until the amendment of 2026-12-09), given explicitly (`unversioned_rustls_crypto_provider`, so no process-wide default is installed), and the system's roots, read once by `rustls_native_certs::load_native_certs` into `RootCerts::Specific`.
   - The thread sends the status and headers through a `oneshot`, then streams the body in chunks of 64 KiB through a bounded `mpsc` (capacity 4).
 - **`sleep`** spawns a thread that sleeps, then completes a `oneshot`.
 - **Dropping the future or the body** closes the channel, and the thread stops at its next send. A blocking connect or read cannot be interrupted, so it ends at the configured timeout, or when the peer answers. The rustdoc says so. Python's transport differs here: it shuts the socket down.
@@ -53,7 +53,7 @@ Facts:
 These crates are added for the feature only, at these exact versions. Their own dependencies are allowed at any version, as `APPROVED_CRATES` does today:
 
 - `ureq` 3.6.0, `default-features = false`, `features = ["rustls-no-provider"]`;
-- `rustls` 0.23.48, `default-features = false`, `features = ["ring", "std", "tls12"]`;
+- `rustls` 0.23.48, `default-features = false`, `features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"]` (`["ring", "std", "tls12"]` until the amendment below);
 - `rustls-native-certs` 0.8.5.
 
 The resolved closure has 42 crates. 23 of them build on Linux; the other 19 are for Windows, macOS or WASI targets only. Every licence is inside the allow-list:
@@ -69,6 +69,11 @@ The other facts about the closure:
 - **Build time:** the only build-time dependency is `cc` (MIT OR Apache-2.0), because `ring` compiles C and assembly with the image's C compiler.
 - **Not in the tree:** no async runtime, no `hyper`, no `reqwest`, no `tokio`, no `socket2`.
 - **Trust store:** on Linux the roots come from the system store (`openssl-probe` finds it). A system without one has no roots: the transport then fails its TLS handshakes with the TLS error.
+
+**Amended 9 Dec (Q1: aws-lc-rs instead of ring)** (decisions, 9 Dec, "(agent) `lugos-aci`: aws-lc-rs measured" and "Maintainer: aws-lc-rs approved"). rustls 0.23.48 deprecates ring's provider because ring has no post-quantum key exchange, and a later rustls may drop it. With `aws_lc_rs` and `prefer-post-quantum`, the handshake offers the hybrid `X25519MLKEM768` first.
+- **Crates:** the feature's tree (`cargo tree --target all -e normal,build`) goes from 79 to 76 crates. It gains `aws-lc-rs` 1.19.0, `aws-lc-sys` 0.47.0, `cmake`, `dunce`, `fs_extra`, `jobserver` and `pkg-config`, which `APPROVED_CRATES` lists at any version. It loses `ring` and the Windows 0.52 crates from the build. `ring` stays in the lockfile as an optional dependency of `rustls-webpki`, and in `APPROVED_CRATES`.
+- **Licences:** each one is inside the allow-list. `aws-lc-sys` 0.47.0 is `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)`. `dunce` is `CC0-1.0 OR MIT-0 OR Apache-2.0`, which passes through Apache-2.0.
+- **Build:** `aws-lc-sys` compiles AWS-LC with `cc` and the image's C compiler. On Linux x86_64 it calls no `cmake` binary and needs no NASM, which is for Windows only. A debug build of the crate with the feature, from an empty target directory, takes 7.5 s in `RUST_MSRV_IMAGE` instead of 4.6 s, and 6.8 s in `RUST_STABLE_IMAGE` instead of 4.3 s (32 cores). With 4 cores it takes 9.7 s instead of 5.1 s.
 
 ### 4. Tests, offline
 
@@ -108,7 +113,7 @@ About 250 lines go into `src/transport/ureq.rs`. That puts provider-http near 2,
 
 ## Consequences
 
-- **Found in implementation (8 Dec):** rustls 0.23.48 deprecates `rustls::crypto::ring::default_provider`, ring's only constructor, because ring has no post-quantum key exchange. The transport calls it under `#[allow(deprecated)]`, and its handshakes use the classical groups. `aws-lc-rs` 1.19.0 would offer the hybrid `X25519MLKEM768`, and its licences pass the allow-list (`aws-lc-sys` 0.47.0: `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)`). Switching to it changes Q1's dependencies, so it is a follow-up for the maintainer (`lugos-aci`).
+- **Found in implementation (8 Dec):** rustls 0.23.48 deprecates `rustls::crypto::ring::default_provider`, ring's only constructor, because ring has no post-quantum key exchange. The transport calls it under `#[allow(deprecated)]`, and its handshakes use the classical groups. `aws-lc-rs` 1.19.0 would offer the hybrid `X25519MLKEM768`, and its licences pass the allow-list (`aws-lc-sys` 0.47.0: `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)`). Switching to it changes Q1's dependencies, so it is a follow-up for the maintainer (`lugos-aci`). Done on 9 Dec: Q1 amended (§3), and the `#[allow(deprecated)]` is gone.
 
 - A Rust caller adds `features = ["ureq"]` and passes `UreqTransport::new()`.
 - The default build and its dependency tree are unchanged.

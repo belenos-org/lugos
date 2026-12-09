@@ -31,9 +31,9 @@ const AHEAD: usize = 4;
 /// - Redirects are not followed: a 3xx comes back as its response.
 /// - No proxy is read from the environment and no `user-agent` is added: the request carries the
 ///   provider's headers only. A caller who needs a proxy brings its own transport.
-/// - TLS uses ring's provider and the roots of the system's store, read once by `new`; a system
-///   without a store has no roots, and its TLS handshakes fail. ring offers no post-quantum key
-///   exchange, so the handshake uses the classical groups (X25519, P-256, P-384).
+/// - TLS uses aws-lc-rs's provider and the roots of the system's store, read once by `new`; a
+///   system without a store has no roots, and its TLS handshakes fail. The handshake offers the
+///   hybrid post-quantum group X25519MLKEM768 first, then the classical ones.
 /// - Dropping the future or the body stops the request's thread at its next chunk. A blocking
 ///   connect or read cannot be interrupted: it ends at its timeout (`with_timeouts`), or when the
 ///   peer answers.
@@ -62,10 +62,7 @@ impl UreqTransport {
             .iter()
             .map(|der| Certificate::from_der(der.as_ref()).to_owned())
             .collect::<Vec<_>>();
-        // rustls 0.23.48 deprecates ring's provider because it has no post-quantum key exchange;
-        // ring is the provider ADR 0022 approved (Q1), and its only constructor is this one.
-        #[allow(deprecated)]
-        let provider = rustls::crypto::ring::default_provider();
+        let provider = crypto_provider();
         let tls = TlsConfig::builder()
             .provider(TlsProvider::Rustls)
             .root_certs(RootCerts::Specific(Arc::new(roots)))
@@ -85,6 +82,16 @@ impl UreqTransport {
         Self { agent: config.into() }
     }
 }
+
+/// The TLS provider the transport gives rustls, with its key-exchange groups in preference order.
+fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    // aws-lc-rs (ADR 0022, Q1 as amended on 2026-12-09); `prefer-post-quantum` puts the hybrid
+    // X25519MLKEM768 first.
+    rustls::crypto::aws_lc_rs::default_provider()
+}
+
+#[cfg(test)]
+mod tests;
 
 type Head = Result<HttpResponse, BoxError>;
 
