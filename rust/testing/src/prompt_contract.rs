@@ -57,7 +57,7 @@ fn not_found(error: &BoxError) -> bool {
     error.is::<PromptNotFound>()
 }
 
-fn config_invalid(error: &BoxError) -> bool {
+pub(crate) fn config_invalid(error: &BoxError) -> bool {
     error.downcast_ref::<LugosError>().is_some_and(|error| error.code == ErrorCode::ConfigInvalid)
 }
 

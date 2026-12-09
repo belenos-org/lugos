@@ -28,7 +28,7 @@ describe('check a listable vector store with the contract', () => {
   it('FR-FU12: given an adapter that implements ListableVectorPort, when listableVectorPortContract runs against it, then it passes every case, and an application pages through it to erase every document', async () => {
     expectTypeOf<ListableVectorPort>().toEqualTypeOf<ListableVectorPortShape>()
     const cases: readonly ContractCase[] = listableVectorPortContract(listableStore)
-    expect(cases).toHaveLength(4)
+    expect(cases).toHaveLength(6)
     for (const { run } of cases) await run()
 
     const vectors = listableStore()

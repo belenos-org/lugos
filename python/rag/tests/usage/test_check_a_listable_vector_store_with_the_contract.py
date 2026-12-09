@@ -84,7 +84,7 @@ class CheckAListableVectorStoreWithTheContractTest(OfflineAsyncTestCase):
         cases: list[ContractCase] = listable_vector_port_contract(
             lambda: as_shape(as_port(as_shape(listable_store())))
         )
-        self.assertEqual(len(cases), 4)
+        self.assertEqual(len(cases), 6)
         for case in cases:
             with self.subTest(case.name):
                 await case.run()
