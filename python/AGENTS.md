@@ -7,7 +7,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 - `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `typescript/packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18), then `a2ui/`, `ag-ui/`, `mcp/` and `a2a/` (wave 4, M19).
 - A distribution has `pyproject.toml` (`uv_build`, `requires-python = ">=3.11"`, `license = "CECILL-C"`), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lugos/<name>/` with `__init__.py` and `py.typed`, and `tests/`. `lugos` is a PEP 420 namespace: there is no `src/lugos/__init__.py`.
 - Layers keep the reference's names with a leading underscore (`_domain`, `_ports`, `_runtime`; `_mapping`, `_transport` in the provider). `__init__.py` re-exports the public API and lists it in `__all__`; nothing else is public.
-- Distribution names and versions (`lugos-core` 0.1.0, …) are working names; nothing is published or reserved.
+- The eleven wave 1 to 3 distributions are published on PyPI as `lugos-<name>` (0.1.0, 8 to 10 Dec; decisions, 8 Dec, "Maintainer: PyPI names and version"); the wave-4 ones are not published yet. A `lugos-*` requirement is bounded to its 0.y series (`>=0.1.0,<0.2`), and `scripts/test/py-metadata.test.ts` checks the metadata and the README each PyPI page shows. Only the maintainer publishes, from his machine ([docs/releasing.md](../docs/releasing.md#python-pypi)).
 
 ## The shared contract
 

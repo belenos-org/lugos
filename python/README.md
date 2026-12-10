@@ -1,6 +1,6 @@
 # lugos in Python
 
-> **Status: pre-alpha, not published.** Milestones M15 (waves 1 and 2), M18 (wave 3) and M19 (wave 4). A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+> **Status: pre-alpha.** Version 0.1.0 is on PyPI; the wave-4 packages are not published yet. Milestones M15 (waves 1 and 2), M18 (wave 3) and M19 (wave 4). A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
 
 ## Packages
 
@@ -26,10 +26,10 @@ Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `
 
 ## Install
 
-Not published yet; the distribution names (`lugos-core`, …, version 0.1.0) are working names, TBD. It needs Python 3.11 or later; no package has a runtime dependency outside lugos.
+Each package is on PyPI as `lugos-<name>`, version 0.1.0. It needs Python 3.11 or later; no package has a runtime dependency outside lugos.
 
 ```sh
-pip install lugos-core lugos-provider-http lugos-tools  # names TBD, not published
+pip install lugos-core lugos-provider-http lugos-tools
 ```
 
 In this repository, `scripts/ci-local.sh install` builds `python/.venv` (3.11) and `python/.venv-3.14` from `python/uv.lock`, with every package installed editable.
