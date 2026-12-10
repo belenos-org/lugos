@@ -1,0 +1,170 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+"""Any `Serve` as an ASGI 3 application, in standard-library asyncio (ADR 0024, section 3).
+
+It imports no network module: the ASGI server owns the connection. ASGI messages are typed as
+mappings of `str` to `object`, so that a server's own types, such as Starlette's
+`MutableMapping[str, Any]`, fit; each field is narrowed where it is read.
+"""
+
+import asyncio
+import contextlib
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
+from typing import TypeAlias
+
+from lugos.core import AbortController, HttpRequest
+
+from .options import Serve
+
+Scope: TypeAlias = Mapping[str, object]
+Receive: TypeAlias = Callable[[], Awaitable[Mapping[str, object]]]
+Send: TypeAlias = Callable[[MutableMapping[str, object]], Awaitable[None]]
+
+AsgiApp: TypeAlias = Callable[
+    [
+        Mapping[str, object],
+        Callable[[], Awaitable[Mapping[str, object]]],
+        Callable[[MutableMapping[str, object]], Awaitable[None]],
+    ],
+    Awaitable[None],
+]
+"""An ASGI 3 application: `await app(scope, receive, send)`."""
+
+
+def _route_path(scope: Scope) -> str:
+    """Return the path below `root_path`.
+
+    Servers that keep the mount in `path` and those that strip it both route alike.
+    """
+    path, root = str(scope.get("path", "/")), str(scope.get("root_path", ""))
+    if root and path.startswith(root) and path[len(root) : len(root) + 1] in ("", "/"):
+        return path[len(root) :] or "/"
+    return path
+
+
+def _items(value: object) -> list[object]:
+    """Return the items of an ASGI list or tuple; nothing for any other value."""
+    items: list[object] = [*value] if isinstance(value, (list, tuple)) else []
+    return items
+
+
+def _headers(scope: Scope) -> dict[str, str]:
+    """Return the request headers by lowercased name; repeated ones joined with `, `."""
+    headers: dict[str, str] = {}
+    for pair in _items(scope.get("headers")):
+        if len(fields := _items(pair)) == 2:
+            name, value = fields
+            if isinstance(name, bytes) and isinstance(value, bytes):
+                key = name.decode("latin-1").lower()
+                text = value.decode("latin-1")
+                headers[key] = f"{headers[key]}, {text}" if key in headers else text
+    return headers
+
+
+def _request(scope: Scope, body: bytes) -> HttpRequest:
+    headers = _headers(scope)
+    server = _items(scope.get("server"))
+    host = headers.get("host") or (f"{server[0]}:{server[1]}" if len(server) == 2 else "localhost")
+    query = scope.get("query_string", b"")
+    tail = f"?{query.decode('latin-1')}" if isinstance(query, bytes) and query else ""
+    url = f"{scope.get('scheme', 'http')}://{host}{_route_path(scope)}{tail}"
+    return HttpRequest(url=url, method=str(scope.get("method", "GET")), headers=headers, body=body)
+
+
+async def _body(receive: Receive) -> bytes | None:
+    """Read the request body across `http.request` messages; None when the client left first."""
+    chunks: list[bytes] = []
+    while True:
+        message = await receive()
+        if message.get("type") == "http.disconnect":
+            return None
+        chunk = message.get("body", b"")
+        chunks.append(chunk if isinstance(chunk, bytes) else b"")
+        if not message.get("more_body", False):
+            return b"".join(chunks)
+
+
+async def _lifespan(receive: Receive, send: Send) -> None:
+    """Answer lifespan startup and shutdown; there is nothing to start."""
+    while True:
+        kind = (await receive()).get("type")
+        if kind in ("lifespan.startup", "lifespan.shutdown"):
+            await send({"type": f"{kind}.complete"})
+        if kind == "lifespan.shutdown":
+            return
+
+
+async def _watch(receive: Receive, gone: asyncio.Event, client: AbortController) -> None:
+    """Wait for `http.disconnect`, then fire the run's signal."""
+    while (await receive()).get("type") != "http.disconnect":
+        pass
+    gone.set()
+    client.abort()
+
+
+async def _next(body: AsyncIterator[bytes], gone: asyncio.Event) -> bytes | None:
+    """Return the next chunk of `body`, or None at its end or once the client left."""
+    step = asyncio.ensure_future(anext(body, None))
+    left = asyncio.ensure_future(gone.wait())
+    await asyncio.wait((step, left), return_when=asyncio.FIRST_COMPLETED)
+    left.cancel()
+    if gone.is_set():
+        step.cancel()
+        await asyncio.wait((step,))
+        return None
+    return step.result()
+
+
+def asgi_app(serve: Serve) -> AsgiApp:
+    """Return an ASGI 3 application that serves every HTTP request with `serve`.
+
+    It reads the request body across `http.request` messages, routes on the path below
+    `root_path` (so that `app.mount("/lugos", asgi_app(router))` works), and streams the response
+    with `more_body`. When the client leaves (`http.disconnect`, or a `send` that fails), it fires
+    the request's signal and closes the response body, so that a new run stops and a resumed run
+    goes on with its frames dropped. It answers lifespan startup and shutdown, and closes a
+    websocket; any other scope type gets nothing.
+    """
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        kind = scope.get("type")
+        if kind == "lifespan":
+            return await _lifespan(receive, send)
+        if kind == "websocket":
+            await receive()
+            return await send({"type": "websocket.close"})
+        if kind != "http":
+            return None
+        body = await _body(receive)
+        if body is None:
+            return None
+        client = AbortController()
+        gone = asyncio.Event()
+        watcher = asyncio.ensure_future(_watch(receive, gone, client))
+        try:
+            response = await serve(_request(scope, body), client.signal)
+            chunks = response.body
+            try:
+                headers = [
+                    (name.lower().encode("latin-1"), value.encode("latin-1"))
+                    for name, value in response.headers.items()
+                ]
+                status = response.status
+                await send({"type": "http.response.start", "status": status, "headers": headers})
+                while (chunk := await _next(chunks, gone)) is not None:
+                    await send({"type": "http.response.body", "body": chunk, "more_body": True})
+                if not gone.is_set():
+                    await send({"type": "http.response.body", "body": b"", "more_body": False})
+            except Exception:
+                # A send that fails is a client that left; so is a body that breaks.
+                gone.set()
+                client.abort()
+            finally:
+                close = getattr(chunks, "aclose", None)
+                if close is not None:
+                    with contextlib.suppress(Exception):
+                        await close()
+        finally:
+            watcher.cancel()
+
+    return app

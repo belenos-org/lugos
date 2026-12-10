@@ -18,7 +18,7 @@
 | [lugos-models](models/README.md) | `lugos.models` | Fall back, route, cache and rate-limit model calls, and cache a prompt source (wave 3) |
 | [lugos-governance](governance/README.md) | `lugos.governance` | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and encrypting stores (wave 3) |
 | [lugos-a2ui](a2ui/README.md) | `lugos.a2ui` | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue (wave 4) |
-| [lugos-ag-ui](ag-ui/README.md) | `lugos.ag_ui` | Serve an agent to AG-UI clients: the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream (wave 4) |
+| [lugos-ag-ui](ag-ui/README.md) | `lugos.ag_ui` | Serve an agent to AG-UI clients: the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream, the router and an ASGI application (wave 4) |
 | [lugos-mcp](mcp/README.md) | `lugos.mcp` | The tools of an MCP 2026-07-28 server as lugos tools, its questions as interrupts (wave 4) |
 | [lugos-a2a](a2a/README.md) | `lugos.a2a` | A remote A2A 1.0 agent as one tool over JSON-RPC, its questions as interrupts (wave 4) |
 

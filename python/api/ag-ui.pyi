@@ -39,6 +39,45 @@ class AguiActivity(Protocol):
         """Whether it replaces the activity's content; None leaves the field out."""
         ...
 
+# AguiApprovals (lugos.ag_ui._runtime.router)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AguiApprovals:
+    """Who acts, who may answer, and who is assigned, for how long: the application's policy.
+
+    - `actor` resolves the caller from the request, or returns an `HttpResponse` (for example 401)
+      sent as is; it runs before any lookup. When a run interrupts, it also resolves the asker
+      from the request whose execution raised the interrupts; if it returns a response or raises,
+      nothing is recorded and the run ends with `interrupt_not_recorded`.
+    - `can_answer` sees the answer the actor would give (`Approved` with an `input` that edits the
+      tool call or an elicitation's `content`, or `Denied`), so the application decides whether
+      this actor may approve, edit or deny this request. It consents only by returning exactly
+      `True`; any other value refuses with 403, and raising gives 500. An elicitation answered by
+      anyone but its asker gets 403 before `can_answer` is asked.
+    - `assign` gives the assignees and time to live of an interrupted run's requests, from the
+      interrupt events, the request that raised them and its actor. An elicitation is assigned to
+      that actor alone, whatever `assign` returns.
+    - `on_refusal`, optional, is awaited before each resume the router refuses before the desk: a
+      record of another agent's run (404), a refusal of the resume plan (400, 403, 404, 409) or by
+      `can_answer` (403). If it raises, the answer is 500 and the desk is not called. Refusals the
+      desk writes, the responses of `actor` and `start` and a raising `can_answer` are not
+      reported.
+
+    Each hook may be synchronous or asynchronous.
+    """
+    desk: ApprovalDesk
+    actor: Callable[[HttpRequest], MaybeAwaitable[str | HttpResponse]]
+    can_answer: Callable[[str, ApprovalRecord, ApprovalAnswer], MaybeAwaitable[object]]
+    assign: Callable[[Sequence[Interrupted], AguiAssignContext], MaybeAwaitable[RecordOptions]]
+    on_refusal: Callable[[AguiRefusal], MaybeAwaitable[None]] | None = ...
+
+# AguiAssignContext (lugos.ag_ui._runtime.router)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AguiAssignContext:
+    """What `assign` sees besides the interrupts: the request that raised them and its actor."""
+    request: HttpRequest
+    actor: str
+    ...
+
 # AguiEvent (lugos.ag_ui._domain.events)
 AguiEvent: TypeAlias = (RunStartedEvent | RunFinishedEvent | RunErrorEvent | StepStartedEvent | StepFinishedEvent | TextMessageStartEvent | TextMessageContentEvent | TextMessageEndEvent | ToolCallStartEvent | ToolCallArgsEvent | ToolCallEndEvent | ToolCallResultEvent | CustomEvent | ActivitySnapshotEvent)
 
@@ -78,6 +117,19 @@ class AguiPendingRequest:
     """A request still waiting for an answer, with its recorded expiry."""
     request: ApprovalRequest
     expires_at: str | None = ...
+
+# AguiRefusal (lugos.ag_ui._runtime.router)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AguiRefusal:
+    """A resume the router refused before the desk, as `on_refusal` sees it.
+
+    `run_id` is the run the records read name, when they name exactly one; `request_ids` are the
+    ids the resume entries answer, in order.
+    """
+    status: Literal[400, 403, 404, 409]
+    actor: str
+    request_ids: tuple[str, ...]
+    run_id: str | None = ...
 
 # AguiRequestContext (lugos.ag_ui._runtime.options)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -170,6 +222,9 @@ class AguiUnrecorded:
     unrecorded: Sequence[Interrupted]
     run_id: str
     ...
+
+# AsgiApp (lugos.ag_ui._runtime.asgi)
+AsgiApp: TypeAlias = Callable[[Mapping[str, object], Callable[[], Awaitable[Mapping[str, object]]], Callable[[MutableMapping[str, object]], Awaitable[None]]], Awaitable[None],]
 
 # CustomEvent (lugos.ag_ui._domain.events)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -337,5 +392,31 @@ def agui_handler(*, agent: Agent, start: Start, resume: Resume | None = ..., int
     A new run stops when the request's signal fires or the body is closed. A resumed run is
     detached: it runs to its end whatever the client does, since an approved tool must not be
     left half done once its run was claimed.
+    """
+    ...
+
+# agui_router (lugos.ag_ui._runtime.router)
+def agui_router(*, agents: Mapping[str, Agent], start: Start, approvals: AguiApprovals | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ..., prefix: str = ...) -> Serve:
+    """Serve each agent over AG-UI at `POST {prefix}/agents/{name}/runs`, and the queue.
+
+    A body with `resume` entries resumes a run; an unknown name gets 404 `Unknown agent.`. With
+    `approvals`, `GET {prefix}/approvals` gives the actor's pending requests as JSON. Any other
+    path or method gets 404 `Not found.`. Every agent is served by `agui_handler` with `start`,
+    `activities` and `conversations`. The router keeps no state of its own and makes no network
+    call: the approval store is the caller's adapter. Raises `LugosConfigError` for a missing
+    approvals hook, an `on_refusal` that is not callable or two agents with the same name.
+    """
+    ...
+
+# asgi_app (lugos.ag_ui._runtime.asgi)
+def asgi_app(serve: Serve) -> AsgiApp:
+    """Return an ASGI 3 application that serves every HTTP request with `serve`.
+
+    It reads the request body across `http.request` messages, routes on the path below
+    `root_path` (so that `app.mount("/lugos", asgi_app(router))` works), and streams the response
+    with `more_body`. When the client leaves (`http.disconnect`, or a `send` that fails), it fires
+    the request's signal and closes the response body, so that a new run stops and a resumed run
+    goes on with its frames dropped. It answers lifespan startup and shutdown, and closes a
+    websocket; any other scope type gets nothing.
     """
     ...

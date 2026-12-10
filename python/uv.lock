@@ -176,10 +176,14 @@ version = "0.1.0"
 source = { editable = "ag-ui" }
 dependencies = [
     { name = "lugos-core" },
+    { name = "lugos-hitl" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "lugos-core", editable = "core" }]
+requires-dist = [
+    { name = "lugos-core", editable = "core" },
+    { name = "lugos-hitl", editable = "hitl" },
+]
 
 [[package]]
 name = "lugos-context"

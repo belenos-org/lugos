@@ -1,21 +1,23 @@
 # lugos-ag-ui (Python)
 
-> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md): the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream.
+> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md) and of [`@lugos/elysia`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/README.md) without Elysia: the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream, the router with its approval queue, and an ASGI application.
 
-**Usage tests:** [python/ag-ui/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/ag-ui/tests/usage), one complete offline program per task: serve an agent, decide in `start` who runs what, map run events, record approval requests, resume a run from the client's answers, ask the user to fill a form, keep a conversation, serve a durable run, show tool results as activities, and stop a run when the client leaves.
+**Usage tests:** [python/ag-ui/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/ag-ui/tests/usage), one complete offline program per task: serve an agent, decide in `start` who runs what, map run events, record approval requests, resume a run from the client's answers, ask the user to fill a form, keep a conversation, serve a durable run, show tool results as activities, stop a run when the client leaves; then, through the router: serve agents over HTTP, approve, edit or deny a tool call, decide who may answer, ask through a form, list the approval queue, keep conversations on the server, recover a durable run, wrap the approval desk, and serve the router through ASGI.
 
 ## Purpose
 
-Streams a lugos run to any AG-UI 1.0 client ([ADR 0006](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0006-protocols-and-elysia.md), section 4; [ADR 0024](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0024-python-protocol-ports.md), section 3). It depends on `lugos-core` only, and on no web framework.
+Streams a lugos run to any AG-UI 1.0 client ([ADR 0006](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0006-protocols-and-elysia.md), section 4; [ADR 0024](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0024-python-protocol-ports.md), section 3). It depends on `lugos-core` and `lugos-hitl` (whose approval desk the router uses), and on no web framework.
 
 - **`agui_events`**, a pure mapping of a run's `AgentEvent`s to AG-UI events: the same events always give the same AG-UI events, with no clock, no ids and no I/O.
 - **Server-Sent Events framing**, one event per frame: `data: ` + the event's JSON text + a blank line. A field the event leaves out is omitted, never written `null`.
 - **`agui_handler`**, a framework-neutral handler: it returns a `Serve`, an async function from an `HttpRequest` and an `AbortSignal` to an `HttpResponse` whose body is an async iterator of bytes. Any ASGI or other server can call it; the signal fires when the client leaves, and a server that stops reading closes the body with `aclose()`.
+- **`agui_router`**, the port of the reference's Elysia plugin: one AG-UI route per agent at `POST {prefix}/agents/{name}/runs`, resumes checked and answered over a `lugos-hitl` approval desk, and the actor's queue at `GET {prefix}/approvals`. It is a `Serve` too.
+- **`asgi_app`**, an ASGI 3 application over any `Serve`, written with the standard library's `asyncio`: run it under any ASGI server, or mount it in an ASGI framework.
 
 ## Install
 
 ```sh
-pip install lugos-ag-ui lugos-core
+pip install lugos-ag-ui lugos-core lugos-hitl
 ```
 
 It needs Python 3.11 or later.
@@ -72,6 +74,91 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### The router behind an ASGI server
+
+A scripted agent served by the router with approvals, as an ASGI application mounted under `/lugos`; a few lines play the ASGI server, offline:
+
+```python runnable
+import asyncio
+import json
+
+from lugos.ag_ui import AguiApprovals, AguiStart, AguiStartContext, agui_router, asgi_app
+from lugos.core import (
+    Budget,
+    FinishPart,
+    FinishReason,
+    HttpRequest,
+    HttpResponse,
+    TextDeltaPart,
+    define_agent,
+)
+from lugos.hitl import RecordOptions, create_approvals, memory_approval_store
+from lugos.testing import fake_model, fixed_clock
+
+stop = FinishPart(finish_reason=FinishReason(unified="stop"))
+model = fake_model([[TextDeltaPart(delta="Opens at 8:00."), stop]])
+harbour = define_agent(name="harbour", model=model, budget=Budget(max_steps=2))
+
+
+def actor(request: HttpRequest) -> str | HttpResponse:
+    # The application authenticates; here a header names the caller.
+    return request.headers.get("x-user", "anonymous")
+
+
+router = agui_router(
+    agents={"harbour": harbour},
+    start=lambda ctx: AguiStart(input="When does the harbour open?"),
+    approvals=AguiApprovals(
+        desk=create_approvals(store=memory_approval_store(), clock=fixed_clock(0)),
+        actor=actor,
+        can_answer=lambda actor, record, answer: actor == "editor",
+        assign=lambda interrupts, context: RecordOptions(assignees=["editor"], ttl_ms=86_400_000),
+    ),
+)
+app = asgi_app(router)
+
+
+async def main() -> None:
+    body = json.dumps({"threadId": "thread-1", "runId": "run-1", "messages": []}).encode()
+    received = [{"type": "http.request", "body": body, "more_body": False}]
+    sent: list[dict[str, object]] = []
+
+    async def receive() -> dict[str, object]:
+        if received:
+            return received.pop(0)
+        await asyncio.Event().wait()  # the client stays connected until the answer ends
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict[str, object]) -> None:
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/lugos/agents/harbour/runs",
+        "root_path": "/lugos",
+        "headers": [(b"content-type", b"application/json"), (b"x-user", b"ana")],
+    }
+    await app(scope, receive, send)
+    text = b"".join(m.get("body", b"") for m in sent[1:]).decode()
+    types = [json.loads(frame[len("data: ") :])["type"] for frame in text.split("\n\n") if frame]
+    assert sent[0]["status"] == 200 and types[-1] == "RUN_FINISHED"
+    print(types)
+
+
+asyncio.run(main())
+```
+
+With FastAPI (or Starlette), mount it; FastAPI is not a dependency of lugos, and this block is checked by hand:
+
+```python
+from fastapi import FastAPI
+
+api = FastAPI()
+api.mount("/lugos", asgi_app(router))
+# uvicorn module:api, then POST /lugos/agents/harbour/runs and GET /lugos/approvals
+```
+
 ## API surface
 
 Everything public is listed in `lugos.ag_ui.__all__`; the snapshot is [python/api/ag-ui.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/ag-ui.pyi). The behaviour is the reference's, described in [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md) (the handler's options, conversations, durable runs, requests and responses, the mapping, what reaches the browser). Every function takes keyword arguments, and each hook may be synchronous or asynchronous.
@@ -87,6 +174,9 @@ Everything public is listed in `lugos.ag_ui.__all__`; the snapshot is [python/ap
 - `Serve`: `Callable[[HttpRequest, AbortSignal], Awaitable[HttpResponse]]`, the shape of a transport's `send` read from the server side.
 - The AG-UI 1.0 events lugos writes, as frozen dataclasses with snake_case fields: `RunStartedEvent`, `RunFinishedEvent` (with `RunFinishedOutcome`, `AguiInterrupt` and `TokenUsage`), `RunErrorEvent`, `StepStartedEvent`, `StepFinishedEvent`, `TextMessageStartEvent`, `TextMessageContentEvent`, `TextMessageEndEvent`, `ToolCallStartEvent`, `ToolCallArgsEvent`, `ToolCallEndEvent`, `ToolCallResultEvent`, `CustomEvent` and `ActivitySnapshotEvent`. `AguiEvent` is their union, and `agui_event_to_json(event)` gives an event's wire form, in camelCase, with absent fields omitted.
 - `AguiRunInput`, `AguiMessage` and `AguiResumeEntry`: a `RunAgentInput` body after lugos's structural check; each keeps its whole JSON object in `fields`, for `start`.
+- `agui_router(*, agents, start, approvals=None, activities=None, conversations=None, prefix="")`: returns a `Serve` answering `POST {prefix}/agents/{name}/runs` (404 `Unknown agent.` for an unknown name) and, with `approvals`, `GET {prefix}/approvals` (the actor's pending requests, as JSON); any other path or method gets 404 `Not found.`. The behaviour is the reference plugin's, described in [`@lugos/elysia`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/README.md) (the resume order, durable runs, the security notes); `agents` maps route names to agents, whose names must be distinct.
+  - `AguiApprovals(desk, actor, can_answer, assign, on_refusal=None)`: `desk` is a `lugos-hitl` `ApprovalDesk`; `actor(request)` returns the caller as a `str`, or an `HttpResponse` sent as is; `can_answer(actor, record, answer)` consents only by returning exactly `True`; `assign(interrupts, context)` returns a `RecordOptions`, given an `AguiAssignContext(request, actor)`; `on_refusal(refusal)` is awaited with an `AguiRefusal(status, actor, request_ids, run_id)` before each resume the router refuses before the desk. A missing hook, an `on_refusal` that is not callable, or two agents with one name raise `LugosConfigError` when the router is built.
+- `asgi_app(serve)`: returns an `AsgiApp`, an ASGI 3 application `(scope, receive, send)`. It reads the body across `http.request` messages, routes on the path below `root_path`, streams the response with `more_body`, answers `lifespan` startup and shutdown, and closes a websocket. When the client leaves (`http.disconnect`, or a `send` that raises), it fires the request's signal and closes the body: a new run stops, a resumed run goes on with its frames dropped. Messages are typed as mappings of `str` to `object`, so that a server's or framework's own types fit.
 
 ## Behaviour notes
 
@@ -96,7 +186,7 @@ Everything public is listed in `lugos.ag_ui.__all__`; the snapshot is [python/ap
 
 ## Non-goals
 
-- No server and no framework binding here: the handler takes an `HttpRequest` and returns an `HttpResponse`.
+- No server and no framework binding: the handler and the router take an `HttpRequest` and return an `HttpResponse`, and `asgi_app` speaks ASGI to whichever server or framework the application runs.
 - No keep-alive timer and no protocol-buffer encoding.
 - No business policy: who may start or resume a run is decided by the caller's hooks.
 - No frontend tools, shared state or message snapshots; one AG-UI run is one lugos run with one input.

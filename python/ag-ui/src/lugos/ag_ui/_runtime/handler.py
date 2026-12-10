@@ -68,20 +68,20 @@ _BROKEN = RunFailed(error=SerializableError(name="Error", message="broken"))
 _PUMPS: set["asyncio.Task[None]"] = set()
 
 
-async def _settle(value: MaybeAwaitable[_T]) -> _T:
+async def settle(value: MaybeAwaitable[_T]) -> _T:
     if inspect.isawaitable(value):
         return await value
     return value
 
 
-async def _once(data: bytes) -> AsyncGenerator[bytes, None]:
+async def once(data: bytes) -> AsyncGenerator[bytes, None]:
     yield data
 
 
-def _refusal(status: int, text: str) -> HttpResponse:
+def refusal(status: int, text: str) -> HttpResponse:
     """Refuse before the run: a status and a fixed text, never an event stream."""
     headers = {"content-type": "text/plain; charset=utf-8"}
-    return HttpResponse(status=status, headers=headers, body=_once(text.encode()))
+    return HttpResponse(status=status, headers=headers, body=once(text.encode()))
 
 
 def _refuse_constant(name: str) -> NoReturn:
@@ -104,7 +104,7 @@ async def _record(
     if hook is None:
         return None
     try:
-        return await _settle(hook(tuple(events), ctx))
+        return await settle(hook(tuple(events), ctx))
     except Exception:
         return None
 
@@ -214,7 +214,7 @@ async def _release(resumed: AguiResume) -> None:
     """Give up the claim on a stored run; a failure leaves it claimed, and the answer still goes."""
     if resumed.release is not None:
         with contextlib.suppress(Exception):
-            await _settle(resumed.release())
+            await settle(resumed.release())
 
 
 def _approves_tool(resumed: AguiResume) -> bool:
@@ -291,22 +291,22 @@ def agui_handler(
             value = None
         body = read_run_input(value)
         if body is None:
-            return _refusal(400, "The body is not a valid RunAgentInput.")
+            return refusal(400, "The body is not a valid RunAgentInput.")
         resuming = bool(body.resume)
         if resuming and resume is None:
-            return _refusal(400, "This endpoint does not resume runs.")
+            return refusal(400, "This endpoint does not resume runs.")
         ctx = AguiRequestContext(request=request, body=body)
         cancelled = AbortController()
         run: AsyncGenerator[AgentEvent, None]
         try:
             if resume is None or not resuming:
-                started = await _settle(
+                started = await settle(
                     start(AguiStartContext(request=request, body=body, resuming=False))
                 )
                 if isinstance(started, HttpResponse):
                     return started
                 if started.input is None:
-                    return _refusal(400, "The request gives no input to run.")
+                    return refusal(400, "The request gives no input to run.")
                 named = conversations is not None and started.conversation_id is not None
                 handle = agent.run(
                     started.input,
@@ -320,7 +320,7 @@ def agui_handler(
                 )
                 run = aiter(handle)
             else:
-                resumed = await _settle(resume(ctx))
+                resumed = await settle(resume(ctx))
                 if isinstance(resumed, HttpResponse):
                     return resumed
                 if isinstance(resumed, AguiPending):
@@ -332,7 +332,7 @@ def agui_handler(
                         lugos_run_id=resumed.run_id,
                     )
                     frames = b"".join(sse_frame(event) for event in events)
-                    return HttpResponse(status=200, headers=_SSE, body=_once(frames))
+                    return HttpResponse(status=200, headers=_SSE, body=once(frames))
                 if isinstance(resumed, AguiUnrecorded):
                     run = _replayed(agent.name, resumed)
                 else:
@@ -353,7 +353,7 @@ def agui_handler(
                         raise
                     run = _releasing(handle, resumed)
         except Exception:
-            return _refusal(500, "The run could not start.")
+            return refusal(500, "The run could not start.")
         on_close = cancelled.abort if not resuming else lambda: None
         return HttpResponse(status=200, headers=_SSE, body=_stream(run, ctx, hooks, on_close))
 

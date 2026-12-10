@@ -144,3 +144,25 @@ closes the body without firing the signal, and passed. The usage module
 `test_read_agui_events_as_typed_values.py` (`Ports: none`) failed twice on its own expected
 values, each corrected from the reference's `mapping.ts` (`parentMessageId` is the open reply,
 `TOOL_CALL_RESULT` has `role: 'tool'`, a run with no usage reports zero tokens), not from the code.
+
+## lugos-ag-ui router and ASGI (T5)
+
+The Python tests run with `python -m unittest` from `python/ag-ui`, in the uv 3.11 image with
+`--network=none`, against the package with its new public names in place and every new function a
+stub: `agui_router` returning a `Serve` that answers 599 with an empty body, `asgi_app` returning an
+application that sends nothing, and `_domain/resume.py`'s functions returning empty values. The
+acceptance tests wait through a 5-second `within`, so a stub that never answers fails on an
+assertion rather than hanging. FR-PRO17's AG-UI case is `conformance/fixtures/ag-ui/runs/approval/`,
+seen red then green inside T5.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO10 | python | `python/ag-ui/tests/acceptance/test_asgi.py` (`FR-PRO10:`, `test_new_run`, `test_resumed_run`) | `asgi_app` (stub) | `a25d08cd` | `AssertionError` "the tool call did not happen within 5 s", for the new run and for the resumed run |
+| FR-PRO11 | python | `python/ag-ui/tests/conformance/test_router_fixtures.py` (`FR-PRO11:`, `test_exchanges`); `python/ag-ui/tests/acceptance/test_router.py` (`FR-PRO11:`, `test_refusals`, `test_construction`, `test_not_found`) | `agui_router` (stub) | `a25d08cd` | `assertEqual` on each of the 15 router exchanges, first `run`: `(599, None, '')` against `(200, 'text/event-stream', …)`; the interrupts listed by the two runs: `(0, 0)` against `(1, 1)`; `LugosConfigError not raised` for a missing hook; the six answers `(599, None, '')` against five `(404, 'text/plain; charset=utf-8', 'Not found.')` and one `Unknown agent.` |
+| FR-PRO12 | python | `python/ag-ui/tests/acceptance/test_asgi.py` (`FR-PRO12:`, `test_driver`) | `asgi_app` (stub) | `a25d08cd` | `assertEqual` on the types of the messages sent: `[]` against `['http.response.start']` |
+| FR-PRO17 | python | `python/ag-ui/tests/conformance/test_resume.py` (`FR-PRO17:`, `test_resume`, `test_refused`) | `agui_router` (stub) | `a25d08cd` | `assertEqual` on the resumed answer: `[599, None, '']` against `[200, 'text/event-stream', …]` (the reference's frames); on the refused one: `[599, None, '']` against `[403, 'text/plain; charset=utf-8', 'The actor may not answer these requests.']` |
+| FR-PRO18 | python | `python/ag-ui/tests/test_package.py` (`FR-PRO18:`, `test_usage`) | usage tests naming the new public names | `a25d08cd` | `assertEqual` on the unused names: `['AguiApprovals', 'AguiAssignContext', 'AguiRefusal', 'AsgiApp', 'agui_router', 'asgi_app']` against `[]` |
+
+The router, `_domain/resume.py` and `asgi_app` were then written, and the tests above passed on
+their first run against the code. The 31 reference entries of `packages/elysia` (17 strict, 14
+usage) were ported after the code, from the reference tests' literals, as T4's were.
