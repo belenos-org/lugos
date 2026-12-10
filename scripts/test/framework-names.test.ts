@@ -35,16 +35,66 @@ const FRAMEWORKS: ReadonlySet<string> = new Set([
   'fc5d59d6913ddf04504cad4b89e9f7182a0153158e6d1eafca1f21938b491d36',
 ])
 
-/** The lines of `text`, counted from 1, whose words or word pairs have a digest in `digests`. */
+/**
+ * What the scan has learned for one digest set: each distinct word gets a number, whether its
+ * digest is in the set, and each pair met so far, keyed by its two numbers, whether its digest is.
+ * The tree repeats its words: each distinct word and pair is hashed once, not once per occurrence.
+ */
+type Lexicon = {
+  readonly ids: Map<string, number>
+  readonly words: string[]
+  readonly named: boolean[]
+  readonly pairs: Map<number, boolean>
+}
+const lexicons = new WeakMap<ReadonlySet<string>, Lexicon>()
+/** A pair's key is `first * PAIR + second`, exact while both numbers stay below `PAIR` (2^26). */
+const PAIR = 2 ** 26
+
+/**
+ * The lines of `text`, counted from 1, whose words or word pairs have a digest in `digests`. A word
+ * is a run of `a-z0-9` in the lowercase text; a pair is two words next to each other on one line.
+ */
 function namedHits(text: string, digests: ReadonlySet<string>): number[] {
+  let lexicon = lexicons.get(digests)
+  if (lexicon === undefined) {
+    lexicon = { ids: new Map(), words: [], named: [], pairs: new Map() }
+    lexicons.set(digests, lexicon)
+  }
+  const { ids, words, named, pairs } = lexicon
   const hits: number[] = []
-  for (const [index, line] of text.split('\n').entries()) {
-    const words = line
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean)
-    const terms = [...words, ...words.slice(1).map((word, at) => `${words[at]} ${word}`)]
-    if (terms.some((term) => digests.has(sha256(term)))) hits.push(index + 1)
+  const tokens = /[a-z0-9]+|\n/g
+  const lower = text.toLowerCase()
+  let line = 1
+  let previous = -1
+  for (let match = tokens.exec(lower); match !== null; match = tokens.exec(lower)) {
+    const word = match[0]
+    if (word === '\n') {
+      line += 1
+      previous = -1
+      continue
+    }
+    let id = ids.get(word)
+    if (id === undefined) {
+      id = words.length
+      if (id === PAIR) throw new Error(`more than ${PAIR} distinct words`)
+      ids.set(word, id)
+      words.push(word)
+      named.push(digests.has(sha256(word)))
+    }
+    if (hits.at(-1) !== line) {
+      let hit = named[id] === true
+      if (!hit && previous >= 0) {
+        const key = previous * PAIR + id
+        let pair = pairs.get(key)
+        if (pair === undefined) {
+          pair = digests.has(sha256(`${words[previous]} ${word}`))
+          pairs.set(key, pair)
+        }
+        hit = pair
+      }
+      if (hit) hits.push(line)
+    }
+    previous = id
   }
   return hits
 }
@@ -63,12 +113,13 @@ function codeUnder(directory: string): string[] {
 }
 
 describe('framework names stay out of the code', () => {
-  it('FR-LANG41: given a code line that names a planted framework, as a word, a word pair or inside a package name, when the scan reads it, then it reports the line and no other', () => {
+  it('FR-LANG41: given a code line that names a planted framework, as a word, a word pair or inside a package name, when the scan reads it, then it reports each such line once and no other, and a pair never spans two lines', () => {
     expect(namedHits('a\nimport { Agent } from "@zorblax/core"\nb', FRAMEWORKS)).toEqual([])
     const planted = new Set([sha256('zorblax'), sha256('quux kit')])
     expect(namedHits('a\nimport { Agent } from "@zorblax/core"\nb', planted)).toEqual([2])
     expect(namedHits('// ported from Quux Kit', planted)).toEqual([1])
     expect(namedHits('zorblaxes and quux', planted)).toEqual([])
+    expect(namedHits('quux\nkit\r\nQUUX-kit, zorblax zorblax\n\nzorblax', planted)).toEqual([3, 5])
   })
 
   it('FR-LANG41: given the digests, when the scan starts, then they name at least the sixteen frameworks the clear list holds', () => {
