@@ -259,6 +259,9 @@ class FailuresTest(OfflineAsyncTestCase):
 
             return answer
 
+        # D-52: the reference waits for its timeout on another request's id, accepts the
+        # untagged 0 (the SDK coerces it to its own id 0) and refuses no id at once;
+        # Python refuses all three at once.
         for id in ("lugos-other:0", 0, None):
             with self.subTest(id=id):
                 listing = McpServer("stray", [tool("echo")], wire=stray("tools/list", id))
