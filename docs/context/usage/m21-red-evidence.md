@@ -69,3 +69,24 @@ failed first against the same stub:
 |---|---|
 | the file list | `toEqual` on the generated paths: `[]` against the eight files and the two `runs/` folders |
 | `parts.json`, `requests.json`, `budget.json`, `wire.json`, `spans.json`, `context.json`, `sealed.json`, `cache-keys.json` | `toBeDefined` on the generated file: `undefined` |
+
+## No `null` run result in AG-UI (T11, `lugos-7hl`)
+
+FR-PMD19 (ADR 0026 §8), the reference's files through the window under "Maintainer: M21
+approved". The reference test ran with `bun scripts/build.ts && bun test
+./typescript/packages/ag-ui/test/unit/run-finished-result.test.ts` in the pinned Bun image, the
+Python one with `python -m unittest tests.unit.test_run_finished_result` from `python/ag-ui` in
+the uv 3.11 image.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD19 | typescript | `typescript/packages/ag-ui/test/unit/run-finished-result.test.ts` (`FR-PMD19:`) | `mapping.ts` writing `result: event.output` unless the output is `undefined` | `1a83b463` | `toBe` on `EventSchemas.safeParse(finished).success` (`@ag-ui/core`, which refuses a `null` `result`) for the run whose output is `null`: expected `true`, received `false` |
+| FR-PMD19 | python | `python/ag-ui/tests/unit/test_run_finished_result.py` (`FR-PMD19:`) | `mapping.py` writing `result=event.output`, so `None` was written `null` | `1a83b463` | `assertEqual` on the properties `conformance/ag-ui/schema.json` declares never `null` that the written RUN_FINISHED holds as `null`, for output `None`: `(None, ['result'])` against `(None, [])` |
+
+The official case `run_finished_with_explicit_optional_nulls` of `null-omission.json` was added
+first to the expected list of `test_agui_fixtures.py`'s `test_null_omission`, which failed on
+`assertEqual` over the applied cases (the case missing: its unmodelled `rawEvent: null` raised
+`KeyError`); the test's builder then treats a key given `null` as unset where lugos does not
+model it or tells its absence (`UNSET`) from `null`. That half is test-side: the case passes on
+the writer as it was, since `agui_events`, not the writer, is where a `null` output becomes an
+unset `result`.

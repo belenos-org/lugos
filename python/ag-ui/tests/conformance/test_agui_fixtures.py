@@ -37,7 +37,7 @@ from lugos.ag_ui import (
     agui_event_to_json,
     agui_events,
 )
-from lugos.core import JsonValue, event_from_json, json_text
+from lugos.core import UNSET, JsonValue, event_from_json, json_text
 from lugos.testing import OfflineAsyncTestCase, OfflineTestCase, canonical
 
 from ..support.exchanges import answered_json, serve_exchange
@@ -76,7 +76,9 @@ def _build(
     """Build a value of `cls` from its JSON form: nested values too, every other key as is.
 
     With `explicit`, every optional field the data leaves out is given as None, the way a
-    producer that names all its fields does. Raises KeyError for a key `cls` does not model.
+    producer that names all its fields does. A key given null is not set when `cls` does not
+    model it or tells its absence (`UNSET`) from null, as `agui_events` leaves `result` unset for
+    a null output (ADR 0026, section 8). Raises KeyError for any other key `cls` does not model.
     """
     if not dataclasses.is_dataclass(cls):
         raise TypeError(cls)
@@ -86,6 +88,8 @@ def _build(
         if key == "type" and "type" not in fields:
             continue
         name = _snake(key)
+        if value is None and (name not in fields or fields[name].default is UNSET):
+            continue
         if name not in fields:
             raise KeyError(key)
         if name == "outcome" and value is not None:
@@ -178,6 +182,7 @@ class EventFixturesTest(OfflineTestCase):
                 "run_finished_without_result_or_outcome",
                 "run_finished_with_success_outcome",
                 "run_finished_with_sparse_interrupt_and_a_null_metadata_value",
+                "run_finished_with_explicit_optional_nulls",
             ],
         )
 

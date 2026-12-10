@@ -156,7 +156,7 @@ function terminal(
     threadId: state.threadId,
     runId: state.runId,
     outcome: outcomeOf(state, event.stopReason, recorded),
-    ...(event.output === undefined ? {} : { result: event.output }),
+    ...(event.output === undefined || event.output === null ? {} : { result: event.output }),
     ...usageOf(state),
     metadata: { lugos: { stopReason: event.stopReason } },
   }

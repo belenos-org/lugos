@@ -66,6 +66,20 @@
         "decision": "Maintainer: M21 approved"
       }
     ],
+    "packages/ag-ui/src/domain/mapping.ts": [
+      {
+        "task": "M21 T11 (lugos-7hl)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M21 approved"
+      }
+    ],
+    "packages/ag-ui/test/unit/run-finished-result.test.ts": [
+      {
+        "task": "M21 T11 (lugos-7hl)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M21 approved"
+      }
+    ],
     "api/core.d.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",

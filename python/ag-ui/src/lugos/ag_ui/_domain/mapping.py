@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from lugos.core import (
+    UNSET,
     AgentEvent,
     ApprovalRequest,
     DecisionMade,
@@ -163,7 +164,7 @@ def _terminal(
         thread_id=state.thread_id,
         run_id=state.run_id,
         outcome=_outcome(state, event.stop_reason, recorded),
-        result=event.output,
+        result=UNSET if event.output is None else event.output,
         usage=_usage(state),
         metadata={"lugos": {"stopReason": event.stop_reason}},
     )

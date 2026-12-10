@@ -155,7 +155,7 @@ export type AguiHandlerOptions<Context = unknown> = {
 | `decision` of `afterModel` that guides or denies a reply that streamed text | `CUSTOM { name: 'lugos.discarded', value: { messageId } }`; other decisions map to nothing |
 | `tool.call` | `TOOL_CALL_START`, `TOOL_CALL_ARGS` with the whole input JSON text, `TOOL_CALL_END` |
 | `tool.result` | `TOOL_CALL_RESULT { messageId: '<callId>-result', content: <JSON text of the output> }`; for tool content, its `output` only: AG-UI's result content is a string, so images and PDFs do not reach the client |
-| `run.finished` | `RUN_FINISHED` with outcome `success` (and the output as `result`) for `end`, `interrupt` for `interrupted`, `cancelled` otherwise, and `metadata.lugos.stopReason` |
+| `run.finished` | `RUN_FINISHED` with outcome `success` (and the output as `result`, left out when it is `null`, which AG-UI's schema forbids there) for `end`, `interrupt` for `interrupted`, `cancelled` otherwise, and `metadata.lugos.stopReason` |
 | `run.error` | `RUN_ERROR { message: 'The run failed (<code>).', code }`, and nothing after it |
 
 `RUN_FINISHED` and `RUN_ERROR` carry `usage: [{ inputTokens, outputTokens }]`, the run's total, only when no count was estimated; an estimated usage travels only in `lugos.usage`. lugos computes no money, so no event carries a cost. Each interrupt has `id` = the request's `requestId`, `reason` `tool_approval` (with `toolCallId`), `outcome_unknown` (see *Durable runs*) or `approval`, `message` = the request's reason, the recorded `expiresAt` and `metadata.lugos.effect` when the request has one.
