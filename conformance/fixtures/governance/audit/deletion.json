@@ -1,7 +1,7 @@
 {
   "fixture": "audit",
   "version": 1,
-  "pin": "056c8083",
+  "pin": "311895a3",
   "source": "packages/governance/test/acceptance/stores.test.ts",
   "title": "FR-GOV12: given audited stores of each kind under a view of tenant A, with a recording sink and then a rejecting one, when delete, prune and every other method are called, then the sink receives store.deleted ok then missing and store.pruned with its count and before, nothing else, each method returns what the store returns, and a rejecting sink makes delete reject with audit_failed after the deletion",
   "d9": false,

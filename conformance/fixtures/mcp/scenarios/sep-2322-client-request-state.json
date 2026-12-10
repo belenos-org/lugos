@@ -1,5 +1,5 @@
 {
-  "pin": "056c8083",
+  "pin": "311895a3",
   "version": 1,
   "source": "packages/mcp/test/conformance/request-state.test.ts",
   "title": "FR-CF3: given the sep-2322-client-request-state scenario, reproduced on the server, when runs are resumed approved, two of them in parallel, then every check of the scenario holds: the exact requestState echo, a new id, no requestState when absent, the parallel retries isolated, an answer without resultType never retried; that answer ends the call tool_failed",

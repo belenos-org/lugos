@@ -1,7 +1,7 @@
 {
   "fixture": "compaction",
   "version": 1,
-  "pin": "056c8083",
+  "pin": "311895a3",
   "source": "packages/context/test/acceptance/compaction.test.ts",
   "title": "FR-CTX12: given compaction with a trigger false for 4 steps then true, keepSteps 2, chunkSteps 3, a counting summarize and a Map memo, assistant messages carrying provider data, then two namespaces sharing one memo, when a run of 10 steps is made and then a second run with the same memo and transcript, then the requests are unchanged while the trigger is false or the head is empty, then [system, summary, …tail] with the head cut at floor((S − 2) / 3) × 3 units, no provider data in the tail, the summarizer called only when the head grows, the prefix identical between moves, no summarizer call in the second run, and one summary per namespace",
   "cases": [

@@ -1,5 +1,5 @@
 {
-  "pin": "056c8083",
+  "pin": "311895a3",
   "version": 1,
   "source": "packages/ag-ui/src/runtime/handler.ts",
   "path": "/agents/assistant/runs",
