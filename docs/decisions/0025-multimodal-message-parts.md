@@ -89,7 +89,7 @@ The spike implemented the first draft (an optional `content` field, `text/plain`
 
 | Package | Now / target | Estimate | Proposed target / M20 tripwire |
 |---|---|---|---|
-| core | 2,229 / 2,300 | 2,335–2,360 | **2,375 / 2,360** |
+| core | 2,229 / 2,300 | 2,335–2,360 | ~~**2,375 / 2,360**~~ **2,420 / 2,400** (amendment of 2026-12-10) |
 | provider-http | 1,606 / 1,650 | 1,685–1,700 | **1,750 / 1,720** |
 | otel | 647 / 650 | 668–675 | **700 / 685** |
 | testing | 2,325 / 2,350 | 2,337–2,345 | unchanged / 2,348 |
@@ -97,6 +97,8 @@ The spike implemented the first draft (an optional `content` field, `text/plain`
 | ag-ui, a2ui, hitl, mcp, a2a, models, rag | — | unchanged | unchanged |
 
 TypeScript targets warn; FR-LANG0 fails a package above its target once it holds a listed file (fact 8); the tripwire is ADR 0009's stop rule. `core/AGENTS.md` and `design.md` state the core target and change with it. Ports (the port wave's ADR re-measures): Python core about +175 → 3,400, Rust core about +195 → 3,960, both above their tripwires.
+
+*Amendment of 2026-12-10 (decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"):* T2 (`lugos-8b2.2`) stopped at the core tripwire, as ADR 0009 says: it measured 2,388 non-test lines, the overrun coming from the approved rules (part validation, tool content), not from formatting. The maintainer's answer, translated from French: "2,420 / 2,400". The core's M20 target becomes 2,420 and its tripwire 2,400, leaving 12 lines for the judge's corrections; the other rows of the table are unchanged. The same row lets T2 amend one line of `ag-ui/test/usage/decide-in-start-who-runs-what.test.ts` (it reads `part.text` on a user part), outside §10's package list, and adds `lugos-5jr` to M20 as T11: TypeScript `provider-http` refuses HTTP redirects (`fetch` with `redirect: 'error'`), as the Python and Rust transports already do, its files within §10's list.
 
 ## Consequences
 

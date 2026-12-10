@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: CECILL-C
 // The evidence of M20 (ADR 0025). FR-MED0: the pin window holds M20 entries only once M19 is done;
 // each entry is an M20 task under the maintainer's row approving M20 (or, for T9 and T10, the row
-// accepting M19); nothing under `python/`, `rust/` or `conformance/corpus/` differs from M20's base
-// `b4e3018d`, whose tracked files' SHA-256 the fixture `m20-base-b4e3018d.json` holds (captured
-// with `git show`); `conformance/pin.json` still names `311895a3`. FR-MED22 (Beads `lugos-5qx`):
-// the files M20 may change, file by file, and FR-GOV1 as the same row amends it (`api/core.d.ts`
-// and the core's line count move only under that row). FR-MED21: the targets and tripwires of
-// ADR 0025 §11 (Q2): passing a tripwire stops the task (ADR 0009). FR-MED20: the red-evidence
-// record `docs/context/usage/m20-red-evidence.md` names, for each criterion, a first test that
-// exists and carries its ID, its base commit and its first failing assertion; at exit, every
-// criterion has a row. This file is new after the pin `311895a3`.
+// accepting M19; for T11, the row on M20's core size, the ag-ui usage test and T11, the only row
+// T2's change to that ag-ui test may cite); nothing under `python/`, `rust/` or
+// `conformance/corpus/` differs from M20's base `b4e3018d`, whose tracked files' SHA-256 the
+// fixture `m20-base-b4e3018d.json` holds (captured with `git show`); `conformance/pin.json` still
+// names `311895a3`. FR-MED22 (Beads `lugos-5qx`): the files M20 may change, file by file, and
+// FR-GOV1 as the same row amends it (`api/core.d.ts` and the core's line count move only under
+// that row). FR-MED21: the targets and tripwires of ADR 0025 §11 (Q2; core as amended on 10 Dec):
+// passing a tripwire stops the task (ADR 0009). FR-MED20: the red-evidence record
+// `docs/context/usage/m20-red-evidence.md` names, for each criterion, a first test that exists and
+// carries its ID, its base commit and its first failing assertion; at exit, every criterion has a
+// row. This file is new after the pin `311895a3`.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,6 +43,7 @@ const BASE = 'scripts/test/fixtures/m20-base-b4e3018d.json'
 /** The rows that allow M20's window entries (decisions, 10 Dec). */
 const APPROVED = 'Maintainer: M20 approved'
 const ACCEPTED = 'Maintainer: M19 accepted'
+const AMENDMENT = 'Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)'
 const ROW_DATE = '10 Dec'
 /** An M20 task, with its number. */
 const TASK = /^M20 T(\d+)\b/
@@ -65,6 +68,19 @@ const GATES: Readonly<Record<string, string>> = {
   'scripts/test/framework-names.test.ts': 'M20 T9',
   'scripts/test/compatibility.test.ts': 'M20 T10',
   'scripts/test/compatibility-corpus.test.ts': 'M20 T10',
+}
+/** FR-MED22: files outside the list the maintainer let one task change, under one row only. */
+const GRANTED: Readonly<Record<string, { readonly task: string; readonly decision: string }>> = {
+  'packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts': {
+    task: 'M20 T2',
+    decision: AMENDMENT,
+  },
+}
+/** The rows an M20 task's window entry may cite, by task number (any other: `APPROVED` alone). */
+const ROWS: Readonly<Record<string, readonly string[]>> = {
+  '9': [APPROVED, ACCEPTED],
+  '10': [APPROVED, ACCEPTED],
+  '11': [APPROVED, AMENDMENT],
 }
 
 /** What the window rules read, so that a test can plant a case. */
@@ -92,7 +108,8 @@ function windowProblems(window: PinWindow, tree: WindowTree): string[] {
         problems.push(`${id}: changed by ${task}, not an M20 task`)
         continue
       }
-      const rows = number === '9' || number === '10' ? [APPROVED, ACCEPTED] : [APPROVED]
+      const granted = GRANTED[id]
+      const rows = granted === undefined ? (ROWS[number] ?? [APPROVED]) : [granted.decision]
       const row = lines.some((line) => line.startsWith(`| ${date} | **${decision}`))
       if (date !== ROW_DATE || !rows.includes(decision) || !row) {
         problems.push(
@@ -101,7 +118,13 @@ function windowProblems(window: PinWindow, tree: WindowTree): string[] {
       }
       const suites = tree.suites(id)
       const gate = GATES[id]
-      if (gate !== undefined) {
+      if (granted !== undefined) {
+        if (!new RegExp(`^${granted.task}\\b`).test(task)) {
+          problems.push(
+            `${id}: FR-MED22 lets ${granted.task} change it under "${granted.decision}", not ${task}`,
+          )
+        }
+      } else if (gate !== undefined) {
         if (gate !== 'M20' && !new RegExp(`^${gate}\\b`).test(task)) {
           problems.push(`${id}: FR-MED22 lets ${gate} change it, not ${task}`)
         }
@@ -171,10 +194,13 @@ function currentFiles(): Record<string, string> {
   return files
 }
 
-/** ADR 0025 §11 (Q2): the M20 target and tripwire of each package it names. */
+/**
+ * ADR 0025 §11 (Q2): the M20 target and tripwire of each package it names; core's as amended on
+ * 10 Dec (decisions, "Maintainer: M20 core size, the ag-ui usage test and T11").
+ */
 const M20_SIZES: Readonly<Record<string, { readonly target: number; readonly tripwire: number }>> =
   {
-    core: { target: 2375, tripwire: 2360 },
+    core: { target: 2420, tripwire: 2400 },
     'provider-http': { target: 1750, tripwire: 1720 },
     otel: { target: 700, tripwire: 685 },
     testing: { target: 2350, tripwire: 2348 },
@@ -336,7 +362,7 @@ const readTest = (path: string) => {
 }
 
 describe('M20 evidence', () => {
-  it('FR-MED0: given the tree at each M20 commit, plan.md and conformance/unpinned.json, when m20-evidence runs, then M19 is done before the first M20 entry exists, the window holds only M20 tasks under the maintainer’s row approving M20 (or, for T9 and T10, the row accepting M19), each file within FR-MED22’s list, nothing under python/, rust/ or conformance/corpus/ differs from M20’s base, and conformance/pin.json is unchanged', async () => {
+  it('FR-MED0: given the tree at each M20 commit, plan.md and conformance/unpinned.json, when m20-evidence runs, then M19 is done before the first M20 entry exists, the window holds only M20 tasks under the maintainer’s row approving M20 (or, for T9 and T10, the row accepting M19; for T11, the row on M20’s core size, the ag-ui usage test and T11), each file within FR-MED22’s list, nothing under python/, rust/ or conformance/corpus/ differs from M20’s base, and conformance/pin.json is unchanged', async () => {
     expect(readPin(REPOSITORY)).toBe(PIN)
     expect(await checkReference(REPOSITORY)).toEqual([])
     expect(windowProblems(readWindow(REPOSITORY), REAL)).toEqual([])
@@ -440,6 +466,52 @@ describe('M20 evidence', () => {
       'scripts/test/compatibility.test.ts: FR-MED22 lets M20 T10 change it, not M20 T9',
     ])
 
+    // The row "Maintainer: M20 core size, the ag-ui usage test and T11" (10 Dec): the ag-ui usage
+    // test only as T2's under that row, with its AMENDED rows (planted here); T11 under that row
+    // or the row approving M20, not under another; any other task's entry not under that row.
+    expect(
+      decisions.split('\n').some((line) => line.startsWith(`| 10 Dec | **${AMENDMENT}.**`)),
+    ).toBe(true)
+    const agUi = 'packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts'
+    const rowed: WindowTree = {
+      ...REAL,
+      suites: (id) => REAL.suites(id).map((suite) => ({ ...suite, row: true })),
+    }
+    expect(REAL.suites(agUi).length).toBe(3)
+    const amended = { ...t2, decision: AMENDMENT }
+    expect(
+      windowProblems(
+        {
+          [agUi]: [{ ...amended, task: 'M20 T2 (lugos-8b2.2)' }],
+          'packages/provider-http/src/transport/x.ts': [{ ...amended, task: 'M20 T11' }],
+          'packages/provider-http/test/acceptance/x.test.ts': [
+            { ...t2, task: 'M20 T11 (lugos-5jr)' },
+          ],
+          'api/provider-http.d.ts': [{ ...amended, task: 'M20 T11 (lugos-5jr)' }],
+        },
+        rowed,
+      ),
+    ).toEqual([])
+    expect(
+      windowProblems(
+        {
+          [agUi]: [{ ...amended, task: 'M20 T3' }, t2],
+          'packages/provider-http/src/transport/x.ts': [
+            { ...amended, task: 'M20 T11', decision: ACCEPTED },
+          ],
+          'packages/core/src/x.ts': [amended],
+          'packages/otel/src/x.ts': [{ ...amended, task: 'M20 T4' }],
+        },
+        rowed,
+      ),
+    ).toEqual([
+      `${agUi}: FR-MED22 lets M20 T2 change it under "${AMENDMENT}", not M20 T3`,
+      `${agUi}: M20 T2 cites decisions, 10 Dec, "${APPROVED}", not "${AMENDMENT}"`,
+      `packages/provider-http/src/transport/x.ts: M20 T11 cites decisions, 10 Dec, "${ACCEPTED}", not "${APPROVED}" or "${AMENDMENT}"`,
+      `packages/core/src/x.ts: M20 T2 cites decisions, 10 Dec, "${AMENDMENT}", not "${APPROVED}"`,
+      `packages/otel/src/x.ts: M20 T4 cites decisions, 10 Dec, "${AMENDMENT}", not "${APPROVED}"`,
+    ])
+
     // A changed suite-held test without an AMENDED row: a package test and a gate test, each
     // held by the three suites, with no row in any of their evidence tests.
     expect(
@@ -483,9 +555,9 @@ describe('M20 evidence', () => {
     ])
   })
 
-  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,360, provider-http 1,720, otel 685 and testing 2,348 (the M20 tripwires of ADR 0025 §11), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
+  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,400, provider-http 1,720, otel 685 and testing 2,348 (the M20 tripwires of ADR 0025 §11, core as amended on 10 Dec), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
     expect(M20_SIZES).toEqual({
-      core: { target: 2375, tripwire: 2360 },
+      core: { target: 2420, tripwire: 2400 },
       'provider-http': { target: 1750, tripwire: 1720 },
       otel: { target: 700, tripwire: 685 },
       testing: { target: 2350, tripwire: 2348 },
@@ -497,7 +569,7 @@ describe('M20 evidence', () => {
     // Planted: core past its tripwire, otel's target neither the record's nor ADR 0025's, a
     // target ADR 0025 does not change raised, a package above its target.
     const planted: Measured[] = [
-      { directory: 'core', lines: 2361, target: 2375 },
+      { directory: 'core', lines: 2401, target: 2420 },
       { directory: 'provider-http', lines: 1700, target: 1750 },
       { directory: 'otel', lines: 650, target: 690 },
       { directory: 'testing', lines: 2348, target: 2350 },
@@ -505,7 +577,7 @@ describe('M20 evidence', () => {
       { directory: 'evals', lines: 1501, target: 1500 },
     ]
     expect(sizeProblems(planted, recorded)).toEqual([
-      'packages/core: 2361 non-test lines, above its M20 tripwire of 2360 (ADR 0009: the task stops and reports)',
+      'packages/core: 2401 non-test lines, above its M20 tripwire of 2400 (ADR 0009: the task stops and reports)',
       'packages/otel: target 690, neither the pin record’s 650 nor the 700 of ADR 0025 §11',
       'packages/tools: target 650, not the pin record’s 600, which ADR 0025 §11 keeps',
       'packages/evals: 1501 non-test lines, above its target of 1500',

@@ -59,7 +59,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 
 | Package | May depend on | Size target |
 |---|---|---|
-| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,375 LOC (ADR 0009; 2,300 until ADR 0025 §11, M20 tripwire 2,360), no runtime code from dependencies |
+| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,420 LOC (ADR 0009; 2,300 until ADR 0025 §11, M20 tripwire 2,400, as amended on 2026-12-10), no runtime code from dependencies |
 | `provider-http` | `core`, `eventsource-parser` | ≤ 1,750 LOC (ADR 0025 §11, M20 tripwire 1,720; 1,650 since ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
 | `tools` | `core` only | ≤ 600 LOC (ADR 0016, amendment of 2026-12-03; was 500) |
 | `testing` | `core` | ≤ 2,300 LOC (ADR 0017 and its amendment; was 1,480 since ADR 0015) |

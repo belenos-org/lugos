@@ -34,3 +34,14 @@ published release the pin it was built at, not the current pin, at any pin"), ra
 before `follows` and `Release.pin` existed and failed on its first assertion: `toContain` of
 ``| Python | 0.1.0 | PyPI | `91128970` | 966 of 972 | none |`` against a matrix whose Python row
 named the current pin `311895a3`.
+## Maintainer's amendment (10 Dec)
+
+The row "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)": the core's M20
+target and tripwire, the one ag-ui usage test T2 may change, and T11's window entries. The cases
+were added to the existing tests and run with `bun test scripts/test/m20-evidence.test.ts` in the
+pinned Bun image, with the decisions row already written.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED21 | `scripts/test/m20-evidence.test.ts` (`FR-MED21:`) | `M20_SIZES` with core at 2,375 / 2,360 | `0312ad1d` | `toEqual` on `M20_SIZES`: core `{ target: 2375, tripwire: 2360 }` against `{ target: 2420, tripwire: 2400 }` |
+| FR-MED22 | `scripts/test/m20-evidence.test.ts` (`FR-MED22:`) | `GRANTED` and the row rule for T11 (`ROWS`) | `0312ad1d` | `toEqual` on the planted window (the ag-ui usage test as T2's, and three T11 entries, under the new row): `[]` against four problems "… cites decisions, 10 Dec, "Maintainer: M20 core size, …", not "Maintainer: M20 approved""; then, with the rows written and the grant's task check stubbed, `toEqual` on the refused plants: the problem "FR-MED22 lets M20 T2 change it under "Maintainer: M20 core size, …", not M20 T3" missing, since a suite-held file with its `AMENDED` rows was allowed to any task |
