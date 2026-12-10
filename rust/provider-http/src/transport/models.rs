@@ -136,6 +136,10 @@ fn folded(response: HttpResponse, fold: impl Fold) -> BoxStream<'static, ModelSt
     .boxed()
 }
 
+/// The body of a request in its JSON form, or the error of a request the wire format cannot
+/// carry.
+pub(crate) type BodyOf = Box<dyn Fn(&Value) -> Result<JsonObject, ProviderError> + Send + Sync>;
+
 /// A streaming model: one POST of its body to `path`, read as server-sent events through the
 /// fold `fold` makes. Nothing is sent before its stream is polled.
 pub(crate) struct HttpModel {
@@ -143,8 +147,7 @@ pub(crate) struct HttpModel {
     pub(crate) scope: Arc<Scope>,
     pub(crate) path: &'static str,
     pub(crate) reserved: &'static [&'static str],
-    /// The body of a request in its JSON form.
-    pub(crate) body: Box<dyn Fn(&Value) -> JsonObject + Send + Sync>,
+    pub(crate) body: BodyOf,
     pub(crate) fold: Box<dyn Fn() -> Box<dyn Fold> + Send + Sync>,
 }
 
@@ -167,8 +170,17 @@ impl ModelPort for HttpModel {
         &self.id
     }
 
+    /// A request the wire format cannot carry yields one `error` part, sent nothing and not
+    /// charged.
     fn stream(&self, request: ModelRequest) -> BoxStream<'static, ModelStreamPart> {
-        let fields = (self.body)(&serde_json::to_value(&request).unwrap_or(Value::Null));
+        let fields = match (self.body)(&serde_json::to_value(&request).unwrap_or(Value::Null)) {
+            Ok(fields) => fields,
+            Err(error) => {
+                let part =
+                    ModelStreamPart::Error { error: error.to_value(), request_sent: Some(false) };
+                return stream::iter([part]).boxed();
+            }
+        };
         let (scope, path, fold) = (Arc::clone(&self.scope), self.path, (self.fold)());
         let body = Body::Model(fields, self.reserved);
         stream::once(

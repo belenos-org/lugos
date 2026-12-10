@@ -6,7 +6,8 @@
 
 use crate::mapping::placement::with_provider_data;
 use crate::mapping::request::{
-    JsonObject, add_tools, copy, messages, object, output_text, parts, text_of,
+    JsonObject, add_tools, address_of, content_of, copy, messages, object, output_text, parts,
+    text_of, with_filename,
 };
 use crate::mapping::responses_stream::reasoning_item;
 use serde_json::{Value, json};
@@ -27,13 +28,28 @@ pub(crate) const RESPONSES_RESERVED: &[&str] = &[
     "background",
 ];
 
+/// A user or tool content part as an input content item; inline media as data URLs.
+fn input_part(part: &Value) -> Value {
+    match text_of(&part["type"]) {
+        "text" => json!({ "type": "input_text", "text": part["text"] }),
+        "image" => json!({ "type": "input_image", "image_url": address_of(part) }),
+        _ => with_filename(
+            part,
+            "filename",
+            match part.get("data") {
+                Some(_) => json!({ "type": "input_file", "file_data": address_of(part) }),
+                None => json!({ "type": "input_file", "file_url": part["url"] }),
+            },
+        ),
+    }
+}
+
 /// The input items of one message, at its position: tool calls follow the assistant's text.
 fn items_of(message: &Value, source: &str, reasoning_text: bool) -> Vec<Value> {
     match text_of(&message["role"]) {
         "system" => vec![json!({ "type": "message", "role": "system", "content": message["content"] })],
         "user" => {
-            let content: Vec<Value> =
-                parts(message, "text").map(|part| json!({ "type": "input_text", "text": part["text"] })).collect();
+            let content: Vec<Value> = content_of(message).iter().map(input_part).collect();
             vec![json!({ "type": "message", "role": "user", "content": content })]
         }
         "assistant" => {
@@ -56,6 +72,13 @@ fn items_of(message: &Value, source: &str, reasoning_text: bool) -> Vec<Value> {
         _ => parts(message, "tool-result")
             .map(|result| {
                 let output = output_text(&result["output"]);
+                // Tool content: the output's text first, then one item per part.
+                let output = match result["content"].as_array() {
+                    Some(content) => std::iter::once(json!({ "type": "input_text", "text": output }))
+                        .chain(content.iter().map(input_part))
+                        .collect(),
+                    None => output,
+                };
                 json!({ "type": "function_call_output", "call_id": result["callId"], "output": output })
             })
             .collect(),

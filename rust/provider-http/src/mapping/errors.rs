@@ -8,8 +8,9 @@ use std::error::Error;
 use std::fmt;
 
 /// The code of a [`ProviderError`]: `credentials_unavailable` when the caller's credentials could
-/// not be resolved; the four codes a wire format signals (ADR 0015, section 5); `provider_error`
-/// for any other failure.
+/// not be resolved; `mapping_unsupported` when the wire format cannot carry a part of the request
+/// (ADR 0025, section 4); the four codes a wire format signals (ADR 0015, section 5);
+/// `provider_error` for any other failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum ProviderErrorCode {
@@ -18,6 +19,8 @@ pub enum ProviderErrorCode {
     ProviderError,
     /// The caller's credentials or body fields could not be resolved; no request was sent.
     CredentialsUnavailable,
+    /// The wire format cannot carry a part of the request; no request was sent.
+    MappingUnsupported,
     /// The prompt is longer than the model's context.
     ContextOverflow,
     /// Too many requests: a later attempt may succeed.
@@ -28,9 +31,10 @@ pub enum ProviderErrorCode {
     Overloaded,
 }
 
-const CODES: [(ProviderErrorCode, &str); 6] = [
+const CODES: [(ProviderErrorCode, &str); 7] = [
     (ProviderErrorCode::ProviderError, "provider_error"),
     (ProviderErrorCode::CredentialsUnavailable, "credentials_unavailable"),
+    (ProviderErrorCode::MappingUnsupported, "mapping_unsupported"),
     (ProviderErrorCode::ContextOverflow, "context_overflow"),
     (ProviderErrorCode::RateLimited, "rate_limited"),
     (ProviderErrorCode::QuotaExceeded, "quota_exceeded"),
@@ -59,12 +63,13 @@ pub(crate) fn is_retryable_status(status: u16) -> bool {
 /// A failed exchange with the provider: carried by a stream's `error` part (as the JSON
 /// [`ProviderError::to_value`] gives), returned by `embed` and `transcribe`. `code` is
 /// `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded` when the wire format
-/// signals it, `credentials_unavailable` when the caller's credentials could not be resolved (no
-/// request was sent), else `provider_error`. `status` is the HTTP status, or 0 when no response
+/// signals it, `credentials_unavailable` when the caller's credentials could not be resolved and
+/// `mapping_unsupported` when the wire format cannot carry a part of the request (no request was
+/// sent in either case), else `provider_error`. `status` is the HTTP status, or 0 when no response
 /// arrived. `provider_code` is the provider's own error code or type, when it sent one.
 /// `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
-/// `overloaded`, false for the other signalled codes and for credentials, else by status; a
-/// response with `x-should-retry: false` is never retryable.
+/// `overloaded`, false for the other signalled codes, for credentials and for a mapping, else by
+/// status; a response with `x-should-retry: false` is never retryable.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct ProviderError {

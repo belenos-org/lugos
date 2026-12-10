@@ -7,7 +7,7 @@
 
 use crate::mapping::placement::with_provider_data;
 use crate::mapping::request::{
-    JsonObject, add_tools, messages, object, output_text, parts, text_of,
+    JsonObject, add_tools, content_of, messages, object, output_text, parts, text_of, with_filename,
 };
 use serde_json::{Value, json};
 
@@ -43,13 +43,24 @@ fn thinking_of(item: &JsonObject) -> Option<Value> {
     (kind == "thinking" || kind == "redacted_thinking").then(|| Value::Object(item.clone()))
 }
 
+/// A user or tool content part as a block: an image, or a PDF as a document titled by its name.
+fn block(part: &Value) -> Value {
+    let source = match part.get("data") {
+        Some(data) => json!({ "type": "base64", "media_type": part["mediaType"], "data": data }),
+        None => json!({ "type": "url", "url": part["url"] }),
+    };
+    match text_of(&part["type"]) {
+        "text" => json!({ "type": "text", "text": part["text"] }),
+        "image" => json!({ "type": "image", "source": source }),
+        _ => with_filename(part, "title", json!({ "type": "document", "source": source })),
+    }
+}
+
 fn messages_of(message: &Value, source: &str) -> Vec<Value> {
     match text_of(&message["role"]) {
         "system" => Vec::new(),
         "user" => {
-            let content: Vec<Value> = parts(message, "text")
-                .map(|part| json!({ "type": "text", "text": part["text"] }))
-                .collect();
+            let content: Vec<Value> = content_of(message).iter().map(block).collect();
             vec![json!({ "role": "user", "content": content })]
         }
         "assistant" => {
@@ -73,15 +84,23 @@ fn messages_of(message: &Value, source: &str) -> Vec<Value> {
         _ => {
             let content: Vec<Value> = parts(message, "tool-result")
                 .map(|result| {
-                    let mut block = json!({
+                    let output = output_text(&result["output"]);
+                    // Tool content: the output's text first, then one block per part.
+                    let content = match result["content"].as_array() {
+                        Some(content) => std::iter::once(json!({ "type": "text", "text": output }))
+                            .chain(content.iter().map(block))
+                            .collect(),
+                        None => output,
+                    };
+                    let mut sent = json!({
                         "type": "tool_result",
                         "tool_use_id": result["callId"],
-                        "content": output_text(&result["output"]),
+                        "content": content,
                     });
                     if result["kind"] == "error" {
-                        block["is_error"] = json!(true);
+                        sent["is_error"] = json!(true);
                     }
-                    block
+                    sent
                 })
                 .collect();
             vec![json!({ "role": "user", "content": content })]

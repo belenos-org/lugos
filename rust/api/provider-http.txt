@@ -104,6 +104,7 @@ pub variant lugos_provider_http::MaxTokensField::MaxCompletionTokens
 pub variant lugos_provider_http::MaxTokensField::MaxTokens
 pub variant lugos_provider_http::ProviderErrorCode::ContextOverflow
 pub variant lugos_provider_http::ProviderErrorCode::CredentialsUnavailable
+pub variant lugos_provider_http::ProviderErrorCode::MappingUnsupported
 pub variant lugos_provider_http::ProviderErrorCode::Overloaded
 pub variant lugos_provider_http::ProviderErrorCode::ProviderError
 pub variant lugos_provider_http::ProviderErrorCode::QuotaExceeded

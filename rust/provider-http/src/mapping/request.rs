@@ -3,6 +3,7 @@
 //! A model request as a chat-completions request body. The mappings read the request in its
 //! JSON form, the reference's, so that each wire format is written as the reference writes it.
 
+use crate::mapping::errors::{ProviderError, ProviderErrorCode};
 use lugos_core::json_text;
 use serde_json::{Map, Value, json};
 
@@ -39,8 +40,51 @@ pub(crate) const CHAT_RESERVED: &[&str] = &[
 
 /// The parts of `message`'s content whose `type` is `kind`.
 pub(crate) fn parts<'a>(message: &'a Value, kind: &'a str) -> impl Iterator<Item = &'a Value> {
-    let content = message["content"].as_array().map_or(&[][..], Vec::as_slice);
-    content.iter().filter(move |part| part["type"] == kind)
+    content_of(message).iter().filter(move |part| part["type"] == kind)
+}
+
+/// The parts of a message's `content`, whatever their type.
+pub(crate) fn content_of(message: &Value) -> &[Value] {
+    message["content"].as_array().map_or(&[], Vec::as_slice)
+}
+
+/// A media part's address: its URL, or its bytes as a data URL (ADR 0025, A3).
+pub(crate) fn address_of(part: &Value) -> Value {
+    match part.get("data") {
+        Some(data) => {
+            json!(format!("data:{};base64,{}", text_of(&part["mediaType"]), text_of(data)))
+        }
+        None => part["url"].clone(),
+    }
+}
+
+/// `named` with the part's `filename` as `field`, when it has one.
+pub(crate) fn with_filename(part: &Value, field: &str, named: Value) -> Value {
+    let mut named = object(named);
+    if let Some(filename) = part.get("filename") {
+        named.insert(field.to_owned(), filename.clone());
+    }
+    Value::Object(named)
+}
+
+/// What this wire format cannot carry, refused before any request is sent (ADR 0025, section 4):
+/// the stream yields it as an `error` part with `request_sent` false, so it is not charged.
+fn unsupported(what: &str) -> ProviderError {
+    let message = format!("Chat Completions cannot carry {what}");
+    ProviderError::new(ProviderErrorCode::MappingUnsupported, 0, message)
+}
+
+/// A user part as a chat content part; a file by URL has no form in this format.
+fn chat_part(part: &Value) -> Result<Value, ProviderError> {
+    match text_of(&part["type"]) {
+        "text" => Ok(json!({ "type": "text", "text": part["text"] })),
+        "image" => Ok(json!({ "type": "image_url", "image_url": { "url": address_of(part) } })),
+        _ if part.get("data").is_none() => Err(unsupported("a file part by URL")),
+        _ => {
+            let file = with_filename(part, "filename", json!({ "file_data": address_of(part) }));
+            Ok(json!({ "type": "file", "file": file }))
+        }
+    }
 }
 
 /// The text of a value that is a string.
@@ -93,17 +137,14 @@ pub(crate) fn copy(body: &mut JsonObject, request: &Value, from: &str, to: &str)
     }
 }
 
-fn messages_of(message: &Value) -> Vec<Value> {
-    match text_of(&message["role"]) {
+fn messages_of(message: &Value) -> Result<Vec<Value>, ProviderError> {
+    Ok(match text_of(&message["role"]) {
         "system" => vec![json!({ "role": "system", "content": message["content"] })],
         "user" => {
-            let texts: Vec<&Value> = parts(message, "text").collect();
-            let content = match texts[..] {
-                [only] => only["text"].clone(),
-                _ => texts
-                    .iter()
-                    .map(|part| json!({ "type": "text", "text": part["text"] }))
-                    .collect(),
+            // One text part as a plain string, any other list as an array of content parts.
+            let content = match content_of(message) {
+                [only] if only["type"] == "text" => only["text"].clone(),
+                all => all.iter().map(chat_part).collect::<Result<_, _>>()?,
             };
             vec![json!({ "role": "user", "content": content })]
         }
@@ -125,11 +166,14 @@ fn messages_of(message: &Value) -> Vec<Value> {
         }
         _ => parts(message, "tool-result")
             .map(|result| {
+                if result["kind"] == "content" {
+                    return Err(unsupported("tool content: a tool message holds text only"));
+                }
                 let content = output_text(&result["output"]);
-                json!({ "role": "tool", "tool_call_id": result["callId"], "content": content })
+                Ok(json!({ "role": "tool", "tool_call_id": result["callId"], "content": content }))
             })
-            .collect(),
-    }
+            .collect::<Result<_, _>>()?,
+    })
 }
 
 fn tool_choice_of(choice: &Value) -> Value {
@@ -139,10 +183,18 @@ fn tool_choice_of(choice: &Value) -> Value {
     }
 }
 
-/// The streamed chat-completions body for `model_id`. Options left unset are omitted.
-pub(crate) fn chat_body(model_id: &str, request: &Value, field: MaxTokensField) -> JsonObject {
-    let messages: Vec<Value> = messages(request).iter().flat_map(messages_of).collect();
-    let mut body = object(json!({ "model": model_id, "messages": messages }));
+/// The streamed chat-completions body for `model_id`. Options left unset are omitted. A
+/// `mapping_unsupported` [`ProviderError`] for a file part by URL or tool content.
+pub(crate) fn chat_body(
+    model_id: &str,
+    request: &Value,
+    field: MaxTokensField,
+) -> Result<JsonObject, ProviderError> {
+    let mut sent = Vec::new();
+    for message in messages(request) {
+        sent.extend(messages_of(message)?);
+    }
+    let mut body = object(json!({ "model": model_id, "messages": sent }));
     add_tools(
         &mut body,
         request,
@@ -172,5 +224,5 @@ pub(crate) fn chat_body(model_id: &str, request: &Value, field: MaxTokensField) 
     copy(&mut body, request, "seed", "seed");
     body.insert("stream".to_owned(), json!(true));
     body.insert("stream_options".to_owned(), json!({ "include_usage": true }));
-    body
+    Ok(body)
 }

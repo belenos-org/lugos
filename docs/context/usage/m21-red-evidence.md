@@ -151,3 +151,22 @@ FR-MED16, amended (ADR 0026 §7), already held with the code above: its red was 
 a mutant `json.py` whose literal and union readers return the value they cannot read. Both tests
 of the check failed on `toBeUndefined` for `read` of the derived records (`Received: true`); with
 `json.py` restored both pass.
+
+## Rust provider (T8, `lugos-8op.9`)
+
+FR-PMD8's Rust half (ADR 0026 §4). The tests ran with `cargo test -p lugos-provider-http --test
+<file>` in the Rust 1.85.1 image. Each was written against the provider as T7 left it, whose three
+mappings sent the text parts of a user message and a tool result's `output` only, so a media part
+was dropped and nothing was refused; `ProviderErrorCode::MappingUnsupported` was added first, as a
+variant nothing produced, so that the usage test compiled.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD8 | rust | `rust/provider-http/tests/conformance_media_requests.rs` (`FR-PMD8:`) | the media parts and tool content in the three mappings, and the Chat refusals | `efea8604` | `assert_eq!` on the requests sent for the call `chat "text and an inline PNG"`: a body whose user message is the string "Describe the chart.", against the reference's text part and `image_url` part with the PNG's data URL |
+
+The M20 entries of the provider were ported under `Ports: none` with their titles (ADR 0026 §7)
+and failed first against the same base: `acceptance_media.rs`, FR-MED5, FR-MED7 and FR-MED8 on
+`assert_eq!` over the bodies (the media parts missing), FR-MED6 on `transport.requests().is_empty()`
+(the tool exchange was sent), FR-MED17 on the URL's presence in the body sent;
+`usage_send_a_tool_image_through_a_chat_endpoint.rs` on `assert_eq!` over the number of bodies
+the endpoint received, `2` against `1`. All passed once the code was written.

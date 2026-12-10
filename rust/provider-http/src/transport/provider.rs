@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: CECILL-C
 //! The provider factory: validates the configuration and performs no I/O until a model is called.
 
+use crate::mapping::errors::ProviderError;
 use crate::mapping::messages_request::{MESSAGES_RESERVED, MESSAGES_VERSION, messages_body};
 use crate::mapping::messages_stream::MessagesFold;
-use crate::mapping::request::{CHAT_RESERVED, MaxTokensField, chat_body};
+use crate::mapping::request::{CHAT_RESERVED, JsonObject, MaxTokensField, chat_body};
 use crate::mapping::responses_request::{RESPONSES_RESERVED, responses_body};
 use crate::mapping::responses_stream::ResponsesFold;
 use crate::mapping::stream::{ChatFold, Fold};
@@ -177,7 +178,7 @@ impl HttpProvider {
         scope: Arc<Scope>,
         path: &'static str,
         reserved: &'static [&'static str],
-        body: impl Fn(&serde_json::Value) -> crate::mapping::request::JsonObject + Send + Sync + 'static,
+        body: impl Fn(&serde_json::Value) -> Result<JsonObject, ProviderError> + Send + Sync + 'static,
         fold: impl Fn() -> Box<dyn Fold> + Send + Sync + 'static,
     ) -> Arc<dyn ModelPort> {
         Arc::new(HttpModel {
@@ -219,7 +220,7 @@ impl HttpProvider {
             (format!("open-responses/{}", self.config.name), options.reasoning_text);
         let (model_id, kept) = (model_id.to_owned(), source.clone());
         let body =
-            move |request: &serde_json::Value| responses_body(&model_id, request, &kept, text);
+            move |request: &serde_json::Value| Ok(responses_body(&model_id, request, &kept, text));
         let fold = move || -> Box<dyn Fold> { Box::new(ResponsesFold::new(source.clone(), text)) };
         Ok(Self::model(id, scope, "/responses", RESPONSES_RESERVED, body, fold))
     }
@@ -245,8 +246,9 @@ impl HttpProvider {
         }
         let (source, max_tokens) = (format!("messages/{}", self.config.name), options.max_tokens);
         let (model_id, kept) = (model_id.to_owned(), source.clone());
-        let body =
-            move |request: &serde_json::Value| messages_body(&model_id, request, &kept, max_tokens);
+        let body = move |request: &serde_json::Value| {
+            Ok(messages_body(&model_id, request, &kept, max_tokens))
+        };
         let fold = move || -> Box<dyn Fold> { Box::new(MessagesFold::new(source.clone())) };
         Ok(Self::model(id, scope, "/messages", MESSAGES_RESERVED, body, fold))
     }
