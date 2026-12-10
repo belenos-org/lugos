@@ -90,3 +90,16 @@ first to the expected list of `test_agui_fixtures.py`'s `test_null_omission`, wh
 model it or tells its absence (`UNSET`) from `null`. That half is test-side: the case passes on
 the writer as it was, since `agui_events`, not the writer, is where a `null` output becomes an
 unset `result`.
+
+## Evals fixture (T2b, `lugos-8op.15`)
+
+`conformance/fixtures/media/evals.json`, written by `mediaPortFixtures` through
+`scripts/conformance/media/evals.ts`: the cases, judge prompts and passages of FR-MED13 that ADR
+0026 §5 names as oracles, for FR-PMD11, whose first red is the ports'. The test was written first,
+against `mediaPortFixtures` as T2 left it (no `evals.json`), and run with `bun test <file>` in the
+pinned Bun image from base `0088fa42`:
+
+| Fixture test | First failing assertion |
+|---|---|
+| the file list | `toEqual` on the generated paths: the nine files expected, `evals.json` missing |
+| `evals.json` | `toBeDefined` on the generated file: `undefined` |

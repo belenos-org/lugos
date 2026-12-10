@@ -14,6 +14,7 @@ import { canonicalize } from './canonical.ts'
 import { budgetFile } from './media/budget.ts'
 import { cacheKeysFile } from './media/cache-keys.ts'
 import { contextFile } from './media/context.ts'
+import { evalsFile } from './media/evals.ts'
 import { partsFile } from './media/parts.ts'
 import { requestsFile } from './media/requests.ts'
 import { sealedFile } from './media/sealed.ts'
@@ -112,7 +113,7 @@ const MEDIA = 'conformance/fixtures/media'
 
 /**
  * The port wave's media fixtures (M21 T2, ADR 0026 §3 to §6), by path relative to `repository`:
- * `parts`, `requests`, `budget`, `wire`, `spans`, `context`, `sealed` and `cache-keys` (each
+ * `parts`, `requests`, `budget`, `wire`, `spans`, `context`, `sealed`, `cache-keys` and `evals` (each
  * module of `media/` says what its file holds), and the two media cases in the run-fixture form
  * under `runs/<case>/` (`record.json` byte-equal to `<case>.json`, then `resume.json`,
  * `expected.jsonl` and `final-record.json`, as `runs.ts` writes `fixtures/runs/`), outside the
@@ -150,6 +151,7 @@ export async function mediaPortFixtures(
   files.set(`${MEDIA}/context.json`, jsonFile(await contextFile(pin)))
   files.set(`${MEDIA}/sealed.json`, jsonFile(await sealedFile(pin)))
   files.set(`${MEDIA}/cache-keys.json`, jsonFile(await cacheKeysFile(pin)))
+  files.set(`${MEDIA}/evals.json`, jsonFile(await evalsFile(pin)))
   return files
 }
 
