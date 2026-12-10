@@ -49,3 +49,23 @@ pinned Bun image.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PMD20 | typescript | `typescript/packages/provider-http/test/endpoints/redirects.test.ts` (`FR-PMD20:`) | `http.ts` as M20 T11 left it: `redirect: 'error'`, so the fake fetch rejects as the platform does and the status-0 failure is retried | `2e3cb59b` | `toBe` on the number of requests sent, in all 55 cases (five endpoints × 301, 302, 303, 307, 308 × an empty or a rate-limit body, and the opaque redirect): expected `1`, received `2` |
+
+## Fixtures (T2, `lugos-8op.3`)
+
+The reference's media fixtures of the port wave (ADR 0026 §3 to §6), written by
+`mediaPortFixtures` of `scripts/conformance/media.ts` and checked by
+`scripts/test/conformance/media-ports.test.ts`, run with `bun test <file>` in the pinned Bun
+image. The test was written first, against `mediaPortFixtures` as a stub returning an empty map.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD7 | gates | `scripts/test/conformance/media-ports.test.ts` (`FR-PMD7:`) | `mediaPortFixtures` as a stub (an empty map) and no `conformance/fixtures/media/runs/` | `2e3cb59b` | `toBeDefined` on the generated `runs/user-image/resume.json`: `undefined` |
+
+Its other tests carry no criterion ID (each fixture is the oracle of a port criterion whose first
+red is the port's, FR-PMD3, FR-PMD5, FR-PMD6, FR-PMD8 to FR-PMD10, FR-PMD12 and FR-PMD23); each
+failed first against the same stub:
+
+| Fixture test | First failing assertion |
+|---|---|
+| the file list | `toEqual` on the generated paths: `[]` against the eight files and the two `runs/` folders |
+| `parts.json`, `requests.json`, `budget.json`, `wire.json`, `spans.json`, `context.json`, `sealed.json`, `cache-keys.json` | `toBeDefined` on the generated file: `undefined` |

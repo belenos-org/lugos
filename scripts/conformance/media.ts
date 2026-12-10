@@ -6,18 +6,25 @@
 // `tool-content.json` holds a tool result of kind `content`. They are no run fixtures: no port
 // resumes them before the port wave, and the Python and Rust readers that predate it must refuse
 // them (FR-MED16, `scripts/test/m20-python.check.ts` and `m20-rust.check.ts`).
-import type { ImagePart } from '@lugos/core'
+//
+// The port wave's media fixtures (M21 T2, ADR 0026 §3 to §6) are written by `mediaPortFixtures`,
+// apart from `mediaFixtures`, whose list of two stays exact (FR-MED14; ADR 0026 §13, I1).
+import type { RunRecord } from '@lugos/core'
 import { canonicalize } from './canonical.ts'
+import { budgetFile } from './media/budget.ts'
+import { cacheKeysFile } from './media/cache-keys.ts'
+import { contextFile } from './media/context.ts'
+import { partsFile } from './media/parts.ts'
+import { requestsFile } from './media/requests.ts'
+import { sealedFile } from './media/sealed.ts'
+import { spansFile } from './media/spans.ts'
+import { jsonFile, PNG } from './media/support.ts'
+import { wireFile } from './media/wire.ts'
 import type { RunSetup, RunTool } from './runs.ts'
-import { writeRecord } from './runs.ts'
+import { generateRunFixture, writeRecord } from './runs.ts'
 import { textTurn, toolTurn } from './scenarios/support.ts'
 
-/** A real 1×1 PNG, the same bytes as the core tests' image (`core/test/support/media.ts`). */
-export const PNG = {
-  type: 'image',
-  mediaType: 'image/png',
-  data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-} as const satisfies ImagePart
+export { PNG }
 
 const tool = (name: string, effect: RunTool['effect'], needsApproval?: true): RunTool => ({
   name,
@@ -100,3 +107,51 @@ export async function mediaFixtures(): Promise<Map<string, string>> {
   }
   return files
 }
+
+const MEDIA = 'conformance/fixtures/media'
+
+/**
+ * The port wave's media fixtures (M21 T2, ADR 0026 §3 to §6), by path relative to `repository`:
+ * `parts`, `requests`, `budget`, `wire`, `spans`, `context`, `sealed` and `cache-keys` (each
+ * module of `media/` says what its file holds), and the two media cases in the run-fixture form
+ * under `runs/<case>/` (`record.json` byte-equal to `<case>.json`, then `resume.json`,
+ * `expected.jsonl` and `final-record.json`, as `runs.ts` writes `fixtures/runs/`), outside the
+ * closed list of `fixtures/runs/` (ADR 0026 §6).
+ */
+export async function mediaPortFixtures(
+  repository: string,
+  pin: string,
+): Promise<Map<string, string>> {
+  const files = new Map<string, string>()
+  const records = new Map<string, RunRecord>()
+  const twins = await mediaFixtures()
+  for (const [name, setup] of Object.entries(MEDIA_CASES)) {
+    const generated = await generateRunFixture(
+      {
+        source: 'packages/core/test/acceptance/interrupt-resume.test.ts',
+        case: name,
+        title: RUNS_TITLE,
+        setup,
+      },
+      pin,
+    )
+    const record = generated.get('record.json') ?? ''
+    if (record !== twins.get(`${MEDIA}/${name}.json`)) {
+      throw new Error(`${MEDIA}/runs/${name}/record.json: differs from ${MEDIA}/${name}.json`)
+    }
+    records.set(`${name}.json`, JSON.parse(record))
+    for (const [file, text] of generated) files.set(`${MEDIA}/runs/${name}/${file}`, text)
+  }
+  files.set(`${MEDIA}/parts.json`, jsonFile(await partsFile(pin)))
+  files.set(`${MEDIA}/requests.json`, jsonFile(await requestsFile(repository, pin)))
+  files.set(`${MEDIA}/budget.json`, jsonFile(await budgetFile(pin)))
+  files.set(`${MEDIA}/wire.json`, jsonFile(await wireFile(pin, records)))
+  files.set(`${MEDIA}/spans.json`, jsonFile(await spansFile(pin)))
+  files.set(`${MEDIA}/context.json`, jsonFile(await contextFile(pin)))
+  files.set(`${MEDIA}/sealed.json`, jsonFile(await sealedFile(pin)))
+  files.set(`${MEDIA}/cache-keys.json`, jsonFile(await cacheKeysFile(pin)))
+  return files
+}
+
+const RUNS_TITLE =
+  'FR-MED14: given a durable run with an inline image in its input and tool content, interrupted for approval, when its state is serialized, round-tripped through JSON and resumed, then the state is version 1 and the resumed request holds both byte-equal'

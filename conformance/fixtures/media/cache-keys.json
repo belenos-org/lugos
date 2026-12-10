@@ -1,0 +1,236 @@
+{
+  "fixture": "cache-keys",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/models/test/acceptance/cached-model.test.ts",
+  "title": "FR-RES17: given the default key, when a request streams, then the key is the SHA-256 hex digest of JSON.stringify([port.id, request without signal])",
+  "scenarios": [
+    {
+      "name": "an inline image in the input",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "viewer",
+          "instructions": "Describe what you see.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:inline",
+          "turns": [
+            [
+              {
+                "type": "text-delta",
+                "delta": "A one-pixel image."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "What is this?"
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          }
+        ]
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:inline\",{\"messages\":[{\"role\":\"system\",\"content\":\"Describe what you see.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is this?\"},{\"type\":\"image\",\"mediaType\":\"image/png\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"}]}],\"tools\":[],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "d74b73704fe2c3cb3d924894cd1129ea4c895559b7e2e617ef24a52f354b4308"
+        }
+      ]
+    },
+    {
+      "name": "an image and a PDF by URL in the input",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "viewer",
+          "instructions": "Describe what you see.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:urls",
+          "turns": [
+            [
+              {
+                "type": "text-delta",
+                "delta": "A chart and a report."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "Compare these."
+          },
+          {
+            "type": "image",
+            "mediaType": "image/webp",
+            "url": "https://example.test/chart.webp?sig=x"
+          },
+          {
+            "type": "file",
+            "mediaType": "application/pdf",
+            "url": "https://example.test/report.pdf"
+          }
+        ]
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:urls\",{\"messages\":[{\"role\":\"system\",\"content\":\"Describe what you see.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Compare these.\"},{\"type\":\"image\",\"mediaType\":\"image/webp\",\"url\":\"https://example.test/chart.webp?sig=x\"},{\"type\":\"file\",\"mediaType\":\"application/pdf\",\"url\":\"https://example.test/report.pdf\"}]}],\"tools\":[],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "cd043696a84d6254efb82e8c35fb6a6863e05d7947ab74d03d9a81a6f7543150"
+        }
+      ]
+    },
+    {
+      "name": "a tool returning tool content with an image and a PDF",
+      "d9": false,
+      "setup": {
+        "agent": {
+          "name": "plotter",
+          "instructions": "Describe what you see.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "plot",
+              "description": "The plot tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Chart:"
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    },
+                    {
+                      "type": "file",
+                      "mediaType": "application/pdf",
+                      "filename": "report.pdf",
+                      "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                    }
+                  ],
+                  "output": {
+                    "bars": 3
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 1000,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:content",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "plot",
+                "input": "{\"year\":2026}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Three bars."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Plot the sales."
+      },
+      "calls": [
+        {
+          "request": "[\"scripted:content\",{\"messages\":[{\"role\":\"system\",\"content\":\"Describe what you see.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Plot the sales.\"}]}],\"tools\":[{\"name\":\"plot\",\"description\":\"The plot tool.\",\"inputSchema\":{\"type\":\"object\"}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "95722dc3e66a7b3a34912ffd292d0b9e68a44a69604683f11ec13fd77b056b10"
+        },
+        {
+          "request": "[\"scripted:content\",{\"messages\":[{\"role\":\"system\",\"content\":\"Describe what you see.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Plot the sales.\"}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool-call\",\"callId\":\"call-1\",\"name\":\"plot\",\"input\":\"{\\\"year\\\":2026}\"}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"callId\":\"call-1\",\"name\":\"plot\",\"kind\":\"content\",\"output\":{\"bars\":3},\"content\":[{\"type\":\"text\",\"text\":\"Chart:\"},{\"type\":\"image\",\"mediaType\":\"image/png\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"},{\"type\":\"file\",\"mediaType\":\"application/pdf\",\"filename\":\"report.pdf\",\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\"}]}]}],\"tools\":[{\"name\":\"plot\",\"description\":\"The plot tool.\",\"inputSchema\":{\"type\":\"object\"}}],\"toolChoice\":\"auto\",\"responseFormat\":{\"type\":\"text\"}}]",
+          "key": "980905f4b5429ebdc436fdf8aa190ded8ca515f0e6f0148f1d68c9ad979062f8"
+        }
+      ]
+    }
+  ]
+}

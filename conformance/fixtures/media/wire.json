@@ -1,0 +1,84 @@
+{
+  "fixture": "media-wire",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/core/test/acceptance/interrupt-resume.test.ts",
+  "cases": [
+    {
+      "type": "Message",
+      "name": "a user message with text, an inline image, an image URL, an inline PDF and a PDF URL",
+      "json": "{\"content\":[{\"text\":\"Look at these.\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"},{\"mediaType\":\"image/webp\",\"type\":\"image\",\"url\":\"https://example.test/a.webp?sig=x\"},{\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\",\"filename\":\"report.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"},{\"mediaType\":\"application/pdf\",\"type\":\"file\",\"url\":\"https://example.test/r.pdf\"}],\"role\":\"user\"}"
+    },
+    {
+      "type": "Message",
+      "name": "a user message with an image URL and an inline PDF with its filename",
+      "json": "{\"content\":[{\"text\":\"Read this scan.\",\"type\":\"text\"},{\"mediaType\":\"image/webp\",\"type\":\"image\",\"url\":\"https://images.example.test/scan.webp?sig=SIGNED-SECRET\"},{\"data\":\"JVBERi0xLjQK\",\"filename\":\"order.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"role\":\"user\"}"
+    },
+    {
+      "type": "Message",
+      "name": "an assistant message calling the tool",
+      "json": "{\"content\":[{\"callId\":\"call-1\",\"input\":\"{}\",\"name\":\"snap\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}"
+    },
+    {
+      "type": "Message",
+      "name": "a tool message whose result is tool content",
+      "json": "{\"content\":[{\"callId\":\"call-1\",\"content\":[{\"text\":\"Chart:\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"},{\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\",\"filename\":\"report.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"kind\":\"content\",\"name\":\"snap\",\"output\":{\"bars\":3},\"type\":\"tool-result\"}],\"role\":\"tool\"}"
+    },
+    {
+      "type": "ToolResult",
+      "name": "a tool result of kind content",
+      "json": "{\"callId\":\"call-1\",\"content\":[{\"text\":\"Chart:\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"},{\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\",\"filename\":\"report.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"kind\":\"content\",\"name\":\"snap\",\"output\":{\"bars\":3}}"
+    },
+    {
+      "type": "AgentEvent",
+      "name": "tool.result of kind content",
+      "json": "{\"result\":{\"callId\":\"call-1\",\"content\":[{\"text\":\"Chart:\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"},{\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\",\"filename\":\"report.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"kind\":\"content\",\"name\":\"snap\",\"output\":{\"bars\":3}},\"type\":\"tool.result\"}"
+    },
+    {
+      "type": "JournalEntry",
+      "name": "an entry with outcome attached",
+      "json": "{\"key\":\"run-1:1:0\",\"outcome\":{\"content\":[{\"text\":\"Page 1 of the order.\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"}],\"type\":\"attached\",\"value\":{\"pages\":1}}}"
+    },
+    {
+      "type": "ConversationExchange",
+      "name": "an exchange whose input is parts",
+      "json": "{\"input\":[{\"text\":\"Read this scan.\",\"type\":\"text\"},{\"mediaType\":\"image/webp\",\"type\":\"image\",\"url\":\"https://images.example.test/scan.webp?sig=SIGNED-SECRET\"},{\"data\":\"JVBERi0xLjQK\",\"filename\":\"order.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"output\":\"Order 7 is paid.\",\"runId\":\"run-1\"}"
+    },
+    {
+      "type": "SerializedRunState",
+      "name": "the state of media/user-image.json",
+      "json": "{\"agent\":\"publisher\",\"approvals\":[{\"call\":{\"callId\":\"c1\",\"input\":\"{}\",\"name\":\"publish\"},\"effect\":\"write\",\"reason\":\"publish needs approval\",\"requestId\":\"w-3\"}],\"messages\":[{\"content\":[{\"text\":\"Publish this chart.\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"c1\",\"input\":\"{}\",\"name\":\"publish\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"c1\",\"input\":\"{}\",\"name\":\"publish\"}],\"runId\":\"w-1\",\"step\":1,\"toolResults\":[],\"usage\":{\"inputTokens\":10,\"outputTokens\":5},\"version\":1}"
+    },
+    {
+      "type": "SerializedRunState",
+      "name": "the state of media/tool-content.json",
+      "json": "{\"agent\":\"publisher\",\"approvals\":[{\"call\":{\"callId\":\"c2\",\"input\":\"{\\\"to\\\":\\\"ops\\\"}\",\"name\":\"send\"},\"effect\":\"external\",\"reason\":\"send needs approval\",\"requestId\":\"w-3\"}],\"messages\":[{\"content\":[{\"text\":\"Send the chart to ops.\",\"type\":\"text\"}],\"role\":\"user\"},{\"content\":[{\"callId\":\"c1\",\"input\":\"{}\",\"name\":\"snap\",\"type\":\"tool-call\"},{\"callId\":\"c2\",\"input\":\"{\\\"to\\\":\\\"ops\\\"}\",\"name\":\"send\",\"type\":\"tool-call\"}],\"role\":\"assistant\"}],\"pendingToolCalls\":[{\"callId\":\"c2\",\"input\":\"{\\\"to\\\":\\\"ops\\\"}\",\"name\":\"send\"}],\"runId\":\"w-1\",\"step\":1,\"toolResults\":[{\"callId\":\"c1\",\"content\":[{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"}],\"kind\":\"content\",\"name\":\"snap\",\"output\":\"chart\"}],\"usage\":{\"inputTokens\":10,\"outputTokens\":5},\"version\":1}"
+    }
+  ],
+  "planted": [
+    {
+      "type": "Message",
+      "name": "a part with both data and url",
+      "field": "content[1]",
+      "json": "{\"content\":[{\"text\":\"Look at these.\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\",\"url\":\"https://example.test/a.png\"}],\"role\":\"user\"}"
+    },
+    {
+      "type": "Message",
+      "name": "a part with neither data nor url",
+      "field": "content[1]",
+      "json": "{\"content\":[{\"text\":\"Look at these.\",\"type\":\"text\"},{\"mediaType\":\"image/png\",\"type\":\"image\"}],\"role\":\"user\"}"
+    },
+    {
+      "type": "Message",
+      "name": "a part of type audio",
+      "field": "content[1].type",
+      "json": "{\"content\":[{\"text\":\"Look at these.\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"audio/wav\",\"type\":\"audio\"}],\"role\":\"user\"}"
+    },
+    {
+      "type": "ToolResult",
+      "name": "a tool result of kind x",
+      "field": "kind",
+      "json": "{\"callId\":\"call-1\",\"content\":[{\"text\":\"Chart:\",\"type\":\"text\"},{\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\",\"mediaType\":\"image/png\",\"type\":\"image\"},{\"data\":\"JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK\",\"filename\":\"report.pdf\",\"mediaType\":\"application/pdf\",\"type\":\"file\"}],\"kind\":\"x\",\"name\":\"snap\",\"output\":{\"bars\":3}}"
+    }
+  ]
+}

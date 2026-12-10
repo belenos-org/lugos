@@ -1,0 +1,1475 @@
+{
+  "fixture": "media-context",
+  "version": 1,
+  "pin": "311895a3",
+  "redaction": {
+    "source": "packages/context/test/unit/media-redaction.test.ts",
+    "find": "K-7731",
+    "replace": "[id]",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Read K-7731."
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          },
+          {
+            "type": "file",
+            "mediaType": "application/pdf",
+            "filename": "K-7731.pdf",
+            "url": "https://files.example.test/K-7731.pdf"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "type": "tool-result",
+            "callId": "c1",
+            "name": "scan",
+            "kind": "content",
+            "output": {
+              "order": "K-7731"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Scan of K-7731."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "redacted": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Read [id]."
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          },
+          {
+            "type": "file",
+            "mediaType": "application/pdf",
+            "filename": "K-7731.pdf",
+            "url": "https://files.example.test/K-7731.pdf"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "type": "tool-result",
+            "callId": "c1",
+            "name": "scan",
+            "kind": "content",
+            "output": {
+              "order": "[id]"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Scan of [id]."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "seen": [
+      [
+        "Read K-7731.",
+        "user"
+      ],
+      [
+        "K-7731",
+        "tool.result"
+      ],
+      [
+        "Scan of K-7731.",
+        "tool.result"
+      ]
+    ]
+  },
+  "compaction": {
+    "source": "packages/context/test/acceptance/media-compaction.test.ts",
+    "cases": [
+      {
+        "name": "the default mediaTokens",
+        "mediaTokens": null,
+        "keepSteps": 1,
+        "chunkSteps": 1,
+        "run": {
+          "agent": {
+            "name": "researcher",
+            "instructions": "Find the record.",
+            "budget": {
+              "maxSteps": 4
+            },
+            "tools": [
+              {
+                "name": "lookup",
+                "description": "Looks up a record.",
+                "inputSchema": {
+                  "type": "object"
+                },
+                "effect": "read",
+                "calls": {
+                  "c1": {
+                    "value": "record {\"n\":1}"
+                  },
+                  "c2": {
+                    "value": "record {\"n\":2}"
+                  },
+                  "c3": {
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Scan 3."
+                      },
+                      {
+                        "type": "image",
+                        "mediaType": "image/png",
+                        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                      }
+                    ],
+                    "output": "record {\"n\":3}"
+                  }
+                }
+              }
+            ],
+            "clock": {
+              "start": 0,
+              "step": 1
+            }
+          },
+          "model": {
+            "id": "scripted:compaction",
+            "turns": [
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "input": "{\"n\":3}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "text-delta",
+                  "delta": "Found it."
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "stop"
+                  }
+                }
+              ]
+            ]
+          },
+          "ids": {
+            "prefix": "run-"
+          },
+          "input": [
+            {
+              "type": "text",
+              "text": "Find the record in this scan."
+            },
+            {
+              "type": "image",
+              "mediaType": "image/png",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            },
+            {
+              "type": "file",
+              "mediaType": "application/pdf",
+              "url": "https://files.example.test/order.pdf"
+            }
+          ]
+        },
+        "tools": [
+          {
+            "name": "lookup",
+            "description": "Looks up a record.",
+            "inputSchema": {
+              "type": "object"
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 4371
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 4599
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "input": "{\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":2}"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 4827
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "input": "{\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c3",
+                    "name": "lookup",
+                    "input": "{\"n\":3}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c3",
+                    "name": "lookup",
+                    "kind": "content",
+                    "output": "record {\"n\":3}",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Scan 3."
+                      },
+                      {
+                        "type": "image",
+                        "mediaType": "image/png",
+                        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 7143
+          }
+        ],
+        "heads": [
+          [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":2}"
+                }
+              ]
+            }
+          ]
+        ],
+        "requests": [
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "summary 1"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":2}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "summary 2"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "input": "{\"n\":3}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "kind": "content",
+                  "output": "record {\"n\":3}",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Scan 3."
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "name": "mediaTokens 500",
+        "mediaTokens": 500,
+        "keepSteps": 1,
+        "chunkSteps": 1,
+        "run": {
+          "agent": {
+            "name": "researcher",
+            "instructions": "Find the record.",
+            "budget": {
+              "maxSteps": 4
+            },
+            "tools": [
+              {
+                "name": "lookup",
+                "description": "Looks up a record.",
+                "inputSchema": {
+                  "type": "object"
+                },
+                "effect": "read",
+                "calls": {
+                  "c1": {
+                    "value": "record {\"n\":1}"
+                  },
+                  "c2": {
+                    "value": "record {\"n\":2}"
+                  },
+                  "c3": {
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Scan 3."
+                      },
+                      {
+                        "type": "image",
+                        "mediaType": "image/png",
+                        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                      }
+                    ],
+                    "output": "record {\"n\":3}"
+                  }
+                }
+              }
+            ],
+            "clock": {
+              "start": 0,
+              "step": 1
+            }
+          },
+          "model": {
+            "id": "scripted:compaction",
+            "turns": [
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "tool-call",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "input": "{\"n\":3}"
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "tool-calls"
+                  }
+                }
+              ],
+              [
+                {
+                  "type": "text-delta",
+                  "delta": "Found it."
+                },
+                {
+                  "type": "finish",
+                  "finishReason": {
+                    "unified": "stop"
+                  }
+                }
+              ]
+            ]
+          },
+          "ids": {
+            "prefix": "run-"
+          },
+          "input": [
+            {
+              "type": "text",
+              "text": "Find the record in this scan."
+            },
+            {
+              "type": "image",
+              "mediaType": "image/png",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            },
+            {
+              "type": "file",
+              "mediaType": "application/pdf",
+              "url": "https://files.example.test/order.pdf"
+            }
+          ]
+        },
+        "tools": [
+          {
+            "name": "lookup",
+            "description": "Looks up a record.",
+            "inputSchema": {
+              "type": "object"
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 1371
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 1599
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "input": "{\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":2}"
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 1827
+          },
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Find the record."
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Find the record in this scan."
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "url": "https://files.example.test/order.pdf"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "input": "{\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c1",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":1}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "input": "{\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c2",
+                    "name": "lookup",
+                    "kind": "value",
+                    "output": "record {\"n\":2}"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c3",
+                    "name": "lookup",
+                    "input": "{\"n\":3}"
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "content": [
+                  {
+                    "type": "tool-result",
+                    "callId": "c3",
+                    "name": "lookup",
+                    "kind": "content",
+                    "output": "record {\"n\":3}",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Scan 3."
+                      },
+                      {
+                        "type": "image",
+                        "mediaType": "image/png",
+                        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "requestBytes": 2643
+          }
+        ],
+        "heads": [
+          [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":2}"
+                }
+              ]
+            }
+          ]
+        ],
+        "requests": [
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Find the record in this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "url": "https://files.example.test/order.pdf"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "input": "{\"n\":1}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c1",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":1}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "summary 1"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "input": "{\"n\":2}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c2",
+                  "name": "lookup",
+                  "kind": "value",
+                  "output": "record {\"n\":2}"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "role": "system",
+              "content": "Find the record."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "summary 2"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "input": "{\"n\":3}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "c3",
+                  "name": "lookup",
+                  "kind": "content",
+                  "output": "record {\"n\":3}",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Scan 3."
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  }
+}

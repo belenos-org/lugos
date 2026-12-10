@@ -1,0 +1,1141 @@
+{
+  "fixture": "media-parts",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/core/test/unit/media-input.test.ts",
+  "cases": [
+    {
+      "name": "an image image/png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an image image/jpeg",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/jpeg",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an image image/gif",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/gif",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an image image/webp",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/webp",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "a file application/pdf",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an image image/svg+xml",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/svg+xml",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not image/svg+xml"
+        }
+      }
+    },
+    {
+      "name": "an image image/bmp",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/bmp",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not image/bmp"
+        }
+      }
+    },
+    {
+      "name": "an image application/pdf",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "application/pdf",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not application/pdf"
+        }
+      }
+    },
+    {
+      "name": "an image with an empty media type",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not "
+        }
+      }
+    },
+    {
+      "name": "a file image/png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a file's mediaType must be application/pdf, not image/png"
+        }
+      }
+    },
+    {
+      "name": "a file text/plain",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "text/plain",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a file's mediaType must be application/pdf, not text/plain"
+        }
+      }
+    },
+    {
+      "name": "a file with an empty media type",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a file's mediaType must be application/pdf, not "
+        }
+      }
+    },
+    {
+      "name": "a part of type audio",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "audio",
+          "mediaType": "audio/wav",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: type must be text, image or file"
+        }
+      }
+    },
+    {
+      "name": "a text part whose text is a number",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "text",
+          "text": 1
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a text part's text must be a string"
+        }
+      }
+    },
+    {
+      "name": "data iVBORw0KGgo=",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "data AAAA",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AAAA"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "the test PNG",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "empty data",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": ""
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "a newline inside the data",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBO\nRw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "a data: prefix",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "the URL-safe alphabet",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "ab-_"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "data without padding",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AAA"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "data with one padding too many",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AA==="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "data with a space",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AAAA AAAA"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "data that is not a string",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": 1
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "url https://example.test/a.png?sig=x",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.test/a.png?sig=x"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url http://example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "http://example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url data:image/png;base64,AAAA",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "data:image/png;base64,AAAA"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url file:///a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "file:///a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url /a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://u:p@example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://u:p@example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must hold no user or password"
+        }
+      }
+    },
+    {
+      "name": "url https://u@example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://u@example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must hold no user or password"
+        }
+      }
+    },
+    {
+      "name": "url HTTPS://example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "HTTPS://example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https:example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https:example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://[::1]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[::1]/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://example.test:8443/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.test:8443/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://%75@example.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://%75@example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must hold no user or password"
+        }
+      }
+    },
+    {
+      "name": "url https://",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https:///a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https:///a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://exa mple.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://exa mple.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://example.test/a.png#part",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.test/a.png#part"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "a url that is not a string",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": 1
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "both data and url",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AAAA",
+          "url": "https://example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a part holds exactly one of data and url, not both"
+        }
+      }
+    },
+    {
+      "name": "neither data nor url",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: a part holds exactly one of data and url, not neither"
+        }
+      }
+    },
+    {
+      "name": "a file with a filename",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "data": "AAAA",
+          "filename": "report.pdf"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an empty filename",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "data": "AAAA",
+          "filename": ""
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: filename must not be empty"
+        }
+      }
+    },
+    {
+      "name": "a file pdf by url",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "url": "https://example.test/r.pdf"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "an empty list",
+      "where": "run input",
+      "parts": [],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input: a list of parts must not be empty"
+        }
+      }
+    },
+    {
+      "name": "every form",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.test/a.webp"
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "filename": "report.pdf",
+          "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "tool content: an image",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "tool content: text, an image and a PDF",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Chart:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        },
+        {
+          "type": "file",
+          "mediaType": "application/pdf",
+          "filename": "report.pdf",
+          "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "tool content: an empty list",
+      "where": "tool content",
+      "parts": [],
+      "verdict": {
+        "error": {
+          "code": "tool_failed",
+          "message": "TypeError: tool content: a list of parts must not be empty"
+        }
+      }
+    },
+    {
+      "name": "tool content: a url",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Chart:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "code": "tool_failed",
+          "message": "TypeError: tool content is inline only: part 1 holds a url"
+        }
+      }
+    },
+    {
+      "name": "tool content: an image/bmp",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "image",
+          "mediaType": "image/bmp",
+          "data": "iVBORw0KGgo="
+        }
+      ],
+      "verdict": {
+        "error": {
+          "code": "tool_failed",
+          "message": "TypeError: tool content part 0: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not image/bmp"
+        }
+      }
+    },
+    {
+      "name": "tool content: data without padding",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "data": "AAA"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "code": "tool_failed",
+          "message": "TypeError: tool content part 1: data must be padded base64 (RFC 4648 §4) with no whitespace and no data: prefix"
+        }
+      }
+    },
+    {
+      "name": "tool content: neither data nor url",
+      "where": "tool content",
+      "parts": [
+        {
+          "type": "file",
+          "mediaType": "application/pdf"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "code": "tool_failed",
+          "message": "TypeError: tool content part 0: a part holds exactly one of data and url, not neither"
+        }
+      }
+    }
+  ]
+}

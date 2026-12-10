@@ -1,0 +1,241 @@
+{
+  "fixture": "media-sealed",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/governance/test/acceptance/media-encrypted.test.ts",
+  "key": {
+    "kid": "media-2026",
+    "key": "4fbfba86a6a4da815383024c77064a933013c09d5af98218d455f98914091b97"
+  },
+  "forbidden": [
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "JVBERi0xLjQK",
+    "https://images.example.test/scan.webp?sig=SIGNED-SECRET",
+    "SIGNED-SECRET",
+    "Page 1 of the order"
+  ],
+  "clear": {
+    "runs": [
+      {
+        "runId": "run-1",
+        "state": {
+          "version": 1,
+          "runId": "run-1",
+          "agent": "clerk",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Read this scan."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/webp",
+                  "url": "https://images.example.test/scan.webp?sig=SIGNED-SECRET"
+                },
+                {
+                  "type": "file",
+                  "mediaType": "application/pdf",
+                  "filename": "order.pdf",
+                  "data": "JVBERi0xLjQK"
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool-call",
+                  "callId": "call-1",
+                  "name": "scan",
+                  "input": "{}"
+                }
+              ]
+            },
+            {
+              "role": "tool",
+              "content": [
+                {
+                  "type": "tool-result",
+                  "callId": "call-1",
+                  "name": "scan",
+                  "kind": "content",
+                  "output": {
+                    "pages": 1
+                  },
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Page 1 of the order."
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Order 7 is paid."
+                }
+              ]
+            }
+          ],
+          "step": 2,
+          "usage": {
+            "inputTokens": 20,
+            "outputTokens": 10
+          },
+          "pendingToolCalls": [],
+          "toolResults": [],
+          "approvals": [],
+          "conversation": {
+            "id": "conv-1",
+            "input": [
+              {
+                "type": "text",
+                "text": "Read this scan."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/webp",
+                "url": "https://images.example.test/scan.webp?sig=SIGNED-SECRET"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "order.pdf",
+                "data": "JVBERi0xLjQK"
+              }
+            ]
+          }
+        },
+        "status": "ended",
+        "version": 0,
+        "journal": [
+          {
+            "key": "run-1:1:0",
+            "outcome": {
+              "type": "attached",
+              "value": {
+                "pages": 1
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Page 1 of the order."
+                },
+                {
+                  "type": "image",
+                  "mediaType": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                }
+              ]
+            }
+          }
+        ],
+        "end": {
+          "stopReason": "end",
+          "output": "Order 7 is paid."
+        }
+      }
+    ],
+    "conversations": [
+      {
+        "conversationId": "conv-1",
+        "exchanges": [
+          {
+            "runId": "run-1",
+            "input": [
+              {
+                "type": "text",
+                "text": "Read this scan."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/webp",
+                "url": "https://images.example.test/scan.webp?sig=SIGNED-SECRET"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "order.pdf",
+                "data": "JVBERi0xLjQK"
+              }
+            ],
+            "output": "Order 7 is paid."
+          }
+        ]
+      }
+    ]
+  },
+  "sealed": {
+    "runs": [
+      {
+        "runId": "run-1",
+        "state": {
+          "v": 1,
+          "kid": "media-2026",
+          "iv": "7J-F0Oc-_FXI1xtW",
+          "ct": "2jZ0J3ECgKOPLo6nm2eBwVgkrWpKjxMPbt07L3o-z960joso8HHB_KnZyABjcCCRo5OFDBT1e5zVCJ2AoCdpYtDtUwV9lMmce8t1JR4lySt6Jj1c7JkEBRMIzOsdn69tKNModQTeH3vH_c5aooOBVr_TQFk9teWI_E3iQJXkbEoZ_Aji7EWksOaSI_lpScJraz00iO4W3OKJyEw8oTGkdhIWj1QYQXz9ZtuSx_kh3c_1Dt1rIrib8dSepBzriRWxCjCLFGYmRZatvXDeriPfZXBlimTWBfu-oY8rxOTRX3QkpZkmhd7vVGiygvs0oL4XvkiAbVddyssI-PzIxBZ0ROiiZcJvILrXF78mWM3wLVdj0QjkqVuzjRHhYkWgeBV8SKxpzEtLXVIgj9JqLrGZZu4wsnY7KwJmLISy4vZOxvTpXLx9V4OUYjs4D-xU2JW-pYNc4Jl2SpOvc_uZQenGkmcaEVdFsbjbJnFRiFfjkWM1hcpNgn3HJiZS8a3hxzSHgAbcXTc2prdA8wHTShznpkevq1UKo8w4wfRxWpUEfG2UbPz_05IJlphtcGZZszWlk7gYK0-Qc1fLEg9XTmLug-qY62VxiufI-YS8Bna3ljLJSW01mPocxugdQQmJujY45URh4_fCTMXoPAx58TtuA84pe0vYPfelqfLzCgFz67Zs4Fc8M5LK0N9E3lLa8JaLtnQgoUx5gamppmx505efVtohezVxezrL6AFkD0KeHovm6-rrWUwrky2xfWcufVAfcCwafUTmlyDM1BvyCOiYXHPwueFfcrfdySXt12-yJPYBik8oDoWIixluO8Mc97NUN-G88mPQp-VIqoacJHKre3oTq3GUXa9O_MykgZmmIFCk8890fBn9TWKqIshrlFWdUQgeEUPuqoOuizhhe3FBA42VoRqfyJozYKY5kO1C0XkAHRahajPn_TaLlwuPA5Nv2YX-BZ3j3I14MVQhdOuMwBAKLxsmliAKbN5_6yXy9MbgT2sjututdFCRwnb_Wbb4eqILIzCNN-vL9zbBlBqjHei_LwA-8nQwHry91YKJ2995g9vx-MN7fuJAZU66yvIHLkBB_J-UhH0C3EP5O7aQPWnTbJemjqvOdMAEm6pmB5E-qBdMngE6yXuVfz3e5agMPBEKXrim9GjzZyuvb5LOLf2wEOF8z3gYRsEYMEhL91ariDq3P-sj2-Zg1YBHLycrl3dmMB-AdVY79J44zorW-IttaCpZzX-G4MHlw8b5oYKoPNUICaDFjuOgDTf8mgU-5Yc4QLaRhOvS1GdVe3-3mGMGqP_DWa5wPHCwnjOjsungZPjbPb5Pzd2_aOmv9OZKOipGkO86lOmUUCMuzAefFZNwCjKrgSt2QNQ5XcmuT53rMOWroun82DxP2z74mcG6nhdnz3gO3bFUeeZsPhSnXZbe6ic6x9V9NzAKMNlOBoAurZSZOU1dQK6AsEJAN6mHl-nFUV7K8XIAHJr5tsTDEcpuAZgh7D0LuuETznM1y2i1tE3KQo5XehLGEHKEb-W6ELZE-s-fIgIXd_ORAlWvfWtdNl856YevugaxhmgdTbkNBgfO9je9-0dxltIpyqQL75Gm7MoPAV1nQWqZu4tciGAZeA_hhBbt583O"
+        },
+        "status": "ended",
+        "version": 0,
+        "journal": [
+          {
+            "key": "run-1:1:0",
+            "outcome": {
+              "type": "attached",
+              "value": {
+                "v": 1,
+                "kid": "media-2026",
+                "iv": "jkXn-r1ze2rgAYEa",
+                "ct": "BJwyU0DLgwa_0Xp4_w8Qs_smH3G2Os3oSKGi"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "{\"v\":1,\"kid\":\"media-2026\",\"iv\":\"-pVRr8FEhHJfhz85\",\"ct\":\"POjUfMZPktAzq8Y-TNkKNdktAbo_9Z1gsT8ws8dZBLcBlEOvihXWXIcQtgo9bsQohzXJJM96q_CmGmiJqrxgARoJP3-92ojpBiElTVKY7mSbE65Hq-iw2ZeVoDUfqvY4yrAActg4a5RrPLOEBMJC5oNovnoi1BBEkYm4y1WVLm9Bp0dfXfxxuWb5LQpMuqkcZg2UsP-c00WF_OJl98F9fTy_1-N9iWO7dM2tTie_FAXjizgcPSidlVIWbqfzyOY6zlFVl-TL3jV-1Z4D4MM92sSp\"}"
+                }
+              ]
+            }
+          }
+        ],
+        "end": {
+          "stopReason": "end",
+          "output": {
+            "v": 1,
+            "kid": "media-2026",
+            "iv": "gkIw57TbFrFRZm3p",
+            "ct": "PkjDgZ8esR1tX-eZRkuec8sxRiLJ-AGtc3OfAM61qIjH5g"
+          }
+        }
+      }
+    ],
+    "conversations": [
+      {
+        "conversationId": "conv-1",
+        "exchanges": [
+          {
+            "runId": "run-1",
+            "input": "{\"v\":1,\"kid\":\"media-2026\",\"iv\":\"9bXRtJ6-JunAMW-z\",\"ct\":\"ONfdLLeZmPx-KAMZvT0IyJb1PLlLbPu2ECnTqoGmEtfchYsdIruMIs5jXF8cdxfLpDVMeV6yoPjUFYkH2iXO2JW292sFsDaDUYp5cf8x_2R8zt7W4ATDAa9hIHjmybZNYu8Dz4asFq8N2FiJskJyetdPQsvj63zO5rUcZEEexVqsMd7_5uMx_7hXcD_fCOSxVi4ps8EWvXRcVXPmeHpqGcZwjLqT7qxHxkemHW7pwEpiXxRyVNCcw4XIWr-K3rAFebSN1NrIVmCgWlT7P2h3WTVP0gEFimDjdBWr3kcGREgWrsZrejlWIqsfn8cMzd2G02T5Q41rg6frci78NVvV\"}",
+            "output": {
+              "v": 1,
+              "kid": "media-2026",
+              "iv": "H4eJH0klru3CMF1C",
+              "ct": "JuXXVOCR7UMWPPgsJYXtpy3iuWI_3o5pdj5_AKEF1fDfCQ"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

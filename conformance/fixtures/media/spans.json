@@ -1,0 +1,449 @@
+{
+  "fixture": "media-spans",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/otel/test/acceptance/media.test.ts",
+  "forbidden": [
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "JVBERi0xLjQK",
+    "https://images.example.test/cat.webp?sig=SIGNED-SECRET",
+    "images.example.test",
+    "SIGNED-SECRET"
+  ],
+  "cases": [
+    {
+      "name": "content span",
+      "run": {
+        "agent": {
+          "name": "reader",
+          "instructions": "Compare the documents.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "snapshot",
+              "description": "The snapshot tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "page": 1
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "prov:mod",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "snapshot",
+                "input": "{\"page\":1}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Both match."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "lugos-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "Compare ana@example.org with these."
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          },
+          {
+            "type": "image",
+            "mediaType": "image/webp",
+            "url": "https://images.example.test/cat.webp?sig=SIGNED-SECRET"
+          },
+          {
+            "type": "file",
+            "mediaType": "application/pdf",
+            "filename": "report.pdf",
+            "data": "JVBERi0xLjQK"
+          }
+        ]
+      },
+      "trace": {
+        "clock": {
+          "start": 1000,
+          "step": 10
+        },
+        "content": "span",
+        "redact": {
+          "find": "ana@example.org",
+          "replace": "[email]"
+        }
+      },
+      "spans": [
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.input.messages": [
+              {
+                "parts": [
+                  {
+                    "content": "Compare [email] with these.",
+                    "type": "text"
+                  },
+                  {
+                    "mime_type": "image/png",
+                    "modality": "image",
+                    "type": "blob"
+                  },
+                  {
+                    "mime_type": "image/webp",
+                    "modality": "image",
+                    "type": "blob"
+                  },
+                  {
+                    "mime_type": "application/pdf",
+                    "modality": "document",
+                    "type": "blob"
+                  }
+                ],
+                "role": "user"
+              }
+            ],
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.output.messages": [
+              {
+                "parts": [
+                  {
+                    "content": "Both match.",
+                    "type": "text"
+                  }
+                ],
+                "role": "assistant"
+              }
+            ],
+            "gen_ai.request.model": "mod",
+            "gen_ai.usage.input_tokens": 20,
+            "gen_ai.usage.output_tokens": 10,
+            "lugos.run.id": "lugos-1",
+            "lugos.stop_reason": "end"
+          },
+          "end": 1080,
+          "id": "span-1",
+          "kind": "internal",
+          "name": "invoke_agent reader",
+          "parent": null,
+          "start": 1000,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "prov",
+            "gen_ai.request.model": "mod",
+            "gen_ai.request.stream": true,
+            "gen_ai.usage.input_tokens": 10,
+            "gen_ai.usage.output_tokens": 5,
+            "lugos.step": 1
+          },
+          "end": 1020,
+          "id": "span-2",
+          "kind": "client",
+          "name": "chat mod",
+          "parent": "span-1",
+          "start": 1010,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.call.arguments": {
+              "page": 1
+            },
+            "gen_ai.tool.call.id": "call-1",
+            "gen_ai.tool.call.result": {
+              "page": 1
+            },
+            "gen_ai.tool.name": "snapshot",
+            "gen_ai.tool.type": "function"
+          },
+          "end": 1040,
+          "id": "span-3",
+          "kind": "internal",
+          "name": "execute_tool snapshot",
+          "parent": "span-1",
+          "start": 1030,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "prov",
+            "gen_ai.request.model": "mod",
+            "gen_ai.request.stream": true,
+            "gen_ai.response.time_to_first_chunk": 0.01,
+            "gen_ai.usage.input_tokens": 10,
+            "gen_ai.usage.output_tokens": 5,
+            "lugos.step": 2
+          },
+          "end": 1070,
+          "id": "span-4",
+          "kind": "client",
+          "name": "chat mod",
+          "parent": "span-1",
+          "start": 1050,
+          "status": "unset"
+        }
+      ],
+      "redacted": [
+        [
+          "Compare ana@example.org with these.",
+          "user"
+        ],
+        [
+          "Both match.",
+          "assistant"
+        ]
+      ]
+    },
+    {
+      "name": "content none",
+      "run": {
+        "agent": {
+          "name": "reader",
+          "instructions": "Compare the documents.",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "snapshot",
+              "description": "The snapshot tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "page": 1
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "prov:mod",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "snapshot",
+                "input": "{\"page\":1}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Both match."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "lugos-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "Compare ana@example.org with these."
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          },
+          {
+            "type": "image",
+            "mediaType": "image/webp",
+            "url": "https://images.example.test/cat.webp?sig=SIGNED-SECRET"
+          },
+          {
+            "type": "file",
+            "mediaType": "application/pdf",
+            "filename": "report.pdf",
+            "data": "JVBERi0xLjQK"
+          }
+        ]
+      },
+      "trace": {
+        "clock": {
+          "start": 1000,
+          "step": 10
+        },
+        "content": "none",
+        "redact": {
+          "find": "ana@example.org",
+          "replace": "[email]"
+        }
+      },
+      "spans": [
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.request.model": "mod",
+            "gen_ai.usage.input_tokens": 20,
+            "gen_ai.usage.output_tokens": 10,
+            "lugos.run.id": "lugos-1",
+            "lugos.stop_reason": "end"
+          },
+          "end": 1080,
+          "id": "span-1",
+          "kind": "internal",
+          "name": "invoke_agent reader",
+          "parent": null,
+          "start": 1000,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "prov",
+            "gen_ai.request.model": "mod",
+            "gen_ai.request.stream": true,
+            "gen_ai.usage.input_tokens": 10,
+            "gen_ai.usage.output_tokens": 5,
+            "lugos.step": 1
+          },
+          "end": 1020,
+          "id": "span-2",
+          "kind": "client",
+          "name": "chat mod",
+          "parent": "span-1",
+          "start": 1010,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.call.id": "call-1",
+            "gen_ai.tool.name": "snapshot",
+            "gen_ai.tool.type": "function"
+          },
+          "end": 1040,
+          "id": "span-3",
+          "kind": "internal",
+          "name": "execute_tool snapshot",
+          "parent": "span-1",
+          "start": 1030,
+          "status": "unset"
+        },
+        {
+          "attributes": {
+            "gen_ai.agent.name": "reader",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.provider.name": "prov",
+            "gen_ai.request.model": "mod",
+            "gen_ai.request.stream": true,
+            "gen_ai.response.time_to_first_chunk": 0.01,
+            "gen_ai.usage.input_tokens": 10,
+            "gen_ai.usage.output_tokens": 5,
+            "lugos.step": 2
+          },
+          "end": 1070,
+          "id": "span-4",
+          "kind": "client",
+          "name": "chat mod",
+          "parent": "span-1",
+          "start": 1050,
+          "status": "unset"
+        }
+      ],
+      "redacted": []
+    }
+  ]
+}

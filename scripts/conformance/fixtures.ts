@@ -3,16 +3,16 @@
 // The data of the cross-language suite under `conformance/` (ADR 0018, section 4): the pin, the
 // spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences, durable
 // runs, the wave-2 fixtures of `wave2/`, the wave-3 fixtures of `wave3/`, the wave-4 fixtures of
-// `wave4/` and M20's media records of `media.ts`), as the reference
-// generates them. `generate.ts` writes them or compares them. While the pin window is
-// open, the spec suite stays the pin's (ADR 0020 §1).
+// `wave4/`, M20's media records of `media.ts` and the port wave's media fixtures beside them,
+// M21 T2), as the reference generates them. `generate.ts` writes them or compares them. While the
+// pin window is open, the spec suite stays the pin's (ADR 0020 §1).
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { seededRandom } from '@lugos/testing'
 import { layoutOf, type Root } from '../lib/layout.ts'
 import { eventFixtures } from './events.ts'
 import { JCS_CASES } from './jcs.ts'
-import { mediaFixtures } from './media.ts'
+import { mediaFixtures, mediaPortFixtures } from './media.ts'
 import { runFixtures } from './runs.ts'
 import { SCENARIOS } from './scenarios/index.ts'
 import { RUN_SCENARIOS } from './scenarios/runs.ts'
@@ -71,6 +71,7 @@ export async function generateFiles(at: Root): Promise<Map<string, string>> {
   for (const [path, text] of await wave3Fixtures(root, PIN)) files.set(path, text)
   for (const [path, text] of await wave4Fixtures(root, PIN)) files.set(path, text)
   for (const [path, text] of await mediaFixtures()) files.set(path, text)
+  for (const [path, text] of await mediaPortFixtures(root, PIN)) files.set(path, text)
   return files
 }
 

@@ -1,0 +1,1019 @@
+{
+  "fixture": "media-budget",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/core/test/unit/media-input.test.ts",
+  "mediaTokens": 2000,
+  "payloads": {
+    "png-1mb": {
+      "repeat": "AAAA",
+      "times": 349526,
+      "length": 1398104,
+      "sha256": "bed37240ef09165d67184020e2fdc2dff9aee3d8f32ae4dd0bf7fee4723755c7"
+    }
+  },
+  "byteLengths": [
+    {
+      "name": "request 1 of the lengths run",
+      "request": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Describe what you see."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe these."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              },
+              {
+                "type": "image",
+                "mediaType": "image/webp",
+                "url": "https://example.test/a.webp?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/r.pdf"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "name": "snap",
+            "description": "The snap tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "count",
+            "description": "The count tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          }
+        ],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "byDefault": 8635,
+      "lengths": [
+        {
+          "mediaTokens": 0,
+          "length": 635
+        },
+        {
+          "mediaTokens": 2000,
+          "length": 8635
+        },
+        {
+          "mediaTokens": 6000,
+          "length": 24635
+        }
+      ]
+    },
+    {
+      "name": "request 2 of the lengths run",
+      "request": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Describe what you see."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe these."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              },
+              {
+                "type": "image",
+                "mediaType": "image/webp",
+                "url": "https://example.test/a.webp?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/r.pdf"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "snap",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call-1",
+                "name": "snap",
+                "kind": "content",
+                "output": {
+                  "bars": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "filename": "report.pdf",
+                    "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "name": "snap",
+            "description": "The snap tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "count",
+            "description": "The count tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          }
+        ],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "byDefault": 13009,
+      "lengths": [
+        {
+          "mediaTokens": 0,
+          "length": 1009
+        },
+        {
+          "mediaTokens": 2000,
+          "length": 13009
+        },
+        {
+          "mediaTokens": 6000,
+          "length": 37009
+        }
+      ]
+    },
+    {
+      "name": "request 3 of the lengths run",
+      "request": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "Describe what you see."
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe these."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              },
+              {
+                "type": "image",
+                "mediaType": "image/webp",
+                "url": "https://example.test/a.webp?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/r.pdf"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "snap",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call-1",
+                "name": "snap",
+                "kind": "content",
+                "output": {
+                  "bars": 3
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "filename": "report.pdf",
+                    "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call-2",
+                "name": "count",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call-2",
+                "name": "count",
+                "kind": "value",
+                "output": 3
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "name": "snap",
+            "description": "The snap tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "count",
+            "description": "The count tool.",
+            "inputSchema": {
+              "type": "object"
+            }
+          }
+        ],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "byDefault": 13219,
+      "lengths": [
+        {
+          "mediaTokens": 0,
+          "length": 1219
+        },
+        {
+          "mediaTokens": 2000,
+          "length": 13219
+        },
+        {
+          "mediaTokens": 6000,
+          "length": 37219
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "name": "maxInputTokens 5,000, one inline 1 MB PNG, the default mediaTokens",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 5000
+          },
+          "tools": [
+            {
+              "name": "look",
+              "description": "The look tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": "seen"
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "look",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "A chart."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "What is this?"
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": {
+              "$payload": "png-1mb"
+            }
+          }
+        ]
+      },
+      "modelCalls": 2,
+      "lengths": [
+        2264,
+        2477
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "end",
+        "output": "A chart."
+      }
+    },
+    {
+      "name": "exactly the tokens left",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 2487
+          },
+          "tools": [
+            {
+              "name": "look",
+              "description": "The look tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": "seen"
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "look",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "A chart."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "What is this?"
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": {
+              "$payload": "png-1mb"
+            }
+          }
+        ]
+      },
+      "modelCalls": 2,
+      "lengths": [
+        2264,
+        2477
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "end",
+        "output": "A chart."
+      }
+    },
+    {
+      "name": "one fewer",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 2486
+          },
+          "tools": [
+            {
+              "name": "look",
+              "description": "The look tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": "seen"
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "look",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "A chart."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "What is this?"
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": {
+              "$payload": "png-1mb"
+            }
+          }
+        ]
+      },
+      "modelCalls": 1,
+      "lengths": [
+        2264
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "budget"
+      }
+    },
+    {
+      "name": "the same with mediaTokens 6,000",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 5000,
+            "mediaTokens": 6000
+          },
+          "tools": [
+            {
+              "name": "look",
+              "description": "The look tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "value": "seen"
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "look",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "A chart."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": [
+          {
+            "type": "text",
+            "text": "What is this?"
+          },
+          {
+            "type": "image",
+            "mediaType": "image/png",
+            "data": {
+              "$payload": "png-1mb"
+            }
+          }
+        ]
+      },
+      "modelCalls": 0,
+      "lengths": [],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "budget"
+      }
+    },
+    {
+      "name": "tool content with an inline 1 MB PNG, mediaTokens 300",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 5000,
+            "mediaTokens": 300
+          },
+          "tools": [
+            {
+              "name": "chart",
+              "description": "The chart tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": {
+                        "$payload": "png-1mb"
+                      }
+                    }
+                  ],
+                  "output": {
+                    "bars": 3
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "chart",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Three bars."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Draw it."
+      },
+      "modelCalls": 2,
+      "lengths": [
+        220,
+        794
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "end",
+        "output": "Three bars."
+      }
+    },
+    {
+      "name": "tool content, exactly the tokens left",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 804,
+            "mediaTokens": 300
+          },
+          "tools": [
+            {
+              "name": "chart",
+              "description": "The chart tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": {
+                        "$payload": "png-1mb"
+                      }
+                    }
+                  ],
+                  "output": {
+                    "bars": 3
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "chart",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Three bars."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Draw it."
+      },
+      "modelCalls": 2,
+      "lengths": [
+        220,
+        794
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "end",
+        "output": "Three bars."
+      }
+    },
+    {
+      "name": "tool content, one fewer",
+      "run": {
+        "agent": {
+          "name": "a",
+          "budget": {
+            "maxSteps": 2,
+            "maxInputTokens": 803,
+            "mediaTokens": 300
+          },
+          "tools": [
+            {
+              "name": "chart",
+              "description": "The chart tool.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": {
+                        "$payload": "png-1mb"
+                      }
+                    }
+                  ],
+                  "output": {
+                    "bars": 3
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "model": {
+          "id": "scripted:budget",
+          "turns": [
+            [
+              {
+                "type": "tool-call",
+                "callId": "call-1",
+                "name": "chart",
+                "input": "{}"
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "tool-calls"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ],
+            [
+              {
+                "type": "text-delta",
+                "delta": "Three bars."
+              },
+              {
+                "type": "finish",
+                "finishReason": {
+                  "unified": "stop"
+                },
+                "usage": {
+                  "inputTokens": 10,
+                  "outputTokens": 5
+                }
+              }
+            ]
+          ]
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "Draw it."
+      },
+      "modelCalls": 1,
+      "lengths": [
+        220
+      ],
+      "last": {
+        "type": "run.finished",
+        "stopReason": "budget"
+      }
+    }
+  ]
+}

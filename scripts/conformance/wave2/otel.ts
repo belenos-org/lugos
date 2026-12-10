@@ -66,7 +66,7 @@ const ms = (time: TimeInput | undefined): number | null => {
 }
 
 /** A tracer that keeps every span it starts, its parent read from the context it is given. */
-function recordingTracer() {
+export function recordingTracer() {
   const spans: Recorded[] = []
   const records = new WeakMap<Span, Recorded>()
   const tracer: Tracer = {

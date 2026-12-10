@@ -1,0 +1,2080 @@
+{
+  "fixture": "media-requests",
+  "version": 1,
+  "pin": "311895a3",
+  "source": "packages/provider-http/test/acceptance/media.test.ts",
+  "provider": {
+    "baseURL": "https://api.example.invalid/v1",
+    "maxRetries": 0
+  },
+  "formats": {
+    "chat": {
+      "model": "m"
+    },
+    "responses": {
+      "model": "m"
+    },
+    "messages": {
+      "model": "m",
+      "maxTokens": 64
+    }
+  },
+  "replies": {
+    "chat": {
+      "text": "data: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"pong\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[],\"usage\":{\"prompt_tokens\":21,\"completion_tokens\":1,\"total_tokens\":22}}\n\ndata: [DONE]\n\n",
+      "toolCall": "data: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"index\":0,\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"\"}}]},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"city\\\": \"}}]},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"Paris\\\"}\"}}]},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"tool_calls\"}],\"usage\":null}\n\ndata: {\"id\":\"chatcmpl-c\",\"object\":\"chat.completion.chunk\",\"created\":1764450000,\"model\":\"mistral-small-3.2-24b-instruct-2506\",\"choices\":[],\"usage\":{\"prompt_tokens\":90,\"completion_tokens\":12,\"total_tokens\":102}}\n\ndata: [DONE]\n\n"
+    },
+    "responses": {
+      "text": "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_1\",\"object\":\"response\",\"created_at\":1764662400,\"completed_at\":null,\"status\":\"in_progress\",\"incomplete_details\":null,\"model\":\"m\",\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"tools\":[],\"tool_choice\":\"auto\",\"truncation\":\"disabled\",\"parallel_tool_calls\":true,\"text\":{\"format\":{\"type\":\"text\"}},\"top_p\":1,\"presence_penalty\":0,\"frequency_penalty\":0,\"top_logprobs\":0,\"temperature\":0,\"reasoning\":null,\"max_output_tokens\":16,\"max_tool_calls\":null,\"store\":false,\"background\":false,\"service_tier\":\"default\",\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":null},\"sequence_number\":0}\n\nevent: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_1\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]},\"sequence_number\":1}\n\nevent: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"item_id\":\"msg_1\",\"output_index\":0,\"content_index\":0,\"delta\":\"pong\",\"sequence_number\":2}\n\nevent: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"output_index\":0,\"item\":{\"type\":\"message\",\"id\":\"msg_1\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"pong\",\"annotations\":[]}]},\"sequence_number\":3}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"object\":\"response\",\"created_at\":1764662400,\"completed_at\":1764662401,\"status\":\"completed\",\"incomplete_details\":null,\"model\":\"m\",\"previous_response_id\":null,\"instructions\":null,\"output\":[{\"type\":\"message\",\"id\":\"msg_1\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"pong\",\"annotations\":[]}]}],\"error\":null,\"tools\":[],\"tool_choice\":\"auto\",\"truncation\":\"disabled\",\"parallel_tool_calls\":true,\"text\":{\"format\":{\"type\":\"text\"}},\"top_p\":1,\"presence_penalty\":0,\"frequency_penalty\":0,\"top_logprobs\":0,\"temperature\":0,\"reasoning\":null,\"max_output_tokens\":16,\"max_tool_calls\":null,\"store\":false,\"background\":false,\"service_tier\":\"default\",\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":{\"input_tokens\":20,\"output_tokens\":1,\"total_tokens\":21,\"input_tokens_details\":{\"cached_tokens\":3},\"output_tokens_details\":{\"reasoning_tokens\":2}}},\"sequence_number\":4}\n\n",
+      "toolCall": "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_1\",\"object\":\"response\",\"created_at\":1764662400,\"completed_at\":null,\"status\":\"in_progress\",\"incomplete_details\":null,\"model\":\"m\",\"previous_response_id\":null,\"instructions\":null,\"output\":[],\"error\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Returns the current weather in a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"],\"additionalProperties\":false},\"strict\":false}],\"tool_choice\":{\"type\":\"function\",\"name\":\"get_weather\"},\"truncation\":\"disabled\",\"parallel_tool_calls\":true,\"text\":{\"format\":{\"type\":\"text\"}},\"top_p\":1,\"presence_penalty\":0,\"frequency_penalty\":0,\"top_logprobs\":0,\"temperature\":0,\"reasoning\":null,\"max_output_tokens\":64,\"max_tool_calls\":null,\"store\":false,\"background\":false,\"service_tier\":\"default\",\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":null},\"sequence_number\":0}\n\nevent: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"output_index\":0,\"item\":{\"type\":\"function_call\",\"id\":\"fc_1\",\"call_id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":\"\",\"status\":\"in_progress\"},\"sequence_number\":1}\n\nevent: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"item_id\":\"fc_1\",\"output_index\":0,\"delta\":\"{\\\"city\\\": \",\"sequence_number\":2}\n\nevent: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"item_id\":\"fc_1\",\"output_index\":0,\"delta\":\"\\\"Paris\\\"}\",\"sequence_number\":3}\n\nevent: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"output_index\":0,\"item\":{\"type\":\"function_call\",\"id\":\"fc_1\",\"call_id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\": \\\"Paris\\\"}\",\"status\":\"completed\"},\"sequence_number\":4}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"object\":\"response\",\"created_at\":1764662400,\"completed_at\":1764662401,\"status\":\"completed\",\"incomplete_details\":null,\"model\":\"m\",\"previous_response_id\":null,\"instructions\":null,\"output\":[{\"type\":\"function_call\",\"id\":\"fc_1\",\"call_id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\": \\\"Paris\\\"}\",\"status\":\"completed\"}],\"error\":null,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Returns the current weather in a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"],\"additionalProperties\":false},\"strict\":false}],\"tool_choice\":{\"type\":\"function\",\"name\":\"get_weather\"},\"truncation\":\"disabled\",\"parallel_tool_calls\":true,\"text\":{\"format\":{\"type\":\"text\"}},\"top_p\":1,\"presence_penalty\":0,\"frequency_penalty\":0,\"top_logprobs\":0,\"temperature\":0,\"reasoning\":null,\"max_output_tokens\":64,\"max_tool_calls\":null,\"store\":false,\"background\":false,\"service_tier\":\"default\",\"metadata\":{},\"safety_identifier\":null,\"prompt_cache_key\":null,\"usage\":{\"input_tokens\":60,\"output_tokens\":9,\"total_tokens\":69,\"input_tokens_details\":{\"cached_tokens\":3},\"output_tokens_details\":{\"reasoning_tokens\":2}}},\"sequence_number\":5}\n\n"
+    },
+    "messages": {
+      "text": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"m\",\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":20,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":1}}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"pong\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":1}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+      "toolCall": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"model\":\"m\",\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":60,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":1}}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The user wants Paris.\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"sig-0\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"get_weather\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"city\\\": \"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\"Paris\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":9}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    }
+  },
+  "calls": [
+    {
+      "format": "chat",
+      "name": "one text part",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": "Describe the chart."
+              }
+            ],
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "chat",
+      "name": "text and an inline PNG",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Describe the chart."
+                  },
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "chat",
+      "name": "a PNG by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "https://example.test/chart.png?sig=x"
+                    }
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "chat",
+      "name": "text and an inline PDF with its filename",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Summarise the report."
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Summarise the report."
+                  },
+                  {
+                    "type": "file",
+                    "file": {
+                      "filename": "report.pdf",
+                      "file_data": "data:application/pdf;base64,JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                    }
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "chat",
+      "name": "a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [],
+      "refusal": {
+        "type": "error",
+        "requestSent": false,
+        "error": {
+          "name": "ProviderError",
+          "code": "mapping_unsupported",
+          "status": 0,
+          "retryable": false,
+          "message": "Chat Completions cannot carry a file part by URL"
+        }
+      }
+    },
+    {
+      "format": "chat",
+      "name": "text, a PNG and a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe both."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [],
+      "refusal": {
+        "type": "error",
+        "requestSent": false,
+        "error": {
+          "name": "ProviderError",
+          "code": "mapping_unsupported",
+          "status": 0,
+          "retryable": false,
+          "message": "Chat Completions cannot carry a file part by URL"
+        }
+      }
+    },
+    {
+      "format": "chat",
+      "name": "tool content with an image and a PDF",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Plot the sales."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call_1",
+                "name": "plot",
+                "input": "{}"
+              },
+              {
+                "type": "tool-call",
+                "callId": "call_2",
+                "name": "count",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call_1",
+                "name": "plot",
+                "kind": "content",
+                "output": {
+                  "months": 12
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "filename": "report.pdf",
+                    "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              },
+              {
+                "type": "tool-result",
+                "callId": "call_2",
+                "name": "count",
+                "kind": "value",
+                "output": 3
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [],
+      "refusal": {
+        "type": "error",
+        "requestSent": false,
+        "error": {
+          "name": "ProviderError",
+          "code": "mapping_unsupported",
+          "status": 0,
+          "retryable": false,
+          "message": "Chat Completions cannot carry tool content: a tool message holds text only"
+        }
+      }
+    },
+    {
+      "format": "responses",
+      "name": "one text part",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "Describe the chart."
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "text and an inline PNG",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "Describe the chart."
+                  },
+                  {
+                    "type": "input_image",
+                    "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "a PNG by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_image",
+                    "image_url": "https://example.test/chart.png?sig=x"
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "text and an inline PDF with its filename",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Summarise the report."
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "Summarise the report."
+                  },
+                  {
+                    "type": "input_file",
+                    "filename": "report.pdf",
+                    "file_data": "data:application/pdf;base64,JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_file",
+                    "file_url": "https://example.test/report.pdf?sig=y"
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "text, a PNG and a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe both."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "Describe both."
+                  },
+                  {
+                    "type": "input_image",
+                    "image_url": "https://example.test/chart.png?sig=x"
+                  },
+                  {
+                    "type": "input_file",
+                    "file_url": "https://example.test/report.pdf?sig=y"
+                  }
+                ]
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "tool content with an image and a PDF",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Plot the sales."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call_1",
+                "name": "plot",
+                "input": "{}"
+              },
+              {
+                "type": "tool-call",
+                "callId": "call_2",
+                "name": "count",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call_1",
+                "name": "plot",
+                "kind": "content",
+                "output": {
+                  "months": 12
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "filename": "report.pdf",
+                    "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              },
+              {
+                "type": "tool-result",
+                "callId": "call_2",
+                "name": "count",
+                "kind": "value",
+                "output": 3
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "Plot the sales."
+                  }
+                ]
+              },
+              {
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": "plot",
+                "arguments": "{}"
+              },
+              {
+                "type": "function_call",
+                "call_id": "call_2",
+                "name": "count",
+                "arguments": "{}"
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "output": [
+                  {
+                    "type": "input_text",
+                    "text": "{\"months\":12}"
+                  },
+                  {
+                    "type": "input_text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "input_image",
+                    "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "input_file",
+                    "filename": "report.pdf",
+                    "file_data": "data:application/pdf;base64,JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_2",
+                "output": "3"
+              }
+            ],
+            "stream": true,
+            "store": false
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "one text part",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Describe the chart."
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "text and an inline PNG",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe the chart."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Describe the chart."
+                  },
+                  {
+                    "type": "image",
+                    "source": {
+                      "type": "base64",
+                      "media_type": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "a PNG by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "image",
+                    "source": {
+                      "type": "url",
+                      "url": "https://example.test/chart.png?sig=x"
+                    }
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "text and an inline PDF with its filename",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Summarise the report."
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "filename": "report.pdf",
+                "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Summarise the report."
+                  },
+                  {
+                    "type": "document",
+                    "source": {
+                      "type": "base64",
+                      "media_type": "application/pdf",
+                      "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                    },
+                    "title": "report.pdf"
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "document",
+                    "source": {
+                      "type": "url",
+                      "url": "https://example.test/report.pdf?sig=y"
+                    }
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "text, a PNG and a PDF by URL",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Describe both."
+              },
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "url": "https://example.test/chart.png?sig=x"
+              },
+              {
+                "type": "file",
+                "mediaType": "application/pdf",
+                "url": "https://example.test/report.pdf?sig=y"
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Describe both."
+                  },
+                  {
+                    "type": "image",
+                    "source": {
+                      "type": "url",
+                      "url": "https://example.test/chart.png?sig=x"
+                    }
+                  },
+                  {
+                    "type": "document",
+                    "source": {
+                      "type": "url",
+                      "url": "https://example.test/report.pdf?sig=y"
+                    }
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "tool content with an image and a PDF",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Plot the sales."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool-call",
+                "callId": "call_1",
+                "name": "plot",
+                "input": "{}"
+              },
+              {
+                "type": "tool-call",
+                "callId": "call_2",
+                "name": "count",
+                "input": "{}"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": [
+              {
+                "type": "tool-result",
+                "callId": "call_1",
+                "name": "plot",
+                "kind": "content",
+                "output": {
+                  "months": 12
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Chart:"
+                  },
+                  {
+                    "type": "image",
+                    "mediaType": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  },
+                  {
+                    "type": "file",
+                    "mediaType": "application/pdf",
+                    "filename": "report.pdf",
+                    "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                  }
+                ]
+              },
+              {
+                "type": "tool-result",
+                "callId": "call_2",
+                "name": "count",
+                "kind": "value",
+                "output": 3
+              }
+            ]
+          }
+        ],
+        "tools": [],
+        "toolChoice": "auto",
+        "responseFormat": {
+          "type": "text"
+        }
+      },
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Plot the sales."
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool_use",
+                    "id": "call_1",
+                    "name": "plot",
+                    "input": {}
+                  },
+                  {
+                    "type": "tool_use",
+                    "id": "call_2",
+                    "name": "count",
+                    "input": {}
+                  }
+                ]
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "call_1",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "{\"months\":12}"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Chart:"
+                      },
+                      {
+                        "type": "image",
+                        "source": {
+                          "type": "base64",
+                          "media_type": "image/png",
+                          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                        }
+                      },
+                      {
+                        "type": "document",
+                        "source": {
+                          "type": "base64",
+                          "media_type": "application/pdf",
+                          "data": "JVBERi0xLjAKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqIDIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iaiAzIDAgb2JqPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzIDNdL1BhcmVudCAyIDAgUj4+ZW5kb2JqCnRyYWlsZXI8PC9Sb290IDEgMCBSPj4KJSVFT0YK"
+                        },
+                        "title": "report.pdf"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "call_2",
+                    "content": "3"
+                  }
+                ]
+              }
+            ],
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "format": "chat",
+      "name": "a tool returning tool content",
+      "middleware": [],
+      "run": {
+        "agent": {
+          "name": "forecaster",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Returns the current weather in a city.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Radar:"
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "sky": "clear"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "What is the weather in Paris?"
+      },
+      "replies": [
+        "toolCall",
+        "text"
+      ],
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": "What is the weather in Paris?"
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Returns the current weather in a city.",
+                  "parameters": {
+                    "type": "object"
+                  }
+                }
+              }
+            ],
+            "tool_choice": "auto",
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ],
+      "events": [
+        {
+          "agent": "forecaster",
+          "model": "openai-compatible:m",
+          "runId": "run-1",
+          "type": "run.started"
+        },
+        {
+          "step": 1,
+          "type": "step.started"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 90,
+            "outputTokens": 12
+          }
+        },
+        {
+          "call": {
+            "callId": "call-1",
+            "input": "{\"city\": \"Paris\"}",
+            "name": "get_weather"
+          },
+          "type": "tool.call"
+        },
+        {
+          "result": {
+            "callId": "call-1",
+            "content": [
+              {
+                "text": "Radar:",
+                "type": "text"
+              },
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                "mediaType": "image/png",
+                "type": "image"
+              }
+            ],
+            "kind": "content",
+            "name": "get_weather",
+            "output": {
+              "sky": "clear"
+            }
+          },
+          "type": "tool.result"
+        },
+        {
+          "step": 2,
+          "type": "step.started"
+        },
+        {
+          "error": {
+            "code": "mapping_unsupported",
+            "message": "Chat Completions cannot carry tool content: a tool message holds text only",
+            "name": "ProviderError"
+          },
+          "type": "run.error"
+        }
+      ]
+    },
+    {
+      "format": "chat",
+      "name": "the same, remedied",
+      "middleware": [
+        "tool-content-as-value"
+      ],
+      "run": {
+        "agent": {
+          "name": "forecaster",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Returns the current weather in a city.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Radar:"
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "sky": "clear"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "What is the weather in Paris?"
+      },
+      "replies": [
+        "toolCall",
+        "text"
+      ],
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": "What is the weather in Paris?"
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Returns the current weather in a city.",
+                  "parameters": {
+                    "type": "object"
+                  }
+                }
+              }
+            ],
+            "tool_choice": "auto",
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        },
+        {
+          "url": "https://api.example.invalid/v1/chat/completions",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": "What is the weather in Paris?"
+              },
+              {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call-1",
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "arguments": "{\"city\": \"Paris\"}"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "tool",
+                "tool_call_id": "call-1",
+                "content": "{\"sky\":\"clear\"}"
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "description": "Returns the current weather in a city.",
+                  "parameters": {
+                    "type": "object"
+                  }
+                }
+              }
+            ],
+            "tool_choice": "auto",
+            "stream": true,
+            "stream_options": {
+              "include_usage": true
+            }
+          }
+        }
+      ],
+      "events": [
+        {
+          "agent": "forecaster",
+          "model": "openai-compatible:m",
+          "runId": "run-1",
+          "type": "run.started"
+        },
+        {
+          "step": 1,
+          "type": "step.started"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 90,
+            "outputTokens": 12
+          }
+        },
+        {
+          "call": {
+            "callId": "call-1",
+            "input": "{\"city\": \"Paris\"}",
+            "name": "get_weather"
+          },
+          "type": "tool.call"
+        },
+        {
+          "result": {
+            "callId": "call-1",
+            "content": [
+              {
+                "text": "Radar:",
+                "type": "text"
+              },
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                "mediaType": "image/png",
+                "type": "image"
+              }
+            ],
+            "kind": "content",
+            "name": "get_weather",
+            "output": {
+              "sky": "clear"
+            }
+          },
+          "type": "tool.result"
+        },
+        {
+          "step": 2,
+          "type": "step.started"
+        },
+        {
+          "delta": "pong",
+          "messageId": "run-3",
+          "type": "text.delta"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 21,
+            "outputTokens": 1
+          }
+        },
+        {
+          "output": "pong",
+          "stopReason": "end",
+          "type": "run.finished"
+        }
+      ]
+    },
+    {
+      "format": "responses",
+      "name": "a tool returning tool content",
+      "middleware": [],
+      "run": {
+        "agent": {
+          "name": "forecaster",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Returns the current weather in a city.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Radar:"
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "sky": "clear"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "What is the weather in Paris?"
+      },
+      "replies": [
+        "toolCall",
+        "text"
+      ],
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "What is the weather in Paris?"
+                  }
+                ]
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_weather",
+                "description": "Returns the current weather in a city.",
+                "parameters": {
+                  "type": "object"
+                },
+                "strict": false
+              }
+            ],
+            "tool_choice": "auto",
+            "stream": true,
+            "store": false
+          }
+        },
+        {
+          "url": "https://api.example.invalid/v1/responses",
+          "body": {
+            "model": "m",
+            "input": [
+              {
+                "type": "message",
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_text",
+                    "text": "What is the weather in Paris?"
+                  }
+                ]
+              },
+              {
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": "get_weather",
+                "arguments": "{\"city\": \"Paris\"}"
+              },
+              {
+                "type": "function_call_output",
+                "call_id": "call_1",
+                "output": "{\"code\":\"tool_failed\",\"message\":\"Error: no outcome for call call_1\"}"
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "name": "get_weather",
+                "description": "Returns the current weather in a city.",
+                "parameters": {
+                  "type": "object"
+                },
+                "strict": false
+              }
+            ],
+            "tool_choice": "auto",
+            "stream": true,
+            "store": false
+          }
+        }
+      ],
+      "events": [
+        {
+          "agent": "forecaster",
+          "model": "openai-compatible:m",
+          "runId": "run-1",
+          "type": "run.started"
+        },
+        {
+          "step": 1,
+          "type": "step.started"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "cachedInputTokens": 3,
+            "inputTokens": 60,
+            "outputTokens": 9,
+            "reasoningTokens": 2
+          }
+        },
+        {
+          "call": {
+            "callId": "call_1",
+            "input": "{\"city\": \"Paris\"}",
+            "name": "get_weather"
+          },
+          "type": "tool.call"
+        },
+        {
+          "result": {
+            "callId": "call_1",
+            "kind": "error",
+            "name": "get_weather",
+            "output": {
+              "code": "tool_failed",
+              "message": "Error: no outcome for call call_1"
+            }
+          },
+          "type": "tool.result"
+        },
+        {
+          "step": 2,
+          "type": "step.started"
+        },
+        {
+          "delta": "pong",
+          "messageId": "run-3",
+          "type": "text.delta"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "cachedInputTokens": 3,
+            "inputTokens": 20,
+            "outputTokens": 1,
+            "reasoningTokens": 2
+          }
+        },
+        {
+          "output": "pong",
+          "stopReason": "end",
+          "type": "run.finished"
+        }
+      ]
+    },
+    {
+      "format": "messages",
+      "name": "a tool returning tool content",
+      "middleware": [],
+      "run": {
+        "agent": {
+          "name": "forecaster",
+          "budget": {
+            "maxSteps": 2
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Returns the current weather in a city.",
+              "inputSchema": {
+                "type": "object"
+              },
+              "effect": "read",
+              "calls": {
+                "call-1": {
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Radar:"
+                    },
+                    {
+                      "type": "image",
+                      "mediaType": "image/png",
+                      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                    }
+                  ],
+                  "output": {
+                    "sky": "clear"
+                  }
+                }
+              }
+            }
+          ],
+          "clock": {
+            "start": 0,
+            "step": 1
+          }
+        },
+        "ids": {
+          "prefix": "run-"
+        },
+        "input": "What is the weather in Paris?"
+      },
+      "replies": [
+        "toolCall",
+        "text"
+      ],
+      "sent": [
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "What is the weather in Paris?"
+                  }
+                ]
+              }
+            ],
+            "tools": [
+              {
+                "name": "get_weather",
+                "description": "Returns the current weather in a city.",
+                "input_schema": {
+                  "type": "object"
+                }
+              }
+            ],
+            "tool_choice": {
+              "type": "auto"
+            },
+            "max_tokens": 64,
+            "stream": true
+          }
+        },
+        {
+          "url": "https://api.example.invalid/v1/messages",
+          "body": {
+            "model": "m",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "What is the weather in Paris?"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "thinking",
+                    "thinking": "The user wants Paris.",
+                    "signature": "sig-0"
+                  },
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_1",
+                    "name": "get_weather",
+                    "input": {
+                      "city": "Paris"
+                    }
+                  }
+                ]
+              },
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_1",
+                    "content": "{\"code\":\"tool_failed\",\"message\":\"Error: no outcome for call toolu_1\"}",
+                    "is_error": true
+                  }
+                ]
+              }
+            ],
+            "tools": [
+              {
+                "name": "get_weather",
+                "description": "Returns the current weather in a city.",
+                "input_schema": {
+                  "type": "object"
+                }
+              }
+            ],
+            "tool_choice": {
+              "type": "auto"
+            },
+            "max_tokens": 64,
+            "stream": true
+          }
+        }
+      ],
+      "events": [
+        {
+          "agent": "forecaster",
+          "model": "openai-compatible:m",
+          "runId": "run-1",
+          "type": "run.started"
+        },
+        {
+          "step": 1,
+          "type": "step.started"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "cacheWriteInputTokens": 0,
+            "cachedInputTokens": 0,
+            "inputTokens": 60,
+            "outputTokens": 9
+          }
+        },
+        {
+          "call": {
+            "callId": "toolu_1",
+            "input": "{\"city\": \"Paris\"}",
+            "name": "get_weather"
+          },
+          "type": "tool.call"
+        },
+        {
+          "result": {
+            "callId": "toolu_1",
+            "kind": "error",
+            "name": "get_weather",
+            "output": {
+              "code": "tool_failed",
+              "message": "Error: no outcome for call toolu_1"
+            }
+          },
+          "type": "tool.result"
+        },
+        {
+          "step": 2,
+          "type": "step.started"
+        },
+        {
+          "delta": "pong",
+          "messageId": "run-3",
+          "type": "text.delta"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "cacheWriteInputTokens": 0,
+            "cachedInputTokens": 0,
+            "inputTokens": 20,
+            "outputTokens": 1
+          }
+        },
+        {
+          "output": "pong",
+          "stopReason": "end",
+          "type": "run.finished"
+        }
+      ]
+    }
+  ]
+}
