@@ -1,10 +1,10 @@
 # @lugos/provider-http
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats. Milestone M13: cache hints documented and tested as `body` fields.
+> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats. Milestone M13: cache hints documented and tested as `body` fields. Milestone M20: images and PDFs in the three formats, the `mapping_unsupported` refusal, and no HTTP redirect followed.
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, embed texts, transcribe audio), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, send a tool image through a chat endpoint, embed texts, transcribe audio), which you can copy.
 
 ## Purpose
 
@@ -175,12 +175,49 @@ Prompt caching is asked through `body`; lugos adds no cache field of its own and
 - **What breaks a cached prefix:** any change to the system prompt, the tools or an earlier message. Compaction and per-step tool selection (`@lugos/context`) change them, so compact in chunks rather than at every step, and keep the tool list stable where caching matters more than a shorter list.
 - **Not yet:** a cache mark on one message (a per-message breakpoint) has no vendor-neutral form in lugos; it is a follow-up.
 
+## Images and files
+
+The core's image parts (PNG, JPEG, GIF, WebP) and file parts (PDF), in a user message or in tool content ([ADR 0025](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0025-multimodal-message-parts.md)), map to each format. An inline part is sent as its base64 `data`, in a data URL (`data:<mediaType>;base64,<data>`) where the format takes one; a URL part is sent as its URL, and **the provider's server fetches it**: that host sees the request, and the adapter never fetches it itself.
+
+| Part | Chat Completions | Open Responses | Messages API |
+|---|---|---|---|
+| Image | `image_url { url }`: the URL or a data URL | `input_image { image_url }`: the URL or a data URL | `image` with a `base64` source (raw base64 and `media_type`) or a `url` source |
+| PDF | `file { file_data, filename? }`, a data URL; a PDF by URL is refused | `input_file { file_data, filename? }` (a data URL) or `{ file_url }` | `document` with a `base64` or `url` source, `title` from `filename` |
+| Tool content | refused | `function_call_output.output` as a list: an `input_text` holding the output's text, then one item per part | `tool_result.content`: a text block holding the output's text, then one block per part |
+
+A user message of one text part stays a string in Chat Completions; no image `detail` is sent. The Chat Completions `file_data` form is inferred from the Open Responses one, as OpenAI's "File inputs" guide (read on 10 December 2026) shows no base64 example for Chat Completions; no live model call checked it.
+
+**Chat Completions refuses what it cannot carry.** A chat `tool` message holds text only, and `file` has no URL form, so a request with tool content or a PDF by URL is refused before anything is sent: the stream's one `error` part holds a `ProviderError` coded `mapping_unsupported`, status 0, not retryable, with `requestSent: false`, so the run is not charged and ends with `run.error`. With tool content, the tool has already run, side effects included. Nothing is moved silently to a `user` message. The remedy is yours: a `prepareModel` middleware that sends each tool content result as its JSON `output` alone, or a Responses or Messages endpoint, which carries the image:
+
+```ts
+import type { Middleware } from '@lugos/core'
+
+/** Each tool content result goes to the model as its JSON output alone. */
+export const outputOnly: Middleware = {
+  prepareModel: (_ctx, request) => ({
+    tools: request.tools,
+    messages: request.messages.map((message) =>
+      message.role !== 'tool'
+        ? message
+        : {
+            role: 'tool',
+            content: message.content.map(({ content: _parts, ...result }) =>
+              result.kind === 'content' ? { ...result, kind: 'value' } : result,
+            ),
+          },
+    ),
+  }),
+}
+```
+
+**Limits are the provider's.** The adapter caps no size. As read on 10 December 2026 (ADR 0025): the vendored Open Responses schema allows an `image_url` of at most 20,971,520 characters and a `file_data` of at most 33,554,432; Chat Completions takes PDF files only; servers set their own byte, page and image-count limits, and answer a request that exceeds them with an HTTP error, coded as [Error codes](#error-codes) says. Some servers take inline data only: Messages API endpoints on Amazon Bedrock and Google-managed Vertex AI accept base64 sources, not URL sources, so send inline parts there. No part refers to a file stored at the provider (`file_id`, the Messages `file` source).
+
 ## API surface
 
 | Export | Kind | Description |
 |---|---|---|
 | `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL` or with one holding a fragment, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
-| `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
+| `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request; every request passes `redirect: 'error'`, so a redirect fails as a network error does: give `baseURL` the endpoint's final URL), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
 | `HttpProvider` | type | `chat(modelId, options?)`, `responses(modelId, options?)` and `messages(modelId, { maxTokens, ...options })` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `options` (`ModelOptions`) and `credentials` are applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId`, credentials of the wrong type, or a static `body` (the provider's or the model's) that is not an object or sets a reserved field. |
 | `ModelOptions` | type | `CredentialOptions` and `body?: BodyOption`. |
 | `ResponsesOptions` | type | `ModelOptions` and `reasoningText?: boolean` (default `false`): keep a reasoning item's raw text and send it back, outside the 2026-04-24 schema (see the Open Responses section). |
@@ -189,8 +226,8 @@ Prompt caching is asked through `body`; lugos adds no cache field of its own and
 | `BodyOption` | type | `Readonly<JsonObject> \| Resolvable<Readonly<JsonObject>>`: fields added to a model call's body. |
 | `CredentialOptions` | type | `apiKey?: Resolvable<string>` (sent as `Authorization: Bearer <key>`) and `headers?` (an object, or a `Resolvable` of one), resolved at every attempt. |
 | `Resolvable<T>` | type | `(options: { signal }) => T \| Promise<T>`: a value supplied by the caller at each request. |
-| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'context_overflow'`, `'rate_limited'`, `'quota_exceeded'` or `'overloaded'` when the wire format signals it (see [Error codes](#error-codes)), `'credentials_unavailable'` when credentials or body fields could not be resolved and no request was sent, else `'provider_error'`. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type, kept raw), `retryable` (whether a later attempt may succeed), `message`. |
-| `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable' \| 'context_overflow' \| 'rate_limited' \| 'quota_exceeded' \| 'overloaded'`. |
+| `ProviderError` | class | A failed exchange, carried by a stream's `error` part or thrown by `embed` and `transcribe`. It extends `LugosError` from `@lugos/core`; `code` is `'context_overflow'`, `'rate_limited'`, `'quota_exceeded'` or `'overloaded'` when the wire format signals it (see [Error codes](#error-codes)), `'credentials_unavailable'` when credentials or body fields could not be resolved and no request was sent, `'mapping_unsupported'` when the wire format cannot carry a part of the request and nothing was sent (see [Images and files](#images-and-files)), else `'provider_error'`. `status` (HTTP status, `0` when no response arrived), `providerCode?` (the provider's own error code or type, kept raw), `retryable` (whether a later attempt may succeed), `message`. |
+| `ProviderErrorCode` | type | `'provider_error' \| 'credentials_unavailable' \| 'mapping_unsupported' \| 'context_overflow' \| 'rate_limited' \| 'quota_exceeded' \| 'overloaded'`. |
 | `ProviderErrorOptions` | type | The `ProviderError` constructor options, `code?` defaulting to `'provider_error'`, and `retryable?`, which overrides the value derived from the code and the status. |
 | `Fetch` | type | The shape of the `fetch` function the adapter calls. |
 
@@ -251,12 +288,13 @@ Behaviour of `transcription(modelId).transcribe(request)`:
 
 ## Non-goals
 
-- No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one.
+- No telemetry and no network call of its own: requests go only to the `baseURL` you pass, through the `fetch` you pass or the global one, and no HTTP redirect is followed. The adapter never fetches a part's URL: the provider's server does.
 - No token caching, refresh or request signing of its own: those belong in your callbacks or your `fetch`.
 - No default provider, model, URL or key, and no prices: the adapter reports tokens, and lugos computes no money.
 - No non-streaming mode, no legacy completions endpoint, and no server-side conversation state for Open Responses (`store`, `previous_response_id`, `/responses/compact`).
-- For Open Responses: no multimodal input, no hosted tools (they would make the server act on the network for lugos), no `parallel_tool_calls` or `reasoning` options, and no WebSocket mode.
-- For the Messages API: no thinking or effort option (set them through `body`), no per-message cache marks (the top-level `cache_control` goes through `body`), citations, server tools, images or documents, no batches or token counting, and no continuation of a paused turn.
+- No provider file ids and no upload endpoint; no audio or video parts.
+- For Open Responses: no hosted tools (they would make the server act on the network for lugos), no `parallel_tool_calls` or `reasoning` options, and no WebSocket mode.
+- For the Messages API: no thinking or effort option (set them through `body`), no per-message cache marks (the top-level `cache_control` goes through `body`), citations, server tools, no batches or token counting, and no continuation of a paused turn.
 - No repair of model output: invalid tool-call JSON is passed through for the agent loop to handle.
 - No base64 embeddings, no timestamp granularities other than segments, and no other transcription response formats.
 

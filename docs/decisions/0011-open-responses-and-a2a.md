@@ -102,7 +102,7 @@ Each is a non-goal of M7, stated in the README:
 - **Annotations** (citations), log probabilities and the assistant `phase`: dropped; later steps send assistant text without them.
 - **`seed`:** not sent, since the standard has no field; a request's `seed` has no effect on this model.
 - **Cached and reasoning token counts:** not reported (`ReportedUsage` holds input and output tokens only).
-- Multimodal input, hosted tools (they would make the provider act on the network for lugos), `parallel_tool_calls`, `reasoning` options, `previous_response_id`, `/responses/compact` and the WebSocket mode.
+- ~~Multimodal input,~~ hosted tools (they would make the provider act on the network for lugos), `parallel_tool_calls`, `reasoning` options, `previous_response_id`, `/responses/compact` and the WebSocket mode. *(Multimodal input superseded by [ADR 0025](0025-multimodal-message-parts.md) on 2026-12-10: a URL part is a value the caller wrote into the input, which the provider fetches as it would any field of the request, while a hosted tool lets the model decide what the provider fetches, at any step; ADR 0025 §2)*
 
 ### 5. Cassettes checked against the pinned schema; a live session is a question
 

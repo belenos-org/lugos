@@ -29,7 +29,7 @@ interface ModelPort {
 ```
 
 - **Request.** `ModelRequest` carries:
-  - the messages: `system`, `user`, `assistant` and `tool` roles. M1 supports text, tool-call and tool-result parts; file parts come when a consumer needs them;
+  - the messages: `system`, `user`, `assistant` and `tool` roles. M1 supports text, tool-call and tool-result parts; ~~file parts come when a consumer needs them~~ *(superseded by [ADR 0025](0025-multimodal-message-parts.md) on 2026-12-10: image and file parts in user messages and in tool content, M20)*;
   - the tools (name, description, JSON Schema input);
   - `toolChoice` and `responseFormat` (text, or JSON with a schema);
   - `maxOutputTokens`, `temperature` and `seed`;
@@ -219,7 +219,7 @@ The core also owns these ports:
 
   The adapter handled each of these without change; replay tests over the live cassettes keep it so.
 - **Deferred:**
-  - file message parts;
+  - ~~file message parts;~~ *(superseded by [ADR 0025](0025-multimodal-message-parts.md) on 2026-12-10)*
   - `object.delta` events;
   - `interrupt` from the `after*` hooks;
   - tool-forced structured output;

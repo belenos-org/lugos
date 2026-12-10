@@ -119,7 +119,7 @@ for await (const event of agent.run('When does the harbour open?')) {
 | `readCatalog(document)` | Reads the application's catalogue into a `Catalog`. Throws `LugosConfigError`, naming the place, for a missing or non-string `catalogId`, a component without its `component` constant or named `Surface`, a `$ref` outside the document other than to a supported common type, a keyword outside the supported subset, a non-empty `functions`, or `allowedParents` or `allowedChildren` naming an unknown component |
 | `checkMessages(catalog, payload)` | The `A2uiError`s of an `a2ui_operations` list, empty when it is valid. Never throws |
 | `a2uiPayload(catalog)` | A Standard Schema validator of `{ a2ui_operations: [...] }`, for a `defineTool` `output`. Each issue's message starts with the JSON Pointer of its place |
-| `a2uiActivity(catalog)` | The `activities` function of an AG-UI handler: a `tool.result` of kind `value` with a valid `{ a2ui_operations }` output becomes `{ messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true }`; any other event gives `undefined` |
+| `a2uiActivity(catalog)` | The `activities` function of an AG-UI handler: a `tool.result` of kind `value` with a valid `{ a2ui_operations }` output becomes `{ messageId: 'a2ui-surface-<callId>', activityType: 'a2ui-surface', content: { a2ui_operations }, replace: true }`; any other event, a tool content result (kind `content`) included, gives `undefined` |
 | `Catalog`, `CatalogComponent` | A catalogue as `readCatalog` returns it |
 | `A2uiError`, `A2uiErrorCode` | One error of a payload, and its code |
 | `A2uiPayload`, `A2uiActivity` | A tool output carrying a surface, and the activity snapshot carrying it to a client |

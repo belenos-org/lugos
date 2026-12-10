@@ -141,7 +141,7 @@ Confirmed by the reference, no longer assumptions: consecutive same-role message
 
 ### 10. Non-goals
 
-- Thinking configuration (`thinking: { type, budget_tokens }`) as a lugos option (a caller sets it through `body`, which reserves no such field); prompt caching marks (`cache_control`); citations; server tools; images and documents; batch and token-counting endpoints; `pause_turn` continuation.
+- Thinking configuration (`thinking: { type, budget_tokens }`) as a lugos option (a caller sets it through `body`, which reserves no such field); prompt caching marks (`cache_control`); citations; server tools; ~~images and documents~~ *(superseded by [ADR 0025](0025-multimodal-message-parts.md) on 2026-12-10: `image` and `document` blocks with base64 or URL sources, in user messages and `tool_result` content)*; batch and token-counting endpoints; `pause_turn` continuation.
 - Reasoning **text** as an event or a lugos part the user sees.
 - Any default identity, any automatic id, any identity in events.
 - A plugin registry or string-to-format resolution (it would break "no string resolves to a remote service").
