@@ -11,6 +11,7 @@ import {
   type ApprovalAnswer,
   type Approvals,
   type Budget,
+  type ContentPart,
   type ConversationExchange,
   defineAgent,
   type Effect,
@@ -18,6 +19,7 @@ import {
   type JsonValue,
   type Lease,
   type ModelStreamPart,
+  type RunInput,
   type RunRecord,
   type RunResult,
   type RunStore,
@@ -26,6 +28,7 @@ import {
   type SavePort,
   type Tool,
   type ToolErrorCode,
+  toolContent,
   toolElicitation,
   toolError,
 } from '@lugos/core'
@@ -35,9 +38,13 @@ import { canonicalize } from './canonical.ts'
 import { gates, type Orders, orderPairs, samePhase, scripted } from './events.ts'
 import { checkSchema } from './schema.ts'
 
-/** One call's outcome in one process; with `abort`, it fires the run's signal as it starts. */
+/**
+ * One call's outcome in one process; with `abort`, it fires the run's signal as it starts. A
+ * `content` outcome is tool content (ADR 0025 §4), used only by the media records (`media.ts`).
+ */
 export type RunCall = (
   | { readonly value: JsonValue }
+  | { readonly content: readonly ContentPart[]; readonly output: JsonValue }
   | { readonly error: { readonly code: ToolErrorCode; readonly message: string } }
   | { readonly throw: string }
   | {
@@ -88,7 +95,7 @@ export type RunSetup = {
     readonly id: string
     readonly history: readonly ConversationExchange[]
   }
-  readonly write: Segment & { readonly input: string; readonly kill?: KillPoint }
+  readonly write: Segment & { readonly input: RunInput; readonly kill?: KillPoint }
   readonly resume: Segment & {
     readonly answers: readonly { readonly [callId: string]: ApprovalAnswer }[]
   }
@@ -154,6 +161,7 @@ function stubTools(
           hooks.log.push(`settled ${stub.name}`)
         }
         if ('value' in call) return call.value
+        if ('content' in call) return toolContent(call.content, call.output)
         if ('error' in call) return toolError(call.error.code, call.error.message)
         if ('elicitation' in call) return toolElicitation(call.elicitation, call.carry)
         throw new Error(call.throw)

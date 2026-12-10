@@ -98,3 +98,27 @@ decisions row already written and before `GRANTED` named the file.
 | Criterion | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|
 | FR-MED22 | `scripts/test/m20-evidence.test.ts` (`FR-MED22:`) | the `GRANTED` entry of `scripts/test/conformance/wire-keys.test.ts` | `a74cf380` | `toEqual` on the planted window (the wire-keys test as T2's entry under the new row): `[]` against two problems, "… cites decisions, 10 Dec, "Maintainer: M20 T2 may add `content` …", not "Maintainer: M20 approved"" and "… outside the files FR-MED22 lets M20 change" |
+
+## Compatibility (T5)
+
+The two media records, the corpus and the readers that predate the port wave (ADR 0025 §8). The
+media generator, `scripts/conformance/media.ts`, was first written as a stub whose two cases held
+no media (a text input; `snap` returning a plain value) and wired into `fixtures.ts`, so that
+`conformance/fixtures/media/` existed and each test failed on its assertion, not on a missing file.
+`media.test.ts` ran with `bun test` in the pinned Bun image, `m20-python.check.ts` in the uv 3.11
+image and `m20-rust.check.ts` in the Rust 1.85.1 image, as `py-check` and `rs-check` run them.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED14 | `scripts/test/conformance/media.test.ts` (`FR-MED14:`) | the media cases of `media.ts` (the stub records held no image and no tool content) | `b28748ca` | `toBe` on the canonical content of `user-image.json`'s user message: `[{"text":"Publish this chart.","type":"text"}]` against the text part and the 1×1 PNG |
+| FR-MED15 | `scripts/test/conformance/media.test.ts` (`FR-MED15:`) | `corpusChanges` of the test as a stub (`[]`) | `b28748ca` | `toEqual` on the planted copy whose Python 0.1.0 `approval-approved` record changed: `[]` against the one problem "… differs from M20's base b4e3018d" |
+| FR-MED16 | `scripts/test/m20-python.check.ts` (`FR-MED16:`) | the media records (stub records above) | `b28748ca` | `toBeUndefined` on the outcome of `run_record_from_json` over `user-image.json`: `read: true`, the old reader accepted the stub record |
+| FR-MED16 | `scripts/test/m20-rust.check.ts` (`FR-MED16:`) | the media records (stub records above) | `b28748ca` | `toEqual` on the reader crate's lines: `user-image.json read`, `tool-content.json read` against two errors |
+
+With the media cases written, the four pass: Python raises `LugosError` `wire_invalid`,
+"state.messages[0].content[1].type must be text" for the user image and
+"state.toolResults[0].kind must be one of value, error, denied" for tool content (with the prefix
+`record.` through `run_record_from_json`); Rust's `serde_json` returns "unknown variant `image`"
+and "unknown variant `content`". The documents' sentences (no criterion; the test "docs/compatibility.md,
+as the generator writes it, and docs/versioning.md say …" in `media.test.ts`) failed first on
+`toContain` of the new bullet against the matrix the generator wrote at `b28748ca`.

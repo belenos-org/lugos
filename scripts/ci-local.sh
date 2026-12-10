@@ -282,7 +282,7 @@ py_check() {
   run --network=none "$UV311_IMAGE" sh -c \
     '.cache/bin/bun scripts/check-python.ts && .cache/bin/bun test ./scripts/test/python-tools.check.ts &&
       .cache/bin/bun scripts/check-api.ts --python && .cache/bin/bun test ./scripts/test/python-api.check.ts \
-      ./scripts/test/python-readme.check.ts'
+      ./scripts/test/python-readme.check.ts && .cache/bin/bun test ./scripts/test/m20-python.check.ts'
 }
 
 py_test() {
@@ -334,7 +334,7 @@ rs_check() {
   stage rs-check
   run "$RUST_OPTIONS --network=none" "$RUST_MSRV" sh -c \
     '.cache/bin/bun scripts/check-rust.ts && .cache/bin/bun scripts/check-api.ts --rust &&
-      .cache/bin/bun test ./scripts/test/rust-tools.check.ts'
+      .cache/bin/bun test ./scripts/test/rust-tools.check.ts && .cache/bin/bun test ./scripts/test/m20-rust.check.ts'
 }
 
 rs_test() {

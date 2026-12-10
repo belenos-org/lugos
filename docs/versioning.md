@@ -15,6 +15,8 @@ The public API of a package is what its `exports` entry points export (`@lugos/t
 - the cases of the contract suites in `@lugos/testing`, which your own adapters and stores pass;
 - the documented behaviour toward each standard, at the versions [the standards table](standards.md) lists.
 
+A saved state is not promised to resume in an earlier release: TypeScript 0.9.x, which predates image parts, file parts and tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), does not read correctly a state that holds them, and the Python and Rust releases that predate them refuse it.
+
 A module that no entry point exports is internal, even when its declarations appear in the `typescript/api/` type report. Importing a path inside `dist/` is not supported.
 
 The `typescript/api/<package>.d.ts` files are the **type report**: every emitted declaration of each package. CI fails on any difference, so every change to the declarations is reviewed and comes with a changeset. The report also fails when an exported declaration names a type that its entry point does not export.
