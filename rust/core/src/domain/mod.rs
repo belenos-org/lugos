@@ -3,6 +3,7 @@
 //! The data of lugos: pure, synchronous, with the reference's JSON forms.
 
 pub(crate) mod budget;
+pub(crate) mod content;
 pub(crate) mod decision;
 pub(crate) mod errors;
 pub(crate) mod events;

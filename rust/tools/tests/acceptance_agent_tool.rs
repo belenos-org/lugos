@@ -192,6 +192,7 @@ fn the_child_outcome_is_the_tool_outcome() {
         name: "delegate".to_owned(),
         kind: ToolResultKind::Value,
         output: json!("done"),
+        content: None,
     };
     assert_eq!(outcome(done), value);
 

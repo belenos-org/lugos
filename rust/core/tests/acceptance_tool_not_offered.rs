@@ -84,6 +84,7 @@ fn not_offered(call_id: &str) -> ToolResult {
         name: "b".to_owned(),
         kind: ToolResultKind::Error,
         output: json!({ "code": "tool_not_offered", "message": "Tool not offered at this step: b" }),
+        content: None,
     }
 }
 
@@ -159,6 +160,7 @@ fn a_tool_not_offered_is_refused() {
                 name: "b".to_owned(),
                 kind: ToolResultKind::Value,
                 output: json!("b done"),
+                content: None,
             },
             not_offered("c2"),
         ]
@@ -183,6 +185,7 @@ fn a_tool_not_offered_is_refused() {
             name: "b".to_owned(),
             kind: ToolResultKind::Denied,
             output: json!({ "code": "denied", "message": "b is not for you" }),
+            content: None,
         }
     );
     assert_eq!(results[1], not_offered("c2"));
@@ -198,6 +201,7 @@ fn a_tool_not_offered_is_refused() {
             name: "c".to_owned(),
             kind: ToolResultKind::Error,
             output: json!({ "code": "unknown_tool", "message": "Unknown tool: c" }),
+            content: None,
         }]
     );
 }

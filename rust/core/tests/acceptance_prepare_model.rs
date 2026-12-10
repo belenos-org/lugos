@@ -461,7 +461,7 @@ fn generated_prepare_hooks_keep_the_system_messages() {
         if history {
             let old = ConversationExchange {
                 run_id: "old".to_owned(),
-                input: format!("{mark}-history-question"),
+                input: format!("{mark}-history-question").into(),
                 output: json!(format!("{mark}-history-answer")),
             };
             store.exchanges.lock().expect("unpoisoned").insert("conv".to_owned(), vec![old]);

@@ -380,7 +380,7 @@ pub fn lugos_evals::JudgeOptions::new(name: impl Into<String>, model: Arc<dyn Mo
 pub fn lugos_evals::OnlineOptions::new(scorers: Vec<Scorer>, sample: impl Fn(&ScorerInput) -> bool + Send + Sync + 'static, sink: impl Fn(Vec<Feedback>) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static, clock: Arc<dyn Clock>) -> Self
 pub fn lugos_evals::ScoredAgent::flush(&self) -> impl Future<Output = ()> + Send + use<C>
 pub fn lugos_evals::ScoredAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<ScoredRunHandle, LugosError>
-pub fn lugos_evals::ScoredAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<ScoredRunHandle, LugosError>
+pub fn lugos_evals::ScoredAgent::run(&self, input: impl Into<RunInput>, options: RunOptions<C>) -> Result<ScoredRunHandle, LugosError>
 pub fn lugos_evals::Scorer::score<'a>(&self, input: &'a ScorerInput) -> ScoreFuture<'a>
 pub fn lugos_evals::agreement(pairs: &[LabelPair]) -> Result<Agreement, LugosError>
 pub fn lugos_evals::case_from_run(source: RunSource<'_>) -> Result<RunCase, LugosError>

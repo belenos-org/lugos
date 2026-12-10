@@ -104,6 +104,7 @@ fn an_idempotent_tool_is_retried_with_its_key() {
         name: "reserve_book".to_owned(),
         kind: ToolResultKind::Value,
         output: json!({ "bookId": "b-7", "reserved": true }),
+        content: None,
     };
     assert_eq!(results, [reserved]);
     let keys = keys.lock().expect("unpoisoned");

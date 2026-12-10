@@ -16,8 +16,8 @@ use crate::runtime::managed::ManagedConversationStoreShape;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use lugos_core::{
-    ApprovalUpdate, BoxError, ConversationExchange, Created, JournalEntry, Lease, RecordLease,
-    RunEnd, SettledOutcome, Written, json_text,
+    ApprovalUpdate, BoxError, ConversationExchange, Created, JournalEntry, Lease, LugosError,
+    RecordLease, RunEnd, RunInput, SettledOutcome, Written, json_text,
 };
 use lugos_hitl::{
     AcquiredOf, ApprovalRecordOf, ApprovalWriteOf, AskSlot, Deleted, LifecycleShape,
@@ -195,6 +195,8 @@ impl Sealer<'_> {
                 error.message = self.text(way, run_id, &field, error.message).await?;
                 Some(SettledOutcome::Threw { error, usage })
             }
+            // Until the sealing of tool content (M21 T9), it is refused, never stored in clear.
+            Some(_) => return Err(LugosError::config("encrypted seals no tool content yet").into()),
             None => None,
         };
         Ok(entry)
@@ -551,7 +553,15 @@ impl ManagedConversationStoreShape for Encrypted<dyn ManagedConversationStoreSha
             for exchange in self.store.load(conversation_id, last, scope).await? {
                 let ConversationExchange { run_id, input, output } = exchange;
                 let field = format!("input:{run_id}");
-                let input = sealer.text(Way::Open, conversation_id, &field, input).await?;
+                let input = RunInput::Text(
+                    match input {
+                        RunInput::Text(input) => {
+                            sealer.text(Way::Open, conversation_id, &field, input)
+                        }
+                        RunInput::Parts(_) => return Err(unsealed()),
+                    }
+                    .await?,
+                );
                 let field = format!("output:{run_id}");
                 let output = sealer.value(Way::Open, conversation_id, &field, output).await?;
                 exchanges.push(ConversationExchange { run_id, input, output });
@@ -571,7 +581,11 @@ impl ManagedConversationStoreShape for Encrypted<dyn ManagedConversationStoreSha
             let sealer = self.sealer("conversation", scope);
             let ConversationExchange { run_id, input, output } = exchange;
             let field = format!("input:{run_id}");
-            let input = sealer.text(Way::Seal, conversation_id, &field, input).await?;
+            // Until the sealing of parts (M21 T9), an input of parts is refused, never stored in
+            // clear.
+            let RunInput::Text(input) = input else { return Err(unsealed()) };
+            let input =
+                RunInput::Text(sealer.text(Way::Seal, conversation_id, &field, input).await?);
             let field = format!("output:{run_id}");
             let output = sealer.value(Way::Seal, conversation_id, &field, output).await?;
             let sealed = ConversationExchange { run_id, input, output };
@@ -579,4 +593,9 @@ impl ManagedConversationStoreShape for Encrypted<dyn ManagedConversationStoreSha
         }
         .boxed()
     }
+}
+
+/// The refusal of an input of parts, until their sealing (M21 T9).
+fn unsealed() -> BoxError {
+    LugosError::config("encrypted seals no input of parts yet").into()
 }

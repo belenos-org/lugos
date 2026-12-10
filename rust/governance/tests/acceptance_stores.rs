@@ -11,7 +11,7 @@ mod support;
 use futures::executor::block_on;
 use futures::future::BoxFuture;
 use lugos_core::{
-    ApprovalStore, BoxError, Clock, ConversationStore, ErrorCode, LugosError, RunStore,
+    ApprovalStore, BoxError, Clock, ConversationStore, ErrorCode, LugosError, RunInput, RunStore,
 };
 use lugos_governance::{
     EncryptOptions, ForgetStores, Forgotten, ManagedConversationStoreShape, RunStoreView,
@@ -595,11 +595,11 @@ async fn read(stores: &Stores, kind: &str, tenant: Option<&str>, id: &str) -> Ve
         (_, Some(_)) => {
             let view = scoped(Arc::clone(&stores.conversations), scope);
             let found = ConversationStore::load(&view, id, 100).await.expect("ok");
-            found.into_iter().map(|exchange| exchange.input).collect()
+            found.into_iter().map(|exchange| text_of(exchange.input)).collect()
         }
         (_, None) => {
             let found = stores.conversations.load(id, 100, &scope).await.expect("ok");
-            found.into_iter().map(|exchange| exchange.input).collect()
+            found.into_iter().map(|exchange| text_of(exchange.input)).collect()
         }
     }
 }
@@ -756,4 +756,12 @@ fn prune_and_forget_rejections() {
     assert!(is_config(&refused), "{refused}");
     assert!(support::entries(&kept).is_empty());
     assert_eq!(listed(&*plain.lifecycles[2], &none).len(), 1);
+}
+
+/// A stored exchange's input, which these tests write as text.
+fn text_of(input: RunInput) -> String {
+    match input {
+        RunInput::Text(text) => text,
+        RunInput::Parts(_) => panic!("a text input"),
+    }
 }

@@ -19,7 +19,7 @@ pub struct ProviderData {
     pub data: Value,
 }
 
-/// A part of a user message.
+/// A part of a user message or of tool content: text, an image or a file. Untrusted content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 #[non_exhaustive]
@@ -29,6 +29,115 @@ pub enum UserPart {
         /// The text.
         text: String,
     },
+    /// An image.
+    Image(#[serde(deserialize_with = "one_source")] ImagePart),
+    /// A file.
+    File(#[serde(deserialize_with = "one_source")] FilePart),
+}
+
+/// An image (`image/png`, `image/jpeg`, `image/gif` or `image/webp`), inline as padded base64
+/// `data` or by an absolute `https:` `url` that the provider fetches; lugos never fetches it.
+/// Exactly one of `data` and `url` is set: reading a part with both or neither is an error.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImagePart {
+    /// The media type.
+    pub media_type: String,
+    /// The bytes, as padded base64 without a `data:` prefix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<String>,
+    /// The URL the provider fetches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// A PDF (`application/pdf`), inline or by URL as an [`ImagePart`] is, with an optional
+/// `filename`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FilePart {
+    /// The media type.
+    pub media_type: String,
+    /// The file's name, never empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filename: Option<String>,
+    /// The bytes, as padded base64 without a `data:` prefix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<String>,
+    /// The URL the provider fetches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// A media part's two sources, of which exactly one is set.
+pub(crate) trait Sources {
+    fn sources(&self) -> (&Option<String>, &Option<String>);
+}
+
+impl Sources for ImagePart {
+    fn sources(&self) -> (&Option<String>, &Option<String>) {
+        (&self.data, &self.url)
+    }
+}
+
+impl Sources for FilePart {
+    fn sources(&self) -> (&Option<String>, &Option<String>) {
+        (&self.data, &self.url)
+    }
+}
+
+/// Reads a media part, refusing one with both or neither of `data` and `url` (divergence D-2).
+fn one_source<'de, D: Deserializer<'de>, P: Deserialize<'de> + Sources>(
+    deserializer: D,
+) -> Result<P, D::Error> {
+    let part = P::deserialize(deserializer)?;
+    match part.sources() {
+        (Some(_), None) | (None, Some(_)) => Ok(part),
+        (data, _) => Err(serde::de::Error::custom(format!(
+            "a part holds exactly one of data and url, not {}",
+            if data.is_some() { "both" } else { "neither" }
+        ))),
+    }
+}
+
+/// What a run starts from: a text, or the parts of its user message. Its JSON form is the string
+/// or the list of parts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RunInput {
+    /// A text: one text part.
+    Text(String),
+    /// The parts of the user message.
+    Parts(Vec<UserPart>),
+}
+
+impl RunInput {
+    /// The parts of the user message: a text is one text part.
+    #[must_use]
+    pub fn parts(&self) -> Vec<UserPart> {
+        match self {
+            Self::Text(text) => vec![UserPart::Text { text: text.clone() }],
+            Self::Parts(parts) => parts.clone(),
+        }
+    }
+}
+
+impl From<&str> for RunInput {
+    fn from(text: &str) -> Self {
+        Self::Text(text.to_owned())
+    }
+}
+
+impl From<String> for RunInput {
+    fn from(text: String) -> Self {
+        Self::Text(text)
+    }
+}
+
+impl From<Vec<UserPart>> for RunInput {
+    fn from(parts: Vec<UserPart>) -> Self {
+        Self::Parts(parts)
+    }
 }
 
 /// A part of an assistant message.

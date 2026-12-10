@@ -34,6 +34,7 @@ fn error(call_id: &str, name: &str, code: &str, message: &str) -> ToolResult {
         name: name.to_owned(),
         kind: ToolResultKind::Error,
         output: json!({ "code": code, "message": message }),
+        content: None,
     }
 }
 
@@ -43,6 +44,7 @@ fn value(call_id: &str, name: &str, output: Value) -> ToolResult {
         name: name.to_owned(),
         kind: ToolResultKind::Value,
         output,
+        content: None,
     }
 }
 

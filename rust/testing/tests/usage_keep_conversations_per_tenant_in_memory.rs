@@ -28,11 +28,7 @@ impl Clock for Now {
 }
 
 fn exchange(run_id: &str, input: &str, output: &str) -> ConversationExchange {
-    ConversationExchange {
-        run_id: run_id.to_owned(),
-        input: input.to_owned(),
-        output: json!(output),
-    }
+    ConversationExchange { run_id: run_id.to_owned(), input: input.into(), output: json!(output) }
 }
 
 /// given a memory conversation store with a clock, when two tenants append, list, prune and

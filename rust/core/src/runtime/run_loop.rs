@@ -8,6 +8,7 @@
 
 use super::agent::{Definition, RunOptions};
 use super::run_handle::Emitter;
+use crate::domain::content::parts_problem;
 use crate::domain::decision::Decision;
 use crate::domain::errors::{ErrorCode, LugosError, SerializableError};
 use crate::domain::journal::{Save, SettledOutcome, ToolOutcome};
@@ -356,6 +357,7 @@ fn usage_of(outcome: &mut ToolOutcome) -> &mut Option<PartialUsage> {
     match outcome {
         ToolOutcome::Settled(
             SettledOutcome::Returned { usage, .. }
+            | SettledOutcome::Attached { usage, .. }
             | SettledOutcome::Coded { usage, .. }
             | SettledOutcome::Threw { usage, .. },
         )
@@ -416,6 +418,17 @@ async fn outcome<C>(
             let (code, message) = (error.code, error.message);
             ToolOutcome::Settled(SettledOutcome::Coded { code, message, usage: None })
         }
+        // Faulty tool content fails the tool call as the reference's `TypeError` does.
+        ToolOutput::Content { content, output } => match parts_problem(&content, "tool content") {
+            Some(message) => {
+                let error = SerializableError { name: "TypeError".to_owned(), message, code: None };
+                ToolOutcome::Settled(SettledOutcome::Threw { error, usage: None })
+            }
+            None => {
+                let value = output;
+                ToolOutcome::Settled(SettledOutcome::Attached { value, content, usage: None })
+            }
+        },
         // A returned ask interrupts like a static elicitation; `after_tool` never sees it.
         ToolOutput::Elicitation(asked) => ToolOutcome::Approval {
             request_id: ids.next_id(),

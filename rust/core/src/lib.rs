@@ -82,7 +82,7 @@ mod domain;
 mod ports;
 mod runtime;
 
-pub use domain::budget::Budget;
+pub use domain::budget::{Budget, MEDIA_TOKENS};
 pub use domain::decision::{
     ApprovalAnswer, ApprovalRequest, Approvals, Decision, DenialAction, Elicitation, HookName,
     OutcomeUnknown,
@@ -92,10 +92,13 @@ pub use domain::events::{AgentEvent, StopReason};
 pub use domain::filter::{Filter, FilterClause, matches_filter};
 pub use domain::journal::{JournalEntry, RunEnd, Save, SettledOutcome, ToolOutcome};
 pub use domain::json::{JsonSchema, json_text};
-pub use domain::messages::{AssistantPart, History, Message, ProviderData, ToolPart, UserPart};
+pub use domain::messages::{
+    AssistantPart, FilePart, History, ImagePart, Message, ProviderData, RunInput, ToolPart,
+    UserPart,
+};
 pub use domain::model_call::{
     FinishReason, ModelRequest, ModelStreamPart, NamedTool, PreparedRequest, ResponseFormat,
-    ToolChoice, ToolSpec, UnifiedFinishReason, request_byte_length,
+    ToolChoice, ToolSpec, UnifiedFinishReason, request_byte_length, request_byte_length_with,
 };
 pub use domain::run_result::RunResult;
 pub use domain::run_state::StreamText;
@@ -124,7 +127,7 @@ pub use ports::run_store::{
     Written,
 };
 pub use ports::signal::{AbortController, AbortSignal};
-pub use ports::tool::{Tool, ToolContext, ToolOutput};
+pub use ports::tool::{Tool, ToolContext, ToolOutput, is_tool_content, tool_content};
 pub use ports::transcription::{
     TranscriptionPort, TranscriptionRequest, TranscriptionResponse, TranscriptionSegment,
 };

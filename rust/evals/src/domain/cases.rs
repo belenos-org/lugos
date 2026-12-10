@@ -116,25 +116,25 @@ fn from_record(record: &RunRecord, id: Option<&str>) -> Result<RunCase, LugosErr
     let state = &record.state;
     // Without a conversation the run's input is its first user message, after any system message.
     // With one, stored exchanges come first, so only the state's own input is the run's.
-    let input = match &state.conversation {
-        Some(conversation) => conversation.input.clone(),
+    let parts = match &state.conversation {
+        Some(conversation) => conversation.input.parts(),
         None => state
             .messages
             .iter()
             .find_map(|message| match message {
-                Message::User { content } => Some(
-                    content
-                        .iter()
-                        .filter_map(|part| match part {
-                            UserPart::Text { text } => Some(text.as_str()),
-                            _ => None,
-                        })
-                        .collect::<String>(),
-                ),
+                Message::User { content } => Some(content.clone()),
                 _ => None,
             })
             .unwrap_or_default(),
     };
+    // Until cases of parts (M21 T9), a media part is refused, never dropped.
+    let input = parts
+        .iter()
+        .map(|part| match part {
+            UserPart::Text { text } => Ok(text.as_str()),
+            _ => Err(LugosError::config("caseFromRun reads no media part yet")),
+        })
+        .collect::<Result<String, LugosError>>()?;
     // Stored exchanges hold text only, so every tool-call part belongs to this run.
     let trajectory = state
         .messages

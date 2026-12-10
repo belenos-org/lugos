@@ -131,7 +131,7 @@ pub field lugos_governance::Forgotten::conversations: Vec<String>
 pub field lugos_governance::Forgotten::runs: Vec<String>
 pub fn lugos_governance::AuditOptions::new(sink: impl Fn(AuditEntry) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync + 'static, clock: Arc<dyn Clock>) -> Self
 pub fn lugos_governance::AuditedAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
-pub fn lugos_governance::AuditedAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
+pub fn lugos_governance::AuditedAgent::run(&self, input: impl Into<RunInput>, options: RunOptions<C>) -> Result<AuditedRunHandle, LugosError>
 pub fn lugos_governance::AuditedDesk::durable_run(&self) -> Result<Arc<dyn SavePort>, LugosError>
 pub fn lugos_governance::KeyRing::by_id<'a>(&'a self, id: &'a str, scope: &'a ScopeShape) -> BoxFuture<'a, Result<Option<[u8; 32]>, BoxError>>
 pub fn lugos_governance::KeyRing::current<'a>(&'a self, scope: &'a ScopeShape) -> BoxFuture<'a, Result<CurrentKey, BoxError>>

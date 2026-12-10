@@ -9,7 +9,7 @@
 mod support;
 
 use futures::executor::block_on;
-use lugos_core::ConversationExchange;
+use lugos_core::{ConversationExchange, RunInput};
 use lugos_governance::{EncryptOptions, ManagedConversationStoreShape, encrypted};
 use lugos_hitl::ScopeShape;
 use serde_json::{Value, json};
@@ -32,7 +32,7 @@ fn distinct_ivs() {
         for index in 0..500 {
             let exchange = ConversationExchange {
                 run_id: format!("r{index}"),
-                input: "the same input".to_owned(),
+                input: "the same input".into(),
                 output: json!("the same output"),
             };
             store.append("c", exchange, &none).await.expect("appended");
@@ -41,7 +41,8 @@ fn distinct_ivs() {
     let stored = block_on(database.load("c", 1_000, &none)).expect("loaded");
     let mut ivs = BTreeSet::new();
     for exchange in &stored {
-        let input: Value = serde_json::from_str(&exchange.input).expect("an envelope's text");
+        let RunInput::Text(text) = &exchange.input else { panic!("a sealed input is a text") };
+        let input: Value = serde_json::from_str(text).expect("an envelope's text");
         for envelope in [&input, &exchange.output] {
             let iv = unbase64url(envelope["iv"].as_str().expect("an IV"));
             assert_eq!(iv.len(), 12);

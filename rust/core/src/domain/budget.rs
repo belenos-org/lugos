@@ -16,13 +16,19 @@ pub struct Budget {
     pub max_input_tokens: Option<u64>,
     /// The most output tokens of the whole run.
     pub max_output_tokens: Option<u64>,
+    /// What the input bound counts for each image or file part, [`MEDIA_TOKENS`] when `None`: an
+    /// estimate, since an image can cost more and a long PDF much more.
+    pub media_tokens: Option<u64>,
 }
+
+/// The input tokens a media part counts for when the budget sets no `media_tokens`.
+pub const MEDIA_TOKENS: u64 = 2000;
 
 impl Budget {
     /// A budget of `max_steps` steps and no token limit.
     #[must_use]
     pub fn new(max_steps: u64) -> Self {
-        Self { max_steps, max_input_tokens: None, max_output_tokens: None }
+        Self { max_steps, max_input_tokens: None, max_output_tokens: None, media_tokens: None }
     }
 }
 
@@ -36,4 +42,9 @@ pub(crate) fn output_allowance(budget: &Budget, used: &Usage, input_bound: u64) 
         }
     }
     budget.max_output_tokens.map(|max| max.saturating_sub(used.output_tokens))
+}
+
+/// What the input bound counts for each media part of a run under `budget`.
+pub(crate) fn media_tokens(budget: &Budget) -> u64 {
+    budget.media_tokens.unwrap_or(MEDIA_TOKENS)
 }

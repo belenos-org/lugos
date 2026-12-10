@@ -6,6 +6,7 @@ use super::decision::Elicitation;
 use super::errors::SerializableError;
 use super::events::StopReason;
 use super::json::{present, required};
+use super::messages::UserPart;
 use super::run_state::{CheckpointPoint, SerializedRunState};
 use super::tool_call::{Effect, ToolErrorCode};
 use super::usage::PartialUsage;
@@ -15,12 +16,24 @@ use serde_json::Value;
 /// How a journaled tool call settled, with the usage the tool reported, if any.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum SettledOutcome {
     /// The tool returned a value.
     Returned {
         /// The value.
         #[serde(deserialize_with = "required")]
         value: Value,
+        /// The usage the tool reported.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<PartialUsage>,
+    },
+    /// The tool returned tool content, its parts checked.
+    Attached {
+        /// The JSON value.
+        #[serde(deserialize_with = "required")]
+        value: Value,
+        /// The parts.
+        content: Vec<UserPart>,
         /// The usage the tool reported.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         usage: Option<PartialUsage>,
@@ -83,6 +96,7 @@ impl SettledOutcome {
     pub fn usage(&self) -> Option<&PartialUsage> {
         match self {
             Self::Returned { usage, .. }
+            | Self::Attached { usage, .. }
             | Self::Coded { usage, .. }
             | Self::Threw { usage, .. } => usage.as_ref(),
         }

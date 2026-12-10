@@ -103,3 +103,28 @@ pinned Bun image from base `0088fa42`:
 |---|---|
 | the file list | `toEqual` on the generated paths: the nine files expected, `evals.json` missing |
 | `evals.json` | `toBeDefined` on the generated file: `undefined` |
+
+## Rust core (T7, `lugos-8op.8`)
+
+FR-PMD2 to FR-PMD6 and FR-PMD14's Rust half (ADR 0026 §2 to §4). The Rust tests ran with `cargo
+test -p lugos-core --test <file>` in the Rust 1.85.1 image, the check with `bun test
+./scripts/test/m20-rust.check.ts` there too. Each test was written against the new public types
+with their code as stubs: `parts_problem` returning `None`, `message_length` the plain JSON byte
+length, the reader of a media part with no source check, no end-tool rule, and `RunInput::parts`
+keeping the text parts only. The refusals that already held were observed red against a mutant.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD2 | rust | `rust/core/tests/acceptance_media.rs` (`FR-PMD2:`) | `RunInput::parts` as a stub keeping the text parts only | `0088fa42` | `assert_eq!` on the second request's messages: the system message and a user message holding only "What do these show?", against the five parts in order |
+| FR-PMD3 | rust | `rust/core/tests/conformance_media_parts.rs` (`FR-PMD3:`) | `parts_problem` as a stub (`None`) | `0088fa42` | `assert_eq!` on the case "an image image/svg+xml": `{"accepted": true}` against the reference's `LugosConfigError` "run input part 1: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not image/svg+xml" |
+| FR-PMD4 | rust | `rust/core/tests/acceptance_tool_content.rs` (`FR-PMD4:`) | `parts_problem` as a stub (`None`) and no end-tool rule in `settle` | `0088fa42` | `assert_eq!` on the kind of the `link` tool's result (a part with a url): `Content` against `Error` |
+| FR-PMD5 | rust | `rust/core/tests/unit_media_budget.rs` (`FR-PMD5:`) | `message_length` as a stub: the JSON byte length, media `data` included and no `media_tokens` | `0088fa42` | `assert_eq!` on `request_byte_length` of "request 1 of the lengths run": `1003` against the reference's `8635` |
+| FR-PMD6 | rust | `rust/core/tests/conformance_media_wire.rs` (`FR-PMD6:`) | the reader of a media part without its check of `data` and `url` | `0088fa42` | `expect_err` on the planted "a part with both data and url": it read; then, the check written, against a mutant whose `UserPart` and `ToolResultKind` take any other tag (`#[serde(other)]`), `expect_err` on "a part of type audio": it read as `{"type": "other"}` |
+| FR-PMD14 | rust | `scripts/test/m20-rust.check.ts` (`FR-PMD14:`) | the media parts, the content kind and the attached outcome in `rust/core`: the check rewritten, its reader planted on `rust/core` at the base | `0088fa42` | `toEqual` on the reader's verdicts: `user-image.json error` and `tool-content.json error` against `read` for both |
+
+The amended `FR-MED16:` test of the same check (the records derived with a part type `audio` and a
+tool result kind `x`) passed at the base, whose reader already refused them, and was observed red
+against the mutant above: `toEqual` on the verdicts, `audio.json read` and `kind.json read` against
+`error` for both. The M20 entries of the core (`media-input.test.ts`, the four acceptance entries
+and the two usage tests) are ported under `Ports: none` with their titles (ADR 0026 §7); they
+passed once the code above was written.

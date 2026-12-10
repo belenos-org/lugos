@@ -229,6 +229,7 @@ fn compaction_keeps_tool_calls_with_their_results() {
                         name: "t".to_owned(),
                         kind: ToolResultKind::Value,
                         output: json!(format!("result {n}.{call}")),
+                        content: None,
                     })
                 });
                 messages.push(Message::Tool { content: results.collect() });

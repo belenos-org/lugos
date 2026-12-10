@@ -21,7 +21,7 @@ fn cases() -> Vec<ContractCase> {
 }
 
 fn exchange(run_id: &str, input: &str, output: Value) -> ConversationExchange {
-    ConversationExchange { run_id: run_id.to_owned(), input: input.to_owned(), output }
+    ConversationExchange { run_id: run_id.to_owned(), input: input.into(), output }
 }
 
 /// it(name, run)

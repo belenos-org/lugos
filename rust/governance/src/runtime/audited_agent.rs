@@ -12,8 +12,8 @@ use crate::domain::audit::{AuditEntry, RunIds, event_entry, resume_entries};
 use futures::future::{BoxFuture, Either, select};
 use futures::stream::{BoxStream, Stream, StreamExt, unfold};
 use lugos_core::{
-    AbortController, Agent, AgentEvent, Approvals, LugosError, RunHandle, RunOptions, RunResult,
-    SerializedRunState,
+    AbortController, Agent, AgentEvent, Approvals, LugosError, RunHandle, RunInput, RunOptions,
+    RunResult, SerializedRunState,
 };
 use std::collections::VecDeque;
 use std::pin::Pin;
@@ -49,7 +49,7 @@ impl<C: Send + Sync + 'static> AuditedAgent<C> {
     /// The errors of [`Agent::run`].
     pub fn run(
         &self,
-        input: impl Into<String>,
+        input: impl Into<RunInput>,
         options: RunOptions<C>,
     ) -> Result<AuditedRunHandle, LugosError> {
         let (own, caller, options) = own_signal(options);

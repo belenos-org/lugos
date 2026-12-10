@@ -641,7 +641,7 @@ fn a_model_checkpoint_charges_its_worst_case() {
 fn a_created_checkpoint_loads_the_conversation() {
     let prior = ConversationExchange {
         run_id: "r0".to_owned(),
-        input: "Earlier?".to_owned(),
+        input: "Earlier?".into(),
         output: json!("Earlier."),
     };
     let build = || {

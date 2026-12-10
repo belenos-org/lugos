@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: CECILL-C
 //! What one model call sends and what its stream yields.
 
+use super::budget::MEDIA_TOKENS;
 use super::json::{JsonSchema, json_text, required};
-use super::messages::{History, ProviderData};
+use super::messages::{History, Message, ProviderData};
 use super::tool_call::ToolCall;
 use super::usage::ReportedUsage;
 use serde::{Deserialize, Serialize};
@@ -176,14 +177,44 @@ pub struct PreparedRequest {
     pub tools: Vec<ToolSpec>,
 }
 
-/// The UTF-8 byte length of the request's JSON text: the input-token upper bound of a model call.
+/// The input-token bound of a model call, counting bytes and media parts: the UTF-8 byte length
+/// of the request's JSON text, where each image or file part counts [`MEDIA_TOKENS`] instead of its
+/// base64 `data`; a URL part's own bytes still count. Text stays bytes, conservative for
+/// byte-level tokenizers; a media part's count is an estimate.
 #[must_use]
 pub fn request_byte_length(request: &ModelRequest) -> u64 {
-    let message_bytes = request.messages.iter().map(json_byte_length).sum();
+    request_byte_length_with(request, MEDIA_TOKENS)
+}
+
+/// [`request_byte_length`], each media part counting `media_tokens`.
+#[must_use]
+pub fn request_byte_length_with(request: &ModelRequest, media_tokens: u64) -> u64 {
+    let message_bytes = request.messages.iter().map(|m| message_length(m, media_tokens)).sum();
     request_bytes(request, message_bytes)
 }
 
-/// `request_byte_length(request)`, given the sum of the `json_byte_length` of its messages: they
+/// A message's share of the input bound: its JSON byte length with the `data` of each media part
+/// left out, plus `media_tokens` for each media part of a user message or of tool content.
+pub(crate) fn message_length(message: &Message, media_tokens: u64) -> u64 {
+    let Ok(mut value) = serde_json::to_value(message) else { return 0 };
+    let mut media = 0;
+    let is_tool = matches!(message, Message::Tool { .. });
+    let parts = value["content"].as_array_mut().into_iter().flatten();
+    // A user message's parts, or each tool result's content.
+    let parts = parts.flat_map(|part| match is_tool {
+        true => {
+            part.get_mut("content").and_then(Value::as_array_mut).into_iter().flatten().collect()
+        }
+        false => vec![part],
+    });
+    for part in parts.filter(|part| part["type"] == "image" || part["type"] == "file") {
+        part.as_object_mut().map(|fields| fields.remove("data"));
+        media += 1;
+    }
+    json_text(&value).len() as u64 + media * media_tokens
+}
+
+/// `request_byte_length(request)`, given the sum of the `message_length` of its messages: they
 /// are not serialized again, so the work does not grow with the transcript.
 pub(crate) fn request_bytes(request: &ModelRequest, message_bytes: u64) -> u64 {
     let rest = ModelRequest {

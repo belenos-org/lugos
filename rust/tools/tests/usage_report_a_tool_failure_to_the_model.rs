@@ -86,6 +86,7 @@ fn a_coded_error_reaches_the_model_unchanged() {
         name: "fetch_coded".to_owned(),
         kind: ToolResultKind::Error,
         output: plain,
+        content: None,
     };
     assert_eq!(results[0], first);
     assert_eq!((results[1].call_id.as_str(), results[1].kind), ("call-2", ToolResultKind::Error));

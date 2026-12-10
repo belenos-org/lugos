@@ -298,7 +298,7 @@ fn canaries() {
             store.1.answer("q2", 0, approved, &none).await.expect("answered");
             let exchange = ConversationExchange {
                 run_id: "r1".to_owned(),
-                input: "CANARY-IN".to_owned(),
+                input: "CANARY-IN".into(),
                 output: json!({ "text": "CANARY-OUT" }),
             };
             store.2.append("c1", exchange, &none).await.expect("appended");

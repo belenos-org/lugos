@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: CECILL-C
 //! The state of a run: the state machine's, and its serialized form, from which it resumes.
 
-use super::budget::Budget;
+use super::budget::{Budget, media_tokens};
 use super::decision::{ApprovalRequest, HookName};
 use super::journal::JournalEntry;
 use super::json::required;
-use super::messages::{AssistantPart, History, Message, ProviderData};
-use super::model_call::{FinishReason, ResponseFormat, ToolChoice, ToolSpec, json_byte_length};
+use super::messages::{AssistantPart, History, Message, ProviderData, RunInput};
+use super::model_call::{FinishReason, ResponseFormat, ToolChoice, ToolSpec, message_length};
 use super::tool_call::{ToolCall, ToolResult};
 use super::transition::Command;
 use super::usage::{ReportedUsage, Usage};
@@ -15,14 +15,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// One finished run of a conversation: its input text and its decided output.
+/// One finished run of a conversation: its input, a text or parts, and its decided output.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConversationExchange {
     /// The run's id.
     pub run_id: String,
-    /// The run's input text.
-    pub input: String,
+    /// The run's input.
+    pub input: RunInput,
     /// The run's output.
     #[serde(deserialize_with = "required")]
     pub output: Value,
@@ -48,13 +48,13 @@ pub struct EndOutput {
     pub value: Value,
 }
 
-/// The conversation a run belongs to, and its input text.
+/// The conversation a run belongs to, and its input.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunConversation {
     /// The conversation's id.
     pub id: String,
-    /// The run's input text.
-    pub input: String,
+    /// The run's input.
+    pub input: RunInput,
 }
 
 /// The save point a checkpoint was written at.
@@ -208,7 +208,7 @@ pub struct RunState {
     pub started_at: u64,
     /// The transcript.
     pub messages: History,
-    /// The sum of the JSON byte lengths of `messages`, so that a step's work stays constant.
+    /// The sum of the `message_length` of `messages`, so that a step's work stays constant.
     pub message_bytes: u64,
     /// The current step.
     pub step: u64,
@@ -224,7 +224,7 @@ pub struct RunState {
     pub offered: Option<Vec<String>>,
     /// The end tool's last kept value in the batch.
     pub end_output: Option<EndValue>,
-    /// The conversation the run belongs to, and its input text, appended when it ends.
+    /// The conversation the run belongs to, and its input, appended when it ends.
     pub conversation: Option<RunConversation>,
     /// The current batch, in call order.
     pub batch: Vec<ToolCall>,
@@ -252,7 +252,10 @@ pub fn initial_run_state(agent: &str, messages: Vec<Message>, setup: Setup) -> R
         run_id: String::new(),
         agent: agent.to_owned(),
         started_at: 0,
-        message_bytes: messages.iter().map(json_byte_length).sum(),
+        message_bytes: messages
+            .iter()
+            .map(|m| message_length(m, media_tokens(&setup.budget)))
+            .sum(),
         messages: messages.into(),
         step: 0,
         usage: Usage::default(),

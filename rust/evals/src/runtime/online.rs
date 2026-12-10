@@ -11,8 +11,8 @@ use crate::domain::score::{EvalCase, NotScoredCode, ScoreResult, ScorerInput};
 use futures::future::{BoxFuture, FutureExt};
 use futures::stream::{FuturesUnordered, Stream, StreamExt};
 use lugos_core::{
-    Agent, AgentEvent, Approvals, BoxError, Clock, LugosError, RunHandle, RunOptions, RunResult,
-    SerializedRunState,
+    Agent, AgentEvent, Approvals, BoxError, Clock, LugosError, RunHandle, RunInput, RunOptions,
+    RunResult, SerializedRunState,
 };
 use std::collections::BTreeMap;
 use std::pin::Pin;
@@ -163,7 +163,7 @@ impl<C: Send + Sync + 'static> ScoredAgent<C> {
     /// The errors of [`Agent::run`].
     pub fn run(
         &self,
-        input: impl Into<String>,
+        input: impl Into<RunInput>,
         options: RunOptions<C>,
     ) -> Result<ScoredRunHandle, LugosError> {
         Ok(self.wrap(self.agent.run(input, options)?))

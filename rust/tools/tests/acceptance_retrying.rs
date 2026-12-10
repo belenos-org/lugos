@@ -213,6 +213,7 @@ fn an_idempotent_tool_is_retried_with_the_same_context() {
         name: "reserve".to_owned(),
         kind: ToolResultKind::Value,
         output: value,
+        content: None,
     };
     assert_eq!(results_in(&events), [reserved]);
     let contexts = contexts.lock().expect("unpoisoned");

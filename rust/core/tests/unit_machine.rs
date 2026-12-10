@@ -303,17 +303,17 @@ fn scenarios() -> Vec<(&'static str, Value)> {
 
     // A conversation run: history loaded before the input, the exchange appended.
     let mut conversing = initial_run_state("a", vec![system(), user("Hi")], setup());
-    conversing.conversation = Some(RunConversation { id: "c".to_owned(), input: "Hi".to_owned() });
+    conversing.conversation = Some(RunConversation { id: "c".to_owned(), input: "Hi".into() });
     let mut s = Shell::new(conversing, vec![text_turn(&["Done."], 10, 5)]);
     s.history = vec![
         ConversationExchange {
             run_id: "r0".to_owned(),
-            input: "Before".to_owned(),
+            input: "Before".into(),
             output: json!({ "n": 1 }),
         },
         ConversationExchange {
             run_id: "r1".to_owned(),
-            input: "Then".to_owned(),
+            input: "Then".into(),
             output: json!("text"),
         },
     ];

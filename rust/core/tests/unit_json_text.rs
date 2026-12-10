@@ -22,8 +22,13 @@ use support::{ScriptedModel, settings, text};
 #[test]
 fn request_byte_length_counts_the_reference_text_of_numbers() {
     let output = json!({ "n": 1.0, "big": 1e16, "small": 1e-7, "i": 1_u64 << 60 });
-    let result =
-        ToolResult { call_id: "c1".into(), name: "f".into(), kind: ToolResultKind::Value, output };
+    let result = ToolResult {
+        call_id: "c1".into(),
+        name: "f".into(),
+        kind: ToolResultKind::Value,
+        output,
+        content: None,
+    };
     let mut request = ModelRequest::default();
     request.messages = vec![Message::Tool { content: vec![ToolPart::ToolResult(result)] }].into();
     assert_eq!(request_byte_length(&request), 247);

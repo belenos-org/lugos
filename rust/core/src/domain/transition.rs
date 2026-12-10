@@ -3,7 +3,7 @@
 //! The pure agent loop: every decision on run state and event order is taken here (ADR 0003).
 //! The runtime's shell executes the commands and feeds their outcomes back as inputs.
 
-use super::budget::{Budget, output_allowance};
+use super::budget::{Budget, media_tokens, output_allowance};
 use super::decision::{
     ApprovalAnswer, ApprovalRequest, Approvals, Decision, HookName, OutcomeUnknown,
 };
@@ -14,7 +14,7 @@ use super::json::json_text;
 use super::messages::{AssistantPart, Message, ToolPart, UserPart};
 use super::model_call::{
     ModelRequest, ModelStreamPart, PreparedRequest, ResponseFormat, UnifiedFinishReason,
-    json_byte_length, request_byte_length, request_bytes,
+    message_length, request_byte_length_with, request_bytes,
 };
 use super::run_state::{
     CheckpointPoint, ConversationExchange, EndValue, Reply, RunState, Status, StreamText,
@@ -593,7 +593,7 @@ fn next_call(
     };
     let input_tokens = match prepared {
         None => request_bytes(&request, state.message_bytes),
-        Some(_) => request_byte_length(&request),
+        Some(_) => request_byte_length_with(&request, media_tokens(budget)),
     };
     let allowed = output_allowance(budget, &state.usage, input_tokens);
     if allowed == Some(0) {
@@ -930,7 +930,7 @@ fn with_feedback(state: RunState, feedback: String) -> RunState {
 }
 
 fn with_message(mut state: RunState, message: Message) -> RunState {
-    state.message_bytes += json_byte_length(&message);
+    state.message_bytes += message_length(&message, media_tokens(&state.setup.budget));
     state.messages.to_mut().push(message);
     state
 }
@@ -943,6 +943,7 @@ fn decided_result(call: &ToolCall, decision: &Decision) -> ToolResult {
             name: call.name.clone(),
             kind: ToolResultKind::Value,
             output: Value::String(feedback.clone()),
+            content: None,
         },
         Decision::Deny { reason } => denied(call, reason.clone()),
         _ => denied(call, String::new()),
@@ -955,6 +956,7 @@ fn denied(call: &ToolCall, message: String) -> ToolResult {
         name: call.name.clone(),
         kind: ToolResultKind::Denied,
         output: json!({ "code": "denied", "message": message }),
+        content: None,
     }
 }
 
@@ -1168,21 +1170,29 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
             return settled_result(state, index, call, result, None);
         }
     };
+    let output = |value: Value| match state.edits.get(&call.call_id) {
+        Some(edited) => json!({ "editedInput": edited, "output": value }),
+        None => value,
+    };
+    let ends = Some(&call.name) == state.setup.end_on.as_ref();
     let (result, end) = match result {
         SettledOutcome::Returned { value, .. } => {
             // Only a value the end tool returned can end the run; `after_tool` still decides last.
-            let end = (Some(&call.name) == state.setup.end_on.as_ref()).then(|| value.clone());
-            let output = match state.edits.get(&call.call_id) {
-                Some(edited) => json!({ "editedInput": edited, "output": value }),
-                None => value,
-            };
-            let result = ToolResult {
-                call_id: call.call_id.clone(),
-                name: call.name.clone(),
-                kind: ToolResultKind::Value,
-                output,
-            };
-            (result, end)
+            let end = ends.then(|| value.clone());
+            let (call_id, name) = (call.call_id.clone(), call.name.clone());
+            let kind = ToolResultKind::Value;
+            (ToolResult { call_id, name, kind, output: output(value), content: None }, end)
+        }
+        // The end tool's value is the run's output, which is JSON: tool content cannot be one.
+        SettledOutcome::Attached { .. } if ends => {
+            let message = "the end tool cannot return tool content: the run output is JSON";
+            (error_result(&call, ToolErrorCode::ToolFailed, message.to_owned()), None)
+        }
+        SettledOutcome::Attached { value, content, .. } => {
+            let (call_id, name) = (call.call_id.clone(), call.name.clone());
+            let kind = ToolResultKind::Content;
+            let content = Some(content);
+            (ToolResult { call_id, name, kind, output: output(value), content }, None)
         }
         SettledOutcome::Coded { code, message, .. } => (error_result(&call, code, message), None),
         SettledOutcome::Threw { error, .. } => {
@@ -1309,11 +1319,12 @@ fn error_result(call: &ToolCall, code: ToolErrorCode, message: String) -> ToolRe
         name: call.name.clone(),
         kind: ToolResultKind::Error,
         output: json!({ "code": code, "message": message }),
+        content: None,
     }
 }
 
 /// Places the loaded exchanges after the system message and before the run's input: a user
-/// message, then an assistant message holding a string output as is, any other as its JSON text.
+/// message holding a text input as one text part and parts as they are, then an assistant message holding a string output as is, any other as its JSON text.
 fn with_history(mut state: RunState, exchanges: &[ConversationExchange]) -> RunState {
     let history: Vec<Message> = exchanges
         .iter()
@@ -1321,12 +1332,13 @@ fn with_history(mut state: RunState, exchanges: &[ConversationExchange]) -> RunS
             let answer =
                 exchange.output.as_str().map_or_else(|| json_text(&exchange.output), str::to_owned);
             [
-                Message::User { content: vec![UserPart::Text { text: exchange.input.clone() }] },
+                Message::User { content: exchange.input.parts() },
                 Message::Assistant { content: vec![AssistantPart::Text { text: answer }] },
             ]
         })
         .collect();
-    state.message_bytes += history.iter().map(json_byte_length).sum::<u64>();
+    let media = media_tokens(&state.setup.budget);
+    state.message_bytes += history.iter().map(|m| message_length(m, media)).sum::<u64>();
     let at = state.messages.len().saturating_sub(1);
     state.messages.to_mut().splice(at..at, history);
     state

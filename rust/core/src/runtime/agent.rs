@@ -7,10 +7,11 @@ use super::ids::RandomIds;
 use super::run_handle::{Emitter, RunHandle};
 use super::run_loop::{Loop, run_loop};
 use crate::domain::budget::Budget;
+use crate::domain::content::parts_problem;
 use crate::domain::decision::{ApprovalAnswer, ApprovalRequest, Approvals, HookName};
 use crate::domain::errors::LugosError;
 use crate::domain::json::JsonSchema;
-use crate::domain::messages::{Message, UserPart};
+use crate::domain::messages::{Message, RunInput};
 use crate::domain::model_call::{ResponseFormat, ToolChoice};
 use crate::domain::run_state::{
     CheckpointPoint, RunConversation, RunState, SerializedRunState, Setup, StreamText,
@@ -206,24 +207,31 @@ impl<C: Send + Sync + 'static> Agent<C> {
         &self.0.name
     }
 
-    /// Starts a run on `input`; nothing happens until its handle is polled.
+    /// Starts a run on `input`, a text or the parts of the user message; nothing happens until
+    /// its handle is polled.
     ///
     /// # Errors
     ///
-    /// A `config_invalid` error for a per-run model of another id, or a conversation without an
-    /// id or with `last` 0.
+    /// A `config_invalid` error for a faulty part, naming its index and rule, a per-run model of
+    /// another id, or a conversation without an id or with `last` 0.
     pub fn run(
         &self,
-        input: impl Into<String>,
+        input: impl Into<RunInput>,
         options: RunOptions<C>,
     ) -> Result<RunHandle, LugosError> {
         let input = input.into();
+        if let Some(problem) = match &input {
+            RunInput::Parts(parts) => parts_problem(parts, "run input"),
+            RunInput::Text(_) => None,
+        } {
+            return Err(LugosError::config(problem));
+        }
         let definition = &self.0;
         let mut messages = Vec::new();
         if let Some(instructions) = &definition.instructions {
             messages.push(Message::System { content: instructions.clone() });
         }
-        messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });
+        messages.push(Message::User { content: input.parts() });
         let mut state = initial_run_state(&definition.name, messages, definition.setup.clone());
         if let Some(conversation) = &options.conversation {
             match &conversation.id {

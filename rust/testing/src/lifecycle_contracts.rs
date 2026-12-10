@@ -752,7 +752,7 @@ where
 }
 
 fn exchange(run_id: &str, text: &str) -> ConversationExchange {
-    ConversationExchange { run_id: run_id.to_owned(), input: text.to_owned(), output: json!(text) }
+    ConversationExchange { run_id: run_id.to_owned(), input: text.into(), output: json!(text) }
 }
 
 fn conversation_write<'a, S: ManagedConversationStoreShape>(

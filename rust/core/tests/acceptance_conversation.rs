@@ -74,7 +74,7 @@ fn result(agent: &Agent, input: &str, options: RunOptions) -> RunResult {
 }
 
 fn exchange(run_id: &str, input: &str, output: Value) -> ConversationExchange {
-    ConversationExchange { run_id: run_id.to_owned(), input: input.to_owned(), output }
+    ConversationExchange { run_id: run_id.to_owned(), input: input.into(), output }
 }
 
 fn approved(state: &SerializedRunState) -> Approvals {
@@ -359,7 +359,10 @@ fn loaded_history_and_store_failures() {
             .iter()
             .flat_map(|exchange| {
                 let output = exchange.output.as_str().expect("text");
-                [said("user", &exchange.input), said("assistant", output)]
+                [
+                    json!({ "role": "user", "content": exchange.input.parts() }),
+                    said("assistant", output),
+                ]
             })
             .collect()
     };

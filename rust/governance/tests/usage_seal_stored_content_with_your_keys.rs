@@ -98,11 +98,7 @@ impl ManagedConversationStoreShape for Database {
 }
 
 fn exchange(run_id: &str, input: &str, output: &str) -> ConversationExchange {
-    ConversationExchange {
-        run_id: run_id.to_owned(),
-        input: input.to_owned(),
-        output: json!(output),
-    }
+    ConversationExchange { run_id: run_id.to_owned(), input: input.into(), output: json!(output) }
 }
 
 /// given a conversation store wrapped with encrypted and a key ring that rotates, when exchanges

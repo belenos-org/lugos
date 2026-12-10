@@ -37,7 +37,7 @@ pub(crate) fn from_json<T: DeserializeOwned>(value: Value) -> Result<T, String> 
 fn exchange(run_id: &str, output: Value) -> ConversationExchange {
     ConversationExchange {
         run_id: run_id.to_owned(),
-        input: format!("question of {run_id}"),
+        input: format!("question of {run_id}").into(),
         output,
     }
 }

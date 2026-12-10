@@ -399,6 +399,7 @@ const NEW_EXPORTS: Readonly<
       'MEDIA_TOKENS',
       'RunInput',
       'is_tool_content',
+      'request_byte_length_with',
       'tool_content',
     ],
   },
@@ -482,9 +483,10 @@ const NEW_MEMBERS: readonly {
   {
     what: 'Rust: request_byte_length’s option',
     usage: 'rust/core',
-    shown: /request_byte_length\(/,
+    // Rust has no optional argument: the option is `request_byte_length_with` (M21 T7).
+    shown: /request_byte_length_with\(/,
     api: 'rust/api/core.txt',
-    named: /request_byte_length\([^\n]*\bmedia_tokens\b/,
+    named: /request_byte_length_with\([^\n]*\bmedia_tokens\b/,
   },
 ]
 
@@ -962,7 +964,7 @@ describe('M21 evidence', () => {
               'Budget(media_tokens=0)',
               'request_byte_length(request, media_tokens=0)',
               'ToolResultKind::Content SettledOutcome::Attached ProviderErrorCode::MappingUnsupported',
-              'media_tokens request_byte_length(',
+              'media_tokens request_byte_length_with(',
             ].join('\n'),
       api: (path) =>
         path === 'python/api/provider-http.pyi'
@@ -973,7 +975,7 @@ describe('M21 evidence', () => {
               'def compaction(*, media_tokens: int = ...)',
               'def request_byte_length(request, *, media_tokens: int = ...)',
               'pub field lugos_core::Budget::media_tokens: u64',
-              'pub fn lugos_core::request_byte_length(request: &ModelRequest, media_tokens: u64) -> u64',
+              'pub fn lugos_core::request_byte_length_with(request: &ModelRequest, media_tokens: u64) -> u64',
             ].join('\n'),
     }
     expect(usageProblems(planted, false)).toEqual([

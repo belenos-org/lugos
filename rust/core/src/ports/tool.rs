@@ -5,6 +5,7 @@
 use super::BoxError;
 use super::signal::AbortSignal;
 use crate::domain::decision::Elicitation;
+use crate::domain::messages::UserPart;
 use crate::domain::model_call::ToolSpec;
 use crate::domain::tool_call::{Effect, ToolElicitation, ToolError};
 use crate::domain::usage::PartialUsage;
@@ -82,7 +83,8 @@ impl<C> Clone for ToolContext<C> {
     }
 }
 
-/// What a tool's `execute` returns: a value, a coded error, or a question for the user.
+/// What a tool's `execute` returns: a value, a coded error, a question for the user, or tool
+/// content.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum ToolOutput {
@@ -92,6 +94,27 @@ pub enum ToolOutput {
     Error(ToolError),
     /// A question: the run is interrupted, and an approved resume runs the call again.
     Elicitation(ToolElicitation),
+    /// Tool content, made by [`tool_content`]: a result of kind `content`.
+    Content {
+        /// The inline parts.
+        content: Vec<UserPart>,
+        /// The JSON value.
+        output: Value,
+    },
+}
+
+/// What a tool returns to give the model text, images or PDFs besides its JSON `output`. Its
+/// parts are inline only: a `url` part, a faulty part or tool content from the end tool gives a
+/// `tool_failed` result.
+#[must_use]
+pub fn tool_content(content: Vec<UserPart>, output: Value) -> ToolOutput {
+    ToolOutput::Content { content, output }
+}
+
+/// True for tool content, as [`tool_content`] makes it.
+#[must_use]
+pub fn is_tool_content(output: &ToolOutput) -> bool {
+    matches!(output, ToolOutput::Content { .. })
 }
 
 impl From<Value> for ToolOutput {

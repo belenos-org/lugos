@@ -68,6 +68,7 @@ fn the_todo_list_is_replaced_and_parallel_calls_are_denied() {
         name: "write_todos".to_owned(),
         kind: ToolResultKind::Value,
         output: output.clone(),
+        content: None,
     };
     assert_eq!(results[..2], [value("c1", &three), value("c2", &two)]);
     let kinds: Vec<(&str, ToolResultKind)> =

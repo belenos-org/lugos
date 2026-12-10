@@ -10,14 +10,18 @@
 #[must_use] pub fn lugos_core::Middleware::hooks(&self) -> Vec<HookName>
 #[must_use] pub fn lugos_core::OutputSchema::of<T: DeserializeOwned>(schema: JsonSchema) -> Self
 #[must_use] pub fn lugos_core::PartialUsage::add(&self, other: &Self) -> Self
+#[must_use] pub fn lugos_core::RunInput::parts(&self) -> Vec<UserPart>
 #[must_use] pub fn lugos_core::SettledOutcome::usage(&self) -> Option<&PartialUsage>
 #[must_use] pub fn lugos_core::ToolElicitation::new(elicitation: Elicitation) -> Self
 #[must_use] pub fn lugos_core::ToolElicitation::with_carry(self, carry: Value) -> Self
 #[must_use] pub fn lugos_core::ToolOutcome::usage(&self) -> Option<&PartialUsage>
 #[must_use] pub fn lugos_core::Usage::add(&self, other: &Self) -> Self
+#[must_use] pub fn lugos_core::is_tool_content(output: &ToolOutput) -> bool
 #[must_use] pub fn lugos_core::json_text(value: &Value) -> String
 #[must_use] pub fn lugos_core::matches_filter(metadata: &Map<String, Value>, filter: &[FilterClause]) -> bool
 #[must_use] pub fn lugos_core::request_byte_length(request: &ModelRequest) -> u64
+#[must_use] pub fn lugos_core::request_byte_length_with(request: &ModelRequest, media_tokens: u64) -> u64
+#[must_use] pub fn lugos_core::tool_content(content: Vec<UserPart>, output: Value) -> ToolOutput
 #[non_exhaustive] pub enum lugos_core::AgentEvent
 #[non_exhaustive] pub enum lugos_core::AssistantPart
 #[non_exhaustive] pub enum lugos_core::Effect
@@ -26,11 +30,13 @@
 #[non_exhaustive] pub enum lugos_core::Message
 #[non_exhaustive] pub enum lugos_core::ModelStreamPart
 #[non_exhaustive] pub enum lugos_core::Save
+#[non_exhaustive] pub enum lugos_core::SettledOutcome
 #[non_exhaustive] pub enum lugos_core::StopReason
 #[non_exhaustive] pub enum lugos_core::ToolErrorCode
 #[non_exhaustive] pub enum lugos_core::ToolOutcome
 #[non_exhaustive] pub enum lugos_core::ToolOutput
 #[non_exhaustive] pub enum lugos_core::ToolPart
+#[non_exhaustive] pub enum lugos_core::ToolResultKind
 #[non_exhaustive] pub enum lugos_core::UnifiedFinishReason
 #[non_exhaustive] pub enum lugos_core::UserPart
 #[non_exhaustive] pub struct lugos_core::AgentOptions<C = ()> { … }
@@ -71,9 +77,11 @@ impl Clone for EmbeddingRequest
 impl Clone for EmbeddingResponse
 impl Clone for EndOutput
 impl Clone for ErrorCode
+impl Clone for FilePart
 impl Clone for FinishReason
 impl Clone for History
 impl Clone for HookName
+impl Clone for ImagePart
 impl Clone for JournalEntry
 impl Clone for Lease
 impl Clone for Message
@@ -91,6 +99,7 @@ impl Clone for ResponseFormat
 impl Clone for RunClaim
 impl Clone for RunConversation
 impl Clone for RunEnd
+impl Clone for RunInput
 impl Clone for RunRecord
 impl Clone for RunResult
 impl Clone for RunStatus
@@ -169,9 +178,11 @@ impl Debug for EmbeddingRequest
 impl Debug for EmbeddingResponse
 impl Debug for EndOutput
 impl Debug for ErrorCode
+impl Debug for FilePart
 impl Debug for FinishReason
 impl Debug for History
 impl Debug for HookName
+impl Debug for ImagePart
 impl Debug for JournalEntry
 impl Debug for Lease
 impl Debug for LugosError
@@ -190,6 +201,7 @@ impl Debug for ResponseFormat
 impl Debug for RunClaim
 impl Debug for RunConversation
 impl Debug for RunEnd
+impl Debug for RunInput
 impl Debug for RunRecord
 impl Debug for RunResult
 impl Debug for RunStatus
@@ -255,8 +267,10 @@ impl Eq for Effect
 impl Eq for ElicitationAction
 impl Eq for EmbeddingRequest
 impl Eq for ErrorCode
+impl Eq for FilePart
 impl Eq for FinishReason
 impl Eq for HookName
+impl Eq for ImagePart
 impl Eq for Lease
 impl Eq for NamedTool
 impl Eq for OutcomeUnknown
@@ -264,6 +278,7 @@ impl Eq for PartialUsage
 impl Eq for RecordLease
 impl Eq for ReportedUsage
 impl Eq for RunConversation
+impl Eq for RunInput
 impl Eq for RunStatus
 impl Eq for Saved
 impl Eq for SerializableError
@@ -281,10 +296,13 @@ impl Eq for UserPart
 impl Eq for Written
 impl Error for LugosError
 impl From<&LugosError> for SerializableError
+impl From<&str> for RunInput
+impl From<String> for RunInput
 impl From<ToolElicitation> for ToolOutput
 impl From<ToolError> for ToolOutput
 impl From<Value> for ToolOutput
 impl From<Vec<Message>> for History
+impl From<Vec<UserPart>> for RunInput
 impl Hash for ApprovalStatus
 impl Hash for CheckpointPoint
 impl Hash for DenialAction
@@ -320,9 +338,11 @@ impl PartialEq for EmbeddingRequest
 impl PartialEq for EmbeddingResponse
 impl PartialEq for EndOutput
 impl PartialEq for ErrorCode
+impl PartialEq for FilePart
 impl PartialEq for FinishReason
 impl PartialEq for History
 impl PartialEq for HookName
+impl PartialEq for ImagePart
 impl PartialEq for JournalEntry
 impl PartialEq for Lease
 impl PartialEq for Message
@@ -339,6 +359,7 @@ impl PartialEq for ResponseFormat
 impl PartialEq for RunClaim
 impl PartialEq for RunConversation
 impl PartialEq for RunEnd
+impl PartialEq for RunInput
 impl PartialEq for RunRecord
 impl PartialEq for RunResult
 impl PartialEq for RunStatus
@@ -388,9 +409,11 @@ impl Serialize for Elicitation
 impl Serialize for ElicitationAction
 impl Serialize for EndOutput
 impl Serialize for ErrorCode
+impl Serialize for FilePart
 impl Serialize for FinishReason
 impl Serialize for History
 impl Serialize for HookName
+impl Serialize for ImagePart
 impl Serialize for JournalEntry
 impl Serialize for Message
 impl Serialize for ModelRequest
@@ -405,6 +428,7 @@ impl Serialize for ReportedUsage
 impl Serialize for ResponseFormat
 impl Serialize for RunConversation
 impl Serialize for RunEnd
+impl Serialize for RunInput
 impl Serialize for RunRecord
 impl Serialize for RunResult
 impl Serialize for RunStatus
@@ -446,9 +470,11 @@ impl StructuralPartialEq for EmbeddingRequest
 impl StructuralPartialEq for EmbeddingResponse
 impl StructuralPartialEq for EndOutput
 impl StructuralPartialEq for ErrorCode
+impl StructuralPartialEq for FilePart
 impl StructuralPartialEq for FinishReason
 impl StructuralPartialEq for History
 impl StructuralPartialEq for HookName
+impl StructuralPartialEq for ImagePart
 impl StructuralPartialEq for JournalEntry
 impl StructuralPartialEq for Lease
 impl StructuralPartialEq for Message
@@ -465,6 +491,7 @@ impl StructuralPartialEq for ResponseFormat
 impl StructuralPartialEq for RunClaim
 impl StructuralPartialEq for RunConversation
 impl StructuralPartialEq for RunEnd
+impl StructuralPartialEq for RunInput
 impl StructuralPartialEq for RunRecord
 impl StructuralPartialEq for RunResult
 impl StructuralPartialEq for RunStatus
@@ -514,9 +541,11 @@ impl<'de> Deserialize<'de> for Elicitation
 impl<'de> Deserialize<'de> for ElicitationAction
 impl<'de> Deserialize<'de> for EndOutput
 impl<'de> Deserialize<'de> for ErrorCode
+impl<'de> Deserialize<'de> for FilePart
 impl<'de> Deserialize<'de> for FinishReason
 impl<'de> Deserialize<'de> for History
 impl<'de> Deserialize<'de> for HookName
+impl<'de> Deserialize<'de> for ImagePart
 impl<'de> Deserialize<'de> for JournalEntry
 impl<'de> Deserialize<'de> for Message
 impl<'de> Deserialize<'de> for ModelRequest
@@ -531,6 +560,7 @@ impl<'de> Deserialize<'de> for ReportedUsage
 impl<'de> Deserialize<'de> for ResponseFormat
 impl<'de> Deserialize<'de> for RunConversation
 impl<'de> Deserialize<'de> for RunEnd
+impl<'de> Deserialize<'de> for RunInput
 impl<'de> Deserialize<'de> for RunRecord
 impl<'de> Deserialize<'de> for RunStatus
 impl<'de> Deserialize<'de> for Saved
@@ -557,6 +587,7 @@ impl<C> Clone for ToolContext<C>
 impl<C> Default for AgentOptions<C>
 impl<C> Default for Middleware<C>
 pub async fn lugos_core::RunHandle::result(self) -> RunResult
+pub const lugos_core::MEDIA_TOKENS: u64
 pub enum lugos_core::Acquired
 pub enum lugos_core::ApprovalAnswer
 pub enum lugos_core::ApprovalStatus
@@ -569,11 +600,10 @@ pub enum lugos_core::ElicitationAction
 pub enum lugos_core::ResponseFormat
 pub enum lugos_core::RunClaim
 pub enum lugos_core::RunEnd
+pub enum lugos_core::RunInput
 pub enum lugos_core::RunStatus
-pub enum lugos_core::SettledOutcome
 pub enum lugos_core::StreamText
 pub enum lugos_core::ToolChoice
-pub enum lugos_core::ToolResultKind
 pub enum lugos_core::Written
 pub field lugos_core::AgentOptions::clock: Option<Arc<dyn Clock>>
 pub field lugos_core::AgentOptions::end_on: Option<String>
@@ -623,10 +653,11 @@ pub field lugos_core::ApprovalUpdate::status: ApprovalStatus
 pub field lugos_core::Budget::max_input_tokens: Option<u64>
 pub field lugos_core::Budget::max_output_tokens: Option<u64>
 pub field lugos_core::Budget::max_steps: u64
+pub field lugos_core::Budget::media_tokens: Option<u64>
 pub field lugos_core::Conversation::id: Option<String>
 pub field lugos_core::Conversation::last: usize
 pub field lugos_core::Conversation::store: Arc<dyn ConversationStore>
-pub field lugos_core::ConversationExchange::input: String
+pub field lugos_core::ConversationExchange::input: RunInput
 pub field lugos_core::ConversationExchange::output: Value
 pub field lugos_core::ConversationExchange::run_id: String
 pub field lugos_core::Elicitation::message: String
@@ -636,8 +667,15 @@ pub field lugos_core::EmbeddingRequest::values: Vec<String>
 pub field lugos_core::EmbeddingResponse::embeddings: Vec<Vec<f64>>
 pub field lugos_core::EmbeddingResponse::input_tokens: Option<u64>
 pub field lugos_core::EndOutput::value: Value
+pub field lugos_core::FilePart::data: Option<String>
+pub field lugos_core::FilePart::filename: Option<String>
+pub field lugos_core::FilePart::media_type: String
+pub field lugos_core::FilePart::url: Option<String>
 pub field lugos_core::FinishReason::raw: Option<String>
 pub field lugos_core::FinishReason::unified: UnifiedFinishReason
+pub field lugos_core::ImagePart::data: Option<String>
+pub field lugos_core::ImagePart::media_type: String
+pub field lugos_core::ImagePart::url: Option<String>
 pub field lugos_core::JournalEntry::attempt: Option<String>
 pub field lugos_core::JournalEntry::key: String
 pub field lugos_core::JournalEntry::outcome: Option<SettledOutcome>
@@ -681,7 +719,7 @@ pub field lugos_core::ReportedUsage::input_tokens: Option<u64>
 pub field lugos_core::ReportedUsage::output_tokens: Option<u64>
 pub field lugos_core::ReportedUsage::reasoning_tokens: Option<u64>
 pub field lugos_core::RunConversation::id: String
-pub field lugos_core::RunConversation::input: String
+pub field lugos_core::RunConversation::input: RunInput
 pub field lugos_core::RunOptions::context: Arc<C>
 pub field lugos_core::RunOptions::conversation: Option<Conversation>
 pub field lugos_core::RunOptions::durable: Option<Arc<dyn SavePort>>
@@ -744,6 +782,7 @@ pub field lugos_core::ToolElicitation::elicitation: Elicitation
 pub field lugos_core::ToolError::code: ToolErrorCode
 pub field lugos_core::ToolError::message: String
 pub field lugos_core::ToolResult::call_id: String
+pub field lugos_core::ToolResult::content: Option<Vec<UserPart>>
 pub field lugos_core::ToolResult::kind: ToolResultKind
 pub field lugos_core::ToolResult::name: String
 pub field lugos_core::ToolResult::output: Value
@@ -784,7 +823,7 @@ pub field lugos_core::VectorRecord::vector: Vec<f64>
 pub fn lugos_core::AbortController::abort(&self)
 pub fn lugos_core::AbortSignal::fired(&self) -> BoxFuture<'static, ()>
 pub fn lugos_core::Agent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<RunHandle, LugosError>
-pub fn lugos_core::Agent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<RunHandle, LugosError>
+pub fn lugos_core::Agent::run(&self, input: impl Into<RunInput>, options: RunOptions<C>) -> Result<RunHandle, LugosError>
 pub fn lugos_core::ApprovalStore::answer<'a>(&'a self, request_id: &'a str, version: u64, update: ApprovalUpdate) -> BoxFuture<'a, Result<Option<ApprovalWrite>, BoxError>>
 pub fn lugos_core::ApprovalStore::claim_run<'a>(&'a self, run_id: &'a str, version: u64) -> BoxFuture<'a, Result<RunClaim, BoxError>>
 pub fn lugos_core::ApprovalStore::for_run<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
@@ -843,8 +882,10 @@ pub struct lugos_core::ConversationExchange { … }
 pub struct lugos_core::Elicitation { … }
 pub struct lugos_core::EmbeddingResponse { … }
 pub struct lugos_core::EndOutput { … }
+pub struct lugos_core::FilePart { … }
 pub struct lugos_core::FinishReason { … }
 pub struct lugos_core::History(…)
+pub struct lugos_core::ImagePart { … }
 pub struct lugos_core::JournalEntry { … }
 pub struct lugos_core::Lease { … }
 pub struct lugos_core::NamedTool { … }
@@ -973,6 +1014,8 @@ pub variant lugos_core::RunClaim::Missing
 pub variant lugos_core::RunClaim::Ok(StoredRun)
 pub variant lugos_core::RunEnd::Failed { error: SerializableError }
 pub variant lugos_core::RunEnd::Stopped { stop_reason: StopReason, output: Option<Value> }
+pub variant lugos_core::RunInput::Parts(Vec<UserPart>)
+pub variant lugos_core::RunInput::Text(String)
 pub variant lugos_core::RunStatus::Ended
 pub variant lugos_core::RunStatus::Interrupted
 pub variant lugos_core::RunStatus::Running
@@ -981,6 +1024,7 @@ pub variant lugos_core::Save::Checkpoint { point: CheckpointPoint, state: Serial
 pub variant lugos_core::Save::End { state: SerializedRunState, end: RunEnd }
 pub variant lugos_core::Save::Interrupt { state: SerializedRunState }
 pub variant lugos_core::Save::Settle { entry: JournalEntry }
+pub variant lugos_core::SettledOutcome::Attached { value: Value, content: Vec<UserPart>, usage: Option<PartialUsage> }
 pub variant lugos_core::SettledOutcome::Coded { code: ToolErrorCode, message: String, usage: Option<PartialUsage> }
 pub variant lugos_core::SettledOutcome::Returned { value: Value, usage: Option<PartialUsage> }
 pub variant lugos_core::SettledOutcome::Threw { error: SerializableError, usage: Option<PartialUsage> }
@@ -1009,10 +1053,12 @@ pub variant lugos_core::ToolOutcome::Approval { request_id: String, effect: Effe
 pub variant lugos_core::ToolOutcome::Invalid { issues: Vec<String>, usage: Option<PartialUsage> }
 pub variant lugos_core::ToolOutcome::Settled(SettledOutcome)
 pub variant lugos_core::ToolOutcome::Unknown { request_id: String, effect: Effect, idempotent: bool, usage: Option<PartialUsage> }
+pub variant lugos_core::ToolOutput::Content { content: Vec<UserPart>, output: Value }
 pub variant lugos_core::ToolOutput::Elicitation(ToolElicitation)
 pub variant lugos_core::ToolOutput::Error(ToolError)
 pub variant lugos_core::ToolOutput::Value(Value)
 pub variant lugos_core::ToolPart::ToolResult(ToolResult)
+pub variant lugos_core::ToolResultKind::Content
 pub variant lugos_core::ToolResultKind::Denied
 pub variant lugos_core::ToolResultKind::Error
 pub variant lugos_core::ToolResultKind::Value
@@ -1023,6 +1069,8 @@ pub variant lugos_core::UnifiedFinishReason::Length
 pub variant lugos_core::UnifiedFinishReason::Other
 pub variant lugos_core::UnifiedFinishReason::Stop
 pub variant lugos_core::UnifiedFinishReason::ToolCalls
+pub variant lugos_core::UserPart::File(FilePart)
+pub variant lugos_core::UserPart::Image(ImagePart)
 pub variant lugos_core::UserPart::Text { text: String }
 pub variant lugos_core::Written::Lost
 pub variant lugos_core::Written::Ok

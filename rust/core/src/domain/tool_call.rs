@@ -4,6 +4,7 @@
 
 use super::decision::Elicitation;
 use super::json::required;
+use super::messages::UserPart;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -32,9 +33,10 @@ pub struct ToolCall {
     pub input: String,
 }
 
-/// What a tool result holds: a value, an error or a denial.
+/// What a tool result holds: a value, an error, a denial or tool content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum ToolResultKind {
     /// The tool's value.
     Value,
@@ -42,6 +44,8 @@ pub enum ToolResultKind {
     Error,
     /// A denial `{ code, message }`.
     Denied,
+    /// Tool content: the JSON value in `output` and the parts in `content`.
+    Content,
 }
 
 /// The answer to one tool call. Always untrusted content.
@@ -57,6 +61,9 @@ pub struct ToolResult {
     /// The value, or for an error or a denial a tool error `{ code, message }`.
     #[serde(deserialize_with = "required")]
     pub output: Value,
+    /// The parts of tool content: set exactly when `kind` is `Content`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<Vec<UserPart>>,
 }
 
 /// The code of a tool error.

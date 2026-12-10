@@ -119,6 +119,7 @@ fn decision_hooks_only() {
             name: "look".to_owned(),
             kind: ToolResultKind::Value,
             output: json!("seen"),
+            content: None,
         })],
     };
     let mut second = first.clone();
