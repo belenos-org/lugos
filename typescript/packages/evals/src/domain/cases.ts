@@ -2,17 +2,20 @@
 // SPDX-License-Identifier: CECILL-C
 // Cases from finished runs (ADR 0014, section 3). The input is the caller's or read from the run's
 // own place, never guessed; the system message, which holds trusted instructions, is never copied.
-import type { AgentEvent, JsonValue, RunInput, RunRecord } from '@lugos/core'
+import type { AgentEvent, JsonValue, RunInput, RunRecord, TextPart } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 import type { EvalCase, Expected, TrajectoryEntry } from './score.ts'
 import { trajectoryEntry, trajectoryOf } from './trajectory.ts'
 
-/** A case recorded from a run: its input, and the output and trajectory it expects. */
-export type RunCase = EvalCase & { readonly input: string; readonly expected: Expected }
+/**
+ * A case recorded from a run: its input, and the output and trajectory it expects. A text-only
+ * input is its text; an input with media parts keeps its parts, URLs included.
+ */
+export type RunCase = EvalCase & { readonly input: RunInput; readonly expected: Expected }
 
 /** A finished run: its events with the caller's id and input, or a durable run record. */
 export type RunSource =
-  | { readonly id: string; readonly input: string; readonly events: readonly AgentEvent[] }
+  | { readonly id: string; readonly input: RunInput; readonly events: readonly AgentEvent[] }
   | { readonly record: RunRecord; readonly id?: string }
 
 function refuse(why: string): never {
@@ -28,7 +31,8 @@ function expectedOf(output: unknown, trajectory: TrajectoryEntry[]): Expected {
 
 type Ending = Extract<AgentEvent, { readonly type: 'run.finished' | 'run.error' }>
 
-function fromEvents(id: string, input: string, events: readonly AgentEvent[]): RunCase {
+function fromEvents(id: string, given: RunInput, events: readonly AgentEvent[]): RunCase {
+  const input = caseInput(given)
   if (input === '') throw new LugosConfigError('caseFromRun needs a non-empty input')
   const last = events.findLast(
     (event): event is Ending => event.type === 'run.finished' || event.type === 'run.error',
@@ -39,16 +43,11 @@ function fromEvents(id: string, input: string, events: readonly AgentEvent[]): R
   return { id, input, expected: expectedOf(last.output, trajectoryOf(events)) }
 }
 
-/** A run input as text. Until cases of parts (M20 T4), a media part is refused, never dropped. */
-const textOf = (input: RunInput): string =>
-  typeof input === 'string'
-    ? input
+/** A case's input: a text-only input as its text, as before M20, otherwise its parts. */
+const caseInput = (input: RunInput): RunInput =>
+  typeof input !== 'string' && input.every((part): part is TextPart => part.type === 'text')
+    ? input.map((part) => part.text).join('')
     : input
-        .map((part) => {
-          if (part.type === 'text') return part.text
-          throw new LugosConfigError(`caseFromRun reads no ${part.type} part yet`)
-        })
-        .join('')
 
 function fromRecord(record: RunRecord, id = record.runId): RunCase {
   const { end, state, status } = record
@@ -58,7 +57,7 @@ function fromRecord(record: RunRecord, id = record.runId): RunCase {
   // Without a conversation the run's input is its first user message, after any system message.
   // With one, stored exchanges come first, so only the state's own input is the run's.
   const user = state.messages.find((m) => m.role === 'user')
-  const input = textOf(state.conversation?.input ?? (user?.role === 'user' ? user.content : ''))
+  const input = caseInput(state.conversation?.input ?? (user?.role === 'user' ? user.content : ''))
   // Stored exchanges hold text only, so every tool-call part belongs to this run.
   const trajectory = state.messages.flatMap((message) =>
     message.role === 'assistant'

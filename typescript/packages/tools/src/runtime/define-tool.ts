@@ -3,7 +3,7 @@
 // defineTool (ADR 0004, section 2): a core `Tool` from a schema, with output validation, a
 // timeout and a result size cap. Expected outcomes are coded tool errors, never exceptions.
 import type { Effect, Tool, ToolContext } from '@lugos/core'
-import { isToolError, LugosConfigError, toolError } from '@lugos/core'
+import { isToolContent, isToolError, LugosConfigError, toolError } from '@lugos/core'
 import type { ToolInputSchema, ToolValidator } from '../domain/schema.ts'
 import { readInputSchema } from '../domain/schema.ts'
 import { minimumResultBytes, truncate, utf8Length } from '../domain/truncation.ts'
@@ -32,8 +32,9 @@ export type ToolDefinition<Input = unknown, Context = unknown> = {
 const systemTimeout = (ms: number): AbortSignal => AbortSignal.timeout(ms)
 
 /**
- * Returns a core `Tool` whose `inputSchema` is the input schema's draft 2020-12 input form. A
- * value the output schema refuses becomes `output_invalid`, a timeout `tool_timeout`, and a
+ * Returns a core `Tool` whose `inputSchema` is the input schema's draft 2020-12 input form. For
+ * tool content (`toolContent`), the output schema and `maxResultBytes` apply to its `output` only.
+ * A value the output schema refuses becomes `output_invalid`, a timeout `tool_timeout`, and a
  * result over `maxResultBytes` a `TruncatedResult`. Throws `LugosConfigError` for a schema
  * without a JSON Schema, a `timeoutMs` that is not a positive number or a `maxResultBytes`
  * that is not an integer of at least 64.
@@ -90,8 +91,11 @@ export function defineTool<Input, Context = unknown>(
     ...(idempotent === undefined ? {} : { idempotent }),
     ...(needsApproval === undefined ? {} : { needsApproval }),
     async execute(input, ctx) {
-      let value = await bounded(input, ctx)
-      if (isToolError(value)) return value
+      const returned = await bounded(input, ctx)
+      if (isToolError(returned)) return returned
+      // Tool content: its `output` alone is validated and capped; its parts go as they are.
+      const attached = isToolContent(returned) ? returned : undefined
+      let value = attached ? attached.output : returned
       if (output) {
         const checked = await output['~standard'].validate(value)
         if (checked.issues) {
@@ -100,11 +104,14 @@ export function defineTool<Input, Context = unknown>(
         }
         value = checked.value
       }
-      if (maxResultBytes === undefined) return value
-      const json: string | undefined = JSON.stringify(value)
-      return json !== undefined && utf8Length(json) > maxResultBytes
-        ? truncate(json, maxResultBytes)
-        : value
+      if (maxResultBytes !== undefined) {
+        const json: string | undefined = JSON.stringify(value)
+        if (json !== undefined && utf8Length(json) > maxResultBytes) {
+          value = truncate(json, maxResultBytes)
+        }
+      }
+      // A copy of tool content keeps the brand `toolContent` gave it.
+      return attached ? { ...attached, output: value } : value
     },
   }
   return tool

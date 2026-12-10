@@ -9,6 +9,7 @@ import {
   type AgentEvent,
   LugosError,
   type RunHandle,
+  type RunInput,
   type RunOptions,
   type RunResult,
   resultFromEvents,
@@ -29,7 +30,7 @@ export function auditedAgent<Context, Output>(
   const content = options.content === 'entry'
   return Object.freeze({
     name: agent.name,
-    run(input: string | undefined, runOptions: RunOptions<Context> = {}): RunHandle<Output> {
+    run(input: RunInput | undefined, runOptions: RunOptions<Context> = {}): RunHandle<Output> {
       const own = new AbortController()
       const given = runOptions.signal
       const signal = given ? AbortSignal.any([given, own.signal]) : own.signal

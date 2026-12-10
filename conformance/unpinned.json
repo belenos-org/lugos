@@ -23,6 +23,11 @@
         "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/compatibility.test.ts": [
@@ -68,6 +73,11 @@
     "packages/context/src/domain/redact.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -168,6 +178,11 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "packages/governance/src/runtime/encrypted.ts": [
@@ -175,11 +190,21 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "packages/governance/test/acceptance/encrypted.test.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -230,6 +255,11 @@
         "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/m13-evidence.test.ts": [
@@ -242,6 +272,11 @@
         "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/size.test.ts": [
@@ -252,6 +287,11 @@
       },
       {
         "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -350,6 +390,167 @@
     "packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts": [
       {
         "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/context.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/evals.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/otel.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/tools.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/src/runtime/compaction.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/src/runtime/judge.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/src/runtime/online.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/cases-from-runs.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/judges.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/src/runtime/audited-agent.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/src/domain/spans.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/src/runtime/traced.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/testing/src/store-contracts.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/tools/src/runtime/define-tool.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/acceptance/media-compaction.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/unit/media-redaction.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/usage/compact-a-run-that-holds-images.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/media-judge.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/unit/media-cases.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/test/acceptance/media-encrypted.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/test/acceptance/media.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/testing/test/contracts/conversation-parts.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/tools/test/unit/tool-content.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }

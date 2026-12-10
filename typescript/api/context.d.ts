@@ -20,7 +20,10 @@ import type { Message, Middleware } from '@lugos/core';
 export type RedactWhere = 'user' | 'assistant' | 'tool.arguments' | 'tool.result';
 /** The caller's redaction: `text` with what must not leave the process replaced. Synchronous. */
 export type Redact = (text: string, where: RedactWhere) => string;
-/** `messages` with each user, assistant, tool-call and tool-result text redacted. */
+/**
+ * `messages` with each user, assistant, tool-call and tool-result text redacted, the text parts of
+ * tool content as tool results; media parts are kept as they are.
+ */
 export declare function redactMessages(messages: readonly Message[], redact: Redact): Message[];
 /** A middleware whose `prepareModel` redacts the messages of each model request. Put it last. */
 export declare function redaction(redact: Redact): Middleware;
@@ -40,12 +43,15 @@ export type CompactionMemo = {
 };
 /**
  * `trigger` sees the planned messages, their size with the tools as JSON bytes (an upper bound on
- * tokens) and the run's usage so far. `summarize` writes the summary of the head, given the hook
- * context of that step (its run id, context and signal); its `usage`, if any, goes to `onUsage`,
- * never to the run's budget. The last `keepSteps` steps are kept verbatim and the cut moves by
- * `chunkSteps` steps, both integers ≥ 1. `namespace` tells apart two compactions that share one
- * `memo`. The memo key holds neither the run nor its context: a summarizer whose behaviour
- * depends on them needs one memo, or one `namespace`, per tenant.
+ * tokens for text) and the run's usage so far; as in the core's input bound, each image or file
+ * part counts `mediaTokens` (default `MEDIA_TOKENS`) instead of its base64 `data`, an estimate,
+ * while a URL part's own bytes still count: give it the budget's `mediaTokens`. `summarize` writes
+ * the summary of the head, given the hook context of that step (its run id, context and signal);
+ * the head keeps its media parts, which survive only through that text. Its `usage`, if any, goes
+ * to `onUsage`, never to the run's budget. The last `keepSteps` steps are kept verbatim and the
+ * cut moves by `chunkSteps` steps, both integers ≥ 1. `namespace` tells apart two compactions
+ * that share one `memo`. The memo key holds neither the run nor its context: a summarizer whose
+ * behaviour depends on them needs one memo, or one `namespace`, per tenant.
  */
 export type CompactionOptions<Context = unknown> = {
     readonly trigger: (view: {
@@ -62,6 +68,7 @@ export type CompactionOptions<Context = unknown> = {
     readonly memo: CompactionMemo;
     readonly namespace?: string;
     readonly onUsage?: (usage: ReportedUsage, ctx: PrepareContext<Context>) => void;
+    readonly mediaTokens?: number;
 };
 /** A middleware whose `prepareModel` replaces the head of long transcripts with a summary. */
 export declare function compaction<Context = unknown>(options: CompactionOptions<Context>): Middleware<Context>;

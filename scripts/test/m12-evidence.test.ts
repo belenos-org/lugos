@@ -31,6 +31,9 @@ const M16 =
 /** The reason of the M20 T2 amendments (ADR 0025 §10; FR-MED22). */
 const M20_T2_TESTS =
   'M20 T2 (lugos-8b2.2): a user part may be an image or a file part; the core media tests join existing acceptance files, since a new one would break the 26 files of FR-LANG5 (decisions, 10 Dec, "Maintainer: M20 approved" and "(agent) M20 T2 (`lugos-8b2.2`)")'
+/** The reason of the M20 T4 amendments (ADR 0025 §5 and §11; FR-MED22). */
+const M20_T4 =
+  'M20 T4 (lugos-8b2.4): `RunCase.input` is a `RunInput` (ADR 0025 §5), so the test types its case input as one, no assertion changed (decisions, 10 Dec, "Maintainer: M20 approved" and "(agent) M20 T4 (`lugos-8b2.4`)")'
 /** The reason of the ag-ui usage test's amendment, which only M20 T2 may make, under this row. */
 const M20_AG_UI =
   'a user part may be an image or a file part, so the test reads text parts only (M20 T2; decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)")'
@@ -45,6 +48,8 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-RES0 or ADR 0015 gives. */
 const AMENDED: Record<string, string> = {
+  'packages/evals/test/acceptance/cases-from-runs.test.ts': M20_T4,
+  'packages/evals/test/acceptance/judges.test.ts': M20_T4,
   'packages/core/test/acceptance/conversation.test.ts': `an exchange input is a RunInput, read as a string; and FR-MED10 added; ${M20_T2_TESTS}`,
   'packages/core/test/acceptance/text-run.test.ts': `FR-MED1 added, with its imports; ${M20_T2_TESTS}`,
   'packages/core/test/acceptance/answers-and-tool-errors.test.ts': `FR-MED9 added, with its imports; ${M20_T2_TESTS}`,
@@ -56,7 +61,7 @@ const AMENDED: Record<string, string> = {
     'FR-OR5, amended; the two-count usage of FR-OR6, FR-OR7 and FR-OR9 (ADR 0015 §4); FR-RES4 added',
   'packages/provider-http/test/conformance/responses-live-replay.test.ts':
     'the two-count usage of the recorded session (ADR 0015 §4)',
-  'scripts/test/size.test.ts': `the size targets (ADR 0015 §11); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved")`,
+  'scripts/test/size.test.ts': `the size targets (ADR 0015 §11); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved"); and the otel target 700 of ADR 0025 §11 (M20 T4, decisions, 10 Dec, "(agent) M20 T4 (\`lugos-8b2.4\`)")`,
   'scripts/test/licences.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
   'scripts/test/pack.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
   'scripts/test/pack/smoke.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,

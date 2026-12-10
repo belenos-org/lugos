@@ -133,8 +133,9 @@ export type ToolDefinition<Input = unknown, Context = unknown> = {
     execute(input: Input, ctx: ToolContext<Context>): unknown;
 };
 /**
- * Returns a core `Tool` whose `inputSchema` is the input schema's draft 2020-12 input form. A
- * value the output schema refuses becomes `output_invalid`, a timeout `tool_timeout`, and a
+ * Returns a core `Tool` whose `inputSchema` is the input schema's draft 2020-12 input form. For
+ * tool content (`toolContent`), the output schema and `maxResultBytes` apply to its `output` only.
+ * A value the output schema refuses becomes `output_invalid`, a timeout `tool_timeout`, and a
  * result over `maxResultBytes` a `TruncatedResult`. Throws `LugosConfigError` for a schema
  * without a JSON Schema, a `timeoutMs` that is not a positive number or a `maxResultBytes`
  * that is not an integer of at least 64.

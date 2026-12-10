@@ -3,7 +3,15 @@
 // Online scoring off the hot path (ADR 0014, section 9): a wrapper like the traced agent, that
 // re-yields every event unchanged and starts the scoring of an ended run without awaiting it. No
 // timer, no unhandled rejection: every failure goes to `onError`, and a full queue drops the run.
-import type { Agent, AgentEvent, Clock, RunHandle, RunOptions, RunResult } from '@lugos/core'
+import type {
+  Agent,
+  AgentEvent,
+  Clock,
+  RunHandle,
+  RunInput,
+  RunOptions,
+  RunResult,
+} from '@lugos/core'
 import { LugosError, resultFromEvents } from '@lugos/core'
 import { type Feedback, type FeedbackLink, feedbackFrom } from '../domain/feedback.ts'
 import type { ScoreResult, ScorerInput } from '../domain/score.ts'
@@ -93,7 +101,7 @@ export function scoredAgent<Context, Output>(
     flush: async () => {
       while (pending.size > 0) await Promise.all(pending)
     },
-    run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
+    run(input: RunInput | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
       const own = new AbortController()
       const given = runOptions?.signal
       const signal = given ? AbortSignal.any([given, own.signal]) : own.signal

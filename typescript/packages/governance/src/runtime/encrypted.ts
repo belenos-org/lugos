@@ -6,14 +6,16 @@
 import type {
   ApprovalRecord,
   ApprovalUpdate,
+  ContentPart,
   Elicitation,
   JournalEntry,
   JsonValue,
   RunEnd,
+  RunInput,
   RunRecord,
   SerializedRunState,
 } from '@lugos/core'
-import { LugosConfigError, LugosError } from '@lugos/core'
+import { LugosError } from '@lugos/core'
 import type { ApprovalRecordOf, RunRecordOf, Scope, StoredRunOf } from '../domain/stores.ts'
 import { open, type Place, seal } from './cipher.ts'
 import type { KeyRing } from './keys.ts'
@@ -41,7 +43,8 @@ function sealer(keys: KeyRing, kind: Place['kind'], scope: Scope | undefined) {
   return {
     seal: (id: string, field: string, value: unknown) =>
       seal(value, keys, scope, { kind, id, field }),
-    text: async (id: string, field: string, value: string) =>
+    /** A text, or parts, sealed as the JSON text of its envelope. */
+    text: async (id: string, field: string, value: RunInput) =>
       JSON.stringify(await seal(value, keys, scope, { kind, id, field })),
     json: async (id: string, field: string, sealed: unknown) => {
       const value: JsonValue = await opened(id, field, sealed)
@@ -49,6 +52,14 @@ function sealer(keys: KeyRing, kind: Place['kind'], scope: Scope | undefined) {
     },
     string: async (id: string, field: string, sealed: unknown) => {
       const value: string = await opened(id, field, sealed)
+      return value
+    },
+    input: async (id: string, field: string, sealed: unknown) => {
+      const value: RunInput = await opened(id, field, sealed)
+      return value
+    },
+    parts: async (id: string, field: string, sealed: unknown) => {
+      const value: readonly ContentPart[] = await opened(id, field, sealed)
       return value
     },
     state: async (id: string, sealed: unknown) => {
@@ -96,16 +107,13 @@ export function encrypted(
       return Promise.all(
         exchanges.map(async ({ runId, input, output }) => ({
           runId,
-          input: await box.string(conversationId, `input:${runId}`, input),
+          input: await box.input(conversationId, `input:${runId}`, input),
           output: await box.json(conversationId, `output:${runId}`, output),
         })),
       )
     },
     async append(conversationId, { runId, input, output }, scope) {
       const box = sealer(keys, 'conversation', scope)
-      // Until the sealing of parts (M20 T4), an input of parts is refused, never stored in clear.
-      if (typeof input !== 'string')
-        throw new LugosConfigError('encrypted seals no input of parts yet')
       const sealed = {
         runId,
         input: await box.text(conversationId, `input:${runId}`, input),
@@ -116,11 +124,15 @@ export function encrypted(
   }
 }
 
-/** A journal entry's outcome, sealed or opened by `change` on its one content slot. */
+/**
+ * A journal entry's outcome, sealed or opened by `change` on its content slot; tool content's
+ * parts by `parts`, sealed as one text part holding the JSON text of their envelope.
+ */
 async function journalEntry(
   entry: JournalEntry,
   change: (field: string, value: JsonValue) => Promise<JsonValue>,
   text: (field: string, value: string) => Promise<string>,
+  parts: (field: string, value: readonly ContentPart[]) => Promise<readonly ContentPart[]>,
 ): Promise<JournalEntry> {
   const { outcome } = entry
   const field = `journal:${entry.key}`
@@ -131,8 +143,11 @@ async function journalEntry(
   if (outcome.type === 'coded') {
     return { ...entry, outcome: { ...outcome, message: await text(field, outcome.message) } }
   }
-  // Until the sealing of tool content (M20 T4), it is refused, never stored in clear.
-  if (outcome.type === 'attached') throw new LugosConfigError('encrypted seals no tool content yet')
+  if (outcome.type === 'attached') {
+    const value = await change(field, outcome.value)
+    const content = await parts(`content:${entry.key}`, outcome.content)
+    return { ...entry, outcome: { ...outcome, value, content } }
+  }
   const error = { ...outcome.error, message: await text(field, outcome.error.message) }
   return { ...entry, outcome: { ...outcome, error } }
 }
@@ -153,29 +168,37 @@ function encryptedRuns(store: ManagedRunStore<JsonValue>, keys: KeyRing): Manage
     [
       (field: string, value: JsonValue) => box.seal(runId, field, value),
       (field: string, value: string) => box.text(runId, field, value),
+      async (field: string, value: readonly ContentPart[]): Promise<readonly ContentPart[]> => [
+        { type: 'text', text: await box.text(runId, field, value) },
+      ],
     ] as const
   const opening = (box: Sealer, runId: string) =>
     [
       (field: string, value: JsonValue) => box.json(runId, field, value),
       (field: string, value: string) => box.string(runId, field, value),
+      (field: string, [sealed]: readonly ContentPart[]) => box.parts(runId, field, sealed?.text),
     ] as const
   const sealed = async (record: RunRecord, scope?: Scope): Promise<RunRecordOf<JsonValue>> => {
     const box = sealer(keys, 'run', scope)
-    const [change, text] = sealing(box, record.runId)
+    const [change, text, parts] = sealing(box, record.runId)
     return {
       ...record,
       state: await box.seal(record.runId, 'state', record.state),
-      journal: await Promise.all(record.journal.map((entry) => journalEntry(entry, change, text))),
+      journal: await Promise.all(
+        record.journal.map((entry) => journalEntry(entry, change, text, parts)),
+      ),
       ...(record.end && { end: await runEnd(record.end, change, text) }),
     }
   }
   const opened = async (record: RunRecordOf<JsonValue>, scope?: Scope): Promise<RunRecord> => {
     const box = sealer(keys, 'run', scope)
-    const [change, text] = opening(box, record.runId)
+    const [change, text, parts] = opening(box, record.runId)
     return {
       ...record,
       state: await box.state(record.runId, record.state),
-      journal: await Promise.all(record.journal.map((entry) => journalEntry(entry, change, text))),
+      journal: await Promise.all(
+        record.journal.map((entry) => journalEntry(entry, change, text, parts)),
+      ),
       ...(record.end && { end: await runEnd(record.end, change, text) }),
     }
   }
@@ -196,12 +219,12 @@ function encryptedRuns(store: ManagedRunStore<JsonValue>, keys: KeyRing): Manage
     },
     async write(runId, lease, update, scope) {
       const box = sealer(keys, 'run', scope)
-      const [change, text] = sealing(box, runId)
+      const [change, text, parts] = sealing(box, runId)
       const { state, entry, end } = update
       const write = {
         ...update,
         ...(state && { state: await box.seal(runId, 'state', state) }),
-        ...(entry && { entry: await journalEntry(entry, change, text) }),
+        ...(entry && { entry: await journalEntry(entry, change, text, parts) }),
         ...(end && { end: await runEnd(end, change, text) }),
       }
       return store.write(runId, lease, write, scope)

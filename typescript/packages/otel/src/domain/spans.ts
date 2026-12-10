@@ -3,7 +3,7 @@
 // Spans as a pure fold over a run's events (ADR 0010, section 5): each event and the time it was
 // observed give the next state and the span operations to apply. The runtime applies them to the
 // caller's tracer; this file knows nothing of OpenTelemetry's API.
-import type { AgentEvent, JsonValue } from '@lugos/core'
+import type { AgentEvent, JsonValue, RunInput } from '@lugos/core'
 
 /** The version of the GenAI semantic conventions the spans follow. */
 export const GEN_AI_SEMCONV = 'v0.1.0'
@@ -67,7 +67,7 @@ export type SpanOp = {
 
 export type TraceState = {
   readonly content: 'none' | 'span'
-  readonly input?: string | undefined
+  readonly input?: RunInput | undefined
   readonly conversation?: string | undefined
   /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
   readonly agentId?: string | undefined
@@ -123,7 +123,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       }
       const input = span &&
         state.input !== undefined && {
-          [INPUT_MESSAGES]: [text('user', redacted(state, state.input, 'user'))],
+          [INPUT_MESSAGES]: [userMessage(state, state.input)],
         }
       // The caller's attributes first, so that lugos's own overwrite them.
       const attributes = {
@@ -280,6 +280,24 @@ function text(role: 'user' | 'assistant', content: unknown) {
       { type: 'text', content: typeof content === 'string' ? content : JSON.stringify(content) },
     ],
   }
+}
+
+/**
+ * The run's input as a message of the conventions. A media part is a `blob` without its content,
+ * even for a URL, which may be signed: no payload or URL is recorded (ADR 0025 §7).
+ */
+function userMessage(state: TraceState, input: RunInput) {
+  if (typeof input === 'string') return text('user', redacted(state, input, 'user'))
+  const parts = input.map((part) =>
+    part.type === 'text'
+      ? { type: 'text', content: redacted(state, part.text, 'user') }
+      : {
+          type: 'blob',
+          modality: part.type === 'image' ? 'image' : 'document',
+          mime_type: part.mediaType,
+        },
+  )
+  return { role: 'user', parts }
 }
 
 /** `value` with each string leaf passed to the caller's `redact`, keys kept; as is without one. */

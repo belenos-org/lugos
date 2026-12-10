@@ -27,11 +27,11 @@ const reply = (text: string): ModelStreamPart[] => [
 const json = (value: unknown) => reply(JSON.stringify(value))
 
 const RUBRIC = 'Grade whether the answer gives the refund delay stated in the expected answer.'
-const testCase: RunCase = {
+const testCase = {
   id: 'refund-delay',
   input: 'When are refunds paid?',
   expected: { output: 'Within 14 days of the return.' },
-}
+} satisfies RunCase
 const actual = 'Refunds arrive within 14 days.'
 
 function events(output: unknown): AgentEvent[] {

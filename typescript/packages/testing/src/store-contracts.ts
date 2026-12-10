@@ -510,10 +510,17 @@ export function conversationStoreContract(
       name: 'load: returns the exchanges whole, in append order',
       async run() {
         const store = await makeStore()
+        // An input of parts, media included, is kept whole too (ADR 0025 §5).
+        const input: ConversationExchange['input'] = [
+          { type: 'image', mediaType: 'image/png', data: 'iVBORw0KGgo=' },
+          { type: 'file', mediaType: 'application/pdf', url: 'https://example.test/a.pdf' },
+          { type: 'text', text: 'question of run-4' },
+        ]
         const exchanges = [
           exchange('run-1'),
           exchange('run-2', { answer: 'Paris', sources: ['doc#0'], score: 0.5, final: true }),
           exchange('run-3', null),
+          { ...exchange('run-4'), input },
         ]
         await appendAll(store, 'conv-1', exchanges)
         expectSame('load', await store.load('conv-1', { last: 10 }), exchanges)

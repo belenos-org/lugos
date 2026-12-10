@@ -4,7 +4,15 @@
 // unchanged and applies the fold's span operations to the caller's tracer, with explicit
 // contexts only. It owns its iteration, so that a consumer that breaks out or only reads
 // `result` is traced to the run's end.
-import type { Agent, AgentEvent, Clock, RunHandle, RunOptions, RunResult } from '@lugos/core'
+import type {
+  Agent,
+  AgentEvent,
+  Clock,
+  RunHandle,
+  RunInput,
+  RunOptions,
+  RunResult,
+} from '@lugos/core'
 import { LugosError } from '@lugos/core'
 import type { HrTime, Meter, Context as OtelContext, Span, Tracer } from '@opentelemetry/api'
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
@@ -54,7 +62,7 @@ export function tracedAgent<Context, Output>(
   const record = meter && recorder(meter)
   return Object.freeze({
     name: agent.name,
-    run(input: string | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
+    run(input: RunInput | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
       const own = new AbortController()
       const given = runOptions?.signal
       const signal = given ? AbortSignal.any([given, own.signal]) : own.signal

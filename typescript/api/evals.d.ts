@@ -19,17 +19,20 @@ export type Agreement = {
  */
 export declare function agreement(pairs: readonly LabelPair[]): Agreement;
 // domain/cases.d.ts
-import type { AgentEvent, RunRecord } from '@lugos/core';
+import type { AgentEvent, RunInput, RunRecord } from '@lugos/core';
 import type { EvalCase, Expected } from './score.ts';
-/** A case recorded from a run: its input, and the output and trajectory it expects. */
+/**
+ * A case recorded from a run: its input, and the output and trajectory it expects. A text-only
+ * input is its text; an input with media parts keeps its parts, URLs included.
+ */
 export type RunCase = EvalCase & {
-    readonly input: string;
+    readonly input: RunInput;
     readonly expected: Expected;
 };
 /** A finished run: its events with the caller's id and input, or a durable run record. */
 export type RunSource = {
     readonly id: string;
-    readonly input: string;
+    readonly input: RunInput;
     readonly events: readonly AgentEvent[];
 } | {
     readonly record: RunRecord;

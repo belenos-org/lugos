@@ -143,3 +143,28 @@ FR-MED6 failed on its assertion at the base itself, unstubbed and stubbed alike.
 `scripts/test/size.test.ts` was changed first to expect `'provider-http': 1750` (ADR 0025 §11)
 and failed on its `toEqual` of `SIZE_TARGETS` (`1650` received) before `scripts/lib/size.ts`
 moved; that is a target, not a criterion of M20 (FR-MED21 is T7's).
+## T4 (`lugos-8b2.4`): otel, context, evals, governance, tools, testing
+
+Telemetry, redaction, compaction, cases and judges, sealed stores, `defineTool` and the
+conversation store contract with media parts (ADR 0025 §4, §5, §7 and §9). Each test is in a new
+file, so that no M12 to M14 suite and no count of FR-LANG5 changes, and was run with `bun test
+<file>` in the pinned Bun image at the base, with the T2 interim code in place (the shims of
+`caseFromRun` and `encrypted`, `redactMessages` passing tool content's text through), so that
+each failed on its assertion. For FR-MED13's unit test, T2's shim threw `LugosConfigError` before
+the assertion, so the shim was stubbed to drop media parts (`return ''`) and the test run again.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED9 | `packages/tools/test/unit/tool-content.test.ts` (`FR-MED9:`) | `defineTool` recognising tool content: its output schema validated the whole `toolContent` value | `b28748ca` | `toEqual` on the valid output's result: `kind: 'error'` with `output_invalid` against `kind: 'content'` with the trimmed output and the parts |
+| FR-MED10 | `packages/governance/test/acceptance/media-encrypted.test.ts` (`FR-MED10:`) | sealing an input of parts and an `attached` outcome in `encrypted` (T2's refusals) | `b28748ca` | `toMatchObject` on the run's last event: `run.error` `run_store_failed` "encrypted seals no tool content yet" against `run.finished` with `end` (with a `read` tool, not journaled, `conversation_failed` "encrypted seals no input of parts yet") |
+| FR-MED10 | `packages/testing/test/contracts/conversation-parts.test.ts` (`FR-MED10:`) | an exchange with an input of parts in the contract's case of whole exchanges | `b28748ca` | `toEqual` on the cases the text-only store fails: `[]` against `['load: returns the exchanges whole, in append order']` |
+| FR-MED11 | `packages/otel/test/acceptance/media.test.ts` (`FR-MED11:`) | media parts of the input as `blob` parts | `b28748ca` | `toEqual` on `gen_ai.input.messages`: one text part holding the JSON of the parts, base64 and URL included, against a text part and three `blob` parts |
+| FR-MED12 | `packages/context/test/unit/media-redaction.test.ts` (`FR-MED12:`) | redaction of the text parts of tool content | `b28748ca` | `toEqual` on `redactMessages`: the tool content text `Scan of K-7731.` against `Scan of [id].` |
+| FR-MED12 | `packages/context/test/acceptance/media-compaction.test.ts` (`FR-MED12:`) | `requestBytes` counting media parts as `mediaTokens`, and `compaction`'s `mediaTokens` option | `b28748ca` | `toBe` on the first trigger's `requestBytes`: `30381` (the base64 length counted) against `4371` |
+| FR-MED13 | `packages/evals/test/unit/media-cases.test.ts` (`FR-MED13:`) | `caseFromRun` keeping the parts of an input with media | `b28748ca` | `toEqual` on the case input of the record with an image and a PDF: `'Is this invoice paid?'` against the parts |
+| FR-MED13 | `packages/evals/test/acceptance/media-judge.test.ts` (`FR-MED13:`) | the judge's text rendering of an input of parts | `b28748ca` | `toContain('Is this invoice paid?')` on the judge model's user message: it held no input, only the output and the expected output |
+
+FR-MED19 (`compaction`'s `mediaTokens`): the usage test
+`packages/context/test/usage/compact-a-run-that-holds-images.test.ts`, which carries no criterion
+ID, failed at the same base on `toBeLessThan` of the first `requestBytes`: `40282` against
+`< 2000`.

@@ -51,7 +51,7 @@ export type Measurement = {
 export declare function metricFold(): (event: AgentEvent, now: number) => readonly Measurement[];
 export {};
 // domain/spans.d.ts
-import type { AgentEvent, JsonValue } from '@lugos/core';
+import type { AgentEvent, JsonValue, RunInput } from '@lugos/core';
 /** The version of the GenAI semantic conventions the spans follow. */
 export declare const GEN_AI_SEMCONV = "v0.1.0";
 export type Attributes = {
@@ -81,7 +81,7 @@ export type SpanOp = {
 });
 export type TraceState = {
     readonly content: 'none' | 'span';
-    readonly input?: string | undefined;
+    readonly input?: RunInput | undefined;
     readonly conversation?: string | undefined;
     /** The caller's agent id, and the caller's attributes of the agent span (ADR 0012, section 5). */
     readonly agentId?: string | undefined;

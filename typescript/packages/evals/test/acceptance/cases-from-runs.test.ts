@@ -7,6 +7,7 @@ import {
   defineAgent,
   LugosConfigError,
   type ModelStreamPart,
+  type RunInput,
   type RunRecord,
   type Tool,
 } from '@lugos/core'
@@ -50,7 +51,7 @@ const tools = [tool('search'), tool('fetch'), tool('lookup')]
 function scriptedRun(
   calls: readonly ModelStreamPart[],
   answer: string,
-  input = 'When are refunds paid?',
+  input: RunInput = 'When are refunds paid?',
 ): AsyncIterable<AgentEvent> {
   return defineAgent({
     name: 'help-desk',

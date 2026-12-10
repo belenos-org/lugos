@@ -113,8 +113,22 @@ function judgeAgent(options: JudgeOptions, name: string, field: Field) {
   }
 }
 
+/**
+ * A case input as the judge reads it: a text, or the parts of a run input, each media part
+ * rendered as `[image image/png]` or `[file application/pdf report.pdf]`, never its bytes or URL.
+ */
 function inputOf(testCase: EvalCase): string | undefined {
-  return 'input' in testCase && typeof testCase.input === 'string' ? testCase.input : undefined
+  const input: unknown = 'input' in testCase ? testCase.input : undefined
+  if (!Array.isArray(input)) return typeof input === 'string' ? input : undefined
+  const parts: readonly unknown[] = input
+  return parts.map(rendered).join('\n')
+}
+
+function rendered(part: unknown): string {
+  const field = (key: string): unknown => Reflect.get(Object(part), key)
+  const [type, name] = [field('type'), field('filename')]
+  if (type === 'text') return String(field('text'))
+  return `[${String(type)} ${String(field('mediaType'))}${typeof name === 'string' ? ` ${name}` : ''}]`
 }
 
 /**

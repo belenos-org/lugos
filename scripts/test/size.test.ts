@@ -53,7 +53,7 @@ describe('size report', () => {
       a2ui: 400,
       elysia: 400,
       mcp: 400,
-      otel: 650,
+      otel: 700,
       a2a: 350,
       models: 400,
       context: 350,
