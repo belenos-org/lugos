@@ -11,6 +11,7 @@ members = [
     "lugos-evals",
     "lugos-governance",
     "lugos-hitl",
+    "lugos-mcp",
     "lugos-models",
     "lugos-otel",
     "lugos-provider-http",
@@ -222,6 +223,21 @@ dependencies = [
 requires-dist = [{ name = "lugos-core", editable = "core" }]
 
 [[package]]
+name = "lugos-mcp"
+version = "0.1.0"
+source = { editable = "mcp" }
+dependencies = [
+    { name = "lugos-core" },
+    { name = "lugos-hitl" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "lugos-core", editable = "core" },
+    { name = "lugos-hitl", editable = "hitl" },
+]
+
+[[package]]
 name = "lugos-models"
 version = "0.1.0"
 source = { editable = "models" }
@@ -302,6 +318,7 @@ dev = [
     { name = "lugos-evals" },
     { name = "lugos-governance" },
     { name = "lugos-hitl" },
+    { name = "lugos-mcp" },
     { name = "lugos-models" },
     { name = "lugos-otel" },
     { name = "lugos-provider-http" },
@@ -324,6 +341,7 @@ dev = [
     { name = "lugos-evals", editable = "evals" },
     { name = "lugos-governance", editable = "governance" },
     { name = "lugos-hitl", editable = "hitl" },
+    { name = "lugos-mcp", editable = "mcp" },
     { name = "lugos-models", editable = "models" },
     { name = "lugos-otel", editable = "otel" },
     { name = "lugos-provider-http", editable = "provider-http" },

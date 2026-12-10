@@ -98,3 +98,23 @@ input-required/`, seen red then green inside T7.
 | FR-PRO16 | Python | `python/a2a/tests/acceptance/test_boundaries.py` (`FR-PRO16:`) | the card, origin and redirect checks, as the stub | `cee32306` | `assertRaises`: `LugosError not raised` for the card without a JSON-RPC interface, protocol 2.0, the unreachable agent and the 307 to the card; `LugosConfigError not raised` for the unlisted origin |
 | FR-PRO17 | Python | `python/a2a/tests/conformance/test_resume.py` (`FR-PRO17:`) | the resumed round of a tool call, as the stub | `cee32306` | `assertEqual` on the resumed events: line 2's `tool.result` output `{}` against the fixture's `{"contextId": "00000000-0000-4000-8000-000000000002", …}` |
 | FR-PRO18 | Python | `python/a2a/tests/test_package.py` (`FR-PRO18:`) | a usage test naming `A2aEndpoint` and `A2aSkill` (the connect usage test held them under other names) | `cee32306` | `assertEqual` on the unused names: `['A2aEndpoint', 'A2aSkill']` against `[]` |
+
+## lugos-mcp (T6)
+
+The MCP client (ADR 0024 §4). Each test runs with `python -m unittest` from `python/mcp` in the
+uv 3.11 image (`python/.venv`), against a stub `lugos.mcp` whose `connect_mcp` sent nothing and
+returned a connection without tools, unless the row says otherwise.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO13 | python | `python/mcp/tests/conformance/test_scenarios.py` (`FR-PRO13:`) | `connect_mcp` (the stub) | `cee32306` | `assertEqual` on the requests sent, for six of the seven scenarios: `[]` against the reference's three to nine requests; for `sep-2322-client-request-state`, the replay's own `assert` that the first run interrupted |
+| FR-PRO14 | python | `python/mcp/tests/acceptance/test_failures.py` (`FR-PRO14:`) | the 3xx branch of `Wire._answer` (D-51), withdrawn (`if False:`) from the written wire layer, with a 307 whose body is a valid JSON-RPC answer | `cee32306` | `assertIn` on the `mcp_unavailable` message: `'HTTP 307, a redirect lugos does not follow'` not found in `'… answered HTTP 307 without a JSON-RPC answer'` |
+| FR-PRO17 | python | `python/mcp/tests/conformance/test_resume.py` (`FR-PRO17:`) | the resume branch of `start_of` (a carry read back into the retry), withdrawn: every carry read as one lugos did not write | `cee32306` | `assertEqual` on the requests sent against `outgoing.json`: the reference's third request, the `tools/call` retry with `inputResponses` and `requestState` `request-state-canary-5f1c`, missing; then green with the branch restored, the tampered case included |
+| FR-PRO18 | python | `python/mcp/tests/test_package.py` (`FR-PRO18:`) | the usage tests (`tests/usage/test_*.py` moved out of the tree) | `cee32306` | `assertEqual` on the unused names: `['McpConnection', 'McpToolInfo', 'connect_mcp']` against `[]` |
+| FR-PRO21 | python | `python/mcp/tests/acceptance/test_listing.py` (`FR-PRO21:`) | the trust decision of `_tools_of`, withdrawn (`trusted = True` for every tool) | `cee32306` | `assertEqual` on the effects pinned under `trust=False`: `('count', 'read')` against `('count', 'external')` |
+
+The wire layer (`_domain`, `_runtime`) was written after FR-PRO13's red and before the tests of
+FR-PRO14, FR-PRO17, FR-PRO18 and FR-PRO21, so their rows record the branch each test drives
+withdrawn from the written code, the test run red on its assertion, then the branch restored and
+the test run green; the reference's entries (FR-CF1 to FR-CF5, the unit and usage entries) were
+ported against the written code and pass.
