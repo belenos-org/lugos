@@ -94,10 +94,10 @@ input-required/`, seen red then green inside T7.
 
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
-| FR-PRO15 | Python | `python/a2a/tests/conformance/test_exchanges.py` (`FR-PRO15:`) | `connect_a2a`, the card rules and the `SendMessage` wire, as the stub | `cee32306` | `assertEqual` on the tool of each of the 11 exchanges: `description` `''` against the fixture's `Answers questions about the weather.` and its skills (11 failures) |
-| FR-PRO16 | Python | `python/a2a/tests/acceptance/test_boundaries.py` (`FR-PRO16:`) | the card, origin and redirect checks, as the stub | `cee32306` | `assertRaises`: `LugosError not raised` for the card without a JSON-RPC interface, protocol 2.0, the unreachable agent and the 307 to the card; `LugosConfigError not raised` for the unlisted origin |
-| FR-PRO17 | Python | `python/a2a/tests/conformance/test_resume.py` (`FR-PRO17:`) | the resumed round of a tool call, as the stub | `cee32306` | `assertEqual` on the resumed events: line 2's `tool.result` output `{}` against the fixture's `{"contextId": "00000000-0000-4000-8000-000000000002", …}` |
-| FR-PRO18 | Python | `python/a2a/tests/test_package.py` (`FR-PRO18:`) | a usage test naming `A2aEndpoint` and `A2aSkill` (the connect usage test held them under other names) | `cee32306` | `assertEqual` on the unused names: `['A2aEndpoint', 'A2aSkill']` against `[]` |
+| FR-PRO15 | python | `python/a2a/tests/conformance/test_exchanges.py` (`FR-PRO15:`) | `connect_a2a`, the card rules and the `SendMessage` wire, as the stub | `cee32306` | `assertEqual` on the tool of each of the 11 exchanges: `description` `''` against the fixture's `Answers questions about the weather.` and its skills (11 failures) |
+| FR-PRO16 | python | `python/a2a/tests/acceptance/test_boundaries.py` (`FR-PRO16:`) | the card, origin and redirect checks, as the stub | `cee32306` | `assertRaises`: `LugosError not raised` for the card without a JSON-RPC interface, protocol 2.0, the unreachable agent and the 307 to the card; `LugosConfigError not raised` for the unlisted origin |
+| FR-PRO17 | python | `python/a2a/tests/conformance/test_resume.py` (`FR-PRO17:`) | the resumed round of a tool call, as the stub | `cee32306` | `assertEqual` on the resumed events: line 2's `tool.result` output `{}` against the fixture's `{"contextId": "00000000-0000-4000-8000-000000000002", …}` |
+| FR-PRO18 | python | `python/a2a/tests/test_package.py` (`FR-PRO18:`) | a usage test naming `A2aEndpoint` and `A2aSkill` (the connect usage test held them under other names) | `cee32306` | `assertEqual` on the unused names: `['A2aEndpoint', 'A2aSkill']` against `[]` |
 
 ## lugos-mcp (T6)
 
@@ -210,3 +210,55 @@ agent.`; the same path outside the mount answered FastAPI's 404. Then `uvicorn h
 same eight frames, `RUN_STARTED` to `RUN_FINISHED` with outcome `success` and result `Opens at
 8:00.`, and the queue answered `[]`. Outcome: passed. Nothing entered `uv.lock`, a `pyproject.toml`
 or the tree.
+
+## Exit evidence (T10)
+
+The record's own check (FR-PRO20): `scripts/test/m19-evidence.test.ts` gained its `FR-PRO20:`
+test, written first with `recordRows` and `recordProblems` as stubs returning `[]`, then run with
+`bun test ./scripts/test/m19-evidence.test.ts` in the pinned Bun image.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO20 | gates | `scripts/test/m19-evidence.test.ts` (`FR-PRO20:`) | `recordRows` and `recordProblems` (stubs returning `[]`) | `bfa18f15` | `toBeGreaterThan(0)` on the rows read from this record: received `0` |
+
+With the check written and M19 still in progress, it found four rows of the A2A (T7) table whose
+language was written `Python` where every other row writes `python`; their language cell was
+made `python`, no other cell changed. Then, with M19 in exit, it failed on the two problems the
+exit adds, `no row for FR-PRO20 (gates)` and `no "Checked in T10" section`, until the row above
+and the section below were written.
+
+## Checked in T10
+
+On 2026-12-10, T10 checked every row above with `scripts/test/m19-evidence.test.ts` (FR-PRO20)
+with M19 in exit: each row names a criterion of M19 in the language the criterion names (`gates`
+or `python`), a first test that exists and carries the criterion's ID, the commit its task
+started from and its first failing assertion, and every one of the 23 criteria has a row (31 rows
+in all; FR-PRO8, FR-PRO10, FR-PRO17 and FR-PRO18 have one in each task that drove them). Two
+parts of criteria have no red row, as the specification allows: T8 changed no code (its section
+above), and FR-PRO12's FastAPI part is a check by hand, outside `ci-local.sh`, recorded in T9's
+section above (10 Dec 2026: FastAPI 0.166.0, Starlette 1.10.0, uvicorn 0.56.0, httpx 0.29.0,
+CPython 3.14.10; passed). The green of each row is `scripts/ci-local.sh all` on the commit that
+holds this section (exit 0), with `check-criteria` reporting M19 23 of 23 covered and
+`check-parity` with M19 in exit: Python 966 of 972 entries, wave 4 139 of 141 (`a2ui` 14 / 14,
+`ag-ui` 41 / 41, `elysia` 31 / 31 in `python/ag-ui/tests`, `mcp` 27 / 27, `a2a` 26 / 28, its two
+gaps D-49), no gap pending.
+
+### Test-first slips
+
+The rows above record each criterion's first red. Some code was written before the tests that
+cover it; the section intros above say so, and they are gathered here. The rows are not
+rewritten:
+
+- **T3** (`lugos-a2ui`): the unit tests of `tests/unit/test_messages_text.py` were written after
+  the code; they were seen red with faults planted in the source, then restored.
+- **T4** (`lugos-ag-ui`): the 41 ported reference entries were written after the code and passed
+  on their first run; the usage module `test_read_agui_events_as_typed_values.py` failed twice on
+  its own expected values, each corrected from the reference's `mapping.ts`, not from the code.
+- **T5** (router and ASGI): the router, `_domain/resume.py` and `asgi_app` were written after the
+  rows' reds against stubs; the 31 `elysia` entries were ported after the code.
+- **T6** (`lugos-mcp`): the wire layer was written after FR-PRO13's red and before the tests of
+  FR-PRO14, FR-PRO17, FR-PRO18 and FR-PRO21; their reds were produced by withdrawing from the
+  written code the branch each test drives, then restoring it.
+
+Each slip concerns code under a criterion whose first test is recorded red above; no criterion
+lacks a red.

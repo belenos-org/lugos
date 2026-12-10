@@ -10,11 +10,16 @@
 // rows, and the window is either exactly those gate tests (the window's last commit *X*) or empty,
 // once the pin has moved to *X* as data; the pin record's suite gains no wave key, since wave 4 has
 // no `each` or dynamic entry. A commit cannot name its own hash, so the move itself is checked by
-// the `pin` stage against git. This file is new after the pin `056c8083`; the record of the M19
-// pin covers it.
+// the `pin` stage against git. FR-PRO20: the red-evidence record
+// `docs/context/usage/m19-red-evidence.md` has, for each criterion, a row naming a first test that
+// exists and carries the criterion's ID, its base commit and its first failing assertion; while M19
+// is not in exit only the rows that exist are checked, and at exit every criterion has a row in each
+// of its languages and the record holds its "Checked in T10" section. This file is new after the
+// pin `056c8083`; the record of the M19 pin covers it.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parseMilestones } from '../lib/criteria.ts'
 import { countedTitles } from '../lib/criteria-languages.ts'
 import { REPOSITORY } from '../lib/layout.ts'
 import { presentWave4, WAVE_1, WAVE_2, WAVE_3, WAVE_4, waveStatuses } from '../lib/parity.ts'
@@ -32,6 +37,7 @@ import { SIZE_TARGETS_PY, SIZE_TRIPWIRES_PY } from '../lib/size-languages.ts'
 const read = (path: string) => readFileSync(join(REPOSITORY, path), 'utf8')
 const exists = (path: string) => existsSync(join(REPOSITORY, path))
 const ENFORCED = /^(?:in exit|done)\b/i
+const RECORD = 'docs/context/usage/m19-red-evidence.md'
 
 /** ADR 0024 §5: the nine pinned gate tests M19 amends through the window. */
 const AMENDED = [
@@ -159,6 +165,117 @@ function wave4Problems(tree: Wave4Tree = REAL_TREE): string[] {
   return problems
 }
 
+/**
+ * The languages in which each criterion of M19 has its first red: `gates` for a gate test under
+ * `scripts/test/`, `python` for a Python test.
+ */
+const LANGUAGES: Record<string, readonly string[]> = {
+  'FR-PRO0': ['gates'],
+  'FR-PRO1': ['gates'],
+  'FR-PRO2': ['gates'],
+  'FR-PRO3': ['gates'],
+  'FR-PRO4': ['gates'],
+  'FR-PRO5': ['python'],
+  'FR-PRO6': ['python'],
+  'FR-PRO7': ['python'],
+  'FR-PRO8': ['gates'],
+  'FR-PRO9': ['python'],
+  'FR-PRO10': ['python'],
+  'FR-PRO11': ['python'],
+  'FR-PRO12': ['python'],
+  'FR-PRO13': ['python'],
+  'FR-PRO14': ['python'],
+  'FR-PRO15': ['python'],
+  'FR-PRO16': ['python'],
+  'FR-PRO17': ['python'],
+  'FR-PRO18': ['python'],
+  'FR-PRO19': ['gates'],
+  'FR-PRO20': ['gates'],
+  'FR-PRO21': ['python'],
+  'FR-PRO22': ['python'],
+}
+
+/** A row of the record: its criterion, language, first test, base and first failing assertion. */
+type RecordRow = {
+  line: number
+  criterion: string
+  language: string
+  test: string
+  base: string
+  assertion: string
+}
+
+/** The rows of every table of the record whose header starts `| Criterion | Language |`. */
+function recordRows(markdown: string): RecordRow[] {
+  const rows: RecordRow[] = []
+  let header: string[] | null = null
+  for (const [index, line] of markdown.split('\n').entries()) {
+    if (line.startsWith('|---')) continue
+    if (!line.startsWith('| ')) {
+      header = null
+      continue
+    }
+    const cells = line.slice(2, -2).split(' | ')
+    if (header === null) {
+      header = cells
+      continue
+    }
+    if (header[0] !== 'Criterion' || header[1] !== 'Language') continue
+    const cell = (name: string) => cells[header?.indexOf(name) ?? -1] ?? ''
+    rows.push({
+      line: index + 1,
+      criterion: /^FR-PRO\d+/.exec(cells[0] ?? '')?.[0] ?? cells[0] ?? '',
+      language: cells[1] ?? '',
+      test: /`([^`]+)`/.exec(cell('First test'))?.[1] ?? '',
+      base: cell('Base'),
+      assertion: cell('First failing assertion').trim(),
+    })
+  }
+  return rows
+}
+
+/**
+ * The problems of the record's rows: a criterion outside M19, a language its criterion does not
+ * name, a test that does not exist or does not carry the criterion's ID, a base that is not a
+ * commit, no first failing assertion; with `complete`, also each criterion and language without a
+ * row, and no "Checked in T10" section.
+ */
+function recordProblems(
+  markdown: string,
+  readTest: (path: string) => string | null,
+  complete: boolean,
+): string[] {
+  const problems: string[] = []
+  const rows = recordRows(markdown)
+  for (const { line, criterion, language, test, base, assertion } of rows) {
+    const where = `${RECORD}:${line}: ${criterion} (${language})`
+    const languages = LANGUAGES[criterion]
+    if (languages === undefined) problems.push(`${where}: not a criterion of M19`)
+    else if (!languages.includes(language)) problems.push(`${where}: not a language it names`)
+    const text = readTest(test)
+    if (text === null) problems.push(`${where}: ${test || '(no test)'} does not exist`)
+    else if (!text.includes(`${criterion}:`)) problems.push(`${where}: ${test} lacks ${criterion}`)
+    if (!/^`[0-9a-f]{7,40}`$/.test(base)) {
+      problems.push(`${where}: base ${base || '(none)'} is not a commit`)
+    }
+    if (assertion === '') problems.push(`${where}: no first failing assertion`)
+  }
+  if (complete) {
+    for (const [criterion, languages] of Object.entries(LANGUAGES)) {
+      for (const language of languages) {
+        if (!rows.some((row) => row.criterion === criterion && row.language === language)) {
+          problems.push(`${RECORD}: no row for ${criterion} (${language})`)
+        }
+      }
+    }
+    if (!markdown.split('\n').includes('## Checked in T10')) {
+      problems.push(`${RECORD}: no "Checked in T10" section`)
+    }
+  }
+  return problems
+}
+
+const readTest = (path: string) => (path !== '' && exists(path) ? read(path) : null)
 const m19 = () => waveStatuses(read('docs/context/plan.md')).m19 ?? ''
 
 describe('M19 evidence', () => {
@@ -252,5 +369,48 @@ describe('M19 evidence', () => {
     const title = 'FR-PRO5: given the a2ui entries, when Python tests run, then …'
     expect(countedTitles(plan, [{ language: 'python', title }])).toEqual([title])
     expect(countedTitles(plan, [{ language: 'rust', title }])).toEqual([])
+  })
+
+  it('FR-PRO20: given the red-evidence record, when the evidence test reads it, then each row names a criterion of M19 in one of its languages, a test that exists and carries its ID, the commit it started from and its first failing assertion, and at exit every criterion has a row in each of its languages and the record has its "Checked in T10" section', () => {
+    expect(exists(RECORD)).toBe(true)
+    const ids = parseMilestones(read('docs/context/plan.md'), 19).find(
+      (milestone) => milestone.name === 'M19',
+    )?.ids
+    expect(Object.keys(LANGUAGES)).toEqual(ids)
+    const record = read(RECORD)
+    expect(recordRows(record).length).toBeGreaterThan(0)
+    expect(recordProblems(record, readTest, ENFORCED.test(m19()))).toEqual([])
+
+    const planted = [
+      '| Criterion | Language | First test | What was missing | Base | First failing assertion |',
+      '|---|---|---|---|---|---|',
+      '| FR-PRO1 | gates | `scripts/test/parity-wave4.test.ts` | x | `8bac2d53` | y |',
+      '| FR-PRO2 | gates | `scripts/test/no-such.test.ts` | x | `8bac2d53` | y |',
+      '| FR-PRO3 | gates | `scripts/test/size-rust.test.ts` | x | `8bac2d53` | y |',
+      '| FR-PRO5 | gates | `scripts/test/parity-wave4.test.ts` | x | `8bac2d53` | y |',
+      '| FR-PRO99 | gates | `scripts/test/parity-wave4.test.ts` | x | `8bac2d53` | y |',
+      '| FR-PRO4 | gates | `scripts/test/conformance/wave4.test.ts` | x | `HEAD` |  |',
+      '',
+      'A paragraph ends the table; a row after it without a header is not read.',
+      '',
+      '| FR-PRO6 | python | `no/such/test.py` | x | `8bac2d53` | y |',
+      '',
+    ].join('\n')
+    const problems = recordProblems(planted, readTest, true)
+    expect(problems.slice(0, 8)).toEqual([
+      `${RECORD}:4: FR-PRO2 (gates): scripts/test/no-such.test.ts does not exist`,
+      `${RECORD}:5: FR-PRO3 (gates): scripts/test/size-rust.test.ts lacks FR-PRO3`,
+      `${RECORD}:6: FR-PRO5 (gates): not a language it names`,
+      `${RECORD}:6: FR-PRO5 (gates): scripts/test/parity-wave4.test.ts lacks FR-PRO5`,
+      `${RECORD}:7: FR-PRO99 (gates): not a criterion of M19`,
+      `${RECORD}:7: FR-PRO99 (gates): scripts/test/parity-wave4.test.ts lacks FR-PRO99`,
+      `${RECORD}:8: FR-PRO4 (gates): base \`HEAD\` is not a commit`,
+      `${RECORD}:8: FR-PRO4 (gates): no first failing assertion`,
+    ])
+    expect(problems).toContain(`${RECORD}: no row for FR-PRO0 (gates)`)
+    expect(problems).toContain(`${RECORD}: no row for FR-PRO6 (python)`)
+    expect(problems).toContain(`${RECORD}: no "Checked in T10" section`)
+    expect(problems).not.toContain(`${RECORD}: no row for FR-PRO1 (gates)`)
+    expect(recordProblems(planted, readTest, false)).toEqual(problems.slice(0, 8))
   })
 })
