@@ -92,6 +92,34 @@ Each Python wheel and each crate carries its CycloneDX 1.6 SBOM (ADR 0018, amend
 
 `py-pack` and `rs-pack` write and check them on the archives they test, and `check-licences` checks each closure. `uv build` writes no SBOM: the wheels of a release get theirs in the uv image, after the build and before `twine check` and the SHA-256 sums, with `.cache/bin/bun scripts/sbom.ts --wheels .cache/pypi-dist`. The Python 0.1.0 wheels carry none, under the maintainer's waiver (decisions, 8 Dec, "Maintainer: no SBOM for Python 0.1.0").
 
+## Python (PyPI)
+
+The eleven Python distributions (`lugos-<name>`, under `python/`) are published to PyPI by the maintainer, from his machine, like the npm packages: CI never publishes, and `check-publish` refuses `uv publish` and `twine upload` in any workflow or script. They are versioned together, on their own 0.y line until parity (ADR 0018, D6). Version 0.1.0 was published between 8 and 10 December 2026: PyPI's limit on new projects spread the eleven first uploads over three days.
+
+1. **Version.** Raise `version` in every `python/*/pyproject.toml`, and the bounds of their `lugos-*` requirements when the minor version changes (`>=0.2.0,<0.3`). Refresh `python/uv.lock` in the uv image (`uv lock --project python`, with the network), run `scripts/ci-local.sh all` (it must print `0`) and commit with `git commit -s`.
+2. **Build and check**, in the uv image that `UV311_IMAGE` names in `scripts/ci-local.sh`:
+
+   ```sh
+   UV_IMAGE=$(grep '^UV311_IMAGE=' scripts/ci-local.sh | cut -d"'" -f2)
+   podman run --rm -e UV_CACHE_DIR=/app/.cache/uv -v "$PWD:/app:Z" -w /app/python "$UV_IMAGE" \
+     sh -c 'uv build --all-packages --out-dir /app/.cache/pypi-dist && uvx twine check --strict /app/.cache/pypi-dist/*'
+   sha256sum .cache/pypi-dist/* > .cache/pypi-dist.sha256
+   ```
+
+   Each package README is its PyPI page, and the page of a published version never changes: read one before publishing.
+3. **Publish**, with an API token that never reaches the shell history, `lugos-core` first:
+
+   ```sh
+   sha256sum -c .cache/pypi-dist.sha256
+   read -rsp 'PyPI token: ' UV_PUBLISH_TOKEN; echo; export UV_PUBLISH_TOKEN
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_core-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/*
+   unset UV_PUBLISH_TOKEN
+   ```
+
+   `--check-url` skips the files already on PyPI, so a publish that stopped halfway is run again as it is. PyPI limits how many new projects an account creates per hour (`429 Too many new projects created`): a new distribution may have to wait; files added to an existing project are not limited.
+4. **After publishing**, check each page (`https://pypi.org/project/lugos-core/`), install `lugos-core` and `lugos-testing` in an empty virtual environment and run the root README's Python quickstart, then record the release in `docs/context/decisions.md`.
+
 ## Rust (crates.io)
 
 The eleven crates (`lugos-<name>`, under `rust/`) are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.

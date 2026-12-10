@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/belenos-org/lugos/actions/workflows/ci.yml/badge.svg)](https://github.com/belenos-org/lugos/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/%40lugos%2Fcore?label=npm)](https://www.npmjs.com/package/@lugos/core)
+[![PyPI](https://img.shields.io/pypi/v/lugos-core?label=PyPI)](https://pypi.org/project/lugos-core/)
 [![Licence: CeCILL-C](https://img.shields.io/badge/licence-CeCILL--C-blue)](#licence)
 
 Lugos is a free-software SDK for building agents that call your tools and stream typed events as they run. Your application supplies the model, tools and storage. Lugos runs the agent loop, applies step and token limits, and can pause for human approval or resume from a checkpoint.
@@ -13,12 +14,12 @@ Lugos is a free-software SDK for building agents that call your tools and stream
 | Language | Availability | Start here |
 |---|---|---|
 | TypeScript | Reference SDK. Version 0.9.0 is on npm for 13 packages. Runs on Bun 1.4+ or Node.js 22+. | [Quickstart](#typescript) · [Core guide](docs/guides/core.md) |
-| Python | Pre-alpha SDK for Python 3.11+. Eleven packages, installed from GitHub. | [Quickstart](#python) · [Python SDK](python/README.md) |
+| Python | Pre-alpha SDK for Python 3.11+. Version 0.1.0 is on PyPI for 11 packages. | [Quickstart](#python) · [Python SDK](python/README.md) |
 | Rust | Pre-alpha SDK for Rust 1.85+ (edition 2024). Version 0.1.1 is on crates.io for 11 crates. | [Quickstart](#rust) · [Rust SDK](rust/README.md) |
 
 All three SDKs cover the agent loop, test helpers, HTTP inference, tools, approvals, retrieval, evaluations and OpenTelemetry. Python and Rust are independent implementations tested against shared fixtures from the TypeScript reference. See the [Python parity map](conformance/parity/python.md), [Rust parity map](conformance/parity/rust.md) and [known differences](conformance/divergences.md).
 
-Use TypeScript for the AG-UI, A2UI, Elysia, MCP and A2A packages; their Python ports (`lugos-a2ui`, `lugos-ag-ui` with the router and an ASGI application, `lugos-mcp`, `lugos-a2a`) are in the repository, not published, and Rust has none yet. The TypeScript `models`, `context` and `governance` packages are available from the repository for the next release; their Python and Rust ports are in the repository too, not published. See the [versioning policy](docs/versioning.md) for API stability before 1.0, and the [compatibility matrix](docs/compatibility.md) for the reference each Python and Rust release follows.
+Use TypeScript for the AG-UI, A2UI, Elysia, MCP and A2A packages; their Python ports (`lugos-a2ui`, `lugos-ag-ui` with the router and an ASGI application, `lugos-mcp`, `lugos-a2a`) are in the repository, not published, and Rust has none yet. The TypeScript `models`, `context` and `governance` packages are available from the repository for the next release; their Python ports are on PyPI and their Rust ports on crates.io. See the [versioning policy](docs/versioning.md) for API stability before 1.0, and the [compatibility matrix](docs/compatibility.md) for the reference each Python and Rust release follows.
 
 ## Quickstart
 
@@ -82,15 +83,14 @@ node --experimental-strip-types hello.ts
 <summary>Python</summary>
 
 
-Create a project and install the packages from GitHub:
+Create a project and install the released packages:
 
 ```sh
 mkdir lugos-hello-py
 cd lugos-hello-py
 python3 -m venv .venv
 . .venv/bin/activate
-pip install "lugos-core @ git+https://github.com/belenos-org/lugos.git#subdirectory=python/core" \
-  "lugos-testing @ git+https://github.com/belenos-org/lugos.git#subdirectory=python/testing"
+pip install lugos-core==0.1.0 lugos-testing==0.1.0
 ```
 
 Save as `hello.py`:
