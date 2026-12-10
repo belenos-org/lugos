@@ -7,7 +7,10 @@ Trust, `effects`, `include`, `prefix`, names and pagination (ADR 0010, sections 
 relaxes a safeguard only when the server is trusted, `effects` wins, names are never rewritten.
 """
 
-from lugos.core import Interrupted, JsonValue, LugosConfigError, ToolResultReported
+from collections.abc import Sequence
+from dataclasses import replace
+
+from lugos.core import Interrupted, JsonValue, LugosConfigError, Tool, ToolResultReported
 from lugos.mcp import McpToolInfo, connect_mcp
 from lugos.testing import OfflineAsyncTestCase
 
@@ -37,6 +40,15 @@ def not_dotted(info: McpToolInfo) -> bool:
     return info.name != "a.b"
 
 
+def gated(tools: Sequence[Tool[JsonValue]]) -> list[Tool[JsonValue]]:
+    """Return `tools` under the caller's policy: every tool call but a read waits for approval.
+
+    lugos sets no approval policy (the reference's usage test `decide-effects-and-approval`): this
+    one reads only the effect the trust rule gave, so the trust rule decides what reaches approval.
+    """
+    return [replace(tool, needs_approval=tool.effect != "read") for tool in tools]
+
+
 class ListingTest(OfflineAsyncTestCase):
     """The tools connect_mcp lists."""
 
@@ -59,11 +71,26 @@ class ListingTest(OfflineAsyncTestCase):
             [("shop_lookup", "read"), ("shop_count", "read"), ("shop_restock", "external")],
         )
         self.assertEqual(len(server.calls("tools/list")), 2)
-        agent, _ = scripted_agent(trusted.tools, [call_turn(("shop_lookup", {})), text_turn("Ok.")])
+        agent, _ = scripted_agent(
+            gated(trusted.tools), [call_turn(("shop_lookup", {})), text_turn("Ok.")]
+        )
         results = [e.result async for e in agent.run("Go.") if isinstance(e, ToolResultReported)]
         self.assertEqual([r.output for r in results], [[{"type": "text", "text": "lookup done"}]])
         # The server's name, never the prefixed one, goes out.
         self.assertEqual([c.params["name"] for c in server.calls("tools/call")], ["lookup"])
+
+        # Refused: untrusted, the hint stays external, and under the same policy its tool call
+        # waits for approval.
+        server = catalogue()
+        untrusted = await connect_mcp(url=URL, transport=server, include=not_dotted)
+        agent, _ = scripted_agent(
+            gated(untrusted.tools), [call_turn(("lookup", {})), text_turn("Ok.")]
+        )
+        events = [event async for event in agent.run("Go.")]
+        interrupts = [event for event in events if isinstance(event, Interrupted)]
+        self.assertEqual([i.request.effect for i in interrupts], ["external"])
+        self.assertEqual(server.calls("tools/call"), [])
+        self.assertEqual([tool.effect for tool in untrusted.tools], ["external"] * 3)
 
         # effects overrides whatever the trust.
         for trust in (True, False):
@@ -82,18 +109,6 @@ class ListingTest(OfflineAsyncTestCase):
                     ("restock", "read"),
                 ],
             )
-
-        # Refused: untrusted, the hint stays external, and its tool call waits for approval.
-        server = catalogue()
-        untrusted = await connect_mcp(
-            url=URL, transport=server, include=not_dotted, needs_approval=lambda _info: True
-        )
-        self.assertEqual([tool.effect for tool in untrusted.tools], ["external"] * 3)
-        agent, _ = scripted_agent(untrusted.tools, [call_turn(("lookup", {})), text_turn("Ok.")])
-        events = [event async for event in agent.run("Go.")]
-        interrupts = [event for event in events if isinstance(event, Interrupted)]
-        self.assertEqual([i.request.effect for i in interrupts], ["external"])
-        self.assertEqual(server.calls("tools/call"), [])
 
         # The dropped tool is absent and its name unchecked; without include it is refused.
         self.assertNotIn("a.b", [tool.name for tool in untrusted.tools])

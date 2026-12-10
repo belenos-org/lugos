@@ -9,6 +9,7 @@ refusal of a redirect (D-50): the reference gives its `fetch` `redirect: 'error'
 """
 
 import inspect
+from collections.abc import AsyncIterator
 
 from lugos.a2a import connect_a2a
 from lugos.core import (
@@ -16,6 +17,7 @@ from lugos.core import (
     AbortSignal,
     HttpRequest,
     HttpResponse,
+    JsonValue,
     LugosConfigError,
     LugosError,
     ToolContext,
@@ -156,3 +158,65 @@ class BoundariesTest(OfflineAsyncTestCase):
                 await outcome
         self.assertIs(stopped.exception, reason)
         self.assertEqual([r.method for r in sending.requests], ["GET"])
+
+    async def test_closed_redirect_and_exact_ids(self) -> None:
+        """Given a 3xx answer whose body was never read, and SendMessage answers whose JSON-RPC
+        id is true, the string "1" or 1.0 for the request 1, when a tool call runs, then the
+        redirect's body is closed, and true and "1" are a mismatch the SDK's strict comparison
+        refuses (tool_failed) while 1.0, the number 1 in JSON, is the answer
+        """
+
+        async def unread() -> AsyncIterator[bytes]:
+            yield b"never read"
+
+        body = unread()
+
+        async def moved(request: HttpRequest, signal: AbortSignal) -> HttpResponse:
+            del request, signal
+            return HttpResponse(
+                status=307, headers={"location": "https://elsewhere.test"}, body=body
+            )
+
+        with self.assertRaises(LugosError):
+            await connect_a2a(url=AGENT_URL, transport=TestTransport(moved), name="weather")
+        # A closed generator has no frame left, even one that never started.
+        self.assertIsNone(getattr(body, "ag_frame"))  # noqa: B009 (not on the declared type)
+
+        card = a2a_server(agent_card(), TckExecutor())
+        outputs: list[JsonValue] = []
+        for id in (True, "1", 1.0):
+
+            async def answer(
+                request: HttpRequest, signal: AbortSignal, id: JsonValue = id
+            ) -> HttpResponse:
+                if request.method == "GET":
+                    return await card(request, signal)
+                message: JsonValue = {
+                    "messageId": "m-1",
+                    "role": "ROLE_AGENT",
+                    "parts": [{"text": "Sunny."}],
+                }
+                reply: JsonValue = {"jsonrpc": "2.0", "id": id, "result": {"message": message}}
+                return respond(200, reply)
+
+            connection = await connect_a2a(
+                url=AGENT_URL, transport=TestTransport(answer), name="weather"
+            )
+            scripted = scripted_agent(
+                [connection.tool], [call_turn("weather", "Weather?"), text_turn("Done.")]
+            )
+            await scripted.agent.run("Ask the remote agent.").result
+            [result] = tool_results_in(scripted.model.requests, 1)
+            outputs.append(result.output)
+        mismatch = "JSON-RPC response ID mismatch for method SendMessage. Expected 1, got"
+        self.assertEqual(
+            [
+                output.get("message") if isinstance(output, dict) else output
+                for output in outputs[:2]
+            ],
+            [
+                f"the remote agent weather: Error: {mismatch} true.",
+                f"the remote agent weather: Error: {mismatch} 1.",
+            ],
+        )
+        self.assertEqual(outputs[2], {"text": "Sunny."})

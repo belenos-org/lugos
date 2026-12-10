@@ -289,3 +289,36 @@ just as well for a body that was simply over.
 The "Base" cells of T4, T5, T6 and T7 above name the commit each task started from. Those tasks
 ran in parallel worktrees and their commits were rebased onto one another before they landed,
 so a cell is not the parent of the task's commit in the history.
+
+## T11 corrections (lugos-lpi.2.12)
+
+The independent judgment of `aedadccd` (T11) found that `connect_mcp` listed `tools/list` pages
+for as long as the server gave a cursor (F1), that an MCP answer in a JSON body was read whatever
+its JSON-RPC id (F2), that FR-PRO21's untrusted case set approval itself (F6), and three minor
+points in `mcp` and `a2a`. Each test was written first and run with `python -m unittest` in the
+uv 3.11 image (`python/.venv`) against the code of `aedadccd`; the expected values come from the
+official MCP client SDK 2.4.0 (`Client._walkPages`, `DEFAULT_LIST_MAX_PAGES = 64`,
+`Protocol._onresponse`), the A2A SDK 1.3.0 (`json.id !== rpcRequest.id`) and the reference's
+`connect.ts` (`Number.isInteger(maxRounds)`), never from the Python code.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO14 | python | `python/mcp/tests/acceptance/test_failures.py` (`test_pages_and_answer_ids`) | the SDK's end of the walk: a page repeating the previous page's tools and its own cursor (F1) | `aedadccd` | `assertEqual` on the tools `include` saw: `['first', 'second', 'second', …]` (101 names, the test server's guard ending the listing after 100 pages) against `['first', 'second']` |
+| FR-PRO14 | python | `python/mcp/tests/acceptance/test_failures.py` (`test_pages_and_answer_ids`) | the SDK's `listMaxPages` cap of 64 pages, mapped to `mcp_unavailable` (F1), with the repeat check above written | `aedadccd` | `assertRaises(LugosError)`: `LugosError not raised` for 65 tools in pages of one, all 65 listed |
+| FR-PRO14 | python | `python/mcp/tests/acceptance/test_failures.py` (`test_pages_and_answer_ids`) | the JSON-RPC id check of an answer in a JSON body (F2, D-52) | `aedadccd` | `assertRaises(LugosError)`: `LugosError not raised` for each of the ids `lugos-other:0`, `0` and none, the stray answer read as the `tools/list` result |
+| FR-PRO21 | python | `python/mcp/tests/acceptance/test_listing.py` (`FR-PRO21:`) | the trust rule deciding approval (F6): the reworked test gates every tool call but a read, the same policy for the trusted and the untrusted connection, instead of `needs_approval=lambda _: True`; red with the trust decision of `_tools_of` planted as `trusted = True` | `aedadccd` | `assertEqual` on the interrupts' effects: `[]` against `['external']`, the untrusted `lookup` run as a read without approval |
+| FR-PRO16 | python | `python/a2a/tests/acceptance/test_boundaries.py` (`test_closed_redirect_and_exact_ids`) | closing the body of a 3xx answer in `lugos.a2a` | `aedadccd` | `assertIsNone` on the unread body generator's frame: a live frame, the body never closed |
+| FR-PRO16 | python | `python/a2a/tests/acceptance/test_boundaries.py` (`test_closed_redirect_and_exact_ids`) | the A2A SDK's strict id comparison (`true` is not `1`), with the 3xx close written | `aedadccd` | `assertEqual` on the tool calls' messages: `None` (a value: the answer with id `true` accepted) against `the remote agent weather: Error: JSON-RPC response ID mismatch for method SendMessage. Expected 1, got true.` |
+
+`max_rounds=2.5` (and NaN) was accepted where the reference's `Number.isInteger` refuses it. It is
+checked where each package already checks its options, in test modules that carry no M19
+criterion, so it has no row: `python/mcp/tests/usage/test_connect_to_a_server.py`
+(`test_refused_options`, the port of the reference's entry on a fractional `maxRounds`) failed
+on `assertEqual` on the requests sent, two `server/discover` requests against `[]`, after its
+2.5 and NaN subtests raised `mcp_unavailable` instead of `LugosConfigError`;
+`python/a2a/tests/acceptance/test_connect.py` (`test_refusals`) failed on `assertRaises`:
+`LugosConfigError not raised` for 2.5, then on the card request it sent. Both pass the value
+through `getattr`, since pyright refuses a `float` there.
+
+Each was green once its fix was written, with every other test of `mcp` and `a2a` passing; the
+green of every row is `scripts/ci-local.sh all` on the commit that holds this section (exit 0).

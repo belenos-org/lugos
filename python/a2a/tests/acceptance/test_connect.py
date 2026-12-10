@@ -191,6 +191,7 @@ class ConnectTest(OfflineAsyncTestCase):
                 origins=["https://elsewhere.test/a2a"],
             ),
             lambda: connect_a2a(url=AGENT_URL, transport=quiet, name="weather", max_rounds=0),
+            lambda: untyped(url=AGENT_URL, transport=quiet, name="weather", max_rounds=2.5),
         ]
         for index, call in enumerate(invalid):
             with self.subTest(index), self.assertRaises(LugosConfigError):

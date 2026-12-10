@@ -12,7 +12,7 @@ abort.json`).
 
 import asyncio
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Never
 
 from lugos.core import (
@@ -33,7 +33,7 @@ from lugos.core import (
     run_state_from_json,
     run_state_to_json,
 )
-from lugos.mcp import connect_mcp
+from lugos.mcp import McpToolInfo, connect_mcp
 from lugos.testing import OfflineAsyncTestCase, fake_model, sequential_ids
 
 from ..support.exchanges import FIXTURES, Replay, chunks, read_fixture, requests_of
@@ -200,6 +200,77 @@ class FailuresTest(OfflineAsyncTestCase):
 
         await self._rounds()
         await self._abort()
+
+    async def test_pages_and_answer_ids(self) -> None:
+        """Given a tools/list that repeats its cursor and its page, one that never ends, and an
+        answer in a JSON body whose JSON-RPC id is another request's or missing, when connect_mcp
+        lists the tools and a tool call runs, then the repeated page ends the listing, the
+        listing stops at 64 pages with mcp_unavailable as the SDK's walk does, and the stray
+        answer is refused: mcp_unavailable at connection, tool_failed in a tool call
+        """
+
+        # A page that repeats the previous page's cursor and tools ends the listing, unlisted.
+        def repeating(recorded: Recorded, index: int) -> HttpResponse | None:
+            if recorded.method != "tools/list":
+                return None
+            name = "first" if "cursor" not in recorded.params else "second"
+            result: dict[str, JsonValue] = {"resultType": "complete", "tools": [tool(name)]}
+            if index < 100:  # a guard: a listing that does not stop ends here, its tools counted
+                result["nextCursor"] = "c"
+            return json_response({"jsonrpc": "2.0", "id": recorded.body["id"], "result": result})
+
+        server = McpServer("repeating", [], wire=repeating)
+        seen: list[str] = []
+
+        def saw(info: McpToolInfo) -> bool:
+            seen.append(info.name)
+            return False
+
+        await connect_mcp(url=URL, transport=server, include=saw)
+        self.assertEqual(seen, ["first", "second"])
+        self.assertEqual(len(server.calls("tools/list")), 3)
+
+        # 64 pages are listed; a 64th page that still has a cursor is the SDK's
+        # ListPaginationExceeded, and no 65th page is asked for.
+        full = McpServer("full", [tool(f"t{i}") for i in range(64)], page_size=1)
+        listed = await connect_mcp(url=URL, transport=full)
+        self.assertEqual(len(listed.tools), 64)
+        endless = McpServer("endless", [tool(f"t{i}") for i in range(65)], page_size=1)
+        with self.assertRaises(LugosError) as exceeded:
+            await connect_mcp(url=URL, transport=endless)
+        self.assertEqual(exceeded.exception.code, "mcp_unavailable")
+        self.assertEqual(
+            str(exceeded.exception),
+            f"MCP server {URL}: tools/list: exceeded listMaxPages (64); server pagination did not"
+            " terminate",
+        )
+        self.assertEqual(len(endless.calls("tools/list")), 64)
+
+        # An answer whose id is another request's, or missing, answers nothing (D-52).
+        def stray(
+            method: str, id: JsonValue | None
+        ) -> Callable[[Recorded, int], HttpResponse | None]:
+            def answer(recorded: Recorded, _index: int) -> HttpResponse | None:
+                if recorded.method != method:
+                    return None
+                result: JsonValue = {"resultType": "complete", "tools": [], "content": []}
+                message: dict[str, JsonValue] = {"jsonrpc": "2.0", "result": result}
+                return json_response(message if id is None else {**message, "id": id})
+
+            return answer
+
+        for id in ("lugos-other:0", 0, None):
+            with self.subTest(id=id):
+                listing = McpServer("stray", [tool("echo")], wire=stray("tools/list", id))
+                with self.assertRaises(LugosError) as refused:
+                    await connect_mcp(url=URL, transport=listing)
+                self.assertEqual(refused.exception.code, "mcp_unavailable")
+                self.assertIn("unknown message ID", str(refused.exception))
+                calling = McpServer("stray", [tool("echo")], wire=stray("tools/call", id))
+                connection = await connect_mcp(url=URL, transport=calling)
+                (failed,) = await call_once(connection.tools, "echo", {})
+                self.assertEqual(code_of(failed), "tool_failed")
+                self.assertIn("unknown message ID", str(failed))
 
     async def _rounds(self) -> None:
         """Check a foreign carry, an approved answer without content and max_rounds exceeded."""

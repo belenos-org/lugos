@@ -10,7 +10,9 @@ an application passes its HTTP transport and a real URL.
 
 import inspect
 import json
+import math
 
+import lugos.mcp
 from lugos.core import (
     AbortSignal,
     Budget,
@@ -207,10 +209,15 @@ class ConnectToAServerTest(OfflineAsyncTestCase):
                 return HttpResponse(status=500, headers={}, body=chunks())
 
         url = "http://tools.test/mcp"
-        # A fractional or NaN max_rounds is not an int: the type checker refuses it before a run.
         for max_rounds in (0, -1, True):
             with self.subTest(max_rounds=max_rounds), self.assertRaises(LugosConfigError):
                 await connect_mcp(url=url, transport=Failing(), max_rounds=max_rounds)
+        # A fractional or NaN max_rounds is not an int: the type checker refuses it, and so does
+        # connect_mcp when the call is not checked.
+        untyped = getattr(lugos.mcp, "connect_mcp")  # noqa: B009 (a float: not typable)
+        for max_rounds in (2.5, math.nan):
+            with self.subTest(max_rounds=max_rounds), self.assertRaises(LugosConfigError):
+                await untyped(url=url, transport=Failing(), max_rounds=max_rounds)
         with self.assertRaises(LugosConfigError):
             await connect_mcp(url="not a url", transport=Failing())
         self.assertEqual(sent, [])

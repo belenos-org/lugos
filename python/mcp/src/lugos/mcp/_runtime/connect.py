@@ -81,7 +81,7 @@ async def connect_mcp(
     in `params._meta` of each `tools/call`, every round included, and a key the protocol reserves
     fails the tool call.
     """
-    if isinstance(max_rounds, bool) or max_rounds < 1:
+    if type(max_rounds) is not int or max_rounds < 1:
         raise LugosConfigError(f"max_rounds must be a positive integer, not {max_rounds}")
     parts = urlsplit(url)
     if not parts.scheme or not parts.netloc:
@@ -135,6 +135,9 @@ async def connect_mcp(
         raise
 
 
+_MAX_PAGES = 64
+"""The SDK's `listMaxPages`: a listing still unfinished after 64 pages fails."""
+
 Listed = list[tuple[McpToolInfo, Mapping[str, JsonValue], list[Declaration]]]
 
 
@@ -159,10 +162,15 @@ async def _listed(wire: Wire) -> Listed:
         break
     tools: Listed = []
     cursor: JsonValue = None
-    while True:
+    previous: JsonValue = None
+    for _ in range(_MAX_PAGES):
         params: dict[str, JsonValue] = {} if cursor is None else {"cursor": cursor}
         page = await wire.request("tools/list", params, signal, id=wire.request_id())
         listed = page.get("tools")
+        # The SDK's walk: a page repeating the previous page's tools and its own cursor ends it.
+        if cursor is not None and page.get("nextCursor") == cursor and listed == previous:
+            return tools
+        previous = listed
         for tool in listed if isinstance(listed, list) else []:
             if not is_object(tool) or not isinstance(tool.get("name"), str):
                 raise RpcError("Invalid result for tools/list: a tool without a name")
@@ -173,6 +181,9 @@ async def _listed(wire: Wire) -> Listed:
         cursor = page.get("nextCursor")
         if not isinstance(cursor, str):
             return tools
+    raise RpcError(
+        f"tools/list: exceeded listMaxPages ({_MAX_PAGES}); server pagination did not terminate"
+    )
 
 
 def _info_of(tool: Mapping[str, JsonValue]) -> McpToolInfo:

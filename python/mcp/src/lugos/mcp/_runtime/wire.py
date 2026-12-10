@@ -121,4 +121,8 @@ class Wire:
                 raise RpcError(f"the MCP server answered HTTP {status}: {text[:200]}") from None
         if not is_object(answer) or (status >= 300 and "error" not in answer):
             raise RpcError(f"the MCP server answered HTTP {status} without a JSON-RPC answer")
+        if answer.get("id") != id:
+            # The SDK sets aside an answer to no request it sent; the request then fails (D-52).
+            shown = json_text(dict(answer))
+            raise RpcError(f"Received a response for an unknown message ID: {shown}")
         return answer

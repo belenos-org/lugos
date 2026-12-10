@@ -99,11 +99,13 @@ def read_reply(status: int, text: str, id: int) -> tuple[Literal["task", "messag
         )
     if "error" in body:
         raise _rpc_error(body["error"])
-    if body.get("id") != id:
-        got = _shown(body["id"]) if "id" in body else "undefined"
+    got = body.get("id")
+    # The SDK's `!==`: a JSON number equal to the id, and nothing else (true is not 1).
+    if isinstance(got, bool) or not isinstance(got, (int, float)) or got != id:
+        shown = _shown(got) if "id" in body else "undefined"
         raise WireError(
             f"Error: JSON-RPC response ID mismatch for method {SEND_MESSAGE}."
-            f" Expected {id}, got {got}."
+            f" Expected {id}, got {shown}."
         )
     result = body.get("result")
     result = result if is_record(result) else {}

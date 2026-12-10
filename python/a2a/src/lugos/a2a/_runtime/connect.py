@@ -7,7 +7,7 @@ read once, and the remote agent as one tool whose every call is one blocking `Se
 """
 
 import json
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlunsplit
 
@@ -91,6 +91,9 @@ async def _exchange(
     """Send `request`; return the status and the body's text. A redirect is refused (D-50)."""
     response = await transport.send(request, signal)
     if 300 <= response.status < 400:
+        body = response.body
+        if isinstance(body, AsyncGenerator):
+            await body.aclose()
         raise redirect(request.method, request.url, response.status)
     body = b"".join([chunk async for chunk in response.body])
     return response.status, body.decode("utf-8", errors="replace")
@@ -123,7 +126,7 @@ async def connect_a2a(
     bad = next((entry for entry in origins if not is_origin(entry)), None)
     if bad is not None:
         raise LugosConfigError(f'origins holds "{bad}", which is not an origin')
-    if isinstance(max_rounds, bool) or max_rounds < 1:
+    if type(max_rounds) is not int or max_rounds < 1:
         raise LugosConfigError(f"maxRounds must be a positive integer, not {max_rounds}")
     # The card is read under the URL's path, whatever its last segment (ADR 0011, section 7).
     folder = parts.path if parts.path.endswith("/") else f"{parts.path}/"
