@@ -32,6 +32,9 @@ rust/*/sbom.cdx.json
 # Agent worktrees (local)
 .claude/worktrees/
 
+# Local agent configuration (Codex hooks for Entire)
+/.codex/
+
 # Python environments, written by `scripts/ci-local.sh install` (ADR 0018, section 6), the uv,
 # coverage and tool caches, and the copied pinned Bun binary (.cache/bin)
 python/.venv/
