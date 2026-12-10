@@ -1,0 +1,658 @@
+{
+  "$comment": "M21's base (ADR 0026 §7, FR-PMD0): the pin window as M20 left it at b9faf5f1, the SHA-256 of each file it lists there, and of the two lock files; captured with git show.",
+  "commit": "b9faf5f1",
+  "window": {
+    "api/context.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/core.d.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/evals.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/otel.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/provider-http.d.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "api/tools.d.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"
+      }
+    ],
+    "packages/context/src/domain/redact.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/src/runtime/compaction.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/acceptance/media-compaction.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/unit/media-redaction.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/context/test/usage/compact-a-run-that-holds-images.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/budget.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/content.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/messages.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/model-call.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/run-state.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/tool-call.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/domain/transition.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/index.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/runtime/agent.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/src/runtime/loop.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/acceptance/answers-and-tool-errors.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/acceptance/conversation.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/acceptance/interrupt-resume.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/acceptance/text-run.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/support/media.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/unit/media-input.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/usage/return-an-image-from-a-tool.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T7 (lugos-8b2.7)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/src/domain/cases.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/src/runtime/judge.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/src/runtime/online.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/cases-from-runs.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/judges.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/acceptance/media-judge.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/evals/test/unit/media-cases.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/src/runtime/audited-agent.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/src/runtime/encrypted.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/test/acceptance/encrypted.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/governance/test/acceptance/media-encrypted.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/src/domain/spans.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/src/runtime/traced.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/otel/test/acceptance/media.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/mapping/errors.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/mapping/messages-request.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/mapping/request.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/mapping/responses-request.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/chat.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/http.ts": [
+      {
+        "task": "M20 T11 (lugos-5jr)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"
+      }
+    ],
+    "packages/provider-http/src/transport/messages.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/responses.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/sse.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/test/acceptance/media.test.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/test/endpoints/redirects.test.ts": [
+      {
+        "task": "M20 T11 (lugos-5jr)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"
+      }
+    ],
+    "packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/testing/src/store-contracts.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/testing/test/contracts/conversation-parts.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/tools/src/runtime/define-tool.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/tools/test/unit/tool-content.test.ts": [
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "scripts/test/compatibility.test.ts": [
+      {
+        "task": "M20 T10 (lugos-b1o)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 accepted"
+      }
+    ],
+    "scripts/test/conformance/wire-keys.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 T2 may add `content` to the wire keys of `ToolResult` (FR-LANG4)"
+      }
+    ],
+    "scripts/test/framework-names.test.ts": [
+      {
+        "task": "M20 T9 (lugos-0pz)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 accepted"
+      }
+    ],
+    "scripts/test/m12-evidence.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "scripts/test/m13-evidence.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "scripts/test/m14-evidence.test.ts": [
+      {
+        "task": "M20 T1 (lugos-8b2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "scripts/test/size.test.ts": [
+      {
+        "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ]
+  },
+  "files": {
+    "api/context.d.ts": "0631e24d1e1574b57cccebc73829bce864d3d92a40737b34e25f05bd968083a4",
+    "api/core.d.ts": "48e6cfece43beb95b0f5483c0db68fcb0a594151d7bf438c5b25a9c227a6c6c7",
+    "api/evals.d.ts": "52b24ac09faa315eaa38817726e0376306b68a65a4785e130a2b243d630bca6e",
+    "api/otel.d.ts": "418fd401f643c783c885ff2df743e9c112b9b2d4c3985548857d6c07d51a1265",
+    "api/provider-http.d.ts": "b0d88498e46b7094eba098de3efcebbbabfd454ffab5efc3b5882f363506e700",
+    "api/tools.d.ts": "4c80686b829e88bb69382ac8248a87cc0519f70a9a916c3f4dbda086e6c78718",
+    "packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts": "626a57660349fece944da9cb972e3cf545efbc6a2f3fc6b72e0a25ce7443b64b",
+    "packages/context/src/domain/redact.ts": "0bca2c26c747a42e8c40aab5259088456f3083593c1971e55be9bdafc11bc864",
+    "packages/context/src/runtime/compaction.ts": "91cdbbbbb911101c044c6c46340ade0357f96743416535ca5869385d2f90b518",
+    "packages/context/test/acceptance/media-compaction.test.ts": "a7fed01d0c8b160a3be5a2ef3db38ec9f5f3b3b37edefb594de0d77842be7c3d",
+    "packages/context/test/unit/media-redaction.test.ts": "73679591d04a9c39c7be72dcf57330ddc1f1034b19cb8cf0ea7ccc2142743f4b",
+    "packages/context/test/usage/compact-a-run-that-holds-images.test.ts": "088bffb0ec1765896d732899ebbf9b4560927b4bf450c8fc3a11eea6a1da1117",
+    "packages/core/src/domain/budget.ts": "394af41fc21136cf2ae8a674009c94416fa95664a7da05d22d0cc6f0043f918b",
+    "packages/core/src/domain/content.ts": "4d3d64793efa66e87df0608a84c216673d7ae2d8cf0acbb032f696a22c3ac8b6",
+    "packages/core/src/domain/messages.ts": "8fc9f75cd3aa7f0b8fc8c3df927b09f000ef33bc6324c8b4a1a96c52c15f5bec",
+    "packages/core/src/domain/model-call.ts": "a8cf9e65106044a1398e3f466894c0cacf5e7ce0259a6f349e31afdc766e13ae",
+    "packages/core/src/domain/run-state.ts": "851592dd0fe66199034f6a2850128fbf20a779f985456eee5185be434be1764f",
+    "packages/core/src/domain/tool-call.ts": "af9940cb3522f7b22122a566068b7c2f16462c495682c771fd26338f5152f5e2",
+    "packages/core/src/domain/transition.ts": "f1ddabd14a3e48bda4dcae17ca74441d680aa6026179df316df5e9537bbeecf1",
+    "packages/core/src/index.ts": "cca7aaa1e33922d4d99bff71a7cbe21c56c30e54f3f88dc85c1078f4be291211",
+    "packages/core/src/runtime/agent.ts": "69ab3e2928dce1be0a9d594c3a8174dea740418eab83ae0117842ed7a51f59c6",
+    "packages/core/src/runtime/loop.ts": "fa4caff490e0f5e933898feb24db2ce722411662ab3fccb43f1cd43121564f8e",
+    "packages/core/test/acceptance/answers-and-tool-errors.test.ts": "a8735e57ff3a4b7fdb3634a4a895a6324553bef92c0b106f3048c6e343b036d6",
+    "packages/core/test/acceptance/conversation.test.ts": "11f1c7166121fa5ff50a885ad63f5ab30bd4fefbe113802a840e59da9bf34e04",
+    "packages/core/test/acceptance/interrupt-resume.test.ts": "f5bd4501e9564606fbe8b62677471a7fb32e37f5c7fa8ae731e23801a4c058f9",
+    "packages/core/test/acceptance/text-run.test.ts": "5c74bb486dd61339038910de806fb5b07f7c2c38da4b8fa8289b7147f382ab9e",
+    "packages/core/test/support/media.ts": "f436b5ca3bcbdf29f739801fd65ee84cea0d582197b27ed233bc8e14a7c4a611",
+    "packages/core/test/unit/media-input.test.ts": "e399e3a337ffc59a4bb60d0bbfd011ee820f464c3c60d6be8b9a15bb42482af3",
+    "packages/core/test/usage/return-an-image-from-a-tool.test.ts": "f588a05520138eb373d6b1a2bf1c4ead677e0d8fb8f74affc33b7a42b46506c1",
+    "packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts": "f2e240ff48854f1e38602bb56a9ae43ac19631202e1c7f51c4d463e0aea53fc8",
+    "packages/evals/src/domain/cases.ts": "a6ba884bc333adeae372fdc02b26538aa0d55aeb7b967db8f8260aaf92889b3e",
+    "packages/evals/src/runtime/judge.ts": "900a80afc4783d3761a976e46a977149f738df009f081ab7886ceb1db46a33b6",
+    "packages/evals/src/runtime/online.ts": "24004040ac714d9af98a5b5dc2ff994e2089f964f82b726c412942e75d38506a",
+    "packages/evals/test/acceptance/cases-from-runs.test.ts": "57a320905ca95270b4865e1d56dd0632792c0578e3625bff35aaee6cbbedbfc5",
+    "packages/evals/test/acceptance/judges.test.ts": "299df6813b630861762c508af7b1b025796c84bd396b9862beca673fb67a0e3a",
+    "packages/evals/test/acceptance/media-judge.test.ts": "3c322a12f01ddce5f221fb08c43776193e8d61d5e1d5dc7de68dae3869e61b84",
+    "packages/evals/test/unit/media-cases.test.ts": "b4f053f65d587af67bac7296cc5e712bf953077a7de638748408c701e169925a",
+    "packages/governance/src/runtime/audited-agent.ts": "592a293ac8c3efa6aec444c1748a03e9fb7f70e4bf91b5112d5cfef8901d286b",
+    "packages/governance/src/runtime/encrypted.ts": "082c819b6587d2bf05abae0ae521ed7b436d08ca10fe9329a88d6e06f18a0c30",
+    "packages/governance/test/acceptance/encrypted.test.ts": "cb72bd3c1b8219f3e9c003e77239897806cfd38fccbbfe46eef252fb659386ba",
+    "packages/governance/test/acceptance/media-encrypted.test.ts": "55dbaf32396fb9f5bbc2f01309dbd88ae9100a50efbd4f76ec78a190fd7417af",
+    "packages/otel/src/domain/spans.ts": "93549354a43c53d3de0dca649e2189c15e6bc6236a322d859122d714d16fe567",
+    "packages/otel/src/runtime/traced.ts": "cd9947ef51b7e06fd3d4190d01f1c85dfe14f0f6cafc1591983a57545e73a0c7",
+    "packages/otel/test/acceptance/media.test.ts": "5016d56177cd50fb2b4c9771204206126f84da98df95e0ee6d413f4b49fa9199",
+    "packages/provider-http/src/mapping/errors.ts": "2173c226b1030d100b2cd11e6bfd1f46e631856cf39b2fe6d2950d36d609cf35",
+    "packages/provider-http/src/mapping/messages-request.ts": "b6d2262c328aadee987a771c85a07d8157a461200d7740a954cc173c139ed921",
+    "packages/provider-http/src/mapping/request.ts": "b9f6348a8e82fd8cecdf194fd3eea3b738733a7645eac4dc037457bf4c603ab7",
+    "packages/provider-http/src/mapping/responses-request.ts": "c62ed23256520a9fce6949571adec0f69c58e1b60e6490149726058ebb00f07c",
+    "packages/provider-http/src/transport/chat.ts": "46fb02b59da6998a353e7f792c4220edb66ca70684c526c366aa0a21b57bf58d",
+    "packages/provider-http/src/transport/http.ts": "e87a40a601e4122884ae275291d7793c9fb8f0b2f28877e3b5a4a078bdfe8999",
+    "packages/provider-http/src/transport/messages.ts": "f1ec08f0c8799c6b5a90e0c01de1d0f630577156fca840f8a71b74a8b9933d52",
+    "packages/provider-http/src/transport/responses.ts": "8ab9fdc9126117c3e68296d1963c834b2d04e7cae5926b95be2932d00736c902",
+    "packages/provider-http/src/transport/sse.ts": "b90350b7649c0efb355ec5bd6ae1064004911e639723416ffe67a29ccfe14ef5",
+    "packages/provider-http/test/acceptance/media.test.ts": "667b70a3a809419dd622f7e3ec94579aba412d98b660f21f8ce5394650b13737",
+    "packages/provider-http/test/endpoints/redirects.test.ts": "2d2298a426f22056cf1b56413f397b7cf0943fb34fdd282e7b0015d9d061f859",
+    "packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts": "51bcca93326f73fd4fabf7fc4483d398b08b1f6a432f959c1e4a562597b19870",
+    "packages/testing/src/store-contracts.ts": "ab82264087c6126b5d01ed1a93f62bbeec294ad3cca52633729a9efd7c1b0804",
+    "packages/testing/test/contracts/conversation-parts.test.ts": "c0c816d0f9c2533f19aca8bf0cc0bec2b5966a490c8b74c0a14cd614bc2c9ed9",
+    "packages/tools/src/runtime/define-tool.ts": "ba673b622c4fb3fc38be0791aef8cc1fe2142467b0cb1275f20625d180e2e229",
+    "packages/tools/test/unit/tool-content.test.ts": "da6c9bbed6088c960a9af4aea469e70c0e72927939e99d81c30f999461b4e517",
+    "scripts/test/compatibility.test.ts": "478781f375007f48aa4b33a05eb516ba6ba6010fbd6a62f5fe3980537696ab94",
+    "scripts/test/conformance/wire-keys.test.ts": "16d7c236dfe91f00de67ae27c89957b4f1a04cf30650728da00a9740eb8f811b",
+    "scripts/test/framework-names.test.ts": "b12bf4512c54c8a45527f19d6c4438807fddfe32c8a40b560fb4a8119436f4f5",
+    "scripts/test/m12-evidence.test.ts": "b65bbfd19bc2ee23190126e62c2887651dd06adb12df3fe6d6ef094e6b99958d",
+    "scripts/test/m13-evidence.test.ts": "fc3296718fa97073c28181680876e883c65fffc453674a05815bc2101c9770f0",
+    "scripts/test/m14-evidence.test.ts": "b63e3a31cd951f04b1658e01b518eb5f2b115cc94a63748a9b5bf3a144c9d395",
+    "scripts/test/size.test.ts": "2642185622cdb90e372da36694e72271e519a4432a7f62d7eae63ddff18f4b9f"
+  },
+  "locks": {
+    "python/uv.lock": "cd598f90378419ce23086d7a11e1e61e6b3ef46e41ea23ba6a2e46e8ec1edf4d",
+    "rust/Cargo.lock": "bcd1d8ad8b8967e8201bcfc1252fab99c8befec1accfd712a9bcc8bc104c187e"
+  }
+}

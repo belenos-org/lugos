@@ -133,9 +133,10 @@ describe('Python size report', () => {
     const wave3 = { context: 320, models: 500, governance: 1750 }
     // Wave 4, the maintainer's Q2 of 10 Dec, registered whole by T1 (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
     const wave4 = { a2ui: 700, 'ag-ui': 1900, mcp: 1200, a2a: 850 }
+    // Core raised to 3,600 for the media port, the maintainer's Q2 of 10 Dec (amended in M21 T1, ADR 0026 §11; decisions, 10 Dec, "Maintainer: M21 approved").
     expect(SIZE_TARGETS_PY).toEqual({
       ...{
-        core: 3400,
+        core: 3600,
         testing: 3050,
         'provider-http': 2200,
         tools: 650,

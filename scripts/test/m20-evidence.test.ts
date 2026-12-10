@@ -16,6 +16,12 @@
 // `docs/context/usage/m20-red-evidence.md` names, for each criterion, a first test that exists and
 // carries its ID, its base commit and its first failing assertion; at exit, every criterion has a
 // row. This file is new after the pin `311895a3`.
+// FR-MED0 narrowed in M21 T1 (ADR 0026 §7, FR-PMD1; decisions, 10 Dec, "Maintainer: M21
+// approved"), with every freeze bounded: a later milestone's entry is accepted under a
+// `Maintainer:` row; `python/` and `rust/` are held to M20's base only until the row "Maintainer:
+// M21 approved" exists; the corpus keeps every file of M20's base unchanged, and a new release
+// directory is accepted (ADR 0023 Q5); the window and pin rules apply only while the pin is
+// `311895a3` or the window holds an M20 entry, so a later pin with an empty window passes.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -52,6 +58,10 @@ const WIRE_KEYS = 'Maintainer: M20 T2 may add `content` to the wire keys of `Too
 const ROW_DATE = '10 Dec'
 /** An M20 task, with its number. */
 const TASK = /^M20 T(\d+)\b/
+/** A later milestone's task, accepted under a `Maintainer:` row (FR-MED0 as narrowed in M21 T1). */
+const LATER = /^M(?:2[1-9]|[3-9]\d|1\d\d)\b/
+/** The row that ends the freeze of `python/` and `rust/` (decisions, 10 Dec). */
+const M21_APPROVED = 'Maintainer: M21 approved'
 
 /** FR-MED22: the packages whose `src/`, `test/` and API snapshot M20 may change. */
 const PACKAGES = [
@@ -109,6 +119,13 @@ function windowProblems(window: PinWindow, tree: WindowTree): string[] {
   const lines = tree.decisions.split('\n')
   for (const [id, changes] of entries) {
     for (const { task, date, decision } of changes) {
+      if (LATER.test(task)) {
+        const row = lines.some((line) => line.startsWith(`| ${date} | **${decision}`))
+        if (!decision.startsWith('Maintainer:') || !row) {
+          problems.push(`${id}: ${task} cites "${decision}", not a maintainer's decisions row`)
+        }
+        continue
+      }
       const number = TASK.exec(task)?.[1]
       if (number === undefined) {
         problems.push(`${id}: changed by ${task}, not an M20 task`)
@@ -149,21 +166,51 @@ function windowProblems(window: PinWindow, tree: WindowTree): string[] {
   return problems
 }
 
-/** The problems of the current files against M20's base, each naming the file. */
+/** The release directory of a corpus path (`conformance/corpus/<release>/`). */
+const releaseOf = (path: string) => /^conformance\/corpus\/[^/]+\//.exec(path)?.[0] ?? ''
+
+/**
+ * The problems of the current files against M20's base, each naming the file: under `python/` and
+ * `rust/` only while `released` is false (the row "Maintainer: M21 approved" does not exist); in
+ * the corpus, a file of the base changed or removed, or a new file in one of its release
+ * directories (a new release directory is accepted).
+ */
 function baseProblems(
   base: Readonly<Record<string, string>>,
   current: Readonly<Record<string, string>>,
+  released: boolean,
 ): string[] {
   const problems: string[] = []
+  const releases = new Set(
+    Object.keys(base)
+      .map(releaseOf)
+      .filter((each) => each !== ''),
+  )
   for (const path of [...new Set([...Object.keys(base), ...Object.keys(current)])].sort()) {
     const before = base[path]
     const now = current[path]
     if (before === now) continue
+    const corpus = path.startsWith('conformance/corpus/')
+    if (!corpus && released) continue
+    if (corpus && before === undefined && !releases.has(releaseOf(path))) continue
     const what =
       before === undefined ? 'new since' : now === undefined ? 'removed since' : 'differs from'
     problems.push(`${path}: ${what} M20's base b4e3018d`)
   }
   return problems
+}
+
+/** Whether the window holds an entry of an M20 task. */
+const holdsM20 = (window: PinWindow) =>
+  Object.values(window).some((changes) => changes.some(({ task }) => TASK.test(task)))
+
+/**
+ * The problems of the pin under FR-MED0 as narrowed: a pin other than `311895a3` while the window
+ * still holds an M20 entry (the move empties M20's window, ADR 0026 §7).
+ */
+function pinProblems(pin: string, window: PinWindow): string[] {
+  if (pin === PIN || !holdsM20(window)) return []
+  return [`conformance/pin.json: ${pin}, while ${WINDOW_FILE} still holds M20 entries`]
 }
 
 /**
@@ -476,14 +523,19 @@ const readTest = (path: string) => {
 }
 
 describe('M20 evidence', () => {
-  it('FR-MED0: given the tree at each M20 commit, plan.md and conformance/unpinned.json, when m20-evidence runs, then M19 is done before the first M20 entry exists, the window holds only M20 tasks under the maintainer’s row approving M20 (or, for T9 and T10, the row accepting M19; for T11, the row on M20’s core size, the ag-ui usage test and T11), each file within FR-MED22’s list, nothing under python/, rust/ or conformance/corpus/ differs from M20’s base, and conformance/pin.json is unchanged', async () => {
-    expect(readPin(REPOSITORY)).toBe(PIN)
+  it('FR-MED0: given the tree at each M20 commit, plan.md and conformance/unpinned.json, when m20-evidence runs, then M19 is done before the first M20 entry exists, the window holds only M20 tasks under the maintainer’s row approving M20 (or, for T9 and T10, the row accepting M19; for T11, the row on M20’s core size, the ag-ui usage test and T11), each file within FR-MED22’s list, and a later milestone’s entries under a Maintainer: row; nothing under python/ or rust/ differs from M20’s base until the row "Maintainer: M21 approved" exists, no file of M20’s base under conformance/corpus/ differs (a new release directory passes), and conformance/pin.json stays 311895a3 while the window holds an M20 entry (narrowed in M21 T1, ADR 0026 §7)', async () => {
+    const pin = readPin(REPOSITORY)
+    const window = readWindow(REPOSITORY)
+    expect(pinProblems(pin, window)).toEqual([])
     expect(await checkReference(REPOSITORY)).toEqual([])
-    expect(windowProblems(readWindow(REPOSITORY), REAL)).toEqual([])
+    if (pin === PIN || holdsM20(window)) expect(windowProblems(window, REAL)).toEqual([])
     const base = JSON.parse(read(BASE)) as { commit: string; files: Record<string, string> }
     expect(base.commit).toBe('b4e3018d')
     expect(Object.keys(base.files).length).toBeGreaterThan(1000)
-    expect(baseProblems(base.files, currentFiles())).toEqual([])
+    const released = decisions
+      .split('\n')
+      .some((line) => line.startsWith(`| 10 Dec | **${M21_APPROVED}.**`))
+    expect(baseProblems(base.files, currentFiles(), released)).toEqual([])
 
     // Planted: an M20 entry while M19 is in exit; T9 and T10 under the row accepting M19; an M19
     // task, and an M20 task citing the row accepting M19, which only T9 and T10 may cite.
@@ -523,11 +575,67 @@ describe('M20 evidence', () => {
     const current: Record<string, string> = { ...base.files, [python]: '0' }
     delete current[rust]
     current['conformance/corpus/typescript-0.9.0/new.json'] = '1'
-    expect(baseProblems(base.files, current)).toEqual([
+    expect(baseProblems(base.files, current, false)).toEqual([
       "conformance/corpus/typescript-0.9.0/new.json: new since M20's base b4e3018d",
       "python/core/pyproject.toml: differs from M20's base b4e3018d",
       "rust/Cargo.toml: removed since M20's base b4e3018d",
     ])
+  })
+
+  it('FR-PMD1: given planted trees (a python/ file changed with and without the row "Maintainer: M21 approved", an M21 T1 entry under an agent’s row, a corpus file of M20’s base changed, a new corpus directory python-0.2.0/ holding a run record, the pin moved with an M20 entry still listed and with an empty window), when FR-MED0 as narrowed in M21 T1 reads them, then the first passes and the second fails naming the file, the agent’s row fails, the changed corpus file fails, the new corpus directory passes, and the moved pin fails while an M20 entry is listed and passes with the window empty', () => {
+    const base = JSON.parse(read(BASE)) as { commit: string; files: Record<string, string> }
+    const t2 = { task: 'M20 T2', date: ROW_DATE, decision: APPROVED }
+    // Planted (FR-PMD1): an M21 T1 entry under the maintainer's row passes, under an agent's row
+    // fails; so does an M22 entry.
+    const m21 = { task: 'M21 T1 (lugos-8op.2)', date: ROW_DATE, decision: M21_APPROVED }
+    const agent = '(agent) M21 T1 (`lugos-8op.2`)'
+    expect(
+      windowProblems(
+        {
+          'scripts/test/size-rust.test.ts': [m21],
+          'packages/ag-ui/src/x.ts': [{ ...m21, task: 'M22 T1' }],
+        },
+        REAL,
+      ),
+    ).toEqual([])
+    expect(
+      windowProblems({ 'scripts/test/size-rust.test.ts': [{ ...m21, decision: agent }] }, REAL),
+    ).toEqual([
+      `scripts/test/size-rust.test.ts: M21 T1 (lugos-8op.2) cites "${agent}", not a maintainer's decisions row`,
+    ])
+
+    // Planted: a changed Python file, a removed Rust file, a new corpus file in a release
+    // directory of the base, a changed corpus file; a new release directory with a run record.
+    const [python, rust] = ['python/core/pyproject.toml', 'rust/Cargo.toml']
+    const record = 'conformance/corpus/python-0.1.0/runs/approval-approved/record.json'
+    expect(base.files[record]).toBeDefined()
+    const current: Record<string, string> = { ...base.files, [python]: '0', [record]: '2' }
+    delete current[rust]
+    current['conformance/corpus/typescript-0.9.0/new.json'] = '1'
+    current['conformance/corpus/python-0.2.0/release.json'] = '3'
+    current['conformance/corpus/python-0.2.0/runs/approval-approved/record.json'] = '4'
+    expect(baseProblems(base.files, current, false)).toEqual([
+      `${record}: differs from M20's base b4e3018d`,
+      "conformance/corpus/typescript-0.9.0/new.json: new since M20's base b4e3018d",
+      "python/core/pyproject.toml: differs from M20's base b4e3018d",
+      "rust/Cargo.toml: removed since M20's base b4e3018d",
+    ])
+    // With the row "Maintainer: M21 approved", python/ and rust/ are free; the corpus is not.
+    expect(baseProblems(base.files, current, true)).toEqual([
+      `${record}: differs from M20's base b4e3018d`,
+      "conformance/corpus/typescript-0.9.0/new.json: new since M20's base b4e3018d",
+    ])
+
+    // Planted pins: a later pin while an M20 entry is listed fails; with M20's window emptied (a
+    // later milestone's entry left) it passes, and so does 311895a3 with M20's entries.
+    expect(pinProblems('abcdef12', { 'packages/core/src/x.ts': [t2] })).toEqual([
+      `conformance/pin.json: abcdef12, while ${WINDOW_FILE} still holds M20 entries`,
+    ])
+    expect(pinProblems('abcdef12', {})).toEqual([])
+    expect(
+      pinProblems('abcdef12', { 'scripts/test/x.test.ts': [{ ...m21, task: 'M22 T1' }] }),
+    ).toEqual([])
+    expect(pinProblems(PIN, { 'packages/core/src/x.ts': [t2] })).toEqual([])
   })
 
   it('FR-MED22: given the maintainer’s row "Maintainer: M20 approved", a planted window entry for packages/core/src/x.ts citing M20 T2, one citing another row, a changed api/core.d.ts with and without a CORE_AMENDED row, and a changed suite-held test without an AMENDED row, when FR-LANG0, FR-FU0 and FR-GOV1 run, then the window lists only the files FR-MED22 allows, the first plant passes, the others fail naming file and rule, and FR-GOV1 accepts api/core.d.ts and CORE_LINES only as amended under that row', () => {

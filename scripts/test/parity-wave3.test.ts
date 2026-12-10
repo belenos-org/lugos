@@ -273,8 +273,10 @@ describe('wave 3 in the size report', () => {
 
   it('FR-PRT3: given a Python and a Rust wave-3 package above its tripwire, and a package of each language without a size target, when bun run size runs, then each fails naming the package and the number', async () => {
     expect(SIZE_TARGETS_PY).toMatchObject({ context: 320, models: 500, governance: 1750 })
+    // Rust context raised to 500, its tripwire to 460, for the media port, the maintainer's Q2 of
+    // 10 Dec (amended in M21 T1, ADR 0026 §11; decisions, 10 Dec, "Maintainer: M21 approved").
     expect(SIZE_TARGETS_RS).toMatchObject({
-      context: 480,
+      context: 500,
       models: 720,
       governance: 2300,
       testing: 3800,
@@ -283,7 +285,7 @@ describe('wave 3 in the size report', () => {
     // 0024 §6; decisions, 10 Dec, "Maintainer: M19 approved").
     const wave4 = { a2ui: 600, 'ag-ui': 1700, mcp: 1050, a2a: 750 }
     expect(SIZE_TRIPWIRES_PY).toEqual({ context: 260, models: 430, governance: 1550, ...wave4 })
-    expect(SIZE_TRIPWIRES_RS).toEqual({ context: 420, models: 670, governance: 2050 })
+    expect(SIZE_TRIPWIRES_RS).toEqual({ context: 460, models: 670, governance: 2050 })
 
     root = mkdtempSync(join(tmpdir(), 'lugos-size-wave3-'))
     // A TypeScript tree the layout accepts: one package and one API snapshot.

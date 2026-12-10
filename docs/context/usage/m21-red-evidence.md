@@ -1,0 +1,32 @@
+# M21 — first tests observed red (FR-PMD18)
+
+Each criterion's first test is written before the code it drives, and run while that code does
+not exist yet or is a stub returning an empty value (or, for a refusal that already holds, a
+mutant that accepts it), so that it fails on its own assertion. Each row is written before the
+code. `scripts/test/m21-evidence.test.ts` (`FR-PMD18:`) checks that each row names a criterion of
+M21 in one of its languages (`gates` for a gate test under `scripts/test/`, `typescript` for a
+reference test, `python` and `rust` for a port's test), a first test that exists and carries the
+criterion's ID, its base commit and its first failing assertion; once M21 is in exit, it also
+checks that every criterion has a row in each of its languages. A criterion whose first red came
+in two tasks may have one row per task.
+
+## Gates (T1, `lugos-8op.2`)
+
+The window, the bounded freezes, the sizes and this record's reader (ADR 0026 §7 and §11). The gate
+tests run with `bun test <file>` in the pinned Bun image; the base is the commit the task started
+from.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD0 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD0:`) | `windowProblems`, `m20Problems`, `againProblems`, `frozenProblems` and `movedProblems` of the test as stubs (`[]`) | `b9faf5f1` | `toEqual` on the planted window (an M21 entry under an agent's row, one on `pin-window.test.ts`, an M22 and an M19 entry): `[]` against the four problems naming each file and rule |
+| FR-PMD1 | gates | `scripts/test/m20-evidence.test.ts` (`FR-PMD1:`) | FR-MED0 as M20 left it: `windowProblems` without the later-milestone rule, `baseProblems` without the row and the release directories, `pinProblems` as a stub (`[]`) | `b9faf5f1` | `toEqual` on the planted window (an `M21 T1` entry under "Maintainer: M21 approved", an `M22 T1` entry): `[]` expected, got `changed by M21 T1 (lugos-8op.2), not an M20 task` and `changed by M22 T1, not an M20 task`; before the split into its own test, the same rule failed FR-MED0 on the real window's three M21 T1 entries |
+| FR-PMD1 | gates | `scripts/test/conformance/media.test.ts` (`FR-PMD1:`) | FR-MED15's corpus rule as M20 left it (every new file a problem, no check that each base record is read) | `b9faf5f1` | `toEqual` on the planted corpus with the new release directory `python-0.2.0/` and its record read: `[]` expected, got `conformance/corpus/python-0.2.0/release.json: new since M20's base b4e3018d` and the same for its `record.json` |
+| FR-PMD16 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD16:`) | the targets of ADR 0026 §11 in `scripts/lib/size-languages.ts`; then, with them written, `sizeProblems` of the test as a stub (`[]`) | `b9faf5f1` | `toEqual` on `SIZE_TARGETS_PY`: `core: 3400` against `3600`; then `toEqual` on the planted sizes: `[]` against Python core above 3,550, Rust context above 460, a crate with no tripwire and `ag-ui` above its target |
+| FR-PMD17 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD17:`) | `usageProblems` of the test as a stub (`[]`) | `b9faf5f1` | `toEqual` on the planted usage rows: `[]` against `python/core: tool_content is used by no usage test` and `lugos-core: RunInput is used by no usage test` |
+| FR-PMD18 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD18:`) | this record, and `recordRows` and `recordProblems` of the test as stubs (`[]`) | `b9faf5f1` | `toBe` on the record's existence: `false` against `true` |
+| FR-PMD21 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD21:`) | `documentProblems` of the test as a stub (`[]`) | `b9faf5f1` | `toEqual` on the documents as M21's base has them: `[]` against the seven problems naming the README's status line and install section, `python/AGENTS.md` and the matrix's media bullet |
+
+The three pinned size tests (`size-languages.test.ts`, `size-rust.test.ts`,
+`parity-wave3.test.ts`) were observed red on their old literals once `size-languages.ts` held the
+targets of Q2 (Python core 3,400 against 3,600; Rust core 3,950 and context 480 against 4,200 and
+500), then amended through the window under "Maintainer: M21 approved".

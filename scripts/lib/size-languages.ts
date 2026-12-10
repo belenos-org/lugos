@@ -20,7 +20,7 @@ export type LanguageSize = {
 /**
  * ADR 0018, section 9 (the maintainer's D5, 2026-12-04; wave 2 and the core row, 2026-12-05):
  * non-test line targets of the Python packages, by directory under `python/`. The tripwires
- * (core 3,250, testing 2,950 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
+ * (core 3,550 (raised from 3,250 with its target from 3,400 to 3,600 by the maintainer, 2026-12-10, ADR 0026 §11, for the media port), testing 2,950 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
  * otel 880) stop the work for a decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3,
  * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
  * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). Wave 4 (ADR 0024 §6, the maintainer's Q2,
@@ -29,7 +29,7 @@ export type LanguageSize = {
  * not exist yet is not read.
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
-  core: 3400,
+  core: 3600,
   testing: 3050,
   'provider-http': 2200,
   tools: 650,
@@ -49,15 +49,16 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
 /**
  * ADR 0018, section 9 (the maintainer's D5, with the core row of the D1-yes branch, 2026-12-04;
  * wave 2, 2026-12-05): non-test line targets of the Rust crates, by directory under `rust/`. The
- * tripwires (core 3,800 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9), testing 3,660 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9, then from 3,650 by the maintainer, 2026-12-08, for the wave-3 adversarial contract case, `lugos-wzd.3`, then to 3,720 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
+ * tripwires (core 4,150 (raised from 3,750 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,800 with its target from 3,950 to 4,200 by the maintainer, 2026-12-10, ADR 0026 §11, for the media port), testing 3,660 (raised from 3,450 by the maintainer, 2026-12-07, ADR 0020 §9, then from 3,500 with its target from 3,650 to 3,800, ADR 0021 §9, then from 3,650 by the maintainer, 2026-12-08, for the wave-3 adversarial contract case, `lugos-wzd.3`, then to 3,720 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,650, tools 820 (raised from 780 by the maintainer, 2026-12-06), hitl 2,150, rag 950 (raised from 800 by the maintainer, 2026-12-06),
  * evals 2,350 (raised from 2,250 by the maintainer, 2026-12-05), otel 1,160) stop the work for a
- * decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3, 2026-12-07): context 480, models
- * 720, governance 2,300, with the tripwires context 420, models 670 (raised from 640 by the
+ * decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3, 2026-12-07): context 500 (raised
+ * from 480 by the maintainer, 2026-12-10, ADR 0026 §11), models 720, governance 2,300, with the
+ * tripwires context 460 (raised from 420 by the maintainer, 2026-12-10, ADR 0026 §11), models 670 (raised from 640 by the
  * maintainer, 2026-12-07, after the M18 judgment's N-1 and N-2), governance 2,050
  * (`SIZE_TRIPWIRES_RS`). A target whose crate does not exist yet is not read.
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
-  core: 3950,
+  core: 4200,
   testing: 3800,
   'provider-http': 2800,
   tools: 850,
@@ -65,7 +66,7 @@ export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
   rag: 1000,
   evals: 2450,
   otel: 1250,
-  context: 480,
+  context: 500,
   models: 720,
   governance: 2300,
 }
@@ -85,9 +86,12 @@ export const SIZE_TRIPWIRES_PY: Readonly<Record<string, number>> = {
   mcp: 1050,
   a2a: 750,
 }
-/** ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Rust crates, as `SIZE_TRIPWIRES_PY`. */
+/**
+ * ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Rust crates, as `SIZE_TRIPWIRES_PY`; context's
+ * raised from 420 by the maintainer, 2026-12-10 (ADR 0026 §11).
+ */
 export const SIZE_TRIPWIRES_RS: Readonly<Record<string, number>> = {
-  context: 420,
+  context: 460,
   models: 670,
   governance: 2050,
 }
