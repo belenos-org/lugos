@@ -21,6 +21,20 @@
         "date": "10 Dec",
         "decision": "Maintainer: M19 accepted"
       }
+    ],
+    "packages/provider-http/src/transport/http.ts": [
+      {
+        "task": "M20 T11 (lugos-5jr)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"
+      }
+    ],
+    "packages/provider-http/test/endpoints/redirects.test.ts": [
+      {
+        "task": "M20 T11 (lugos-5jr)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"
+      }
     ]
   }
 }

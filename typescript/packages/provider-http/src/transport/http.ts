@@ -70,7 +70,8 @@ async function attempt(
   let response: Response
   try {
     const url = `${transport.baseURL}${path}${transport.query}`
-    response = await send(url, { method: 'POST', headers, body, signal })
+    // No redirect: it would carry the body and the Authorization header to another origin.
+    response = await send(url, { method: 'POST', headers, body, signal, redirect: 'error' })
   } catch (cause) {
     signal.throwIfAborted()
     const message = cause instanceof Error ? cause.message : String(cause)

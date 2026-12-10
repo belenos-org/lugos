@@ -45,3 +45,19 @@ pinned Bun image, with the decisions row already written.
 |---|---|---|---|---|
 | FR-MED21 | `scripts/test/m20-evidence.test.ts` (`FR-MED21:`) | `M20_SIZES` with core at 2,375 / 2,360 | `0312ad1d` | `toEqual` on `M20_SIZES`: core `{ target: 2375, tripwire: 2360 }` against `{ target: 2420, tripwire: 2400 }` |
 | FR-MED22 | `scripts/test/m20-evidence.test.ts` (`FR-MED22:`) | `GRANTED` and the row rule for T11 (`ROWS`) | `0312ad1d` | `toEqual` on the planted window (the ag-ui usage test as T2's, and three T11 entries, under the new row): `[]` against four problems "… cites decisions, 10 Dec, "Maintainer: M20 core size, …", not "Maintainer: M20 approved""; then, with the rows written and the grant's task check stubbed, `toEqual` on the refused plants: the problem "FR-MED22 lets M20 T2 change it under "Maintainer: M20 core size, …", not M20 T3" missing, since a suite-held file with its `AMENDED` rows was allowed to any task |
+
+## T11 (`lugos-5jr`): `provider-http` follows no redirect
+
+No M20 criterion: T11 is a task the maintainer added to the window (decisions, 10 Dec,
+"Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"). Its first test,
+`typescript/packages/provider-http/test/endpoints/redirects.test.ts`, gives the provider a
+`fetch` that answers every request with a 307 to another origin as the platform's `fetch` does
+for the request's redirect mode (`error` rejects, `manual` returns the 3xx, `follow` sends the
+request again to the target, which it records). It ran with `bun test` in the pinned Bun image at
+`72ed6e32`, before `post` set a redirect mode, and each of its five cases (chat, Open Responses
+and Messages model calls, which stream; embedding and transcription, which do not) failed on its
+first assertion: `toEqual` of the requests that reached the other origin, `[]` against one request
+to `https://elsewhere.example.invalid/v1/<path>` with `redirect: "follow"` and
+`authorization: "Bearer test-key"`. With `redirect: 'error'` passed to every request, the five
+cases pass: no request leaves the base URL's origin and each model call fails with a
+`ProviderError` `provider_error` of status 0, as a network error does.
