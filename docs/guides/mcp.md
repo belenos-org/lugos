@@ -171,6 +171,10 @@ if (typeof sent[0] !== 'string' || !sent[0].startsWith('00-')) throw new Error('
 
 The client SDK adds its own `io.modelcontextprotocol/` keys to `_meta` too. Whatever your propagator writes, `baggage` included, leaves the process with the request.
 
+### In Python
+
+[`lugos-mcp`](../../python/mcp/README.md) (`lugos.mcp`, wave 4) holds the same client with the same rules: `await connect_mcp(url=..., transport=..., headers=..., prefix=..., include=..., trust=..., effects=..., needs_approval=..., max_rounds=10)` returns an `McpConnection` with `tools` and `close()`. It takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the 2026-07-28 wire itself, with no SDK: every request goes through that transport, and the server's questions become interrupts that a resume answers, in this process or another; a run the reference interrupted resumes in Python. One difference: Python follows no redirect, so a 3xx answer is `mcp_unavailable` at connection and `tool_failed` during a tool call (divergence [D-51](../../conformance/divergences.md)).
+
 ## Failure cases
 
 Connection problems reject `connectMcp`, because there are no tools to give. Once connected, every tool failure is a value the model receives:

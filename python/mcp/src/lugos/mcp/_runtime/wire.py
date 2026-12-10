@@ -4,7 +4,7 @@
 
 The answer comes as a JSON body or as an SSE stream, read here until the answer to the request
 arrives (a private reader: the core's SSE parser belongs to `lugos.provider_http`). No redirect is
-followed (ADR 0024, section 4): a 3xx answer is a failure, as any other answer lugos cannot read.
+followed (D-51): a 3xx answer is a failure, as any other answer lugos cannot read.
 """
 
 import codecs

@@ -4,7 +4,7 @@
 """FR-PRO14: what connect_mcp and its tool calls do with what they cannot use.
 
 Before the connection, a failure raises `LugosError` code `mcp_unavailable` (no other protocol
-version is tried, no redirect followed, ADR 0024 section 4); once connected, every failure is a
+version is tried, no redirect followed, D-51); once connected, every failure is a
 tool result.
 The aborted tool call replays the reference's recorded exchange (`conformance/fixtures/mcp/
 abort.json`).

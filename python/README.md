@@ -1,6 +1,6 @@
 # lugos in Python
 
-> **Status: pre-alpha, not published.** Milestones M15 (waves 1 and 2) and M18 (wave 3). A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
+> **Status: pre-alpha, not published.** Milestones M15 (waves 1 and 2), M18 (wave 3) and M19 (wave 4). A hand-written, idiomatic Python implementation of lugos ([ADR 0018](../docs/decisions/0018-multi-language-ports.md)). The TypeScript packages under [typescript/packages/](../typescript/packages) are the reference: their tests at the spec pin are this implementation's specification, counted by the [parity map](../conformance/parity/python.md).
 
 ## Packages
 
@@ -22,7 +22,7 @@
 | [lugos-mcp](mcp/README.md) | `lugos.mcp` | The tools of an MCP 2026-07-28 server as lugos tools, its questions as interrupts (wave 4) |
 | [lugos-a2a](a2a/README.md) | `lugos.a2a` | A remote A2A 1.0 agent as one tool over JSON-RPC, its questions as interrupts (wave 4) |
 
-Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 (M18, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) adds `context`, `models` and `governance`; wave 4 (M19, [ADR 0024](../docs/decisions/0024-python-protocol-ports.md)) adds the protocol clients and adapters (`a2ui`, `ag-ui`, `mcp` and `a2a` so far).
+Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 (M18, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) adds `context`, `models` and `governance`; wave 4 (M19, [ADR 0024](../docs/decisions/0024-python-protocol-ports.md)) adds the protocol packages `a2ui`, `ag-ui`, `mcp` and `a2a`; the reference's `elysia` plugin is ported inside `ag-ui`, as its router.
 
 ## Install
 
@@ -63,7 +63,7 @@ asyncio.run(main())
 
 ## What holds across languages
 
-- **The same JSON.** Events, states, run records and cassettes have the reference's JSON forms, compared in canonical form (RFC 8785) against the fixtures under [conformance/](../conformance). A durable run interrupted, killed or aborted in Python resumes in TypeScript, and the other way round (`scripts/ci-local.sh interop`).
+- **The same JSON.** Events, states, run records and cassettes have the reference's JSON forms, compared in canonical form (RFC 8785) against the fixtures under [conformance/](../conformance). A durable run interrupted, killed or aborted in Python resumes in TypeScript, and the other way round (`scripts/ci-local.sh interop`); a run the reference interrupted on an MCP or A2A question, or on an approval through the AG-UI router, resumes in Python to the reference's events and requests.
 - **The same promises.** No default provider, model or endpoint; no runtime dependency; no telemetry; no network module outside `stdlib_transport()`, which opens a connection only for a model call to the base URL the caller gave.
 - **Differences are recorded.** Where Python cannot or should not follow the reference, the difference is a divergence with its reason and decision ([conformance/divergences.md](../conformance/divergences.md)).
 
@@ -74,7 +74,7 @@ asyncio.run(main())
 ## Non-goals
 
 - Not a binding: each language implementation is written by hand, in its own idioms.
-- No framework adapters, servers or protocol bridges in Python yet (the reference's `a2a`, `mcp`, `ag-ui`, `a2ui` and `elysia` are out of M15 and M18).
+- No server and no web framework binding: `lugos.ag_ui` serves agents as a plain ASGI application, which any ASGI server runs and FastAPI or Starlette can mount, with no dependency on either. The protocol clients `lugos.mcp` and `lugos.a2a` write their wire over the caller's `HttpTransport`, without an SDK, and follow no redirect ([D-50, D-51](../conformance/divergences.md)).
 - No cipher of its own: `lugos.governance`'s `encrypted` takes the application's AES-256-GCM through an AEAD factory (ADR 0021, section 6).
 
 ## Licence

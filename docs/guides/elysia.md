@@ -196,6 +196,10 @@ console.log(line) // {"type":"resume.refused","at":…,"status":403,"actor":"ali
 if (trail.length !== 1 || JSON.parse(line ?? '{}').status !== 403) throw new Error('the refusal was not reported')
 ```
 
+### In Python
+
+Python has no Elysia: the plugin is ported as `agui_router(agents=..., start=..., approvals=AguiApprovals(desk=..., actor=..., can_answer=..., assign=..., on_refusal=...), activities=..., conversations=..., prefix=...)` in [`lugos-ag-ui`](../../python/ag-ui/README.md) (`lugos.ag_ui`, wave 4). It answers the same routes with the same statuses, content types and bodies, and the same rules: the resume order, `can_answer` consenting only with exactly `True`, `on_refusal` awaited before each refusal it reports, `LugosConfigError` for a missing hook or two agents with one name. The paths Elysia itself answered get Python's own 404 `Not found.`. `asgi_app(agui_router(...))` serves it through any ASGI server, and a FastAPI or Starlette application mounts it with `app.mount("/lugos", asgi_app(router))`; neither is a dependency of lugos.
+
 ## Failure cases
 
 Before a run starts, a refusal is an HTTP status with no event stream. Once it has started, a failure is a `RUN_ERROR` event. This program triggers the usual refusals:

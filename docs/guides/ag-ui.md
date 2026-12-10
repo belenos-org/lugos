@@ -268,6 +268,10 @@ console.log(again.ready) // true: the run can be resumed again
 if (released.length !== 1 || !again.ready) throw new Error('unexpected claims')
 ```
 
+### In Python
+
+[`lugos-ag-ui`](../../python/ag-ui/README.md) (`lugos.ag_ui`, wave 4) holds the same mapping and handler, with the same frames byte for byte as canonical JSON: `agui_events(events=..., thread_id=..., run_id=...)`, `agui_event_to_json(event)`, and `agui_handler(agent=..., start=..., resume=..., interrupts=..., activities=..., conversations=...)`, whose hooks may be synchronous or asynchronous and take and return the dataclasses `AguiStartContext`, `AguiStart`, `AguiResume`, `AguiPending` and `AguiUnrecorded`. The handler is a `Serve`, a function from an `HttpRequest` and an `AbortSignal` to an `HttpResponse` whose body is the event stream; `asgi_app(serve)` turns it into an ASGI 3 application for any ASGI server, with no web framework dependency. A new run stops when its client leaves; a resumed run is detached and runs to its end, as here. The router of the [elysia guide](elysia.md) is in the same package.
+
 ## Failure cases
 
 ```ts runnable

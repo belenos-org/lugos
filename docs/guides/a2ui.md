@@ -136,6 +136,10 @@ if (snapshot === undefined) throw new Error('the page must receive the booking c
 5. **The activity.** `a2uiActivity(catalog)` is an `activities` function for `aguiHandler`: a valid surface in a tool result becomes an `ACTIVITY_SNAPSHOT` with `activityType: 'a2ui-surface'`, emitted right after that tool result. Anything else, including an invalid payload, gives nothing: an invalid interface never reaches a renderer.
 6. **Text alongside.** The run still ends with text. The page renders the card from the activity and the sentence from the text messages.
 
+### In Python
+
+[`lugos-a2ui`](../../python/a2ui/README.md) (`lugos.a2ui`, wave 4) holds the same checks, with the same error codes, places and messages: `read_catalog(document=...)`, `check_messages(catalog=..., payload=...)`, `a2ui_payload(catalog=...)`, a synchronous validator used as a `define_tool` output, and `a2ui_activity(catalog=...)`, the `activities` function of `lugos.ag_ui`'s handler and router. A payload and a catalogue are JSON values (`dict`, `list`, `str`, numbers, `bool`, `None`). One difference: identifiers are checked with `str.isidentifier()`, so a code point assigned in a later Unicode version than the running Python's is refused where the reference may accept it (divergence [D-48](../../conformance/divergences.md)).
+
 ## Failure cases
 
 ```ts runnable

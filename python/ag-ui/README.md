@@ -149,7 +149,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-With FastAPI (or Starlette), mount it; FastAPI is not a dependency of lugos, and this block is checked by hand:
+With FastAPI (or Starlette), mount it; FastAPI is not a dependency of lugos, and this block is checked by hand (10 Dec 2026: FastAPI 0.166.0, Starlette 1.10.0 and uvicorn 0.56.0 on CPython 3.14.10, a new run streamed `RUN_STARTED` to `RUN_FINISHED` under `/lugos`):
 
 ```python
 from fastapi import FastAPI

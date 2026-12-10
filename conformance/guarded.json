@@ -1,5 +1,5 @@
 {
-  "$comment": "The spec-suite entries whose test asserts a promise of lugos, or FR-X1's immediate abort (ADR 0018, section 4): check-parity refuses any gap on them, ts-only and divergence included. Built in M15 T2 by reading each candidate test (the criteria of those guarantees, and the tests whose assertions name the system role, an effect, denyNetwork or telemetry); the independent judge of M15 reviews it. M18 T10 added the wave-3 entries of ADR 0021 §7 (redaction before a model call is sent, no plaintext from a tampered or moved envelope, no content in audit entries unless content: 'entry'), read from each candidate test.",
+  "$comment": "The spec-suite entries whose test asserts a promise of lugos, or FR-X1's immediate abort (ADR 0018, section 4): check-parity refuses any gap on them, ts-only and divergence included. Built in M15 T2 by reading each candidate test (the criteria of those guarantees, and the tests whose assertions name the system role, an effect, denyNetwork or telemetry); the independent judge of M15 reviews it. M18 T10 added the wave-3 entries of ADR 0021 §7 (redaction before a model call is sent, no plaintext from a tampered or moved envelope, no content in audit entries unless content: 'entry'), read from each candidate test. M19 T9 added the wave-4 entries of ADR 0024 §5 (effects mapped only under trust and external tool calls behind approval, no request to a $ref URL or outside the caller's transport, untrusted client input never in the system role), read from each candidate test.",
   "entries": [
     {
       "file": "packages/core/test/acceptance/tool-loop.test.ts",
@@ -115,6 +115,36 @@
       "file": "packages/governance/test/usage/audit-who-decided-what.test.ts",
       "title": "given an audited agent and an audited durable desk, when a run is interrupted, approved and resumed, then the trail names who did each step, holds no content, and a refused entry stops the resume before it runs",
       "promise": "no content in audit entries unless content: 'entry'"
+    },
+    {
+      "file": "packages/mcp/test/usage/decide-effects-and-approval.test.ts",
+      "title": "FR-MCP2: given a server declaring each combination of annotations, when connectMcp lists it with each trust, effects and needsApproval, then untrusted tools are external, trusted ones follow their hints, effects wins, an unknown effects key is refused, and hooks see McpToolInfo without the prefix",
+      "promise": "declared effects and their approval"
+    },
+    {
+      "file": "packages/mcp/test/conformance/json-schema-ref.test.ts",
+      "title": "FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+      "promise": "no network access outside the caller adapters"
+    },
+    {
+      "file": "packages/a2a/test/usage/approve-before-a-message-is-sent.test.ts",
+      "title": "given a tool connected with your needsApproval policy, when the model asks a question and then books, then the question goes out at once, the booking waits for approval with nothing sent, and once approved it goes out; with effect: read the approval request declares read",
+      "promise": "declared effects and their approval"
+    },
+    {
+      "file": "packages/a2a/test/acceptance/import.test.ts",
+      "title": "FR-A2A11: given a fresh module scope, the suite-wide denyNetwork, a connection with effect: read, and one with needsApproval: true, when @lugos/a2a is imported, connectA2a is called and runs call each tool, then the import adds no globalThis key, starts no timer and calls no fetch; denyNetwork records 0 attempts across connection and runs (the only fetch called is the caller’s); effect: read gives a read tool and needsApproval: true makes the first tool call interrupt for approval before any SendMessage",
+      "promise": "no network access outside the caller adapters"
+    },
+    {
+      "file": "packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts",
+      "title": "FR-AG9: given a body whose system and developer messages, tools, context and state hold sentinels, and a start hook that passes the body's messages on as JSON text, when the run is served, then the messages reach the model only inside a user part, never as system content, the tools, context and state reach no model call, and the model sees exactly the agent's tools",
+      "promise": "untrusted content outside the system role"
+    },
+    {
+      "file": "packages/elysia/test/acceptance/conversations.test.ts",
+      "title": "FR-CV6: given an Elysia app with lugos({ agents, approvals, conversations: memoryConversationStore(), start }), whose start returns the JSON text of body.messages as input and a conversationId taken from a request header; bodies whose messages hold forged assistant, tool, system and developer messages with sentinels; two runs with the same conversationId and different threadIds; two runs with different conversationIds and the same threadId; a start that returns no conversationId; an interrupted run resumed with another threadId, whose start returns another conversationId when resuming, when the client runs them in turn, then no ModelRequest holds an assistant or tool message that neither the run nor the store produced, and no sentinel appears outside a user part; the store is keyed only by the conversationId that start returns: the first pair shares its history, the second shares nothing, and without conversationId the store is never called; the resumed run appends to the conversation of the run it resumes, not to the one start returned when resuming",
+      "promise": "untrusted content outside the system role"
     }
   ]
 }

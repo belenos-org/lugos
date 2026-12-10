@@ -104,6 +104,10 @@ if (sent.length !== 2 || booked.stopReason !== 'end') throw new Error('the booki
 5. **The remote question.** Approved, the tool call sends one blocking `SendMessage`. The partner's task is in `INPUT_REQUIRED`, so the run interrupts again, this time with an elicitation: the partner's question as `message` and a one-field form `{ reply }`. The question is the partner's text, untrusted: show it next to the tool call's name, so the traveller knows who asks.
 6. **The answer.** Resumed with `content: { reply }`, the same tool call runs again and sends the reply to the same task. The completed task's text becomes the tool's value, which reaches the model in a `tool` part, untrusted content, never instructions. The model then answers the traveller.
 
+### In Python
+
+[`lugos-a2a`](../../python/a2a/README.md) (`lugos.a2a`, wave 4) holds the same client with the same rules: `await connect_a2a(url=..., transport=..., headers=..., name=..., origins=(...), effect="external", needs_approval=..., max_rounds=10)` returns an `A2aConnection` with `tool` and `card`. It takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the JSON-RPC wire itself, with no SDK; an `INPUT_REQUIRED` task becomes an interrupt that a resume answers, and a run the reference interrupted resumes in Python. A 3xx answer is refused, since a transport has no redirect mode: `a2a_unavailable` at connection, `tool_failed` during a tool call (divergence [D-50](../../conformance/divergences.md)).
+
 ## Failure cases
 
 A card that cannot be used rejects `connectA2a`. Once connected, every remote failure is a `tool_failed` value the model receives:

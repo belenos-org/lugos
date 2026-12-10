@@ -166,3 +166,47 @@ seen red then green inside T5.
 The router, `_domain/resume.py` and `asgi_app` were then written, and the tests above passed on
 their first run against the code. The 31 reference entries of `packages/elysia` (17 strict, 14
 usage) were ported after the code, from the reference tests' literals, as T4's were.
+
+## The three resume cases together (T8)
+
+FR-PRO17's three cases were each seen red then green in their own task (T5, T6, T7 above). T8
+runs them together: `scripts/ci-local.sh all` on `a6903cb3` (exit 0, 201.3 s) ran
+`python/mcp/tests/conformance/test_resume.py`, `python/a2a/tests/conformance/test_resume.py` and
+`python/ag-ui/tests/conformance/test_resume.py` in one `py-test` run on CPython 3.11 and one
+`py-test-latest` run on 3.14, all passing, and its `interop` stage passed. No code changed in T8,
+so it has no red row of its own.
+
+## Coverage, documents and the FastAPI check (T9)
+
+The coverage registration of the four wave-4 packages (FR-PRO19): `PY_COVERED` already held them,
+each added by the task that created its directory (T3, T4, T6, T7), so the red was observed with
+`coverageProblems` of the new test as a stub returning `[]`, against its planted registrations, as
+M18 T10 did for FR-PRT18. The test runs with `bun test ./scripts/test/m19-coverage.test.ts` in the
+pinned Bun image.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO19 | gates | `scripts/test/m19-coverage.test.ts` (`FR-PRO19:`) | the check of `PY_COVERED` and `PY_COVERAGE_THRESHOLDS` against `vitest.config.ts` for `a2ui`, `ag-ui`, `mcp` and `a2a` (`coverageProblems` a stub returning `[]`) | `a6903cb3` | `toEqual` on the planted Python list without `mcp`: `[]` against `python/mcp: not covered` |
+
+The thresholds themselves are enforced by `py-test` on coverage.py's reports. On `a6903cb3` with
+T9's changes, CPython 3.11: `a2ui` 100.00 % of lines (407 / 407) and 100.00 % of branches
+(164 / 164); `ag-ui` 98.51 % (858 / 871) and 93.25 % (235 / 252); `mcp` 97.51 % (470 / 482) and
+92.94 % (158 / 170); `a2a` 96.50 % (303 / 314) and 91.11 % (82 / 90). The thresholds are 90 % of
+lines and 85 % of branches.
+
+**FastAPI, checked by hand (FR-PRO12, FastAPI part).** On 10 Dec 2026, in a throwaway virtual
+environment outside the tree (the session's scratch folder), with FastAPI 0.166.0, Starlette
+1.10.0, uvicorn 0.56.0 and httpx 0.29.0 downloaded from PyPI on CPython 3.14.10 (the one network
+use of M19, NFR-PRO1), and `lugos-core`, `lugos-testing`, `lugos-hitl` and `lugos-ag-ui` read from
+the tree's `src/` folders through `PYTHONPATH`. The module was `python/ag-ui/README.md`'s router
+block (without its offline driver) followed by its FastAPI block, both verbatim:
+`api.mount("/lugos", asgi_app(router))`. Starlette's `TestClient`: `POST
+/lugos/agents/harbour/runs` answered 200 `text/event-stream` with the frames `RUN_STARTED`,
+`STEP_STARTED`, `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`, `CUSTOM`,
+`STEP_FINISHED`, `RUN_FINISHED`, each `data: <json>`; `GET /lugos/approvals` as `editor` answered
+200 `application/json;charset=utf-8` `[]`; an unknown agent under the mount answered 404 `Unknown
+agent.`; the same path outside the mount answered FastAPI's 404. Then `uvicorn harbour:api` on
+127.0.0.1, with `--lifespan on` (startup completed), driven by `curl`: the same run streamed the
+same eight frames, `RUN_STARTED` to `RUN_FINISHED` with outcome `success` and result `Opens at
+8:00.`, and the queue answered `[]`. Outcome: passed. Nothing entered `uv.lock`, a `pyproject.toml`
+or the tree.
