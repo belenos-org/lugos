@@ -52,6 +52,7 @@ Before adding a server, a dashboard, a storage engine, a default provider, a new
 
 - The host Bun may be older than 1.4.5, so run every gate in the pinned containers: `scripts/ci-local.sh all`, before each commit. [scripts/AGENTS.md](scripts/AGENTS.md) lists the stages.
 - Commit with `git commit -s`: every commit needs a DCO sign-off. Write small commits with imperative English messages. Tools that commit on their own (such as `bd init`) do not sign off: check and amend before pushing.
+- When several sessions work in parallel, only the coordinating session writes in the main checkout; each other session works in its own worktree. No session ends with uncommitted changes: it commits them, or lists the files in its task. Changes left without an owner in the shared checkout end up in an unrelated commit or are lost.
 - Tasks live in Beads: `bd ready` lists unblocked work, `bd show <id>` gives a task's criteria, and `bd prime` gives the workflow. Specifications stay in `plan.md`.
 
 ## When a gate fails, change the code, not the gate
