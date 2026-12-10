@@ -50,13 +50,22 @@ enum Body {
     Bytes(Vec<u8>, String),
 }
 
-/// The failure of an attempt: no response, or a response that is not 2xx.
+/// The failure of an attempt: no response, or a response that is not 2xx. A 3xx fails the same
+/// at every attempt, whatever its body or headers say: never retried, as in the reference (ADR
+/// 0026, section 10). No transport of lugos follows it.
 fn classify(attempt: Attempt) -> (Refused, bool) {
     let error = match attempt.cause {
         Some(cause) => {
             let mut error =
                 ProviderError::new(ProviderErrorCode::ProviderError, 0, cause.to_string());
             error.source = Some(cause);
+            error
+        }
+        None if (300..400).contains(&attempt.status) => {
+            let message = format!("Redirect refused: HTTP {}", attempt.status);
+            let mut error =
+                ProviderError::new(ProviderErrorCode::ProviderError, attempt.status, message);
+            error.retryable = false;
             error
         }
         None => {

@@ -250,3 +250,19 @@ as T2 wrote it:
 | Fixture test | First failing assertion |
 |---|---|
 | `requests.json` | `toBe` on the kind of the Responses run's `tool.result`: `"content"` expected, received `"error"` |
+
+## Port redirects (T12, `lugos-n7x`)
+
+The port half of FR-PMD20 (ADR 0026 §10, Q4 (a)): the reference's 50 non-browser cases (five
+endpoints × 301, 302, 303, 307, 308 × an empty or a rate-limit body with `x-should-retry: true`),
+`max_retries` 1, over a fake transport. The Python test ran with `python -m unittest
+tests.endpoints.test_redirects` from `python/provider-http` in the uv 3.11 image, the Rust one
+with `cargo test -p lugos-provider-http --test unit_redirects` in the 1.85.1 image. The
+empty-body cases already held (a 3xx was not retryable by status), so they were observed red
+against a mutant that makes 3xx statuses retryable (`is_retryable_status`, `status >= 300`),
+then the mutant was removed before the code.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD20 | python | `python/provider-http/tests/endpoints/test_redirects.py` (`FR-PMD20:`) | the forced refusal of a 3xx in `_transport/http.py`'s `_attempt`: the rate-limit envelope made the 3xx `rate_limited`, retryable | `bd6bf92f` | `assertEqual` on the number of requests sent, in the 25 rate-limit cases: `2 != 1`; with the mutant, in all 50 |
+| FR-PMD20 | rust | `rust/provider-http/tests/unit_redirects.rs` (`FR-PMD20:`) | the forced refusal of a 3xx in `transport/models.rs`'s `classify`: the rate-limit envelope made the 3xx `RateLimited`, retryable | `bd6bf92f` | `assert_eq!` on the number of requests sent, at its first case `Chat, 301, a rate-limit body`: left `2`, right `1`; with the mutant, at `Chat, 301, an empty body` |

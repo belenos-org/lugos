@@ -85,10 +85,16 @@ async def _attempt(
     except Exception:
         text = ""
     signal.throw_if_aborted()
+    status = response.status
+    # A 3xx fails the same at every attempt, whatever its body or headers say: never retried, as
+    # in the reference (ADR 0026, section 10). No transport of lugos follows it.
+    if 300 <= status < 400:
+        message = f"Redirect refused: HTTP {status}"
+        return ProviderError(status=status, message=message, retryable=False), None
     headers = {name.lower(): value for name, value in response.headers.items()}
     # The header's `false` makes the failure final; its `true` is ignored.
     final = False if headers.get("x-should-retry", "").strip() == "false" else None
-    return error_from_response(response.status, text, final), headers.get("retry-after")
+    return error_from_response(status, text, final), headers.get("retry-after")
 
 
 async def _read(response: HttpResponse) -> bytes:
