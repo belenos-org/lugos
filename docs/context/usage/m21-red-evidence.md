@@ -237,3 +237,16 @@ was drafted before its test: its red was observed afterwards, against `seal_part
 | FR-PMD12 | python | `python/governance/tests/acceptance/test_media_encrypted.py` (`FR-PMD12:`) | sealing of parts (stubbed after the fact, see above) | `2b79e3a0` | `assertEqual` on the opened canonical runs of `sealed.json`: the sealed envelope text against `"Page 1 of the order."`; the FR-MED10 port's `assertNotIn` of the PNG data in the inner store |
 | FR-PMD13 | python | `python/testing/tests/contracts/test_conversation_parts.py` (`FR-PMD13:`) | a parts-input exchange in `conversation_store_contract` | `2b79e3a0` | `assertEqual` on the cases the planted `TextOnly` store fails: `[]` against `['load: returns the exchanges whole, in append order']` |
 | FR-PMD23 | python | `python/models/tests/conformance/test_media_cache_keys.py` (`FR-PMD23:`) | nothing: core's `request_json` already writes the parts (T4) | `2b79e3a0` | passed at base; against a mutant `request_json` leaving media parts out, `assertEqual` on the keyed request texts failed in each of the three scenarios of `cache-keys.json` |
+
+## Tool content in the Responses and Messages runs (`lugos-8op.16`)
+
+`requests.json`'s runs, for FR-PMD8, whose first red is the ports'. Before this fix the run's stub
+tool had an outcome for `call-1` only, the call id of the Chat cassette, while the Responses and
+Messages `toolCall` replies call `call_1` and `toolu_1`: both runs ended their tool call with
+`tool_failed` and never sent tool content. The assertion was added to `media-ports.test.ts` first
+and run with `bun test <file>` in the pinned Bun image from base `bd6bf92f`, against the fixture
+as T2 wrote it:
+
+| Fixture test | First failing assertion |
+|---|---|
+| `requests.json` | `toBe` on the kind of the Responses run's `tool.result`: `"content"` expected, received `"error"` |

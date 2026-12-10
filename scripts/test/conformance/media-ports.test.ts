@@ -45,7 +45,7 @@ import { fakeModel, fixedClock, memoryConversationStore, sequentialIds } from '@
 import type { Span, Tracer } from '@opentelemetry/api'
 import { describe, expect, it } from 'vitest'
 import { canonicalize } from '../../conformance/canonical.ts'
-import { agentOf, type MediaRun } from '../../conformance/media/support.ts'
+import { agentOf, type MediaRun, PNG } from '../../conformance/media/support.ts'
 import { MEDIA_CASES, mediaPortFixtures } from '../../conformance/media.ts'
 import { resumeRecord } from '../../conformance/runs.ts'
 
@@ -273,6 +273,18 @@ describe('the media fixtures of the port wave (M21 T2)', () => {
       type: 'run.error',
       error: { code: 'mapping_unsupported' },
     })
+    // The Responses and Messages runs execute the tool on their own call id, so the next model
+    // call sends its tool content: the image's bytes are in the second request.
+    for (const format of ['responses', 'messages']) {
+      const run = file.runs.find(
+        (each: { format: string; middleware: string[] }) =>
+          each.format === format && each.middleware.length === 0,
+      )
+      const result = run.events.find((event: { type: string }) => event.type === 'tool.result')
+      expect(result?.result.kind, format).toBe('content')
+      expect(run.sent, format).toHaveLength(2)
+      expect(JSON.stringify(run.sent[1].body), format).toContain(PNG.data)
+    }
   })
 
   it('given budget.json, when requestByteLength reads each request with mediaTokens 0, 2,000 and 6,000 and each run goes, then each length and each run’s model calls and last event are the reference’s; the 1 MB payload is recorded by its recipe, length and SHA-256, never by its bytes', async () => {

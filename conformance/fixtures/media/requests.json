@@ -1691,7 +1691,7 @@
               },
               "effect": "read",
               "calls": {
-                "call-1": {
+                "call_1": {
                   "content": [
                     {
                       "type": "text",
@@ -1781,7 +1781,20 @@
               {
                 "type": "function_call_output",
                 "call_id": "call_1",
-                "output": "{\"code\":\"tool_failed\",\"message\":\"Error: no outcome for call call_1\"}"
+                "output": [
+                  {
+                    "type": "input_text",
+                    "text": "{\"sky\":\"clear\"}"
+                  },
+                  {
+                    "type": "input_text",
+                    "text": "Radar:"
+                  },
+                  {
+                    "type": "input_image",
+                    "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                  }
+                ]
               }
             ],
             "tools": [
@@ -1832,11 +1845,21 @@
         {
           "result": {
             "callId": "call_1",
-            "kind": "error",
+            "content": [
+              {
+                "text": "Radar:",
+                "type": "text"
+              },
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                "mediaType": "image/png",
+                "type": "image"
+              }
+            ],
+            "kind": "content",
             "name": "get_weather",
             "output": {
-              "code": "tool_failed",
-              "message": "Error: no outcome for call call_1"
+              "sky": "clear"
             }
           },
           "type": "tool.result"
@@ -1885,7 +1908,7 @@
               },
               "effect": "read",
               "calls": {
-                "call-1": {
+                "toolu_1": {
                   "content": [
                     {
                       "type": "text",
@@ -1988,8 +2011,24 @@
                   {
                     "type": "tool_result",
                     "tool_use_id": "toolu_1",
-                    "content": "{\"code\":\"tool_failed\",\"message\":\"Error: no outcome for call toolu_1\"}",
-                    "is_error": true
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "{\"sky\":\"clear\"}"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Radar:"
+                      },
+                      {
+                        "type": "image",
+                        "source": {
+                          "type": "base64",
+                          "media_type": "image/png",
+                          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -2042,11 +2081,21 @@
         {
           "result": {
             "callId": "toolu_1",
-            "kind": "error",
+            "content": [
+              {
+                "text": "Radar:",
+                "type": "text"
+              },
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                "mediaType": "image/png",
+                "type": "image"
+              }
+            ],
+            "kind": "content",
             "name": "get_weather",
             "output": {
-              "code": "tool_failed",
-              "message": "Error: no outcome for call toolu_1"
+              "sky": "clear"
             }
           },
           "type": "tool.result"

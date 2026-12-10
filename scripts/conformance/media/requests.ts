@@ -11,7 +11,8 @@
 // `name`, `code`, `status`, `retryable` and `message`. The calls are FR-MED5's user messages, a
 // PDF by URL and a tool exchange whose first result is tool content, in each format.
 //
-// Each entry of `runs` is a run (`support.ts`, without its model) over a provider whose fetch
+// Each entry of `runs` is a run (`support.ts`, without its model) whose tool answers the call id
+// of its format's `toolCall` reply, so it returns tool content, over a provider whose fetch
 // answers with `replies` in order: `middleware` is empty, or `tool-content-as-value`, the README's
 // remedy, a `prepareModel` hook that turns each tool content result into a `value` result without
 // its parts. `sent` and `events` are what the fetch saw and what the run emitted.
@@ -146,8 +147,15 @@ const outputOnly: Middleware = {
   }),
 }
 
-/** FR-MED6's run: a forecaster whose tool returns tool content with an image. */
-const RUN: Omit<MediaRun, 'model'> = {
+/** The call id of each format's `toolCall` reply, so that the run's tool answers that call. */
+const CALL_IDS: Readonly<Record<Format, string>> = {
+  chat: 'call-1',
+  responses: 'call_1',
+  messages: 'toolu_1',
+}
+
+/** FR-MED6's run in `format`: a forecaster whose tool returns tool content with an image. */
+const runOf = (format: Format): Omit<MediaRun, 'model'> => ({
   agent: {
     name: 'forecaster',
     budget: { maxSteps: 2 },
@@ -157,14 +165,14 @@ const RUN: Omit<MediaRun, 'model'> = {
         description: 'Returns the current weather in a city.',
         inputSchema: { type: 'object' },
         effect: 'read',
-        calls: { 'call-1': { content: [text('Radar:'), PNG], output: { sky: 'clear' } } },
+        calls: { [CALL_IDS[format]]: { content: [text('Radar:'), PNG], output: { sky: 'clear' } } },
       },
     ],
     clock: { start: 0, step: 1 },
   },
   ids: { prefix: 'run-' },
   input: 'What is the weather in Paris?',
-}
+})
 
 /** The fixture file, reading the replies under `repository`. */
 export async function requestsFile(repository: string, pin: string) {
@@ -232,7 +240,8 @@ export async function requestsFile(repository: string, pin: string) {
       format,
       order.map((name) => replies[format][name]),
     )
-    const setup: MediaRun = { ...RUN, model: { id: model.id, turns: [] } }
+    const run = runOf(format)
+    const setup: MediaRun = { ...run, model: { id: model.id, turns: [] } }
     const events: AgentEvent[] = []
     const hooks = middleware.length === 0 ? [] : [outputOnly]
     for await (const event of agentOf(setup, hooks, model).run(setup.input)) events.push(event)
@@ -240,7 +249,7 @@ export async function requestsFile(repository: string, pin: string) {
       format,
       name: middleware.length === 0 ? 'a tool returning tool content' : 'the same, remedied',
       middleware,
-      run: RUN,
+      run,
       replies: order,
       sent,
       events: JSON.parse(canonicalize(events)),
