@@ -53,7 +53,7 @@ from ..support.client import (
     within,
 )
 from ..support.runs import SavePortDouble, acting, collect, reply, scripted
-from ..support.yielding import YieldingAgent
+from ..support.yielding import YieldingAgent, event_type
 
 REFUSAL = "text/plain; charset=utf-8"
 
@@ -71,11 +71,11 @@ class RefusalsTest(OfflineAsyncTestCase):
     """Refusals before the run are plain HTTP answers; a failure once it runs is RUN_ERROR."""
 
     async def test_refusals(self) -> None:
-        """FR-PRO9: given a body that is not a RunAgentInput, resume entries with no resume hook,
-        start returning an HttpResponse 401, a start and a resume hook that raise, and an
-        interrupts hook that raises, when the handler serves each, then 400 with the
-        reference's text, 400, the 401 as is, 500 with the generic text, and a stream that ends
-        RUN_ERROR interrupt_not_recorded; no refusal is an event stream
+        """FR-PRO9: given a body that is not a RunAgentInput (200,000 nested arrays among them),
+        resume entries with no resume hook, start returning an HttpResponse 401, a start and a
+        resume hook that raise, and an interrupts hook that raises, when the handler serves
+        each, then 400 with the reference's text, 400, the 401 as is, 500 with the generic text,
+        and a stream that ends RUN_ERROR interrupt_not_recorded; no refusal is an event stream
         """
         signal = AbortController().signal
 
@@ -112,6 +112,11 @@ class RefusalsTest(OfflineAsyncTestCase):
                 (500, REFUSAL, "The run could not start."),
                 (500, REFUSAL, "The run could not start."),
             ],
+        )
+        deep = await plain(run_request("[" * 200_000), signal)
+        self.assertEqual(
+            (deep.status, content_type(deep), await read_text(deep)),
+            (400, REFUSAL, "The body is not a valid RunAgentInput."),
         )
         refused = await agui_handler(agent=agent, start=refusing)(
             run_request(run_body("t1", "r1")), signal
@@ -209,12 +214,17 @@ class DisconnectTest(OfflineAsyncTestCase):
         interrupt = next(event for event in events if isinstance(event, Interrupted))
         durable = SavePortDouble(name="second", log=log)
         ended = asyncio.Event()
+        left = asyncio.Event()
+        # The events the run gives once the client left: each is mapped to frames.
+        after: list[str] = []
 
         def resume(_ctx: AguiRequestContext) -> AguiResume:
             approvals: Approvals = {interrupt.request.request_id: Approved()}
             return AguiResume(resume=interrupt.state, approvals=approvals, durable=durable)
 
         def activities(event: AgentEvent) -> None:
+            if left.is_set():
+                after.append(event_type(event))
             if isinstance(event, RunFinished):
                 ended.set()
 
@@ -229,13 +239,17 @@ class DisconnectTest(OfflineAsyncTestCase):
         await within(started.wait(), "the tool call")
         client.abort()
         await reader.cancel()
+        left.set()
         gate.set()
         await within(ended.wait(), "the end of the run")
         self.assertEqual(ran, [False])
         last = durable.saves[-1]
         assert isinstance(last, SaveEnd)
         self.assertEqual(last.end, StopEnd(stop_reason="end", output="Published."))
-        self.assertIsNone(await reader.next())
+        # The run went on giving events after the cancel point, and none reached the client.
+        self.assertEqual(after[0], "tool.result")
+        self.assertEqual(after[-1], "run.finished")
+        self.assertEqual(await within(reader.rest(), "the end of the body"), [])
 
 
 STORED = SerializedRunState(
@@ -298,6 +312,8 @@ class ClaimReleaseTest(OfflineAsyncTestCase):
         )
         client = AbortController()
         response = await handler(run_request(_resume_body("request-publish", "r2")), client.signal)
+        # Marked before any await, so that a release scheduled to run later is logged after it.
+        log.append(f"returned {response.status}")
         if leave:
             client.abort()
             await FrameReader(response).cancel()
@@ -324,16 +340,21 @@ class ClaimReleaseTest(OfflineAsyncTestCase):
         events = [STARTED, USAGE, REFUSED]
         first = await self._serve(events, denied)
         self.assertEqual(
-            first[0], ["run.started", "usage", "run.error", "released", "answered 200"]
+            first[0],
+            ["returned 200", "run.started", "usage", "run.error", "released", "answered 200"],
         )
         self.assertEqual(types_of(parse_frames(first[2])), ["RUN_STARTED", "CUSTOM", "RUN_ERROR"])
         second = await self._serve(events, approved)
-        self.assertEqual(second[0], ["run.started", "usage", "run.error", "answered 200"])
+        self.assertEqual(
+            second[0], ["returned 200", "run.started", "usage", "run.error", "answered 200"]
+        )
         third = await self._serve(events, denied, raises=True)
-        self.assertEqual(third[:2], (["released", "answered 500"], 500))
+        self.assertEqual(third[:2], (["released", "returned 500", "answered 500"], 500))
         fourth = await self._serve(events, approved, leave=True)
-        self.assertEqual(fourth[0], ["run.started", "usage", "run.error"])
+        self.assertEqual(fourth[0], ["returned 200", "run.started", "usage", "run.error"])
         fifth = await self._serve(events, denied, leave=True)
-        self.assertEqual(fifth[0], ["run.started", "usage", "run.error", "released"])
+        self.assertEqual(
+            fifth[0], ["returned 200", "run.started", "usage", "run.error", "released"]
+        )
         sixth = await self._serve(events, denied, rejects=True)
         self.assertEqual(sixth, first)

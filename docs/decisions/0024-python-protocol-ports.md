@@ -154,3 +154,10 @@ Delta review (10 Dec), approve with changes: I-new1, M-new1, M-new2 applied. I-n
 - **Q1.** Approve M19 (this ADR and the specification). Recommendation: approve.
 - **Q2.** The size targets and tripwires of §6. Recommendation: approve as proposed.
 - **Q3.** Authorise the window entries of §5 (nine pinned gate tests, `parity-wave3.test.ts` included), the narrowing of FR-PRT0 to M18, and the data-only pin move at exit. Recommendation: authorise.
+
+## Amendment of 2026-12-10: two deviations of the ASGI application from §3
+
+§3 is not rewritten; the ASGI application as built in T5 differs from it on two points, both recorded in the decisions row "(agent) M19 T5 (`lugos-lpi.2.5`): the router and the ASGI application in `lugos-ag-ui`" and noted here after the independent judgment of M19 (T11, `lugos-lpi.2.13`):
+
+- **ASGI messages are typed as mappings, not `TypedDict`s.** A scope and a received message are `Mapping[str, object]`, a sent message `MutableMapping[str, object]`, and each field is narrowed where it is read. A `TypedDict` parameter would make Starlette's `send` (`MutableMapping[str, Any]`) unassignable under pyright strict when the application is mounted; §3's reason (no `typing.Any`) still holds.
+- **Any other scope type gets nothing.** `asgi_app` answers `lifespan` startup and shutdown and closes a `websocket` scope with `websocket.close`; any other scope type is returned from at once, with no message sent, instead of being closed as §3 says.

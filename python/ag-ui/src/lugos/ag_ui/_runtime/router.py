@@ -7,6 +7,7 @@ Answers are written only by a resume, after every check passed; an elicitation i
 actor of the request that raised it.
 """
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -121,6 +122,20 @@ _HOOKS = (("desk", "desk"), ("actor", "actor"), ("can_answer", "canAnswer"), ("a
 
 def _refuse(status: int) -> HttpResponse:
     return refusal(status, _REFUSALS[status])
+
+
+def _name(segment: str) -> str | None:
+    """Decode an agent name once, as the reference's route decodes its parameter.
+
+    An encoded `/` stays `%2F`; a malformed escape or bytes that are not UTF-8 give None.
+    """
+    if re.search("%(?![0-9A-Fa-f]{2})", segment):
+        return None
+    kept = re.sub("%2[Ff]", lambda found: "%25" + found[0][1:], segment)
+    try:
+        return unquote(kept, errors="strict")
+    except UnicodeDecodeError:
+        return None
 
 
 def _check(agents: Mapping[str, Agent], approvals: AguiApprovals | None) -> None:
@@ -306,7 +321,8 @@ def agui_router(
         route = path[len(prefix) :].split("/") if path.startswith(prefix) else []
         match route:
             case ["", "agents", name, "runs"] if request.method == "POST":
-                handler = handlers.get(unquote(name))
+                decoded = _name(name)
+                handler = None if decoded is None else handlers.get(decoded)
                 if handler is None:
                     return refusal(404, "Unknown agent.")
                 return await handler(request, signal)

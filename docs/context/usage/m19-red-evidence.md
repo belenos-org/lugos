@@ -262,3 +262,30 @@ rewritten:
 
 Each slip concerns code under a criterion whose first test is recorded red above; no criterion
 lacks a red.
+
+## T11 corrections (lugos-lpi.2.13)
+
+The independent judgment of M19 (T11) on `aedadccd` found a deep body that raised instead of
+getting 400 (F3), agent names decoded twice by `asgi_app` and the router (F4), and two weak
+assertions (F5). Each test below was written or strengthened first and run with
+`python3 -m unittest` from `python/ag-ui` on the host's CPython 3.14.10, with `PYTHONPATH` on the
+worktree's `python/*/src`; the green is `scripts/ci-local.sh all` on the commit that holds this
+section. The F4 expectations come from the reference's route, read in Elysia 1.4.32's code: it
+matches `/agents/:name/runs` on the still-encoded path of `Request.url` and decodes the parameter
+once with `fast-decode-uri-component` after turning `%2F` into `%252F` (`decodePathParameter`),
+and a malformed escape or bytes that are not UTF-8 give `null`, so `Unknown agent.`.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO9 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO9:`, `test_refusals`, its body of 200,000 nested arrays) | the 400 for a body nested deeper than the JSON parser's stack (`agui_handler` caught `ValueError` only) | `aedadccd` | none reached: the handler raised `RecursionError` "Stack overflow (used 8148 kB) while decoding a JSON array from a unicode string" before the `assertEqual` against `(400, 'text/plain; charset=utf-8', 'The body is not a valid RunAgentInput.')` |
+| FR-PRO12 | python | `python/ag-ui/tests/acceptance/test_asgi.py` (`FR-PRO12:`, `test_encoded_paths`) | `raw_path`, or `path` encoded again, in the URL `asgi_app` builds; the router's single decoding with `%2F` kept and `Unknown agent.` for a malformed name | `aedadccd` | `assertEqual` on `/agents/x?y/runs` with `raw_path` `/agents/x%3Fy/runs`: `(404, 'Not found.', [])` against `(200, 'served', ['http://lugos.test/agents/x%3Fy/runs'])`; with `asgi.py` fixed and the router not yet, on `a%2Fb`: `(404, 'Unknown agent.', [])` against `(200, 'served', ['http://lugos.test/agents/a%2Fb/runs'])` |
+| FR-PRO10 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO10:`, `test_resumed_run`) | an assertion that the run gave events after the cancel point (`tool.result` first, `run.finished` last) while the body delivered none | `aedadccd` | with a planted fault (`_Frames.aclose` no longer clearing `reading`), `assertEqual` on the frames read after the cancel: eight frames, the first `TOOL_CALL_RESULT`, against `[]`; source restored |
+| FR-PRO22 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO22:`, `test_release`) | a mark logged as the handler returns, before any await, so that "before the 500" is strictly ordered | `aedadccd` | with a planted fault (the release moved into the 500's body, run as it is read), `assertEqual` on the third resume: `(['returned 500', 'released', 'answered 500'], 500)` against `(['released', 'returned 500', 'answered 500'], 500)`; the test at `aedadccd` passed with the same fault; source restored |
+
+The earlier `assertIsNone(await reader.next())` of FR-PRO10 also failed with the `aclose` fault
+above; what it did not show is that the run gave any event after the cancel point, so it passed
+just as well for a body that was simply over.
+
+The "Base" cells of T4, T5, T6 and T7 above name the commit each task started from. Those tasks
+ran in parallel worktrees and their commits were rebased onto one another before they landed,
+so a cell is not the parent of the task's commit in the history.

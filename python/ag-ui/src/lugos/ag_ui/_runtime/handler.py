@@ -287,7 +287,8 @@ def agui_handler(
     async def serve(request: HttpRequest, signal: AbortSignal) -> HttpResponse:
         try:
             value: JsonValue = json.loads(request.body, parse_constant=_refuse_constant)
-        except ValueError:
+        except (ValueError, RecursionError):
+            # A body nested deeper than the parser's stack is as invalid as any other.
             value = None
         body = read_run_input(value)
         if body is None:

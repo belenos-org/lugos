@@ -11,6 +11,7 @@ import asyncio
 import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
 from typing import TypeAlias
+from urllib.parse import quote
 
 from lugos.core import AbortController, HttpRequest
 
@@ -31,12 +32,23 @@ AsgiApp: TypeAlias = Callable[
 """An ASGI 3 application: `await app(scope, receive, send)`."""
 
 
-def _route_path(scope: Scope) -> str:
-    """Return the path below `root_path`.
+# What a WHATWG URL keeps unencoded in a path, besides ASCII letters, digits and `-._~`.
+_PATH_SAFE = "/!$&'()*+,;=:@[]|"
 
-    Servers that keep the mount in `path` and those that strip it both route alike.
+
+def _route_path(scope: Scope) -> str:
+    """Return the percent-encoded path below `root_path`, as the reference's `Request.url` has it.
+
+    It is `raw_path` when the server gives one, else `path` encoded again, so that the router
+    decodes each name once. Servers that keep the mount in `path` or `raw_path` and those that
+    strip it both route alike.
     """
-    path, root = str(scope.get("path", "/")), str(scope.get("root_path", ""))
+    raw = scope.get("raw_path")
+    if isinstance(raw, bytes):
+        path = quote(raw.split(b"?", 1)[0], safe=_PATH_SAFE + "%")
+    else:
+        path = quote(str(scope.get("path", "/")), safe=_PATH_SAFE)
+    root = quote(str(scope.get("root_path", "")), safe=_PATH_SAFE)
     if root and path.startswith(root) and path[len(root) : len(root) + 1] in ("", "/"):
         return path[len(root) :] or "/"
     return path

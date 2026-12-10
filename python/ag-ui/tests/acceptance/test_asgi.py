@@ -9,7 +9,7 @@ A hand-written ASGI driver plays the server: it hands the application its scope 
 
 import asyncio
 import json
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, MutableMapping, Sequence
 
 from lugos.ag_ui import (
     AguiRequestContext,
@@ -19,21 +19,26 @@ from lugos.ag_ui import (
     AsgiApp,
     Serve,
     agui_handler,
+    agui_router,
     asgi_app,
 )
 from lugos.core import (
     AbortController,
+    Agent,
     AgentEvent,
     Approvals,
     Approved,
+    Budget,
+    HttpResponse,
     Interrupted,
     JsonValue,
     RunFinished,
     SaveEnd,
     StopEnd,
     ToolContext,
+    define_agent,
 )
-from lugos.testing import OfflineAsyncTestCase
+from lugos.testing import OfflineAsyncTestCase, fake_model
 
 from ..support.client import parse_frames, read_text, run_body, within
 from ..support.router import Harness, new_run_body, raw_request, text_turn
@@ -164,6 +169,65 @@ class AsgiTest(OfflineAsyncTestCase):
         socket = Driver([{"type": "websocket.connect"}])
         await within(app({"type": "websocket", "path": "/"}, socket.receive, socket.send), "close")
         self.assertEqual(socket.sent, [{"type": "websocket.close"}])
+
+    async def test_encoded_paths(self) -> None:
+        """FR-PRO12: given agent names a URL percent-encodes (x?y, a%41, and a%2Fb, whose %2F the
+        reference's route keeps), and scopes with raw_path, without it, and at root_path /lugos
+        with the mount kept in path, stripped from path, or absent from raw_path, when
+        asgi_app(agui_router(...)) serves them, then each name is decoded once, as the
+        reference's Elysia route decodes it, and start sees the percent-encoded URL
+        """
+        seen: list[str] = []
+
+        async def served() -> AsyncIterator[bytes]:
+            yield b"served"
+
+        def start(ctx: AguiStartContext) -> HttpResponse:
+            seen.append(ctx.request.url)
+            return HttpResponse(status=200, headers={}, body=served())
+
+        def agent(name: str) -> Agent:
+            return define_agent(name=name, model=fake_model([]), budget=Budget(max_steps=1))
+
+        names = {"x?y": "one", "a%41": "two", "a%2Fb": "three", "%zz": "four"}
+        router = agui_router(agents={key: agent(name) for key, name in names.items()}, start=start)
+        app = asgi_app(router)
+        question, percent, slash = "/agents/x%3Fy/runs", "/agents/a%2541/runs", "/agents/a%2Fb/runs"
+        cases: list[tuple[str, str | None, str, str]] = [
+            ("/agents/x?y/runs", question, "", question),
+            ("/agents/x?y/runs", None, "", question),
+            ("/agents/a%41/runs", percent, "", percent),
+            ("/agents/a%41/runs", None, "", percent),
+            ("/agents/a/b/runs", slash, "", slash),
+            ("/lugos/agents/x?y/runs", "/lugos" + question, "/lugos", question),
+            ("/agents/x?y/runs", "/lugos" + question, "/lugos", question),
+            ("/lugos/agents/x?y/runs", question, "/lugos", question),
+            ("/lugos/agents/a%41/runs", None, "/lugos", percent),
+        ]
+        for path, raw, root, url in cases:
+            scope = {**http_scope(path, root), "headers": [(b"host", b"lugos.test")]}
+            if raw is None:
+                del scope["raw_path"]
+            else:
+                scope["raw_path"] = raw.encode()
+            driver = Driver(requests_of(new_run_body("r1")))
+            seen.clear()
+            await within(app(scope, driver.receive, driver.send), "the answer")
+            answer = (driver.sent[0]["status"], driver.body().decode(), seen)
+            self.assertEqual(answer, (200, "served", ["http://lugos.test" + url]), (path, raw))
+        signal = AbortController().signal
+        answers: list[tuple[int, str]] = []
+        direct = (
+            "/agents/a%252Fb/runs",
+            "/agents/a%2fb/runs",
+            "/agents/%zz/runs",
+            "/agents/%ff/runs",
+        )
+        for path in direct:
+            response = await router(raw_request(path, new_run_body("r1")), signal)
+            answers.append((response.status, await read_text(response)))
+        unknown = (404, "Unknown agent.")
+        self.assertEqual(answers, [(200, "served"), unknown, unknown, unknown])
 
     async def test_new_run(self) -> None:
         """FR-PRO10: given a new run whose tool takes time, served by asgi_app, when the client
