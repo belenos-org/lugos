@@ -100,7 +100,7 @@ class AuditableAgent(Protocol):
         """The agent's name."""
         ...
     
-    def run(self, input: str | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+    def run(self, input: RunInput | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
         """Start a run; nothing happens until its handle is iterated or awaited."""
         ...
 
@@ -116,7 +116,7 @@ class AuditedAgent:
         """The inner agent's name."""
         ...
     
-    def run(self, input: str | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+    def run(self, input: RunInput | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
         """Run the inner agent with the same options, auditing its events.
 
         Closing the iteration early aborts the inner run through a signal of the audited agent's

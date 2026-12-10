@@ -15,7 +15,6 @@ from lugos.core import (
     AgentEvent,
     AssistantMessage,
     ErrorEnd,
-    ImagePart,
     JsonValue,
     LugosConfigError,
     RunFailed,
@@ -33,9 +32,12 @@ from .trajectory import trajectory_entry, trajectory_of
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RunCase(EvalCase):
-    """A case recorded from a run: its input, and the output and trajectory it expects."""
+    """A case recorded from a run: its input, and the output and trajectory it expects.
 
-    input: str
+    A text-only input is its text; an input with media parts keeps its parts, URLs included.
+    """
+
+    input: RunInput
 
 
 def _refuse(why: str) -> NoReturn:
@@ -46,7 +48,8 @@ def _expected(output: JsonValue | Absent, trajectory: list[TrajectoryEntry]) -> 
     return Expected(output=output, trajectory=tuple(trajectory))
 
 
-def _from_events(id: str, input: str, events: Sequence[AgentEvent]) -> RunCase:
+def _from_events(id: str, given: RunInput, events: Sequence[AgentEvent]) -> RunCase:
+    input = _case_input(given)
     if input == "":
         raise LugosConfigError("caseFromRun needs a non-empty input")
     endings = [e for e in events if isinstance(e, (RunFinished, RunFailed))]
@@ -72,7 +75,7 @@ def _from_record(record: RunRecord, id: str | None) -> RunCase:
     # With one, stored exchanges come first, so only the state's own input is the run's.
     users = [m for m in state.messages if isinstance(m, UserMessage)]
     first = users[0].content if users else ""
-    input = _text_of(first if state.conversation is None else state.conversation.input)
+    input = _case_input(first if state.conversation is None else state.conversation.input)
     # Stored exchanges hold text only, so every tool-call part belongs to this run.
     trajectory = [
         trajectory_entry(part)
@@ -87,19 +90,15 @@ def _from_record(record: RunRecord, id: str | None) -> RunCase:
     return RunCase(id=run_id, input=input, expected=_expected(end.output, trajectory))
 
 
-def _text_of(input: RunInput) -> str:
-    """Return a run input as text. Until cases of parts (M21 T6), a media part is refused."""
-    if isinstance(input, str):
+def _case_input(input: RunInput) -> RunInput:
+    """Return a case's input: a text-only input as its text, as before M20, else its parts."""
+    if isinstance(input, str) or not all(isinstance(part, TextPart) for part in input):
         return input
-    for part in input:
-        if not isinstance(part, TextPart):
-            kind = "image" if isinstance(part, ImagePart) else "file"
-            raise LugosConfigError(f"caseFromRun reads no {kind} part yet")
     return "".join(part.text for part in input if isinstance(part, TextPart))
 
 
 @overload
-def case_from_run(*, id: str, input: str, events: Sequence[AgentEvent]) -> RunCase: ...
+def case_from_run(*, id: str, input: RunInput, events: Sequence[AgentEvent]) -> RunCase: ...
 
 
 @overload
@@ -109,14 +108,15 @@ def case_from_run(*, record: RunRecord, id: str | None = None) -> RunCase: ...
 def case_from_run(
     *,
     id: str | None = None,
-    input: str | None = None,
+    input: RunInput | None = None,
     events: Sequence[AgentEvent] | None = None,
     record: RunRecord | None = None,
 ) -> RunCase:
     """Build a case from a run that ended with stop reason `end`.
 
     The run is its events with the caller's `id` and `input`, or a durable run `record` (its id
-    by default). The case holds the input, the run's output as `expected.output` and the tool
+    by default). The case holds the input (a text-only input as its text, any other as its
+    parts), the run's output as `expected.output` and the tool
     calls the model asked for as `expected.trajectory`. Any other end, a missing end or a record
     not yet ended raises `LugosConfigError` naming why.
     """

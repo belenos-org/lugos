@@ -218,3 +218,22 @@ citationsInContext `Some(1.0)` against `Some(0.0)` under the passages mutant); t
 the inner stores; `gen_ai.input.messages` without blobs; the planted store's failing cases, `[]`
 against the case of whole exchanges; the content result's output `{"shelf": "  B12  "}` against
 `{"shelf": "B12"}`.
+
+## Python packages (T6, `lugos-8op.7`)
+
+The package half of the Python port (ADR 0026 §5, §6 and §9). Each test was written first and run
+with `python -m unittest` in the uv 3.11 image, in its package; where the behaviour was missing it
+failed on its assertion, where the code already held it (FR-PMD23, the `content` passages of
+FR-PMD11) the red was observed against a mutant, then the code was restored. The governance code
+was drafted before its test: its red was observed afterwards, against `seal_parts` and
+`open_parts` stubbed to pass the parts through unchanged, and the stub then replaced.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD4 | python | `python/tools/tests/acceptance/test_tool_content.py` (`FR-PMD4:`) | `define_tool`'s `checked` validating tool content as a whole | `2b79e3a0` | `assertEqual` on the outputs the validator saw: `[]` against `[{'shelf': '  B12  '}]`; the port test's output `'  B12  '` against `'B12'` |
+| FR-PMD9 | python | `python/otel/tests/acceptance/test_media_spans.py` (`FR-PMD9:`) | `_user_message` for parts, stubbed to one empty text part | `2b79e3a0` | `assertEqual` on the input messages' parts, in `spans.json`'s `content span` case: `[{'content': '', 'type': 'text'}]` against the two text parts and two blobs; the `content none` case passed |
+| FR-PMD10 | python | `python/context/tests/acceptance/test_media_context.py` (`FR-PMD10:`) | the text parts of a tool result's `content` in `redact_messages`; media counting in `compaction`'s `request_bytes` | `2b79e3a0` | `assertEqual` on the redacted messages: `"Scan of K-7731."` against `"Scan of [id]."`; the compaction port's trigger bytes `30381` against `4371` (the base64 counted) |
+| FR-PMD11 | python | `python/evals/tests/acceptance/test_media_evals.py` (`FR-PMD11:`) | `case_from_run` keeping parts; the judge's rendering of parts | `2b79e3a0` | `assertEqual` on `case_json` of `evals.json`'s `text input` case: parts `[Is it , paid?]` against `"Is it paid?"`; the judge port's `assertIn` of `Is this invoice paid?` in the prompt, not found; the record cases raised the interim `LugosConfigError`; with `content` passages held, a mutant keeping them gave `{'score': 1.0}` against `{'score': 0}` |
+| FR-PMD12 | python | `python/governance/tests/acceptance/test_media_encrypted.py` (`FR-PMD12:`) | sealing of parts (stubbed after the fact, see above) | `2b79e3a0` | `assertEqual` on the opened canonical runs of `sealed.json`: the sealed envelope text against `"Page 1 of the order."`; the FR-MED10 port's `assertNotIn` of the PNG data in the inner store |
+| FR-PMD13 | python | `python/testing/tests/contracts/test_conversation_parts.py` (`FR-PMD13:`) | a parts-input exchange in `conversation_store_contract` | `2b79e3a0` | `assertEqual` on the cases the planted `TextOnly` store fails: `[]` against `['load: returns the exchanges whole, in append order']` |
+| FR-PMD23 | python | `python/models/tests/conformance/test_media_cache_keys.py` (`FR-PMD23:`) | nothing: core's `request_json` already writes the parts (T4) | `2b79e3a0` | passed at base; against a mutant `request_json` leaving media parts out, `assertEqual` on the keyed request texts failed in each of the three scenarios of `cache-keys.json` |

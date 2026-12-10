@@ -195,7 +195,10 @@ class Masked:
         if isinstance(outcome, Coded):
             return replace(entry, outcome=replace(outcome, message=self.mask(outcome.message)))
         if isinstance(outcome, Attached):
-            return entry
+            content = self.mask(outcome.content)
+            return replace(
+                entry, outcome=replace(outcome, value=self.mask(outcome.value), content=content)
+            )
         error = replace(outcome.error, message=self.mask(outcome.error.message))
         return replace(entry, outcome=replace(outcome, error=error))
 

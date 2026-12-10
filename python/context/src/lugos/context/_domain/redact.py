@@ -13,6 +13,7 @@ from typing import Literal, NoReturn
 
 from lugos.core import (
     AssistantMessage,
+    ContentPart,
     JsonValue,
     Message,
     Middleware,
@@ -57,23 +58,34 @@ def _arguments(input: str, redact: Redact) -> str:
     return json_text(_walk(value, redact, "tool.arguments"))
 
 
+def _parts(
+    content: tuple[ContentPart, ...], redact: Redact, where: RedactWhere
+) -> tuple[ContentPart, ...]:
+    """Redact the text parts; a media part cannot be scrubbed: it passes unchanged (ADR 0025 §7)."""
+    return tuple(
+        replace(part, text=redact(part.text, where)) if isinstance(part, TextPart) else part
+        for part in content
+    )
+
+
 def redact_messages(messages: Sequence[Message], redact: Redact) -> list[Message]:
-    """Return `messages` with each user, assistant, tool-call and tool-result text redacted."""
+    """Return `messages` with each user, assistant, tool-call and tool-result text redacted.
+
+    The text parts of tool content are redacted as tool results; media parts are kept as they are.
+    """
     redacted: list[Message] = []
     for message in messages:
         match message:
             case UserMessage(content=content):
-                # A media part cannot be scrubbed: it passes unchanged (ADR 0025 §7).
-                parts = tuple(
-                    replace(part, text=redact(part.text, "user"))
-                    if isinstance(part, TextPart)
-                    else part
-                    for part in content
-                )
-                redacted.append(UserMessage(content=parts))
+                redacted.append(UserMessage(content=_parts(content, redact, "user")))
             case ToolMessage(content=content):
                 results = (
-                    replace(r, output=_walk(r.output, redact, "tool.result")) for r in content
+                    replace(
+                        r,
+                        output=_walk(r.output, redact, "tool.result"),
+                        content=r.content and _parts(r.content, redact, "tool.result"),
+                    )
+                    for r in content
                 )
                 redacted.append(ToolMessage(content=tuple(results)))
             case AssistantMessage(content=content):

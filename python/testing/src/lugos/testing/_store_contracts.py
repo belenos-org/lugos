@@ -21,6 +21,8 @@ from lugos.core import (
     ConversationExchange,
     ConversationStore,
     Elicitation,
+    FilePart,
+    ImagePart,
     JournalEntry,
     JsonValue,
     Lease,
@@ -115,6 +117,15 @@ def conversation_store_contract(
                 "run-2", {"answer": "Paris", "sources": ["doc#0"], "score": 0.5, "final": True}
             ),
             _exchange("run-3", None),
+            # An input of parts, media included, is kept whole too (ADR 0025 §5).
+            replace(
+                _exchange("run-4"),
+                input=(
+                    ImagePart(media_type="image/png", data="iVBORw0KGgo="),
+                    FilePart(media_type="application/pdf", url="https://example.test/a.pdf"),
+                    TextPart(text="question of run-4"),
+                ),
+            ),
         ]
         await _append_all(store, "conv-1", exchanges)
         _same("load", await _loaded(store, "conv-1", 10), exchanges)

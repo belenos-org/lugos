@@ -19,6 +19,7 @@ from lugos.core import (
     Conversation,
     ModelPort,
     RunHandle,
+    RunInput,
     SavePort,
     SerializedRunState,
 )
@@ -52,7 +53,7 @@ class TraceableAgent(Protocol):
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,
@@ -104,7 +105,7 @@ class TracedAgent:
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,

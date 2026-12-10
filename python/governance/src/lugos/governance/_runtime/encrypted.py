@@ -21,10 +21,13 @@ from lugos.core import (
     ApprovalWrite,
     Attached,
     Coded,
+    ContentPart,
     ConversationExchange,
     Effect,
     Elicitation,
     ErrorEnd,
+    FilePart,
+    ImagePart,
     JournalEntry,
     JsonValue,
     Lease,
@@ -40,7 +43,10 @@ from lugos.core import (
     RunWrite,
     SerializedRunState,
     StoredRun,
+    TextPart,
     json_text,
+    part_from_json,
+    part_to_json,
     run_state_from_json,
     run_state_to_json,
 )
@@ -59,7 +65,9 @@ from .managed import Lifecycle, ManagedConversationStore
 from .scoped import is_conversations, is_view
 
 S = TypeVar("S")
-Change: TypeAlias = Callable[[str, JsonValue], Awaitable[JsonValue]]
+T = TypeVar("T")
+Change: TypeAlias = Callable[[str, T], Awaitable[T]]
+Parts: TypeAlias = tuple[ContentPart, ...]
 Text: TypeAlias = Callable[[str, str], Awaitable[str]]
 
 
@@ -90,7 +98,8 @@ class _Box:
         place = Place(self._kind, self._id, field)
         return await seal(value, self._options.keys, self._options.aead, self._scope, place)
 
-    async def text(self, field: str, value: str) -> str:
+    async def text(self, field: str, value: JsonValue) -> str:
+        """Seal `value` (a text, or parts as JSON) as the JSON text of its envelope."""
         return json_text(await self.seal(field, value))
 
     async def json(self, field: str, sealed: JsonValue) -> JsonValue:
@@ -102,6 +111,29 @@ class _Box:
         if not isinstance(value, str):
             raise LugosError("wire_invalid", f"the sealed {field} of {self._id} is not a string")
         return value
+
+    async def input(self, field: str, sealed: JsonValue) -> RunInput:
+        """Open a run input: a text, or its parts."""
+        value = await self.json(field, sealed)
+        return value if isinstance(value, str) else await self.parts(field, value)
+
+    async def parts(self, field: str, value: JsonValue) -> tuple[ContentPart, ...]:
+        """Read opened parts; anything else is `wire_invalid`."""
+        found = tuple(part_from_json(each) for each in value) if isinstance(value, list) else ()
+        if not found or not all(isinstance(p, (TextPart, ImagePart, FilePart)) for p in found):
+            raise LugosError("wire_invalid", f"the sealed {field} of {self._id} is not parts")
+        return tuple(p for p in found if isinstance(p, (TextPart, ImagePart, FilePart)))
+
+    async def seal_parts(self, field: str, content: tuple[ContentPart, ...]) -> Parts:
+        """Seal parts as one text part holding the JSON text of their envelope."""
+        return (TextPart(text=await self.text(field, [part_to_json(p) for p in content])),)
+
+    async def open_parts(self, field: str, content: tuple[ContentPart, ...]) -> Parts:
+        """Open parts sealed by `seal_parts`."""
+        sealed = content[0] if len(content) == 1 else None
+        if not isinstance(sealed, TextPart):
+            raise LugosError("wire_invalid", f"the sealed {field} of {self._id} is not one text")
+        return await self.parts(field, await self.json(field, sealed.text))
 
     async def state(self, sealed: JsonValue) -> SerializedRunState:
         return run_state_from_json(await self.json("state", sealed))
@@ -163,8 +195,14 @@ class _Request(Generic[S]):
     outcome_unknown: OutcomeUnknown | None = None
 
 
-async def _entry(entry: JournalEntry, change: Change, text: Text) -> JournalEntry:
-    """Return `entry`, its outcome sealed or opened by `change` or `text` on its content slot."""
+async def _entry(
+    entry: JournalEntry, change: Change[JsonValue], text: Text, parts: Change[Parts]
+) -> JournalEntry:
+    """Return `entry`, its outcome sealed or opened by `change` or `text` on its content slot.
+
+    Tool content's parts go through `parts`, sealed as one text part holding the JSON text of their
+    envelope, at `content:<key>`.
+    """
     outcome, field = entry.outcome, f"journal:{entry.key}"
     if outcome is None:
         return entry
@@ -172,21 +210,19 @@ async def _entry(entry: JournalEntry, change: Change, text: Text) -> JournalEntr
         return replace(entry, outcome=replace(outcome, value=await change(field, outcome.value)))
     if isinstance(outcome, Coded):
         return replace(entry, outcome=replace(outcome, message=await text(field, outcome.message)))
-    # Until the sealing of tool content (M21 T6), it is refused, never stored in clear.
     if isinstance(outcome, Attached):
-        raise LugosConfigError("encrypted seals no tool content yet")
+        value = await change(field, outcome.value)
+        content = await parts(f"content:{entry.key}", outcome.content)
+        return replace(entry, outcome=replace(outcome, value=value, content=content))
     error = replace(outcome.error, message=await text(field, outcome.error.message))
     return replace(entry, outcome=replace(outcome, error=error))
 
 
-def _text(input: RunInput) -> str:
-    """Return a text input; until the sealing of parts (M21 T6), parts are refused."""
-    if not isinstance(input, str):
-        raise LugosConfigError("encrypted seals no input of parts yet")
-    return input
+def _input_json(input: RunInput) -> JsonValue:
+    return input if isinstance(input, str) else [part_to_json(part) for part in input]
 
 
-async def _end(end: RunEnd, change: Change, text: Text) -> RunEnd:
+async def _end(end: RunEnd, change: Change[JsonValue], text: Text) -> RunEnd:
     """Return `end`, sealed or opened: its output or its error message."""
     if isinstance(end, ErrorEnd):
         return ErrorEnd(error=replace(end.error, message=await text("end", end.error.message)))
@@ -194,9 +230,9 @@ async def _end(end: RunEnd, change: Change, text: Text) -> RunEnd:
 
 
 async def _journal(
-    journal: Sequence[JournalEntry], change: Change, text: Text
+    journal: Sequence[JournalEntry], change: Change[JsonValue], text: Text, parts: Change[Parts]
 ) -> tuple[JournalEntry, ...]:
-    return tuple([await _entry(entry, change, text) for entry in journal])
+    return tuple([await _entry(entry, change, text, parts) for entry in journal])
 
 
 class _Encrypted:
@@ -237,7 +273,7 @@ class EncryptedRunStore(_Encrypted):
             state=await box.seal("state", run_state_to_json(record.state)),
             status=record.status,
             version=record.version,
-            journal=await _journal(record.journal, box.seal, box.text),
+            journal=await _journal(record.journal, box.seal, box.text, box.seal_parts),
             end=None if record.end is None else await _end(record.end, box.seal, box.text),
             lease=record.lease,
         )
@@ -249,7 +285,7 @@ class EncryptedRunStore(_Encrypted):
             state=await box.state(record.state),
             status=record.status,
             version=record.version,
-            journal=await _journal(record.journal, box.json, box.string),
+            journal=await _journal(record.journal, box.json, box.string, box.open_parts),
             end=None if record.end is None else await _end(record.end, box.json, box.string),
             lease=record.lease,
         )
@@ -285,7 +321,9 @@ class EncryptedRunStore(_Encrypted):
             state=None if state is None else await box.seal("state", run_state_to_json(state)),
             status=update.status,
             end=None if end is None else await _end(end, box.seal, box.text),
-            entry=None if entry is None else await _entry(entry, box.seal, box.text),
+            entry=None
+            if entry is None
+            else await _entry(entry, box.seal, box.text, box.seal_parts),
         )
         return await self._store.write(run_id, owner, version, sealed, scope=scope)
 
@@ -453,7 +491,7 @@ class EncryptedConversationStore(_Encrypted):
         return [
             ConversationExchange(
                 run_id=held.run_id,
-                input=await box.string(f"input:{held.run_id}", _text(held.input)),
+                input=await box.input(f"input:{held.run_id}", _input_json(held.input)),
                 output=await box.json(f"output:{held.run_id}", held.output),
             )
             for held in await self._store.load(conversation_id, last, scope=scope)
@@ -466,7 +504,7 @@ class EncryptedConversationStore(_Encrypted):
         box, run_id = self._box(conversation_id, scope), exchange.run_id
         sealed = ConversationExchange(
             run_id=run_id,
-            input=await box.text(f"input:{run_id}", _text(exchange.input)),
+            input=await box.text(f"input:{run_id}", _input_json(exchange.input)),
             output=await box.seal(f"output:{run_id}", exchange.output),
         )
         await self._store.append(conversation_id, sealed, scope=scope)

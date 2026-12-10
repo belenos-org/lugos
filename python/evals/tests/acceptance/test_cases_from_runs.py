@@ -22,6 +22,7 @@ from lugos.core import (
     ReportedUsage,
     RunFailed,
     RunFinished,
+    RunInput,
     RunRecord,
     RunStarted,
     SerializableError,
@@ -79,7 +80,7 @@ def tool(name: str) -> Tool[JsonValue]:
 
 
 async def scripted_run(
-    calls: list[ModelStreamPart], answer: str, input: str = "When are refunds paid?"
+    calls: list[ModelStreamPart], answer: str, input: RunInput = "When are refunds paid?"
 ) -> list[AgentEvent]:
     """Return the events of a run whose model asks for `calls`, then answers `answer`."""
     agent = define_agent(

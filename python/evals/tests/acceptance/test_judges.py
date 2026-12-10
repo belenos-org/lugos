@@ -71,9 +71,10 @@ def as_json(value: JsonValue) -> list[ModelStreamPart]:
 
 
 RUBRIC = "Grade whether the answer gives the refund delay stated in the expected answer."
+QUESTION = "When are refunds paid?"
 CASE = RunCase(
     id="refund-delay",
-    input="When are refunds paid?",
+    input=QUESTION,
     expected=Expected(output="Within 14 days of the return."),
 )
 ACTUAL = "Refunds arrive within 14 days."
@@ -208,7 +209,7 @@ class PairwiseTest(OfflineAsyncTestCase):
         disagreement a tie and an invalid order not scored, raw holds both verdicts mapped back,
         and pairwiseScorer scores candidate 1, tie 0.5 and baseline 0
         """
-        pair = PairwiseInput(input=CASE.input, baseline="In two weeks.", candidate=ACTUAL)
+        pair = PairwiseInput(input=QUESTION, baseline="In two weeks.", candidate=ACTUAL)
 
         # The second run shows the candidate first, so its "first" means the candidate.
         agreeing = fake_model([verdict("second"), verdict("first")])

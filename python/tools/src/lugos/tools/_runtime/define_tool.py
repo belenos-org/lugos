@@ -24,6 +24,7 @@ from lugos.core import (
     ToolContext,
     ToolError,
     Validator,
+    is_tool_content,
     json_text,
 )
 
@@ -69,12 +70,13 @@ def define_tool(
     """Return a core `Tool` whose `input_schema` is the input's JSON Schema, given as is.
 
     `input.validate` gives `execute` its value. `output`, when set, validates what `execute`
-    returns: a value it refuses becomes `output_invalid`. `timeout_ms` bounds a tool call with the
-    signal `timeout_signal(ms)` returns (by default a timer on the running event loop): once it
-    fires, the tool's signal fires and the call gives `tool_timeout` at once, its work left running.
-    `max_result_bytes` caps the UTF-8 size of the result's JSON text: a larger result becomes a
-    `TruncatedResult`. `idempotent` declares that executing the tool again with the same
-    `ctx.idempotency_key` has no further effect. A `ToolError` returned by `execute` passes
+    returns: a value it refuses becomes `output_invalid`. For tool content (`tool_content`), the
+    output validator and `max_result_bytes` apply to its `output` only. `timeout_ms` bounds a tool
+    call with the signal `timeout_signal(ms)` returns (by default a timer on the running event
+    loop): once it fires, the tool's signal fires and the call gives `tool_timeout` at once, its
+    work left running. `max_result_bytes` caps the UTF-8 size of the result's JSON text: a larger
+    result becomes a `TruncatedResult`. `idempotent` declares that executing the tool again with the
+    same `ctx.idempotency_key` has no further effect. A `ToolError` returned by `execute` passes
     unchanged. Raises `LugosConfigError` for a `timeout_ms` that is not a positive number, a
     `max_result_bytes` that is not an integer of at least 64, or an input schema that is not a JSON
     object holding JSON data only (a date there is sent as an ISO string instead).
@@ -118,20 +120,26 @@ def define_tool(
         raise error
 
     async def checked(value: _Input, ctx: ToolContext) -> object:
-        result = await bounded(value, ctx)
+        returned = await bounded(value, ctx)
+        # Tool content: its `output` alone is validated and capped; its parts go as they are.
+        attached = returned if is_tool_content(returned) else None
+        result = returned if attached is None else attached.output
         if isinstance(result, ToolError) or not is_json(result):
-            return result
-        if output is None:
-            return capped(result)
-        validated = output(result)
-        if inspect.isawaitable(validated):
-            validated = await validated
-        if isinstance(validated, Invalid):
-            reasons = "; ".join(issue.message for issue in validated.issues)
-            return ToolError(
-                code="output_invalid", message=f"{name} returned an invalid value: {reasons}"
-            )
-        return capped(validated.value)
+            return returned
+        if output is not None:
+            validated = output(result)
+            if inspect.isawaitable(validated):
+                validated = await validated
+            if isinstance(validated, Invalid):
+                reasons = "; ".join(issue.message for issue in validated.issues)
+                return ToolError(
+                    code="output_invalid", message=f"{name} returned an invalid value: {reasons}"
+                )
+            result = validated.value
+        kept = capped(result)
+        if attached is None:
+            return kept
+        return replace(attached, output=kept if is_json(kept) else result)
 
     def capped(value: object) -> object:
         if max_result_bytes is None or not is_json(value):

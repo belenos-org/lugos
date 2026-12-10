@@ -9,24 +9,28 @@ never a score of 0.
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal, TypeAlias, TypeVar
+from typing import Literal, TypeAlias, TypeGuard, TypeVar
 
 from lugos.core import (
     UNSET,
     Absent,
     Budget,
     Clock,
+    FilePart,
     IdGen,
+    ImagePart,
     Invalid,
     Issue,
     JsonValue,
     LugosConfigError,
     ModelPort,
     OutputSchema,
+    TextPart,
     Usage,
     Valid,
     define_agent,
     json_text,
+    part_to_json,
 )
 
 from .._domain.dataset import JsonCase, entry_to_json
@@ -157,8 +161,37 @@ def _judge_agent(options: JudgeOptions, name: str, field: _Field) -> _Ask:
 
 
 def _input_of(case: EvalCase) -> str | Absent:
+    """Return a case input as the judge reads it: a text, or its parts one per line.
+
+    A media part is `[image image/png]` or `[file application/pdf report.pdf]`, never its bytes or
+    URL.
+    """
     given = case.fields.get("input") if isinstance(case, JsonCase) else getattr(case, "input", None)
+    if _is_sequence(given):
+        return "\n".join(_rendered(part) for part in given)
     return given if isinstance(given, str) else UNSET
+
+
+def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, (list, tuple))
+
+
+def _fields(value: object) -> Mapping[str, object]:
+    return value if _is_mapping(value) else {}
+
+
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, dict)
+
+
+def _rendered(part: object) -> str:
+    if isinstance(part, (TextPart, ImagePart, FilePart)):
+        part = part_to_json(part)
+    fields = _fields(part)
+    kind, name = fields.get("type"), fields.get("filename")
+    if kind == "text":
+        return str(fields.get("text"))
+    return f"[{kind} {fields.get('mediaType')}{f' {name}' if isinstance(name, str) else ''}]"
 
 
 def judge_scorer(

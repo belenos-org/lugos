@@ -14,14 +14,17 @@ from typing import Literal
 from lugos.core import (
     UNSET,
     AgentEvent,
+    ImagePart,
     Interrupted,
     JsonValue,
     ObjectDelta,
     RunFailed,
     RunFinished,
+    RunInput,
     RunStarted,
     StepStarted,
     TextDelta,
+    TextPart,
     ToolCalled,
     ToolResultReported,
     UsageReported,
@@ -110,7 +113,7 @@ class TraceState:
     """The fold's state; `input` and `conversation` are the run's, the rest the caller's options."""
 
     content: Literal["none", "span"]
-    input: str | None = None
+    input: RunInput | None = None
     conversation: str | None = None
     agent_id: str | None = None
     run_attributes: Attributes | None = None
@@ -152,8 +155,7 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
                 attributes[MODEL] = model[1]
             attributes["lugos.run.id"] = run_id
             if span and state.input is not None:
-                text = _redacted(state, state.input, "user")
-                attributes["gen_ai.input.messages"] = [_message("user", text)]
+                attributes["gen_ai.input.messages"] = [_user_message(state, state.input)]
             return start(
                 replace(state, shared=shared, model=model or state.model),
                 "agent",
@@ -236,7 +238,7 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
 def trace_state(
     *,
     content: Literal["none", "span"],
-    input: str | None = None,
+    input: RunInput | None = None,
     conversation: str | None = None,
     agent_id: str | None = None,
     run_attributes: Attributes | None = None,
@@ -290,6 +292,27 @@ def _message(role: Literal["user", "assistant"], content: JsonValue) -> JsonValu
     """Return a message of the conventions' JSON schema with one text part, JSON as its text."""
     text = content if isinstance(content, str) else json_text(content)
     return {"role": role, "parts": [{"type": "text", "content": text}]}
+
+
+def _user_message(state: TraceState, input: RunInput) -> JsonValue:
+    """Return the run's input as a message of the conventions.
+
+    A media part is a `blob` without its content, even for a URL, which may be signed: no payload
+    or URL is recorded (ADR 0025 §7).
+    """
+    if isinstance(input, str):
+        return _message("user", _redacted(state, input, "user"))
+    parts: list[JsonValue] = [
+        {"type": "text", "content": _redacted(state, part.text, "user")}
+        if isinstance(part, TextPart)
+        else {
+            "type": "blob",
+            "modality": "image" if isinstance(part, ImagePart) else "document",
+            "mime_type": part.media_type,
+        }
+        for part in input
+    ]
+    return {"role": "user", "parts": parts}
 
 
 def _redacted(state: TraceState, value: JsonValue, where: RedactWhere) -> JsonValue:

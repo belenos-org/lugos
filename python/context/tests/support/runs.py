@@ -16,10 +16,16 @@ from typing import get_args
 from lugos.core import (
     Agent,
     Budget,
+    ContentPart,
+    FilePart,
+    ImagePart,
     JsonValue,
     Middleware,
+    ModelPort,
     PrepareContext,
     PreparedRequest,
+    RunInput,
+    TextPart,
     Tool,
     ToolContext,
     ToolError,
@@ -27,7 +33,9 @@ from lugos.core import (
     define_agent,
     json_text,
     message_to_json,
+    part_from_json,
     stream_part_from_json,
+    tool_content,
 )
 from lugos.testing import fake_model, fixed_clock, sequential_ids
 
@@ -85,6 +93,21 @@ def recorded(middleware: Middleware, calls: list[tuple[str, str]]) -> Middleware
     return Middleware(prepare_model=prepare)
 
 
+def content_part(value: JsonValue) -> ContentPart:
+    """Read a text, image or file part."""
+    part = part_from_json(value)
+    if not isinstance(part, (TextPart, ImagePart, FilePart)):
+        raise AssertionError(f"expected a content part, got {value!r}")
+    return part
+
+
+def run_input(value: JsonValue) -> RunInput:
+    """Read a run's input: a text, or its parts (the media fixtures)."""
+    if isinstance(value, str):
+        return value
+    return tuple(content_part(each) for each in as_list(value))
+
+
 def _stub(tool: Mapping[str, JsonValue]) -> Tool[object]:
     calls = {key: as_object(value) for key, value in as_object(tool["calls"]).items()}
 
@@ -92,6 +115,9 @@ def _stub(tool: Mapping[str, JsonValue]) -> Tool[object]:
         call = calls[ctx.call_id]
         if "value" in call:
             return call["value"]
+        if "content" in call:
+            parts = [content_part(each) for each in as_list(call["content"])]
+            return tool_content(parts, call["output"])
         error = as_object(call["error"])
         codes = get_args(ToolErrorCode)
         code = codes[codes.index(as_str(error["code"]))]
@@ -111,8 +137,13 @@ def _stub(tool: Mapping[str, JsonValue]) -> Tool[object]:
     )
 
 
-def agent_of(setup: Mapping[str, JsonValue], middleware: Middleware) -> Agent:
-    """Return the agent of a run's `setup`, with `middleware` as its only middleware."""
+def agent_of(
+    setup: Mapping[str, JsonValue], middleware: Middleware, model_port: ModelPort | None = None
+) -> Agent:
+    """Return the agent of a run's `setup`, with `middleware` as its only middleware.
+
+    The model is `model_port`, else a fake model of the setup's turns.
+    """
     agent = as_object(setup["agent"])
     model = as_object(setup["model"])
     clock = as_object(agent["clock"])
@@ -123,7 +154,7 @@ def agent_of(setup: Mapping[str, JsonValue], middleware: Middleware) -> Agent:
     return define_agent(
         name=as_str(agent["name"]),
         instructions=None if instructions is None else as_str(instructions),
-        model=fake_model(turns, id=as_str(model["id"])),
+        model=model_port or fake_model(turns, id=as_str(model["id"])),
         tools=[_stub(as_object(tool)) for tool in as_list(agent["tools"])],
         middleware=[middleware],
         budget=Budget(max_steps=as_int(as_object(agent["budget"])["maxSteps"])),

@@ -22,16 +22,20 @@ from lugos.core import (
     Agent,
     ApprovalAnswer,
     Budget,
+    ContentPart,
     Conversation,
     ConversationExchange,
     ConversationStore,
     Elicitation,
+    FilePart,
+    ImagePart,
     JournalEntry,
     JsonValue,
     Lease,
     ModelRequest,
     ModelStreamPart,
     RunHandle,
+    RunInput,
     RunRecord,
     RunResult,
     RunStore,
@@ -40,6 +44,7 @@ from lugos.core import (
     SaveEnd,
     SaveEntry,
     SaveState,
+    TextPart,
     Tool,
     ToolContext,
     ToolElicitation,
@@ -48,6 +53,7 @@ from lugos.core import (
     approval_answer_from_json,
     define_agent,
     event_to_json,
+    part_from_json,
     part_to_json,
     result_to_json,
     stream_part_from_json,
@@ -104,9 +110,16 @@ def exchange_to_json(exchange: ConversationExchange) -> JsonValue:
 def exchange_from_json(value: JsonValue) -> ConversationExchange:
     """Read a conversation exchange."""
     item = as_object(value)
-    return ConversationExchange(
-        run_id=as_str(item["runId"]), input=as_str(item["input"]), output=item["output"]
-    )
+    given = item["input"]
+    input: RunInput = given if isinstance(given, str) else tuple(map(_content_part, as_list(given)))
+    return ConversationExchange(run_id=as_str(item["runId"]), input=input, output=item["output"])
+
+
+def _content_part(value: JsonValue) -> ContentPart:
+    part = part_from_json(value)
+    if not isinstance(part, (TextPart, ImagePart, FilePart)):
+        raise AssertionError(f"expected a content part, got {value!r}")
+    return part
 
 
 @dataclass(kw_only=True)

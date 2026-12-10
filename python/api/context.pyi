@@ -22,7 +22,7 @@ class CompactionView:
     """What the trigger sees: the planned messages, their size and the run's usage so far.
 
     `request_bytes` is the UTF-8 length of the planned messages and tools as JSON, an upper bound on
-    tokens.
+    tokens for text, each media part counted as `compaction`'s `media_tokens`.
     """
     messages: tuple[Message, ...]
     request_bytes: int
@@ -43,21 +43,27 @@ class Summary:
     usage: ReportedUsage | None = ...
 
 # compaction (lugos.context._runtime.compaction)
-def compaction(*, trigger: Callable[[CompactionView], bool], summarize: Callable[[tuple[Message, ...], PrepareContext], Awaitable[Summary]], keep_steps: int, chunk_steps: int, memo: CompactionMemo | MutableMapping[str, str], namespace: str | None = ..., on_usage: Callable[[ReportedUsage, PrepareContext], object] | None = ...) -> Middleware:
+def compaction(*, trigger: Callable[[CompactionView], bool], summarize: Callable[[tuple[Message, ...], PrepareContext], Awaitable[Summary]], keep_steps: int, chunk_steps: int, memo: CompactionMemo | MutableMapping[str, str], namespace: str | None = ..., on_usage: Callable[[ReportedUsage, PrepareContext], object] | None = ..., media_tokens: int = ...) -> Middleware:
     """Return a middleware whose `prepare_model` replaces the head of long transcripts.
 
-    `trigger` sees the untransformed planned messages at each step. `summarize` writes the summary
-    of the head, given the hook context of that step; its `usage`, if any, goes to `on_usage`, never
-    to the run's budget. The last `keep_steps` steps are kept verbatim and the cut moves by
-    `chunk_steps` steps, both integers >= 1. `namespace` tells apart two compactions sharing one
-    `memo`. The memo key holds neither the run nor its context: a summarizer whose behaviour
-    depends on them needs one memo, or one `namespace`, per tenant.
+    `trigger` sees the untransformed planned messages at each step; as in the core's input bound,
+    each image or file part counts `media_tokens` (default `MEDIA_TOKENS`) in `request_bytes`
+    instead of its base64 `data`, an estimate, while a URL part's own bytes still count: give it the
+    budget's `media_tokens`. `summarize` writes the summary of the head, given the hook context of
+    that step; the head keeps its media parts, which survive only through that text. Its `usage`, if
+    any, goes to `on_usage`, never to the run's budget. The last `keep_steps` steps are kept
+    verbatim and the cut moves by `chunk_steps` steps, both integers >= 1. `namespace` tells apart
+    two compactions sharing one `memo`. The memo key holds neither the run nor its context: a
+    summarizer whose behaviour depends on them needs one memo, or one `namespace`, per tenant.
     """
     ...
 
 # redact_messages (lugos.context._domain.redact)
 def redact_messages(messages: Sequence[Message], redact: Redact) -> list[Message]:
-    """Return `messages` with each user, assistant, tool-call and tool-result text redacted."""
+    """Return `messages` with each user, assistant, tool-call and tool-result text redacted.
+
+    The text parts of tool content are redacted as tool results; media parts are kept as they are.
+    """
     ...
 
 # redaction (lugos.context._domain.redact)

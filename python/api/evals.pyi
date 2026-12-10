@@ -186,8 +186,11 @@ class ReportComparison:
 # RunCase (lugos.evals._domain.cases)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RunCase(EvalCase):
-    """A case recorded from a run: its input, and the output and trajectory it expects."""
-    input: str
+    """A case recorded from a run: its input, and the output and trajectory it expects.
+
+    A text-only input is its text; an input with media parts keeps its parts, URLs included.
+    """
+    input: RunInput
     ...
 
 # ScoreResult (lugos.evals._domain.score)
@@ -214,7 +217,7 @@ class ScoredAgent:
         """The inner agent's name."""
         ...
     
-    def run(self, input: str | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+    def run(self, input: RunInput | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
         """Run the inner agent with the same options; its events are re-yielded unchanged.
 
         Closing the iteration early aborts the inner run through a signal of the scored agent's
@@ -368,7 +371,7 @@ def agreement(pairs: Sequence[LabelPair]) -> Agreement:
 
 # case_from_run (lugos.evals._domain.cases)
 @overload
-def case_from_run(*, id: str, input: str, events: Sequence[AgentEvent]) -> RunCase:
+def case_from_run(*, id: str, input: RunInput, events: Sequence[AgentEvent]) -> RunCase:
     ...
 
 # check_thresholds (lugos.evals._domain.thresholds)

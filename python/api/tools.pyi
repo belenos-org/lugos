@@ -61,12 +61,13 @@ def define_tool(*, name: str, description: str, input: ToolInputSchema[_Input], 
     """Return a core `Tool` whose `input_schema` is the input's JSON Schema, given as is.
 
     `input.validate` gives `execute` its value. `output`, when set, validates what `execute`
-    returns: a value it refuses becomes `output_invalid`. `timeout_ms` bounds a tool call with the
-    signal `timeout_signal(ms)` returns (by default a timer on the running event loop): once it
-    fires, the tool's signal fires and the call gives `tool_timeout` at once, its work left running.
-    `max_result_bytes` caps the UTF-8 size of the result's JSON text: a larger result becomes a
-    `TruncatedResult`. `idempotent` declares that executing the tool again with the same
-    `ctx.idempotency_key` has no further effect. A `ToolError` returned by `execute` passes
+    returns: a value it refuses becomes `output_invalid`. For tool content (`tool_content`), the
+    output validator and `max_result_bytes` apply to its `output` only. `timeout_ms` bounds a tool
+    call with the signal `timeout_signal(ms)` returns (by default a timer on the running event
+    loop): once it fires, the tool's signal fires and the call gives `tool_timeout` at once, its
+    work left running. `max_result_bytes` caps the UTF-8 size of the result's JSON text: a larger
+    result becomes a `TruncatedResult`. `idempotent` declares that executing the tool again with the
+    same `ctx.idempotency_key` has no further effect. A `ToolError` returned by `execute` passes
     unchanged. Raises `LugosConfigError` for a `timeout_ms` that is not a positive number, a
     `max_result_bytes` that is not an integer of at least 64, or an input schema that is not a JSON
     object holding JSON data only (a date there is sent as an ISO string instead).

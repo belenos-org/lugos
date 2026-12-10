@@ -14,10 +14,12 @@ from dataclasses import dataclass, replace
 from typing import Protocol, TypeVar
 
 from lugos.core import (
+    MEDIA_TOKENS,
     JsonValue,
     LugosConfigError,
     Message,
     Middleware,
+    ModelRequest,
     PrepareContext,
     PreparedRequest,
     ReportedUsage,
@@ -26,6 +28,7 @@ from lugos.core import (
     UserMessage,
     json_text,
     message_to_json,
+    request_byte_length,
 )
 
 from .._domain.cut import cut
@@ -53,7 +56,7 @@ class CompactionView:
     """What the trigger sees: the planned messages, their size and the run's usage so far.
 
     `request_bytes` is the UTF-8 length of the planned messages and tools as JSON, an upper bound on
-    tokens.
+    tokens for text, each media part counted as `compaction`'s `media_tokens`.
     """
 
     messages: tuple[Message, ...]
@@ -80,14 +83,18 @@ def _is_count(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
-def _request_bytes(request: PreparedRequest) -> int:
-    """Return the UTF-8 length of the request's JSON text, as the reference writes it."""
+def _request_bytes(request: PreparedRequest, media_tokens: int) -> int:
+    """Return the request's JSON bytes as the reference writes it, media as `media_tokens`."""
     tools: list[JsonValue] = [
         {"name": s.name, "description": s.description, "inputSchema": s.input_schema}
         for s in request.tools
     ]
-    messages: list[JsonValue] = [message_to_json(message) for message in request.messages]
-    return len(json_text({"messages": messages, "tools": tools}).encode("utf-8"))
+    # `request_byte_length` of a model request less that of its messages-free form: the messages'.
+    full = ModelRequest(messages=request.messages, tools=request.tools)
+    messages = request_byte_length(full, media_tokens=media_tokens) - request_byte_length(
+        replace(full, messages=())
+    )
+    return len(json_text({"messages": [], "tools": tools}).encode("utf-8")) + messages
 
 
 def compaction(
@@ -99,15 +106,19 @@ def compaction(
     memo: CompactionMemo | MutableMapping[str, str],
     namespace: str | None = None,
     on_usage: Callable[[ReportedUsage, PrepareContext], object] | None = None,
+    media_tokens: int = MEDIA_TOKENS,
 ) -> Middleware:
     """Return a middleware whose `prepare_model` replaces the head of long transcripts.
 
-    `trigger` sees the untransformed planned messages at each step. `summarize` writes the summary
-    of the head, given the hook context of that step; its `usage`, if any, goes to `on_usage`, never
-    to the run's budget. The last `keep_steps` steps are kept verbatim and the cut moves by
-    `chunk_steps` steps, both integers >= 1. `namespace` tells apart two compactions sharing one
-    `memo`. The memo key holds neither the run nor its context: a summarizer whose behaviour
-    depends on them needs one memo, or one `namespace`, per tenant.
+    `trigger` sees the untransformed planned messages at each step; as in the core's input bound,
+    each image or file part counts `media_tokens` (default `MEDIA_TOKENS`) in `request_bytes`
+    instead of its base64 `data`, an estimate, while a URL part's own bytes still count: give it the
+    budget's `media_tokens`. `summarize` writes the summary of the head, given the hook context of
+    that step; the head keeps its media parts, which survive only through that text. Its `usage`, if
+    any, goes to `on_usage`, never to the run's budget. The last `keep_steps` steps are kept
+    verbatim and the cut moves by `chunk_steps` steps, both integers >= 1. `namespace` tells apart
+    two compactions sharing one `memo`. The memo key holds neither the run nor its context: a
+    summarizer whose behaviour depends on them needs one memo, or one `namespace`, per tenant.
     """
     if not _is_count(keep_steps) or not _is_count(chunk_steps):
         raise LugosConfigError("compaction: keepSteps and chunkSteps must be integers ≥ 1")
@@ -128,7 +139,9 @@ def compaction(
 
     async def prepare(ctx: PrepareContext, request: PreparedRequest) -> PreparedRequest:
         view = CompactionView(
-            messages=request.messages, request_bytes=_request_bytes(request), usage=ctx.usage
+            messages=request.messages,
+            request_bytes=_request_bytes(request, media_tokens),
+            usage=ctx.usage,
         )
         parts = cut(request.messages, keep_steps, chunk_steps) if trigger(view) else None
         if parts is None:

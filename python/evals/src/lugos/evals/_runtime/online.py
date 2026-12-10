@@ -22,6 +22,7 @@ from lugos.core import (
     RunFailed,
     RunFinished,
     RunHandle,
+    RunInput,
     RunStarted,
     SavePort,
     SerializedRunState,
@@ -67,7 +68,7 @@ class ScoredAgent:
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,

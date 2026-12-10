@@ -21,6 +21,7 @@ from lugos.core import (
     ModelPort,
     RunFailed,
     RunHandle,
+    RunInput,
     RunStarted,
     SavePort,
     SerializableError,
@@ -41,7 +42,7 @@ class AuditableAgent(Protocol):
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,
@@ -76,7 +77,7 @@ class AuditedAgent:
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,

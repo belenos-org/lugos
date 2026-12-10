@@ -29,6 +29,7 @@ from lugos.core import (
     ReportedUsage,
     RunFinished,
     RunHandle,
+    RunInput,
     RunStarted,
     SavePort,
     SerializedRunState,
@@ -114,7 +115,7 @@ class Forecast:
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,

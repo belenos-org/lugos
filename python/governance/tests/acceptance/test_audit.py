@@ -36,6 +36,7 @@ from lugos.core import (
     RunFailed,
     RunFinished,
     RunHandle,
+    RunInput,
     RunStarted,
     SavePort,
     SerializedRunState,
@@ -156,7 +157,7 @@ class FirstPullRecorded:
 
     def run(
         self,
-        input: str | None = None,
+        input: RunInput | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,
