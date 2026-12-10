@@ -57,6 +57,7 @@ from lugos.core import (
     part_to_json,
     result_to_json,
     stream_part_from_json,
+    tool_content,
 )
 from lugos.testing import canonical, fixed_clock, sequential_ids
 
@@ -64,6 +65,8 @@ from .stores import MapRunStore, MemoryConversationStore
 
 RUNS = Path(__file__).resolve().parents[4] / "conformance" / "fixtures" / "runs"
 """The run fixtures, one folder per case."""
+MEDIA_RUNS = RUNS.parent / "media" / "runs"
+"""The two media cases in the run-fixture form (M21, ADR 0026 §6), outside the list of `RUNS`."""
 
 
 def as_object(value: JsonValue) -> Mapping[str, JsonValue]:
@@ -199,6 +202,9 @@ def stub_tools(
                 process.log.append(f"settled {name}")
             if "value" in call:
                 return call["value"]
+            if "content" in call:
+                parts = tuple(map(_content_part, as_list(call["content"])))
+                return tool_content(parts, call["output"])
             if "error" in call:
                 error = as_object(call["error"])
                 codes = get_args(ToolErrorCode)
@@ -420,8 +426,10 @@ async def write_record(
     controller = AbortController()
     process = Process()
     agent = agent_of(setup, write, stub_tools(setup, write, process, controller))
+    given = write["input"]
+    input: RunInput = given if isinstance(given, str) else tuple(map(_content_part, as_list(given)))
     run = agent.run(
-        as_str(write["input"]),
+        input,
         signal=controller.signal,
         durable=durable,
         conversation=conversation,

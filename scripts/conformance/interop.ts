@@ -5,8 +5,11 @@
 // put under `conformance/out/<language>/runs/<case>/` must equal the reference's `record.json`
 // canonically, and the reference resumes it with `resume.json` and must give `expected.jsonl`,
 // `final-record.json` and `final-conversation.json`. A language with no run writer in the tree
-// has nothing to read: the check passes, unless records are left there (stale). Exits 1 on any
-// problem, each naming a file.
+// has nothing to read: the check passes, unless records are left there (stale). When
+// `conformance/fixtures/media/runs/` exists, the two media cases of M21 (ADR 0026 §6; FR-PMD7),
+// outside the closed list of `fixtures/runs/`, are read the same way from
+// `conformance/out/<language>/media/<case>/` by `checkInteropMedia`, which `checkInterop` never
+// calls, and print a line of their own. Exits 1 on any problem, each naming a file.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RunRecord } from '@lugos/core'
@@ -15,6 +18,10 @@ import { canonicalize } from './canonical.ts'
 import { type ConversationFile, type RunSetup, resumeRecord } from './runs.ts'
 
 const FIXTURES = 'conformance/fixtures/runs'
+/** The media cases in the run-fixture form (ADR 0026 §6), apart from the closed list of `FIXTURES`. */
+export const MEDIA_FIXTURES = 'conformance/fixtures/media/runs'
+/** Where a language's run writers put the media records, relative to the root. */
+export const mediaOutOf = (language: Language) => `conformance/out/${language}/media`
 
 /** Reads and parses a JSON file, or gives the problem naming it. */
 function parse<T>(path: string, name: string): { value: T } | { problem: string } {
@@ -29,11 +36,32 @@ function parse<T>(path: string, name: string): { value: T } | { problem: string 
  * The problems of `language`'s records in the tree at `tree`, against the run fixtures of the
  * tree at `fixtures`. `skipped` is true when the tree has no run writer in that language.
  */
-export async function checkInterop(
+export function checkInterop(
   language: Language,
   options: { readonly tree: string; readonly fixtures: string },
 ): Promise<{ skipped: boolean; problems: string[] }> {
-  const out = outOf(language)
+  return checkCases(language, options, FIXTURES, outOf(language))
+}
+
+/**
+ * The problems of `language`'s media records in the tree at `tree`, against the media cases of the
+ * tree at `fixtures`, as `checkInterop` reads the run cases (FR-PMD7). `skipped` is true when the
+ * tree has no run writer in that language.
+ */
+export function checkInteropMedia(
+  language: Language,
+  options: { readonly tree: string; readonly fixtures: string },
+): Promise<{ skipped: boolean; problems: string[] }> {
+  return checkCases(language, options, MEDIA_FIXTURES, mediaOutOf(language))
+}
+
+/** The problems of the records under `out` of the tree, against the cases of `fixtures`. */
+async function checkCases(
+  language: Language,
+  options: { readonly tree: string; readonly fixtures: string },
+  fixtures: string,
+  out: string,
+): Promise<{ skipped: boolean; problems: string[] }> {
   const outPath = join(options.tree, out)
   const present = existsSync(outPath) ? readdirSync(outPath).sort() : []
   if (writersOf(options.tree, language).length === 0) {
@@ -45,11 +73,11 @@ export async function checkInterop(
           ]
     return { skipped: true, problems }
   }
-  const fixturesPath = join(options.fixtures, FIXTURES)
+  const fixturesPath = join(options.fixtures, fixtures)
   const cases = readdirSync(fixturesPath).sort()
   const problems: string[] = []
   for (const name of present) {
-    if (!cases.includes(name)) problems.push(`${out}/${name}: no such case in ${FIXTURES}`)
+    if (!cases.includes(name)) problems.push(`${out}/${name}: no such case in ${fixtures}`)
   }
   for (const name of cases) {
     const fixture = (file: string) => join(fixturesPath, name, file)
@@ -67,14 +95,14 @@ export async function checkInterop(
       continue
     }
     if (`${canonicalize(record.value)}\n` !== text('record.json')) {
-      problems.push(`${recordName}: differs from ${FIXTURES}/${name}/record.json`)
+      problems.push(`${recordName}: differs from ${fixtures}/${name}/record.json`)
     }
     let conversation: ConversationFile | undefined
     if (existsSync(fixture('conversation.json'))) {
       const conversationName = `${out}/${name}/conversation.json`
       if (!existsSync(join(outPath, name, 'conversation.json'))) {
         problems.push(
-          `${conversationName}: missing; the case has ${FIXTURES}/${name}/conversation.json`,
+          `${conversationName}: missing; the case has ${fixtures}/${name}/conversation.json`,
         )
         continue
       }
@@ -88,7 +116,7 @@ export async function checkInterop(
       }
       conversation = parsed.value
       if (`${canonicalize(conversation)}\n` !== text('conversation.json')) {
-        problems.push(`${conversationName}: differs from ${FIXTURES}/${name}/conversation.json`)
+        problems.push(`${conversationName}: differs from ${fixtures}/${name}/conversation.json`)
       }
     }
     const setup: RunSetup = JSON.parse(text('resume.json'))
@@ -104,12 +132,12 @@ export async function checkInterop(
     if (lines !== expected) {
       const index = lines.split('\n').findIndex((line, at) => line !== expected.split('\n')[at])
       problems.push(
-        `${recordName}: resumed by the reference, its events differ from ${FIXTURES}/${name}/expected.jsonl from line ${index + 1}`,
+        `${recordName}: resumed by the reference, its events differ from ${fixtures}/${name}/expected.jsonl from line ${index + 1}`,
       )
     }
     if (`${canonicalize(resumed.record)}\n` !== text('final-record.json')) {
       problems.push(
-        `${recordName}: resumed by the reference, its record differs from ${FIXTURES}/${name}/final-record.json`,
+        `${recordName}: resumed by the reference, its record differs from ${fixtures}/${name}/final-record.json`,
       )
     }
     if (
@@ -117,7 +145,7 @@ export async function checkInterop(
       `${canonicalize(resumed.conversation)}\n` !== text('final-conversation.json')
     ) {
       problems.push(
-        `${recordName}: resumed by the reference, its conversation differs from ${FIXTURES}/${name}/final-conversation.json`,
+        `${recordName}: resumed by the reference, its conversation differs from ${fixtures}/${name}/final-conversation.json`,
       )
     }
   }
@@ -131,12 +159,20 @@ if (import.meta.main) {
     process.exit(2)
   }
   const root = join(import.meta.dirname, '../..')
-  const { skipped, problems } = await checkInterop(from, { tree: root, fixtures: root })
+  const options = { tree: root, fixtures: root }
+  const { skipped, problems } = await checkInterop(from, options)
   for (const problem of problems) console.error(`interop: ${problem}`)
   if (skipped && problems.length === 0) {
     console.log(`interop: no ${from} run writer in the tree yet; nothing to resume`)
   } else if (problems.length === 0) {
     console.log(`interop: every ${from} record equals the reference's and resumes in it`)
   }
-  process.exitCode = problems.length === 0 ? 0 : 1
+  const media = existsSync(join(root, MEDIA_FIXTURES))
+    ? await checkInteropMedia(from, options)
+    : { skipped: true, problems: [] }
+  for (const problem of media.problems) console.error(`interop: ${problem}`)
+  if (!media.skipped && media.problems.length === 0) {
+    console.log(`interop: every ${from} media record equals the reference's and resumes in it`)
+  }
+  process.exitCode = problems.length === 0 && media.problems.length === 0 ? 0 : 1
 }

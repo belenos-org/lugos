@@ -13,8 +13,13 @@
 // store, and compares every opened record with the input as canonical JSON: sealed bytes differ
 // by their random IVs, so only opened records are compared. A language with no writer in the tree
 // is skipped while M18 is not in exit; once `docs/context/plan.md` puts M18 in exit or done, a
-// missing writer is a problem, since both exist from T9 on. Exits 1 on any problem, each naming a
-// file and a record.
+// missing writer is a problem, since both exist from T9 on. When the tree holds the media fixture
+// `conformance/fixtures/media/sealed.json` (M21, ADR 0026 §5 and A5; FR-PMD12), each language's
+// `seal` test also seals its clear records with its own `encrypted` under the fixture's key into
+// `media.json` beside its approval store, and `check` has the reference open each to those
+// records, with a line of its own (`MEDIA_SUCCESS`) after `SUCCESS`; the reference's own sealed
+// media store is the fixture, which both languages open in their tests. Exits 1 on any problem,
+// each naming a file and a record.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,6 +34,11 @@ export const INPUT = 'conformance/interop/sealed-store.json'
 /** The line `check` prints when every party opens the others' stores. */
 export const SUCCESS =
   'interop-sealed: the reference, python and rust each open the approval stores the other two sealed, with equal records'
+/** The sealed media store of the reference: its key, its clear records and what it never holds. */
+export const MEDIA_INPUT = 'conformance/fixtures/media/sealed.json'
+/** The line `check` prints when the reference opens every language's media store. */
+export const MEDIA_SUCCESS =
+  'interop-sealed: the reference opens the media stores python and rust sealed, with equal records'
 /** Where a party's store and opened files go, relative to the root (git-ignored). */
 export const sealedOf = (party: Party) => `conformance/out/${party}/sealed`
 
@@ -83,6 +93,15 @@ export async function sealReference(tree: string, party: Party = 'reference'): P
   const store = await sealStore(readJson(tree, INPUT))
   mkdirSync(join(tree, sealedOf(party)), { recursive: true })
   writeFileSync(join(tree, sealedOf(party), 'store.json'), `${canonicalize(store)}\n`)
+}
+
+/** Seals the media fixture's clear records with the reference into `party`'s folder of the tree. */
+export async function sealMediaReference(tree: string, party: Party): Promise<void> {
+  const { sealMediaStore } = await import('./conformance/media/sealed.ts')
+  const { canonicalize } = await import('./conformance/canonical.ts')
+  const store = await sealMediaStore(readJson(tree, MEDIA_INPUT).clear)
+  mkdirSync(join(tree, sealedOf(party)), { recursive: true })
+  writeFileSync(join(tree, sealedOf(party), 'media.json'), `${canonicalize(store)}\n`)
 }
 
 /** `from`'s store, opened by the reference, as canonical text; throws on any problem. */
@@ -163,6 +182,33 @@ export async function checkSealed(
   return { skipped: enforced ? [] : skipped, problems }
 }
 
+/**
+ * The problems of the tree's sealed media stores (FR-PMD12): for each language with a writer, the
+ * reference opens its `media.json` to the clear records of `MEDIA_INPUT`. A language with no
+ * writer is `checkSealed`'s to report.
+ */
+export async function checkSealedMedia(tree: string): Promise<{ problems: string[] }> {
+  const { openMediaStore } = await import('./conformance/media/sealed.ts')
+  const fixture = readJson(tree, MEDIA_INPUT)
+  const problems: string[] = []
+  for (const language of LANGUAGES) {
+    if (sealedWritersOf(tree, language, 'seal').length === 0) continue
+    const store = `${sealedOf(language)}/media.json`
+    if (!existsSync(join(tree, store))) {
+      problems.push(`${store}: missing; the ${language} writer sealed no media store`)
+      continue
+    }
+    const file = parsed(tree, store)
+    if ('problem' in file) {
+      problems.push(file.problem)
+      continue
+    }
+    const opened = await openMediaStore(fixture, file.value as never, MEDIA_INPUT)
+    problems.push(...opened.problems.map((problem) => `${store}: ${problem}`))
+  }
+  return { problems }
+}
+
 /** Runs each writer of `language` for `step`; the number that failed. */
 function runWriters(root: string, language: Language, step: 'seal' | 'open'): number {
   const writers = sealedWritersOf(root, language, step)
@@ -198,7 +244,18 @@ if (import.meta.main) {
       console.log(`interop-sealed: no ${language} writer in the tree yet; nothing to open`)
     }
     if (problems.length === 0 && skipped.length === 0) console.log(SUCCESS)
-    process.exitCode = problems.length === 0 ? 0 : 1
+    const media = existsSync(join(root, MEDIA_INPUT))
+      ? await checkSealedMedia(root)
+      : { problems: [] }
+    for (const problem of media.problems) console.error(`interop-sealed: ${problem}`)
+    if (
+      existsSync(join(root, MEDIA_INPUT)) &&
+      media.problems.length === 0 &&
+      skipped.length === 0
+    ) {
+      console.log(MEDIA_SUCCESS)
+    }
+    process.exitCode = problems.length === 0 && media.problems.length === 0 ? 0 : 1
   } else {
     console.error('interop-sealed: seal <reference|python|rust>, open <python|rust> or check')
     process.exitCode = 2

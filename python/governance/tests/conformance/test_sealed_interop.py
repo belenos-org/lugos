@@ -8,10 +8,13 @@ Python seals the approval store of `conformance/interop/sealed-store.json` under
 `conformance/out/python/sealed/store.json`. It opens the stores the reference and Rust sealed, when
 they are there, and writes the records it opens to `opened-<party>.json` beside its own, where
 `scripts/interop-sealed.ts check` compares them with the input. The `interop` stage runs each
-test on its own: every party seals, then each opens the others'.
+test on its own: every party seals, then each opens the others'. The sealing test also seals the
+clear records of the media fixture `conformance/fixtures/media/sealed.json` (M21, ADR 0026 §5;
+FR-PMD12) under its key into `media.json`, which the reference opens in `check`.
 """
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,23 +24,42 @@ from lugos.core import (
     ApprovalAction,
     ApprovalRecord,
     ApprovalStatus,
+    ContentPart,
+    ConversationExchange,
     Effect,
+    FilePart,
+    ImagePart,
     JsonValue,
     OutcomeUnknown,
+    TextPart,
     approval_record_from_json,
     approval_record_to_json,
+    journal_entry_to_json,
+    part_from_json,
+    part_to_json,
+    run_end_to_json,
+    run_record_from_json,
+    run_record_to_json,
     run_state_from_json,
     run_state_to_json,
 )
 from lugos.governance import CurrentKey, EncryptedApprovalStore, EncryptOptions, Scope, encrypted
-from lugos.hitl import ApprovalRecordOf, ManagedApprovalStoreOf, memory_approval_store
-from lugos.testing import OfflineAsyncTestCase, canonical, fixed_clock
+from lugos.hitl import (
+    ApprovalRecordOf,
+    ManagedApprovalStoreOf,
+    RunRecordOf,
+    memory_approval_store,
+    memory_run_store,
+)
+from lugos.testing import OfflineAsyncTestCase, canonical, fixed_clock, memory_conversation_store
 
 from ..support.aes_gcm import AesGcm
 from ..support.runs import as_list, as_object, as_str
 
 CONFORMANCE = Path(__file__).resolve().parents[4] / "conformance"
 INPUT = CONFORMANCE / "interop" / "sealed-store.json"
+MEDIA = CONFORMANCE / "fixtures" / "media" / "sealed.json"
+"""The media fixture: its key, its clear records and the texts a sealed store never holds."""
 OUT = CONFORMANCE / "out"
 """Where the parties' stores go: `conformance/out/` is git-ignored."""
 OTHERS = ("reference", "rust")
@@ -217,6 +239,87 @@ def blank_sealed(value: JsonValue) -> JsonValue:
     return value
 
 
+def exchange_from_json(value: JsonValue) -> ConversationExchange:
+    """Read a conversation exchange of the reference's JSON form."""
+    item = as_object(value)
+    given = item["input"]
+    parts: list[ContentPart] = []
+    listed: Sequence[JsonValue] = () if isinstance(given, str) else as_list(given)
+    for each in listed:
+        part = part_from_json(each)
+        assert isinstance(part, (TextPart, ImagePart, FilePart)), each
+        parts.append(part)
+    return ConversationExchange(
+        run_id=as_str(item["runId"]),
+        input=given if isinstance(given, str) else tuple(parts),
+        output=item["output"],
+    )
+
+
+def exchange_to_json(exchange: ConversationExchange) -> JsonValue:
+    """Return the reference's JSON form of a conversation exchange."""
+    given = exchange.input
+    input: JsonValue = given if isinstance(given, str) else [part_to_json(p) for p in given]
+    return {"runId": exchange.run_id, "input": input, "output": exchange.output}
+
+
+def sealed_run_json(record: RunRecordOf[JsonValue]) -> JsonValue:
+    """Return the reference's JSON form of a run record as an inner store holds it, sealed."""
+    value: dict[str, JsonValue] = {
+        "runId": record.run_id,
+        "state": record.state,
+        "status": record.status,
+        "version": record.version,
+        "journal": [journal_entry_to_json(entry) for entry in record.journal],
+    }
+    if record.end is not None:
+        value["end"] = run_end_to_json(record.end)
+    return value
+
+
+async def seal_media(given: dict[str, JsonValue]) -> tuple[JsonValue, JsonValue]:
+    """Seal the media fixture's clear records with `encrypted` under its key; return what the
+    inner stores then hold, in the fixture's `sealed` shape, and the records opened through
+    `encrypted`, in its `clear` shape.
+    """
+    key = as_object(given["key"])
+    options = EncryptOptions(
+        keys=InputRing(as_str(key["kid"]), bytes.fromhex(as_str(key["key"]))), aead=AesGcm
+    )
+    clear = as_object(given["clear"])
+    inner_runs = memory_run_store(opaque=True)
+    runs = encrypted(inner_runs, options)
+    sealed_runs: list[JsonValue] = []
+    opened_runs: list[JsonValue] = []
+    for each in as_list(clear["runs"]):
+        record = run_record_from_json(each)
+        await runs.create(record)
+        held = await inner_runs.load(record.run_id)
+        reopened = await runs.load(record.run_id)
+        assert held is not None and reopened is not None, record.run_id
+        sealed_runs.append(sealed_run_json(held))
+        opened_runs.append(run_record_to_json(reopened))
+    inner_talks = memory_conversation_store()
+    talks = encrypted(inner_talks, options)
+    sealed_talks: list[JsonValue] = []
+    opened_talks: list[JsonValue] = []
+    for each in as_list(clear["conversations"]):
+        talk = as_object(each)
+        conversation_id = as_str(talk["conversationId"])
+        exchanges = as_list(talk["exchanges"])
+        for exchange in exchanges:
+            await talks.append(conversation_id, exchange_from_json(exchange))
+        last = max(1, len(exchanges))
+        held = [exchange_to_json(e) for e in await inner_talks.load(conversation_id, last)]
+        reopened = [exchange_to_json(e) for e in await talks.load(conversation_id, last)]
+        sealed_talks.append({"conversationId": conversation_id, "exchanges": held})
+        opened_talks.append({"conversationId": conversation_id, "exchanges": reopened})
+    return (
+        {"runs": sealed_runs, "conversations": sealed_talks},
+        {"runs": opened_runs, "conversations": opened_talks},
+    )
+
+
 class ClearTextTest(OfflineAsyncTestCase):
     """The clear-content search skips ciphertexts and still finds a clear value."""
 
@@ -243,7 +346,9 @@ class SealedInteropTest(OfflineAsyncTestCase):
     async def test_seals_the_store(self) -> None:
         """FR-PRT15: given the approval store of the sealed-store interop, when Python seals it
         with encrypted and writes what the inner store holds to conformance/out/python/sealed/,
-        then every slot holds an envelope and the store opens in Python to the input
+        then every slot holds an envelope and the store opens in Python to the input; FR-PMD12:
+        the clear records of media/sealed.json, sealed the same way to media.json, hold no payload
+        in clear and open in Python to the same records
         """
         data = read_input()
         inner, store = stores(data)
@@ -271,6 +376,14 @@ class SealedInteropTest(OfflineAsyncTestCase):
         self.assertNotIn("Ada", clear_text_of(written))
         self.assertNotIn("café", clear_text_of(written))
         self.assertEqual(canonical(await opened(data, store)), canonical(clear(data)))
+
+        # FR-PMD12: the media store, sealed beside it, holds no payload in clear and opens.
+        given = dict(as_object(json.loads(MEDIA.read_text("utf-8"))))
+        media, reopened = await seal_media(given)
+        (folder / "media.json").write_text(f"{canonical(media)}\n", "utf-8")
+        for text in (as_str(each) for each in as_list(given["forbidden"])):
+            self.assertNotIn(text, canonical(media))
+        self.assertEqual(canonical(reopened), canonical(given["clear"]))
 
     async def test_opens_the_other_stores(self) -> None:
         """FR-PRT15: given the stores the reference and Rust sealed, when Python opens each and

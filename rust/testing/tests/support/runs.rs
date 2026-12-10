@@ -12,8 +12,9 @@ use lugos_core::{
     AbortController, Acquired, AgentEvent, AgentOptions, ApprovalAnswer, Approvals, BoxError,
     Budget, CheckpointPoint, Conversation, ConversationExchange, ConversationStore, Created,
     Effect, JournalEntry, Lease, ModelPort, ModelRequest, ModelStreamPart, RecordLease, RunHandle,
-    RunOptions, RunRecord, RunResult, RunStatus, RunStore, RunWrite, Save, SavePort, Tool,
-    ToolContext, ToolElicitation, ToolError, ToolOutput, ToolSpec, Written as Saved, define_agent,
+    RunInput, RunOptions, RunRecord, RunResult, RunStatus, RunStore, RunWrite, Save, SavePort,
+    Tool, ToolContext, ToolElicitation, ToolError, ToolOutput, ToolSpec, Written as Saved,
+    define_agent, tool_content,
 };
 use lugos_testing::{FixedClock, canonical, fixed_clock, sequential_ids};
 use serde_json::{Value, json};
@@ -44,17 +45,32 @@ fn runs_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/runs")
 }
 
+/// The two media cases in the run-fixture form (M21, ADR 0026 §6), outside the list of `cases`.
+fn media_folder() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/media/runs")
+}
+
 /// Every run case, by folder name.
 pub fn cases() -> Vec<Case> {
-    let mut names: Vec<String> = std::fs::read_dir(runs_folder())
-        .expect("fixtures/runs is readable")
+    cases_in(&runs_folder())
+}
+
+/// The media cases, by folder name.
+pub fn media_cases() -> Vec<Case> {
+    cases_in(&media_folder())
+}
+
+/// Every case of `folder`, by folder name.
+fn cases_in(folder: &Path) -> Vec<Case> {
+    let mut names: Vec<String> = std::fs::read_dir(folder)
+        .expect("the fixtures folder is readable")
         .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
     names
         .into_iter()
         .map(|name| {
-            let folder = runs_folder().join(&name);
+            let folder = folder.join(&name);
             let text = std::fs::read_to_string(folder.join("resume.json")).expect("resume.json");
             Case { name, folder, setup: serde_json::from_str(&text).expect("resume.json is JSON") }
         })
@@ -242,6 +258,10 @@ impl Tool for StubTool {
                 let code = serde_json::from_value(call["error"]["code"].clone())?;
                 let message = call["error"]["message"].as_str().unwrap_or_default();
                 return Ok(ToolOutput::Error(ToolError::new(code, message)));
+            }
+            if let Some(content) = call.get("content") {
+                let content = serde_json::from_value(content.clone())?;
+                return Ok(tool_content(content, call["output"].clone()));
             }
             if let Some(question) = call.get("elicitation") {
                 let mut asked = ToolElicitation::new(serde_json::from_value(question.clone())?);
@@ -467,7 +487,7 @@ pub fn write_record_with(setup: &Value, late: Late) -> Written {
         let store: Arc<dyn ConversationStore> = conversation_store.clone();
         options.conversation = Some(Conversation::new(store, Some(id.clone())));
     }
-    let input = write["input"].as_str().expect("a text input");
+    let input: RunInput = serde_json::from_value(write["input"].clone()).expect("a run input");
     let mut run = agent.run(input, options).expect("the run starts");
     let residual = run.residual().boxed();
     let mut events = Vec::new();

@@ -142,6 +142,103 @@ async function stores() {
   }
 }
 
+/** The clear records of the fixture, or a store's records as the inner stores hold them. */
+export type MediaRecords = {
+  readonly runs: readonly unknown[]
+  readonly conversations: readonly {
+    readonly conversationId: string
+    readonly exchanges: readonly unknown[]
+  }[]
+}
+
+/**
+ * `clear` sealed by the reference's own `encrypted` under the fixture's key, as its inner stores
+ * then hold it: the form a language's writer of the sealed-store interop writes to
+ * `conformance/out/<language>/sealed/media.json` (FR-PMD12), with random IVs.
+ */
+export async function sealMediaStore(clear: MediaRecords): Promise<MediaRecords> {
+  const writing = await stores()
+  const runs: unknown[] = []
+  for (const run of clear.runs as RunRecord[]) {
+    await writing.sealedRuns.create(run)
+    runs.push(await writing.runs.load(run.runId))
+  }
+  const conversations: MediaRecords['conversations'][number][] = []
+  for (const { conversationId, exchanges } of clear.conversations) {
+    for (const exchange of exchanges as ConversationExchange[]) {
+      await writing.sealedConversations.append(conversationId, exchange)
+    }
+    const held = await writing.conversations.load(conversationId, { last: exchanges.length })
+    conversations.push({ conversationId, exchanges: held })
+  }
+  return { runs, conversations }
+}
+
+const reasonOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : String(error)
+
+/**
+ * The problems of `store`, a sealed media store as the inner stores hold it, against the clear
+ * records of `fixture`: each forbidden text it holds in clear (counted from 1); then each run and
+ * conversation of the clear records that it lacks, that the reference's `encrypted` cannot open
+ * under the fixture's key, or that it opens to other records than the clear ones, compared as
+ * canonical JSON. `name` names the clear records in the problems.
+ */
+export async function openMediaStore(
+  fixture: { readonly clear: MediaRecords; readonly forbidden: readonly string[] },
+  store: MediaRecords,
+  name: string,
+): Promise<{ problems: string[] }> {
+  const problems: string[] = []
+  const text = JSON.stringify(store)
+  fixture.forbidden.forEach((forbidden, at) => {
+    if (text.includes(forbidden))
+      problems.push(`holds forbidden text ${at + 1} of ${name} in clear`)
+  })
+  const reading = await stores()
+  for (const clear of fixture.clear.runs as RunRecord[]) {
+    const label = `run ${clear.runId}`
+    const sealed = (store.runs as RunRecord[]).find((run) => run.runId === clear.runId)
+    if (sealed === undefined) {
+      problems.push(`${label}: missing`)
+      continue
+    }
+    try {
+      // A store file is untrusted text: the inner store takes the record as its slots hold it.
+      await reading.runs.create(JSON.parse(JSON.stringify(sealed)))
+      const opened = await reading.sealedRuns.load(clear.runId)
+      if (canonicalize(opened) !== canonicalize(clear))
+        problems.push(`${label}: differs from ${name}`)
+    } catch (error) {
+      problems.push(`${label}: the reference cannot open it (${reasonOf(error)})`)
+    }
+  }
+  for (const clear of fixture.clear.conversations) {
+    const label = `conversation ${clear.conversationId}`
+    const sealed = store.conversations.find((talk) => talk.conversationId === clear.conversationId)
+    if (sealed === undefined) {
+      problems.push(`${label}: missing`)
+      continue
+    }
+    try {
+      for (const exchange of sealed.exchanges as ConversationExchange[]) {
+        await reading.conversations.append(clear.conversationId, exchange)
+      }
+      const opened = await reading.sealedConversations.load(clear.conversationId, {
+        last: Math.max(1, sealed.exchanges.length, clear.exchanges.length),
+      })
+      if (canonicalize(opened) !== canonicalize(clear.exchanges)) {
+        problems.push(`${label}: differs from ${name}`)
+      }
+    } catch (error) {
+      problems.push(`${label}: the reference cannot open it (${reasonOf(error)})`)
+    }
+  }
+  return { problems }
+}
+
 /** The fixture file. */
 export async function sealedFile(pin: string) {
   const { record, exchanges } = await storedRun()
@@ -159,36 +256,13 @@ export async function sealedFile(pin: string) {
   }
 
   // The reference opens what the generator sealed.
-  const reading = await stores()
-  for (const run of sealed.runs) await reading.runs.create(JSON.parse(JSON.stringify(run)))
-  for (const exchange of sealed.conversations[0]?.exchanges ?? []) {
-    await reading.conversations.append(CONVERSATION, exchange)
+  const { problems } = await openMediaStore({ clear, forbidden: FORBIDDEN }, sealed, 'sealed')
+  if (problems.length > 0) {
+    throw new Error(`sealed: the reference opens it to other records (${problems.join('; ')})`)
   }
-  const opened = {
-    runs: [await reading.sealedRuns.load(record.runId)],
-    conversations: [
-      {
-        conversationId: CONVERSATION,
-        exchanges: await reading.sealedConversations.load(CONVERSATION, { last: 10 }),
-      },
-    ],
-  }
-  if (canonicalize(opened) !== canonicalize(clear))
-    throw new Error('sealed: the reference opens it to other records')
 
   // The reference seals the same records to the same shape.
-  const writing = await stores()
-  await writing.sealedRuns.create(record)
-  for (const exchange of exchanges) await writing.sealedConversations.append(CONVERSATION, exchange)
-  const own = {
-    runs: [await writing.runs.load(record.runId)],
-    conversations: [
-      {
-        conversationId: CONVERSATION,
-        exchanges: await writing.conversations.load(CONVERSATION, { last: 10 }),
-      },
-    ],
-  }
+  const own = await sealMediaStore(clear)
   if (canonicalize(shapeOf(own)) !== canonicalize(shapeOf(sealed))) {
     throw new Error('sealed: the reference seals the records to another shape')
   }

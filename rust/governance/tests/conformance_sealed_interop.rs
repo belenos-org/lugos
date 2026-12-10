@@ -8,14 +8,27 @@
 //! opens the stores the reference and Python sealed, when they are there, and writes the records
 //! it opens to `opened-<party>.json` beside its own, where `scripts/interop-sealed.ts check`
 //! compares them with the input. The `interop` stage runs each test on its own: every party
-//! seals, then each opens the others'.
+//! seals, then each opens the others'. The sealing test also seals the clear records of the media
+//! fixture `conformance/fixtures/media/sealed.json` (M21, ADR 0026 §5; FR-PMD12) under its key
+//! into `media.json`, which the reference opens in `check`; the stage runs that test alone, by its
+//! exact name, so the media store is sealed there rather than in a test of its own.
+
+mod support;
 
 use futures::FutureExt;
 use futures::executor::block_on;
 use futures::future::{self, BoxFuture};
-use lugos_core::{ApprovalRecord, BoxError, Clock, Elicitation, SerializedRunState};
-use lugos_governance::{CurrentKey, EncryptOptions, Encrypted, KeyRing, encrypted};
-use lugos_hitl::{ApprovalRecordOf, ManagedApprovalStoreShape, MemoryApprovalStore, ScopeShape};
+use lugos_core::{
+    ApprovalRecord, BoxError, Clock, ConversationExchange, Elicitation, RunRecord,
+    SerializedRunState,
+};
+use lugos_governance::{
+    CurrentKey, EncryptOptions, Encrypted, KeyRing, ManagedConversationStoreShape, encrypted,
+};
+use lugos_hitl::{
+    ApprovalRecordOf, ManagedApprovalStoreShape, ManagedRunStoreShape, MemoryApprovalStore,
+    MemoryRunStore, ScopeShape,
+};
 use lugos_testing::{canonical, fixed_clock};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -84,17 +97,22 @@ fn to_json(value: &impl serde::Serialize) -> Value {
     serde_json::to_value(value).expect("a JSON form")
 }
 
-/// An inner memory store with JSON slots and `encrypted` over it, with the input's key.
-fn stores(input: &Value) -> (Inner, Sealed) {
+/// The key ring of a file's `key`: its id and its hex AES-256 key.
+fn ring(input: &Value) -> Arc<InputRing> {
     let hex = input["key"]["key"].as_str().expect("a hex key");
     let mut key = [0u8; 32];
     for (at, byte) in key.iter_mut().enumerate() {
         *byte = u8::from_str_radix(&hex[2 * at..2 * at + 2], 16).expect("hex");
     }
     let kid = input["key"]["kid"].as_str().expect("a key id").to_owned();
+    Arc::new(InputRing { kid, key })
+}
+
+/// An inner memory store with JSON slots and `encrypted` over it, with the input's key.
+fn stores(input: &Value) -> (Inner, Sealed) {
     let clock: Arc<dyn Clock> = Arc::new(fixed_clock(0, 0));
     let inner = Arc::new(MemoryApprovalStore::<Value, Value>::managed(clock));
-    let options = EncryptOptions::new(Arc::new(InputRing { kid, key }));
+    let options = EncryptOptions::new(ring(input));
     let sealed =
         encrypted(inner.clone() as Arc<dyn ManagedApprovalStoreShape<Value, Value>>, options);
     (inner, sealed)
@@ -139,9 +157,69 @@ fn out() -> PathBuf {
     folder
 }
 
+/// The media fixture's clear records sealed with `encrypted` under its key: what the inner stores
+/// then hold, in the fixture's `sealed` shape, and the records opened through `encrypted`, in its
+/// `clear` shape.
+fn seal_media(fixture: &Value) -> (Value, Value) {
+    let none = ScopeShape::default();
+    let clock: Arc<dyn Clock> = Arc::new(fixed_clock(0, 0));
+    let inner_runs = Arc::new(MemoryRunStore::<Value>::managed(clock.clone()));
+    let inner_talks = support::conversations(clock);
+    let keys = ring(fixture);
+    let runs = encrypted(
+        inner_runs.clone() as Arc<dyn ManagedRunStoreShape<Value>>,
+        EncryptOptions::new(keys.clone()),
+    );
+    let talks = encrypted(
+        inner_talks.clone() as Arc<dyn ManagedConversationStoreShape>,
+        EncryptOptions::new(keys),
+    );
+    block_on(async {
+        let (mut sealed_runs, mut opened_runs) = (Vec::new(), Vec::new());
+        for run in fixture["clear"]["runs"].as_array().expect("runs") {
+            let record: RunRecord = serde_json::from_value(run.clone()).expect("a run record");
+            let run_id = record.run_id.clone();
+            ManagedRunStoreShape::<SerializedRunState>::create(&runs, record, &none)
+                .await
+                .expect("created");
+            let held = ManagedRunStoreShape::<Value>::load(&*inner_runs, &run_id, &none).await;
+            sealed_runs.push(to_json(&held.expect("loaded").expect("a record")));
+            let opened =
+                ManagedRunStoreShape::<SerializedRunState>::load(&runs, &run_id, &none).await;
+            opened_runs.push(to_json(&opened.expect("opened").expect("a record")));
+        }
+        let (mut sealed_talks, mut opened_talks) = (Vec::new(), Vec::new());
+        for talk in fixture["clear"]["conversations"].as_array().expect("conversations") {
+            let id = talk["conversationId"].as_str().expect("an id");
+            let exchanges = talk["exchanges"].as_array().expect("exchanges");
+            for exchange in exchanges {
+                let exchange: ConversationExchange =
+                    serde_json::from_value(exchange.clone()).expect("an exchange");
+                ManagedConversationStoreShape::append(&talks, id, exchange, &none)
+                    .await
+                    .expect("appended");
+            }
+            let last = exchanges.len().max(1);
+            let held = ManagedConversationStoreShape::load(&*inner_talks, id, last, &none).await;
+            sealed_talks
+                .push(json!({ "conversationId": id, "exchanges": to_json(&held.expect("read")) }));
+            let opened = ManagedConversationStoreShape::load(&talks, id, last, &none).await;
+            opened_talks.push(
+                json!({ "conversationId": id, "exchanges": to_json(&opened.expect("opened")) }),
+            );
+        }
+        (
+            json!({ "runs": sealed_runs, "conversations": sealed_talks }),
+            json!({ "runs": opened_runs, "conversations": opened_talks }),
+        )
+    })
+}
+
 /// FR-PRT15: given the approval store of the sealed-store interop, when Rust seals it with
 /// encrypted and writes what the inner store holds to conformance/out/rust/sealed/, then no clear
-/// content is left in it and the store opens in Rust to the input
+/// content is left in it and the store opens in Rust to the input; FR-PMD12: the clear records of
+/// media/sealed.json, sealed the same way to media.json, hold no payload in clear and open in Rust
+/// to the same records
 #[test]
 fn seals_the_store() {
     let input = input();
@@ -189,6 +267,16 @@ fn seals_the_store() {
     assert!(!clear_text.contains("Ada") && !clear_text.contains("café"), "clear content in {text}");
     let reopened = block_on(opened(&input, &store));
     assert_eq!(canonical(&reopened), canonical(&clear(&input)));
+
+    let fixture = read_json(&conformance().join("fixtures/media/sealed.json"));
+    let (media, reopened) = seal_media(&fixture);
+    let text = format!("{}\n", canonical(&media));
+    std::fs::write(out().join("media.json"), &text).expect("the media store is written");
+    for forbidden in fixture["forbidden"].as_array().expect("the forbidden texts") {
+        let forbidden = forbidden.as_str().expect("a text");
+        assert!(!text.contains(forbidden), "{forbidden} in clear in {text}");
+    }
+    assert_eq!(canonical(&reopened), canonical(&fixture["clear"]));
 }
 
 /// The text of a sealed store with every sealed envelope blanked, so that a search for clear

@@ -266,3 +266,33 @@ then the mutant was removed before the code.
 |---|---|---|---|---|---|
 | FR-PMD20 | python | `python/provider-http/tests/endpoints/test_redirects.py` (`FR-PMD20:`) | the forced refusal of a 3xx in `_transport/http.py`'s `_attempt`: the rate-limit envelope made the 3xx `rate_limited`, retryable | `bd6bf92f` | `assertEqual` on the number of requests sent, in the 25 rate-limit cases: `2 != 1`; with the mutant, in all 50 |
 | FR-PMD20 | rust | `rust/provider-http/tests/unit_redirects.rs` (`FR-PMD20:`) | the forced refusal of a 3xx in `transport/models.rs`'s `classify`: the rate-limit envelope made the 3xx `RateLimited`, retryable | `bd6bf92f` | `assert_eq!` on the number of requests sent, at its first case `Chat, 301, a rate-limit body`: left `2`, right `1`; with the mutant, at `Chat, 301, an empty body` |
+
+## Interop (T10, `lugos-8op.11`)
+
+FR-PMD7 and FR-PMD12's interop half (ADR 0026 §5 and §6, A5). The gate tests ran with `bun test
+<file>` in the pinned Bun image, the Python tests with `python -m unittest` in the uv 3.11 image
+(`python/testing`, `python/governance`), the Rust tests with `cargo test -p <crate> --test <file>`
+in the Rust 1.85.1 image. `checkInteropMedia` was written first as a stub giving no problem; the
+run writers' support read a text input only and had no `content` outcome. The two resuming tests
+passed at the base, since the cores of T4 and T7 already resume the media records: their red was
+observed against a mutant of each core that empties a tool result's `content` when the batch is
+flushed (`_flush_results` of `transition.py`, `flush_results` of `transition.rs`), then the core
+was restored.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD7 | gates | `scripts/test/conformance/interop-media.test.ts` (`FR-PMD7:`) | `checkInteropMedia` as a stub (no problem) and no media line in `interop.ts`'s main | `ace4a875` | `toEqual` on the Rust writer that wrote no media record: `{skipped: false, problems: []}` against the two cases missing; then the stale records, the corrupted records, `checkInterop`'s tree and the stage's second line |
+| FR-PMD7 | python | `python/testing/tests/conformance/test_write_runs.py` (`FR-PMD7:`) | the run writer's parts input and `content` outcome (`tests/support/runs.py`) | `ace4a875` | `assertEqual` on the written `tool-content` record: a `kind: error` result ("no scripted value") against the `content` result with the PNG; `user-image` stopped on `as_str` of the parts input |
+| FR-PMD7 | python | `python/testing/tests/conformance/test_media_runs.py` (`FR-PMD7:`) | nothing: the core of T4 resumes both records; red against the mutant above | `ace4a875` | `assertEqual` on `final-record.json` of `tool-content`: the tool result's `content` `[]` against the PNG (and `content: []` on `user-image`'s value result) |
+| FR-PMD7 | rust | `rust/testing/tests/conformance_write_runs.rs` (`FR-PMD7:`) | the run writer's parts input and `content` outcome (`tests/support/runs.rs`) | `ace4a875` | `assert_eq!` on the written `tool-content` record: a `kind: error` result ("Error: no scripted value") against the `content` result with the PNG |
+| FR-PMD7 | rust | `rust/testing/tests/conformance_media_runs.rs` (`FR-PMD7:`) | nothing: the core of T7 resumes both records; red against the mutant above | `ace4a875` | `assert_eq!` on `final-record.json` of `tool-content`: the tool result's `content` `[]` against the PNG |
+
+FR-PMD12's interop half has no row of its own: its languages are Python and Rust, whose rows are
+T6's and T9's. Its gate test, `scripts/test/interop-sealed-media.test.ts` (`FR-PMD12:`), was
+written first against `scripts/interop-sealed.ts` with no media check: each of its three tests
+failed, the faithful tree on `toEqual` over stdout (`MEDIA_SUCCESS` missing), the tampered tree and
+the missing store on the exit status, `0` against `1`. Then, with the check written and the
+writers as they were, the sealed half of the `interop` stage (`seal`, `open`, `check`) exited 1
+with `conformance/out/python/sealed/media.json: missing; the python writer sealed no media store`
+and the same line for Rust; the writers' `test_seals_the_store` and `seals_the_store` then sealed
+the media store, and the stage passed.
