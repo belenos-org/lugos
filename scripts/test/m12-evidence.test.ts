@@ -56,7 +56,7 @@ const AMENDED: Record<string, string> = {
     'FR-OR5, amended; the two-count usage of FR-OR6, FR-OR7 and FR-OR9 (ADR 0015 §4); FR-RES4 added',
   'packages/provider-http/test/conformance/responses-live-replay.test.ts':
     'the two-count usage of the recorded session (ADR 0015 §4)',
-  'scripts/test/size.test.ts': `the size targets (ADR 0015 §11); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS})`,
+  'scripts/test/size.test.ts': `the size targets (ADR 0015 §11); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved")`,
   'scripts/test/licences.test.ts': 'package count 13 to 14 (ADR 0015 §11)',
   'scripts/test/pack.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,
   'scripts/test/pack/smoke.test.ts': `package count 13 to 14 (ADR 0015 §11); and ${M17}`,

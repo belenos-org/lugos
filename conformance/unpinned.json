@@ -18,6 +18,11 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/compatibility.test.ts": [
@@ -51,6 +56,11 @@
     "api/provider-http.d.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -179,11 +189,21 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "packages/provider-http/src/mapping/request.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -193,11 +213,21 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/m12-evidence.test.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -207,11 +237,21 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/size.test.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -263,6 +303,55 @@
         "task": "M20 T2 (lugos-8b2.2)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 T2 may add `content` to the wire keys of `ToolResult` (FR-LANG4)"
+      }
+    ],
+    "packages/provider-http/src/mapping/errors.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/chat.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/messages.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/responses.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/src/transport/sse.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/test/acceptance/media.test.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      }
+    ],
+    "packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts": [
+      {
+        "task": "M20 T3 (lugos-8b2.3)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ]
   }

@@ -25,10 +25,12 @@ import { LugosError } from '@lugos/core';
 /** Whether a failure with this status is worth retrying. Status 0 means no HTTP response. */
 export declare function isRetryableStatus(status: number): boolean;
 /**
- * `credentials_unavailable` when the caller's credentials could not be resolved; the four codes
- * a wire format signals (ADR 0015, section 5); `provider_error` for any other failure.
+ * `credentials_unavailable` when the caller's credentials could not be resolved;
+ * `mapping_unsupported` when the wire format cannot carry a part of the request (ADR 0025,
+ * section 4); the four codes a wire format signals (ADR 0015, section 5); `provider_error` for
+ * any other failure.
  */
-export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable' | 'context_overflow' | 'rate_limited' | 'quota_exceeded' | 'overloaded';
+export type ProviderErrorCode = 'provider_error' | 'credentials_unavailable' | 'mapping_unsupported' | 'context_overflow' | 'rate_limited' | 'quota_exceeded' | 'overloaded';
 export type ProviderErrorOptions = {
     /** Default `provider_error`. */
     readonly code?: ProviderErrorCode;
@@ -43,11 +45,12 @@ export type ProviderErrorOptions = {
  * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
  * `transcribe`. `code` is `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded`
  * when the wire format signals it, `credentials_unavailable` when the caller's credentials could
- * not be resolved (no request was sent), else `provider_error`. `status` is the HTTP status, or 0
- * when no response arrived. `providerCode` is the provider's own error code or type, when it sent
- * one. `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
- * `overloaded`, false for the other signalled codes and for credentials, else by status; a
- * response with `x-should-retry: false` is never retryable.
+ * not be resolved and `mapping_unsupported` when the wire format cannot carry a part of the
+ * request (no request was sent in either case), else `provider_error`. `status` is the HTTP
+ * status, or 0 when no response arrived. `providerCode` is the provider's own error code or type,
+ * when it sent one. `retryable` tells whether a later attempt may succeed: true for
+ * `rate_limited` and `overloaded`, false for the other signalled codes, for credentials and for a
+ * mapping, else by status; a response with `x-should-retry: false` is never retryable.
  */
 export declare class ProviderError extends LugosError {
     readonly name: string;
@@ -77,7 +80,7 @@ export declare function errorFromEnvelope(status: number, value: unknown): Provi
 export declare function errorFromResponse(status: number, body: string, retryable?: boolean): ProviderError;
 // mapping/messages-request.d.ts
 import type { ModelRequest } from '@lugos/core';
-import type { JsonObject } from './request.ts';
+import { type JsonObject } from './request.ts';
 /** The API version this mapping speaks, sent as `anthropic-version`. */
 export declare const MESSAGES_VERSION = "2026-10-21";
 /** The fields a Messages model call sets or depends on: the caller's `body` may not set them. */
@@ -139,15 +142,14 @@ export declare function withProviderData<T>(message: AssistantMessage, source: s
     readonly calls: readonly T[];
 }, rebuild: (item: Readonly<Record<string, unknown>>) => T | undefined): T[];
 // mapping/request.d.ts
-import type { ContentPart, JsonValue, ModelRequest } from '@lugos/core';
+import type { FilePart, ImagePart, JsonValue, ModelRequest, ToolResult } from '@lugos/core';
 export type JsonObject = {
     readonly [key: string]: JsonValue;
 };
-/**
- * The text of a user part. Until the mappings of images and files (M20 T3), a media part is
- * refused, never dropped.
- */
-export declare function partText(part: ContentPart): string;
+/** A media part's address: its URL, or its bytes as a data URL (ADR 0025, A3). */
+export declare const addressOf: (part: ImagePart | FilePart) => string;
+/** A tool result's output as text: a string as it is, any other value as JSON. */
+export declare const outputText: (result: ToolResult) => string;
 /** The fields a chat model call sets or depends on: the caller's `body` may not set them. */
 export declare const CHAT_RESERVED: ReadonlySet<string>;
 /** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */
@@ -156,7 +158,7 @@ export type MaxTokensField = 'max_tokens' | 'max_completion_tokens';
 export declare function chatBody(modelId: string, request: ModelRequest, maxTokensField: MaxTokensField): JsonObject;
 // mapping/responses-request.d.ts
 import type { ModelRequest } from '@lugos/core';
-import type { JsonObject } from './request.ts';
+import { type JsonObject } from './request.ts';
 /** The fields an Open Responses model call sets or depends on: the caller's `body` may not. */
 export declare const RESPONSES_RESERVED: ReadonlySet<string>;
 /**
@@ -485,8 +487,10 @@ export type EventFold<State> = {
     end(state: State): readonly ModelStreamPart[];
 };
 /**
- * Posts `body` to `path` and yields the folded parts. A failed post, a body that cannot be read
- * and an `error` part each end the stream with one `error` part. Once `signal` aborts, iteration
- * rejects with `signal.reason` and yields nothing more; it is checked before posting.
+ * Maps the body with `body()`, posts it to `path` and yields the folded parts. A body the wire
+ * format cannot carry (a ProviderError thrown by the mapping, not sent and not charged), a failed
+ * post, a body that cannot be read and an `error` part each end the stream with one `error` part.
+ * Once `signal` aborts, iteration rejects with `signal.reason` and yields nothing more; it is
+ * checked before posting.
  */
-export declare function streamParts<State>(transport: Transport, path: string, body: ModelBody, signal: AbortSignal, fold: EventFold<State>): AsyncGenerator<ModelStreamPart>;
+export declare function streamParts<State>(transport: Transport, path: string, body: () => ModelBody, signal: AbortSignal, fold: EventFold<State>): AsyncGenerator<ModelStreamPart>;

@@ -40,7 +40,10 @@ export function messagesModel(
       streamParts(
         versioned,
         '/messages',
-        { fields: messagesBody(modelId, request, source, maxTokens), reserved: MESSAGES_RESERVED },
+        () => ({
+          fields: messagesBody(modelId, request, source, maxTokens),
+          reserved: MESSAGES_RESERVED,
+        }),
         request.signal,
         events,
       ),

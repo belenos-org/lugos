@@ -122,3 +122,24 @@ With the media cases written, the four pass: Python raises `LugosError` `wire_in
 and "unknown variant `content`". The documents' sentences (no criterion; the test "docs/compatibility.md,
 as the generator writes it, and docs/versioning.md say …" in `media.test.ts`) failed first on
 `toContain` of the new bullet against the matrix the generator wrote at `b28748ca`.
+## Provider mappings (T3)
+
+The three wire formats' mappings of image and file parts and of tool content, and Chat
+Completions' `mapping_unsupported` refusal (ADR 0025 §1 to §4). The tests are new, in
+`packages/provider-http/test/acceptance/media.test.ts`, run with `bun test <file>` in the pinned
+Bun image at the base. There, T2's interim `partText` threw `LugosConfigError` for any media part,
+so FR-MED5, FR-MED7, FR-MED8 and FR-MED17 failed on that throw, not on an assertion; they were run
+again with `partText` as a stub returning `''`, and each failed on the assertion its row names.
+FR-MED6 failed on its assertion at the base itself, unstubbed and stubbed alike.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED5 | `packages/provider-http/test/acceptance/media.test.ts` (`FR-MED5:`) | the Chat Completions mapping of image and file parts (`partText` stubbed to `''`) | `b28748ca` | `toEqual` on the bodies' `messages`: the text-and-PNG message as two text parts, the second empty, against a text part and an `image_url` whose `url` is the data URL |
+| FR-MED6 | `packages/provider-http/test/acceptance/media.test.ts` (`FR-MED6:`) | `mapping_unsupported` and the refusal before the request | `b28748ca` | `toEqual` on the requests the recording `fetch` saw for the tool-content exchange: one request whose `tool` message held the output `{"months":12}` alone, against none |
+| FR-MED7 | `packages/provider-http/test/acceptance/media.test.ts` (`FR-MED7:`) | the Open Responses mapping of image and file parts and of tool content (`partText` stubbed to `''`) | `b28748ca` | `toEqual` on the bodies' `input`: the text-and-PNG message as two `input_text` items, the second empty, against `input_text` and `input_image` |
+| FR-MED8 | `packages/provider-http/test/acceptance/media.test.ts` (`FR-MED8:`) | the Messages mapping of image and document blocks and of tool content (`partText` stubbed to `''`) | `b28748ca` | `toEqual` on the bodies' `messages`: the text-and-PNG message as two text blocks, the second empty, against a text block and an `image` block with a `base64` source |
+| FR-MED17 | `packages/provider-http/test/acceptance/media.test.ts` (`FR-MED17:`) | the URL forms of the three mappings (`partText` stubbed to `''`) | `b28748ca` | `toContain` on the Chat Completions body: no `"https://example.test/chart.png?sig=x"` in it |
+
+`scripts/test/size.test.ts` was changed first to expect `'provider-http': 1750` (ADR 0025 §11)
+and failed on its `toEqual` of `SIZE_TARGETS` (`1650` received) before `scripts/lib/size.ts`
+moved; that is a target, not a criterion of M20 (FR-MED21 is T7's).

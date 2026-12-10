@@ -42,19 +42,29 @@ export type EventFold<State> = {
 }
 
 /**
- * Posts `body` to `path` and yields the folded parts. A failed post, a body that cannot be read
- * and an `error` part each end the stream with one `error` part. Once `signal` aborts, iteration
- * rejects with `signal.reason` and yields nothing more; it is checked before posting.
+ * Maps the body with `body()`, posts it to `path` and yields the folded parts. A body the wire
+ * format cannot carry (a ProviderError thrown by the mapping, not sent and not charged), a failed
+ * post, a body that cannot be read and an `error` part each end the stream with one `error` part.
+ * Once `signal` aborts, iteration rejects with `signal.reason` and yields nothing more; it is
+ * checked before posting.
  */
 export async function* streamParts<State>(
   transport: Transport,
   path: string,
-  body: ModelBody,
+  body: () => ModelBody,
   signal: AbortSignal,
   fold: EventFold<State>,
 ): AsyncGenerator<ModelStreamPart> {
   signal.throwIfAborted()
-  const response = await post(transport, path, body, 'text/event-stream', signal)
+  let mapped: ModelBody
+  try {
+    mapped = body()
+  } catch (error) {
+    if (!(error instanceof ProviderError)) throw error
+    yield { type: 'error', error, requestSent: false }
+    return
+  }
+  const response = await post(transport, path, mapped, 'text/event-stream', signal)
   if ('failure' in response) {
     yield { type: 'error', error: response.failure, requestSent: response.requestSent }
     return

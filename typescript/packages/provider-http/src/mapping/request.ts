@@ -1,26 +1,52 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A ModelRequest as a chat-completions request body.
-import type { ContentPart, JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
-import { LugosConfigError } from '@lugos/core'
+import type {
+  ContentPart,
+  FilePart,
+  ImagePart,
+  JsonValue,
+  Message,
+  ModelRequest,
+  ToolChoice,
+  ToolResult,
+} from '@lugos/core'
+import { ProviderError } from './errors.ts'
 
 export type JsonObject = { readonly [key: string]: JsonValue }
 
+/** A media part's address: its URL, or its bytes as a data URL (ADR 0025, A3). */
+export const addressOf = (part: ImagePart | FilePart): string =>
+  'data' in part ? `data:${part.mediaType};base64,${part.data}` : part.url
+
+/** A tool result's output as text: a string as it is, any other value as JSON. */
+export const outputText = (result: ToolResult): string =>
+  typeof result.output === 'string' ? result.output : JSON.stringify(result.output)
+
 /**
- * The text of a user part. Until the mappings of images and files (M20 T3), a media part is
- * refused, never dropped.
+ * What this wire format cannot carry, refused before any request is sent (ADR 0025, section 4):
+ * the stream yields it as an `error` part with `requestSent: false`, so it is not charged.
  */
-export function partText(part: ContentPart): string {
-  if (part.type === 'text') return part.text
-  throw new LugosConfigError(`this provider maps no ${part.type} part yet`)
+const unsupported = (what: string): ProviderError =>
+  new ProviderError({
+    code: 'mapping_unsupported',
+    status: 0,
+    message: `Chat Completions cannot carry ${what}`,
+  })
+
+/** A user part as a chat content part; a file by URL has no form in this format. */
+function chatPart(part: ContentPart): JsonObject {
+  if (part.type === 'text') return { type: 'text', text: part.text }
+  if (part.type === 'image') return { type: 'image_url', image_url: { url: addressOf(part) } }
+  if (!('data' in part)) throw unsupported('a file part by URL')
+  const named = part.filename === undefined ? {} : { filename: part.filename }
+  return { type: 'file', file: { ...named, file_data: addressOf(part) } }
 }
 
-/** One text part as a plain string, several as an array of text content parts. */
+/** One text part as a plain string, any other list as an array of content parts. */
 function userContent(parts: readonly ContentPart[]): JsonValue {
   const [only] = parts
-  return parts.length === 1 && only !== undefined
-    ? partText(only)
-    : parts.map((part) => ({ type: 'text', text: partText(part) }))
+  return parts.length === 1 && only?.type === 'text' ? only.text : parts.map(chatPart)
 }
 
 function messagesOf(message: Message): JsonObject[] {
@@ -52,11 +78,11 @@ function messagesOf(message: Message): JsonObject[] {
       ]
     }
     case 'tool':
-      return message.content.map((result) => ({
-        role: 'tool',
-        tool_call_id: result.callId,
-        content: typeof result.output === 'string' ? result.output : JSON.stringify(result.output),
-      }))
+      return message.content.map((result) => {
+        if (result.kind === 'content')
+          throw unsupported('tool content: a tool message holds text only')
+        return { role: 'tool', tool_call_id: result.callId, content: outputText(result) }
+      })
   }
 }
 

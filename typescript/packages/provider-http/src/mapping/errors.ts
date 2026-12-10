@@ -9,12 +9,15 @@ export function isRetryableStatus(status: number): boolean {
 }
 
 /**
- * `credentials_unavailable` when the caller's credentials could not be resolved; the four codes
- * a wire format signals (ADR 0015, section 5); `provider_error` for any other failure.
+ * `credentials_unavailable` when the caller's credentials could not be resolved;
+ * `mapping_unsupported` when the wire format cannot carry a part of the request (ADR 0025,
+ * section 4); the four codes a wire format signals (ADR 0015, section 5); `provider_error` for
+ * any other failure.
  */
 export type ProviderErrorCode =
   | 'provider_error'
   | 'credentials_unavailable'
+  | 'mapping_unsupported'
   | 'context_overflow'
   | 'rate_limited'
   | 'quota_exceeded'
@@ -35,11 +38,12 @@ export type ProviderErrorOptions = {
  * A failed exchange with the provider: carried by a stream's `error` part, thrown by `embed` and
  * `transcribe`. `code` is `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded`
  * when the wire format signals it, `credentials_unavailable` when the caller's credentials could
- * not be resolved (no request was sent), else `provider_error`. `status` is the HTTP status, or 0
- * when no response arrived. `providerCode` is the provider's own error code or type, when it sent
- * one. `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
- * `overloaded`, false for the other signalled codes and for credentials, else by status; a
- * response with `x-should-retry: false` is never retryable.
+ * not be resolved and `mapping_unsupported` when the wire format cannot carry a part of the
+ * request (no request was sent in either case), else `provider_error`. `status` is the HTTP
+ * status, or 0 when no response arrived. `providerCode` is the provider's own error code or type,
+ * when it sent one. `retryable` tells whether a later attempt may succeed: true for
+ * `rate_limited` and `overloaded`, false for the other signalled codes, for credentials and for a
+ * mapping, else by status; a response with `x-should-retry: false` is never retryable.
  */
 export class ProviderError extends LugosError {
   override readonly name: string = 'ProviderError'

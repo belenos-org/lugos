@@ -54,7 +54,7 @@ const AMENDED: Record<string, string> = {
     'the live-m7 replays report cacheWriteInputTokens 0 (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`)',
   'examples/guides.test.ts': `FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
   'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M16}; and ${M17}`,
-  'scripts/test/size.test.ts': `the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS})`,
+  'scripts/test/size.test.ts': `the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved")`,
   'scripts/test/licences.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
   'scripts/test/pack.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
   'scripts/test/pack/smoke.test.ts': `package list and count 14 to 15 (ADR 0016 §13); and ${M17}`,

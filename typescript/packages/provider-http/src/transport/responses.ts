@@ -37,10 +37,10 @@ export function responsesModel(
       streamParts(
         transport,
         '/responses',
-        {
+        () => ({
           fields: responsesBody(modelId, request, source, reasoningText),
           reserved: RESPONSES_RESERVED,
-        },
+        }),
         request.signal,
         events,
       ),

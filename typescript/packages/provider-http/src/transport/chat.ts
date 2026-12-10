@@ -27,7 +27,7 @@ export function chatModel(
       streamParts(
         transport,
         '/chat/completions',
-        { fields: chatBody(modelId, request, maxTokensField), reserved: CHAT_RESERVED },
+        () => ({ fields: chatBody(modelId, request, maxTokensField), reserved: CHAT_RESERVED }),
         request.signal,
         chunks,
       ),

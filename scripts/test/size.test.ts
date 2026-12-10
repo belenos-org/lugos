@@ -43,7 +43,7 @@ describe('size report', () => {
   it('holds the NFR-3 targets', () => {
     expect(SIZE_TARGETS).toEqual({
       core: 2420,
-      'provider-http': 1650,
+      'provider-http': 1750,
       testing: 2350,
       tools: 600,
       rag: 900,

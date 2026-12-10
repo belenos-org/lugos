@@ -4,10 +4,9 @@
 // system messages joined into `system`, tool results as `tool_result` blocks in a user message,
 // thinking blocks sent back from this format's own provider data. No `temperature`, which this
 // version refuses, and no `seed`, which it has no field for.
-import type { JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
+import type { ContentPart, JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
 import { withProviderData } from './placement.ts'
-import type { JsonObject } from './request.ts'
-import { partText } from './request.ts'
+import { type JsonObject, outputText } from './request.ts'
 
 /** The API version this mapping speaks, sent as `anthropic-version`. */
 export const MESSAGES_VERSION = '2026-10-21'
@@ -43,17 +42,23 @@ function inputOf(text: string): JsonValue {
 const thinkingOf = (item: Readonly<Record<string, unknown>>) =>
   item.type === 'thinking' || item.type === 'redacted_thinking' ? (item as JsonObject) : undefined
 
+/** A user or tool content part as a block: an image, or a PDF as a document titled by its name. */
+function block(part: ContentPart): JsonObject {
+  if (part.type === 'text') return { type: 'text', text: part.text }
+  const source =
+    'data' in part
+      ? { type: 'base64', media_type: part.mediaType, data: part.data }
+      : { type: 'url', url: part.url }
+  if (part.type === 'image') return { type: 'image', source }
+  return { type: 'document', source, ...(part.filename !== undefined && { title: part.filename }) }
+}
+
 function messagesOf(message: Message, source: string): JsonObject[] {
   switch (message.role) {
     case 'system':
       return []
     case 'user':
-      return [
-        {
-          role: 'user',
-          content: message.content.map((part) => ({ type: 'text', text: partText(part) })),
-        },
-      ]
+      return [{ role: 'user', content: message.content.map(block) }]
     case 'assistant': {
       const text = message.content
         .flatMap((part) => (part.type === 'text' ? [part.text] : []))
@@ -79,8 +84,11 @@ function messagesOf(message: Message, source: string): JsonObject[] {
           content: message.content.map((result) => ({
             type: 'tool_result',
             tool_use_id: result.callId,
+            // Tool content: the output's text first, then one block per part.
             content:
-              typeof result.output === 'string' ? result.output : JSON.stringify(result.output),
+              result.content === undefined
+                ? outputText(result)
+                : [{ type: 'text', text: outputText(result) }, ...result.content.map(block)],
             ...(result.kind === 'error' && { is_error: true }),
           })),
         },
