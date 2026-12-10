@@ -1,0 +1,245 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/conformance/http-headers.test.ts",
+  "title": "FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",
+  "suite": {
+    "package": "@modelcontextprotocol/conformance",
+    "version": "0.2.0-alpha.12",
+    "specVersion": "2026-07-28"
+  },
+  "scenario": "http-standard-headers",
+  "url": "http://mcp.test/mcp",
+  "ids": "conn-",
+  "checks": [
+    {
+      "id": "sep-2243-client-includes-standard-headers",
+      "name": "ClientMcpMethodHeader_tools_list"
+    },
+    {
+      "id": "sep-2243-client-includes-standard-headers",
+      "name": "ClientMcpMethodHeader_tools_call"
+    },
+    {
+      "id": "sep-2243-client-includes-standard-headers",
+      "name": "ClientMcpNameHeader_tools_call"
+    }
+  ],
+  "listed": [
+    {
+      "name": "test_headers",
+      "description": "A simple tool used to test that HTTP headers are sent correctly",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "effect": "external"
+    },
+    {
+      "name": "my-hyphenated-tool",
+      "description": "Tool with hyphen in name to test special chars in Mcp-Name header",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "test_headers",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-2",
+        "name": "my-hyphenated-tool",
+        "input": "{}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "Done."
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "end",
+      "toolResults": [
+        {
+          "type": "tool-result",
+          "callId": "call-1",
+          "name": "test_headers",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "Headers test completed"
+            }
+          ]
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-2",
+          "name": "my-hyphenated-tool",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "Headers test completed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-standard-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"test_headers\",\"description\":\"A simple tool used to test that HTTP headers are sent correctly\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[]}},{\"name\":\"my-hyphenated-tool\",\"description\":\"Tool with hyphen in name to test special chars in Mcp-Name header\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[]}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-standard-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "test_headers"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{},\"name\":\"test_headers\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Headers test completed\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-standard-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:1\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "my-hyphenated-tool"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:2\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{},\"name\":\"my-hyphenated-tool\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Headers test completed\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-standard-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:2\"}"
+      }
+    }
+  ]
+}

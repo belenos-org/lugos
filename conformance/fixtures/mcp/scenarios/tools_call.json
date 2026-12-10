@@ -1,0 +1,191 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/conformance/tools-call.test.ts",
+  "title": "FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results",
+  "suite": {
+    "package": "@modelcontextprotocol/conformance",
+    "version": "0.2.0-alpha.12",
+    "specVersion": "2026-07-28"
+  },
+  "scenario": "tools_call",
+  "url": "http://mcp.test/mcp",
+  "ids": "conn-",
+  "checks": [
+    {
+      "id": "tool-add-numbers",
+      "name": "ToolAddNumbers"
+    },
+    {
+      "id": "wire-schema-valid",
+      "name": "WireSchemaValid"
+    }
+  ],
+  "listed": [
+    {
+      "name": "add_numbers",
+      "description": "Add two numbers together",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "number",
+            "description": "First number"
+          },
+          "b": {
+            "type": "number",
+            "description": "Second number"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ]
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "add_numbers",
+        "input": "{\"a\":2,\"b\":3}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "5"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "end",
+      "toolResults": [
+        {
+          "type": "tool-result",
+          "callId": "call-1",
+          "name": "add_numbers",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "The sum of 2 and 3 is 5"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"tools_call\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"add_numbers\",\"description\":\"Add two numbers together\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\",\"description\":\"First number\"},\"b\":{\"type\":\"number\",\"description\":\"Second number\"}},\"required\":[\"a\",\"b\"]}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"tools_call\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "add_numbers"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{\"a\":2,\"b\":3},\"name\":\"add_numbers\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"The sum of 2 and 3 is 5\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"tools_call\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:1\"}"
+      }
+    }
+  ]
+}

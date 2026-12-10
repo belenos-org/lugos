@@ -1,0 +1,68 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "conformance/a2ui/validator_v1_0.json",
+  "vendored": {
+    "repository": "https://github.com/a2ui-project/a2ui",
+    "path": "conformance/core/validator_v1_0.yaml",
+    "commit": "90042fa81243302613315edd641c486c3cf0f8fc",
+    "committed": "2026-12-09T23:29:37Z",
+    "retrieved": "2026-12-10",
+    "sha256": "eb5ff8f9a7bf6444a31a9a4216e9b3202ded86197802a0c1a067e3a4b9cdc304",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2024 Google LLC"
+  },
+  "cases": [
+    {
+      "name": "test_custom_catalog_1_0",
+      "step": 0,
+      "errors": []
+    },
+    {
+      "name": "test_v10_topology_component_id_array_dangling_reference_error",
+      "step": 0,
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "s1",
+          "path": "/0/createSurface/components/0/slots/0",
+          "message": "no component has the id missing_slot"
+        }
+      ]
+    },
+    {
+      "name": "test_v10_topology_component_id_array_child_reachable",
+      "step": 0,
+      "errors": []
+    },
+    {
+      "name": "test_v10_topology_component_id_array_partial_dangling_reference_error",
+      "step": 0,
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "s1",
+          "path": "/0/createSurface/components/0/slots/1",
+          "message": "no component has the id missing"
+        }
+      ]
+    },
+    {
+      "name": "test_v10_topology_component_id_array_circular_reference_error",
+      "step": 0,
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "s1",
+          "path": "/0/createSurface/components/2/slots/0",
+          "message": "a cycle: loop_a contains itself"
+        }
+      ]
+    },
+    {
+      "name": "test_v10_uax31_astral_plane_identifier_accepted",
+      "step": 0,
+      "errors": []
+    }
+  ]
+}

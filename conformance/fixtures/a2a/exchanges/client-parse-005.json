@@ -1,0 +1,119 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "case": "client-parse-005",
+  "url": "http://agent.test",
+  "headers": {
+    "Authorization": "Bearer test-token"
+  },
+  "source": "packages/a2a/test/conformance/client-parse.test.ts",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://agent.test/.well-known/agent-card.json",
+        "headers": [
+          [
+            "a2a-version",
+            "1.0"
+          ],
+          [
+            "authorization",
+            "Bearer test-token"
+          ]
+        ],
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json;charset=utf-8",
+        "body": "{\"name\":\"Weather Agent\",\"description\":\"Answers questions about the weather.\",\"version\":\"1.2.0\",\"supportedInterfaces\":[{\"url\":\"http://agent.test/a2a\",\"protocolBinding\":\"JSONRPC\",\"protocolVersion\":\"1.0\"}],\"capabilities\":{\"streaming\":false,\"pushNotifications\":false},\"defaultInputModes\":[\"text/plain\"],\"defaultOutputModes\":[\"text/plain\",\"application/json\"],\"skills\":[{\"id\":\"forecast\",\"name\":\"Forecast\",\"description\":\"Gives the forecast for a city.\",\"tags\":[\"weather\"]},{\"id\":\"alerts\",\"name\":\"Alerts\",\"description\":\"Lists the weather alerts of a region.\",\"tags\":[\"weather\"]}]}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://agent.test/a2a",
+        "headers": [
+          [
+            "a2a-version",
+            "1.0"
+          ],
+          [
+            "accept",
+            "application/json"
+          ],
+          [
+            "authorization",
+            "Bearer test-token"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"SendMessage\",\"params\":{\"configuration\":{},\"message\":{\"messageId\":\"a2a-1:1:0:0\",\"parts\":[{\"text\":\"What is the weather?\"}],\"role\":\"ROLE_USER\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json;charset=utf-8",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"task\":{\"id\":\"task-multi-001\",\"contextId\":\"ctx-multi-001\",\"status\":{\"state\":\"TASK_STATE_INPUT_REQUIRED\",\"timestamp\":\"2025-05-25T20:10:00Z\",\"message\":{\"messageId\":\"status-msg-001\",\"role\":\"ROLE_AGENT\",\"parts\":[{\"text\":\"Please provide more details\"}]}}}}}"
+      }
+    }
+  ],
+  "tool": {
+    "name": "weather",
+    "description": "Answers questions about the weather.\nSkills:\n- Forecast: Gives the forecast for a city.\n- Alerts: Lists the weather alerts of a region.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "The message to send to the remote agent"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "effect": "external"
+  },
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "weather",
+        "input": "{\"message\":\"What is the weather?\"}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "Done."
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "interrupted",
+      "toolResults": [],
+      "asked": [
+        "Please provide more details"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3246 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/a2ui/test/acceptance/messages.oracle.test.ts",
+  "catalog": {
+    "catalogId": "urn:lugos:test:reader",
+    "protocolVersion": "1.0",
+    "title": "Reader answer catalogue",
+    "components": {
+      "Card": {
+        "type": "object",
+        "allowedParents": [
+          "Surface"
+        ],
+        "allowedChildren": [
+          "Heading",
+          "Text",
+          "Button",
+          "Group"
+        ],
+        "properties": {
+          "component": {
+            "const": "Card"
+          },
+          "title": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "children": {
+            "$ref": "common_types.json#/$defs/ChildList"
+          }
+        },
+        "required": [
+          "component",
+          "children"
+        ],
+        "additionalProperties": false
+      },
+      "Heading": {
+        "type": "object",
+        "allowedParents": [
+          "Card"
+        ],
+        "properties": {
+          "component": {
+            "const": "Heading"
+          },
+          "text": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Text": {
+        "type": "object",
+        "allowedParents": [
+          "Card",
+          "Group",
+          "Button"
+        ],
+        "properties": {
+          "component": {
+            "const": "Text"
+          },
+          "text": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "body",
+              "caption"
+            ],
+            "description": "Style."
+          }
+        },
+        "required": [
+          "component",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "Button": {
+        "type": "object",
+        "allowedParents": [
+          "Card"
+        ],
+        "properties": {
+          "component": {
+            "const": "Button"
+          },
+          "child": {
+            "$ref": "common_types.json#/$defs/ComponentId"
+          },
+          "action": {
+            "$ref": "common_types.json#/$defs/Action"
+          },
+          "primary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component",
+          "child",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "Group": {
+        "type": "object",
+        "allowedParents": [
+          "Surface",
+          "Card",
+          "Group"
+        ],
+        "properties": {
+          "component": {
+            "const": "Group"
+          },
+          "children": {
+            "$ref": "common_types.json#/$defs/ChildList"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "component",
+          "children"
+        ],
+        "additionalProperties": false
+      },
+      "Badge": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "const": "Badge"
+          },
+          "count": {
+            "$ref": "common_types.json#/$defs/DataBinding"
+          },
+          "tone": {
+            "oneOf": [
+              {
+                "const": "info"
+              },
+              {
+                "const": "warn"
+              }
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "note": {
+                "type": "string"
+              },
+              "weight": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "component",
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "functions": {}
+  },
+  "valid": [
+    {
+      "name": "every common type, userMessage as a binding",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "name": "userMessage as a literal",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": "Confirmed",
+                    "context": {
+                      "n": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "planted": [
+    {
+      "rule": "unknown component",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/8/component",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note",
+                  "picture"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "picture",
+                "component": "Image",
+                "url": "harbour.png"
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/8/component",
+          "message": "unknown component Image"
+        }
+      ]
+    },
+    {
+      "rule": "unknown property",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/color",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body",
+                "color": "red"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/color",
+          "message": "unknown property color"
+        }
+      ]
+    },
+    {
+      "rule": "missing required property",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/text",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/text",
+          "message": "text is missing"
+        }
+      ]
+    },
+    {
+      "rule": "wrong value type",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/text",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": 42,
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/text",
+          "message": "0 of the allowed forms match, not 1"
+        }
+      ]
+    },
+    {
+      "rule": "version other than \"1.0\"",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/version",
+      "payload": [
+        {
+          "version": "0.9",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/version",
+          "message": "expected \"1.0\""
+        }
+      ]
+    },
+    {
+      "rule": "theme in createSurface",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/theme",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            },
+            "theme": {
+              "primaryColor": "#000000"
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/theme",
+          "message": "unknown property theme"
+        }
+      ]
+    },
+    {
+      "rule": "an extra envelope key",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/note",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          },
+          "note": "extra"
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/note",
+          "message": "unknown property note"
+        }
+      ]
+    },
+    {
+      "rule": "no root",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "main",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components",
+          "message": "no component has the id root"
+        }
+      ]
+    },
+    {
+      "rule": "duplicate id",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/8/id",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "Again."
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/8/id",
+          "message": "not unique"
+        }
+      ]
+    },
+    {
+      "rule": "id answer-card",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/id",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "answer-card",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "answer-card",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/id",
+          "message": "the id answer-card is not an identifier"
+        }
+      ]
+    },
+    {
+      "rule": "dangling child",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/5/children/2",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note",
+                  "ghost"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/5/children/2",
+          "message": "no component has the id ghost"
+        }
+      ]
+    },
+    {
+      "rule": "orphan",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/8",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "lost",
+                "component": "Text",
+                "text": "Nobody holds me."
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/8",
+          "message": "lost is not reachable from root"
+        }
+      ]
+    },
+    {
+      "rule": "cycle root → a → b → a whose parents are all allowed",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/9/children/0",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note",
+                  "a"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "a",
+                "component": "Group",
+                "children": [
+                  "b"
+                ]
+              },
+              {
+                "id": "b",
+                "component": "Group",
+                "children": [
+                  "a"
+                ]
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/9/children/0",
+          "message": "a cycle: a contains itself"
+        }
+      ]
+    },
+    {
+      "rule": "a child under a parent its allowedParents excludes",
+      "protocol": true,
+      "code": "UNALLOWED_PARENT",
+      "path": "/0/createSurface/components/8",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note",
+                  "subheading"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "subheading",
+                "component": "Heading",
+                "text": "Details"
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "UNALLOWED_PARENT",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/8",
+          "message": "Heading cannot be placed under Group"
+        }
+      ]
+    },
+    {
+      "rule": "a child its parent's allowedChildren excludes",
+      "protocol": true,
+      "code": "UNALLOWED_CHILD",
+      "path": "/0/createSurface/components/0/children/4",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details",
+                  "stray"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              },
+              {
+                "id": "stray",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "UNALLOWED_CHILD",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/0/children/4",
+          "message": "Card cannot contain Badge"
+        }
+      ]
+    },
+    {
+      "rule": "a catalogId other than the catalogue's",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/catalogId",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:other:catalogue",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/catalogId",
+          "message": "expected \"urn:lugos:test:reader\""
+        }
+      ]
+    },
+    {
+      "rule": "a function call",
+      "protocol": true,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/text",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": {
+                  "@call": "uppercase",
+                  "args": {
+                    "value": "hours"
+                  }
+                },
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/text",
+          "message": "0 of the allowed forms match, not 1, and no function may be called"
+        }
+      ]
+    },
+    {
+      "rule": "a per-component @catalogId",
+      "protocol": false,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/@catalogId",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "The harbour opens at 8:00.",
+                "variant": "body",
+                "@catalogId": "urn:lugos:test:reader"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/@catalogId",
+          "message": "unknown property @catalogId"
+        }
+      ]
+    },
+    {
+      "rule": "a callRendererFunction message",
+      "protocol": false,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/callRendererFunction",
+      "payload": [
+        {
+          "version": "1.0",
+          "callRendererFunction": {
+            "functionCallId": "f1",
+            "call": {
+              "@call": "x"
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "path": "/0/callRendererFunction",
+          "message": "unknown property callRendererFunction"
+        },
+        {
+          "code": "VALIDATION_FAILED",
+          "path": "/0/createSurface",
+          "message": "createSurface is missing"
+        }
+      ]
+    },
+    {
+      "rule": "an updateComponents message",
+      "protocol": false,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/updateComponents",
+      "payload": [
+        {
+          "version": "1.0",
+          "updateComponents": {
+            "surfaceId": "answer",
+            "components": [
+              {
+                "id": "body",
+                "component": "Text",
+                "text": "x"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "path": "/0/updateComponents",
+          "message": "unknown property updateComponents"
+        },
+        {
+          "code": "VALIDATION_FAILED",
+          "path": "/0/createSurface",
+          "message": "createSurface is missing"
+        }
+      ]
+    },
+    {
+      "rule": "a binding written { path }",
+      "protocol": false,
+      "code": "VALIDATION_FAILED",
+      "path": "/0/createSurface/components/2/text",
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "answer",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "title": "Opening hours",
+                "children": [
+                  "heading",
+                  "body",
+                  "confirm",
+                  "details"
+                ],
+                "@accessibility": {
+                  "label": "Answer",
+                  "description": {
+                    "@path": "/summary"
+                  },
+                  "live": "polite",
+                  "hidden": false
+                },
+                "@metadata": {
+                  "extensions": {
+                    "trace_id": "abc",
+                    "données": {
+                      "n": [
+                        1,
+                        2,
+                        null
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "id": "heading",
+                "component": "Heading",
+                "text": {
+                  "@path": "/title"
+                },
+                "level": 2
+              },
+              {
+                "id": "body",
+                "component": "Text",
+                "text": {
+                  "path": "/summary"
+                },
+                "variant": "body"
+              },
+              {
+                "id": "confirm",
+                "component": "Button",
+                "child": "confirm_label",
+                "primary": true,
+                "action": {
+                  "event": {
+                    "name": "confirm",
+                    "userMessage": {
+                      "@path": "/confirmText"
+                    },
+                    "context": {
+                      "label": "hours",
+                      "count": 2,
+                      "urgent": true,
+                      "documentId": {
+                        "@path": "/id"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "confirm_label",
+                "component": "Text",
+                "text": "Confirm",
+                "@accessibility": {
+                  "hidden": {
+                    "@path": "/hidden"
+                  }
+                }
+              },
+              {
+                "id": "details",
+                "component": "Group",
+                "children": [
+                  "count",
+                  "note"
+                ],
+                "tags": [
+                  "hours"
+                ]
+              },
+              {
+                "id": "count",
+                "component": "Badge",
+                "count": {
+                  "@path": "/count"
+                },
+                "tone": "info",
+                "meta": {
+                  "note": "n",
+                  "weight": 1.5
+                }
+              },
+              {
+                "id": "note",
+                "component": "Text",
+                "text": "Note",
+                "@accessibility": {
+                  "label": "Note"
+                }
+              }
+            ],
+            "dataModel": {
+              "title": "Harbour",
+              "summary": "Opening hours of the harbour",
+              "confirmText": "I confirm",
+              "id": 7,
+              "hidden": false,
+              "count": 3
+            }
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "answer",
+          "path": "/0/createSurface/components/2/text",
+          "message": "0 of the allowed forms match, not 1"
+        }
+      ]
+    }
+  ]
+}

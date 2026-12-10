@@ -27,6 +27,20 @@ each entry, and "not a pinned gate test ADR 0021 §2 names" for `parity.test.ts`
 `parity-wave3.test.ts`), before the narrowing let an entry of a later milestone pass under a
 maintainer's row.
 
+## Fixtures (T2)
+
+The wave-4 fixtures (ADR 0024 §4). The test runs with `bun test <file>` in the pinned Bun image,
+against a stub `scripts/conformance/wave4/index.ts` whose `wave4Fixtures` returned an empty map
+and whose `wave4Problems` returned `[]`.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO4 | gates | `scripts/test/conformance/wave4.test.ts` (`FR-PRO4:`) | `scripts/conformance/wave4/` as a stub (no file written, no problem found) | `cd38a063` | `toBe` on the files written under `conformance/fixtures/a2ui/`: `false` against `true` |
+
+The planted MCP case was also seen red on its own assertion, with the generator written but
+`mcpProblems` left out of `wave4Problems`: `toHaveLength(1)` on the problems of a tree whose
+recorded `mcp-name` header was changed, received length 0.
+
 ## The plant first (A4)
 
 Before any other change of T1, at `8bac2d53`, a planted `python/a2ui` distribution (manifest

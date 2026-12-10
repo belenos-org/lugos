@@ -1,0 +1,548 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/elysia/test/acceptance/refusals.test.ts",
+  "setup": {
+    "agents": {
+      "writer": {
+        "tools": [
+          "publish",
+          "archive",
+          "ask"
+        ],
+        "ids": "writer-",
+        "budget": {
+          "maxSteps": 6
+        }
+      },
+      "rival": {
+        "tools": [
+          "publish",
+          "archive",
+          "ask"
+        ],
+        "ids": "rival-",
+        "budget": {
+          "maxSteps": 6
+        }
+      }
+    },
+    "clock": 7258118400000,
+    "actor": "the x-actor header, else 401",
+    "canAnswer": "actor === 'editor', unless an exchange names another policy",
+    "assign": {
+      "assignees": [
+        "editor"
+      ],
+      "ttlMs": 86400000
+    },
+    "start": {
+      "input": "Publish.",
+      "context": {
+        "marker": "run, or resumed on a resume"
+      }
+    }
+  },
+  "exchanges": [
+    {
+      "name": "run",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"r0\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r0\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"writer-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"writer-2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"writer-2\",\"delta\":\"Hello.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"writer-2\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":4,\"outputTokens\":2}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r0\",\"outcome\":{\"type\":\"success\"},\"result\":\"Hello.\",\"usage\":[{\"inputTokens\":4,\"outputTokens\":2}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      },
+      "script": [
+        [
+          {
+            "type": "text-delta",
+            "delta": "Hello."
+          },
+          {
+            "type": "finish",
+            "finishReason": {
+              "unified": "stop"
+            },
+            "usage": {
+              "inputTokens": 4,
+              "outputTokens": 2
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "interrupt",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"r1\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"writer-3\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":4,\"outputTokens\":2}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"call-publish\",\"toolCallName\":\"publish\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"call-publish\",\"delta\":\"{\\\"text\\\":\\\"draft\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"call-publish\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"call-archive\",\"toolCallName\":\"archive\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"call-archive\",\"delta\":\"{\\\"text\\\":\\\"draft\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"call-archive\"}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r1\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"writer-5\",\"reason\":\"tool_approval\",\"message\":\"publish needs approval\",\"toolCallId\":\"call-publish\",\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"write\"}}},{\"id\":\"writer-6\",\"reason\":\"tool_approval\",\"message\":\"archive needs approval\",\"toolCallId\":\"call-archive\",\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"write\"}}}]},\"usage\":[{\"inputTokens\":4,\"outputTokens\":2}],\"metadata\":{\"lugos\":{\"stopReason\":\"interrupted\"}}}\n\n"
+      },
+      "script": [
+        [
+          {
+            "type": "tool-call",
+            "callId": "call-publish",
+            "name": "publish",
+            "input": "{\"text\":\"draft\"}"
+          },
+          {
+            "type": "tool-call",
+            "callId": "call-archive",
+            "name": "archive",
+            "input": "{\"text\":\"draft\"}"
+          },
+          {
+            "type": "finish",
+            "finishReason": {
+              "unified": "tool-calls"
+            },
+            "usage": {
+              "inputTokens": 4,
+              "outputTokens": 2
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "interrupt-other-run",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"r2\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r2\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"writer-7\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":4,\"outputTokens\":2}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"call-publish\",\"toolCallName\":\"publish\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"call-publish\",\"delta\":\"{\\\"text\\\":\\\"draft\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"call-publish\"}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r2\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"writer-9\",\"reason\":\"tool_approval\",\"message\":\"publish needs approval\",\"toolCallId\":\"call-publish\",\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"write\"}}}]},\"usage\":[{\"inputTokens\":4,\"outputTokens\":2}],\"metadata\":{\"lugos\":{\"stopReason\":\"interrupted\"}}}\n\n"
+      },
+      "script": [
+        [
+          {
+            "type": "tool-call",
+            "callId": "call-publish",
+            "name": "publish",
+            "input": "{\"text\":\"draft\"}"
+          },
+          {
+            "type": "finish",
+            "finishReason": {
+              "unified": "tool-calls"
+            },
+            "usage": {
+              "inputTokens": 4,
+              "outputTokens": 2
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "elicitation",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"r3\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"r3\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"writer-10\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":4,\"outputTokens\":2}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"call-ask\",\"toolCallName\":\"ask\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"call-ask\",\"delta\":\"{\\\"message\\\":\\\"Which book, and how many copies?\\\",\\\"requestedSchema\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"title\\\":{\\\"type\\\":\\\"string\\\",\\\"minLength\\\":1},\\\"copies\\\":{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1},\\\"format\\\":{\\\"type\\\":\\\"string\\\",\\\"enum\\\":[\\\"paper\\\",\\\"ebook\\\"]}},\\\"required\\\":[\\\"title\\\",\\\"copies\\\"]}}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"call-ask\"}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"r3\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"writer-12\",\"reason\":\"elicitation\",\"message\":\"Which book, and how many copies?\",\"toolCallId\":\"call-ask\",\"responseSchema\":{\"oneOf\":[{\"type\":\"object\",\"properties\":{\"action\":{\"const\":\"accept\"},\"content\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"minLength\":1},\"copies\":{\"type\":\"integer\",\"minimum\":1},\"format\":{\"type\":\"string\",\"enum\":[\"paper\",\"ebook\"]}},\"required\":[\"title\",\"copies\"]}},\"required\":[\"action\",\"content\"],\"additionalProperties\":false},{\"type\":\"object\",\"properties\":{\"action\":{\"enum\":[\"decline\",\"cancel\"]}},\"required\":[\"action\"],\"additionalProperties\":false}]},\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"read\",\"requestedSchema\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"minLength\":1},\"copies\":{\"type\":\"integer\",\"minimum\":1},\"format\":{\"type\":\"string\",\"enum\":[\"paper\",\"ebook\"]}},\"required\":[\"title\",\"copies\"]}}}}]},\"usage\":[{\"inputTokens\":4,\"outputTokens\":2}],\"metadata\":{\"lugos\":{\"stopReason\":\"interrupted\"}}}\n\n"
+      },
+      "script": [
+        [
+          {
+            "type": "tool-call",
+            "callId": "call-ask",
+            "name": "ask",
+            "input": "{\"message\":\"Which book, and how many copies?\",\"requestedSchema\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"minLength\":1},\"copies\":{\"type\":\"integer\",\"minimum\":1},\"format\":{\"type\":\"string\",\"enum\":[\"paper\",\"ebook\"]}},\"required\":[\"title\",\"copies\"]}}"
+          },
+          {
+            "type": "finish",
+            "finishReason": {
+              "unified": "tool-calls"
+            },
+            "usage": {
+              "inputTokens": 4,
+              "outputTokens": 2
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "approvals-queue",
+      "request": {
+        "method": "GET",
+        "path": "/approvals",
+        "headers": [
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": ""
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json;charset=utf-8",
+        "body": "[{\"requestId\":\"writer-5\",\"runId\":\"writer-3\",\"callId\":\"call-publish\",\"toolName\":\"publish\",\"input\":{\"text\":\"draft\"},\"effect\":\"write\",\"requestReason\":\"publish needs approval\",\"assignees\":[\"editor\"],\"createdAt\":7258118400000,\"expiresAt\":7258204800000,\"status\":\"pending\",\"version\":0},{\"requestId\":\"writer-6\",\"runId\":\"writer-3\",\"callId\":\"call-archive\",\"toolName\":\"archive\",\"input\":{\"text\":\"draft\"},\"effect\":\"write\",\"requestReason\":\"archive needs approval\",\"assignees\":[\"editor\"],\"createdAt\":7258118400000,\"expiresAt\":7258204800000,\"status\":\"pending\",\"version\":0},{\"requestId\":\"writer-9\",\"runId\":\"writer-7\",\"callId\":\"call-publish\",\"toolName\":\"publish\",\"input\":{\"text\":\"draft\"},\"effect\":\"write\",\"requestReason\":\"publish needs approval\",\"assignees\":[\"editor\"],\"createdAt\":7258118400000,\"expiresAt\":7258204800000,\"status\":\"pending\",\"version\":0}]"
+      }
+    },
+    {
+      "name": "another-agents-run",
+      "request": {
+        "method": "POST",
+        "path": "/agents/rival/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}},{\"interruptId\":\"writer-6\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The request or its run is unknown."
+      }
+    },
+    {
+      "name": "unknown-request",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}},{\"interruptId\":\"unknown\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The request or its run is unknown."
+      }
+    },
+    {
+      "name": "two-runs",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}},{\"interruptId\":\"writer-9\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The resume entries are not valid."
+      }
+    },
+    {
+      "name": "invalid-payload",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"maybe\"}},{\"interruptId\":\"writer-6\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The resume entries are not valid."
+      }
+    },
+    {
+      "name": "elicitation-by-another-actor",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-12\",\"status\":\"resolved\",\"payload\":{\"action\":\"decline\"}}]}"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The actor may not answer these requests."
+      }
+    },
+    {
+      "name": "actor-not-allowed",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}},{\"interruptId\":\"writer-6\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The actor may not answer these requests."
+      }
+    },
+    {
+      "name": "can-answer-returns-1",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-5\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}},{\"interruptId\":\"writer-6\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The actor may not answer these requests."
+      },
+      "policy": "canAnswer returns 1"
+    },
+    {
+      "name": "accepted",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-9\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"resume\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"writer-7\"}}}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"call-publish-result\",\"toolCallId\":\"call-publish\",\"content\":\"\\\"publish done\\\"\",\"role\":\"tool\"}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"writer-13\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"writer-13\",\"delta\":\"Done.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"writer-13\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":4,\"outputTokens\":2}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"resume\",\"outcome\":{\"type\":\"success\"},\"result\":\"Done.\",\"usage\":[{\"inputTokens\":4,\"outputTokens\":2}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      },
+      "script": [
+        [
+          {
+            "type": "text-delta",
+            "delta": "Done."
+          },
+          {
+            "type": "finish",
+            "finishReason": {
+              "unified": "stop"
+            },
+            "usage": {
+              "inputTokens": 4,
+              "outputTokens": 2
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "already-answered",
+      "request": {
+        "method": "POST",
+        "path": "/agents/writer/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "editor"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-9\",\"status\":\"resolved\",\"payload\":{\"answer\":\"denied\",\"reason\":\"No.\"}}]}"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The requests were already answered or resumed."
+      }
+    },
+    {
+      "name": "unknown-agent",
+      "request": {
+        "method": "POST",
+        "path": "/agents/nobody/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "x-actor",
+            "author"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"r4\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "Unknown agent."
+      }
+    }
+  ]
+}

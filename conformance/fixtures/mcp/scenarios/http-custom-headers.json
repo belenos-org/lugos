@@ -1,0 +1,476 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/conformance/http-headers.test.ts",
+  "title": "FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",
+  "suite": {
+    "package": "@modelcontextprotocol/conformance",
+    "version": "0.2.0-alpha.12",
+    "specVersion": "2026-07-28"
+  },
+  "scenario": "http-custom-headers",
+  "url": "http://mcp.test/mcp",
+  "ids": "conn-",
+  "checks": [
+    {
+      "id": "sep-2243-client-supports-custom-headers",
+      "name": "ClientSupportsCustomHeaders"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeader_Region"
+    },
+    {
+      "id": "sep-2243-client-encode-values",
+      "name": "ClientCustomHeader_Priority"
+    },
+    {
+      "id": "sep-2243-client-encode-values",
+      "name": "ClientCustomHeader_Verbose"
+    },
+    {
+      "id": "sep-2243-client-encode-values",
+      "name": "ClientCustomHeader_Debug"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeader_EmptyVal"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeader_Method"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeaderNoMirrorNumber"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_NonAscii"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_Whitespace"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_LeadingSpace"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_TrailingSpace"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeader_InternalSpace"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_ControlChar"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_CrLf"
+    },
+    {
+      "id": "sep-2243-client-base64-unsafe",
+      "name": "ClientCustomHeader_Tab"
+    },
+    {
+      "id": "sep-2243-client-mirrors-designated-params",
+      "name": "ClientCustomHeaderNoMirrorUnannotated"
+    },
+    {
+      "id": "sep-2243-client-omit-null",
+      "name": "ClientCustomHeaderOmitNull"
+    }
+  ],
+  "listed": [
+    {
+      "name": "test_custom_headers",
+      "description": "A tool with x-mcp-header annotations to test custom header mirroring and encoding",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Plain ASCII string value",
+            "x-mcp-header": "Region"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "Integer numeric value",
+            "x-mcp-header": "Priority"
+          },
+          "verbose": {
+            "type": "boolean",
+            "description": "Boolean value",
+            "x-mcp-header": "Verbose"
+          },
+          "debug": {
+            "type": "boolean",
+            "description": "Boolean true value",
+            "x-mcp-header": "Debug"
+          },
+          "empty_val": {
+            "type": "string",
+            "description": "Empty string value",
+            "x-mcp-header": "EmptyVal"
+          },
+          "method_val": {
+            "type": "string",
+            "description": "Value for header named \"Method\" — tests that x-mcp-header \"Method\" produces Mcp-Param-Method (not Mcp-Method)",
+            "x-mcp-header": "Method"
+          },
+          "float_val": {
+            "type": "number",
+            "description": "Floating point value — no x-mcp-header annotation, should not be mirrored"
+          },
+          "non_ascii_val": {
+            "type": "string",
+            "description": "Non-ASCII string value — requires Base64 encoding",
+            "x-mcp-header": "NonAscii"
+          },
+          "whitespace_val": {
+            "type": "string",
+            "description": "String with leading/trailing whitespace — requires Base64 encoding",
+            "x-mcp-header": "Whitespace"
+          },
+          "leading_space_val": {
+            "type": "string",
+            "description": "String with leading space only — requires Base64 encoding",
+            "x-mcp-header": "LeadingSpace"
+          },
+          "trailing_space_val": {
+            "type": "string",
+            "description": "String with trailing space only — requires Base64 encoding",
+            "x-mcp-header": "TrailingSpace"
+          },
+          "internal_space_val": {
+            "type": "string",
+            "description": "String with internal spaces only — plain ASCII, no Base64",
+            "x-mcp-header": "InternalSpace"
+          },
+          "control_char_val": {
+            "type": "string",
+            "description": "String with control characters — requires Base64 encoding",
+            "x-mcp-header": "ControlChar"
+          },
+          "crlf_val": {
+            "type": "string",
+            "description": "String with carriage return and line feed — requires Base64 encoding",
+            "x-mcp-header": "CrLf"
+          },
+          "tab_val": {
+            "type": "string",
+            "description": "String with leading tab — requires Base64 encoding",
+            "x-mcp-header": "Tab"
+          },
+          "query": {
+            "type": "string",
+            "description": "No x-mcp-header annotation - should not be mirrored"
+          }
+        },
+        "required": [
+          "region",
+          "priority",
+          "query"
+        ]
+      },
+      "effect": "external"
+    },
+    {
+      "name": "test_custom_headers_null",
+      "description": "A tool for testing null/omitted x-mcp-header parameter handling",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Plain ASCII string value",
+            "x-mcp-header": "Region"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "Integer numeric value",
+            "x-mcp-header": "Priority"
+          },
+          "verbose": {
+            "type": "boolean",
+            "description": "Boolean value — will be null to test omission",
+            "x-mcp-header": "Verbose"
+          },
+          "query": {
+            "type": "string",
+            "description": "No x-mcp-header annotation"
+          }
+        },
+        "required": [
+          "region",
+          "priority",
+          "query"
+        ]
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "test_custom_headers",
+        "input": "{\"region\":\"us-west1\",\"priority\":42,\"verbose\":false,\"debug\":true,\"empty_val\":\"\",\"method_val\":\"test-method\",\"float_val\":3.14159,\"non_ascii_val\":\"Hello, 世界\",\"whitespace_val\":\" padded \",\"leading_space_val\":\" us-west1\",\"trailing_space_val\":\"us-west1 \",\"internal_space_val\":\"us west 1\",\"control_char_val\":\"line1\\nline2\",\"crlf_val\":\"line1\\r\\nline2\",\"tab_val\":\"\\tindented\",\"query\":\"SELECT * FROM users\"}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-2",
+        "name": "test_custom_headers_null",
+        "input": "{\"region\":\"us-east1\",\"priority\":1,\"verbose\":null,\"query\":\"SELECT 1\"}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "Done."
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "end",
+      "toolResults": [
+        {
+          "type": "tool-result",
+          "callId": "call-1",
+          "name": "test_custom_headers",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "Custom headers test completed"
+            }
+          ]
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-2",
+          "name": "test_custom_headers_null",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "Custom headers test completed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-custom-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"test_custom_headers\",\"description\":\"A tool with x-mcp-header annotations to test custom header mirroring and encoding\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"region\":{\"type\":\"string\",\"description\":\"Plain ASCII string value\",\"x-mcp-header\":\"Region\"},\"priority\":{\"type\":\"integer\",\"description\":\"Integer numeric value\",\"x-mcp-header\":\"Priority\"},\"verbose\":{\"type\":\"boolean\",\"description\":\"Boolean value\",\"x-mcp-header\":\"Verbose\"},\"debug\":{\"type\":\"boolean\",\"description\":\"Boolean true value\",\"x-mcp-header\":\"Debug\"},\"empty_val\":{\"type\":\"string\",\"description\":\"Empty string value\",\"x-mcp-header\":\"EmptyVal\"},\"method_val\":{\"type\":\"string\",\"description\":\"Value for header named \\\"Method\\\" — tests that x-mcp-header \\\"Method\\\" produces Mcp-Param-Method (not Mcp-Method)\",\"x-mcp-header\":\"Method\"},\"float_val\":{\"type\":\"number\",\"description\":\"Floating point value — no x-mcp-header annotation, should not be mirrored\"},\"non_ascii_val\":{\"type\":\"string\",\"description\":\"Non-ASCII string value — requires Base64 encoding\",\"x-mcp-header\":\"NonAscii\"},\"whitespace_val\":{\"type\":\"string\",\"description\":\"String with leading/trailing whitespace — requires Base64 encoding\",\"x-mcp-header\":\"Whitespace\"},\"leading_space_val\":{\"type\":\"string\",\"description\":\"String with leading space only — requires Base64 encoding\",\"x-mcp-header\":\"LeadingSpace\"},\"trailing_space_val\":{\"type\":\"string\",\"description\":\"String with trailing space only — requires Base64 encoding\",\"x-mcp-header\":\"TrailingSpace\"},\"internal_space_val\":{\"type\":\"string\",\"description\":\"String with internal spaces only — plain ASCII, no Base64\",\"x-mcp-header\":\"InternalSpace\"},\"control_char_val\":{\"type\":\"string\",\"description\":\"String with control characters — requires Base64 encoding\",\"x-mcp-header\":\"ControlChar\"},\"crlf_val\":{\"type\":\"string\",\"description\":\"String with carriage return and line feed — requires Base64 encoding\",\"x-mcp-header\":\"CrLf\"},\"tab_val\":{\"type\":\"string\",\"description\":\"String with leading tab — requires Base64 encoding\",\"x-mcp-header\":\"Tab\"},\"query\":{\"type\":\"string\",\"description\":\"No x-mcp-header annotation - should not be mirrored\"}},\"required\":[\"region\",\"priority\",\"query\"]}},{\"name\":\"test_custom_headers_null\",\"description\":\"A tool for testing null/omitted x-mcp-header parameter handling\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"region\":{\"type\":\"string\",\"description\":\"Plain ASCII string value\",\"x-mcp-header\":\"Region\"},\"priority\":{\"type\":\"integer\",\"description\":\"Integer numeric value\",\"x-mcp-header\":\"Priority\"},\"verbose\":{\"type\":\"boolean\",\"description\":\"Boolean value — will be null to test omission\",\"x-mcp-header\":\"Verbose\"},\"query\":{\"type\":\"string\",\"description\":\"No x-mcp-header annotation\"}},\"required\":[\"region\",\"priority\",\"query\"]}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-custom-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "test_custom_headers"
+          ],
+          [
+            "mcp-param-controlchar",
+            "=?base64?bGluZTEKbGluZTI=?="
+          ],
+          [
+            "mcp-param-crlf",
+            "=?base64?bGluZTENCmxpbmUy?="
+          ],
+          [
+            "mcp-param-debug",
+            "true"
+          ],
+          [
+            "mcp-param-emptyval",
+            "=?base64??="
+          ],
+          [
+            "mcp-param-internalspace",
+            "us west 1"
+          ],
+          [
+            "mcp-param-leadingspace",
+            "=?base64?IHVzLXdlc3Qx?="
+          ],
+          [
+            "mcp-param-method",
+            "test-method"
+          ],
+          [
+            "mcp-param-nonascii",
+            "=?base64?SGVsbG8sIOS4lueVjA==?="
+          ],
+          [
+            "mcp-param-priority",
+            "42"
+          ],
+          [
+            "mcp-param-region",
+            "us-west1"
+          ],
+          [
+            "mcp-param-tab",
+            "=?base64?CWluZGVudGVk?="
+          ],
+          [
+            "mcp-param-trailingspace",
+            "=?base64?dXMtd2VzdDEg?="
+          ],
+          [
+            "mcp-param-verbose",
+            "false"
+          ],
+          [
+            "mcp-param-whitespace",
+            "=?base64?IHBhZGRlZCA=?="
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{\"control_char_val\":\"line1\\nline2\",\"crlf_val\":\"line1\\r\\nline2\",\"debug\":true,\"empty_val\":\"\",\"float_val\":3.14159,\"internal_space_val\":\"us west 1\",\"leading_space_val\":\" us-west1\",\"method_val\":\"test-method\",\"non_ascii_val\":\"Hello, 世界\",\"priority\":42,\"query\":\"SELECT * FROM users\",\"region\":\"us-west1\",\"tab_val\":\"\\tindented\",\"trailing_space_val\":\"us-west1 \",\"verbose\":false,\"whitespace_val\":\" padded \"},\"name\":\"test_custom_headers\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Custom headers test completed\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-custom-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:1\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "test_custom_headers_null"
+          ],
+          [
+            "mcp-param-priority",
+            "1"
+          ],
+          [
+            "mcp-param-region",
+            "us-east1"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:2\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{\"priority\":1,\"query\":\"SELECT 1\",\"region\":\"us-east1\",\"verbose\":null},\"name\":\"test_custom_headers_null\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Custom headers test completed\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-custom-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:2\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,499 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/ag-ui/src/runtime/handler.ts",
+  "path": "/agents/assistant/runs",
+  "exchanges": [
+    {
+      "name": "new-run",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "text-delta",
+              "delta": "Hello"
+            },
+            {
+              "type": "text-delta",
+              "delta": ", world"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "stop"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-1\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-1\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"lugos-2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"lugos-2\",\"delta\":\"Hello\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"lugos-2\",\"delta\":\", world\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"lugos-2\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"run-1\",\"outcome\":{\"type\":\"success\"},\"result\":\"Hello, world\",\"usage\":[{\"inputTokens\":10,\"outputTokens\":5}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      }
+    },
+    {
+      "name": "run-error",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "error",
+              "error": {
+                "name": "LugosError",
+                "code": "provider_error"
+              },
+              "requestSent": true
+            }
+          ]
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-2\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-2\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":137,\"outputTokens\":0,\"estimated\":true}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_ERROR\",\"message\":\"The run failed (provider_error).\",\"code\":\"provider_error\"}\n\n"
+      }
+    },
+    {
+      "name": "interrupt",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "tool-call",
+              "callId": "c1",
+              "name": "publish",
+              "input": "{\"draft\":\"d1\"}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "tools": [
+          "publish"
+        ],
+        "expiresAt": "2200-01-02T00:00:00.000Z"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-3\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-3\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"publish\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{\\\"draft\\\":\\\"d1\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"run-3\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"lugos-3\",\"reason\":\"tool_approval\",\"message\":\"publish needs approval\",\"toolCallId\":\"c1\",\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"write\"}}}]},\"usage\":[{\"inputTokens\":10,\"outputTokens\":5}],\"metadata\":{\"lugos\":{\"stopReason\":\"interrupted\"}}}\n\n"
+      }
+    },
+    {
+      "name": "interrupt-not-recorded",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "tool-call",
+              "callId": "c1",
+              "name": "publish",
+              "input": "{\"draft\":\"d1\"}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "tools": [
+          "publish"
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-4\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-4\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c1\",\"toolCallName\":\"publish\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c1\",\"delta\":\"{\\\"draft\\\":\\\"d1\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c1\"}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"RUN_ERROR\",\"message\":\"The run failed (interrupt_not_recorded).\",\"code\":\"interrupt_not_recorded\",\"usage\":[{\"inputTokens\":10,\"outputTokens\":5}]}\n\n"
+      }
+    },
+    {
+      "name": "pending-answer",
+      "setup": {
+        "pending": [
+          {
+            "request": {
+              "requestId": "lugos-3",
+              "reason": "publish needs approval",
+              "call": {
+                "callId": "c1",
+                "name": "publish",
+                "input": "{\"draft\":\"d1\"}"
+              },
+              "effect": "write"
+            },
+            "expiresAt": "2200-01-02T00:00:00.000Z"
+          }
+        ],
+        "lugosRunId": "lugos-1"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-5\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"lugos-3\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-5\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"run-5\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"lugos-3\",\"reason\":\"tool_approval\",\"message\":\"publish needs approval\",\"toolCallId\":\"c1\",\"expiresAt\":\"2200-01-02T00:00:00.000Z\",\"metadata\":{\"lugos\":{\"effect\":\"write\"}}}]},\"usage\":[{\"inputTokens\":0,\"outputTokens\":0}],\"metadata\":{\"lugos\":{\"stopReason\":\"interrupted\"}}}\n\n"
+      }
+    },
+    {
+      "name": "resumed-run",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "text-delta",
+              "delta": "Published."
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "stop"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "tools": [
+          "publish"
+        ],
+        "resume": {
+          "resume": {
+            "version": 1,
+            "runId": "lugos-1",
+            "agent": "assistant",
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              {
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "tool-call",
+                    "callId": "c1",
+                    "name": "publish",
+                    "input": "{\"draft\":\"d1\"}"
+                  }
+                ]
+              }
+            ],
+            "step": 1,
+            "usage": {
+              "inputTokens": 10,
+              "outputTokens": 5
+            },
+            "pendingToolCalls": [
+              {
+                "callId": "c1",
+                "name": "publish",
+                "input": "{\"draft\":\"d1\"}"
+              }
+            ],
+            "toolResults": [],
+            "approvals": [
+              {
+                "requestId": "lugos-3",
+                "reason": "publish needs approval",
+                "call": {
+                  "callId": "c1",
+                  "name": "publish",
+                  "input": "{\"draft\":\"d1\"}"
+                },
+                "effect": "write"
+              }
+            ]
+          },
+          "approvals": {
+            "lugos-3": {
+              "answer": "approved"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-6\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"lugos-3\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-6\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"c1-result\",\"toolCallId\":\"c1\",\"content\":\"{\\\"published\\\":true}\",\"role\":\"tool\"}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"lugos-1\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"lugos-1\",\"delta\":\"Published.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"lugos-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"run-6\",\"outcome\":{\"type\":\"success\"},\"result\":\"Published.\",\"usage\":[{\"inputTokens\":10,\"outputTokens\":5}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      }
+    },
+    {
+      "name": "activity",
+      "setup": {
+        "script": [
+          [
+            {
+              "type": "tool-call",
+              "callId": "c2",
+              "name": "chart",
+              "input": "{}"
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "tool-calls"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ],
+          [
+            {
+              "type": "text-delta",
+              "delta": "Shown."
+            },
+            {
+              "type": "finish",
+              "finishReason": {
+                "unified": "stop"
+              },
+              "usage": {
+                "inputTokens": 10,
+                "outputTokens": 5
+              }
+            }
+          ]
+        ],
+        "tools": [
+          "chart"
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-7\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"t1\",\"runId\":\"run-7\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"lugos-1\"}}}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"toolCallId\":\"c2\",\"toolCallName\":\"chart\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"toolCallId\":\"c2\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"toolCallId\":\"c2\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"messageId\":\"c2-result\",\"toolCallId\":\"c2\",\"content\":\"{\\\"bars\\\":[1,2]}\",\"role\":\"tool\"}\n\ndata: {\"type\":\"ACTIVITY_SNAPSHOT\",\"messageId\":\"chart-c2\",\"activityType\":\"chart\",\"content\":{\"result\":{\"bars\":[1,2]}},\"replace\":true}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\ndata: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"lugos-3\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"lugos-3\",\"delta\":\"Shown.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"lugos-3\"}\n\ndata: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":5}}}\n\ndata: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-2\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"threadId\":\"t1\",\"runId\":\"run-7\",\"outcome\":{\"type\":\"success\"},\"result\":\"Shown.\",\"usage\":[{\"inputTokens\":20,\"outputTokens\":10}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      }
+    },
+    {
+      "name": "invalid-body",
+      "setup": {},
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"\",\"runId\":\"run-8\",\"messages\":[]}"
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The body is not a valid RunAgentInput."
+      }
+    },
+    {
+      "name": "resume-without-hook",
+      "setup": {},
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-9\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"lugos-3\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}"
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "This endpoint does not resume runs."
+      }
+    },
+    {
+      "name": "start-refuses",
+      "setup": {
+        "start": 401
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-10\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 401,
+        "contentType": null,
+        "body": "Who are you?"
+      }
+    },
+    {
+      "name": "start-throws",
+      "setup": {
+        "start": "throws"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/agents/assistant/runs",
+        "headers": [
+          [
+            "accept",
+            "text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body": "{\"threadId\":\"t1\",\"runId\":\"run-11\",\"state\":{},\"messages\":[{\"id\":\"user-1\",\"role\":\"user\",\"content\":\"Hello\"}],\"tools\":[],\"context\":[],\"forwardedProps\":{}}"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain; charset=utf-8",
+        "body": "The run could not start."
+      }
+    }
+  ]
+}

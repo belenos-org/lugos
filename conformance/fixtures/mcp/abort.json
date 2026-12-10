@@ -1,0 +1,129 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/usage/abort-a-tool-call.test.ts",
+  "title": "FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted",
+  "url": "http://slow.test/mcp",
+  "ids": "conn-",
+  "listed": [
+    {
+      "name": "slow",
+      "description": "Never answers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "c1",
+        "name": "slow",
+        "input": "{}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ]
+  ],
+  "stopReason": "aborted",
+  "afterAbort": 3,
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://slow.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"slow\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://slow.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"slow\",\"description\":\"Never answers.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"slow\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://slow.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "slow"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{},\"name\":\"slow\"}}"
+      },
+      "response": null
+    }
+  ]
+}

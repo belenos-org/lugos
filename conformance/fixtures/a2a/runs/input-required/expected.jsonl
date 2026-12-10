@@ -1,0 +1,6 @@
+{"agent":"delegator","model":"fake:model","runId":"p1-1","type":"run.started"}
+{"result":{"callId":"c1","kind":"value","name":"weather","output":{"contextId":"00000000-0000-4000-8000-000000000002","taskId":"00000000-0000-4000-8000-000000000001","text":"It is sunny in Paris."}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Sunny.","messageId":"p2-1","type":"text.delta"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"output":"Sunny.","stopReason":"end","type":"run.finished"}

@@ -1,0 +1,191 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/conformance/json-schema-ref.test.ts",
+  "title": "FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",
+  "suite": {
+    "package": "@modelcontextprotocol/conformance",
+    "version": "0.2.0-alpha.12",
+    "specVersion": "2026-07-28"
+  },
+  "scenario": "json-schema-ref-no-deref",
+  "url": "http://mcp.test/mcp",
+  "ids": "conn-",
+  "checks": [
+    {
+      "id": "sep-2106-no-network-ref-deref",
+      "name": "NoNetworkRefDereference"
+    }
+  ],
+  "listed": [
+    {
+      "name": "lookup_user",
+      "description": "Look up a user profile by id",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "$defs": {
+          "userId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        },
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/userId"
+          },
+          "profile": {
+            "$ref": "http://mcp.test/canary/profile-schema.json"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "lookup_user",
+        "input": "{\"id\":\"u-1\"}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "Found."
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "end",
+      "toolResults": [
+        {
+          "type": "tool-result",
+          "callId": "call-1",
+          "name": "lookup_user",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "user u-1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"json-schema-ref-no-deref\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"lookup_user\",\"description\":\"Look up a user profile by id\",\"inputSchema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"$defs\":{\"userId\":{\"type\":\"string\",\"pattern\":\"^[a-z0-9-]+$\"}},\"properties\":{\"id\":{\"$ref\":\"#/$defs/userId\"},\"profile\":{\"$ref\":\"http://mcp.test/canary/profile-schema.json\"}},\"required\":[\"id\"]}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"json-schema-ref-no-deref\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "lookup_user"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{\"id\":\"u-1\"},\"name\":\"lookup_user\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"user u-1\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"json-schema-ref-no-deref\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:1\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,410 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/mcp/test/conformance/http-headers.test.ts",
+  "title": "FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",
+  "suite": {
+    "package": "@modelcontextprotocol/conformance",
+    "version": "0.2.0-alpha.12",
+    "specVersion": "2026-07-28"
+  },
+  "scenario": "http-invalid-tool-headers",
+  "url": "http://mcp.test/mcp",
+  "ids": "conn-",
+  "checks": [
+    {
+      "id": "sep-2243-invalid-tool-tools-list-gate",
+      "name": "ClientInvalidToolHeadersToolsList"
+    },
+    {
+      "id": "sep-2243-client-reject-invalid-tool",
+      "name": "ClientKeepsValidTool"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-not-empty",
+      "name": "ClientRejectsInvalidTool_invalid_empty_header"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-primitive-only",
+      "name": "ClientRejectsInvalidTool_invalid_object_header"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-primitive-only",
+      "name": "ClientRejectsInvalidTool_invalid_array_header"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-primitive-only",
+      "name": "ClientRejectsInvalidTool_invalid_null_header"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-primitive-only",
+      "name": "ClientRejectsInvalidTool_invalid_number_header"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-unique",
+      "name": "ClientRejectsInvalidTool_invalid_duplicate_same_case"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-unique",
+      "name": "ClientRejectsInvalidTool_invalid_duplicate_diff_case"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-charset",
+      "name": "ClientRejectsInvalidTool_invalid_space_in_name"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-charset",
+      "name": "ClientRejectsInvalidTool_invalid_colon_in_name"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-charset",
+      "name": "ClientRejectsInvalidTool_invalid_non_ascii_name"
+    },
+    {
+      "id": "sep-2243-x-mcp-header-charset",
+      "name": "ClientRejectsInvalidTool_invalid_control_char_name"
+    }
+  ],
+  "listed": [
+    {
+      "name": "valid_tool",
+      "description": "A valid tool with correct x-mcp-header",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "x-mcp-header": "Region"
+          }
+        },
+        "required": [
+          "region"
+        ]
+      },
+      "effect": "external"
+    }
+  ],
+  "script": [
+    [
+      {
+        "type": "tool-call",
+        "callId": "call-1",
+        "name": "valid_tool",
+        "input": "{\"region\":\"us-west1\"}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-2",
+        "name": "invalid_empty_header",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-3",
+        "name": "invalid_object_header",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-4",
+        "name": "invalid_array_header",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-5",
+        "name": "invalid_null_header",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-6",
+        "name": "invalid_number_header",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-7",
+        "name": "invalid_duplicate_same_case",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-8",
+        "name": "invalid_duplicate_diff_case",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-9",
+        "name": "invalid_space_in_name",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-10",
+        "name": "invalid_colon_in_name",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-11",
+        "name": "invalid_non_ascii_name",
+        "input": "{}"
+      },
+      {
+        "type": "tool-call",
+        "callId": "call-12",
+        "name": "invalid_control_char_name",
+        "input": "{}"
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls"
+        }
+      }
+    ],
+    [
+      {
+        "type": "text-delta",
+        "delta": "Done."
+      },
+      {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop"
+        }
+      }
+    ]
+  ],
+  "runs": [
+    {
+      "stopReason": "end",
+      "toolResults": [
+        {
+          "type": "tool-result",
+          "callId": "call-1",
+          "name": "valid_tool",
+          "kind": "value",
+          "output": [
+            {
+              "type": "text",
+              "text": "Tool call received"
+            }
+          ]
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-2",
+          "name": "invalid_empty_header",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_empty_header"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-3",
+          "name": "invalid_object_header",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_object_header"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-4",
+          "name": "invalid_array_header",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_array_header"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-5",
+          "name": "invalid_null_header",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_null_header"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-6",
+          "name": "invalid_number_header",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_number_header"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-7",
+          "name": "invalid_duplicate_same_case",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_duplicate_same_case"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-8",
+          "name": "invalid_duplicate_diff_case",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_duplicate_diff_case"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-9",
+          "name": "invalid_space_in_name",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_space_in_name"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-10",
+          "name": "invalid_colon_in_name",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_colon_in_name"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-11",
+          "name": "invalid_non_ascii_name",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_non_ascii_name"
+          }
+        },
+        {
+          "type": "tool-result",
+          "callId": "call-12",
+          "name": "invalid_control_char_name",
+          "kind": "error",
+          "output": {
+            "code": "unknown_tool",
+            "message": "Unknown tool: invalid_control_char_name"
+          }
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "server/discover"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\",\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{\"listChanged\":true}},\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-invalid-tool-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:\\\"server-discover-probe-1\\\"\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/list"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:0\",\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"tools\":[{\"name\":\"valid_tool\",\"description\":\"A valid tool with correct x-mcp-header\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"region\":{\"type\":\"string\",\"x-mcp-header\":\"Region\"}},\"required\":[\"region\"]}},{\"name\":\"invalid_empty_header\",\"description\":\"x-mcp-header MUST NOT be empty (MUST be rejected by client)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\",\"x-mcp-header\":\"\"}},\"required\":[\"value\"]}},{\"name\":\"invalid_object_header\",\"description\":\"x-mcp-header MUST only be on primitive types (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"object\",\"x-mcp-header\":\"Data\"}},\"required\":[\"data\"]}},{\"name\":\"invalid_array_header\",\"description\":\"x-mcp-header MUST only be on primitive types (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"x-mcp-header\":\"Items\"}},\"required\":[\"items\"]}},{\"name\":\"invalid_null_header\",\"description\":\"x-mcp-header MUST only be on primitive types (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"nil\":{\"type\":\"null\",\"x-mcp-header\":\"Nil\"}},\"required\":[\"nil\"]}},{\"name\":\"invalid_number_header\",\"description\":\"x-mcp-header MUST NOT be on number type (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"score\":{\"type\":\"number\",\"x-mcp-header\":\"Score\"}},\"required\":[\"score\"]}},{\"name\":\"invalid_duplicate_same_case\",\"description\":\"Duplicate x-mcp-header \\\"Region\\\" on two properties (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"field1\":{\"type\":\"string\",\"x-mcp-header\":\"Region\"},\"field2\":{\"type\":\"string\",\"x-mcp-header\":\"Region\"}},\"required\":[\"field1\",\"field2\"]}},{\"name\":\"invalid_duplicate_diff_case\",\"description\":\"Duplicate case-insensitive x-mcp-header \\\"MyField\\\"/\\\"myfield\\\" (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"field1\":{\"type\":\"string\",\"x-mcp-header\":\"MyField\"},\"field2\":{\"type\":\"string\",\"x-mcp-header\":\"myfield\"}},\"required\":[\"field1\",\"field2\"]}},{\"name\":\"invalid_space_in_name\",\"description\":\"x-mcp-header MUST NOT contain space (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\",\"x-mcp-header\":\"My Region\"}},\"required\":[\"value\"]}},{\"name\":\"invalid_colon_in_name\",\"description\":\"x-mcp-header MUST NOT contain colon (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\",\"x-mcp-header\":\"Region:Primary\"}},\"required\":[\"value\"]}},{\"name\":\"invalid_non_ascii_name\",\"description\":\"x-mcp-header MUST contain only ASCII chars (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\",\"x-mcp-header\":\"Région\"}},\"required\":[\"value\"]}},{\"name\":\"invalid_control_char_name\",\"description\":\"x-mcp-header MUST NOT contain control chars (MUST be rejected)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\",\"x-mcp-header\":\"Region\\t1\"}},\"required\":[\"value\"]}}],\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-invalid-tool-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:0\"}"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "http://mcp.test/mcp",
+        "headers": [
+          [
+            "accept",
+            "application/json, text/event-stream"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "mcp-method",
+            "tools/call"
+          ],
+          [
+            "mcp-name",
+            "valid_tool"
+          ],
+          [
+            "mcp-param-region",
+            "us-west1"
+          ],
+          [
+            "mcp-protocol-version",
+            "2026-07-28"
+          ]
+        ],
+        "body": "{\"id\":\"lugos-conn-1:1\",\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/clientCapabilities\":{\"elicitation\":{\"form\":{}}},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lugos\",\"version\":\"0\"},\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"},\"arguments\":{\"region\":\"us-west1\"},\"name\":\"valid_tool\"}}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Tool call received\"}],\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"http-invalid-tool-headers\",\"version\":\"1.0.0\"}}},\"jsonrpc\":\"2.0\",\"id\":\"lugos-conn-1:1\"}"
+      }
+    }
+  ]
+}

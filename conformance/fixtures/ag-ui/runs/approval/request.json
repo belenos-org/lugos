@@ -1,0 +1,1 @@
+{"body":"{\"threadId\":\"t1\",\"runId\":\"r1-resume\",\"messages\":[],\"tools\":[],\"context\":[],\"resume\":[{\"interruptId\":\"writer-3\",\"status\":\"resolved\",\"payload\":{\"answer\":\"approved\"}}]}","headers":[["accept","text/event-stream"],["content-type","application/json"],["x-actor","editor"]],"method":"POST","path":"/agents/writer/runs"}

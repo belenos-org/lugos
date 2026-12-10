@@ -1,0 +1,412 @@
+{
+  "source": {
+    "repository": "https://github.com/a2ui-project/a2ui",
+    "path": "conformance/core/validator_v1_0.yaml",
+    "commit": "90042fa81243302613315edd641c486c3cf0f8fc",
+    "committed": "2026-12-09T23:29:37Z",
+    "retrieved": "2026-12-10",
+    "sha256": "eb5ff8f9a7bf6444a31a9a4216e9b3202ded86197802a0c1a067e3a4b9cdc304",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2024 Google LLC"
+  },
+  "adaptation": [
+    "Kept: the cases whose catalogue is written inline, declares no functions and so fits a closed catalogue (ADR 0024, section 7): five cases, and the first step of test_custom_catalog_1_0, whose later steps send updateComponents alone.",
+    "Each kept step sends createSurface then updateComponents for the same surface; its components are folded into createSurface, since lugos accepts one complete createSurface and nothing else. The YAML is written as JSON; nothing else of the messages or catalogues changes.",
+    "valid is true for a step without expectError. expectError is the suite's own error, kept verbatim; expected maps it to the A2uiError of lugos: the code, and the JSON Pointer of the faulty place when the suite names it (slots[1] becomes /0/createSurface/components/0/slots/1)."
+  ],
+  "cases": [
+    {
+      "name": "test_custom_catalog_1_0",
+      "step": 0,
+      "description": "Tests component property schema validation in v1.0 against custom catalog schema.",
+      "catalog": {
+        "catalogId": "custom",
+        "components": {
+          "Canvas": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Canvas"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "children"]
+          },
+          "Chart": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Chart"
+              },
+              "chartType": {
+                "enum": ["doughnut", "pie"]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": ["component"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "custom",
+            "components": [
+              {
+                "id": "root",
+                "component": "Canvas",
+                "children": ["c1", "c2"]
+              },
+              {
+                "id": "c1",
+                "component": "Chart",
+                "chartType": "doughnut",
+                "title": "Chart 1"
+              },
+              {
+                "id": "c2",
+                "component": "Chart",
+                "chartType": "pie",
+                "title": "Chart 2"
+              }
+            ]
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "test_v10_topology_component_id_array_dangling_reference_error",
+      "step": 0,
+      "description": "Tests that every item of an array property whose items are ComponentId is a child reference, whatever the property is called, so an item naming no component fails validation in v1.0 strict mode even when no other item names one.",
+      "catalog": {
+        "catalogId": "custom",
+        "components": {
+          "Stack": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Stack"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "slots"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "custom",
+            "components": [
+              {
+                "id": "root",
+                "component": "Stack",
+                "slots": ["missing_slot"]
+              }
+            ]
+          }
+        }
+      ],
+      "valid": false,
+      "expectError": {
+        "category": "ValidationError",
+        "message": "missing_slot"
+      },
+      "expected": {
+        "code": "VALIDATION_FAILED",
+        "path": "/0/createSurface/components/0/slots/0"
+      }
+    },
+    {
+      "name": "test_v10_topology_component_id_array_child_reachable",
+      "step": 0,
+      "description": "Tests that a component named in an array property whose items are ComponentId is reachable from the root in v1.0 strict mode, whatever the property is called.",
+      "catalog": {
+        "catalogId": "custom",
+        "components": {
+          "Stack": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Stack"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "slots"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "custom",
+            "components": [
+              {
+                "id": "root",
+                "component": "Stack",
+                "slots": ["first"]
+              },
+              {
+                "id": "first",
+                "component": "Stack",
+                "slots": []
+              }
+            ]
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "test_v10_topology_component_id_array_partial_dangling_reference_error",
+      "step": 0,
+      "description": "A property declared as an array of ComponentId directly (an array whose items are a ComponentId $ref, not a ChildList) is read as a list of child references. With one held and one missing item, the missing item is reported as a dangling reference at its index in v1.0 strict mode.",
+      "catalog": {
+        "catalogId": "custom",
+        "components": {
+          "Stack": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Stack"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "slots"]
+          },
+          "Label": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Label"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["component", "text"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "custom",
+            "components": [
+              {
+                "id": "root",
+                "component": "Stack",
+                "slots": ["held", "missing"]
+              },
+              {
+                "id": "held",
+                "component": "Label",
+                "text": "held"
+              }
+            ]
+          }
+        }
+      ],
+      "valid": false,
+      "expectError": {
+        "category": "ValidationError",
+        "message": "references non-existent component 'missing' in field 'slots[1]'"
+      },
+      "expected": {
+        "code": "VALIDATION_FAILED",
+        "path": "/0/createSurface/components/0/slots/1"
+      }
+    },
+    {
+      "name": "test_v10_topology_component_id_array_circular_reference_error",
+      "step": 0,
+      "description": "A property declared as an array of ComponentId directly (an array whose items are a ComponentId $ref, not a ChildList) is read as a list of child references, so a cycle through it is detected in v1.0 strict mode.",
+      "catalog": {
+        "catalogId": "custom",
+        "components": {
+          "Stack": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Stack"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "slots"]
+          },
+          "Label": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Label"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["component", "text"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "custom",
+            "components": [
+              {
+                "id": "root",
+                "component": "Stack",
+                "slots": ["loop_a"]
+              },
+              {
+                "id": "loop_a",
+                "component": "Stack",
+                "slots": ["loop_b"]
+              },
+              {
+                "id": "loop_b",
+                "component": "Stack",
+                "slots": ["loop_a"]
+              }
+            ]
+          }
+        }
+      ],
+      "valid": false,
+      "expectError": {
+        "category": "ValidationError",
+        "message": "Circular reference detected"
+      },
+      "expected": {
+        "code": "VALIDATION_FAILED"
+      }
+    },
+    {
+      "name": "test_v10_uax31_astral_plane_identifier_accepted",
+      "step": 0,
+      "description": "Tests that an astral-plane UAX",
+      "catalog": {
+        "catalogId": "astral_v10",
+        "components": {
+          "Stack": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "Stack"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "common_types.json#/$defs/ComponentId"
+                }
+              }
+            },
+            "required": ["component", "children"]
+          },
+          "𝑥Label": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "component": {
+                "const": "𝑥Label"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["component", "text"]
+          }
+        }
+      },
+      "messages": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "s1",
+            "catalogId": "astral_v10",
+            "components": [
+              {
+                "id": "root",
+                "component": "Stack",
+                "children": ["𝑥Label"]
+              },
+              {
+                "id": "𝑥Label",
+                "component": "𝑥Label",
+                "text": "Astral plane"
+              }
+            ]
+          }
+        }
+      ],
+      "valid": true
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "pin": "056c8083",
+  "version": 1,
+  "source": "packages/a2ui/src/domain/json.ts",
+  "rule": "/^[\\p{XID_Start}_][\\p{XID_Continue}]*$/u",
+  "cases": [
+    {
+      "id": "root",
+      "accepted": true,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": []
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "_a",
+      "accepted": true,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  "_a"
+                ]
+              },
+              {
+                "id": "_a",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "é1",
+      "accepted": true,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  "é1"
+                ]
+              },
+              {
+                "id": "é1",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "1a",
+      "accepted": false,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  "1a"
+                ]
+              },
+              {
+                "id": "1a",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "ids",
+          "path": "/0/createSurface/components/1/id",
+          "message": "the id 1a is not an identifier"
+        }
+      ]
+    },
+    {
+      "id": "a-b",
+      "accepted": false,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  "a-b"
+                ]
+              },
+              {
+                "id": "a-b",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "ids",
+          "path": "/0/createSurface/components/1/id",
+          "message": "the id a-b is not an identifier"
+        }
+      ]
+    },
+    {
+      "id": "",
+      "accepted": false,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  ""
+                ]
+              },
+              {
+                "id": "",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        {
+          "code": "VALIDATION_FAILED",
+          "surfaceId": "ids",
+          "path": "/0/createSurface/components/1/id",
+          "message": "the id  is not an identifier"
+        }
+      ]
+    },
+    {
+      "id": "𐥀",
+      "unicode": "17.0",
+      "codePoint": "U+10940",
+      "accepted": true,
+      "payload": [
+        {
+          "version": "1.0",
+          "createSurface": {
+            "surfaceId": "ids",
+            "catalogId": "urn:lugos:test:reader",
+            "components": [
+              {
+                "id": "root",
+                "component": "Card",
+                "children": [
+                  "𐥀"
+                ]
+              },
+              {
+                "id": "𐥀",
+                "component": "Text",
+                "text": "Hello"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
