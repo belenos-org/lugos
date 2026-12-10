@@ -188,7 +188,7 @@ for (const runId of ['run-1', 'run-2', 'run-3']) {
 
 // The database holds envelopes; each names the key that sealed it.
 const kids = (await database.load('thread-1', { last: 10 }, acme)).map(
-  ({ input }) => (JSON.parse(input) as { kid: string }).kid,
+  ({ input }) => (JSON.parse(String(input)) as { kid: string }).kid,
 )
 console.log(kids) // [ 'acme-1', 'acme-1', 'acme-2' ]
 // Every exchange still opens, whichever key sealed it.

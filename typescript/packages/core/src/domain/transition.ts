@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 
-import { outputAllowance } from './budget.ts'
+import { MEDIA_TOKENS, outputAllowance } from './budget.ts'
+import { inputParts } from './content.ts'
 import type { ApprovalRequest, Approvals, Decision, Elicitation } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import { isJsonValue } from './json.ts'
-import type { AssistantMessage, Message } from './messages.ts'
+import type { AssistantMessage, ContentPart, Message } from './messages.ts'
 import type { ModelRequest, ModelStreamPart, PreparedRequest } from './model-call.ts'
-import { jsonByteLength, requestByteLength, requestBytes } from './model-call.ts'
+import { messageLength, requestByteLength, requestBytes } from './model-call.ts'
 import type {
   CheckpointPoint,
   ConversationExchange,
@@ -80,10 +81,15 @@ export type LoopInput =
 
 /**
  * How the shell's run of one tool call ended: validation, then execution, with the sum of the
- * usage the tool reported, if any.
+ * usage the tool reported, if any. `attached` is tool content, its parts already checked.
  */
 export type ToolOutcome = (
   | { readonly type: 'returned'; readonly value: JsonValue }
+  | {
+      readonly type: 'attached'
+      readonly value: JsonValue
+      readonly content: readonly ContentPart[]
+    }
   | { readonly type: 'threw'; readonly error: SerializableError }
   | { readonly type: 'coded'; readonly code: ToolErrorCode; readonly message: string }
   | { readonly type: 'invalid'; readonly issues: readonly string[] }
@@ -108,7 +114,10 @@ export type JournalEntry = {
   /** The approval that allowed this attempt: the `requestId` of an approved unknown-outcome request. */
   readonly attempt?: string
   /** Absent while the tool call's outcome is unknown. */
-  readonly outcome?: Extract<ToolOutcome, { readonly type: 'returned' | 'coded' | 'threw' }>
+  readonly outcome?: Extract<
+    ToolOutcome,
+    { readonly type: 'returned' | 'attached' | 'coded' | 'threw' }
+  >
 }
 
 /** How a run ended: its stop reason, with its output as JSON data for `end`, or its error. */
@@ -397,7 +406,9 @@ function nextCall(state: RunState, prepared: PreparedRequest = state) {
     responseFormat: state.format,
   }
   const inputTokens =
-    prepared === state ? requestBytes(input, state.messageBytes) : requestByteLength(input)
+    prepared === state
+      ? requestBytes(input, state.messageBytes)
+      : requestByteLength(input, { mediaTokens: mediaTokens(state) })
   const allowed = outputAllowance(state.budget, state.usage, inputTokens)
   if (allowed < 1) return undefined
   const bounded = Number.isFinite(allowed)
@@ -673,9 +684,12 @@ function withFeedback(state: RunState, feedback: string): RunState {
 }
 
 function withMessage(state: RunState, message: Message): RunState {
-  const messageBytes = state.messageBytes + jsonByteLength(message)
+  const messageBytes = state.messageBytes + messageLength(message, mediaTokens(state))
   return { ...state, messages: [...state.messages, message], messageBytes }
 }
+
+/** What the input bound counts for each media part of the run. */
+const mediaTokens = (state: RunState) => state.budget.mediaTokens ?? MEDIA_TOKENS
 
 /** A denial becomes a denied result; guidance becomes the result's value. */
 function decidedResult(call: ToolCall, decision: Decision): ToolResult {
@@ -824,20 +838,26 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
     })
   }
   const editedInput = state.edits[call.callId]
+  const output = (value: JsonValue) =>
+    editedInput === undefined ? value : { editedInput, output: value }
+  const { callId, name } = call
+  // The end tool's value is the run's output, which is JSON: tool content cannot be one.
   const result: ToolResult =
-    outcome.type === 'returned'
-      ? {
-          callId: call.callId,
-          name: call.name,
-          kind: 'value',
-          output:
-            editedInput === undefined ? outcome.value : { editedInput, output: outcome.value },
-        }
-      : outcome.type === 'coded'
-        ? errorResult(call, outcome.code, outcome.message)
-        : outcome.type === 'threw'
-          ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
-          : errorResult(call, 'input_invalid', `Invalid input: ${outcome.issues.join('; ')}`)
+    outcome.type === 'attached'
+      ? name === state.endOn
+        ? errorResult(
+            call,
+            'tool_failed',
+            'the end tool cannot return tool content: the run output is JSON',
+          )
+        : { callId, name, kind: 'content', output: output(outcome.value), content: outcome.content }
+      : outcome.type === 'returned'
+        ? { callId, name, kind: 'value', output: output(outcome.value) }
+        : outcome.type === 'coded'
+          ? errorResult(call, outcome.code, outcome.message)
+          : outcome.type === 'threw'
+            ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
+            : errorResult(call, 'input_invalid', `Invalid input: ${outcome.issues.join('; ')}`)
   // Only a value the end tool returned can end the run; `afterTool` still decides last.
   const end = outcome.type === 'returned' && call.name === state.endOn && { value: outcome.value }
   if (!state.hooks.includes('afterTool')) {
@@ -938,17 +958,21 @@ function errorResult(call: ToolCall, code: ToolErrorCode, message: string): Tool
 
 /**
  * Places the loaded exchanges after the system message and before the run's input: a user
- * message, then an assistant message holding a string output as is, any other as its JSON text.
+ * message holding a text input as one text part and parts as they are, then an assistant message
+ * holding a string output as is, any other as its JSON text.
  */
 function withHistory(state: RunState, exchanges: readonly ConversationExchange[]): RunState {
   const history = exchanges.flatMap(({ input, output }): Message[] => {
     const answer = typeof output === 'string' ? output : JSON.stringify(output)
     return [
-      { role: 'user', content: [{ type: 'text', text: input }] },
+      { role: 'user', content: inputParts(input) },
       { role: 'assistant', content: [{ type: 'text', text: answer }] },
     ]
   })
-  const messageBytes = history.reduce((sum, each) => sum + jsonByteLength(each), state.messageBytes)
+  const messageBytes = history.reduce(
+    (sum, each) => sum + messageLength(each, mediaTokens(state)),
+    state.messageBytes,
+  )
   return { ...state, messages: state.messages.toSpliced(-1, 0, ...history), messageBytes }
 }
 

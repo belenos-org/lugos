@@ -31,6 +31,13 @@ const M17 =
 const M16 =
   'the frozen references of lugos-602 name the layout of ADR 0019 (M16 T10; decisions, 7 Dec, "M16 evidence amendments")'
 
+/** The reason of the M20 T2 amendments (ADR 0025 §10; FR-MED22). */
+const M20_T2_TESTS =
+  'M20 T2 (lugos-8b2.2): a user part may be an image or a file part; the core media tests join existing acceptance files, since a new one would break the 26 files of FR-LANG5 (decisions, 10 Dec, "Maintainer: M20 approved" and "(agent) M20 T2 (`lugos-8b2.2`)")'
+/** The reason of the ag-ui usage test's amendment, which only M20 T2 may make, under this row. */
+const M20_AG_UI =
+  'a user part may be an image or a file part, so the test reads text parts only (M20 T2; decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)")'
+
 /** Files whose change only adds lines: the lines at `5fedb32` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
   'examples/no-side-effects.test.ts': 'imports @lugos/context with the other packages',
@@ -38,12 +45,16 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-CTX0 or ADR 0016 §13 gives. */
 const AMENDED: Record<string, string> = {
+  'packages/core/test/acceptance/conversation.test.ts': `an exchange input is a RunInput, read as a string; and FR-MED10 added; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/text-run.test.ts': `FR-MED1 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/answers-and-tool-errors.test.ts': `FR-MED9 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/interrupt-resume.test.ts': `FR-MED14 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts': M20_AG_UI,
   'packages/provider-http/test/conformance/responses-live-replay.test.ts':
     'the live-m7 replays report cacheWriteInputTokens 0 (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`)',
   'examples/guides.test.ts': `FR-GD1, amended to 15 guides (decisions, 3 Dec, "M13 T5"), then 16 (decisions, 3 Dec, "M14 T2"); and ${M17}`,
   'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 15 (decisions, 3 Dec, "M13 T5"); and ${M16}; and ${M17}`,
-  'scripts/test/size.test.ts':
-    'the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03)',
+  'scripts/test/size.test.ts': `the context target (ADR 0016 §1) and the tools target 600 (ADR 0016, amendment of 2026-12-03); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS})`,
   'scripts/test/licences.test.ts': 'package count 14 to 15 (ADR 0016 §13)',
   'scripts/test/pack.test.ts': `package count 14 to 15 (ADR 0016 §13); and ${M17}`,
   'scripts/test/pack/smoke.test.ts': `package list and count 14 to 15 (ADR 0016 §13); and ${M17}`,

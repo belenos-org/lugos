@@ -7,6 +7,7 @@
 import type { JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
 import { withProviderData } from './placement.ts'
 import type { JsonObject } from './request.ts'
+import { partText } from './request.ts'
 
 /** The API version this mapping speaks, sent as `anthropic-version`. */
 export const MESSAGES_VERSION = '2026-10-21'
@@ -50,7 +51,7 @@ function messagesOf(message: Message, source: string): JsonObject[] {
       return [
         {
           role: 'user',
-          content: message.content.map((part) => ({ type: 'text', text: part.text })),
+          content: message.content.map((part) => ({ type: 'text', text: partText(part) })),
         },
       ]
     case 'assistant': {

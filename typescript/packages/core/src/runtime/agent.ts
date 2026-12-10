@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: CECILL-C
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { Budget } from '../domain/budget.ts'
+import { inputParts, partsProblem } from '../domain/content.ts'
 import type { ApprovalAnswer, ApprovalRequest, Approvals, HookName } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
 import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import { isJsonObject, isJsonValue } from '../domain/json.ts'
-import type { Message } from '../domain/messages.ts'
+import type { Message, RunInput } from '../domain/messages.ts'
 import type { ResponseFormat, ToolChoice } from '../domain/model-call.ts'
 import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
@@ -84,8 +85,11 @@ export type RunOptions<Context = unknown> = {
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown, Output = unknown> {
   readonly name: string
-  /** Takes an input, or `undefined` with `options.resume`. */
-  run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output>
+  /**
+   * Takes an input, a text or the parts of the user message, or `undefined` with
+   * `options.resume`. A faulty part throws `LugosConfigError` naming its index and rule.
+   */
+  run(input: RunInput | undefined, options?: RunOptions<Context>): RunHandle<Output>
 }
 
 /** How the runs of an agent check and type their output; a fresh one per run. */
@@ -166,13 +170,14 @@ function build<Context, Output>(
       `maxParallelTools must be a positive integer, not ${maxParallelTools}`,
     )
   }
-  const { maxSteps, maxInputTokens = 0, maxOutputTokens = 0 } = budget
+  const { maxSteps, maxInputTokens = 0, maxOutputTokens = 0, mediaTokens = 0 } = budget
   if (!Number.isInteger(maxSteps) || maxSteps < 1) {
     throw new LugosConfigError(`maxSteps must be a positive integer, not ${maxSteps}`)
   }
   for (const [limit, tokens] of [
     ['maxInputTokens', maxInputTokens],
     ['maxOutputTokens', maxOutputTokens],
+    ['mediaTokens', mediaTokens],
   ] as const) {
     if (!Number.isInteger(tokens) || tokens < 0) {
       throw new LugosConfigError(`${limit} must be a non-negative integer, not ${tokens}`)
@@ -210,7 +215,7 @@ function build<Context, Output>(
 
   return Object.freeze({
     name,
-    run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output> {
+    run(input: RunInput | undefined, options?: RunOptions<Context>): RunHandle<Output> {
       const {
         resume,
         approvals = {},
@@ -228,7 +233,9 @@ function build<Context, Output>(
       if (resume === undefined) {
         if (input === undefined)
           throw new LugosConfigError('run needs an input or a state to resume')
-        const messages: Message[] = [{ role: 'user', content: [{ type: 'text', text: input }] }]
+        const problem = typeof input === 'string' ? undefined : partsProblem(input, 'run input')
+        if (problem !== undefined) throw new LugosConfigError(problem)
+        const messages: Message[] = [{ role: 'user', content: inputParts(input) }]
         if (instructions !== undefined) messages.unshift({ role: 'system', content: instructions })
         if (conversation && !conversation.id)
           throw new LugosConfigError('a new run with a conversation needs a conversation.id')

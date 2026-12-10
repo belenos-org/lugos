@@ -3,7 +3,8 @@
 // The evidence of M20 (ADR 0025). FR-MED0: the pin window holds M20 entries only once M19 is done;
 // each entry is an M20 task under the maintainer's row approving M20 (or, for T9 and T10, the row
 // accepting M19; for T11, the row on M20's core size, the ag-ui usage test and T11, the only row
-// T2's change to that ag-ui test may cite); nothing under `python/`, `rust/` or
+// T2's change to that ag-ui test may cite; T2's change to the wire-keys test cites the row letting
+// it add `content` to the keys of `ToolResult`); nothing under `python/`, `rust/` or
 // `conformance/corpus/` differs from M20's base `b4e3018d`, whose tracked files' SHA-256 the
 // fixture `m20-base-b4e3018d.json` holds (captured with `git show`); `conformance/pin.json` still
 // names `311895a3`. FR-MED22 (Beads `lugos-5qx`): the files M20 may change, file by file, and
@@ -44,6 +45,7 @@ const BASE = 'scripts/test/fixtures/m20-base-b4e3018d.json'
 const APPROVED = 'Maintainer: M20 approved'
 const ACCEPTED = 'Maintainer: M19 accepted'
 const AMENDMENT = 'Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)'
+const WIRE_KEYS = 'Maintainer: M20 T2 may add `content` to the wire keys of `ToolResult` (FR-LANG4)'
 const ROW_DATE = '10 Dec'
 /** An M20 task, with its number. */
 const TASK = /^M20 T(\d+)\b/
@@ -75,6 +77,7 @@ const GRANTED: Readonly<Record<string, { readonly task: string; readonly decisio
     task: 'M20 T2',
     decision: AMENDMENT,
   },
+  'scripts/test/conformance/wire-keys.test.ts': { task: 'M20 T2', decision: WIRE_KEYS },
 }
 /** The rows an M20 task's window entry may cite, by task number (any other: `APPROVED` alone). */
 const ROWS: Readonly<Record<string, readonly string[]>> = {
@@ -510,6 +513,19 @@ describe('M20 evidence', () => {
       `packages/provider-http/src/transport/x.ts: M20 T11 cites decisions, 10 Dec, "${ACCEPTED}", not "${APPROVED}" or "${AMENDMENT}"`,
       `packages/core/src/x.ts: M20 T2 cites decisions, 10 Dec, "${AMENDMENT}", not "${APPROVED}"`,
       `packages/otel/src/x.ts: M20 T4 cites decisions, 10 Dec, "${AMENDMENT}", not "${APPROVED}"`,
+    ])
+
+    // The row "Maintainer: M20 T2 may add `content` to the wire keys of `ToolResult` (FR-LANG4)"
+    // (10 Dec): the wire-keys gate test only as T2's under that row.
+    expect(
+      decisions.split('\n').some((line) => line.startsWith(`| 10 Dec | **${WIRE_KEYS}.**`)),
+    ).toBe(true)
+    const wireKeys = 'scripts/test/conformance/wire-keys.test.ts'
+    const keyed = { task: 'M20 T2 (lugos-8b2.2)', date: ROW_DATE, decision: WIRE_KEYS }
+    expect(windowProblems({ [wireKeys]: [keyed] }, REAL)).toEqual([])
+    expect(windowProblems({ [wireKeys]: [t2, { ...keyed, task: 'M20 T3' }] }, REAL)).toEqual([
+      `${wireKeys}: M20 T2 cites decisions, 10 Dec, "${APPROVED}", not "${WIRE_KEYS}"`,
+      `${wireKeys}: FR-MED22 lets M20 T2 change it under "${WIRE_KEYS}", not M20 T3`,
     ])
 
     // A changed suite-held test without an AMENDED row: a package test and a gate test, each

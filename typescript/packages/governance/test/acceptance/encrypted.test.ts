@@ -266,6 +266,7 @@ describe('encrypted stores', () => {
         return { ...entry, outcome: { ...outcome, value: mask(outcome.value) } }
       if (outcome.type === 'coded')
         return { ...entry, outcome: { ...outcome, message: mask(outcome.message) } }
+      if (outcome.type === 'attached') throw new Error('these runs return no tool content')
       return {
         ...entry,
         outcome: { ...outcome, error: { ...outcome.error, message: mask(outcome.error.message) } },

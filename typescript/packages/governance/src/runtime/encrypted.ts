@@ -13,7 +13,7 @@ import type {
   RunRecord,
   SerializedRunState,
 } from '@lugos/core'
-import { LugosError } from '@lugos/core'
+import { LugosConfigError, LugosError } from '@lugos/core'
 import type { ApprovalRecordOf, RunRecordOf, Scope, StoredRunOf } from '../domain/stores.ts'
 import { open, type Place, seal } from './cipher.ts'
 import type { KeyRing } from './keys.ts'
@@ -103,6 +103,9 @@ export function encrypted(
     },
     async append(conversationId, { runId, input, output }, scope) {
       const box = sealer(keys, 'conversation', scope)
+      // Until the sealing of parts (M20 T4), an input of parts is refused, never stored in clear.
+      if (typeof input !== 'string')
+        throw new LugosConfigError('encrypted seals no input of parts yet')
       const sealed = {
         runId,
         input: await box.text(conversationId, `input:${runId}`, input),
@@ -128,6 +131,8 @@ async function journalEntry(
   if (outcome.type === 'coded') {
     return { ...entry, outcome: { ...outcome, message: await text(field, outcome.message) } }
   }
+  // Until the sealing of tool content (M20 T4), it is refused, never stored in clear.
+  if (outcome.type === 'attached') throw new LugosConfigError('encrypted seals no tool content yet')
   const error = { ...outcome.error, message: await text(field, outcome.error.message) }
   return { ...entry, outcome: { ...outcome, error } }
 }

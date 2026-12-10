@@ -5,13 +5,18 @@ import { describe, expect, it } from 'vitest'
 import type {
   AgentEvent,
   ApprovalAnswer,
+  ContentPart,
   JsonValue,
   Message,
+  Middleware,
+  Save,
   SerializedRunState,
   Tool,
   ToolResult,
 } from '../../src/index.ts'
-import { defineAgent, toolError } from '../../src/index.ts'
+import { defineAgent, toolContent, toolError } from '../../src/index.ts'
+import { PNG_DATA, png } from '../support/media.ts'
+import { savePort } from '../support/save-port.ts'
 import {
   fixedClock,
   schema,
@@ -209,5 +214,122 @@ describe('coded tool errors', () => {
       content: expected.map((result) => ({ type: 'tool-result', ...result })),
     })
     expect(await run.result).toMatchObject({ stopReason: 'end', output: 'Sorry.' })
+  })
+})
+
+// Tool content (M20, ADR 0025 §4): inline parts and a JSON value, a result of kind content.
+/** A tool that returns `value` whatever its input. */
+function returning(name: string, value: unknown, effect: Tool['effect'] = 'read'): Tool {
+  return {
+    name,
+    description: `Returns ${name}.`,
+    inputSchema: { type: 'object' },
+    effect,
+    execute: () => value,
+  }
+}
+
+describe('tool content', () => {
+  it('FR-MED9: given a tool returning toolContent([png], {ok: true}), one returning a part with a url, one with a faulty part, and the end tool returning tool content, when a durable run calls them, then the first result is kind content with output and content, seen by afterTool and journaled as outcome attached, and the url part, the faulty part and the end tool each give tool_failed naming the rule', async () => {
+    const link: ContentPart = {
+      type: 'image',
+      mediaType: 'image/png',
+      url: 'https://example.test/a.png',
+    }
+    const svg = { type: 'image', mediaType: 'image/svg+xml', data: PNG_DATA }
+    const tools = [
+      returning(
+        'snap',
+        toolContent([{ type: 'text', text: 'The chart:' }, png], { ok: true }),
+        'external',
+      ),
+      returning('link', toolContent([link])),
+      // @ts-expect-error: image/svg+xml is not an image media type
+      returning('bad', toolContent([svg])),
+    ]
+    const seen: ToolResult[] = []
+    const watch: Middleware = {
+      afterTool: (_ctx, _call, result) => {
+        seen.push(result)
+        return { kind: 'proceed' }
+      },
+    }
+    const model = scriptedModel([
+      toolTurn([
+        ['c1', 'snap', '{}'],
+        ['c2', 'link', '{}'],
+        ['c3', 'bad', '{}'],
+      ]),
+      textTurn(['done']),
+    ])
+    const durable = savePort()
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools,
+      middleware: [watch],
+      budget: { maxSteps: 2 },
+      ...settings(),
+    })
+    const events = await durable.collect(agent.run('Show me', { durable }))
+    const [snap, url, bad] = results(events)
+
+    const attached: ToolResult = {
+      callId: 'c1',
+      name: 'snap',
+      kind: 'content',
+      output: { ok: true },
+      content: [{ type: 'text', text: 'The chart:' }, png],
+    }
+    expect(snap).toEqual(attached)
+    expect(seen.find((result) => result.name === 'snap')).toEqual(attached)
+    const settles = durable.saves.flatMap(({ save }: { save: Save }) =>
+      save.point === 'settle' ? [save.entry] : [],
+    )
+    expect(settles).toEqual([
+      {
+        key: 'id-1:1:0',
+        outcome: { type: 'attached', value: { ok: true }, content: attached.content },
+      },
+    ])
+    expect(url).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
+    expect(JSON.stringify(url?.output)).toContain('tool content is inline only: part 0 holds a url')
+    expect(bad).toMatchObject({ kind: 'error', output: { code: 'tool_failed' } })
+    expect(JSON.stringify(bad?.output)).toContain(
+      "part 0: an image's mediaType must be image/png, image/jpeg, image/gif or image/webp, not image/svg+xml",
+    )
+    expect(model.requests[1]?.messages.at(-1)).toEqual({
+      role: 'tool',
+      content: [
+        { type: 'tool-result', ...attached },
+        { type: 'tool-result', ...url },
+        { type: 'tool-result', ...bad },
+      ],
+    })
+    expect(events.at(-1)).toMatchObject({ type: 'run.finished', stopReason: 'end' })
+
+    // The end tool's value is the run's JSON output: tool content cannot be one.
+    const ending = scriptedModel([toolTurn([['c1', 'answer', '{}']])])
+    const answering = defineAgent({
+      name: 'a',
+      model: ending,
+      tools: [returning('answer', toolContent([png], 'shot'))],
+      endOn: 'answer',
+      budget: { maxSteps: 1 },
+      ...settings(),
+    })
+    const ended = await collect(answering.run('Answer'))
+    expect(results(ended)).toEqual([
+      {
+        callId: 'c1',
+        name: 'answer',
+        kind: 'error',
+        output: {
+          code: 'tool_failed',
+          message: 'the end tool cannot return tool content: the run output is JSON',
+        },
+      },
+    ])
+    expect(ended.at(-1)).toEqual({ type: 'run.finished', stopReason: 'max_steps' })
   })
 })

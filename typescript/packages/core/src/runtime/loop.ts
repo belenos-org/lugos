@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
+import { partsProblem } from '../domain/content.ts'
 import type { Decision } from '../domain/decision.ts'
 import type { SerializableError } from '../domain/errors.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
@@ -9,7 +10,7 @@ import type { JsonValue } from '../domain/json.ts'
 import { isJsonValue } from '../domain/json.ts'
 import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts'
 import type { RunState } from '../domain/run-state.ts'
-import { isToolElicitation, isToolError } from '../domain/tool-call.ts'
+import { isToolContent, isToolElicitation, isToolError } from '../domain/tool-call.ts'
 import type {
   Command,
   Consult,
@@ -350,6 +351,12 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
           throw new TypeError('the tool asked with a form or a carry JSON cannot carry')
         const asking = { requestId: setup.ids.next(), effect: tool.effect, elicitation }
         return settled({ type: 'approval', ...asking, ...(carry !== undefined && { carry }) })
+      }
+      if (isToolContent(value)) {
+        const problem = partsProblem(value.content, 'tool content')
+        if (problem !== undefined) throw new TypeError(problem)
+        const { content, output } = value
+        return settled({ type: 'attached', value: toJson(output), content })
       }
       if (isToolError(value))
         return settled({ type: 'coded', code: value.code, message: value.message })

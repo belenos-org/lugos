@@ -61,3 +61,40 @@ to `https://elsewhere.example.invalid/v1/<path>` with `redirect: "follow"` and
 `authorization: "Bearer test-key"`. With `redirect: 'error'` passed to every request, the five
 cases pass: no request leaves the base URL's origin and each model call fails with a
 `ProviderError` `provider_error` of status 0, as a network error does.
+
+## Core (T2)
+
+Run input parts, their syntax and URL rules, tool content, conversations, resume and the
+input-token bound with media (ADR 0025 §1 to §9). Each test was run with `bun test <file>` in the
+pinned Bun image against the base, with `toolContent` (returning `{ content, output }`, unbranded),
+`isToolContent` (`false`) and `MEDIA_TOKENS` (`0`) as stubs, so that each failed on its assertion.
+
+FR-MED1, FR-MED9, FR-MED10 and FR-MED14 were first written in a new file,
+`packages/core/test/acceptance/media.test.ts`, and observed red there. A new core acceptance file
+breaks `scripts/test/conformance/events.test.ts` (FR-LANG5 counts 26 core acceptance files, each
+with an event fixture the ports replay), which FR-MED22 does not let M20 change, so the four tests
+moved unchanged into the existing acceptance files below (decisions, 10 Dec, "(agent) M20 T2"),
+and were observed red again there, with the same stubs and `inputParts` wrapping any input in one
+text part as `run` did at the base, each on the assertion its row names.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED1 | `packages/core/test/acceptance/text-run.test.ts` (`FR-MED1:`) | a run input of parts: `run` wrapped any input in one text part | `3a280f69` | `toEqual` on the second request's messages: a user message whose one text part holds the parts array, against the parts in order |
+| FR-MED2 | `packages/core/test/unit/media-input.test.ts` (`FR-MED2:`) | the media-type rules of `partsProblem` | `3a280f69` | `toBeInstanceOf(LugosConfigError)` on the `image/svg+xml` image part: `undefined`, the run went on |
+| FR-MED3 | `packages/core/test/unit/media-input.test.ts` (`FR-MED3:`) | the base64 rule | `3a280f69` | `toBeInstanceOf(LugosConfigError)` on `data: ''`: `undefined` |
+| FR-MED4 | `packages/core/test/unit/media-input.test.ts` (`FR-MED4:`) | the URL, userinfo, data-or-url, empty-list and filename rules | `3a280f69` | `toBeInstanceOf(LugosConfigError)` on the `http:` URL: `undefined` |
+| FR-MED9 | `packages/core/test/acceptance/answers-and-tool-errors.test.ts` (`FR-MED9:`) | `toolContent`'s brand, the `content` kind and the `attached` outcome (stubs) | `3a280f69` | `toEqual` on the first `tool.result`: `kind: 'value'` with `output: { content, output }`, against `kind: 'content'` |
+| FR-MED10 | `packages/core/test/acceptance/conversation.test.ts` (`FR-MED10:`) | an exchange input of parts in `withHistory` | `3a280f69` | `toEqual` on the second run's request: the history's user message a text part holding the parts array, against the parts |
+| FR-MED14 | `packages/core/test/acceptance/interrupt-resume.test.ts` (`FR-MED14:`) | a run input of parts kept through interrupt and resume | `3a280f69` | `toBe` on the JSON of the resumed request's user content: one text part holding the parts, against the parts |
+| FR-MED18 | `packages/core/test/unit/media-input.test.ts` (`FR-MED18:`) | `MEDIA_TOKENS` (stub `0`) and the media rule of `requestByteLength` and of the incremental count | `3a280f69` | `toBe(2000)` on `MEDIA_TOKENS`: `0` |
+
+## Maintainer's wire-keys grant (10 Dec)
+
+The row "Maintainer: M20 T2 may add `content` to the wire keys of `ToolResult` (FR-LANG4)": the
+one gate test T2 may change outside FR-MED22's first list. The cases were added to the existing
+test and run with `bun test scripts/test/m20-evidence.test.ts` in the pinned Bun image, with the
+decisions row already written and before `GRANTED` named the file.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED22 | `scripts/test/m20-evidence.test.ts` (`FR-MED22:`) | the `GRANTED` entry of `scripts/test/conformance/wire-keys.test.ts` | `a74cf380` | `toEqual` on the planted window (the wire-keys test as T2's entry under the new row): `[]` against two problems, "… cites decisions, 10 Dec, "Maintainer: M20 T2 may add `content` …", not "Maintainer: M20 approved"" and "… outside the files FR-MED22 lets M20 change" |

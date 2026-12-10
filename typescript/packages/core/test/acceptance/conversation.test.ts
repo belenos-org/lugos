@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type {
   AgentEvent,
+  ContentPart,
   ConversationExchange,
   Message,
   ModelPort,
@@ -12,6 +13,7 @@ import type {
 } from '../../src/index.ts'
 import { defineAgent, LugosConfigError } from '../../src/index.ts'
 import { conversationStore } from '../support/conversation-store.ts'
+import { png } from '../support/media.ts'
 import {
   deferred,
   fixedClock,
@@ -262,7 +264,7 @@ describe('conversations', () => {
       held
         .slice(from)
         .flatMap((exchange) => [
-          text('user', exchange.input),
+          text('user', String(exchange.input)),
           text('assistant', String(exchange.output)),
         ])
     const queries: unknown[] = []
@@ -307,5 +309,39 @@ describe('conversations', () => {
       error: { code: 'conversation_failed' },
     })
     expect(appendEvents.some((event) => event.type === 'run.finished')).toBe(false)
+  })
+})
+
+// A conversation whose run input holds parts (M20, ADR 0025 §5).
+describe('conversations of parts', () => {
+  it('FR-MED10: given a conversation whose first run input holds an image, when the second run starts, then its request holds the first input’s parts before its own input, the store keeps them, and a text exchange is unchanged', async () => {
+    const store = conversationStore()
+    const model = scriptedModel([textTurn(['A chart.']), textTurn(['Rising.']), textTurn(['Hi.'])])
+    const agent = defineAgent({
+      name: 'a',
+      instructions: 'Describe.',
+      model,
+      budget: { maxSteps: 1 },
+      clock: fixedClock(),
+      ids: sequentialIds(),
+    })
+    const first: ContentPart[] = [{ type: 'text', text: 'What is this?' }, png]
+
+    await agent.run(first, { conversation: { store, id: 'c1' } }).result
+    await agent.run('Which trend?', { conversation: { store, id: 'c1' } }).result
+    expect(model.requests[1]?.messages).toEqual([
+      { role: 'system', content: 'Describe.' },
+      { role: 'user', content: first },
+      { role: 'assistant', content: [{ type: 'text', text: 'A chart.' }] },
+      { role: 'user', content: [{ type: 'text', text: 'Which trend?' }] },
+    ])
+    expect(store.exchanges.get('c1')?.map((exchange) => exchange.input)).toEqual([
+      first,
+      'Which trend?',
+    ])
+
+    // A text exchange keeps its string input, and comes back as one text part.
+    await agent.run('Hello', { conversation: { store, id: 'c2' } }).result
+    expect(store.exchanges.get('c2')).toEqual([{ runId: 'id-5', input: 'Hello', output: 'Hi.' }])
   })
 })

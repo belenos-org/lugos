@@ -46,6 +46,13 @@ const M17 =
 const M16 =
   'the frozen references of lugos-602 name the layout of ADR 0019 (M16 T10; decisions, 7 Dec, "M16 evidence amendments")'
 
+/** The reason of the M20 T2 amendments (ADR 0025 §10; FR-MED22). */
+const M20_T2_TESTS =
+  'M20 T2 (lugos-8b2.2): a user part may be an image or a file part; the core media tests join existing acceptance files, since a new one would break the 26 files of FR-LANG5 (decisions, 10 Dec, "Maintainer: M20 approved" and "(agent) M20 T2 (`lugos-8b2.2`)")'
+/** The reason of the ag-ui usage test's amendment, which only M20 T2 may make, under this row. */
+const M20_AG_UI =
+  'a user part may be an image or a file part, so the test reads text parts only (M20 T2; decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)")'
+
 /** Files whose change only adds lines: the lines at `badfabc` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
   'examples/no-side-effects.test.ts':
@@ -54,13 +61,17 @@ const ADDED_ONLY: Record<string, string> = {
 }
 /** Files whose existing assertions changed, each for a reason FR-GOV0 or ADR 0017 §11 gives. */
 const AMENDED: Record<string, string> = {
+  'packages/core/test/acceptance/conversation.test.ts': `an exchange input is a RunInput, read as a string; and FR-MED10 added; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/text-run.test.ts': `FR-MED1 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/answers-and-tool-errors.test.ts': `FR-MED9 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/core/test/acceptance/interrupt-resume.test.ts': `FR-MED14 added, with its imports; ${M20_T2_TESTS}`,
+  'packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts': M20_AG_UI,
   'packages/provider-http/test/conformance/responses-live-replay.test.ts':
     'the live-m7 replays report cacheWriteInputTokens 0 (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`)',
   'examples/guides.test.ts': `FR-GD1, amended to 16 guides in T2 (ADR 0017 §11; decisions, 3 Dec, "M14 T2"); and ${M17}`,
   'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 16 (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M17}`,
   'scripts/test/m13-evidence.test.ts': `the guide count of FR-CTX27 follows the package count, 16, and FR-CTX0 records it (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M17}`,
-  'scripts/test/size.test.ts':
-    'the governance target and the raised testing, hitl and otel targets (ADR 0017 §14 and its amendment)',
+  'scripts/test/size.test.ts': `the governance target and the raised testing, hitl and otel targets (ADR 0017 §14 and its amendment); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS})`,
   'scripts/test/licences.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
   'scripts/test/pack.test.ts': `package list and count 15 to 16 (ADR 0017 §11); and ${M17}`,
   'scripts/test/pack/smoke.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
@@ -78,6 +89,10 @@ const AMENDED: Record<string, string> = {
   'packages/elysia/test/usage/wrap-the-approval-desk.test.ts': M16,
 }
 
+/** The reason of the M20 T2 changes to the core and its snapshot (ADR 0025 §10, FR-MED22). */
+const M20_T2 =
+  'M20 T2 (lugos-8b2.2): content parts, run input, tool content and mediaTokens (ADR 0025 §1 to §9); decisions, 10 Dec, "Maintainer: M20 approved"'
+
 /**
  * FR-GOV1's amendment table (M16 T1; ADR 0020 §1; decisions, 7 Dec, "M16 evidence amendments"):
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
@@ -85,21 +100,55 @@ const AMENDED: Record<string, string> = {
  * M20 (M20 T1; ADR 0025 §10).
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
+  'api/core.d.ts': {
+    sha256: '48e6cfece43beb95b0f5483c0db68fcb0a594151d7bf438c5b25a9c227a6c6c7',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/budget.ts': {
+    sha256: '394af41fc21136cf2ae8a674009c94416fa95664a7da05d22d0cc6f0043f918b',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/content.ts': {
+    sha256: '4d3d64793efa66e87df0608a84c216673d7ae2d8cf0acbb032f696a22c3ac8b6',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/messages.ts': {
+    sha256: '8fc9f75cd3aa7f0b8fc8c3df927b09f000ef33bc6324c8b4a1a96c52c15f5bec',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/model-call.ts': {
+    sha256: 'a8cf9e65106044a1398e3f466894c0cacf5e7ce0259a6f349e31afdc766e13ae',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/run-state.ts': {
+    sha256: '851592dd0fe66199034f6a2850128fbf20a779f985456eee5185be434be1764f',
+    decision: M20_T2,
+  },
+  'packages/core/src/domain/tool-call.ts': {
+    sha256: 'af9940cb3522f7b22122a566068b7c2f16462c495682c771fd26338f5152f5e2',
+    decision: M20_T2,
+  },
+  'packages/core/src/index.ts': {
+    sha256: 'cca7aaa1e33922d4d99bff71a7cbe21c56c30e54f3f88dc85c1078f4be291211',
+    decision: M20_T2,
+  },
+  'packages/core/src/runtime/agent.ts': {
+    sha256: '69ab3e2928dce1be0a9d594c3a8174dea740418eab83ae0117842ed7a51f59c6',
+    decision: M20_T2,
+  },
   'packages/core/src/domain/transition.ts': {
-    sha256: '98116ad09afe9bad8dd7e94e3ed1d53ccedc5061266aede4ac039b230e23b663',
-    decision:
-      'M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"',
+    sha256: 'f1ddabd14a3e48bda4dcae17ca74441d680aa6026179df316df5e9537bbeecf1',
+    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: 'f22a62eab21d1533258601b9672e69ad3b905236f08e2e0a624621da570669ed',
-    decision:
-      'M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"',
+    sha256: 'fa4caff490e0f5e933898feb24db2ce722411662ab3fccb43f1cd43121564f8e',
+    decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}`,
   },
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2229,
-  decision: 'the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction")',
+  lines: 2390,
+  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
 const CORE_LINES_BEFORE_M20 = 2229

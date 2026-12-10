@@ -5,18 +5,32 @@ import type { Usage } from './usage.ts';
 /**
  * The limits of one run. Token limits are totals for the whole run, checked before each model
  * call against the counted usage. lugos computes no money: a cost cap is a `beforeModel` hook.
+ * `mediaTokens` is what the input bound counts for each image or file part (default
+ * `MEDIA_TOKENS`): an estimate, since an image can cost more and a long PDF much more.
  */
 export type Budget = {
     readonly maxSteps: number;
     readonly maxInputTokens?: number;
     readonly maxOutputTokens?: number;
+    readonly mediaTokens?: number;
 };
+/** The input tokens a media part counts for when the budget sets no `mediaTokens`. */
+export declare const MEDIA_TOKENS = 2000;
 /**
  * The output-token bound of a model call whose input bound is `inputBound`: the output tokens
  * left, `Infinity` without an output limit, and 0 when the input bound exceeds the input tokens
  * left. Below 1, the model call must not start.
  */
 export declare function outputAllowance(budget: Budget, used: Usage, inputBound: number): number;
+// domain/content.d.ts
+import type { ContentPart, RunInput } from './messages.ts';
+/** The parts of a user message for a run input: a text is one text part. */
+export declare const inputParts: (input: RunInput) => readonly ContentPart[];
+/**
+ * The first problem of a run input's parts or of tool content, naming the part and its rule, or
+ * `undefined`. Tool content is inline only: a URL there is one the provider would fetch for a tool.
+ */
+export declare function partsProblem(parts: unknown, where: 'run input' | 'tool content'): string | undefined;
 // domain/decision.d.ts
 import type { JsonSchema, JsonValue } from './json.ts';
 import type { Effect, ToolCall } from './tool-call.ts';
@@ -186,6 +200,36 @@ export type TextPart = {
     readonly type: 'text';
     readonly text: string;
 };
+/**
+ * An image, inline as padded base64 `data` or by an absolute `https:` `url` that the provider
+ * fetches; lugos never fetches it. Untrusted content, like every user and tool part. A media part
+ * has no `text`: reading it on a content part gives `undefined`, as code written for text-only
+ * user messages expects.
+ */
+export type ImagePart = {
+    readonly type: 'image';
+    readonly mediaType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
+    readonly text?: never;
+} & ({
+    readonly data: string;
+} | {
+    readonly url: string;
+});
+/** A PDF, inline or by URL as an image part is, with an optional `filename`. */
+export type FilePart = {
+    readonly type: 'file';
+    readonly mediaType: 'application/pdf';
+    readonly filename?: string;
+    readonly text?: never;
+} & ({
+    readonly data: string;
+} | {
+    readonly url: string;
+});
+/** A part of a user message or of tool content: text, or a media part (an image or a file). */
+export type ContentPart = TextPart | ImagePart | FilePart;
+/** What a run starts from: a text, or the parts of its user message. */
+export type RunInput = string | readonly ContentPart[];
 export type ToolCallPart = {
     readonly type: 'tool-call';
 } & ToolCall;
@@ -205,7 +249,7 @@ export type SystemMessage = {
 };
 export type UserMessage = {
     readonly role: 'user';
-    readonly content: readonly TextPart[];
+    readonly content: readonly ContentPart[];
 };
 export type AssistantMessage = {
     readonly role: 'assistant';
@@ -272,14 +316,22 @@ export type ModelStreamPart = ProviderDataPart | {
     readonly requestSent?: boolean;
 };
 /**
- * The UTF-8 byte length of `JSON.stringify(request)` without its signal: the input-token upper
- * bound of a model call.
+ * The input-token bound of a model call, counting bytes and media parts: the UTF-8 byte length of
+ * `JSON.stringify(request)` without its signal, where each image or file part counts `mediaTokens`
+ * (default `MEDIA_TOKENS`) instead of its base64 `data`; a URL part's own bytes still count. Text
+ * stays bytes, conservative for byte-level tokenizers; a media part's count is an estimate.
  */
 export declare function requestByteLength(request: Omit<ModelRequest, 'signal'> & {
     readonly signal?: AbortSignal;
 }): number;
+/** With `mediaTokens`, what each media part counts; the one-argument form fits `requests.map`. */
+export declare function requestByteLength(request: Omit<ModelRequest, 'signal'> & {
+    readonly signal?: AbortSignal;
+}, options: {
+    readonly mediaTokens?: number;
+}): number;
 /**
- * `requestByteLength(request)`, given the sum of the `jsonByteLength` of its messages: they are
+ * `requestByteLength(request)`, given the sum of the `messageLength` of its messages: they are
  * not serialized again, so the work does not grow with the transcript.
  */
 export declare function requestBytes(request: Omit<ModelRequest, 'signal'> & {
@@ -287,6 +339,11 @@ export declare function requestBytes(request: Omit<ModelRequest, 'signal'> & {
 }, messageBytes: number): number;
 /** The UTF-8 byte length of `JSON.stringify(value)`. */
 export declare function jsonByteLength(value: unknown): number;
+/**
+ * A message's share of the input bound: its JSON byte length with the `data` of each media part
+ * left out, plus `mediaTokens` for each media part of a user message or of tool content.
+ */
+export declare function messageLength(message: Message, mediaTokens: number): number;
 // domain/run-result.d.ts
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';
@@ -310,15 +367,15 @@ export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResul
 import type { Budget } from './budget.ts';
 import type { ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
-import type { Message, ProviderDataPart } from './messages.ts';
+import type { Message, ProviderDataPart, RunInput } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
 import type { ToolCall, ToolResult } from './tool-call.ts';
 import type { Command, JournalEntry } from './transition.ts';
 import type { ReportedUsage, Usage } from './usage.ts';
-/** One finished run of a conversation: its input text and its decided output. */
+/** One finished run of a conversation: its input, a text or parts, and its decided output. */
 export type ConversationExchange = {
     readonly runId: string;
-    readonly input: string;
+    readonly input: RunInput;
     readonly output: JsonValue;
 };
 /** The versioned, JSON-safe projection of an interrupted run, from which it resumes. */
@@ -336,10 +393,10 @@ export type SerializedRunState = {
     readonly endOutput?: {
         readonly value: JsonValue;
     };
-    /** The conversation the run belongs to, and its input text, appended when it ends. */
+    /** The conversation the run belongs to, and its input, appended when it ends. */
     readonly conversation?: {
         readonly id: string;
-        readonly input: string;
+        readonly input: RunInput;
     };
     /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
     readonly saved?: {
@@ -367,7 +424,7 @@ export type RunState = {
     readonly agent: string;
     readonly startedAt: number;
     readonly messages: readonly Message[];
-    /** The sum of the `jsonByteLength` of `messages`, kept so that a step's work stays constant. */
+    /** The sum of the `messageLength` of `messages`, kept so that a step's work stays constant. */
     readonly messageBytes: number;
     readonly step: number;
     readonly usage: Usage;
@@ -394,10 +451,10 @@ export type RunState = {
         readonly value: JsonValue;
         readonly index: number;
     };
-    /** The conversation the run belongs to, and its input text, appended when it ends. */
+    /** The conversation the run belongs to, and its input, appended when it ends. */
     readonly conversation?: {
         readonly id: string;
-        readonly input: string;
+        readonly input: RunInput;
     };
     /** The current batch, in call order; a result stays `null` until its tool call settles. */
     readonly batch: readonly ToolCall[];
@@ -441,6 +498,7 @@ export {};
 // domain/tool-call.d.ts
 import type { Elicitation } from './decision.ts';
 import type { JsonValue } from './json.ts';
+import type { ContentPart } from './messages.ts';
 /** What a tool does to the world. */
 export type Effect = 'read' | 'write' | 'external';
 /** One request by the model to run a tool. `input` is the JSON text the model sent, unmodified. */
@@ -450,14 +508,17 @@ export type ToolCall = {
     readonly input: string;
 };
 /**
- * The answer to one tool call: a value, an error or a denial. Always untrusted content.
- * For `error` and `denied`, `output` is a tool error `{ code, message }` sent back to the model.
+ * The answer to one tool call: a value, an error, a denial or tool content. Always untrusted
+ * content. For `error` and `denied`, `output` is a tool error `{ code, message }` sent back to the
+ * model; for `content`, `output` is the JSON value and `content` the parts the tool returned.
  */
 export type ToolResult = {
     readonly callId: string;
     readonly name: string;
-    readonly kind: 'value' | 'error' | 'denied';
+    readonly kind: 'value' | 'error' | 'denied' | 'content';
     readonly output: JsonValue;
+    /** The parts of tool content: set exactly when `kind` is `content`. */
+    readonly content?: readonly ContentPart[];
 };
 /** The code of a tool error. */
 export type ToolErrorCode = 'input_invalid' | 'output_invalid' | 'tool_timeout' | 'tool_failed' | 'unknown_tool' | 'tool_not_offered' | 'denied' | 'tool_outcome_unknown';
@@ -484,13 +545,28 @@ export type ToolElicitation = {
 export declare function toolElicitation(elicitation: Elicitation, carry?: JsonValue): ToolElicitation;
 /** True for a value `toolElicitation` made; a plain object with the same keys is not one. */
 export declare function isToolElicitation(value: unknown): value is ToolElicitation;
+declare const attaches: unique symbol;
+/** Tool content as a tool returns it: inline parts and a JSON value; its brand tells it apart. */
+export type ToolContent = {
+    readonly content: readonly ContentPart[];
+    readonly output: JsonValue;
+    readonly [attaches]: true;
+};
+/**
+ * What a tool returns to give the model text, images or PDFs besides its JSON `output` (default
+ * `null`). Its parts are inline only: a `url` part, a faulty part or tool content from the end tool
+ * gives a `tool_failed` result.
+ */
+export declare function toolContent(content: readonly ContentPart[], output?: JsonValue): ToolContent;
+/** True for a value `toolContent` made; a plain object with the same keys is not one. */
+export declare function isToolContent(value: unknown): value is ToolContent;
 export {};
 // domain/transition.d.ts
 import type { Approvals, Decision, Elicitation } from './decision.ts';
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';
 import type { JsonValue } from './json.ts';
-import type { AssistantMessage } from './messages.ts';
+import type { AssistantMessage, ContentPart } from './messages.ts';
 import type { ModelRequest, ModelStreamPart, PreparedRequest } from './model-call.ts';
 import type { CheckpointPoint, ConversationExchange, RunState, SerializedRunState } from './run-state.ts';
 import type { Effect, ToolCall, ToolErrorCode, ToolResult } from './tool-call.ts';
@@ -572,11 +648,15 @@ export type LoopInput = {
 };
 /**
  * How the shell's run of one tool call ended: validation, then execution, with the sum of the
- * usage the tool reported, if any.
+ * usage the tool reported, if any. `attached` is tool content, its parts already checked.
  */
 export type ToolOutcome = ({
     readonly type: 'returned';
     readonly value: JsonValue;
+} | {
+    readonly type: 'attached';
+    readonly value: JsonValue;
+    readonly content: readonly ContentPart[];
 } | {
     readonly type: 'threw';
     readonly error: SerializableError;
@@ -608,7 +688,7 @@ export type JournalEntry = {
     readonly attempt?: string;
     /** Absent while the tool call's outcome is unknown. */
     readonly outcome?: Extract<ToolOutcome, {
-        readonly type: 'returned' | 'coded' | 'threw';
+        readonly type: 'returned' | 'attached' | 'coded' | 'threw';
     }>;
 };
 /** How a run ended: its stop reason, with its output as JSON data for `end`, or its error. */
@@ -741,6 +821,7 @@ export declare const zeroUsage: Usage;
 export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
+export { MEDIA_TOKENS } from './domain/budget.ts';
 export type { ApprovalAnswer, ApprovalRequest, Approvals, Decision, Elicitation, HookName, } from './domain/decision.ts';
 export type { SerializableError } from './domain/errors.ts';
 export { LugosConfigError, LugosError } from './domain/errors.ts';
@@ -748,14 +829,14 @@ export type { AgentEvent, StopReason } from './domain/events.ts';
 export type { Filter, FilterClause } from './domain/filter.ts';
 export { matchesFilter } from './domain/filter.ts';
 export type { JsonSchema, JsonValue } from './domain/json.ts';
-export type { AssistantMessage, Message, ProviderDataPart, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
+export type { AssistantMessage, ContentPart, FilePart, ImagePart, Message, ProviderDataPart, RunInput, SystemMessage, TextPart, ToolCallPart, ToolMessage, ToolResultPart, UserMessage, } from './domain/messages.ts';
 export type { FinishReason, ModelRequest, ModelStreamPart, PreparedRequest, ResponseFormat, ToolChoice, ToolSpec, } from './domain/model-call.ts';
 export { requestByteLength } from './domain/model-call.ts';
 export type { RunResult } from './domain/run-result.ts';
 export { resultFromEvents } from './domain/run-result.ts';
 export type { CheckpointPoint, ConversationExchange, SerializedRunState, } from './domain/run-state.ts';
-export type { Effect, ToolCall, ToolElicitation, ToolError, ToolErrorCode, ToolResult, } from './domain/tool-call.ts';
-export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts';
+export type { Effect, ToolCall, ToolContent, ToolElicitation, ToolError, ToolErrorCode, ToolResult, } from './domain/tool-call.ts';
+export { isToolContent, isToolElicitation, isToolError, toolContent, toolElicitation, toolError, } from './domain/tool-call.ts';
 export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts';
 export type { ReportedUsage, Usage } from './domain/usage.ts';
 export { addUsage } from './domain/usage.ts';
@@ -1119,6 +1200,7 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import type { Budget } from '../domain/budget.ts';
 import type { Approvals } from '../domain/decision.ts';
 import type { JsonSchema, JsonValue } from '../domain/json.ts';
+import type { RunInput } from '../domain/messages.ts';
 import type { ToolChoice } from '../domain/model-call.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
@@ -1187,8 +1269,11 @@ export type RunOptions<Context = unknown> = {
 /** An immutable agent definition. It holds no run state. */
 export interface Agent<Context = unknown, Output = unknown> {
     readonly name: string;
-    /** Takes an input, or `undefined` with `options.resume`. */
-    run(input: string | undefined, options?: RunOptions<Context>): RunHandle<Output>;
+    /**
+     * Takes an input, a text or the parts of the user message, or `undefined` with
+     * `options.resume`. A faulty part throws `LugosConfigError` naming its index and rule.
+     */
+    run(input: RunInput | undefined, options?: RunOptions<Context>): RunHandle<Output>;
 }
 /**
  * Validates the configuration and returns an agent. It performs no I/O and starts nothing. The

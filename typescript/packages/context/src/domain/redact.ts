@@ -36,7 +36,10 @@ export function redactMessages(messages: readonly Message[], redact: Redact): Me
   return messages.map((message): Message => {
     if (message.role === 'system') return message
     if (message.role === 'user') {
-      const content = message.content.map((part) => ({ ...part, text: redact(part.text, 'user') }))
+      // A media part cannot be scrubbed: it passes unchanged (ADR 0025 §7).
+      const content = message.content.map((part) =>
+        part.type === 'text' ? { ...part, text: redact(part.text, 'user') } : part,
+      )
       return { role: 'user', content }
     }
     if (message.role === 'tool') {

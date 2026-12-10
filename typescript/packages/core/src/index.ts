@@ -3,6 +3,7 @@
 // The public API of @lugos/core. Only what this file exports is public.
 
 export type { Budget } from './domain/budget.ts'
+export { MEDIA_TOKENS } from './domain/budget.ts'
 export type {
   ApprovalAnswer,
   ApprovalRequest,
@@ -19,8 +20,12 @@ export { matchesFilter } from './domain/filter.ts'
 export type { JsonSchema, JsonValue } from './domain/json.ts'
 export type {
   AssistantMessage,
+  ContentPart,
+  FilePart,
+  ImagePart,
   Message,
   ProviderDataPart,
+  RunInput,
   SystemMessage,
   TextPart,
   ToolCallPart,
@@ -48,12 +53,20 @@ export type {
 export type {
   Effect,
   ToolCall,
+  ToolContent,
   ToolElicitation,
   ToolError,
   ToolErrorCode,
   ToolResult,
 } from './domain/tool-call.ts'
-export { isToolElicitation, isToolError, toolElicitation, toolError } from './domain/tool-call.ts'
+export {
+  isToolContent,
+  isToolElicitation,
+  isToolError,
+  toolContent,
+  toolElicitation,
+  toolError,
+} from './domain/tool-call.ts'
 export type { JournalEntry, RunEnd, Save, ToolOutcome } from './domain/transition.ts'
 export type { ReportedUsage, Usage } from './domain/usage.ts'
 export { addUsage } from './domain/usage.ts'

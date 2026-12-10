@@ -1,8 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
-import type { AgentEvent, ModelStreamPart, SerializedRunState, Tool } from '../../src/index.ts'
-import { defineAgent } from '../../src/index.ts'
+import type {
+  AgentEvent,
+  ContentPart,
+  ModelStreamPart,
+  SerializedRunState,
+  Tool,
+} from '../../src/index.ts'
+import { defineAgent, toolContent } from '../../src/index.ts'
+import { png } from '../support/media.ts'
+import { savePort } from '../support/save-port.ts'
 import {
   fixedClock,
   scriptedModel,
@@ -153,5 +161,61 @@ describe('interrupt and resume', () => {
       ],
     })
     expect(result.stopReason).toBe('end')
+  })
+})
+
+// Resuming a run whose input and tool content hold media parts (M20, ADR 0025 §8).
+/** A tool that returns `value` whatever its input. */
+function returning(name: string, value: unknown, effect: Tool['effect'] = 'read'): Tool {
+  return {
+    name,
+    description: `Returns ${name}.`,
+    inputSchema: { type: 'object' },
+    effect,
+    execute: () => value,
+  }
+}
+
+describe('interrupt and resume with media', () => {
+  it('FR-MED14: given a durable run with an inline image in its input and tool content, interrupted for approval, when its state is serialized, round-tripped through JSON and resumed, then the state is version 1 and the resumed request holds both byte-equal', async () => {
+    const approve: Tool = { ...returning('send', 'sent', 'external'), needsApproval: true }
+    const tools = [returning('snap', toolContent([png], 'shot')), approve]
+    const model = scriptedModel([
+      toolTurn([
+        ['c1', 'snap', '{}'],
+        ['c2', 'send', '{}'],
+      ]),
+      textTurn(['done']),
+    ])
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools,
+      budget: { maxSteps: 2 },
+      clock: fixedClock(),
+      ids: sequentialIds(),
+    })
+    const input: ContentPart[] = [{ type: 'text', text: 'Send the chart' }, png]
+    const first = await collect(agent.run(input, { durable: savePort() }))
+    const interrupt = first.find((event) => event.type === 'interrupt')
+    if (interrupt?.type !== 'interrupt') throw new Error('the run did not interrupt')
+
+    const state: SerializedRunState = JSON.parse(JSON.stringify(interrupt.state))
+    expect(state.version).toBe(1)
+    const requestId = state.approvals[0]?.requestId ?? ''
+    const resumed = agent.run(undefined, {
+      resume: state,
+      approvals: { [requestId]: { answer: 'approved' } },
+      durable: savePort(),
+    })
+    expect((await resumed.result).stopReason).toBe('end')
+
+    const messages = model.requests[1]?.messages ?? []
+    const user = messages.find((message) => message.role === 'user')
+    expect(JSON.stringify(user?.content)).toBe(JSON.stringify(input))
+    const tool = messages.find((message) => message.role === 'tool')
+    const snap = tool?.role === 'tool' ? tool.content[0] : undefined
+    expect(JSON.stringify(snap?.content)).toBe(JSON.stringify([png]))
+    expect(snap).toMatchObject({ kind: 'content', output: 'shot' })
   })
 })

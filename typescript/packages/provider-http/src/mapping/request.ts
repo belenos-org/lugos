@@ -1,16 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // A ModelRequest as a chat-completions request body.
-import type { JsonValue, Message, ModelRequest, TextPart, ToolChoice } from '@lugos/core'
+import type { ContentPart, JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
+import { LugosConfigError } from '@lugos/core'
 
 export type JsonObject = { readonly [key: string]: JsonValue }
 
+/**
+ * The text of a user part. Until the mappings of images and files (M20 T3), a media part is
+ * refused, never dropped.
+ */
+export function partText(part: ContentPart): string {
+  if (part.type === 'text') return part.text
+  throw new LugosConfigError(`this provider maps no ${part.type} part yet`)
+}
+
 /** One text part as a plain string, several as an array of text content parts. */
-function userContent(parts: readonly TextPart[]): JsonValue {
+function userContent(parts: readonly ContentPart[]): JsonValue {
   const [only] = parts
   return parts.length === 1 && only !== undefined
-    ? only.text
-    : parts.map((part) => ({ type: 'text', text: part.text }))
+    ? partText(only)
+    : parts.map((part) => ({ type: 'text', text: partText(part) }))
 }
 
 function messagesOf(message: Message): JsonObject[] {

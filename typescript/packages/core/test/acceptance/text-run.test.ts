@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import { describe, expect, it } from 'vitest'
-import type { AgentEvent } from '../../src/index.ts'
+import type { AgentEvent, ContentPart } from '../../src/index.ts'
 import { defineAgent } from '../../src/index.ts'
+import { png } from '../support/media.ts'
 import { fixedClock, scriptedModel, sequentialIds, textTurn } from '../support/scripted-model.ts'
 
 describe('a text run', () => {
@@ -38,5 +39,43 @@ describe('a text run', () => {
       { role: 'system', content: 'Greet the user.' },
       { role: 'user', content: [{ type: 'text', text: 'Hi' }] },
     ])
+  })
+})
+
+// A run input of parts (M20, ADR 0025 §5): images and files in the user message.
+describe('a run from parts', () => {
+  it('FR-MED1: given one string, then the parts [text, image png data, image webp url, file pdf data with filename, file pdf url], when agent.run(input) runs with a scripted model, then the string gives the same user message as before M20, the parts reach the model request unchanged and in order, and the run ends end', async () => {
+    const model = scriptedModel([textTurn(['ok']), textTurn(['ok'])])
+    const budget = { maxSteps: 1 }
+    const agent = defineAgent({
+      name: 'a',
+      instructions: 'Describe.',
+      model,
+      budget,
+      clock: fixedClock(),
+      ids: sequentialIds(),
+    })
+
+    expect((await agent.run('Hello').result).stopReason).toBe('end')
+    expect(model.requests[0]?.messages).toEqual([
+      { role: 'system', content: 'Describe.' },
+      { role: 'user', content: [{ type: 'text', text: 'Hello' }] },
+    ])
+
+    const parts: ContentPart[] = [
+      { type: 'text', text: 'What do these show?' },
+      png,
+      { type: 'image', mediaType: 'image/webp', url: 'https://example.test/a.webp' },
+      { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', data: 'JVBERi0xLjQK' },
+      { type: 'file', mediaType: 'application/pdf', url: 'https://example.test/report.pdf' },
+    ]
+    const sent = JSON.stringify(parts)
+    const result = await agent.run(parts).result
+    expect(result.stopReason).toBe('end')
+    expect(model.requests[1]?.messages).toEqual([
+      { role: 'system', content: 'Describe.' },
+      { role: 'user', content: parts },
+    ])
+    expect(JSON.stringify(model.requests[1]?.messages[1]?.content)).toBe(sent)
   })
 })

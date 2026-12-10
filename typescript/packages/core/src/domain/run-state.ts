@@ -1,20 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { Budget } from './budget.ts'
+import { MEDIA_TOKENS } from './budget.ts'
 import type { ApprovalRequest, HookName } from './decision.ts'
 import type { JsonValue } from './json.ts'
-import type { Message, ProviderDataPart } from './messages.ts'
+import type { Message, ProviderDataPart, RunInput } from './messages.ts'
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts'
-import { jsonByteLength } from './model-call.ts'
+import { messageLength } from './model-call.ts'
 import type { ToolCall, ToolResult } from './tool-call.ts'
 import type { Command, JournalEntry } from './transition.ts'
 import type { ReportedUsage, Usage } from './usage.ts'
 import { zeroUsage } from './usage.ts'
 
-/** One finished run of a conversation: its input text and its decided output. */
+/** One finished run of a conversation: its input, a text or parts, and its decided output. */
 export type ConversationExchange = {
   readonly runId: string
-  readonly input: string
+  readonly input: RunInput
   readonly output: JsonValue
 }
 
@@ -31,8 +32,8 @@ export type SerializedRunState = {
   readonly approvals: readonly ApprovalRequest[]
   /** The end tool's value recorded before the interrupt, wrapped so that `null` is a value. */
   readonly endOutput?: { readonly value: JsonValue }
-  /** The conversation the run belongs to, and its input text, appended when it ends. */
-  readonly conversation?: { readonly id: string; readonly input: string }
+  /** The conversation the run belongs to, and its input, appended when it ends. */
+  readonly conversation?: { readonly id: string; readonly input: RunInput }
   /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
   readonly saved?: { readonly point: CheckpointPoint }
 }
@@ -60,7 +61,7 @@ export type RunState = {
   readonly agent: string
   readonly startedAt: number
   readonly messages: readonly Message[]
-  /** The sum of the `jsonByteLength` of `messages`, kept so that a step's work stays constant. */
+  /** The sum of the `messageLength` of `messages`, kept so that a step's work stays constant. */
   readonly messageBytes: number
   readonly step: number
   readonly usage: Usage
@@ -84,8 +85,8 @@ export type RunState = {
   readonly streamText: 'live' | 'held' | 'none'
   /** The end tool's last kept value in the batch, with its batch index (reply order wins). */
   readonly endOutput?: { readonly value: JsonValue; readonly index: number }
-  /** The conversation the run belongs to, and its input text, appended when it ends. */
-  readonly conversation?: { readonly id: string; readonly input: string }
+  /** The conversation the run belongs to, and its input, appended when it ends. */
+  readonly conversation?: { readonly id: string; readonly input: RunInput }
   /** The current batch, in call order; a result stays `null` until its tool call settles. */
   readonly batch: readonly ToolCall[]
   readonly results: readonly (ToolResult | null)[]
@@ -126,7 +127,10 @@ export function initialRunState(
     agent,
     startedAt: 0,
     messages,
-    messageBytes: messages.reduce((sum, message) => sum + jsonByteLength(message), 0),
+    messageBytes: messages.reduce(
+      (sum, message) => sum + messageLength(message, setup.budget.mediaTokens ?? MEDIA_TOKENS),
+      0,
+    ),
     step: 0,
     usage: zeroUsage,
     reply: emptyReply,

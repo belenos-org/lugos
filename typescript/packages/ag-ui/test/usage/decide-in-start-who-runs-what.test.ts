@@ -164,7 +164,9 @@ describe('deciding in start who runs what', () => {
       const userParts = request.messages.flatMap((message) =>
         message.role === 'user' ? message.content : [],
       )
-      expect(userParts.some((part) => part.text.includes('SAID-SENTINEL'))).toBe(true)
+      expect(
+        userParts.some((part) => part.type === 'text' && part.text.includes('SAID-SENTINEL')),
+      ).toBe(true)
       for (const sentinel of ['TOOLS-SENTINEL', 'CONTEXT-SENTINEL', 'STATE-SENTINEL']) {
         expect(JSON.stringify(request)).not.toContain(sentinel)
       }

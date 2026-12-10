@@ -6,6 +6,7 @@
 import type { JsonValue, Message, ModelRequest, ToolChoice } from '@lugos/core'
 import { withProviderData } from './placement.ts'
 import type { JsonObject } from './request.ts'
+import { partText } from './request.ts'
 import { reasoningItem } from './responses-stream.ts'
 
 /** The fields an Open Responses model call sets or depends on: the caller's `body` may not. */
@@ -34,7 +35,7 @@ function itemsOf(message: Message, source: string, reasoningText: boolean): Json
         {
           type: 'message',
           role: 'user',
-          content: message.content.map((part) => ({ type: 'input_text', text: part.text })),
+          content: message.content.map((part) => ({ type: 'input_text', text: partText(part) })),
         },
       ]
     case 'assistant': {

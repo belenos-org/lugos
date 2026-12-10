@@ -139,10 +139,15 @@ export declare function withProviderData<T>(message: AssistantMessage, source: s
     readonly calls: readonly T[];
 }, rebuild: (item: Readonly<Record<string, unknown>>) => T | undefined): T[];
 // mapping/request.d.ts
-import type { JsonValue, ModelRequest } from '@lugos/core';
+import type { ContentPart, JsonValue, ModelRequest } from '@lugos/core';
 export type JsonObject = {
     readonly [key: string]: JsonValue;
 };
+/**
+ * The text of a user part. Until the mappings of images and files (M20 T3), a media part is
+ * refused, never dropped.
+ */
+export declare function partText(part: ContentPart): string;
 /** The fields a chat model call sets or depends on: the caller's `body` may not set them. */
 export declare const CHAT_RESERVED: ReadonlySet<string>;
 /** The request field that carries `maxOutputTokens`; endpoints differ on which one they honour. */

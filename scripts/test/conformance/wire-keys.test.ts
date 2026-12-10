@@ -70,8 +70,8 @@ describe('the wire fixtures', () => {
       ToolCallPart: keysOf(tokens, 'ToolCallPart'),
       ToolResultPart: keysOf(tokens, 'ToolResultPart'),
     }
-    expect(allowed.ToolResult).toEqual(['callId', 'kind', 'name', 'output'])
-    expect(allowed.ToolResultPart).toEqual(['callId', 'kind', 'name', 'output', 'type'])
+    expect(allowed.ToolResult).toEqual(['callId', 'content', 'kind', 'name', 'output'])
+    expect(allowed.ToolResultPart).toEqual(['callId', 'content', 'kind', 'name', 'output', 'type'])
 
     const cases = (file: string) =>
       (JSON.parse(read(`conformance/fixtures/wire/${file}`)) as WireFile).cases.map(

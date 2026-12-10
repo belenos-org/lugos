@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 // Cases from finished runs (ADR 0014, section 3). The input is the caller's or read from the run's
 // own place, never guessed; the system message, which holds trusted instructions, is never copied.
-import type { AgentEvent, JsonValue, Message, RunRecord } from '@lugos/core'
+import type { AgentEvent, JsonValue, RunInput, RunRecord } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
 import type { EvalCase, Expected, TrajectoryEntry } from './score.ts'
 import { trajectoryEntry, trajectoryOf } from './trajectory.ts'
@@ -39,8 +39,16 @@ function fromEvents(id: string, input: string, events: readonly AgentEvent[]): R
   return { id, input, expected: expectedOf(last.output, trajectoryOf(events)) }
 }
 
-const textOf = (message: Message | undefined): string =>
-  message?.role === 'user' ? message.content.map((part) => part.text).join('') : ''
+/** A run input as text. Until cases of parts (M20 T4), a media part is refused, never dropped. */
+const textOf = (input: RunInput): string =>
+  typeof input === 'string'
+    ? input
+    : input
+        .map((part) => {
+          if (part.type === 'text') return part.text
+          throw new LugosConfigError(`caseFromRun reads no ${part.type} part yet`)
+        })
+        .join('')
 
 function fromRecord(record: RunRecord, id = record.runId): RunCase {
   const { end, state, status } = record
@@ -49,7 +57,8 @@ function fromRecord(record: RunRecord, id = record.runId): RunCase {
   if (end.stopReason !== 'end') refuse(`stop reason ${end.stopReason}`)
   // Without a conversation the run's input is its first user message, after any system message.
   // With one, stored exchanges come first, so only the state's own input is the run's.
-  const input = state.conversation?.input ?? textOf(state.messages.find((m) => m.role === 'user'))
+  const user = state.messages.find((m) => m.role === 'user')
+  const input = textOf(state.conversation?.input ?? (user?.role === 'user' ? user.content : ''))
   // Stored exchanges hold text only, so every tool-call part belongs to this run.
   const trajectory = state.messages.flatMap((message) =>
     message.role === 'assistant'
