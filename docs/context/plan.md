@@ -2217,6 +2217,106 @@ Independent review 1 (10 Dec), verdict approve with changes: B1, I1 to I7 and M1
 
 T3 to T5, T6 and T7 run in three worktrees outside the main checkout after T2. The maintainer's order (item 3: `a2ui`, `ag-ui`, the web adapter, `mcp`, `a2a`) is the merge and priority order of the three tracks.
 
+## M20 — specification
+
+**Status:** approved (2026-12-10, by the maintainer: Q1 to Q4 of ADR 0025 §13 answered yes, Q6 (b) with `budget.mediaTokens` defaulting to 2,000; decisions, 10 Dec, "Maintainer: M20 approved"). Implementation starts once M19 is done (accepted by the maintainer): while M19 is in exit, FR-PRO0 holds the pin window empty, and M20's T1 opens it. Before that: proposed (2026-12-10, by the agent, with [ADR 0025](../decisions/0025-multimodal-message-parts.md); Beads `lugos-tut`), revised the same day after independent review 1 (10 Dec), verdict revise: B1, B2, I1 to I4 and M1 to M7 applied; then the delta review (10 Dec), approve with changes: I-a, I-b, M-a, M-b applied; ADR 0025 §12. M20 is outside the delegated approval: the maintainer approves it himself and answers Q1 to Q4 and Q6 of ADR 0025 §13. **M20 starts only after M19's exit**: M19 freezes `typescript/` (FR-PRO0) and the Python core (NFR-PRO3). This section assumes the recommended answer to Q4 (the reference alone); otherwise it is rewritten before approval.
+
+**Implementations:** typescript
+
+### Context
+
+A lugos message carries text only; the three wire formats lugos speaks accept images and files. The maintainer decided on 10 Dec that image and file parts enter messages, mapped in every format, without audio, video, hosted file storage or an upload endpoint (decisions, 10 Dec, "Maintainer: images and files in messages (`lugos-tut`)"). The reference stays under the pin window until the port wave. Facts, design and sizes: ADR 0025.
+
+### Goals
+
+- **G1.** A caller sends images (PNG, JPEG, GIF, WebP) and PDFs, inline or by an `https` URL the provider fetches, in a user message, and inline in a tool result, through Chat Completions, Responses and Messages; a format that cannot carry a part refuses before sending.
+- **G2.** Media parts survive conversations, checkpoints and resume; telemetry, redaction, compaction, evaluation and the judge handle them without exposing bytes or URLs where content is not stored, and budgets stay usable.
+- **G3.** Every existing record resumes unchanged; pre-wave Python and Rust readers refuse a record with media or tool content (fail closed); the frozen-reference gates hold through the window; sizes stay within the targets the maintainer sets.
+
+### Non-goals
+
+- **NG1.** Audio, video, provider file ids, uploads, hosted storage (ADR 0025 §3); text files as file parts; URLs in tool content.
+- **NG2.** The Python and Rust ports (a following wave, Q4); any file under `python/` or `rust/`; moving the pin.
+- **NG3.** Media in AG-UI input, MCP and A2A results; a size cap or content sniffing; a caller-supplied token counter.
+- **NG4.** Live provider calls and cassette recording (agent's decision, review M5: hand-built fixtures suffice, no paid call); publication.
+
+### Stories
+
+- **S1.** As a developer, I send an image or a PDF to a model in a user message, inline or by URL, through any of the three formats, and a faulty part is refused before any model call.
+- **S2.** As a developer, my tool returns an image or a PDF that the model reads through Responses or Messages; Chat Completions refuses it up front, and I know how to strip it.
+- **S3.** As a developer, a conversation or a durable run keeps its media across steps, resume and turns; my budget, traces, redaction, compaction and evaluation cases neither leak nor silently lose them.
+- **S4.** As the maintainer, I see the old records resume, old port readers fail closed, the pin window hold only M20 entries under my row, no network call from lugos, the sizes within target, and red evidence for every criterion.
+
+### Sizes
+
+ADR 0025 §11 (Q2): core 2,375 with an M20 tripwire at 2,360; `provider-http` 1,750 / 1,720; `otel` 700 / 685; `testing` 2,350 with a tripwire at 2,348; others unchanged. Passing a tripwire stops the task (ADR 0009); T2, T3 and T4 re-measure first.
+
+### Criteria
+
+| ID | Story | Given | When | Then | Check and seam | Task |
+|---|---|---|---|---|---|---|
+| FR-MED0 | S4 | The tree at each M20 commit; `plan.md`; `conformance/unpinned.json` | `m20-evidence.test.ts` | The M19 section's status line reads `done` (oracle: `plan.md`, as the maintainer accepted it) before the first M20 entry exists; the window holds only entries whose task is `M20 T…` and whose row is "Maintainer: M20 approved", each file within FR-MED22's list; nothing under `python/`, `rust/` or `conformance/corpus/` differs from M20's base; `conformance/pin.json` is unchanged | `scripts/test/m20-evidence.test.ts` (new) | T1, T7 |
+| FR-MED1 | S1 | Inputs: one string; `[text, image png data, image webp url, file pdf data with filename, file pdf url]` | `agent.run(input)` with a scripted model | The string gives the same user message as before M20; the parts reach the model request unchanged, in order; the run ends `end` | `core/test/acceptance` | T2 |
+| FR-MED2 | S1 | Allowed: the four image types as `image`, `application/pdf` as `file`. Refused: `image/svg+xml`, `image/bmp`, `application/pdf` as `image`, `image/png` as `file`, `text/plain` as `file`, `''` | `agent.run(parts)` | Allowed parts run; each refused one throws `LugosConfigError` naming the part index and the rule; no event, no model call | `core/test/unit` | T2 |
+| FR-MED3 | S1 | `data`: allowed `iVBORw0KGgo=`, `AAAA`; refused `''`, a newline inside, a `data:image/png;base64,` prefix, URL-safe `-_`, missing padding `AAA` | `agent.run` | As FR-MED2 | `core/test/unit` | T2 |
+| FR-MED4 | S1 | Allowed `https://example.test/a.png?sig=x`; refused `http:`, `data:`, `file:` and relative URLs, `https://u:p@example.test/a.png`, both `data` and `url`, neither, `[]`, `filename: ''` | `agent.run` | As FR-MED2 | `core/test/unit` | T2 |
+| FR-MED5 | S1 | User messages: one text part; text and inline PNG; PNG by URL; inline PDF with filename | `httpProvider({fetch}).chat(…)` over a recording `fetch` | Bodies equal hand-built fixtures (`image_url.url` a data URL or the URL; `file.file_data` in the form A3 records, with `filename`); one text part stays a string; each payload is recorded as its byte size and SHA-256 | `provider-http/test/acceptance/media` (new) | T3 |
+| FR-MED6 | S1, S2 | Chat Completions: a tool returning tool content; a PDF by URL; the same runs on Responses and Messages | The run | Chat: the tool ran once; the next model call yields an `error` part, `ProviderError` `mapping_unsupported`, status 0, not retryable, `requestSent: false`; the recording `fetch` saw no request for it; the run ends `run.error` with that code and no usage charged for it. With a `prepareModel` middleware replacing tool content by its output (the README's remedy), Chat sends. The other two formats send | `provider-http/test/acceptance/media` | T3 |
+| FR-MED7 | S1, S2 | The FR-MED5 inputs and tool content with an image and a PDF | `httpProvider(…).responses(…)` | `input_text`, `input_image.image_url`, `input_file` (`file_data`, `file_url`, `filename`); tool content gives an `output` array, text first; a `value` result a string as before; every body validates against the vendored `CreateResponseBody` | `provider-http/test/acceptance/media`; schema check | T3 |
+| FR-MED8 | S1, S2 | The FR-MED7 inputs | `httpProvider(…).messages(…)` | `image` and `document` blocks with `base64` (separate `media_type`) or `url` sources, `title` from `filename`; `tool_result.content` a text block then one block per part | `provider-http/test/acceptance/media` | T3 |
+| FR-MED9 | S2 | A tool returning `toolContent([png], {ok: true})`; one returning a part with a `url`; one with a faulty part; the end tool returning tool content; a `defineTool` with an output schema returning tool content | A run | The first result is `kind: 'content'` with `output` and `content`, seen by `afterTool`, journaled as outcome `attached`; the `url` part, the faulty part and the end tool each give `tool_failed` naming the rule; the schema validates `output` only (valid passes, invalid gives `output_invalid`) | `core/test/acceptance`, `tools/test/unit` | T2, T4 |
+| FR-MED10 | S3 | A conversation whose first run's input holds an image; an `encrypted` store, with a durable run journaling tool content | The second run; reading the stores | Its request holds the first input's parts before its own; the sealed conversation and journal hold no payload in clear and open to the same parts; text exchanges are unchanged | `core/test/acceptance`, `governance/test/acceptance` | T2, T4 |
+| FR-MED11 | S3 | `traced` with `content: 'span'` and a `redact`; inputs with inline image, signed image URL, PDF; tool content | Runs | `gen_ai.input.messages` holds `{type: 'blob', modality, mime_type}` without `content`, modality `image` or `document`; no exported attribute or event contains a payload or the URL (scanned); `redact` receives text only; with `content: 'none'` nothing changes | `otel/test/acceptance` | T4 |
+| FR-MED12 | S3 | Messages with text and media parts; a compaction whose head holds an image | `redactMessages`; `compaction` | Text redacted, media parts equal the input; `summarize` receives the head with its image; the trigger's `requestBytes` equals `requestByteLength(request, {mediaTokens})` with the `compaction` option's value (default `MEDIA_TOKENS`), not the base64 length; a URL part's own bytes count | `context/test/unit`, `context/test/acceptance` | T4 |
+| FR-MED13 | S3 | Records: text-only input; input with an image and a PDF; a judge over the second; a run whose retrieval tool returns citations as tool content | `caseFromRun`; the judge; passages | The first gives the same string as before M20; the second gives its parts; the judge's model sees `[image image/png]` and `[file application/pdf report.pdf]` and no base64 or URL; the `content` result yields no passages (read from `value` results only, as documented) | `evals/test/unit`, `evals/test/acceptance` | T4 |
+| FR-MED14 | S3 | A durable run with an inline image and tool content, interrupted for approval | Serialize, JSON round trip, resume | Version 1; the resumed request holds both byte-equal; the reference writes the two records `conformance/fixtures/media/{user-image,tool-content}.json` (a real 1×1 PNG of the test kit) | `core/test/acceptance`; fixture generator | T2, T5 |
+| FR-MED15 | S4 | The corpus `typescript-0.9.0`, `python-0.1.0`, `rust-0.1.1` | The corpus and interop stages | Every record resumes as before; files byte-unchanged | existing corpus checks | T5 |
+| FR-MED16 | S4 | `media/user-image.json` and `media/tool-content.json` | The unchanged Python `run_state_from_json` and Rust deserialisation, driven from the uv and Rust images | Python raises `LugosError` `wire_invalid` whose message starts with the field path (`invalid()` gives "<path> must be <expected>", `json.py:69-71`): the path ending `content[1].type` for the user image, the path ending `.kind` of the first tool result read (`messages[…].content[0].kind` or `toolResults[0].kind`, whichever the record holds, fixed by T5 from the record) for tool content; Rust returns an unknown-variant error naming `image`, then `content`; neither resumes, neither panics, nothing is dropped | `scripts/test/m20-python.check.ts`, `m20-rust.check.ts` (new; one `ci-local.sh` line each) | T5 |
+| FR-MED17 | S1 | Runs with URL parts through the three formats, under `denyNetwork()` | The model calls | The only request is the recording `fetch`'s; the URL appears verbatim in its body; nothing else is fetched | `provider-http/test/acceptance/media` | T3 |
+| FR-MED18 | S3 | Allowed: `maxInputTokens` 5,000, one inline 1 MB PNG, `mediaTokens` default (Q6). Refused: the same with `mediaTokens: 6000` | `agent.run`, two steps | The allowed run makes both model calls, its bound counting the image as `mediaTokens` plus its text bytes each step; the refused one stops `budget` before the first model call | `core/test/unit` | T2 |
+| FR-MED19 | S1–S3 | New exports (`ImagePart`, `FilePart`, `ContentPart`, `RunInput`, `toolContent`, `isToolContent`, the `content` kind, the `attached` outcome, `mapping_unsupported`, `budget.mediaTokens`, `MEDIA_TOKENS`, `compaction`'s `mediaTokens`; and the changed `requestByteLength(request, options?: {mediaTokens?})`, documented as counting bytes and media parts, no longer bytes only) | `check-usage`, `api` | Each used by a usage test; API snapshots changed in the task that adds the export | usage tests; `typescript/api/` | T2–T4 |
+| FR-MED20 | S4 | `docs/context/usage/m20-red-evidence.md` | `m20-evidence.test.ts` | One row per criterion, naming an existing test that carries its ID and was observed red on its assertion before its code | `m20-evidence.test.ts` | T7 |
+| FR-MED21 | S4 | The tree at exit | `bun run size` | core ≤ 2,360, `provider-http` ≤ 1,720, `otel` ≤ 685, `testing` ≤ 2,348, others within target | size report | T7 |
+| FR-MED22 | S4 | The maintainer's row titled "Maintainer: M20 approved" (Q1; `LATER` in `m19-evidence` and `LATER_MILESTONE` in `m18-evidence` accept later entries only under a `Maintainer:` row); a planted window entry for `packages/core/src/x.ts` citing `M20 T2`; one citing another row; a changed `api/core.d.ts` with and without a `CORE_AMENDED` row; a changed suite-held test without an `AMENDED` row | FR-LANG0, FR-FU0, FR-GOV1 | The allowed window lists only: changed files of `packages/{core,provider-http,otel,context,evals,governance,tools,testing}/{src,test}`, `api/{core,provider-http,otel,context,evals,governance,tools,testing}.d.ts`, `scripts/test/m14-evidence.test.ts`, and an M12 to M14 evidence test only with its `AMENDED` row; the first plant passes, the others fail naming file and rule; FR-GOV1 accepts `api/core.d.ts` and `CORE_LINES` only as amended under that row | `m20-evidence.test.ts`; `m14-evidence.test.ts` (amended) | T1 |
+
+### Errors and boundaries
+
+`LugosConfigError` (`config_invalid`) for a faulty run input; `tool_failed` for faulty or URL-bearing tool content and for tool content from the end tool; `ProviderError` `mapping_unsupported` (new; status 0, not retryable, not sent, not charged) for a part a format cannot carry, after the tool ran; `output_invalid` unchanged. An empty part list is refused; no size limit in lugos (the README quotes the Responses limits, dated, and that Bedrock and Google-managed Vertex take base64 sources only); bytes are never decoded or sniffed; URLs persist in checkpoints, conversations and cases.
+
+### Non-functional requirements
+
+- **NFR-MED1.** No network: the suite under `denyNetwork()` in `--network=none` containers; lugos copies a URL, never fetches it.
+- **NFR-MED2.** No new dependency; no fixture or log holds media bytes beyond the tiny test images, recorded as size and SHA-256.
+- **NFR-MED3.** No telemetry content for media or URLs, even with capture on.
+
+### Test approach
+
+Test first: each criterion's test is observed red on its assertion before its code (FR-MED20). Outer checks: S1 and S2, `provider-http/test/acceptance/media` (FR-MED5 to FR-MED8, FR-MED17), written red at T3's start, green at its end, since T2's core is their prerequisite; S3, FR-MED10 and FR-MED14 in T2, extended by T4; S4, `m20-evidence.test.ts` in T1. Nothing is committed red: `ci-local.sh all` passes before each commit. Oracles: hand-built fixtures from the formats' documentation read on 10 Dec and, for Responses, the vendored schema; the test images' size and SHA-256 computed from their bytes; the ports' unchanged readers. New tests go in new files, so the M12 to M14 suites need no `AMENDED` row. Each rule has an allowed and a refused example.
+
+### Assumptions
+
+- **A1.** Q4 is answered "the reference alone"; otherwise this section is rewritten.
+- **A2.** (Settled by review I1: `criteria-languages.ts:55-105` counts `.check.ts` names, so FR-MED16 lives there.)
+- **A3.** The `file_data` form is undecided for Open Responses (its excerpt: "the base64-encoded data") and for Chat Completions (OpenAI's examples show a data URL): T3 records the form it sends for each, with the source and date, and FR-MED5 and FR-MED7 follow that record.
+- **A4.** `conformance/fixtures/media/` touches no closed fixture list (`runs.test.ts` lists `runs/` only).
+- **A5.** The `mediaTokens` default is the maintainer's (Q6); 2,000 is the proposal FR-MED18 assumes.
+
+### Review
+
+Independent review 1 (10 Dec), revise: B1, B2, I1 to I4 and M1 to M7 applied (ADR 0025 §12). Delta review (10 Dec), approve with changes: I-a, I-b, M-a, M-b applied. Then the maintainer's answers. Default judgment rubric of agentic-development 0.11.0, weighted mode; at exit, the independent judgment (T8) of the exact candidate, then the maintainer's acceptance.
+
+### Tasks
+
+- **T1** `m20-evidence.test.ts` (FR-MED0, FR-MED22, the FR-MED20 reader); the FR-GOV1 amendment in `m14-evidence.test.ts` under the maintainer's row; size targets and tripwires (Q2); glossary rows *image part*, *file part*, *media part*, *content part*, *tool content*, *run input* (each with what it is not). Needs Q1 and Q2.
+- **T2** core: parts, `RunInput`, syntax and URL rules, `toolContent`, the `content` kind and the `attached` outcome, conversations, `mediaTokens` and `requestByteLength`'s option with the same rule in the incremental count (FR-MED1–4, 9, 10, 14, 18), with its window entries and `CORE_AMENDED` rows (after T1).
+- **T3** `provider-http`: the three mappings, `mapping_unsupported`, the hand-built fixtures, the A3 record (FR-MED5–8, 17) (after T2).
+- **T4** `otel`, `context` (redaction, compaction and its `mediaTokens` option), `evals` (cases, judge; passages unchanged), `governance` (wrappers, `encrypted`), `tools`, `testing`'s conversation contract case after re-measuring `testing` (FR-MED9–13) (after T2, parallel with T3).
+- **T5** compatibility: the two media records generated by the reference, `m20-python.check.ts` and `m20-rust.check.ts`, the corpus unchanged, one sentence each in `versioning.md` and `compatibility.md` (FR-MED14–16) (after T2).
+- **T6** READMEs (URL as a provider fetch and its persistence, tool content inline only, the Chat refusal and its middleware remedy, limits and base64-only providers, checkpoint and event growth, redaction and compaction, the budget estimate), changeset (minor), dated "superseded by ADR 0025" notes in ADRs 0002, 0011, 0012 (after T3 to T5).
+- **T7** exit evidence, sizes (FR-MED0, 20, 21); **T8** independent judgment.
+
+T3 and T4 run in two worktrees after T2; T5 after T2. Each task names its criteria's failing check first and adds its window entries in the change that touches the file.
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
