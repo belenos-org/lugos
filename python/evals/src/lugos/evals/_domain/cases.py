@@ -15,11 +15,14 @@ from lugos.core import (
     AgentEvent,
     AssistantMessage,
     ErrorEnd,
+    ImagePart,
     JsonValue,
     LugosConfigError,
     RunFailed,
     RunFinished,
+    RunInput,
     RunRecord,
+    TextPart,
     ToolCall,
     UserMessage,
 )
@@ -68,8 +71,8 @@ def _from_record(record: RunRecord, id: str | None) -> RunCase:
     # Without a conversation the run's input is its first user message, after any system message.
     # With one, stored exchanges come first, so only the state's own input is the run's.
     users = [m for m in state.messages if isinstance(m, UserMessage)]
-    first = "".join(part.text for part in users[0].content) if users else ""
-    input = first if state.conversation is None else state.conversation.input
+    first = users[0].content if users else ""
+    input = _text_of(first if state.conversation is None else state.conversation.input)
     # Stored exchanges hold text only, so every tool-call part belongs to this run.
     trajectory = [
         trajectory_entry(part)
@@ -82,6 +85,17 @@ def _from_record(record: RunRecord, id: str | None) -> RunCase:
         raise LugosConfigError("caseFromRun found no user input in the record")
     run_id = record.run_id if id is None else id
     return RunCase(id=run_id, input=input, expected=_expected(end.output, trajectory))
+
+
+def _text_of(input: RunInput) -> str:
+    """Return a run input as text. Until cases of parts (M21 T6), a media part is refused."""
+    if isinstance(input, str):
+        return input
+    for part in input:
+        if not isinstance(part, TextPart):
+            kind = "image" if isinstance(part, ImagePart) else "file"
+            raise LugosConfigError(f"caseFromRun reads no {kind} part yet")
+    return "".join(part.text for part in input if isinstance(part, TextPart))
 
 
 @overload

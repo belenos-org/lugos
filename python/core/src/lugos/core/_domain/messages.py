@@ -5,16 +5,9 @@
 from dataclasses import dataclass, field
 from typing import TypeAlias
 
+from .content import ContentPart, TextPart
 from .json import TAGGED, JsonObject, JsonValue, read_as, tag, write
 from .tool_call import ToolCall, ToolResult
-
-
-@tag("type", "text")
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TextPart:
-    """A part of a message holding text."""
-
-    text: str
 
 
 @tag("type", "provider-data")
@@ -32,7 +25,7 @@ ToolCallPart: TypeAlias = ToolCall
 ToolResultPart: TypeAlias = ToolResult
 """The `tool-result` part of a tool message: the tool result itself."""
 
-MessagePart: TypeAlias = TextPart | ProviderDataPart | ToolCall | ToolResult
+MessagePart: TypeAlias = ContentPart | ProviderDataPart | ToolCall | ToolResult
 """Any part of a message."""
 
 
@@ -47,9 +40,9 @@ class SystemMessage:
 @tag("role", "user")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserMessage:
-    """What the user wrote: untrusted content."""
+    """What the user wrote, text and media parts: untrusted content."""
 
-    content: tuple[TextPart, ...] = field(metadata=TAGGED)
+    content: tuple[ContentPart, ...] = field(metadata=TAGGED)
 
 
 @tag("role", "assistant")

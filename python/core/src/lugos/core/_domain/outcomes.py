@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import ClassVar, Literal, TypeAlias
 
+from .content import ContentPart
 from .decision import Elicitation
 from .events import StopReason
 from .json import UNSET, Absent, JsonObject, JsonValue, read, read_as, tag, write
@@ -20,6 +21,16 @@ class Returned:
     """The tool returned `value`; `usage` is what it reported, if anything."""
 
     value: JsonValue
+    usage: PartialUsage | None = None
+
+
+@tag("type", "attached")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Attached:
+    """The tool returned tool content: its JSON `value` and its parts, already checked."""
+
+    value: JsonValue
+    content: tuple[ContentPart, ...]
     usage: PartialUsage | None = None
 
 
@@ -42,7 +53,7 @@ class Threw:
     usage: PartialUsage | None = None
 
 
-JournaledOutcome: TypeAlias = Returned | Coded | Threw
+JournaledOutcome: TypeAlias = Returned | Attached | Coded | Threw
 """The outcome of a `write` or `external` tool call that a journal entry keeps."""
 
 
@@ -78,7 +89,9 @@ class UnknownOutcome:
     usage: PartialUsage | None = None
 
 
-ToolOutcome: TypeAlias = Returned | Threw | Coded | InvalidInput | ApprovalNeeded | UnknownOutcome
+ToolOutcome: TypeAlias = (
+    Returned | Attached | Threw | Coded | InvalidInput | ApprovalNeeded | UnknownOutcome
+)
 """How the shell's run of one tool call ended: validation, then execution, with the usage the
 tool reported, if any."""
 

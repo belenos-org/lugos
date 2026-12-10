@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Literal, Never
 
 from .._domain.budget import Budget
+from .._domain.content import ContentPart, input_parts, parts_problem
 from .._domain.decision import (
     ApprovalAnswer,
     ApprovalRequest,
@@ -18,7 +19,7 @@ from .._domain.decision import (
 from .._domain.errors import LugosConfigError
 from .._domain.events import AgentEvent
 from .._domain.json import UNSET, JsonSchema, JsonValue
-from .._domain.messages import Message, SystemMessage, TextPart, UserMessage
+from .._domain.messages import Message, SystemMessage, UserMessage
 from .._domain.model_call import JsonFormat, NamedTool, TextFormat, ToolChoice, ToolSpec
 from .._domain.run_state import ConversationRef, SerializedRunState
 from .._domain.transition import Recovering, Setup, Start, initial_run_state, restore_run_state
@@ -95,7 +96,7 @@ class Agent:
 
     def run(
         self,
-        input: str | None = None,
+        input: str | Sequence[ContentPart] | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,
@@ -107,6 +108,8 @@ class Agent:
     ) -> RunHandle:
         """Start a run on `input`; nothing happens until its handle is iterated or awaited.
 
+        `input` is a text or the parts of the user message; a faulty part raises
+        `LugosConfigError` naming its index and rule.
         `context` is the caller's own value, given to tools and hooks. `signal` aborts the run.
         `model` replaces the agent's model for this run only; it must have the same `id`.
         """
@@ -118,7 +121,12 @@ class Agent:
         if resume is None:
             if input is None:
                 raise LugosConfigError("run needs an input or a state to resume")
-            messages: list[Message] = [UserMessage(content=(TextPart(text=input),))]
+            if not isinstance(input, str):
+                input = tuple(input)
+                problem = parts_problem(input, "run input")
+                if problem is not None:
+                    raise LugosConfigError(problem)
+            messages: list[Message] = [UserMessage(content=input_parts(input))]
             if self._instructions is not None:
                 messages.insert(0, SystemMessage(content=self._instructions))
             if conversation is not None and not conversation.id:
@@ -219,6 +227,7 @@ def define_agent(
     for limit, tokens in (
         ("maxInputTokens", budget.max_input_tokens),
         ("maxOutputTokens", budget.max_output_tokens),
+        ("mediaTokens", budget.media_tokens),
     ):
         if tokens is not None and not _whole(tokens, 0):
             raise LugosConfigError(f"{limit} must be a non-negative integer, not {tokens}")

@@ -63,7 +63,13 @@ def redact_messages(messages: Sequence[Message], redact: Redact) -> list[Message
     for message in messages:
         match message:
             case UserMessage(content=content):
-                parts = tuple(replace(part, text=redact(part.text, "user")) for part in content)
+                # A media part cannot be scrubbed: it passes unchanged (ADR 0025 §7).
+                parts = tuple(
+                    replace(part, text=redact(part.text, "user"))
+                    if isinstance(part, TextPart)
+                    else part
+                    for part in content
+                )
                 redacted.append(UserMessage(content=parts))
             case ToolMessage(content=content):
                 results = (

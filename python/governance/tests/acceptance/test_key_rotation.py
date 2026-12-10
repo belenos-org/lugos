@@ -36,7 +36,7 @@ class KeyRotationTest(OfflineAsyncTestCase):
 
         async def kids(id: str) -> list[object]:
             held = await inner.load(id, 1)
-            sealed = [envelope_of(field) for one in held for field in (one.input, one.output)]
+            sealed = [envelope_of(field) for one in held for field in (str(one.input), one.output)]
             return [envelope and envelope["kid"] for envelope in sealed]
 
         self.assertEqual([await kids("a"), await kids("b")], [["k1", "k1"], ["k2", "k2"]])

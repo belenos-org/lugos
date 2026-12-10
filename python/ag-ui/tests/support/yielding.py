@@ -12,6 +12,7 @@ from lugos.core import (
     Agent,
     AgentEvent,
     Approvals,
+    ContentPart,
     Conversation,
     ModelPort,
     RunHandle,
@@ -43,7 +44,7 @@ class YieldingAgent(Agent):
 
     def run(
         self,
-        input: str | None = None,
+        input: str | Sequence[ContentPart] | None = None,
         *,
         context: object = None,
         signal: AbortSignal | None = None,

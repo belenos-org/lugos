@@ -128,3 +128,26 @@ against the mutant above: `toEqual` on the verdicts, `audio.json read` and `kind
 `error` for both. The M20 entries of the core (`media-input.test.ts`, the four acceptance entries
 and the two usage tests) are ported under `Ports: none` with their titles (ADR 0026 §7); they
 passed once the code above was written.
+
+## Python core (T4, `lugos-8op.5`)
+
+The core half of the Python port (ADR 0026 §1 to §4). The tests were written first; then the part
+types, `tool_content` and the `Attached` outcome were written with the behaviour stubbed: `parts_problem`
+returning `None`, `input_parts` giving no part for a list, `message_length` ignoring media, the
+read check of `exactly_one` off and the loop's tool-content branch off. Each module ran with
+`python -m unittest` in the uv 3.11 image (`python/core`), the check with `bun test
+./scripts/test/m20-python.check.ts` there; the stubs were then replaced by the code.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD2 | python | `python/core/tests/acceptance/test_media_run.py` (`FR-PMD2:`) | `input_parts` as a stub giving no part for a list of parts | `0088fa42` | `assertEqual` on the second request's messages: `UserMessage(content=())` against the five parts in order |
+| FR-PMD3 | python | `python/core/tests/conformance/test_media_parts.py` (`FR-PMD3:`) | `parts_problem` as a stub (`None`) | `0088fa42` | `assertEqual` on the verdict, in each refused case of `parts.json`: `{'accepted': True}` against the reference's `LugosConfigError` message (`an image image/svg+xml` first), and against the `tool_failed` text for tool content |
+| FR-PMD4 | python | `python/core/tests/acceptance/test_tool_content.py` (`FR-PMD4:`) | the loop's tool-content branch, off | `0088fa42` | `assertEqual` on the first result: kind `error` (`tool_failed`, the value JSON cannot carry) against kind `content` with its output and parts |
+| FR-PMD5 | python | `python/core/tests/unit/test_media_budget.py` (`FR-PMD5:`) | `message_length` as a stub counting the base64 bytes and no `media_tokens` | `0088fa42` | `assertEqual` on `request_byte_length` of the first request of `budget.json`: `1003` against `8635`; in the runs, the lengths `[185, 398]` against `[2264, 2477]` and 2 model calls against 1 and 0 |
+| FR-PMD6 | python | `python/core/tests/conformance/test_media_wire.py` (`FR-PMD6:`) | the read check of `exactly_one`, off | `0088fa42` | `assertRaises(LugosError)` on the planted parts with both and with neither of `data` and `url`: not raised; the round trips of tool content also failed, the parts of `ToolResult.content` written without their `type`, a defect the generic writer then fixed (a tuple inside a union) |
+| FR-PMD14 | python | `scripts/test/m20-python.check.ts` (`FR-PMD14:`) | the reader as M20 left it | `0088fa42` | `toEqual` on the two records read: `wire_invalid` `state.messages[0].content[1].type must be text` and `record.state.toolResults[0].kind must be one of value, error, denied` against `read` and `kept` |
+
+FR-MED16, amended (ADR 0026 §7), already held with the code above: its red was observed against
+a mutant `json.py` whose literal and union readers return the value they cannot read. Both tests
+of the check failed on `toBeUndefined` for `read` of the derived records (`Received: true`); with
+`json.py` restored both pass.

@@ -19,6 +19,7 @@ from lugos.core import (
     ApprovalStatus,
     ApprovalUpdate,
     ApprovalWrite,
+    Attached,
     Coded,
     ConversationExchange,
     Effect,
@@ -33,6 +34,7 @@ from lugos.core import (
     Returned,
     RunClaim,
     RunEnd,
+    RunInput,
     RunRecord,
     RunStatus,
     RunWrite,
@@ -170,8 +172,18 @@ async def _entry(entry: JournalEntry, change: Change, text: Text) -> JournalEntr
         return replace(entry, outcome=replace(outcome, value=await change(field, outcome.value)))
     if isinstance(outcome, Coded):
         return replace(entry, outcome=replace(outcome, message=await text(field, outcome.message)))
+    # Until the sealing of tool content (M21 T6), it is refused, never stored in clear.
+    if isinstance(outcome, Attached):
+        raise LugosConfigError("encrypted seals no tool content yet")
     error = replace(outcome.error, message=await text(field, outcome.error.message))
     return replace(entry, outcome=replace(outcome, error=error))
+
+
+def _text(input: RunInput) -> str:
+    """Return a text input; until the sealing of parts (M21 T6), parts are refused."""
+    if not isinstance(input, str):
+        raise LugosConfigError("encrypted seals no input of parts yet")
+    return input
 
 
 async def _end(end: RunEnd, change: Change, text: Text) -> RunEnd:
@@ -441,7 +453,7 @@ class EncryptedConversationStore(_Encrypted):
         return [
             ConversationExchange(
                 run_id=held.run_id,
-                input=await box.string(f"input:{held.run_id}", held.input),
+                input=await box.string(f"input:{held.run_id}", _text(held.input)),
                 output=await box.json(f"output:{held.run_id}", held.output),
             )
             for held in await self._store.load(conversation_id, last, scope=scope)
@@ -454,7 +466,7 @@ class EncryptedConversationStore(_Encrypted):
         box, run_id = self._box(conversation_id, scope), exchange.run_id
         sealed = ConversationExchange(
             run_id=run_id,
-            input=await box.text(f"input:{run_id}", exchange.input),
+            input=await box.text(f"input:{run_id}", _text(exchange.input)),
             output=await box.seal(f"output:{run_id}", exchange.output),
         )
         await self._store.append(conversation_id, sealed, scope=scope)

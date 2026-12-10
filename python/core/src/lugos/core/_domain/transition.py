@@ -13,7 +13,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Literal, TypeAlias
 
-from .budget import Budget, output_allowance
+from .budget import MEDIA_TOKENS, Budget, output_allowance
+from .content import TextPart, input_parts
 from .decision import (
     ApprovalRequest,
     Approvals,
@@ -47,7 +48,6 @@ from .messages import (
     Message,
     ProviderDataPart,
     SystemMessage,
-    TextPart,
     ToolMessage,
     UserMessage,
 )
@@ -63,13 +63,14 @@ from .model_call import (
     TextFormat,
     ToolChoice,
     ToolSpec,
-    json_byte_length,
     json_text,
+    message_length,
     request_byte_length,
     request_bytes,
 )
 from .outcomes import (
     ApprovalNeeded,
+    Attached,
     Coded,
     ErrorEnd,
     InvalidInput,
@@ -430,7 +431,7 @@ class RunState:
     """The state of the pure loop: plain data, so that a run can be serialized.
 
     `deciding` waits for a model hook, or for the `beforeTool` decisions of a batch.
-    `message_bytes` is the sum of the JSON byte lengths of `messages`, kept so that a step's work
+    `message_bytes` is the sum of the `message_length` of `messages`, kept so that a step's work
     stays constant. `worst_case` is the usage charged for the current model call when the provider
     reports none. `offered` holds the tool names the step's prepared request offered (every tool
     when None; not serialized). `results` holds None until its tool call settles; `emitted` counts
@@ -476,7 +477,7 @@ def initial_run_state(agent: str, messages: Sequence[Message], setup: Setup) -> 
     return RunState(
         agent=agent,
         messages=tuple(messages),
-        message_bytes=sum(json_byte_length(write(Message, message)) for message in messages),
+        message_bytes=sum(message_length(each, _media_tokens(setup)) for each in messages),
         setup=setup,
     )
 
@@ -612,7 +613,7 @@ def transition(state: RunState, input: LoopInput) -> Transition:
         case ToolSettled(index=index, outcome=outcome, begun=begun):
             settled = _settle_tool(state, index, outcome)
             # A journaled outcome reaches the run only once its settle is saved.
-            if begun is None or not isinstance(outcome, (Returned, Coded, Threw)):
+            if begun is None or not isinstance(outcome, (Returned, Attached, Coded, Threw)):
                 return settled
             return _saving(
                 SaveEntry(point="settle", entry=replace(begun, outcome=outcome)), settled
@@ -782,7 +783,7 @@ def _next_call(
     if prepared is None:
         input_tokens = request_bytes(request, state.message_bytes)
     else:
-        input_tokens = request_byte_length(request)
+        input_tokens = request_byte_length(request, media_tokens=_media_tokens(state.setup))
     allowed = output_allowance(state.setup.budget, state.usage, input_tokens)
     if allowed < 1:
         return None
@@ -1041,8 +1042,14 @@ def _with_feedback(state: RunState, feedback: str) -> RunState:
 
 
 def _with_message(state: RunState, message: Message) -> RunState:
-    message_bytes = state.message_bytes + json_byte_length(write(Message, message))
+    message_bytes = state.message_bytes + message_length(message, _media_tokens(state.setup))
     return replace(state, messages=(*state.messages, message), message_bytes=message_bytes)
+
+
+def _media_tokens(setup: Setup) -> int:
+    """Return what the input bound counts for each media part of the run."""
+    tokens = setup.budget.media_tokens
+    return MEDIA_TOKENS if tokens is None else tokens
 
 
 def _decided_result(call: ToolCall, decision: Decision) -> ToolResult:
@@ -1221,15 +1228,23 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
         )
         return _flush_results(replace(state, requests=(*state.requests, request)))
     end: JsonValue | Absent = UNSET
+    edited = state.edits.get(call.call_id, UNSET)
     match outcome:
         case Returned(value=value):
-            output = value
-            if call.call_id in state.edits:
-                output = {"editedInput": state.edits[call.call_id], "output": value}
+            output = value if edited is UNSET else {"editedInput": edited, "output": value}
             result = ToolResult(call_id=call.call_id, name=call.name, kind="value", output=output)
             # Only a value the end tool returned can end the run; `afterTool` still decides last.
             if call.name == state.setup.end_on:
                 end = value
+        case Attached(value=value, content=content):
+            output = value if edited is UNSET else {"editedInput": edited, "output": value}
+            result = ToolResult(
+                call_id=call.call_id, name=call.name, kind="content", output=output, content=content
+            )
+            # The end tool's value is the run's output, which is JSON: tool content cannot be one.
+            if call.name == state.setup.end_on:
+                reason = "the end tool cannot return tool content: the run output is JSON"
+                result = _error_result(call, "tool_failed", reason)
         case Coded(code=code, message=message):
             result = _error_result(call, code, message)
         case Threw(error=error):
@@ -1316,16 +1331,16 @@ def _error_result(call: ToolCall, code: ToolErrorCode, message: str) -> ToolResu
 def _with_history(state: RunState, exchanges: Sequence[ConversationExchange]) -> RunState:
     """Place the loaded exchanges after the system message and before the run's input.
 
-    Each is a user message, then an assistant message holding a string output as is, any other as
-    its JSON text.
+    Each is a user message holding a text input as one text part and parts as they are, then an
+    assistant message holding a string output as is, any other as its JSON text.
     """
     history: list[Message] = []
     for exchange in exchanges:
         output = exchange.output
         answer = output if isinstance(output, str) else json_text(output)
-        history.append(UserMessage(content=(TextPart(text=exchange.input),)))
+        history.append(UserMessage(content=input_parts(exchange.input)))
         history.append(AssistantMessage(content=(TextPart(text=answer),)))
-    added = sum(json_byte_length(write(Message, message)) for message in history)
+    added = sum(message_length(each, _media_tokens(state.setup)) for each in history)
     messages = (*state.messages[:-1], *history, *state.messages[-1:])
     return replace(state, messages=messages, message_bytes=state.message_bytes + added)
 

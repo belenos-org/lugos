@@ -22,6 +22,7 @@ from lugos.core import (
     UNSET,
     ApprovalRecord,
     ApprovalUpdate,
+    Attached,
     Coded,
     ConversationExchange,
     Elicitation,
@@ -193,6 +194,8 @@ class Masked:
             return replace(entry, outcome=replace(outcome, value=self.mask(outcome.value)))
         if isinstance(outcome, Coded):
             return replace(entry, outcome=replace(outcome, message=self.mask(outcome.message)))
+        if isinstance(outcome, Attached):
+            return entry
         error = replace(outcome.error, message=self.mask(outcome.error.message))
         return replace(entry, outcome=replace(outcome, error=error))
 

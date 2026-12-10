@@ -110,7 +110,7 @@ class CipherTest(OfflineAsyncTestCase):
             await conversations.append("c", exchange(index))
         ivs: list[bytes] = []
         for held in await inner.load("c", 500):
-            ivs.append(unpadded(json.loads(held.input)["iv"]))
+            ivs.append(unpadded(json.loads(str(held.input))["iv"]))
             output = held.output
             assert isinstance(output, dict) and isinstance(output["iv"], str)
             ivs.append(unpadded(output["iv"]))

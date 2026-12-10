@@ -6,8 +6,11 @@ from typing import Literal, TypeAlias
 
 from lugos.core import (
     AssistantMessage,
+    ContentPart,
+    ImagePart,
     JsonFormat,
     JsonValue,
+    LugosConfigError,
     Message,
     ModelRequest,
     SystemMessage,
@@ -47,11 +50,22 @@ def output_text(output: JsonValue) -> str:
     return output if isinstance(output, str) else json_text(output)
 
 
-def _user_content(parts: tuple[TextPart, ...]) -> JsonValue:
+def part_text(part: ContentPart) -> str:
+    """Return the text of a user part.
+
+    Until the mappings of images and files (M21 T5), a media part is refused, never dropped.
+    """
+    if isinstance(part, TextPart):
+        return part.text
+    kind = "image" if isinstance(part, ImagePart) else "file"
+    raise LugosConfigError(f"this provider maps no {kind} part yet")
+
+
+def _user_content(parts: tuple[ContentPart, ...]) -> JsonValue:
     """One text part as a plain string, several as an array of text content parts."""
     if len(parts) == 1:
-        return parts[0].text
-    return [{"type": "text", "text": part.text} for part in parts]
+        return part_text(parts[0])
+    return [{"type": "text", "text": part_text(part)} for part in parts]
 
 
 def _messages_of(message: Message) -> list[JsonValue]:

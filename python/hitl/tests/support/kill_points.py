@@ -41,6 +41,7 @@ from lugos.core import (
     RunEnd,
     RunFailed,
     RunFinished,
+    RunInput,
     RunRecord,
     RunWrite,
     Save,
@@ -58,6 +59,7 @@ from lugos.core import (
     Usage,
     UsageReported,
     define_agent,
+    part_to_json,
     run_record_from_json,
     run_record_to_json,
 )
@@ -282,10 +284,15 @@ class JsonConversationStore:
         if any(each.run_id == exchange.run_id for each in stored):
             return
         rows: list[JsonValue] = [
-            {"runId": each.run_id, "input": each.input, "output": each.output}
+            {"runId": each.run_id, "input": _input(each.input), "output": each.output}
             for each in [*stored, exchange]
         ]
         self._db.conversations[conversation_id] = json.dumps(rows)
+
+
+def _input(input: RunInput) -> JsonValue:
+    """Return a run input's JSON form: a text, or the parts with their tags."""
+    return input if isinstance(input, str) else [part_to_json(part) for part in input]
 
 
 def exchanges_of(db: Database) -> list[str]:

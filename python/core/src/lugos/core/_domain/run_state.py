@@ -5,6 +5,7 @@
 from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
+from .content import RunInput
 from .decision import ApprovalRequest
 from .json import UNSET, Absent, JsonObject, JsonValue, read, write
 from .messages import Message
@@ -17,19 +18,19 @@ CheckpointPoint: TypeAlias = Literal["created", "model", "reply"]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConversationExchange:
-    """One finished run of a conversation: its input text and its decided output."""
+    """One finished run of a conversation: its input, a text or parts, and its decided output."""
 
     run_id: str
-    input: str
+    input: RunInput
     output: JsonValue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConversationRef:
-    """The conversation a run belongs to, and the run's input text, appended when it ends."""
+    """The conversation a run belongs to, and the run's input, appended when it ends."""
 
     id: str
-    input: str
+    input: RunInput
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

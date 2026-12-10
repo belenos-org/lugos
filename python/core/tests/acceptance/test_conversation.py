@@ -348,7 +348,7 @@ class ConversationTest(OfflineAsyncTestCase):
             return [
                 message
                 for exchange in held[start:]
-                for message in (user(exchange.input), assistant(str(exchange.output)))
+                for message in (user(str(exchange.input)), assistant(str(exchange.output)))
             ]
 
         queries: list[int | None] = []

@@ -24,7 +24,7 @@ from lugos.core import (
 )
 
 from .placement import with_provider_data
-from .request import JsonObject, output_text
+from .request import JsonObject, output_text, part_text
 
 MESSAGES_VERSION = "2026-10-21"
 """The API version this mapping speaks, sent as `anthropic-version`."""
@@ -67,7 +67,7 @@ def _messages_of(message: Message, source: str) -> list[JsonValue]:
             return []
         case UserMessage():
             texts: list[JsonValue] = [
-                {"type": "text", "text": part.text} for part in message.content
+                {"type": "text", "text": part_text(part)} for part in message.content
             ]
             return [{"role": "user", "content": texts}]
         case AssistantMessage():

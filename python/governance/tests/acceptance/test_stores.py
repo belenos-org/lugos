@@ -589,7 +589,7 @@ class Surface:
             stored = await self._approvals.load_run(id)
             return [] if stored is None else [stored.state.agent]
         exchanges = await self._conversations.load(id, 100)
-        return [exchange.input for exchange in exchanges]
+        return [str(exchange.input) for exchange in exchanges]
 
 
 class RecordingRuns(MemoryRunStore):

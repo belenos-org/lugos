@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: CECILL-C
 """The core of lugos: agents, runs and their events. Only the names of `__all__` are public."""
 
-from ._domain.budget import Budget
+from ._domain.budget import MEDIA_TOKENS, Budget
+from ._domain.content import ContentPart, FilePart, ImagePart, RunInput, TextPart
 from ._domain.decision import (
     ApprovalAnswer,
     ApprovalRequest,
@@ -49,7 +50,6 @@ from ._domain.messages import (
     MessagePart,
     ProviderDataPart,
     SystemMessage,
-    TextPart,
     ToolCallPart,
     ToolMessage,
     ToolResultPart,
@@ -80,6 +80,7 @@ from ._domain.model_call import (
 )
 from ._domain.outcomes import (
     ApprovalNeeded,
+    Attached,
     Coded,
     ErrorEnd,
     InvalidInput,
@@ -118,12 +119,15 @@ from ._domain.serializable_error import (
 from ._domain.tool_call import (
     Effect,
     ToolCall,
+    ToolContent,
     ToolError,
     ToolErrorCode,
     ToolResult,
     ToolResultKind,
+    is_tool_content,
     tool_call_from_json,
     tool_call_to_json,
+    tool_content,
     tool_result_from_json,
     tool_result_to_json,
 )
@@ -179,6 +183,7 @@ from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
 
 __all__ = [
+    "MEDIA_TOKENS",
     "UNSET",
     "AbortController",
     "AbortError",
@@ -198,10 +203,12 @@ __all__ = [
     "Approvals",
     "Approved",
     "AssistantMessage",
+    "Attached",
     "Budget",
     "CheckpointPoint",
     "Clock",
     "Coded",
+    "ContentPart",
     "Conversation",
     "ConversationExchange",
     "ConversationRef",
@@ -217,6 +224,7 @@ __all__ = [
     "EmbeddingResponse",
     "ErrorEnd",
     "ErrorPart",
+    "FilePart",
     "Filter",
     "FilterClause",
     "FinishPart",
@@ -227,6 +235,7 @@ __all__ = [
     "HttpResponse",
     "HttpTransport",
     "IdGen",
+    "ImagePart",
     "Interrupt",
     "Interrupted",
     "Invalid",
@@ -263,6 +272,7 @@ __all__ = [
     "RunFailed",
     "RunFinished",
     "RunHandle",
+    "RunInput",
     "RunRecord",
     "RunResult",
     "RunStarted",
@@ -292,6 +302,7 @@ __all__ = [
     "ToolCallPart",
     "ToolCalled",
     "ToolChoice",
+    "ToolContent",
     "ToolContext",
     "ToolElicitation",
     "ToolError",
@@ -327,6 +338,7 @@ __all__ = [
     "define_agent",
     "event_from_json",
     "event_to_json",
+    "is_tool_content",
     "journal_entry_from_json",
     "journal_entry_to_json",
     "json_text",
@@ -354,6 +366,7 @@ __all__ = [
     "to_serializable_error",
     "tool_call_from_json",
     "tool_call_to_json",
+    "tool_content",
     "tool_result_from_json",
     "tool_result_to_json",
     "usage_from_json",

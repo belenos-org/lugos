@@ -7,18 +7,24 @@ from dataclasses import dataclass
 
 from .usage import Usage
 
+MEDIA_TOKENS = 2000
+"""The input tokens a media part counts for when the budget sets no `media_tokens`."""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Budget:
     """The limits of a run.
 
     Token limits are totals for the whole run, checked before each model call against the counted
-    usage. lugos computes no money: a cost cap is a `beforeModel` hook.
+    usage. lugos computes no money: a cost cap is a `beforeModel` hook. `media_tokens` is what the
+    input bound counts for each image or file part (default `MEDIA_TOKENS`): an estimate, since an
+    image can cost more and a long PDF much more.
     """
 
     max_steps: int
     max_input_tokens: int | None = None
     max_output_tokens: int | None = None
+    media_tokens: int | None = None
 
 
 def output_allowance(budget: Budget, used: Usage, input_bound: int) -> float:

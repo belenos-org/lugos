@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from functools import partial
 from typing import Generic, Never, TypeAlias, TypeGuard, TypeVar
 
+from .._domain.content import parts_problem
 from .._domain.decision import Decision, Interrupt, Proceed, ToolElicitation
 from .._domain.errors import LugosError
 from .._domain.events import AgentEvent
@@ -22,6 +23,7 @@ from .._domain.json import UNSET, JsonValue, is_json_value
 from .._domain.model_call import ModelRequest, ModelStreamPart, PreparedRequest
 from .._domain.outcomes import (
     ApprovalNeeded,
+    Attached,
     Coded,
     InvalidInput,
     Returned,
@@ -31,7 +33,7 @@ from .._domain.outcomes import (
     UnknownOutcome,
 )
 from .._domain.serializable_error import SerializableError, to_serializable_error
-from .._domain.tool_call import ToolError
+from .._domain.tool_call import ToolContent, ToolError
 from .._domain.transition import (
     Aborted,
     AppendConversation,
@@ -516,6 +518,11 @@ class _Shell:
             )
         if isinstance(value, ToolError):
             return Coded(code=value.code, message=value.message)
+        if isinstance(value, ToolContent):
+            problem = parts_problem(value.content, "tool content")
+            if problem is not None:
+                raise TypeError(problem)
+            return Attached(value=_to_json(value.output), content=tuple(value.content))
         return Returned(value=_to_json(value))
 
 

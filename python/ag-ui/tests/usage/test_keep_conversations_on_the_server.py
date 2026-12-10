@@ -46,7 +46,8 @@ def texts(messages: Sequence[Message]) -> list[str]:
             case SystemMessage():
                 lines.append(f"system: {message.content}")
             case UserMessage():
-                lines.append("user: " + "".join(part.text for part in message.content))
+                said = (part.text for part in message.content if isinstance(part, TextPart))
+                lines.append("user: " + "".join(said))
             case AssistantMessage():
                 text = "".join(part.text for part in message.content if isinstance(part, TextPart))
                 lines.append(f"assistant: {text}")

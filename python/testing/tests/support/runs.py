@@ -48,6 +48,7 @@ from lugos.core import (
     approval_answer_from_json,
     define_agent,
     event_to_json,
+    part_to_json,
     result_to_json,
     stream_part_from_json,
 )
@@ -95,7 +96,9 @@ def read_json(path: Path) -> JsonValue:
 
 def exchange_to_json(exchange: ConversationExchange) -> JsonValue:
     """Return the reference's JSON form of a conversation exchange."""
-    return {"runId": exchange.run_id, "input": exchange.input, "output": exchange.output}
+    given = exchange.input
+    input: JsonValue = given if isinstance(given, str) else [part_to_json(p) for p in given]
+    return {"runId": exchange.run_id, "input": input, "output": exchange.output}
 
 
 def exchange_from_json(value: JsonValue) -> ConversationExchange:

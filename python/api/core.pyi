@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: CECILL-C
 # lugos.core: the declarations of __all__, from pyright --createstub (FR-LANG16).
 
+# MEDIA_TOKENS (lugos.core._domain.budget)
+MEDIA_TOKENS = ...
+
 # UNSET (lugos.core._domain.json)
 UNSET: Final = ...
 
@@ -68,9 +71,11 @@ class Agent:
         """Keep the checked configuration; use `define_agent`."""
         ...
     
-    def run(self, input: str | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+    def run(self, input: str | Sequence[ContentPart] | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
         """Start a run on `input`; nothing happens until its handle is iterated or awaited.
 
+        `input` is a text or the parts of the user message; a faulty part raises
+        `LugosConfigError` naming its index and rule.
         `context` is the caller's own value, given to tools and hooks. `signal` aborts the run.
         `model` replaces the agent's model for this run only; it must have the same `id`.
         """
@@ -230,17 +235,29 @@ class AssistantMessage:
     content: tuple[ProviderDataPart | TextPart | ToolCall, ...]
     ...
 
+# Attached (lugos.core._domain.outcomes)
+@tag("type", "attached")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Attached:
+    """The tool returned tool content: its JSON `value` and its parts, already checked."""
+    value: JsonValue
+    content: tuple[ContentPart, ...]
+    usage: PartialUsage | None = ...
+
 # Budget (lugos.core._domain.budget)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Budget:
     """The limits of a run.
 
     Token limits are totals for the whole run, checked before each model call against the counted
-    usage. lugos computes no money: a cost cap is a `beforeModel` hook.
+    usage. lugos computes no money: a cost cap is a `beforeModel` hook. `media_tokens` is what the
+    input bound counts for each image or file part (default `MEDIA_TOKENS`): an estimate, since an
+    image can cost more and a long PDF much more.
     """
     max_steps: int
     max_input_tokens: int | None = ...
     max_output_tokens: int | None = ...
+    media_tokens: int | None = ...
 
 # CheckpointPoint (lugos.core._domain.run_state)
 CheckpointPoint: TypeAlias = Literal["created", "model", "reply"]
@@ -261,6 +278,9 @@ class Coded:
     message: str
     usage: PartialUsage | None = ...
 
+# ContentPart (lugos.core._domain.content)
+ContentPart: TypeAlias = TextPart | ImagePart | FilePart
+
 # Conversation (lugos.core._runtime.agent)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Conversation:
@@ -277,18 +297,18 @@ class Conversation:
 # ConversationExchange (lugos.core._domain.run_state)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConversationExchange:
-    """One finished run of a conversation: its input text and its decided output."""
+    """One finished run of a conversation: its input, a text or parts, and its decided output."""
     run_id: str
-    input: str
+    input: RunInput
     output: JsonValue
     ...
 
 # ConversationRef (lugos.core._domain.run_state)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConversationRef:
-    """The conversation a run belongs to, and the run's input text, appended when it ends."""
+    """The conversation a run belongs to, and the run's input, appended when it ends."""
     id: str
-    input: str
+    input: RunInput
     ...
 
 # ConversationStore (lugos.core._ports.conversation_store)
@@ -391,6 +411,17 @@ class ErrorPart:
     error: JsonValue | BaseException
     request_sent: bool | None = ...
 
+# FilePart (lugos.core._domain.content)
+@exactly_one("data", "url")
+@tag("type", "file")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FilePart:
+    """A PDF, inline or by URL as an image part is, with an optional `filename`."""
+    media_type: Literal["application/pdf"]
+    filename: str | None = ...
+    data: str | None = ...
+    url: str | None = ...
+
 # Filter (lugos.core._domain.filter)
 Filter: TypeAlias = Sequence[FilterClause]
 
@@ -455,6 +486,20 @@ class IdGen(Protocol):
         """Return a new id."""
         ...
 
+# ImagePart (lugos.core._domain.content)
+@exactly_one("data", "url")
+@tag("type", "image")
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ImagePart:
+    """An image, inline as padded base64 `data` or by an absolute `https:` `url`.
+
+    The provider fetches the URL; lugos never does. It holds exactly one of `data` and `url`.
+    Untrusted content, like every user and tool part.
+    """
+    media_type: Literal["image/png", "image/jpeg", "image/gif", "image/webp"]
+    data: str | None = ...
+    url: str | None = ...
+
 # Interrupt (lugos.core._domain.decision)
 @tag("kind", "interrupt")
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -506,7 +551,7 @@ class JournalEntry:
     outcome: JournaledOutcome | None = ...
 
 # JournaledOutcome (lugos.core._domain.outcomes)
-JournaledOutcome: TypeAlias = Returned | Coded | Threw
+JournaledOutcome: TypeAlias = Returned | Attached | Coded | Threw
 
 # JsonFormat (lugos.core._domain.model_call)
 @tag("type", "json")
@@ -548,7 +593,7 @@ class LugosError(Exception):
 Message: TypeAlias = SystemMessage | UserMessage | AssistantMessage | ToolMessage
 
 # MessagePart (lugos.core._domain.messages)
-MessagePart: TypeAlias = TextPart | ProviderDataPart | ToolCall | ToolResult
+MessagePart: TypeAlias = ContentPart | ProviderDataPart | ToolCall | ToolResult
 
 # Middleware (lugos.core._ports.middleware)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -748,6 +793,9 @@ class RunHandle:
     def result(self) -> asyncio.Future[RunResult]:
         """The run's result, folded from its events; awaiting it runs the rest of the run."""
         ...
+
+# RunInput (lugos.core._domain.content)
+RunInput: TypeAlias = str | tuple[ContentPart, ...]
 
 # RunRecord (lugos.core._ports.run_store)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -974,7 +1022,7 @@ class TextFormat:
     """The reply is text."""
     ...
 
-# TextPart (lugos.core._domain.messages)
+# TextPart (lugos.core._domain.content)
 @tag("type", "text")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TextPart:
@@ -1038,6 +1086,16 @@ class ToolCalled:
 # ToolChoice (lugos.core._domain.model_call)
 ToolChoice: TypeAlias = Literal["auto", "none", "required"] | NamedTool
 
+# ToolContent (lugos.core._domain.tool_call)
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ToolContent:
+    """Tool content as a tool returns it: inline parts and a JSON value; made by `tool_content`.
+
+    Only an instance of this class is one: a plain mapping with the same keys is a value.
+    """
+    content: tuple[ContentPart, ...]
+    output: JsonValue = ...
+
 # ToolContext (lugos.core._ports.tool)
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ToolContext:
@@ -1092,25 +1150,26 @@ class ToolMessage:
     content: tuple[ToolResult, ...] = ...
 
 # ToolOutcome (lugos.core._domain.outcomes)
-ToolOutcome: TypeAlias = Returned | Threw | Coded | InvalidInput | ApprovalNeeded | UnknownOutcome
+ToolOutcome: TypeAlias = (Returned | Attached | Threw | Coded | InvalidInput | ApprovalNeeded | UnknownOutcome)
 
 # ToolResult (lugos.core._domain.tool_call)
 @tag("type", "tool-result")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ToolResult:
-    """The answer to one tool call: a value, an error or a denial. Always untrusted content.
+    """The answer to one tool call: a value, an error, a denial or tool content. Always untrusted.
 
-    For `error` and `denied`, `output` is a tool error `{code, message}` sent back to the model. In
-    a tool message, a `ToolResult` is the `tool-result` part.
+    For `error` and `denied`, `output` is a tool error `{code, message}` sent back to the model;
+    for `content`, `output` is the JSON value and `content` the parts the tool returned, set
+    exactly then. In a tool message, a `ToolResult` is the `tool-result` part.
     """
     call_id: str
     name: str
     kind: ToolResultKind
     output: JsonValue
-    ...
+    content: tuple[ContentPart, ...] | None = ...
 
 # ToolResultKind (lugos.core._domain.tool_call)
-ToolResultKind: TypeAlias = Literal["value", "error", "denied"]
+ToolResultKind: TypeAlias = Literal["value", "error", "denied", "content"]
 
 # ToolResultPart (lugos.core._domain.messages)
 ToolResultPart: TypeAlias = ToolResult
@@ -1214,8 +1273,8 @@ class UsageReported:
 @tag("role", "user")
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserMessage:
-    """What the user wrote: untrusted content."""
-    content: tuple[TextPart, ...] = ...
+    """What the user wrote, text and media parts: untrusted content."""
+    content: tuple[ContentPart, ...] = ...
 
 # Valid (lugos.core._ports.tool)
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1329,6 +1388,11 @@ def event_to_json(event: AgentEvent) -> JsonObject:
     """Return the reference's JSON form of an event."""
     ...
 
+# is_tool_content (lugos.core._domain.tool_call)
+def is_tool_content(value: object) -> TypeGuard[ToolContent]:
+    """Tell whether `value` is tool content that `tool_content` made."""
+    ...
+
 # journal_entry_from_json (lugos.core._domain.outcomes)
 def journal_entry_from_json(value: JsonValue, where: str = ...) -> JournalEntry:
     """Read a journal entry."""
@@ -1395,8 +1459,13 @@ def partial_usage_to_json(usage: PartialUsage) -> JsonObject:
 random_ids: IdGen = ...
 
 # request_byte_length (lugos.core._domain.model_call)
-def request_byte_length(request: ModelRequest) -> int:
-    """Return the UTF-8 byte length of the request's JSON text: its input-token upper bound."""
+def request_byte_length(request: ModelRequest, *, media_tokens: int = ...) -> int:
+    """Return the input-token bound of a model call, counting bytes and media parts.
+
+    It is the UTF-8 byte length of the request's JSON text, where each image or file part counts
+    `media_tokens` instead of its base64 `data`; a URL part's own bytes still count. Text stays
+    bytes, conservative for byte-level tokenizers; a media part's count is an estimate.
+    """
     ...
 
 # result_from_events (lugos.core._domain.run_result)
@@ -1472,6 +1541,15 @@ def tool_call_from_json(value: JsonValue, where: str = ...) -> ToolCall:
 # tool_call_to_json (lugos.core._domain.tool_call)
 def tool_call_to_json(call: ToolCall) -> JsonObject:
     """Return the reference's JSON form of a tool call."""
+    ...
+
+# tool_content (lugos.core._domain.tool_call)
+def tool_content(content: Sequence[ContentPart], output: JsonValue = ...) -> ToolContent:
+    """Return what a tool returns to give the model text, images or PDFs besides its `output`.
+
+    Its parts are inline only: a `url` part, a faulty part or tool content from the end tool gives
+    a `tool_failed` result.
+    """
     ...
 
 # tool_result_from_json (lugos.core._domain.tool_call)

@@ -25,6 +25,7 @@ from lugos.core import (
     HttpResponse,
     JsonValue,
     TextDeltaPart,
+    TextPart,
     Tool,
     ToolCall,
     ToolContext,
@@ -233,7 +234,8 @@ class DecideInStartWhoRunsWhatTest(OfflineAsyncTestCase):
                 if isinstance(each, UserMessage)
                 for part in each.content
             ]
-            self.assertTrue(any("SAID-SENTINEL" in part.text for part in user_parts))
+            said = [part.text for part in user_parts if isinstance(part, TextPart)]
+            self.assertTrue(any("SAID-SENTINEL" in text for text in said))
             for sentinel in ("TOOLS-SENTINEL", "CONTEXT-SENTINEL", "STATE-SENTINEL"):
                 self.assertNotIn(sentinel, repr(request))
             self.assertEqual(

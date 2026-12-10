@@ -20,7 +20,7 @@ from lugos.core import (
 )
 
 from .placement import with_provider_data
-from .request import JsonObject, output_text
+from .request import JsonObject, output_text, part_text
 from .responses_stream import reasoning_item
 
 RESPONSES_RESERVED = frozenset(
@@ -49,7 +49,7 @@ def _items_of(message: Message, source: str, reasoning_text: bool) -> list[JsonV
             return [{"type": "message", "role": "system", "content": message.content}]
         case UserMessage():
             content: list[JsonValue] = [
-                {"type": "input_text", "text": part.text} for part in message.content
+                {"type": "input_text", "text": part_text(part)} for part in message.content
             ]
             return [{"type": "message", "role": "user", "content": content}]
         case AssistantMessage():

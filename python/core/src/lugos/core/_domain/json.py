@@ -51,6 +51,7 @@ _C = TypeVar("_C", bound=type)
 _T = TypeVar("_T")
 
 _TAGS: dict[type, tuple[str, str]] = {}
+_ONE_OF: dict[type, tuple[str, ...]] = {}
 
 TAGGED: Final[Mapping[str, object]] = {"tagged": True}
 """Field metadata: each value of the field carries its class's tag."""
@@ -61,6 +62,16 @@ def tag(key: str, name: str) -> Callable[[_C], _C]:
 
     def register(cls: _C) -> _C:
         _TAGS[cls] = (key, name)
+        return cls
+
+    return register
+
+
+def exactly_one(*keys: str) -> Callable[[_C], _C]:
+    """Register the keys of which a class's JSON form holds exactly one: reading checks it."""
+
+    def register(cls: _C) -> _C:
+        _ONE_OF[cls] = keys
         return cls
 
     return register
@@ -137,7 +148,9 @@ def write(kind: object, value: object, tagged: bool = False) -> JsonObject:
 
 def _write(kind: object, value: object, tagged: bool) -> JsonValue:
     if _is_tuple(value):
-        return [_write(get_args(kind)[0], item, tagged) for item in value]
+        # The declared type may be a union holding the tuple, such as `str | tuple[Part, ...]`.
+        item = next(get_args(each)[0] for each in _members(kind) if origin(each) is tuple)
+        return [_write(item, each, tagged) for each in value]
     if is_json_value(value):
         return value
     return write(kind, value, tagged)
@@ -198,6 +211,9 @@ def _read_union(members: list[object], value: JsonValue, where: str) -> object:
                 return read_as(each, value, where)
             except LugosError:
                 continue
+    keys = {key for key, _ in tags.values()}
+    if isinstance(value, dict) and len(keys) == 1:
+        where = f"{where}.{keys.pop()}"
     raise invalid(where, "one of " + ", ".join(name for _, name in tags.values()))
 
 
@@ -220,4 +236,7 @@ def _read_class(cls: type, value: JsonValue, where: str, tagged: bool) -> object
             raw = wrapper[wrap]
         flag = field.metadata.get("tagged") is True
         values[field.name] = read_as(field.type, raw, f"{where}.{key}", flag)
+    keys = _ONE_OF.get(cls, ())
+    if keys and sum(key in item for key in keys) != 1:
+        raise invalid(where, f"an object holding exactly one of {' and '.join(keys)}")
     return cls(**values)

@@ -9,8 +9,10 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal, TypeAlias
 
+from .budget import MEDIA_TOKENS
+from .content import ContentPart, FilePart, ImagePart
 from .json import JsonObject, JsonSchema, JsonValue, read_as, tag, write
-from .messages import Message, ProviderDataPart
+from .messages import Message, ProviderDataPart, ToolMessage, UserMessage
 from .serializable_error import serializable_error_to_json, to_serializable_error
 from .tool_call import ToolCall
 from .usage import ReportedUsage
@@ -200,13 +202,44 @@ def json_byte_length(value: JsonValue) -> int:
     return len(json_text(value).encode("utf-8"))
 
 
-def request_byte_length(request: ModelRequest) -> int:
-    """Return the UTF-8 byte length of the request's JSON text: its input-token upper bound."""
-    messages = sum(json_byte_length(write(Message, message)) for message in request.messages)
+def request_byte_length(request: ModelRequest, *, media_tokens: int = MEDIA_TOKENS) -> int:
+    """Return the input-token bound of a model call, counting bytes and media parts.
+
+    It is the UTF-8 byte length of the request's JSON text, where each image or file part counts
+    `media_tokens` instead of its base64 `data`; a URL part's own bytes still count. Text stays
+    bytes, conservative for byte-level tokenizers; a media part's count is an estimate.
+    """
+    messages = sum(message_length(message, media_tokens) for message in request.messages)
     return request_bytes(request, messages)
 
 
+def message_length(message: Message, media_tokens: int) -> int:
+    """Return a message's share of the input bound.
+
+    It is its JSON byte length with the `data` of each media part left out, plus `media_tokens`
+    for each media part of a user message or of tool content.
+    """
+    media = 0
+
+    def bare(part: ContentPart) -> ContentPart:
+        nonlocal media
+        if not isinstance(part, (ImagePart, FilePart)):
+            return part
+        media += 1
+        return replace(part, data=None)
+
+    if isinstance(message, UserMessage):
+        message = replace(message, content=tuple(map(bare, message.content)))
+    elif isinstance(message, ToolMessage):
+        results = tuple(
+            replace(each, content=tuple(map(bare, each.content))) if each.content else each
+            for each in message.content
+        )
+        message = replace(message, content=results)
+    return json_byte_length(write(Message, message)) + media * media_tokens
+
+
 def request_bytes(request: ModelRequest, message_bytes: int) -> int:
-    """Return `request_byte_length(request)`, given the byte length of its messages' JSON texts."""
+    """Return `request_byte_length(request)`, given the `message_length` sum of its messages."""
     rest = write(ModelRequest, replace(request, messages=()))
     return json_byte_length(rest) + message_bytes + max(0, len(request.messages) - 1)
