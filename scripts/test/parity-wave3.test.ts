@@ -140,12 +140,16 @@ describe('wave 3 in the parity check', () => {
       ),
     ])
 
-    // An out-of-scope row left for a wave-3 package fails.
+    // An out-of-scope row left for a wave-3 package fails; it is planted in the Rust map, whose
+    // package rows stay while the Python map holds wave 4 row by row (amended in M19 T1, ADR 0024
+    // §5; decisions, 10 Dec, "Maintainer: M19 approved").
     const outside = check({
-      map: map.replace(
+      mapPath: 'conformance/parity/rust.md',
+      map: read('conformance/parity/rust.md').replace(
         '| `packages/mcp` |',
         '| `packages/models` | 0 / 77 | "*": out-of-scope |\n| `packages/mcp` |',
       ),
+      modules: await readTestModules(ROOT, 'rust'),
     })
     expect(outside.some((problem) => /packages\/models: names no file/.test(problem))).toBe(true)
 
@@ -180,7 +184,13 @@ describe('wave 3 in the parity check', () => {
       '**Status:** in exit (2026-12-20).',
       '',
     ].join('\n')
-    expect(waveStatuses(plan)).toEqual({ m15: 'done (2026-12-06).', m18: 'in exit (2026-12-20).' })
+    // With M19's status beside them, absent from this plan (amended in M19 T1, ADR 0024 §5;
+    // decisions, 10 Dec, "Maintainer: M19 approved").
+    expect(waveStatuses(plan)).toEqual({
+      m15: 'done (2026-12-06).',
+      m18: 'in exit (2026-12-20).',
+      m19: null,
+    })
     expect(waveStatuses(read('docs/context/plan.md')).m18).toMatch(
       /^(?:approved|in progress|in exit|done)\b/,
     )
@@ -269,7 +279,10 @@ describe('wave 3 in the size report', () => {
       governance: 2300,
       testing: 3800,
     })
-    expect(SIZE_TRIPWIRES_PY).toEqual({ context: 260, models: 430, governance: 1550 })
+    // With the wave-4 tripwires beside them, the maintainer's Q2 of 10 Dec (amended in M19 T1, ADR
+    // 0024 §6; decisions, 10 Dec, "Maintainer: M19 approved").
+    const wave4 = { a2ui: 600, 'ag-ui': 1700, mcp: 1050, a2a: 750 }
+    expect(SIZE_TRIPWIRES_PY).toEqual({ context: 260, models: 430, governance: 1550, ...wave4 })
     expect(SIZE_TRIPWIRES_RS).toEqual({ context: 420, models: 670, governance: 2050 })
 
     root = mkdtempSync(join(tmpdir(), 'lugos-size-wave3-'))

@@ -10,6 +10,9 @@
 // data and its record holds the spec suite's wave-3 counts. The judgment's corrections may then
 // reopen the window under a row of the judgment's, for any pinned gate test, until the next move. A
 // commit cannot name its own hash, so the move itself is checked by the `pin` stage against git.
+// FR-PRT0 is narrowed to M18 (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19
+// approved"): the window may hold no M18 change; an entry of a later milestone is allowed under a
+// maintainer's decisions row, as FR-FU17 allows M18's; and the wave-3 set ignores wave 4.
 // FR-PRT20: the red-evidence record
 // `docs/context/usage/m18-red-evidence.md` has, for each criterion and language, a row naming a
 // first test that exists and carries the criterion's ID, its base commit and its first failing
@@ -21,7 +24,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY } from '../lib/layout.ts'
-import { presentWave3, WAVE_1, WAVE_2, WAVE_3, waveStatuses } from '../lib/parity.ts'
+import { presentWave3, WAVE_1, WAVE_2, WAVE_3, WAVE_4, waveStatuses } from '../lib/parity.ts'
 import {
   checkReference,
   isAllowedOutside,
@@ -66,6 +69,8 @@ const JUDGMENT = /^M18 judgment corrections\b/
  * rows").
  */
 const JUDGMENT_ROW = 'Maintainer: M18 judgment:'
+/** A task of a milestone after M18, whose entries FR-PRT0 leaves to that milestone's evidence. */
+const LATER_MILESTONE = /^M(?:19|[2-9]\d|1\d\d)\b/
 
 /**
  * The problems of a pin window under FR-PRT0: a listed reference file (an identity under
@@ -85,7 +90,18 @@ function windowProblems(window: PinWindow, decisions: string): string[] {
         problems.push(`${id}: cites "${decision}", not a maintainer's decisions row`)
       }
     }
-    const rest = changes.filter((change) => !isAllowedOutside(id, change))
+    const later = changes.filter(
+      (change) => !isAllowedOutside(id, change) && LATER_MILESTONE.test(change.task),
+    )
+    for (const { date, decision } of later) {
+      const row = rows.some((line) => line.startsWith(`| ${date} | **${decision}`))
+      if (!decision.startsWith('Maintainer:') || !row) {
+        problems.push(`${id}: cites "${decision}", not a maintainer's decisions row`)
+      }
+    }
+    const rest = changes.filter(
+      (change) => !isAllowedOutside(id, change) && !LATER_MILESTONE.test(change.task),
+    )
     if (rest.length === 0) continue
     if (/^(?:packages|api|examples)\//.test(id)) {
       problems.push(`${id}: a reference file, which M18 does not change`)
@@ -258,7 +274,9 @@ function wave3Problems(tree: Wave3Tree = REAL_TREE): string[] {
   }
   const earlier = new Set([...WAVE_1, ...WAVE_2])
   for (const language of ['python', 'rust'] as const) {
-    const wave3 = packagesOf(language).filter((name) => !earlier.has(name))
+    const wave3 = packagesOf(language).filter(
+      (name) => !earlier.has(name) && !WAVE_4.includes(name),
+    )
     if (!same(wave3, WAVE_3)) {
       problems.push(`${language}/: wave 3 holds ${[...wave3].sort().join(', ')}`)
     }
@@ -287,20 +305,23 @@ const readTest = (path: string) => (path !== '' && exists(path) ? read(path) : n
 const m18 = () => waveStatuses(read('docs/context/plan.md')).m18 ?? ''
 
 describe('M18 evidence', () => {
-  it('FR-PRT0: given the tree at an M18 commit, when FR-LANG0 runs, then no file under typescript/ differs from the pin, the only changed pinned gate tests are those the pin window lists, each an M18 task citing a maintainer decisions row, and at exit wave 3 is exactly context, models and governance, registered in every language and in every amended gate test, and the window is either exactly those gate tests under a pin record without wave 3 (the last commit of the window) or empty under a pin record holding the wave-3 counts of the spec suite (after the data-only move)', async () => {
+  it('FR-PRT0: given the tree at an M18 commit, when FR-LANG0 runs, then no file under typescript/ differs from the pin, the only changed pinned gate tests are those the pin window lists, each an M18 task citing a maintainer decisions row (an entry of a later milestone under a maintainer decisions row is allowed: maintainer, 10 Dec, "M19 approved"), and at exit wave 3 is exactly context, models and governance, registered in every language and in every amended gate test, and the window is either exactly those gate tests under a pin record without wave 3 (the last commit of the window) or empty under a pin record holding the wave-3 counts of the spec suite (after the data-only move)', async () => {
     expect(await checkReference(REPOSITORY)).toEqual([])
     const window = readWindow(REPOSITORY)
     const decisions = read('docs/context/decisions.md')
     expect(windowProblems(window, decisions)).toEqual([])
     if (ENFORCED.test(m18())) {
       const record = readPinRecord(REPOSITORY, readPin(REPOSITORY))
-      // The judgment's corrections, and the entries `OUTSIDE_MILESTONES` allows, reopen the window
-      // under the record with wave 3; the move empties it.
+      // The judgment's corrections, the entries `OUTSIDE_MILESTONES` allows and those of a later
+      // milestone reopen the window under the record with wave 3; the move empties it.
       const listed = Object.keys(window)
         .filter(
           (id) =>
             !window[id]?.every(
-              (change) => JUDGMENT.test(change.task) || isAllowedOutside(id, change),
+              (change) =>
+                JUDGMENT.test(change.task) ||
+                isAllowedOutside(id, change) ||
+                LATER_MILESTONE.test(change.task),
             ),
         )
         .sort()
@@ -330,12 +351,12 @@ describe('M18 evidence', () => {
     }
 
     // A planted wave-3 set: a fourth Python package, a Rust tree without governance, a size
-    // literal without models, a gate test with no wave-3 literal.
+    // literal without models, a gate test with no wave-3 literal; wave 4's packages are not wave 3.
     const planted: Wave3Tree = {
       ...REAL_TREE,
       packagesOf: (language) =>
         language === 'python'
-          ? [...REAL_TREE.packagesOf(language), 'protocols']
+          ? [...REAL_TREE.packagesOf(language), 'protocols', 'mcp', 'a2ui']
           : REAL_TREE.packagesOf(language).filter((name) => name !== 'governance'),
       presentWave3: (language) => (language === 'python' ? [...WAVE_3] : ['context', 'models']),
       read: (path) =>
@@ -373,6 +394,30 @@ describe('M18 evidence', () => {
       'scripts/test/pin-window.test.ts: not a pinned gate test ADR 0021 §2 names',
       'scripts/test/size-rust.test.ts: cites "(agent) M18 proposed", not a maintainer\'s decisions row',
       'scripts/test/size-rust.test.ts: changed by M16 J-1, not an M18 task',
+    ])
+    // Planted entries of a later milestone: allowed under a maintainer's row, for any file, never
+    // under an agent's row.
+    const m19 = {
+      task: 'M19 T1 (lugos-lpi.2.1)',
+      date: '10 Dec',
+      decision: 'Maintainer: M19 approved',
+    }
+    expect(
+      windowProblems(
+        {
+          'scripts/test/parity.test.ts': [m19],
+          'scripts/test/m18-evidence.test.ts': [m19],
+        },
+        decisions,
+      ),
+    ).toEqual([])
+    expect(
+      windowProblems(
+        { 'scripts/test/parity.test.ts': [{ ...m19, decision: '(agent) M19 proposed' }] },
+        decisions,
+      ),
+    ).toEqual([
+      'scripts/test/parity.test.ts: cites "(agent) M19 proposed", not a maintainer\'s decisions row',
     ])
     // Planted judgment corrections: any pinned gate test under a "Maintainer: M18 judgment:" row,
     // never an agent's row nor another maintainer's row.

@@ -131,6 +131,8 @@ describe('Python size report', () => {
   it('FR-LANG38: the Python targets are the maintainer’s D5 numbers for wave 1 and his wave-2 numbers of 5 Dec (FR-LANG30)', () => {
     // Wave 3 beside them, the maintainer's Q3 of 7 Dec (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const wave3 = { context: 320, models: 500, governance: 1750 }
+    // Wave 4, the maintainer's Q2 of 10 Dec, registered whole by T1 (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+    const wave4 = { a2ui: 700, 'ag-ui': 1900, mcp: 1200, a2a: 850 }
     expect(SIZE_TARGETS_PY).toEqual({
       ...{
         core: 3400,
@@ -143,6 +145,7 @@ describe('Python size report', () => {
         otel: 950,
       },
       ...wave3,
+      ...wave4,
     })
   })
 })

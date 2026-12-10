@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentWave3, presentWave4 } from '../lib/parity.ts'
 import { allNames } from '../lib/usage-python.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
@@ -63,6 +63,8 @@ describe('the Python READMEs', () => {
       [
         ...['core', 'evals', 'hitl', 'otel', 'provider-http', 'rag', 'testing', 'tools'],
         ...presentWave3(ROOT, 'python'),
+        // With each wave-4 package whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+        ...presentWave4(ROOT),
       ].sort(),
     )
     const problems: string[] = []

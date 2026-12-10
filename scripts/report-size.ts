@@ -3,8 +3,8 @@
 // Usage: bun scripts/report-size.ts — prints each package's packed files, gzip size and non-test
 // line count (FR-D3), then each Python package's and Rust crate's non-test lines (FR-LANG38).
 // Above an NFR-3 target it warns but does not fail; a Python package or Rust crate with no size
-// target, or a wave-3 one above its tripwire, fails it, named with its number (FR-PRT3, ADR 0021
-// §9). Build first.
+// target, or a wave-3 or wave-4 one above its tripwire, fails it, named with its number (FR-PRT3,
+// ADR 0021 §9; FR-PRO2, ADR 0024 §6). Build first.
 
 import { referenceLayout } from './lib/layout.ts'
 import { formatSizes, measureWorkspace, SIZE_TARGETS } from './lib/size.ts'

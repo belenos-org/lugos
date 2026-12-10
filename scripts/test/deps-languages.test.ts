@@ -15,7 +15,7 @@ import {
   scanPythonGraph,
   scanPythonSources,
 } from '../lib/deps-python.ts'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentWave3, presentWave4 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const TRANSPORT = 'python/provider-http/src/lugos/provider_http/_transport/stdlib.py'
@@ -228,6 +228,8 @@ describe('the Python graph of check-deps', () => {
     const distributions = [
       ...['core', 'testing', 'provider-http', 'tools', 'hitl', 'rag', 'evals', 'otel'],
       ...presentWave3(ROOT, 'python'),
+      // With each wave-4 distribution whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+      ...presentWave4(ROOT),
     ]
     const requires = distributions.map((directory) => {
       const pyproject = readFileSync(join(ROOT, 'python', directory, 'pyproject.toml'), 'utf8')

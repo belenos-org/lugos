@@ -23,8 +23,10 @@ export type LanguageSize = {
  * (core 3,250, testing 2,950 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
  * otel 880) stop the work for a decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3,
  * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
- * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). A target whose package does not exist yet is not
- * read.
+ * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). Wave 4 (ADR 0024 §6, the maintainer's Q2,
+ * 2026-12-10): a2ui 700, ag-ui 1,900 (with the router), mcp 1,200, a2a 850, with the tripwires
+ * a2ui 600, ag-ui 1,700, mcp 1,050, a2a 750 (`SIZE_TRIPWIRES_PY`). A target whose package does
+ * not exist yet is not read.
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   core: 3400,
@@ -38,6 +40,10 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   context: 320,
   models: 500,
   governance: 1750,
+  a2ui: 700,
+  'ag-ui': 1900,
+  mcp: 1200,
+  a2a: 850,
 }
 
 /**
@@ -65,14 +71,19 @@ export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
 }
 
 /**
- * ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Python packages, which fail the size report
- * (`bun run size`), since passing one stops the task (ADR 0009). Waves 1 and 2 keep their
- * tripwires in the doc comment of `SIZE_TARGETS_PY`, where only the targets warn.
+ * ADR 0021 §9 (FR-PRT3) and ADR 0024 §6 (FR-PRO2): the tripwires of the wave-3 and wave-4 Python
+ * packages, which fail the size report (`bun run size`), since passing one stops the task (ADR
+ * 0009). Waves 1 and 2 keep their tripwires in the doc comment of `SIZE_TARGETS_PY`, where only
+ * the targets warn.
  */
 export const SIZE_TRIPWIRES_PY: Readonly<Record<string, number>> = {
   context: 260,
   models: 430,
   governance: 1550,
+  a2ui: 600,
+  'ag-ui': 1700,
+  mcp: 1050,
+  a2a: 750,
 }
 /** ADR 0021 §9 (FR-PRT3): the tripwires of the wave-3 Rust crates, as `SIZE_TRIPWIRES_PY`. */
 export const SIZE_TRIPWIRES_RS: Readonly<Record<string, number>> = {

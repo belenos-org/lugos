@@ -4,7 +4,7 @@
 // 85 % of branches for each Python package the reference covers, read from coverage.py's JSON.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentWave3, presentWave4 } from '../lib/parity.ts'
 import {
   coverageTotals,
   coverageViolations,
@@ -28,7 +28,13 @@ describe('py-test coverage', () => {
   it('covers the packages the reference covers that Python implements, at the reference thresholds', () => {
     // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const wave3 = presentWave3(join(import.meta.dirname, '..', '..'), 'python')
-    expect(PY_COVERED).toEqual([...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'], ...wave3])
+    // With each wave-4 package whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+    const wave4 = presentWave4(join(import.meta.dirname, '..', '..'))
+    expect(PY_COVERED).toEqual([
+      ...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'],
+      ...wave3,
+      ...wave4,
+    ])
     expect(PY_COVERAGE_THRESHOLDS).toEqual({ lines: 90, branches: 85 })
   })
 

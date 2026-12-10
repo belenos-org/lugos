@@ -1,0 +1,48 @@
+# M19 — first tests observed red (FR-PRO20)
+
+Each criterion's first test is written before the code it drives, and run while that code does
+not exist yet or is a stub returning an empty value, so that it fails on its own assertion. Each
+row is written before the code. `scripts/test/m19-evidence.test.ts` (`FR-PRO20:`, M19 T10) checks
+that each row names a criterion of M19 and a first test that exists and carries the criterion's
+ID; once M19 is in exit, it also checks that every criterion has a row ("gates" for the criteria
+checked by the gate tests under `scripts/test/`).
+
+## Gates (T1)
+
+The wave-4 gates and the pin window (ADR 0024 §5 and §6). The gate tests run with `bun test
+<file>` in the pinned Bun image; the base is the commit the task started from.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO0 | gates | `scripts/test/m19-evidence.test.ts` (`FR-PRO0:`) | no M19 entry in `conformance/unpinned.json` | `8bac2d53` | `toEqual` on the window's M19 gate tests: `[]` against the nine pinned gate tests of ADR 0024 §5 |
+| FR-PRO1 | gates | `scripts/test/parity-wave4.test.ts` (`FR-PRO1:`) | `WAVE_4`, `presentWave4`, `languageWaveOf`, the `m19` of `waveStatuses` and `ParityInput.language` and `wave4Status` of `scripts/lib/parity.ts` as stubs (`[]`, `[]`, `waveOf`, `null`, both ignored) | `8bac2d53` | `toEqual` on `WAVE_4`: `[]` against `['a2ui', 'ag-ui', 'elysia', 'mcp', 'a2a']` |
+| FR-PRO2 | gates | `scripts/test/parity-wave4.test.ts` (`FR-PRO2:`) | `waveThresholds` reading wave 4 as wave 3; the wave-4 targets of `SIZE_TARGETS_PY` and tripwires of `SIZE_TRIPWIRES_PY` | `8bac2d53` | `toEqual` on the planted wave-4 usage at 89 %: the wave-3 row's problems (`models: 0 of 1 counted usage entries ported`) against `mcp: 89 of 100 counted usage entries ported`; and `toMatchObject` on `SIZE_TARGETS_PY`: the eleven earlier keys against `a2ui: 700, 'ag-ui': 1900, mcp: 1200, a2a: 850` |
+| FR-PRO3 | gates | `scripts/test/deps-python-edges.test.ts` (`FR-PRO3:`) | the `pythonLugos` key of `dependency-graph.json` and its reading by `scripts/lib/deps-python.ts` (declared in `PythonRules`, never read) | `8bac2d53` | `toEqual` on `graph['@lugos/ag-ui'].pythonLugos`: `undefined` against `['@lugos/hitl']` |
+| FR-PRO8 | gates | `scripts/test/interop-protocols.test.ts` (`FR-PRO8:`) | `scripts/interop-protocols.ts` as a stub (`checkStreams` finding no problem and skipping nothing, no command line), and no `interop-protocols.ts` line in the `interop` stage | `8bac2d53` | `toEqual` on the faithful check's status, stderr and stdout: `''` against the success line; on the check of a tree with no writer: `skipped: false` against `true`; on the stage's lines: `[]` against the two new lines |
+
+FR-PRT0 (M18), narrowed in the same task: with the nine window entries in place and
+`scripts/test/m18-evidence.test.ts` itself taken out of the window, its `windowProblems` gave
+`[]` expected against ten problems ("changed by M19 T1 (lugos-lpi.2.1), not an M18 task" for
+each entry, and "not a pinned gate test ADR 0021 §2 names" for `parity.test.ts` and
+`parity-wave3.test.ts`), before the narrowing let an entry of a later milestone pass under a
+maintainer's row.
+
+## The plant first (A4)
+
+Before any other change of T1, at `8bac2d53`, a planted `python/a2ui` distribution (manifest
+with the pin's `Conformance` URL, licence copies, an empty `__init__.py`, a README) and the
+Python map's five `out-of-scope` rows replaced by the 73 per-file `pending T3` to `pending T7`
+rows; `scripts/ci-local.sh test-bun`, then removed. Failing pinned tests: `parity.test.ts` (three
+tests), `parity-wave3.test.ts` (`FR-PRT1:`, `FR-PRT2:`), `m18-evidence.test.ts` (`FR-PRT0:`),
+`readme-languages.test.ts` (`FR-LANG41:`), `usage-languages.test.ts` (`FR-LANG44:`), all among
+the nine; and, outside them, `m16-evidence.test.ts` (`FR-FU17:`), `compatibility.test.ts` and
+`compatibility-corpus.test.ts` (one test each). The last three fail on data the task itself
+changes, not on their assertions: FR-FU17 on `runParityCheck`'s errors (the wave-4 rows, which
+`scripts/lib/parity.ts` did not yet read for Python) and the two compatibility tests on
+`docs/compatibility.md`, which `bun scripts/compatibility.ts --write` regenerates from the map
+(827 of 972 entries ported in Python). The plant was run again on T1's tree, with
+`scripts/lib/parity.ts` amended and `docs/compatibility.md` regenerated: the three pass unchanged,
+and the failing pinned tests are `python-test.test.ts`, `readme-languages.test.ts` and
+`licences-languages.test.ts` (the planted package is not registered, documented or installed, as
+T3 does), and `parity-wave3.test.ts` (`FR-PRT1:`, whose `waveStatuses` literal lacked `m19`, then
+amended through its window entry), all among the nine.

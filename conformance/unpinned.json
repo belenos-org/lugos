@@ -1,4 +1,68 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
-  "files": {}
+  "files": {
+    "scripts/test/deps-languages.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/licences-languages.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/m18-evidence.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/parity.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/parity-wave3.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/python-test.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/readme-languages.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/size-languages.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ],
+    "scripts/test/usage-languages.test.ts": [
+      {
+        "task": "M19 T1 (lugos-lpi.2.1)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 approved"
+      }
+    ]
+  }
 }

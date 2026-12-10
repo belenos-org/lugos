@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentWave3, presentWave4 } from '../lib/parity.ts'
 import { checkPythonUsage } from '../lib/usage-python.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
@@ -48,6 +48,8 @@ describe('check-usage over Python', () => {
     expect(problems).toEqual([])
     // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const wave3 = presentWave3(ROOT, 'python').map((name) => `python/${name}`)
+    // With each wave-4 package whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+    const wave4 = presentWave4(ROOT).map((name) => `python/${name}`)
     expect(rows.map((row) => row.package)).toEqual(
       [
         ...[
@@ -61,6 +63,7 @@ describe('check-usage over Python', () => {
           'python/tools',
         ],
         ...wave3,
+        ...wave4,
       ].sort(),
     )
     expect(rows.flatMap((row) => row.missing)).toEqual([])

@@ -13,7 +13,7 @@ import {
   parseDistMetadata,
   readEnvironment,
 } from '../lib/licences-python.ts'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentWave3, presentWave4 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -182,6 +182,8 @@ describe('the repository', () => {
         'lugos-tools',
       ],
       ...presentWave3(ROOT, 'python').map((name) => `lugos-${name}`),
+      // With each wave-4 package whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
+      ...presentWave4(ROOT).map((name) => `lugos-${name}`),
     ]
     for (const { dists } of environments) {
       expect(dists?.map(({ name }) => normalisePythonName(name)).sort()).toEqual(

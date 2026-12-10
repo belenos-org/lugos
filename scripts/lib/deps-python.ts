@@ -8,8 +8,10 @@
 // - FR-LANG7, graph part: each package folder `python/<name>` has the entry `@lugos/<name>` of
 //   dependency-graph.json; its `lugos-*` runtime dependencies and `lugos.*` imports are edges of
 //   that entry (`lugos`, plus `test` in its tests); its other runtime dependencies are listed in the
-//   entry's `python` key (none so far, ADR 0018, section 6). Every package's tests may take the
-//   offline test cases from lugos.testing, which ADR 0018 section 6 makes their base.
+//   entry's `python` key (none so far, ADR 0018, section 6). The entry's `pythonLugos` key adds
+//   `@lugos/*` edges for Python alone, where a port needs one the reference does not (ADR 0024 §3:
+//   the router of `lugos-ag-ui` imports `lugos.hitl`). Every package's tests may take the offline
+//   test cases from lugos.testing, which ADR 0018 section 6 makes their base.
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { dottedName, importsOf, lexPython, stringContent } from './python-lexer.ts'
@@ -157,6 +159,8 @@ export type PythonRules = {
   lugos: string[]
   test: string[]
   python: string[]
+  /** `@lugos/*` edges of the Python distribution alone, beside `lugos` (ADR 0024 §3). */
+  pythonLugos?: string[]
   /** The layers of `src/`, inner to outer, from the TypeScript entry; Python folders are `_<layer>`. */
   layers?: string[]
   /** The layers that stay synchronous and free of ambient time, randomness and I/O. */
@@ -181,7 +185,7 @@ export function parsePythonGraph(value: unknown): Record<string, PythonRules> {
       test: stringList(rules.test),
       python: stringList(rules.python),
     }
-    for (const key of ['layers', 'pure', 'ambient'] as const) {
+    for (const key of ['pythonLugos', 'layers', 'pure', 'ambient'] as const) {
       if (rules[key] !== undefined) graph[name][key] = stringList(rules[key])
     }
   }
@@ -219,6 +223,8 @@ export async function scanPythonGraph(
     if (manifest === null) continue
     const self = graphName(entry.name)
     const rules = graph[self]
+    const allowed = (target: string) =>
+      rules?.lugos.includes(target) === true || rules?.pythonLugos?.includes(target) === true
     if (rules === undefined) {
       violations.push({
         path: manifestPath,
@@ -229,7 +235,7 @@ export async function scanPythonGraph(
     for (const name of projectDependencies(manifest)) {
       if (name.startsWith('lugos-')) {
         const target = graphName(name)
-        if (!rules.lugos.includes(target)) {
+        if (!allowed(target)) {
           violations.push({
             path: manifestPath,
             reason: `depends on "${name}": ${edgeReason(self, target)}`,
@@ -254,7 +260,7 @@ export async function scanPythonGraph(
           const segment = /^lugos\.(\w+)/.exec(module)?.[1]
           if (segment === undefined) continue
           const target = graphName(segment)
-          if (target === self || rules.lugos.includes(target)) continue
+          if (target === self || allowed(target)) continue
           if (isTest && rules.test.includes(target)) continue
           const offline =
             isTest &&
