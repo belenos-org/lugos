@@ -60,3 +60,26 @@ and the failing pinned tests are `python-test.test.ts`, `readme-languages.test.t
 `licences-languages.test.ts` (the planted package is not registered, documented or installed, as
 T3 does), and `parity-wave3.test.ts` (`FR-PRT1:`, whose `waveStatuses` literal lacked `m19`, then
 amended through its window entry), all among the nine.
+
+## lugos-a2ui (T3)
+
+The Python tests run with `python -m unittest discover -s tests -t .` from `python/a2ui`, in the
+uv 3.11 image with `--network=none`, against the package with its public names in place and
+every function a stub: `read_catalog` returning an empty `Catalog`, `check_messages` returning
+`[]`, `a2ui_payload` accepting every value as `{}` and `a2ui_activity` returning `None`. Seventeen
+of the twenty tests failed, each on its assertion; FR-UI1 (`[]` for a valid payload) and the two
+package tests passed against the stubs, as expected.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO5 | python | `python/a2ui/tests/conformance/test_a2ui_fixtures.py` (`FR-PRO5:`, `test_payloads`) | `check_messages`, `read_catalog` (stubs) | `cee32306` | `assertEqual` on the first planted payload: `('unknown component', [])` against its recorded error (`VALIDATION_FAILED`, `answer`, `/0/createSurface/components/8/component`, `unknown component Image`); `test_vectors` likewise on `test_custom_catalog_1_0` |
+| FR-PRO6 | python | `python/a2ui/tests/acceptance/test_identifiers_and_repair.py` (`FR-PRO6:`, `test_identifiers`, `test_repair`) | `check_messages`, `a2ui_payload`, `a2ui_activity` (stubs) | `cee32306` | `assertEqual` on `1a`: `('1a', [])` against its `VALIDATION_FAILED` error; on the first tool result's code: `None` against `'output_invalid'` |
+| FR-PRO18 | python | `python/a2ui/tests/test_package.py` (`FR-PRO18:`, `test_usage`) | a usage test for a name of `__all__` (a planted `Planted` added to `__all__`, then removed) | `cee32306` | `assertEqual` on the unused names: `['Planted']` against `[]` |
+
+The ported reference entries failed the same way against the stubs: FR-UI2 (`0 not greater than
+0 : unknown component`), FR-UI3 (`[]` against the one `the value cannot be read` error), FR-UI4
+(`None is not an instance of LugosConfigError : /catalogId`), FR-UI5 (`None` against the
+activity of `call-7`) and the eight other usage entries. The unit tests of
+`tests/unit/test_messages_text.py`, written after the code, were seen red on their assertions
+with faults planted in the source, then restored: `String(value)` and `JSON.stringify` written as
+Python's `str`, and a dictionary key that is not a string read as JSON data.
