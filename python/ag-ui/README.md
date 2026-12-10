@@ -163,7 +163,7 @@ api.mount("/lugos", asgi_app(router))
 
 Everything public is listed in `lugos.ag_ui.__all__`; the snapshot is [python/api/ag-ui.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/ag-ui.pyi). The behaviour is the reference's, described in [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md) (the handler's options, conversations, durable runs, requests and responses, the mapping, what reaches the browser). Every function takes keyword arguments, and each hook may be synchronous or asynchronous.
 
-- `agui_events(*, events, thread_id, run_id, interrupts=None)`: the AG-UI events of a run's events, with the client's ids. `interrupts` maps each `request_id` to its recorded `expires_at`.
+- `agui_events(*, events, thread_id, run_id, interrupts=None)`: the AG-UI events of a run's events, with the client's ids, the reference's mapping ([`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md)); `RUN_FINISHED` carries the output as `result` for `end`, left out when it is `None`, which AG-UI's schema forbids there. `interrupts` maps each `request_id` to its recorded `expires_at`.
 - `agui_handler(*, agent, start, resume=None, interrupts=None, activities=None, conversations=None)`: returns a `Serve`.
   - `start(ctx: AguiStartContext)` returns `AguiStart(input, context, model, conversation_id, durable)`, or an `HttpResponse` that is sent as is.
   - `resume(ctx: AguiRequestContext)` returns `AguiResume(resume, approvals, context, model, release, durable)`, `AguiPending(pending=[AguiPendingRequest(request, expires_at)], run_id)`, `AguiUnrecorded(unrecorded, run_id)` or an `HttpResponse`.

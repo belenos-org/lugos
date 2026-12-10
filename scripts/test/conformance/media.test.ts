@@ -10,6 +10,9 @@
 // FR-MED15 bounded in M21 T1 (ADR 0026 §7, FR-PMD1; decisions, 10 Dec, "Maintainer: M21
 // approved"): every file of M20's base stays unchanged and every record of the base is read, the
 // base's records a subset of those read, so that a new release directory (ADR 0023 Q5) passes.
+// The documents test amended in M21 T13 (ADR 0026 §7, FR-PMD21; decisions, 10 Dec, "Maintainer:
+// M21 approved"): the media bullet and the `versioning.md` sentence name Python 0.1.0 and Rust
+// 0.1.1 as refusing a media record and the repository's code of the three languages as reading it.
 // This file is new after the pin `311895a3`.
 import { createHash } from 'node:crypto'
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -183,15 +186,15 @@ describe('the data corpus through M20 (T5)', () => {
   })
 })
 
-describe('the documents name what reads a media record (M20 T5)', () => {
-  it('docs/compatibility.md, as the generator writes it, and docs/versioning.md say that the Python and Rust releases refuse a record with media or tool content and that an earlier TypeScript release is not promised to read it', async () => {
+describe('the documents name what reads a media record (M20 T5, amended in M21 T13)', () => {
+  it('docs/compatibility.md, as the generator writes it, and docs/versioning.md say that Python 0.1.0 and Rust 0.1.1 refuse a record with media or tool content, that the repository’s code of the three languages reads it, and that an earlier TypeScript release is not promised to read it', async () => {
     const matrix = await readCompatibility(root)
     expect(matrix).toContain(
-      '- **Images, files and tool content:** the Python and Rust releases above refuse a run record that holds an image part, a file part or tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), without resuming it, until their port wave; `py-check` and `rs-check` test it at every commit with the two records of `conformance/fixtures/media/`.',
+      "- **Images, files and tool content:** Python 0.1.0 and Rust 0.1.1 refuse a run record that holds an image part, a file part or tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), without resuming it; the repository's code reads it in the three languages ([ADR 0026](decisions/0026-media-ports-python-rust.md)), which `py-check`, `rs-check` and the `interop` stage test at every commit with the records of `conformance/fixtures/media/`.",
     )
     expect(readFileSync(join(root, 'docs/compatibility.md'), 'utf8')).toBe(matrix)
     expect(readFileSync(join(root, 'docs/versioning.md'), 'utf8')).toContain(
-      'A saved state is not promised to resume in an earlier release: TypeScript 0.9.x, which predates image parts, file parts and tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), does not read correctly a state that holds them, and the Python and Rust releases that predate them refuse it.',
+      'A saved state is not promised to resume in an earlier release: TypeScript 0.9.x, which predates image parts, file parts and tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), does not read correctly a state that holds them, and Python 0.1.0 and Rust 0.1.1, which predate their port ([ADR 0026](decisions/0026-media-ports-python-rust.md)), refuse it.',
     )
   })
 })

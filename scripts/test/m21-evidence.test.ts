@@ -711,6 +711,61 @@ function documentProblems({ readme, agents, matrix }: Documents): string[] {
   return problems
 }
 
+/** The READMEs FR-PMD22 reads: each core's and each provider's, by path. */
+const CORE_READMES = { 'python/core/README.md': 'python', 'rust/core/README.md': 'rust' } as const
+const PROVIDER_READMES = ['python/provider-http/README.md', 'rust/provider-http/README.md']
+
+/**
+ * The problems of the port READMEs under FR-PMD22: a core README without an "Images and files"
+ * section, or whose section has no block that runs (`python runnable` in Python, `rust` in Rust,
+ * a doctest), or whose block sends no PDF by URL, returns no tool content or shows no refused
+ * `http:` URL; a provider README without the section, or whose section does not state the Chat
+ * Completions refusal (`mapping_unsupported`), its `prepare_model` remedy, that the provider's
+ * server fetches a URL, or that the URL persists.
+ */
+function readmeProblems(readmes: Readonly<Record<string, string>>): string[] {
+  const problems: string[] = []
+  const media = (path: string) => {
+    const text = section(readmes[path] ?? '', 'Images and files')
+    if (text === '') problems.push(`${path}: no "Images and files" section`)
+    return text
+  }
+  for (const [path, language] of Object.entries(CORE_READMES)) {
+    const text = media(path)
+    if (text === '') continue
+    const fence = language === 'python' ? '```python runnable' : '```rust'
+    const block = new RegExp(`^${fence}\\n([\\s\\S]*?)^\`\`\`$`, 'm').exec(text)?.[1]
+    if (block === undefined) {
+      problems.push(`${path}: the "Images and files" section has no runnable block`)
+      continue
+    }
+    if (!/application\/pdf/.test(block) || !/https:\/\/\S+\.pdf/.test(block)) {
+      problems.push(`${path}: its runnable block sends no PDF by URL`)
+    }
+    if (!/\btool_content\(/.test(block)) {
+      problems.push(`${path}: its runnable block returns no tool content`)
+    }
+    if (!/"http:\/\//.test(block) || !/must be an absolute https: URL/.test(block)) {
+      problems.push(`${path}: its runnable block shows no refused http: URL`)
+    }
+  }
+  for (const path of PROVIDER_READMES) {
+    const text = media(path)
+    if (text === '') continue
+    if (!/Chat Completions/.test(text) || !/mapping_unsupported/.test(text)) {
+      problems.push(`${path}: does not state the Chat Completions refusal (mapping_unsupported)`)
+    }
+    if (!/prepare_model/.test(text)) {
+      problems.push(`${path}: does not state the prepare_model remedy`)
+    }
+    if (!/provider's server fetches/.test(text)) {
+      problems.push(`${path}: does not say that the provider's server fetches a URL`)
+    }
+    if (!/persist/.test(text)) problems.push(`${path}: does not say that a URL persists`)
+  }
+  return problems
+}
+
 const decisions = read('docs/context/decisions.md')
 const plan = read('docs/context/plan.md')
 const m21 = () => parseMilestones(plan, 21).find((milestone) => milestone.name === 'M21')
@@ -1085,5 +1140,40 @@ describe('M21 evidence', () => {
         "- **Images, files and tool content:** Python 0.1.0 and Rust 0.1.1 refuse a run record that holds an image part, a file part or tool content; the repository's code reads it.\n",
     }
     expect(documentProblems(after)).toEqual([])
+  })
+
+  it('FR-PMD22: given the READMEs of python/core, python/provider-http, rust/core and rust/provider-http, when m21-evidence reads them, then each core README has an "Images and files" section whose runnable block (python runnable, a Rust doctest) sends a PDF by URL, has a tool return tool content and shows a refused http: URL, and each provider README states the Chat Completions refusal and its prepare_model remedy, that the provider’s server fetches a URL, and that the URL persists; the blocks themselves run in py-test and rs-check', () => {
+    const paths = [...Object.keys(CORE_READMES), ...PROVIDER_READMES]
+    expect(readmeProblems(Object.fromEntries(paths.map((path) => [path, read(path)])))).toEqual([])
+
+    // Planted: no section; a section with a block that does not run; one whose block shows none
+    // of the three; a provider section that states none of the four.
+    const fence = '```'
+    const planted = {
+      'python/core/README.md': '# lugos-core\n\n## Example\n\ntext\n',
+      'rust/core/README.md': `# lugos-core\n\n## Images and files\n\n${fence}rust,ignore\nlet x = 1;\n${fence}\n`,
+      'python/provider-http/README.md':
+        '# lugos-provider-http\n\n## Images and files\n\nParts map.\n',
+      'rust/provider-http/README.md': '# lugos-provider-http\n\n## API surface\n',
+    }
+    expect(readmeProblems(planted)).toEqual([
+      'python/core/README.md: no "Images and files" section',
+      'rust/core/README.md: the "Images and files" section has no runnable block',
+      'python/provider-http/README.md: does not state the Chat Completions refusal (mapping_unsupported)',
+      'python/provider-http/README.md: does not state the prepare_model remedy',
+      "python/provider-http/README.md: does not say that the provider's server fetches a URL",
+      'python/provider-http/README.md: does not say that a URL persists',
+      'rust/provider-http/README.md: no "Images and files" section',
+    ])
+    const empty = `## Images and files\n\n${fence}python runnable\nprint("hi")\n${fence}\n`
+    expect(readmeProblems({ ...planted, 'python/core/README.md': empty })).toContain(
+      'python/core/README.md: its runnable block sends no PDF by URL',
+    )
+    expect(readmeProblems({ ...planted, 'python/core/README.md': empty })).toEqual(
+      expect.arrayContaining([
+        'python/core/README.md: its runnable block returns no tool content',
+        'python/core/README.md: its runnable block shows no refused http: URL',
+      ]),
+    )
   })
 })

@@ -54,11 +54,12 @@ function dataPromise(corpus: readonly CorpusRelease[]): string {
 }
 
 /**
- * What reads a record with media (ADR 0025 §8): the ports that predate the port wave refuse it,
- * which `scripts/test/m20-python.check.ts` and `m20-rust.check.ts` test.
+ * What reads a record with media (ADR 0025 §8, ADR 0026): the published ports, which predate their
+ * port, refuse it, and the repository's code of the three languages reads it, which
+ * `scripts/test/m20-python.check.ts`, `m20-rust.check.ts` and the `interop` stage test.
  */
 const MEDIA_PROMISE =
-  '- **Images, files and tool content:** the Python and Rust releases above refuse a run record that holds an image part, a file part or tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), without resuming it, until their port wave; `py-check` and `rs-check` test it at every commit with the two records of `conformance/fixtures/media/`.'
+  "- **Images, files and tool content:** Python 0.1.0 and Rust 0.1.1 refuse a run record that holds an image part, a file part or tool content ([ADR 0025](decisions/0025-multimodal-message-parts.md)), without resuming it; the repository's code reads it in the three languages ([ADR 0026](decisions/0026-media-ports-python-rust.md)), which `py-check`, `rs-check` and the `interop` stage test at every commit with the records of `conformance/fixtures/media/`."
 
 /** The repository's conformance folder at a commit, which a Python distribution links. */
 export const conformanceUrl = (pin: string): string =>

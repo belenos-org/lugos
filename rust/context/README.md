@@ -50,10 +50,10 @@ The whole surface, one line per item, is [`rust/api/context.txt`](../api/context
 | Item | What it is |
 |---|---|
 | `compaction(CompactionOptions)` | The compaction middleware, or `config_invalid` when `keep_steps` or `chunk_steps` is 0 |
-| `CompactionOptions::new(trigger, summarize, keep_steps, chunk_steps, memo)` | Its options: a `Trigger` that sees a `TriggerView` (the planned `messages`, `request_bytes`, the UTF-8 length of the request's JSON text, and the run's `usage`), a `Summarize` returning a `Summary` (`text` and an optional `usage`), the steps kept and the chunk the cut moves by; then `namespace` and `on_usage` (`OnUsage`), which receives the summarizer's usage with the step's hook context, never the run's budget |
+| `CompactionOptions::new(trigger, summarize, keep_steps, chunk_steps, memo)` | Its options: a `Trigger` that sees a `TriggerView` (the planned `messages`, `request_bytes`, the UTF-8 length of the request's JSON text, and the run's `usage`), a `Summarize` returning a `Summary` (`text` and an optional `usage`), the steps kept and the chunk the cut moves by; then `namespace`, `on_usage` (`OnUsage`), which receives the summarizer's usage with the step's hook context, never the run's budget, and `media_tokens`, what `request_bytes` counts for each image or file part instead of its base64 `data` (`None` counts core's `MEDIA_TOKENS`; give it the budget's `media_tokens`). `CompactionOptions::new` sets it to `None`, so code that builds the options with `new` compiles unchanged |
 | `CompactionMemo` | The caller's store of summaries by key, `get` and `set`; `Mutex<HashMap<String, String>>` implements it |
 | `tool_selection(ToolSelectionOptions)` | The tool-selection middleware: the tools a `Select` names at each step, plus `always` and `end_on`, in the agent's order; give `end_on` the agent's own end tool, and a tool chosen by the agent's `tool_choice` in `always` |
-| `redaction(Redact)` | The redaction middleware; `Redact` is the caller's `Fn(&str, RedactWhere) -> String` |
+| `redaction(Redact)` | The redaction middleware; `Redact` is the caller's `Fn(&str, RedactWhere) -> String`. The text parts of a tool result's tool content are redacted as `RedactWhere::ToolResult`; image and file parts are kept as they are |
 | `redact_messages(messages, redact)` | The same redaction over a transcript, for the caller's own summarizer |
 | `RedactWhere` | Where a text comes from: `User`, `Assistant`, `ToolArguments` or `ToolResult` (`as_str` gives the reference's names) |
 

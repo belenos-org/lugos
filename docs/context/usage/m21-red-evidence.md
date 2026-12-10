@@ -296,3 +296,20 @@ writers as they were, the sealed half of the `interop` stage (`seal`, `open`, `c
 with `conformance/out/python/sealed/media.json: missing; the python writer sealed no media store`
 and the same line for Rust; the writers' `test_seals_the_store` and `seals_the_store` then sealed
 the media store, and the stage passed.
+
+## The port documents (T13, `lugos-8op.12`)
+
+FR-PMD22 and FR-PMD21's matrix half (ADR 0026 §7). The gate tests ran with `bun test <file>` in
+the pinned Bun image. `readmeProblems` of `m21-evidence.test.ts` was written first, with its
+planted READMEs, and run on the tree while no port README had an "Images and files" section; its
+Python and Rust halves are one test, so each language's row names it. FR-PMD21's tree check reads
+the tree only once M21 is in exit, so it was run with that condition removed in an uncommitted copy
+of the test, as in T3, then restored. The documents test of `scripts/test/conformance/media.test.ts`
+(M20 T5, amended as ADR 0026 §7 says) was given T13's media bullet and `versioning.md` sentence
+first.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD22 | python | `scripts/test/m21-evidence.test.ts` (`FR-PMD22:`) | the "Images and files" sections of `python/core/README.md` (its `python runnable` block) and `python/provider-http/README.md` | `3f2d26b6` | `toEqual` on the tree's READMEs: `[]` against `python/core/README.md: no "Images and files" section` and the same for `python/provider-http/README.md` (with the two Rust lines) |
+| FR-PMD22 | rust | `scripts/test/m21-evidence.test.ts` (`FR-PMD22:`) | the "Images and files" sections of `rust/core/README.md` (its doctest) and `rust/provider-http/README.md` | `3f2d26b6` | `toEqual` on the tree's READMEs: `[]` against `rust/core/README.md: no "Images and files" section` and the same for `rust/provider-http/README.md` (with the two Python lines) |
+| FR-PMD21 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD21:`) | the media bullet of `scripts/lib/compatibility.ts`, and so of `docs/compatibility.md` | `3f2d26b6` | `toEqual` on the tree's documents, the exit condition removed: `[]` against `docs/compatibility.md: the media bullet does not say that Python 0.1.0 and Rust 0.1.1 refuse a media record and that the repository's code reads it`; before it, the documents test of `media.test.ts` failed on `toContain` with the new bullet against the generated matrix |

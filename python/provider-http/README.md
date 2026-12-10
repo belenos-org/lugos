@@ -80,11 +80,59 @@ assert endpoint.sent[0].headers["authorization"] == "Bearer secret-from-your-sto
 
 Pass `model` to `define_agent` of `lugos.core` rather than streaming it yourself. `provider.responses(...)` and `provider.messages(...)` give models of the two other wire formats, `provider.embedding(...)` and `provider.transcription(...)` the media ports.
 
+## Images and files
+
+The core's image parts (PNG, JPEG, GIF, WebP) and file parts (PDF), in a user message or in tool content, map to each format as in the reference ([`@lugos/provider-http`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/provider-http/README.md#images-and-files), [ADR 0025](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0025-multimodal-message-parts.md)), with the same request bodies as canonical JSON, URLs verbatim (`conformance/fixtures/media/requests.json`). An inline part is sent as its base64 `data`, in a data URL (`data:<mediaType>;base64,<data>`) where the format takes one; a URL part is sent as its URL, and **the provider's server fetches it**: that host sees the request, and the adapter never fetches it itself.
+
+| Part | Chat Completions | Open Responses | Messages API |
+|---|---|---|---|
+| Image | `image_url { url }`: the URL or a data URL | `input_image { image_url }`: the URL or a data URL | `image` with a `base64` source (raw base64 and `media_type`) or a `url` source |
+| PDF | `file { file_data, filename? }`, a data URL; a PDF by URL is refused | `input_file { file_data, filename? }` (a data URL) or `{ file_url }` | `document` with a `base64` or `url` source, `title` from `filename` |
+| Tool content | refused | `function_call_output.output` as a list: an `input_text` holding the output's text, then one item per part | `tool_result.content`: a text block holding the output's text, then one block per part |
+
+**URLs and bytes persist.** The request carries what the run holds, and the run keeps it: a run with inline media writes the bytes in every checkpoint, run record and conversation exchange, and a URL, signed ones included, stays in them as written (see `lugos-core`). Prefer short-lived URLs you can afford to keep.
+
+**Chat Completions refuses what it cannot carry.** A chat `tool` message holds text only, and `file` has no URL form, so a model call with tool content or a PDF by URL is refused before anything is sent: the stream's one `ErrorPart` holds a `ProviderError` coded `mapping_unsupported`, status 0, not retryable, with `request_sent` False, so the run is not charged and ends with `RunFailed`. With tool content, the tool has already run, side effects included. Nothing is moved silently to a `user` message. The remedy is yours: a `prepare_model` middleware that sends each tool content result as its JSON `output` alone, or a Responses or Messages endpoint, which carries the image:
+
+```python runnable
+from lugos.core import (
+    Message,
+    Middleware,
+    PrepareContext,
+    PreparedRequest,
+    ToolMessage,
+    ToolResult,
+)
+
+
+def output_only(_ctx: PrepareContext, request: PreparedRequest) -> PreparedRequest:
+    """Send each tool content result to the model as its JSON output alone."""
+
+    def view(message: Message) -> Message:
+        if not isinstance(message, ToolMessage):
+            return message
+        return ToolMessage(
+            content=tuple(
+                ToolResult(call_id=each.call_id, name=each.name, kind="value", output=each.output)
+                if each.kind == "content"
+                else each
+                for each in message.content
+            )
+        )
+
+    return PreparedRequest(messages=tuple(map(view, request.messages)), tools=request.tools)
+
+
+chat_safe = Middleware(prepare_model=output_only)  # define_agent(..., middleware=[chat_safe])
+```
+
+**Limits are the provider's.** The adapter caps no size. As the reference reads them (10 December 2026, ADR 0025): the Open Responses schema allows an `image_url` of at most 20,971,520 characters and a `file_data` of at most 33,554,432; Chat Completions takes PDF files only; servers set their own byte, page and image-count limits, and answer a request that exceeds them with an HTTP error, coded as for any other failure. Some servers take inline data only: Messages API endpoints on Amazon Bedrock and Google-managed Vertex AI accept base64 sources, not URL sources, so send inline parts there. No part refers to a file stored at the provider (`file_id`).
+
 ## API surface
 
 Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [python/api/provider-http.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/provider-http.pyi).
 
-- `http_provider(*, base_url, transport, name, api_key, headers, body, max_retries, sleep, random, max_tokens_field)`: returns an `HttpProvider`, whose `chat`, `responses`, `messages`, `embedding` and `transcription` methods return the core's `ModelPort`, `EmbeddingPort` and `TranscriptionPort`.
+- `http_provider(*, base_url, transport, name, api_key, headers, body, max_retries, sleep, random, max_tokens_field)`: returns an `HttpProvider`, whose `chat`, `responses`, `messages`, `embedding` and `transcription` methods return the core's `ModelPort`, `EmbeddingPort` and `TranscriptionPort`. No redirect is followed (`stdlib_transport` returns a 3xx as it is, and so must your transport): a 3xx answer fails after one request with a `ProviderError` `provider_error` of that status, never retried, whatever its body or `x-should-retry` says, so give `base_url` the endpoint's final URL.
 - `ProviderError`: a failed exchange with the endpoint, a `LugosError` whose `code` is `context_overflow`, `rate_limited`, `quota_exceeded`, `overloaded`, `credentials_unavailable`, `mapping_unsupported` or `provider_error`, with the HTTP `status` (0 when no response arrived), the endpoint's `provider_code` and `retryable`.
 - `ProviderErrorCode`: the type of `ProviderError.code`. `mapping_unsupported` is a model call the wire format cannot carry (Chat Completions has no form for a file by URL or for tool content), refused before any request is sent: an `error` part with `request_sent` False, status 0, not retryable and not charged.
 - `stdlib_transport()`: the default `HttpTransport`, over `http.client`, for http and https; it opens one connection per request, to the request's host, and shuts it down when the signal fires.

@@ -91,6 +91,107 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+## Images and files
+
+A run input is a string or a sequence of parts: `TextPart`, **image parts** (`ImagePart`: PNG, JPEG, GIF or WebP) and **file parts** (`FilePart`: PDF only), each inline as base64 `data` or by an `https:` `url`. A tool gives the model an image or a PDF by returning `tool_content(parts, output)`. The provider adapter maps the parts to its wire format, or refuses what that format cannot carry:
+
+```python runnable
+import asyncio
+
+from lugos.core import (
+    Budget,
+    FilePart,
+    FinishPart,
+    FinishReason,
+    ImagePart,
+    JsonValue,
+    LugosConfigError,
+    RunInput,
+    TextDeltaPart,
+    TextPart,
+    Tool,
+    ToolCall,
+    ToolContent,
+    ToolContext,
+    define_agent,
+    tool_content,
+)
+from lugos.testing import fake_model
+
+# A 1x1 PNG: `data` is padded base64, without a `data:` prefix.
+PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+
+
+def plot_sales(_input: JsonValue, _ctx: ToolContext) -> ToolContent:
+    # Tool content: inline parts for the model, and a JSON output for every other reader.
+    return tool_content([ImagePart(media_type="image/png", data=PIXEL)], {"peak": "June"})
+
+
+model = fake_model(
+    [
+        [
+            ToolCall(call_id="call-1", name="plot_sales", input="{}"),
+            FinishPart(finish_reason=FinishReason(unified="tool-calls")),
+        ],
+        [
+            TextDeltaPart(delta="Sales peak in June, as the report says."),
+            FinishPart(finish_reason=FinishReason(unified="stop")),
+        ],
+    ],
+    id="fake:analyst",
+)
+# Each media part counts 1,500 input tokens in the bound (MEDIA_TOKENS, 2,000, by default).
+analyst = define_agent(
+    name="analyst",
+    model=model,
+    tools=[
+        Tool[JsonValue](
+            name="plot_sales",
+            description="Plot the monthly sales as a chart.",
+            input_schema={"type": "object"},
+            effect="read",
+            execute=plot_sales,
+        )
+    ],
+    budget=Budget(max_steps=3, max_input_tokens=20_000, media_tokens=1_500),
+)
+
+
+async def main() -> None:
+    question: RunInput = [
+        TextPart(text="Does the sales chart match the report?"),
+        FilePart(
+            media_type="application/pdf",
+            filename="report.pdf",
+            url="https://files.example.com/report.pdf",
+        ),
+    ]
+    result = await analyst.run(question).result
+    assert result.stop_reason == "end"
+    print(result.output)  # Sales peak in June, as the report says.
+
+    # A faulty part raises before any model call, naming the part and its rule.
+    try:
+        analyst.run([ImagePart(media_type="image/png", url="http://files.example.com/chart.png")])
+    except LugosConfigError as error:
+        assert "run input part 0: url must be an absolute https: URL" in str(error)
+    else:
+        raise AssertionError("an http: URL was accepted")
+
+
+asyncio.run(main())
+```
+
+What to know (the reference's [Images and files](https://github.com/belenos-org/lugos/blob/main/typescript/packages/core/README.md#images-and-files) says the same):
+
+- **A URL is fetched by the provider, never by lugos.** The model call carries the URL, and the provider's server contacts that host. Only absolute `https:` URLs without userinfo (`user:pass@`) are accepted.
+- **URLs and bytes persist.** A run with inline media writes the bytes in every checkpoint, run record and conversation exchange, and a URL, signed ones included, stays in them as written; `lugos-evals` cases keep both. `ToolResultReported` events carry tool content whole. Only OpenTelemetry spans withhold them (`lugos-otel`). Size your stores for it, and prefer short-lived URLs you can afford to keep.
+- **Tool content is inline only.** A tool content part with a `url`, a faulty part, or tool content from the end tool gives a `tool_failed` result, and the run goes on. The result is of kind `content`, with `output` (the JSON value, default `None`) for readers that ignore media, and a durable run journals it as the outcome `Attached`.
+- **The tool has already run** when an adapter refuses its tool content (Chat Completions does, with `mapping_unsupported`; see `lugos-provider-http` for the remedy).
+- **The core checks syntax only:** a non-empty sequence, a media type of the part's kind, padded base64 `data` with no `data:` prefix, exactly one of `data` and `url`, a non-empty `filename`. It caps no size and reads no bytes: limits are the provider's, and a size policy is yours, in your code before `run` or in a tool.
+- **The input bound is an estimate with media.** Each image or file part counts `Budget.media_tokens` (default `MEDIA_TOKENS`, 2,000) instead of its base64 `data`; `request_byte_length(request, media_tokens=...)` counts the same. An image can cost more and a long PDF much more, so the bound no longer guarantees `max_input_tokens` for a request with media; the provider's reported usage stays the charge.
+- **Older readers.** The published `lugos-core` 0.1.0 and the Rust 0.1.1 crates predate this port: they refuse a state or record holding a media part or tool content (it fails closed, it is not dropped), and TypeScript 0.9.x is not promised to read it ([`docs/versioning.md`](https://github.com/belenos-org/lugos/blob/main/docs/versioning.md)).
+
 ## JSON forms
 
 Every value that crosses a process has the reference's JSON form: camelCase keys, the same `type` tags, absent fields left out. Inside Python, names are `snake_case`; the `*_to_json` and `*_from_json` functions are the only place where camelCase appears, and a reader raises `LugosError` with the code `wire_invalid` for any other form (divergence D-2). A field the reference may leave absent or set to `null` holds `UNSET` when absent and `None` for `null`. A record written here is resumed by the reference, and the other way round ([conformance/fixtures/runs/](https://github.com/belenos-org/lugos/tree/main/conformance/fixtures/runs)).

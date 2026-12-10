@@ -47,7 +47,9 @@ The whole surface, one line per item, is [`rust/api/evals.txt`](../api/evals.txt
 | `compare_reports(base, candidate, CompareOptions)`, `format_comparison(comparison)` | A `ReportComparison` (`ScorerComparison`, `Unpaired`) with a sign test and a bootstrap interval drawn from the caller's `RandomSource` |
 | `agreement(pairs)` | The `Agreement` of a judge with humans over `LabelPair`s |
 | `feedback_from(run_id, scores, clock, link)`, `format_feedback(records)` | One `Feedback` record per scorer of a run, linked by a `FeedbackLink` |
-| `case_from_run(RunSource)` | A `RunCase`: a regression case from a run that ended with `end` |
+| `case_from_run(RunSource)` | A `RunCase`: a regression case from a run that ended with `end`, from `RunSource::Events { id, input: &RunInput, events }` or `RunSource::Record { record, id }` |
+
+**Images and files.** A `RunCase`'s `input` is a `RunInput`: an input of text parts only is their joined text (`RunInput::Text`), as before, and one with an image or a file keeps its parts, URLs included, so a case file holds what the run sent. A judge shows the model an image or file part as `[image image/png]` or `[file application/pdf report.pdf]`, never its data or URL, and a tool result of kind `content` gives no passage. `ScoredAgent::run` takes `impl Into<RunInput>`, as core's `Agent::run` does. Breaking since 0.1.1: `RunCase::input` was a `String` and `RunCase` no longer implements `Default` (build it with its three fields), and `RunSource::Events` takes `input: &RunInput` (`&RunInput::from("text")` for a text).
 
 **Flush the scored agent.** A future runs only while it is polled, and lugos chooses no executor, so `scored_agent` queues the scoring of each sampled run and scores it only when the caller drives `ScoredAgent::flush()`, for example on a task of its own executor or at shutdown. A scored agent that is never flushed scores nothing (divergence D-15). At most `max_pending` scorings (64 by default) are pending; beyond that, a run is dropped and reported to `on_drop`.
 
