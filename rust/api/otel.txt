@@ -92,10 +92,10 @@ pub fn lugos_otel::TextMapPropagator::inject(&self, context: &C, carrier: &mut B
 pub fn lugos_otel::TraceCarrier::set(&self, context: Option<C>)
 pub fn lugos_otel::TraceOptions::new(tracer: T) -> Self
 pub fn lugos_otel::Traceable::name(&self) -> &str
-pub fn lugos_otel::Traceable::run(&self, input: String, options: RunOptions<C>) -> Result<<Self as >::Run, LugosError>
+pub fn lugos_otel::Traceable::run(&self, input: RunInput, options: RunOptions<C>) -> Result<<Self as >::Run, LugosError>
 pub fn lugos_otel::TracedAgent::name(&self) -> &str
 pub fn lugos_otel::TracedAgent::resume(&self, state: &SerializedRunState, approvals: Approvals, options: RunOptions<C>) -> Result<TracedRun<RunHandle, T>, LugosError>
-pub fn lugos_otel::TracedAgent::run(&self, input: impl Into<String>, options: RunOptions<C>) -> Result<TracedRun<<A as >::Run, T>, LugosError>
+pub fn lugos_otel::TracedAgent::run(&self, input: impl Into<RunInput>, options: RunOptions<C>) -> Result<TracedRun<<A as >::Run, T>, LugosError>
 pub fn lugos_otel::Tracer::start_span(&self, name: &str, kind: SpanKind, start: u64, attributes: &Attributes, parent: Option<&<Self as >::Context>) -> <Self as >::Span
 pub fn lugos_otel::Tracer::with_span(&self, parent: Option<&<Self as >::Context>, span: &<Self as >::Span) -> <Self as >::Context
 pub fn lugos_otel::trace_carrier<C>(propagator: Arc<dyn TextMapPropagator<C>>) -> TraceCarrier<C>

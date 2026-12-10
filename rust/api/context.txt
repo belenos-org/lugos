@@ -21,6 +21,7 @@ impl<'a> Debug for TriggerView<'a>
 pub enum lugos_context::RedactWhere
 pub field lugos_context::CompactionOptions::chunk_steps: u64
 pub field lugos_context::CompactionOptions::keep_steps: u64
+pub field lugos_context::CompactionOptions::media_tokens: Option<u64>
 pub field lugos_context::CompactionOptions::memo: Arc<dyn CompactionMemo>
 pub field lugos_context::CompactionOptions::namespace: Option<String>
 pub field lugos_context::CompactionOptions::on_usage: Option<OnUsage<C>>

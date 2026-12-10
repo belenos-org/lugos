@@ -86,14 +86,15 @@ fn a_case_from_events_holds_input_output_and_trajectory() {
     let input = "When are refunds paid?";
     let events = scripted_run(recorded_calls(), "Within 14 days.", input);
 
-    let recorded = case_from_run(RunSource::Events { id: "refunds", input, events: &events })
-        .expect("a run ended with end");
+    let recorded =
+        case_from_run(RunSource::Events { id: "refunds", input: &input.into(), events: &events })
+            .expect("a run ended with end");
 
     assert_eq!(
         recorded,
         RunCase {
             id: "refunds".to_owned(),
-            input: input.to_owned(),
+            input: input.into(),
             expected: expected(
                 "Within 14 days.",
                 vec![
@@ -103,7 +104,8 @@ fn a_case_from_events_holds_input_output_and_trajectory() {
             ),
         }
     );
-    let empty = case_from_run(RunSource::Events { id: "refunds", input: "", events: &events });
+    let empty =
+        case_from_run(RunSource::Events { id: "refunds", input: &"".into(), events: &events });
     assert_eq!(empty.expect_err("an empty input").code, ErrorCode::ConfigInvalid);
 }
 
@@ -164,7 +166,7 @@ fn a_case_from_a_record_takes_the_run_own_input() {
         recorded,
         RunCase {
             id: "run-3".to_owned(),
-            input: "Can it be a transfer?".to_owned(),
+            input: "Can it be a transfer?".into(),
             expected: expected(
                 "Yes, by bank transfer.",
                 vec![entry("search", json!({ "q": "transfer" }))]
@@ -207,14 +209,18 @@ fn a_run_not_ended_with_end_is_refused_by_name() {
     };
 
     assert!(
-        message(RunSource::Events { id: "a", input, events: &failed }).contains("model_failed")
+        message(RunSource::Events { id: "a", input: &input.into(), events: &failed })
+            .contains("model_failed")
     );
     assert!(
         message(RunSource::Record { record: &record(error_end), id: None })
             .contains("store_failed")
     );
-    assert!(message(RunSource::Events { id: "b", input, events: &stopped }).contains("max_steps"));
-    let _ = message(RunSource::Events { id: "c", input, events: &[started] });
+    assert!(
+        message(RunSource::Events { id: "b", input: &input.into(), events: &stopped })
+            .contains("max_steps")
+    );
+    let _ = message(RunSource::Events { id: "c", input: &input.into(), events: &[started] });
     for status in ["running", "interrupted"] {
         let mut unended = conversation_record();
         unended["status"] = json!(status);
@@ -305,8 +311,9 @@ fn generated_cases_are_written_and_read_back_equal() {
 fn a_recorded_case_replays_and_catches_a_changed_tool_call() {
     let input = "When are refunds paid?";
     let events = scripted_run(recorded_calls(), "Within 14 days.", input);
-    let recorded = case_from_run(RunSource::Events { id: "refunds", input, events: &events })
-        .expect("an ended run");
+    let recorded =
+        case_from_run(RunSource::Events { id: "refunds", input: &input.into(), events: &events })
+            .expect("an ended run");
     let replay = |calls: Vec<ModelStreamPart>| {
         let run = move |case: &EvalCase, _trial: u64| {
             let input = case.fields["input"].as_str().unwrap_or_default();

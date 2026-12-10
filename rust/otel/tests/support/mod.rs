@@ -505,7 +505,7 @@ impl<C> lugos_otel::Traceable<C> for Replayed {
 
     fn run(
         &self,
-        _input: String,
+        _input: lugos_core::RunInput,
         _options: lugos_core::RunOptions<C>,
     ) -> Result<Self::Run, lugos_core::LugosError> {
         Ok(futures::stream::iter(self.events.clone()))

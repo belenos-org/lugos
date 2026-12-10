@@ -7,13 +7,14 @@ use futures::FutureExt;
 use futures::future::{BoxFuture, ready};
 use lugos_core::{
     Agent, AgentOptions, BoxError, Budget, Effect, ModelStreamPart, RunOptions, Tool, ToolContext,
-    ToolOutput, ToolSpec, define_agent,
+    ToolOutput, ToolSpec, define_agent, tool_content,
 };
 use lugos_testing::{fake_model, fixed_clock, sequential_ids};
 use serde_json::Value;
 use std::sync::Arc;
 
-/// A stub tool of a run setup: each call id gives a value.
+/// A stub tool of a run setup: each call id gives a value, or tool content (`content` and
+/// `output`, the media fixtures' vocabulary).
 struct StubTool {
     spec: ToolSpec,
     effect: Effect,
@@ -34,9 +35,13 @@ impl Tool for StubTool {
         _input: Value,
         ctx: ToolContext,
     ) -> BoxFuture<'static, Result<ToolOutput, BoxError>> {
-        let outcome = match self.calls[&ctx.call_id].get("value") {
-            Some(value) => Ok(ToolOutput::Value(value.clone())),
-            None => Err(format!("no outcome for call {}", ctx.call_id).into()),
+        let call = &self.calls[&ctx.call_id];
+        let outcome = match (call.get("value"), call.get("content")) {
+            (Some(value), _) => Ok(ToolOutput::Value(value.clone())),
+            (None, Some(content)) => serde_json::from_value(content.clone())
+                .map(|content| tool_content(content, call["output"].clone()))
+                .map_err(Into::into),
+            (None, None) => Err(format!("no outcome for call {}", ctx.call_id).into()),
         };
         ready(outcome).boxed()
     }

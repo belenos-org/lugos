@@ -58,16 +58,19 @@ fn arguments(input: &str, redact: &dyn Fn(&str, RedactWhere) -> String) -> Strin
     }
 }
 
-/// `messages` with each user, assistant, tool-call and tool-result text redacted.
+/// `messages` with each user, assistant, tool-call and tool-result text redacted, the text parts
+/// of tool content as tool results; media parts are kept as they are.
 #[must_use]
 pub fn redact_messages(
     messages: &[Message],
     redact: &dyn Fn(&str, RedactWhere) -> String,
 ) -> Vec<Message> {
-    let user = |part: &UserPart| match part {
-        UserPart::Text { text } => UserPart::Text { text: redact(text, RedactWhere::User) },
+    // A media part cannot be scrubbed: it passes unchanged (ADR 0025 §7).
+    let scrub = |part: &UserPart, place| match part {
+        UserPart::Text { text } => UserPart::Text { text: redact(text, place) },
         other => other.clone(),
     };
+    let user = |part: &UserPart| scrub(part, RedactWhere::User);
     let assistant = |part: &AssistantPart| match part {
         AssistantPart::Text { text } => {
             AssistantPart::Text { text: redact(text, RedactWhere::Assistant) }
@@ -83,6 +86,8 @@ pub fn redact_messages(
         ToolPart::ToolResult(result) => {
             let mut result = result.clone();
             result.output = walk(&result.output, redact, RedactWhere::ToolResult);
+            let parts = result.content.iter_mut().flatten();
+            parts.for_each(|each| *each = scrub(each, RedactWhere::ToolResult));
             ToolPart::ToolResult(result)
         }
         other => other.clone(),

@@ -10,8 +10,8 @@ use crate::runtime::hash::sha256;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use lugos_core::{
-    BoxError, LugosError, Message, Middleware, PreparedRequest, ReportedUsage, StepContext, Usage,
-    UserPart,
+    BoxError, LugosError, MEDIA_TOKENS, Message, Middleware, ModelRequest, PreparedRequest,
+    ReportedUsage, StepContext, Usage, UserPart, request_byte_length_with,
 };
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -39,13 +39,15 @@ impl CompactionMemo for Mutex<HashMap<String, String>> {
 }
 
 /// What the trigger sees: the planned messages, their size with the tools as JSON bytes (an
-/// upper bound on tokens) and the run's usage so far.
+/// upper bound on tokens for text) and the run's usage so far; as in the core's input bound, each
+/// image or file part counts `media_tokens` instead of its base64 `data`, an estimate, while a URL
+/// part's own bytes still count.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct TriggerView<'a> {
     /// The planned messages.
     pub messages: &'a [Message],
-    /// The UTF-8 length of the request's JSON text.
+    /// The UTF-8 length of the request's JSON text, each media part counted as `media_tokens`.
     pub request_bytes: u64,
     /// The run's usage so far.
     pub usage: Usage,
@@ -71,7 +73,8 @@ impl Summary {
     }
 }
 
-/// Writes the summary of the head, given the hook context of that step.
+/// Writes the summary of the head, given the hook context of that step. The head keeps its media
+/// parts, which survive only through that text.
 pub type Summarize<C> = Arc<
     dyn Fn(Vec<Message>, StepContext<C>) -> BoxFuture<'static, Result<Summary, BoxError>>
         + Send
@@ -101,6 +104,9 @@ pub struct CompactionOptions<C = ()> {
     pub namespace: Option<String>,
     /// Receives the summarizer's usage.
     pub on_usage: Option<OnUsage<C>>,
+    /// What the trigger's `request_bytes` counts for each image or file part, `None` counting
+    /// [`MEDIA_TOKENS`]: give it the budget's `media_tokens`.
+    pub media_tokens: Option<u64>,
 }
 
 impl<C> CompactionOptions<C> {
@@ -120,7 +126,17 @@ impl<C> CompactionOptions<C> {
             + 'static,
     {
         let (trigger, summarize) = (Arc::new(trigger), Arc::new(summarize));
-        Self { trigger, summarize, keep_steps, chunk_steps, memo, namespace: None, on_usage: None }
+        let (namespace, on_usage, media_tokens) = (None, None, None);
+        Self {
+            trigger,
+            summarize,
+            keep_steps,
+            chunk_steps,
+            memo,
+            namespace,
+            on_usage,
+            media_tokens,
+        }
     }
 }
 
@@ -144,6 +160,18 @@ pub fn compaction<C: Send + Sync + 'static>(
     Ok(middleware)
 }
 
+/// `request_byte_length_with` of a prepared request: its JSON bytes, each media part counted as
+/// `media_tokens` instead of its `data`.
+fn request_bytes_of(request: &PreparedRequest, media_tokens: u64) -> u64 {
+    let mut full = ModelRequest::default();
+    full.tools.clone_from(&request.tools);
+    let without = request_byte_length_with(&full, media_tokens);
+    full.messages = request.messages.clone();
+    let messages = request_byte_length_with(&full, media_tokens).saturating_sub(without);
+    let rest = PreparedRequest { messages: Vec::new().into(), tools: full.tools };
+    messages + text(&rest).len() as u64
+}
+
 /// The request with its head replaced by the summary, once the trigger holds and the cut holds
 /// a step.
 async fn prepare<C: Send + Sync + 'static>(
@@ -151,7 +179,7 @@ async fn prepare<C: Send + Sync + 'static>(
     ctx: StepContext<C>,
     mut request: PreparedRequest,
 ) -> Result<PreparedRequest, BoxError> {
-    let request_bytes = text(&request).len() as u64;
+    let request_bytes = request_bytes_of(&request, options.media_tokens.unwrap_or(MEDIA_TOKENS));
     let view = TriggerView { messages: &request.messages, request_bytes, usage: ctx.usage };
     let parts = if (options.trigger)(&view) {
         cut(&request.messages, options.keep_steps, options.chunk_steps)

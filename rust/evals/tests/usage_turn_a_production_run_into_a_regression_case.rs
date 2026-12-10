@@ -60,7 +60,7 @@ fn a_saved_case_replays_against_a_later_version() {
     );
 
     // The application keeps the input and the events it logged; the case id is its own.
-    let source = RunSource::Events { id: "refund-delay", input, events: &events };
+    let source = RunSource::Events { id: "refund-delay", input: &input.into(), events: &events };
     let recorded: RunCase = case_from_run(source).expect("an ended run");
 
     let trajectory =
@@ -70,10 +70,7 @@ fn a_saved_case_replays_against_a_later_version() {
         trajectory: Some(trajectory),
         ..Expected::default()
     };
-    assert_eq!(
-        recorded,
-        RunCase { id: "refund-delay".to_owned(), input: input.to_owned(), expected }
-    );
+    assert_eq!(recorded, RunCase { id: "refund-delay".to_owned(), input: input.into(), expected });
 
     // Saved next to the code as JSONL, so the golden set is versioned with the application.
     let jsonl = format_cases(&[EvalCase::from(recorded)]);
@@ -111,8 +108,9 @@ fn a_run_that_did_not_end_with_end_is_refused() {
     let input = "When are refunds paid?";
     let events = collect(too_short.run(input, RunOptions::default()).expect("the run starts"));
 
-    let error = case_from_run(RunSource::Events { id: "cut-short", input, events: &events })
-        .expect_err("a max_steps run is refused");
+    let error =
+        case_from_run(RunSource::Events { id: "cut-short", input: &input.into(), events: &events })
+            .expect_err("a max_steps run is refused");
 
     assert_eq!(error.code, ErrorCode::ConfigInvalid);
     assert!(error.message.contains("stop reason max_steps"), "{}", error.message);

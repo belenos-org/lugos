@@ -74,6 +74,15 @@ async fn whole<S: ConversationStore>(store: S) -> Result<(), String> {
             json!({ "answer": "Paris", "sources": ["doc#0"], "score": 0.5, "final": true }),
         ),
         exchange("run-3", Value::Null),
+        // An input of parts, media included, is kept whole too (ADR 0025 §5).
+        ConversationExchange {
+            input: from_json(json!([
+                { "type": "image", "mediaType": "image/png", "data": "iVBORw0KGgo=" },
+                { "type": "file", "mediaType": "application/pdf", "url": "https://example.test/a.pdf" },
+                { "type": "text", "text": "question of run-4" },
+            ]))?,
+            ..answer("run-4")
+        },
     ];
     append_all(&store, "conv-1", &exchanges).await?;
     same("load", &loaded(&store, "conv-1", 10).await?, &exchanges.to_vec())

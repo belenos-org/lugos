@@ -200,16 +200,30 @@ impl Judge {
     }
 }
 
-/// The case's `input` field, when it is a string.
-fn input_of(case: &EvalCase) -> Option<&str> {
-    case.fields.get("input").and_then(Value::as_str)
+/// The case's `input` field as the judge reads it: a text, or the parts of a run input, one per
+/// line, each media part as `[image image/png]` or `[file application/pdf report.pdf]`, never its
+/// bytes or URL.
+fn input_of(case: &EvalCase) -> Option<String> {
+    let rendered = |part: &Value| {
+        let field = |key| part.get(key).and_then(Value::as_str);
+        let name = field("filename").map_or_else(String::new, |name| format!(" {name}"));
+        match field("type").unwrap_or("undefined") {
+            "text" => field("text").unwrap_or("undefined").to_owned(),
+            kind => format!("[{kind} {}{name}]", field("mediaType").unwrap_or("undefined")),
+        }
+    };
+    match case.fields.get("input")? {
+        Value::String(text) => Some(text.clone()),
+        Value::Array(parts) => Some(parts.iter().map(rendered).collect::<Vec<_>>().join("\n")),
+        _ => None,
+    }
 }
 
 /// What a judge scorer grades, in the reference's key order.
 #[derive(Serialize)]
 struct Graded<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    input: Option<&'a str>,
+    input: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     output: Option<&'a Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -346,7 +360,7 @@ pub fn pairwise_scorer(
                 return Ok(ScoreResult::not_scored(reason).with_code(NotScoredCode::NotApplicable));
             };
             let pair = PairwiseInput {
-                input: input_of(&input.case).unwrap_or_default().to_owned(),
+                input: input_of(&input.case).unwrap_or_default(),
                 baseline,
                 candidate: input.result.output.clone(),
             };

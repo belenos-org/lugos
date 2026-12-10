@@ -7,19 +7,20 @@
 use super::score::{EvalCase, Expected, TrajectoryEntry};
 use super::trajectory::{trajectory_entry, trajectory_of};
 use lugos_core::{
-    AgentEvent, AssistantPart, LugosError, Message, RunEnd, RunRecord, RunStatus,
+    AgentEvent, AssistantPart, LugosError, Message, RunEnd, RunInput, RunRecord, RunStatus,
     SerializableError, StopReason, UserPart,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// A case recorded from a run: its id, its input, and the output and trajectory it expects.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunCase {
     /// The case's id.
     pub id: String,
-    /// The run's input.
-    pub input: String,
+    /// The run's input: a text-only input is its text; one with media keeps its parts, URLs
+    /// included.
+    pub input: RunInput,
     /// The run's output and the tool calls the model asked for.
     pub expected: Expected,
 }
@@ -29,7 +30,8 @@ impl From<RunCase> for EvalCase {
     fn from(case: RunCase) -> Self {
         let mut eval = EvalCase::new(case.id);
         eval.expected = Some(case.expected);
-        eval.fields.insert("input".to_owned(), Value::String(case.input));
+        eval.fields
+            .insert("input".to_owned(), serde_json::to_value(case.input).unwrap_or_default());
         eval
     }
 }
@@ -43,7 +45,7 @@ pub enum RunSource<'a> {
         /// The case's id.
         id: &'a str,
         /// The run's input.
-        input: &'a str,
+        input: &'a RunInput,
         /// The run's events.
         events: &'a [AgentEvent],
     },
@@ -76,8 +78,21 @@ fn expected_of(output: Option<&Value>, trajectory: Vec<TrajectoryEntry>) -> Expe
     Expected { output: output.cloned(), trajectory: Some(trajectory), ..Expected::default() }
 }
 
-fn from_events(id: &str, input: &str, events: &[AgentEvent]) -> Result<RunCase, LugosError> {
-    if input.is_empty() {
+/// A case's input: a text-only input as its text, as before M20, otherwise its parts.
+fn case_input(parts: Vec<UserPart>) -> RunInput {
+    let texts: Option<String> = parts
+        .iter()
+        .map(|part| match part {
+            UserPart::Text { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    texts.map_or(RunInput::Parts(parts), RunInput::Text)
+}
+
+fn from_events(id: &str, input: &RunInput, events: &[AgentEvent]) -> Result<RunCase, LugosError> {
+    let input = case_input(input.parts());
+    if input == RunInput::Text(String::new()) {
         return Err(LugosError::config("caseFromRun needs a non-empty input"));
     }
     let last = events.iter().rev().find(|event| {
@@ -97,7 +112,7 @@ fn from_events(id: &str, input: &str, events: &[AgentEvent]) -> Result<RunCase, 
         Some(_) => None,
     };
     let expected = expected_of(output, trajectory_of(events));
-    Ok(RunCase { id: id.to_owned(), input: input.to_owned(), expected })
+    Ok(RunCase { id: id.to_owned(), input, expected })
 }
 
 fn from_record(record: &RunRecord, id: Option<&str>) -> Result<RunCase, LugosError> {
@@ -127,14 +142,7 @@ fn from_record(record: &RunRecord, id: Option<&str>) -> Result<RunCase, LugosErr
             })
             .unwrap_or_default(),
     };
-    // Until cases of parts (M21 T9), a media part is refused, never dropped.
-    let input = parts
-        .iter()
-        .map(|part| match part {
-            UserPart::Text { text } => Ok(text.as_str()),
-            _ => Err(LugosError::config("caseFromRun reads no media part yet")),
-        })
-        .collect::<Result<String, LugosError>>()?;
+    let input = case_input(parts);
     // Stored exchanges hold text only, so every tool-call part belongs to this run.
     let trajectory = state
         .messages
@@ -150,7 +158,7 @@ fn from_record(record: &RunRecord, id: Option<&str>) -> Result<RunCase, LugosErr
             _ => Vec::new(),
         })
         .collect();
-    if input.is_empty() {
+    if input == RunInput::Text(String::new()) {
         return Err(LugosError::config("caseFromRun found no user input in the record"));
     }
     let id = id.unwrap_or(&record.run_id).to_owned();

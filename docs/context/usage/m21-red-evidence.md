@@ -183,3 +183,38 @@ stream were then written.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PMD8 | python | `python/provider-http/tests/conformance/test_media_requests.py` (`FR-PMD8:`) | the media mappings, tool content and `mapping_unsupported` in the three formats (T4's interim `part_text`) | `2b79e3a0` | `assertEqual` on the canonical requests sent for "tool content with an image and a PDF": in Chat one request (the output as text) against none; in Responses `output` `"{\"months\":12}"` against the array with the text first; in Messages `content` the same string against the blocks; in the Chat run two requests against the reference's one; the user-media calls of the three formats raised the interim `LugosConfigError` ("this provider maps no image part yet", "… file part yet") |
+
+## Rust packages (T9, `lugos-8op.10`)
+
+FR-PMD4's tools half, FR-PMD9 to FR-PMD13 and FR-PMD23 in `rust/otel`, `rust/context`,
+`rust/evals`, `rust/governance`, `rust/tools`, `rust/testing` and `rust/models` (ADR 0026 §5). The
+Rust tests ran with `cargo test -p <crate> --test <file>` in the Rust 1.85.1 image. Each test was
+written against the new public types with their code as stubs (named below); where the behaviour
+already held at the base, the red was observed against a mutant, as the specification's test
+approach allows. The interim refusals T7 left in `encrypted` and `case_from_run` were replaced by
+stubs that store or read media without their rule, so that each test failed on its assertion
+rather than on a refusal.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD4 | rust | `rust/tools/tests/unit_tool_content.rs` (`FR-PMD4:`) | `define_tool` as T7 left it: tool content returned unchecked and uncapped | `efea8604` | `assert_eq!` on the values the output check received: `[]` against `[{"shelf": " A1 "}]` |
+| FR-PMD9 | rust | `rust/otel/tests/acceptance_media.rs` (`FR-PMD9:`) | the agent span's input message as a stub: the run input's text parts only, no blob part | `efea8604` | `assert_eq!` on the canonical spans of "content span": `gen_ai.input.messages` with the text part only, against the reference's text part and the three blobs `image/png`, `image/webp` and `application/pdf` |
+| FR-PMD10 | rust | `rust/context/tests/acceptance_media.rs` (`FR-PMD10:`) | `CompactionOptions::media_tokens` as a field the trigger ignored (`request_bytes` the JSON length, base64 included), and `redact_messages` leaving the text parts of tool content as they were | `efea8604` | `assert_eq!` on the redacted messages: the tool content's text "Scan of K-7731." against the reference's "Scan of [id]." |
+| FR-PMD11 | rust | `rust/evals/tests/acceptance_media.rs` (`FR-PMD11:`) | `case_input` as a stub keeping the text parts only, and the judge's `input_of` reading a string input only | `efea8604` | `assert_eq!` on the case "media input" (from events): the input "Is this invoice paid?" against the reference's four parts; with `case_input` written, `assert_eq!` on the requests of "score over parts": a material without `input` against the reference's `[image image/png]` rendering; then, against a mutant reading passages from every result but an error, `assert_eq!` on citationsInContext of "content result": `{"score":1}` against `{"score":0}` |
+| FR-PMD12 | rust | `rust/governance/tests/acceptance_media.rs` (`FR-PMD12:`) | T7's refusals in `encrypted` replaced by a stub sealing an `attached` outcome's value only and storing an input of parts as it is | `efea8604` | `assert!` that the inner stores hold no forbidden text: the PNG's base64 was there in clear |
+| FR-PMD13 | rust | `rust/testing/tests/unit_conversation_parts.rs` (`FR-PMD13:`) | the contract's case of whole exchanges without its exchange of parts (`store_contracts.rs` at the base) | `efea8604` | `expect_err` on the planted text-only store's case of whole exchanges: it passed |
+| FR-PMD23 | rust | `rust/models/tests/conformance_media_cache_keys.rs` (`FR-PMD23:`) | nothing: the key is the SHA-256 of the core's request JSON, so it held at the base (ADR 0026 fact 3); observed red against a mutant `default_key` that drops the media parts of user messages before hashing | `efea8604` | `assert_eq!` on the key of "an inline image in the input": `c524ab2e…` against the reference's `d74b7370…` |
+
+The M20 entries of these packages are ported under `Ports: none` with their titles (ADR 0026
+§7): `unit_media_redaction.rs`, `acceptance_media_compaction.rs` and
+`usage_compact_a_run_that_holds_images.rs` (context), `unit_media_cases.rs` and
+`acceptance_media_judge.rs` (evals), `acceptance_media_encrypted.rs` (governance), the `FR-MED11:`
+test of `acceptance_media.rs` (otel), the `FR-MED10:` test of `unit_conversation_parts.rs`
+(testing) and the `FR-MED9:` test of `unit_tool_content.rs` (tools). Each failed first against the
+same stubs, on its own assertion: the redacted tool content text; the trigger's `request_bytes`,
+30,381 against the bound 4,371; the usage test's `sizes[0] < media_tokens + 1_000`; the case input
+"Is this invoice paid?" against its parts; the judge material without "Is this invoice paid?" (then
+citationsInContext `Some(1.0)` against `Some(0.0)` under the passages mutant); the PNG's base64 in
+the inner stores; `gen_ai.input.messages` without blobs; the planted store's failing cases, `[]`
+against the case of whole exchanges; the content result's output `{"shelf": "  B12  "}` against
+`{"shelf": "B12"}`.

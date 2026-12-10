@@ -427,8 +427,8 @@ pub fn pending() -> Behaviour {
     Arc::new(|_| futures::stream::pending().boxed())
 }
 
-/// A tool answering each call with its call id's outcome in `calls` (`{ value }` or `{ error:
-/// { code, message } }`), as the fixtures' stub tools do.
+/// A tool answering each call with its call id's outcome in `calls` (`{ value }`, `{ content,
+/// output }` or `{ error: { code, message } }`), as the fixtures' stub tools do.
 pub struct StubTool {
     pub spec: lugos_core::ToolSpec,
     pub effect: lugos_core::Effect,
@@ -468,6 +468,11 @@ impl lugos_core::Tool for StubTool {
         let outcome = match call {
             Some(call) if call.get("value").is_some() => {
                 Ok(lugos_core::ToolOutput::Value(call["value"].clone()))
+            }
+            // Tool content, the media fixtures' vocabulary (`{ content, output }`).
+            Some(call) if call.get("content").is_some() => {
+                let content = serde_json::from_value(call["content"].clone()).expect("parts");
+                Ok(lugos_core::tool_content(content, call["output"].clone()))
             }
             Some(call) => {
                 let code = serde_json::from_value(call["error"]["code"].clone())

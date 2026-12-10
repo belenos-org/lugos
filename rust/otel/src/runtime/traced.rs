@@ -15,8 +15,8 @@ use futures::future::{BoxFuture, FutureExt};
 use futures::stream::{Stream, StreamExt};
 use futures::task::noop_waker;
 use lugos_core::{
-    AbortController, Agent, AgentEvent, Approvals, Clock, LugosError, RunHandle, RunOptions,
-    RunResult, SerializedRunState, StopReason,
+    AbortController, Agent, AgentEvent, Approvals, Clock, LugosError, RunHandle, RunInput,
+    RunOptions, RunResult, SerializedRunState, StopReason,
 };
 use std::pin::Pin;
 use std::sync::Arc;
@@ -94,7 +94,7 @@ pub trait Traceable<C>: Send + Sync {
     /// # Errors
     ///
     /// The agent's refusal to start the run.
-    fn run(&self, input: String, options: RunOptions<C>) -> Result<Self::Run, LugosError>;
+    fn run(&self, input: RunInput, options: RunOptions<C>) -> Result<Self::Run, LugosError>;
 }
 
 impl<C: Send + Sync + 'static> Traceable<C> for Agent<C> {
@@ -104,7 +104,7 @@ impl<C: Send + Sync + 'static> Traceable<C> for Agent<C> {
         Agent::name(self)
     }
 
-    fn run(&self, input: String, options: RunOptions<C>) -> Result<RunHandle, LugosError> {
+    fn run(&self, input: RunInput, options: RunOptions<C>) -> Result<RunHandle, LugosError> {
         Agent::run(self, input, options)
     }
 }
@@ -170,7 +170,7 @@ impl<A: Traceable<C>, C, T: Tracer> TracedAgent<A, C, T> {
     /// The inner agent's errors.
     pub fn run(
         &self,
-        input: impl Into<String>,
+        input: impl Into<RunInput>,
         options: RunOptions<C>,
     ) -> Result<TracedRun<A::Run, T>, LugosError> {
         let input = input.into();
@@ -183,7 +183,7 @@ impl<A: Traceable<C>, C, T: Tracer> TracedAgent<A, C, T> {
     /// Starts the traced run that `run` makes, with the caller's `options` and its own signal.
     fn start<R: Stream<Item = AgentEvent> + Unpin>(
         &self,
-        input: Option<String>,
+        input: Option<RunInput>,
         conversation: Option<String>,
         mut options: RunOptions<C>,
         run: impl FnOnce(&A, RunOptions<C>) -> Result<R, LugosError>,

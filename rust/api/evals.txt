@@ -127,7 +127,6 @@ impl Default for Feedback
 impl Default for FeedbackLink
 impl Default for GoldenSetReport
 impl Default for ReportComparison
-impl Default for RunCase
 impl Default for ScorerSummary
 impl Default for SuiteStats
 impl Default for TrialScores
@@ -328,7 +327,7 @@ pub field lugos_evals::ReportComparison::scorers: BTreeMap<String, ScorerCompari
 pub field lugos_evals::ReportComparison::unpaired: UnpairedIds
 pub field lugos_evals::RunCase::expected: Expected
 pub field lugos_evals::RunCase::id: String
-pub field lugos_evals::RunCase::input: String
+pub field lugos_evals::RunCase::input: RunInput
 pub field lugos_evals::ScoreResult::explanation: Option<String>
 pub field lugos_evals::ScoreResult::label: Option<String>
 pub field lugos_evals::ScoreResult::outcome: Outcome
@@ -455,7 +454,7 @@ pub variant lugos_evals::PairwiseResult::Verdict { verdict: PairwiseVerdict, raw
 pub variant lugos_evals::PairwiseVerdict::Baseline
 pub variant lugos_evals::PairwiseVerdict::Candidate
 pub variant lugos_evals::PairwiseVerdict::Tie
-pub variant lugos_evals::RunSource::Events { id: &'a str, input: &'a str, events: &'a [AgentEvent] }
+pub variant lugos_evals::RunSource::Events { id: &'a str, input: &'a RunInput, events: &'a [AgentEvent] }
 pub variant lugos_evals::RunSource::Record { record: &'a RunRecord, id: Option<&'a str> }
 pub variant lugos_evals::TrajectoryEntry::Input { name: String, input: Value }
 pub variant lugos_evals::TrajectoryEntry::Raw { name: String, raw: String }

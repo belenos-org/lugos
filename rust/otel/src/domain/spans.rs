@@ -4,7 +4,7 @@
 //! observed give the next state and the span operations to apply. The runtime applies them to the
 //! caller's tracer; this file knows nothing of OpenTelemetry.
 
-use lugos_core::{AgentEvent, ToolResultKind, json_text};
+use lugos_core::{AgentEvent, RunInput, ToolResultKind, UserPart, json_text};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
@@ -87,7 +87,7 @@ pub(crate) struct SpanOp {
 #[derive(Clone, Default)]
 pub(crate) struct TraceState {
     pub(crate) content: Content,
-    pub(crate) input: Option<String>,
+    pub(crate) input: Option<RunInput>,
     pub(crate) conversation: Option<String>,
     pub(crate) agent_id: Option<String>,
     pub(crate) run_attributes: Attributes,
@@ -138,8 +138,7 @@ impl TraceState {
                 }
                 attributes.insert("lugos.run.id".to_owned(), json!(run_id));
                 if let Some(input) = self.input.as_ref().filter(|_| span) {
-                    let text = self.redacted(&json!(input), RedactWhere::User);
-                    attributes.insert("gen_ai.input.messages".to_owned(), message("user", text));
+                    attributes.insert("gen_ai.input.messages".to_owned(), self.user_message(input));
                 }
                 self.start("agent".to_owned(), format!("invoke_agent {agent}"), attributes, now)
             }
@@ -219,7 +218,8 @@ impl TraceState {
                         attributes([(ERROR_TYPE, json!(code_of(&result.output)))])
                     }
                     ToolResultKind::Denied => attributes([("lugos.tool.result", json!("denied"))]),
-                    _ if span => {
+                    // Tool content is recorded as its `output` only, never its parts.
+                    ToolResultKind::Value | ToolResultKind::Content if span => {
                         let output = self.redacted(&result.output, RedactWhere::ToolResult);
                         attributes([("gen_ai.tool.call.result", output)])
                     }
@@ -296,6 +296,28 @@ impl TraceState {
         ]);
         attributes.extend(self.shared.clone());
         attributes
+    }
+
+    /// The run's input as a message of the conventions. A media part is a `blob` without its
+    /// content, even for a URL, which may be signed: no payload or URL is recorded (ADR 0025 §7).
+    fn user_message(&self, input: &RunInput) -> Value {
+        let RunInput::Parts(parts) = input else {
+            return message("user", self.redacted(&json!(input), RedactWhere::User));
+        };
+        let blob = |modality, mime_type| json!({ "type": "blob", "modality": modality, "mime_type": mime_type });
+        let parts: Vec<Value> = parts
+            .iter()
+            .filter_map(|part| match part {
+                UserPart::Text { text } => {
+                    let content = self.redacted(&json!(text), RedactWhere::User);
+                    Some(json!({ "type": "text", "content": content }))
+                }
+                UserPart::Image(image) => Some(blob("image", &image.media_type)),
+                UserPart::File(file) => Some(blob("document", &file.media_type)),
+                _ => None,
+            })
+            .collect();
+        json!([{ "role": "user", "parts": parts }])
     }
 
     /// `value` with each string leaf passed to the caller's `redact`, keys kept; as is without one.

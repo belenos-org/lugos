@@ -9,7 +9,7 @@ use futures::FutureExt;
 use futures::future::{BoxFuture, Either, select};
 use lugos_core::{
     AbortController, AbortSignal, BoxError, Effect, JsonSchema, LugosError, Tool, ToolContext,
-    ToolError, ToolErrorCode, ToolOutput, ToolSpec, json_text,
+    ToolError, ToolErrorCode, ToolOutput, ToolSpec, json_text, tool_content,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -96,7 +96,8 @@ struct Defined<I, C>(Arc<ToolDefinition<I, C>>, JsonSchema, PhantomData<fn() -> 
 /// Returns a core `Tool` whose input schema is the definition's, unchanged. A value the output
 /// check refuses becomes `output_invalid`, a time limit reached `tool_timeout` (the tool's signal
 /// fires and its future is dropped, divergence D-8), and a result over `max_result_bytes` a
-/// [`TruncatedResult`](crate::TruncatedResult). A coded error or a question passes unchanged.
+/// [`TruncatedResult`](crate::TruncatedResult); for tool content, the check and the cap apply to
+/// its `output` only. A coded error or a question passes unchanged.
 ///
 /// `execute` receives the input as the type it names, so a wrong use does not compile:
 ///
@@ -201,8 +202,10 @@ impl<I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static> Tool<C> for
     ) -> BoxFuture<'static, Result<ToolOutput, BoxError>> {
         let definition = Arc::clone(&self.0);
         async move {
-            let value = match bounded(&definition, input, ctx).await? {
-                ToolOutput::Value(value) => value,
+            // Tool content: its `output` alone is checked and capped; its parts go as they are.
+            let (value, content) = match bounded(&definition, input, ctx).await? {
+                ToolOutput::Value(value) => (value, None),
+                ToolOutput::Content { content, output } => (output, Some(content)),
                 other => return Ok(other),
             };
             let name = &definition.name;
@@ -218,10 +221,14 @@ impl<I: DeserializeOwned + Send + 'static, C: Send + Sync + 'static> Tool<C> for
                 },
             };
             let json = json_text(&value);
-            Ok(ToolOutput::Value(match definition.max_result_bytes {
+            let value = match definition.max_result_bytes {
                 Some(max) if json.len() > max => truncate(&json, max),
                 _ => value,
-            }))
+            };
+            Ok(match content {
+                Some(content) => tool_content(content, value),
+                None => ToolOutput::Value(value),
+            })
         }
         .boxed()
     }
