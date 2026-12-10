@@ -10,7 +10,13 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { pyrightViolations, ruffViolations, verifyTypesViolations } from '../lib/python-check.ts'
+import {
+  checkPython,
+  pyrightViolations,
+  ruffViolations,
+  scanBannedConstructs,
+  verifyTypesViolations,
+} from '../lib/python-check.ts'
 import { runPythonTests } from '../lib/python-test.ts'
 
 const REPOSITORY = join(import.meta.dirname, '..', '..')
@@ -297,6 +303,46 @@ describe('py-check on planted trees', () => {
             'pyright cannot resolve lugos.core: is it installed in python/.venv? Run scripts/ci-local.sh install',
         },
       ])
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'FR-LANG14: given violations in two packages, when checkPython runs the pyright processes at once (lugos-270), then it lists the violations the tools find one after another, in the same order',
+    async () => {
+      plantPackage()
+      // A second package, lugos.rag, installed as core is, whose public name has no docstring.
+      put('python/rag/pyproject.toml', '[project]\nname = "lugos-rag"\nversion = "0.1.0"\n')
+      put(
+        'python/rag/src/lugos/rag/__init__.py',
+        '"""The planted rag."""\n\nfrom lugos.rag._split import split\n\n__all__ = ["split"]\n',
+      )
+      put(
+        'python/rag/src/lugos/rag/_split.py',
+        '"""Split."""\n\n\ndef split(text: str) -> list[str]:\n    return text.split()\n',
+      )
+      put('python/rag/src/lugos/rag/py.typed', '')
+      const sitePackages = join(root, 'python/.venv/lib/python3.11/site-packages')
+      writeFileSync(join(sitePackages, '_lugos_rag.pth'), `${join(root, 'python/rag/src')}\n`)
+      // In core, a strict error for pyright and a public name without docstring.
+      put(
+        'python/core/src/lugos/core/_values.py',
+        '"""Values."""\n\n\ndef double(value: int) -> int:\n    return value * "2"\n',
+      )
+      const oneAfterAnother = [
+        ...ruffViolations(root),
+        ...(await scanBannedConstructs(root)),
+        ...pyrightViolations(root),
+        ...verifyTypesViolations(root, 'lugos.core'),
+        ...verifyTypesViolations(root, 'lugos.rag'),
+      ]
+      // Each tool finds something: pyright strict in core, --verifytypes in both packages.
+      const found = (test: (reason: string) => boolean) =>
+        oneAfterAnother.some(({ reason }) => test(reason))
+      expect(found((reason) => !reason.includes('[lugos.') && reason.includes('error:'))).toBe(true)
+      expect(found((reason) => reason.endsWith(' [lugos.core]'))).toBe(true)
+      expect(found((reason) => reason.endsWith(' [lugos.rag]'))).toBe(true)
+      expect(await checkPython(root)).toEqual(oneAfterAnother)
     },
     TIMEOUT,
   )

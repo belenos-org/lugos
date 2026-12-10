@@ -5,10 +5,14 @@
 // diagnostic, and holds none of the banned constructs. ruff comes from python/.venv and pyright
 // from the root node_modules; `--verifytypes` reads no configuration file and asks the `python`
 // found on PATH for its search paths, so it runs with python/.venv/bin first on PATH.
-import { spawnSync } from 'node:child_process'
+// `checkPython` runs pyright with `--threads` and one `--verifytypes` process per package at once,
+// in a bounded pool (lugos-270); the violations keep the order of the sequential run.
+import { spawn, spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { delimiter, join, relative } from 'node:path'
 import { pythonFiles } from './deps-python.ts'
+import { pooled } from './pool.ts'
 import { importsOf, lexPython, type PyStatement } from './python-lexer.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
 
@@ -18,6 +22,9 @@ export type CheckViolation = { path: string; reason: string }
 const REPOSITORY = join(import.meta.dirname, '..', '..')
 export const PYRIGHT = join(REPOSITORY, 'node_modules', 'pyright', 'index.js')
 export const RUFF = join(REPOSITORY, 'python', '.venv', 'bin', 'ruff')
+/** pyright's checker threads, and the pyright processes `checkPython` runs at once. */
+export const PYRIGHT_THREADS = Math.max(1, Math.min(8, availableParallelism()))
+export const PYRIGHT_PROCESSES = Math.max(1, Math.floor(availableParallelism() / 3))
 
 const TYPING_MODULES = new Set(['typing', 'typing_extensions'])
 const BANNED_NAMES: Readonly<Record<string, string>> = {
@@ -103,6 +110,30 @@ function run(command: string, args: readonly string[], cwd: string, env = proces
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
+/** `run` without blocking, so that several tools run at once. */
+export function runAsync(
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  env = process.env,
+): Promise<Run> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd, env })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+      stdout += chunk
+    })
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+      stderr += chunk
+    })
+    child.on('error', (error) =>
+      resolve({ status: null, stdout: '', stderr: `${command}: ${error.message}` }),
+    )
+    child.on('close', (status) => resolve({ status, stdout, stderr }))
+  })
+}
+
 /** A tool that failed without a result to read: the gate fails, naming the tool. */
 const broken = (tool: string, result: Run): CheckViolation => ({
   path: 'python',
@@ -167,10 +198,21 @@ function fromDiagnostic(root: string, diagnostic: PyrightDiagnostic): CheckViola
   return { path, reason: `${where}${diagnostic.severity}: ${diagnostic.message}${rule}` }
 }
 
+const pyrightArgs = (root: string) => [
+  PYRIGHT,
+  '--project',
+  join(root, 'python', 'pyrightconfig.json'),
+  '--threads',
+  String(PYRIGHT_THREADS),
+  '--outputjson',
+]
+
 /** pyright in strict mode over `root/python` (python/pyrightconfig.json): any diagnostic fails. */
 export function pyrightViolations(root: string): CheckViolation[] {
-  const config = join(root, 'python', 'pyrightconfig.json')
-  const result = run(process.execPath, [PYRIGHT, '--project', config, '--outputjson'], root)
+  return pyrightReport(root, run(process.execPath, pyrightArgs(root), root))
+}
+
+function pyrightReport(root: string, result: Run): CheckViolation[] {
   const report = parsePyright(result.stdout)
   if (report === null) return [broken('pyright', result)]
   return diagnosticsOf(report.generalDiagnostics).map((item) => fromDiagnostic(root, item))
@@ -185,14 +227,21 @@ export const importName = (directory: string): string => `lugos.${directory.repl
  * diagnostic of a `lugos.*` symbol, fails.
  */
 export function verifyTypesViolations(root: string, module: string): CheckViolation[] {
-  const bin = join(root, 'python', '.venv', 'bin')
-  const env = { ...process.env, PATH: [bin, process.env.PATH ?? ''].join(delimiter) }
-  const result = run(
-    process.execPath,
-    [PYRIGHT, '--verifytypes', module, '--outputjson'],
+  return verifyTypesReport(
     root,
-    env,
+    module,
+    run(process.execPath, verifyTypesArgs(module), root, venvEnv(root)),
   )
+}
+
+const verifyTypesArgs = (module: string) => [PYRIGHT, '--verifytypes', module, '--outputjson']
+
+const venvEnv = (root: string) => ({
+  ...process.env,
+  PATH: [join(root, 'python', '.venv', 'bin'), process.env.PATH ?? ''].join(delimiter),
+})
+
+function verifyTypesReport(root: string, module: string, result: Run): CheckViolation[] {
   const report = parsePyright(result.stdout)
   const completeness = report?.typeCompleteness
   if (report === null || !isRecord(completeness)) return [broken('pyright --verifytypes', result)]
@@ -222,15 +271,27 @@ export function verifyTypesViolations(root: string, module: string): CheckViolat
     })
 }
 
-/** Every py-check rule over the tree at `root`. */
+/**
+ * Every py-check rule over the tree at `root`: ruff, the banned constructs, pyright strict, then
+ * `--verifytypes` per package, in that order; the pyright processes run at once.
+ */
 export async function checkPython(root: string): Promise<CheckViolation[]> {
-  const violations = [
-    ...ruffViolations(root),
-    ...(await scanBannedConstructs(root)),
-    ...pyrightViolations(root),
-  ]
-  for (const directory of await pythonPackageDirectories(root)) {
-    violations.push(...verifyTypesViolations(root, importName(directory)))
-  }
-  return violations
+  const modules = (await pythonPackageDirectories(root)).map(importName)
+  const ruff = ruffViolations(root)
+  const [banned, strict, verified] = await Promise.all([
+    scanBannedConstructs(root),
+    runAsync(process.execPath, pyrightArgs(root), root).then((result) =>
+      pyrightReport(root, result),
+    ),
+    pooled(
+      modules.map(
+        (module) => () =>
+          runAsync(process.execPath, verifyTypesArgs(module), root, venvEnv(root)).then((result) =>
+            verifyTypesReport(root, module, result),
+          ),
+      ),
+      PYRIGHT_PROCESSES,
+    ),
+  ])
+  return [...ruff, ...banned, ...strict, ...verified.flat()]
 }

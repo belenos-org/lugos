@@ -5,6 +5,7 @@
 // A name's declaration is the top-level statement of the stub that defines it (with its
 // decorators and, for an assignment, the docstring after it); a private name that no public name
 // is cannot reach the snapshot. Runs in the uv image (py-check), which has pyright's interpreter.
+// `checkPythonApi` runs the packages' `--createstub` processes at once, in a bounded pool (lugos-270).
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -12,7 +13,8 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import type { ApiDifference } from './api.ts'
 import { SNAPSHOT_DIRECTORIES } from './layout.ts'
-import { importName, PYRIGHT } from './python-check.ts'
+import { pooled } from './pool.ts'
+import { importName, PYRIGHT, PYRIGHT_PROCESSES, runAsync } from './python-check.ts'
 import { COPYRIGHT_HEADER, SPDX_HEADER } from './spdx.ts'
 
 /** One top-level statement of a stub: its lines, and the name it defines, if any. */
@@ -73,16 +75,17 @@ function importsOf(stub: string): Map<string, string> {
   return sources
 }
 
-/** Generates the stubs of `module` with pyright, in a temporary folder, and returns that folder. */
-function createStubs(root: string, module: string): string {
-  const folder = mkdtempSync(join(tmpdir(), 'lugos-api-'))
-  const bin = join(root, 'python', '.venv', 'bin')
-  const env = { ...process.env, PATH: [bin, process.env.PATH ?? ''].join(delimiter) }
-  const result = spawnSync(process.execPath, [PYRIGHT, '--createstub', module], {
-    cwd: folder,
-    env,
-    encoding: 'utf8',
-  })
+const stubEnv = (root: string) => ({
+  ...process.env,
+  PATH: [join(root, 'python', '.venv', 'bin'), process.env.PATH ?? ''].join(delimiter),
+})
+
+/** The `typings` folder `pyright --createstub` wrote into `folder`, or the error it failed with. */
+function stubsOf(
+  folder: string,
+  module: string,
+  result: { status: number | null; stdout: string; stderr: string },
+): string {
   if (result.status !== 0) {
     rmSync(folder, { recursive: true, force: true })
     throw new Error(`pyright --createstub ${module} failed: ${result.stdout}${result.stderr}`)
@@ -90,10 +93,37 @@ function createStubs(root: string, module: string): string {
   return join(folder, 'typings')
 }
 
+/** Generates the stubs of `module` with pyright, in a temporary folder, and returns that folder. */
+function createStubs(root: string, module: string): string {
+  const folder = mkdtempSync(join(tmpdir(), 'lugos-api-'))
+  const result = spawnSync(process.execPath, [PYRIGHT, '--createstub', module], {
+    cwd: folder,
+    env: stubEnv(root),
+    encoding: 'utf8',
+  })
+  return stubsOf(folder, module, result)
+}
+
+/** `createStubs` without blocking, so that several packages' stubs are written at once. */
+async function createStubsAsync(root: string, module: string): Promise<string> {
+  const folder = mkdtempSync(join(tmpdir(), 'lugos-api-'))
+  const result = await runAsync(
+    process.execPath,
+    [PYRIGHT, '--createstub', module],
+    folder,
+    stubEnv(root),
+  )
+  return stubsOf(folder, module, result)
+}
+
 /** The API snapshot of the Python package in `python/<directory>`. */
 export function pythonApi(root: string, directory: string): string {
   const module = importName(directory)
-  const typings = createStubs(root, module)
+  return apiFromStubs(module, createStubs(root, module))
+}
+
+/** The API snapshot of `module` from the stubs in `typings`, which it then removes. */
+function apiFromStubs(module: string, typings: string): string {
   try {
     const base = join(typings, ...module.split('.'))
     const read = (dotted: string) => {
@@ -159,9 +189,23 @@ export async function checkPythonApi(
   const directory = join(root, SNAPSHOT_DIRECTORIES.python)
   const packages = packagesOf(root)
   if (options.update) mkdirSync(directory, { recursive: true })
-  for (const name of packages) {
+  const apis = await pooled(
+    packages.map((name) => async (): Promise<{ api: string } | { error: unknown }> => {
+      const module = importName(name)
+      try {
+        return { api: apiFromStubs(module, await createStubsAsync(root, module)) }
+      } catch (error) {
+        return { error }
+      }
+    }),
+    PYRIGHT_PROCESSES,
+  )
+  for (const [index, name] of packages.entries()) {
     const snapshot = `${SNAPSHOT_DIRECTORIES.python}/${name}.pyi`
-    const api = pythonApi(root, name)
+    const result = apis[index] ?? { error: new Error(`no API for python/${name}`) }
+    // The first package that failed, in the order of the sequential run.
+    if ('error' in result) throw result.error
+    const { api } = result
     if (options.update) {
       await writeFile(join(root, snapshot), api)
       continue
