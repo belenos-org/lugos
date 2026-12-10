@@ -71,19 +71,28 @@ async function attempt(
   try {
     const url = `${transport.baseURL}${path}${transport.query}`
     // No redirect: it would carry the body and the Authorization header to another origin.
-    response = await send(url, { method: 'POST', headers, body, signal, redirect: 'error' })
+    // `manual`, not `error`, which Workers refuse before the 2026-12-22 compatibility date.
+    response = await send(url, { method: 'POST', headers, body, signal, redirect: 'manual' })
   } catch (cause) {
     signal.throwIfAborted()
     const message = cause instanceof Error ? cause.message : String(cause)
     return { failure: new ProviderError({ status: 0, message, cause }), retryAfter: null }
   }
   if (response.ok) return response
+  const { status } = response
+  // A 3xx, or a browser's opaque redirect (status 0), fails the same at every attempt, whatever
+  // its body or headers say: never retried, as in the ports (ADR 0026, section 10).
+  if (response.type === 'opaqueredirect' || (status >= 300 && status < 400)) {
+    await response.body?.cancel().catch(() => {})
+    const message = `Redirect refused: HTTP ${status}`
+    return { failure: new ProviderError({ status, message, retryable: false }), retryAfter: null }
+  }
   const text = await response.text().catch(() => '')
   signal.throwIfAborted()
   const retryAfter = response.headers.get('retry-after')
   // The header's `false` makes the failure final; its `true` is ignored (ADR 0015, section 5).
   const final = response.headers.get('x-should-retry')?.trim() === 'false' ? false : undefined
-  return { failure: errorFromResponse(response.status, text, final), retryAfter }
+  return { failure: errorFromResponse(status, text, final), retryAfter }
 }
 
 /**

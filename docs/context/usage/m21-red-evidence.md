@@ -40,3 +40,12 @@ run with that condition removed in an uncommitted copy of the test (`bun test
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PMD21 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD21:`) | the PyPI status in `python/README.md` (status line and install section) and in `python/AGENTS.md` | `2e3cb59b` | `toEqual` on the tree's documents: `[]` against the seven problems of the base (the README's status line and install section, `python/AGENTS.md`, the matrix's media bullet); with the two files written, only the matrix's media bullet remains, which is T13's |
+## Reference redirects (T12a, `lugos-8op.4`)
+
+The reference half of FR-PMD20 (ADR 0026 §10, Q4 (a)), through the window under "Maintainer: M21
+approved". Run with `bun scripts/build.ts && bun test typescript/packages/provider-http` in the
+pinned Bun image.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD20 | typescript | `typescript/packages/provider-http/test/endpoints/redirects.test.ts` (`FR-PMD20:`) | `http.ts` as M20 T11 left it: `redirect: 'error'`, so the fake fetch rejects as the platform does and the status-0 failure is retried | `2e3cb59b` | `toBe` on the number of requests sent, in all 55 cases (five endpoints × 301, 302, 303, 307, 308 × an empty or a rate-limit body, and the opaque redirect): expected `1`, received `2` |
