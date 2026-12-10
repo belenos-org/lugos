@@ -28,6 +28,11 @@
         "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/compatibility.test.ts": [
@@ -260,6 +265,11 @@
         "task": "M20 T4 (lugos-8b2.4)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
       }
     ],
     "scripts/test/m13-evidence.test.ts": [
@@ -275,6 +285,11 @@
       },
       {
         "task": "M20 T4 (lugos-8b2.4)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
@@ -313,6 +328,11 @@
     "packages/core/test/unit/media-input.test.ts": [
       {
         "task": "M20 T2 (lugos-8b2.2)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M20 approved"
+      },
+      {
+        "task": "M20 T8 (lugos-8b2.8)",
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }

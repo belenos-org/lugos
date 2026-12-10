@@ -4,7 +4,13 @@
 // and §9). Each rule has an allowed and a refused example; a refused input throws before any event.
 import { describe, expect, it } from 'vitest'
 import type { AgentEvent, ContentPart, ModelRequest, RunInput, Tool } from '../../src/index.ts'
-import { defineAgent, LugosConfigError, MEDIA_TOKENS, requestByteLength } from '../../src/index.ts'
+import {
+  defineAgent,
+  LugosConfigError,
+  MEDIA_TOKENS,
+  requestByteLength,
+  toolContent,
+} from '../../src/index.ts'
 import {
   fixedClock,
   scriptedModel,
@@ -198,5 +204,44 @@ describe('run input parts', () => {
     const refused = await run({ maxInputTokens: 5000, mediaTokens: 6000 })
     expect(refused.requests).toHaveLength(0)
     expect(refused.last).toEqual({ type: 'run.finished', stopReason: 'budget' })
+  })
+
+  it('FR-MED18: given maxInputTokens 5,000, mediaTokens 300 and a tool returning tool content with an inline 1 MB PNG, when agent.run runs two steps, then the second model call is made, the core counting the image as mediaTokens, not its base64 bytes, so its bound is requestByteLength(request, { mediaTokens: 300 }): exactly the tokens left passes, one fewer stops', async () => {
+    // 1,048,578 bytes once decoded, 1,398,104 in base64: far above the budget.
+    const data = 'AAAA'.repeat(349_526)
+    const chart: Tool = {
+      name: 'chart',
+      description: 'Draws a chart.',
+      inputSchema: { type: 'object' },
+      effect: 'read',
+      execute: () => toolContent([{ type: 'image', mediaType: 'image/png', data }], { bars: 3 }),
+    }
+    const run = async (maxInputTokens: number) => {
+      const model = scriptedModel([toolTurn([['c1', 'chart', '{}']]), textTurn(['Three bars.'])])
+      const agent = defineAgent({
+        name: 'a',
+        model,
+        tools: [chart],
+        budget: { maxSteps: 2, maxInputTokens, mediaTokens: 300 },
+        clock: fixedClock(),
+        ids: sequentialIds(),
+      })
+      const events: AgentEvent[] = []
+      for await (const event of agent.run('Draw it.')) events.push(event)
+      return { requests: model.requests, last: events.at(-1) }
+    }
+
+    const allowed = await run(5000)
+    expect(allowed.requests).toHaveLength(2)
+    expect(allowed.last).toEqual({ type: 'run.finished', stopReason: 'end', output: 'Three bars.' })
+    const { signal: _, ...second } = allowed.requests[1] as ModelRequest
+    expect(JSON.stringify(second.messages)).toContain(data)
+    const bound = requestByteLength(second, { mediaTokens: 300 })
+    expect(bound).toBeLessThan(5000 - 10)
+    // The first model call reported 10 input tokens; the second's bound is the core's count.
+    expect((await run(10 + bound)).requests).toHaveLength(2)
+    const short = await run(10 + bound - 1)
+    expect(short.requests).toHaveLength(1)
+    expect(short.last).toEqual({ type: 'run.finished', stopReason: 'budget' })
   })
 })

@@ -218,3 +218,22 @@ rows are not rewritten:
   moved into existing acceptance files and observed red again there (T2's section).
 - **T3 and T4:** some first runs failed on a throw of T2's interim code, not on an assertion;
   each was stubbed and run again until it failed on its assertion (their sections).
+
+## T8 fixes (`lugos-8b2.8`)
+
+The independent judgment of M20 (T8) found that no test showed the core counting tool content's
+media parts as `mediaTokens` in its running input count (`withMessage`, ADR 0025 §9's "same
+rule"): with `withMessage` counting the message's full JSON length, base64 included, the core,
+context and provider-http suites still passed. `core/test/unit/media-input.test.ts` gains a second
+`FR-MED18:` test (a unit file, so that FR-LANG5's count of acceptance files does not change): a
+tool returns tool content with an inline 1 MB PNG under `maxInputTokens` 5,000 and `mediaTokens`
+300; the second model call is made, and its bound is `requestByteLength(request, { mediaTokens:
+300 })`, exactly the tokens left passing and one fewer stopping with `budget`. The code was
+already right, so its red is the judge's mutation: `withMessage` made to count
+`JSON.stringify(message)`'s byte length, the test run with `bun test` in the pinned Bun image
+after `bun scripts/build.ts`, then the code restored and the test passing. This adds a 34th row
+to the 33 checked in T7.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED18 | `packages/core/test/unit/media-input.test.ts` (`FR-MED18:`, tool content) | a test of the media rule in the core's count of tool content (mutation: `withMessage` counts the full JSON length) | `e2070485` | `toHaveLength(2)` on the model requests under `maxInputTokens` 5,000: length `1` |
