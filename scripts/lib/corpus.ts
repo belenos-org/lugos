@@ -24,6 +24,13 @@ export type Release = {
   readonly packages: readonly string[]
   /** Whether the release has the package that seals a store (governance). */
   readonly sealed: boolean
+  /**
+   * The conformance pin the release was built and tested at, which docs/compatibility.md shows for
+   * it whatever the current pin (`null` for the reference). Python 0.1.0 and Rust 0.1.1 predate
+   * the declared pin, so their artifacts declare none: the pin is the one ADR 0023 records,
+   * `conformance/pin.json` when they were built.
+   */
+  readonly pin: string | null
 }
 
 /**
@@ -39,6 +46,7 @@ export const RELEASES: readonly Release[] = [
     registry: 'npm',
     packages: ['@lugos/core', '@lugos/hitl', '@lugos/testing'],
     sealed: false,
+    pin: null,
   },
   {
     id: 'python-0.1.0',
@@ -48,6 +56,7 @@ export const RELEASES: readonly Release[] = [
     registry: 'PyPI',
     packages: ['lugos-core', 'lugos-testing', 'lugos-hitl', 'lugos-governance'],
     sealed: true,
+    pin: '91128970',
   },
   {
     id: 'rust-0.1.1',
@@ -57,6 +66,7 @@ export const RELEASES: readonly Release[] = [
     registry: 'crates.io',
     packages: ['lugos-testing', 'lugos-governance'],
     sealed: true,
+    pin: 'a912c290',
   },
 ]
 

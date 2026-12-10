@@ -13,6 +13,8 @@ export type LanguageStatus = {
   readonly language: string
   readonly version: string
   readonly registry: string
+  /** The pin a published release follows, when `version` is published; else the current pin. */
+  readonly follows?: string
   readonly ported: number
   readonly total: number
   readonly divergences: readonly string[]
@@ -104,7 +106,7 @@ export function compatibilityMarkdown(
 ): string {
   const rows = ports.map(
     (port) =>
-      `| ${port.language} | ${port.version} | ${port.registry} | \`${pin}\` | ${port.ported} of ${port.total} | ${port.divergences.length === 0 ? 'none' : port.divergences.join(', ')} |`,
+      `| ${port.language} | ${port.version} | ${port.registry} | \`${port.follows ?? pin}\` | ${port.ported} of ${port.total} | ${port.divergences.length === 0 ? 'none' : port.divergences.join(', ')} |`,
   )
   return `# Compatibility across languages
 
@@ -118,6 +120,7 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 ${rows.join('\n')}
 
 - **Version** is the version in the repository; a release on the registry carries the same number.
+- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): \`${pin}\`). The entries ported and the divergences are the repository's.
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).
 - **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the \`interop\` stage tests it at every commit.${corpus.length === 0 ? ' ' : ''}${dataPromise(corpus)}
 `
@@ -146,10 +149,14 @@ export async function readCompatibility(root: string): Promise<string> {
   ): Promise<LanguageStatus> => {
     const map = await read(`conformance/parity/${language.toLowerCase()}.md`)
     const { rows } = parseParityMap(map)
+    const follows = RELEASES.find(
+      (release) => release.name === language && release.version === version,
+    )?.pin
     return {
       language,
       version,
       registry,
+      ...(follows ? { follows } : {}),
       ported: rows.reduce((sum, row) => sum + row.ported, 0),
       total: rows
         .filter((row) => row.file.endsWith('.test.ts'))

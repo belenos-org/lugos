@@ -14,6 +14,13 @@
         "date": "10 Dec",
         "decision": "Maintainer: M20 approved"
       }
+    ],
+    "scripts/test/compatibility.test.ts": [
+      {
+        "task": "M20 T10 (lugos-b1o)",
+        "date": "10 Dec",
+        "decision": "Maintainer: M19 accepted"
+      }
     ]
   }
 }

@@ -25,3 +25,12 @@ FR-GOV1 (M14), amended in the same task: `scripts/test/m14-evidence.test.ts` now
 `coreAmendmentProblems(CORE_AMENDED, CORE_LINES, 2229, "Maintainer: M20 approved")` instead of
 "`CORE_AMENDED` never lists `api/core.d.ts`"; its planted cases are FR-MED22's above, observed
 red against the stub before the function was written.
+
+## T10 (`lugos-b1o`): each published release keeps its own pin
+
+No M20 criterion: T10 is a task the maintainer added to the window (decisions, 10 Dec,
+"Maintainer: M19 accepted"). Its first test, `scripts/test/compatibility.test.ts` ("shows for a
+published release the pin it was built at, not the current pin, at any pin"), ran at `3a280f69`
+before `follows` and `Release.pin` existed and failed on its first assertion: `toContain` of
+``| Python | 0.1.0 | PyPI | `91128970` | 966 of 972 | none |`` against a matrix whose Python row
+named the current pin `311895a3`.

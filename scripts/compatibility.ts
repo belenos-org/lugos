@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // Usage: bun scripts/compatibility.ts [--write] — prints docs/compatibility.md as ADR 0023 has it
 // generated. With --write, it first moves the reference each port manifest declares to
-// conformance/pin.json's commit, then writes the file: a pin move runs it.
+// conformance/pin.json's commit, then writes the file: a pin move runs it. A published release's
+// row keeps the pin it was built at (`RELEASES` in scripts/lib/corpus.ts).
 // scripts/test/compatibility.test.ts fails when either is stale.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
