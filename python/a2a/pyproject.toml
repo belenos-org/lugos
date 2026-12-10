@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# A distribution of the Python implementation (ADR 0018, sections 2, 6 and 12): its PyPI name and
+# its 0.y version until parity (decisions, 8 Dec, "Maintainer: PyPI names and version").
+[build-system]
+requires = ["uv_build==0.13.12"]
+build-backend = "uv_build"
+
+[project]
+name = "lugos-a2a"
+version = "0.1.0"
+description = "A remote A2A 1.0 agent as one tool, over the caller's HTTP transport: a blocking JSON-RPC client written on the wire."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "CECILL-C"
+license-files = ["LICENSE", "LICENSE.fr"]
+authors = [{ name = "Jonathan Mercier and the lugos contributors" }]
+keywords = ["agents", "llm", "ai", "lugos"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries",
+  "Typing :: Typed",
+]
+dependencies = ["lugos-core>=0.1.0,<0.2"]
+
+[project.urls]
+Homepage = "https://github.com/belenos-org/lugos"
+Documentation = "https://github.com/belenos-org/lugos/tree/main/python/a2a#readme"
+Repository = "https://github.com/belenos-org/lugos"
+Issues = "https://github.com/belenos-org/lugos/issues"
+Conformance = "https://github.com/belenos-org/lugos/tree/056c8083/conformance"
+
+[tool.uv.build-backend]
+module-name = "lugos.a2a"
+
+[tool.uv.sources]
+lugos-core = { workspace = true }

@@ -83,3 +83,18 @@ activity of `call-7`) and the eight other usage entries. The unit tests of
 `tests/unit/test_messages_text.py`, written after the code, were seen red on their assertions
 with faults planted in the source, then restored: `String(value)` and `JSON.stringify` written as
 Python's `str`, and a dictionary key that is not a string read as JSON data.
+
+## A2A (T7)
+
+`lugos-a2a` (ADR 0024 §4). The tests run with `python -m unittest` in `python/a2a`, in the uv
+3.11 image with no network, against a stub `lugos.a2a` whose `connect_a2a` returned a tool with
+an empty description and input schema, whose `execute` returned `{}` and sent nothing, and an
+empty card. FR-PRO17's A2A case is the second process of `conformance/fixtures/a2a/runs/
+input-required/`, seen red then green inside T7.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO15 | Python | `python/a2a/tests/conformance/test_exchanges.py` (`FR-PRO15:`) | `connect_a2a`, the card rules and the `SendMessage` wire, as the stub | `cee32306` | `assertEqual` on the tool of each of the 11 exchanges: `description` `''` against the fixture's `Answers questions about the weather.` and its skills (11 failures) |
+| FR-PRO16 | Python | `python/a2a/tests/acceptance/test_boundaries.py` (`FR-PRO16:`) | the card, origin and redirect checks, as the stub | `cee32306` | `assertRaises`: `LugosError not raised` for the card without a JSON-RPC interface, protocol 2.0, the unreachable agent and the 307 to the card; `LugosConfigError not raised` for the unlisted origin |
+| FR-PRO17 | Python | `python/a2a/tests/conformance/test_resume.py` (`FR-PRO17:`) | the resumed round of a tool call, as the stub | `cee32306` | `assertEqual` on the resumed events: line 2's `tool.result` output `{}` against the fixture's `{"contextId": "00000000-0000-4000-8000-000000000002", …}` |
+| FR-PRO18 | Python | `python/a2a/tests/test_package.py` (`FR-PRO18:`) | a usage test naming `A2aEndpoint` and `A2aSkill` (the connect usage test held them under other names) | `cee32306` | `assertEqual` on the unused names: `['A2aEndpoint', 'A2aSkill']` against `[]` |

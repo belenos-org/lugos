@@ -28,13 +28,14 @@ dev = [
   "lugos-models",
   "lugos-governance",
   "lugos-a2ui",
+  "lugos-a2a",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui", "a2a"]
 
 [tool.uv.sources]
 lugos-core = { workspace = true }
@@ -49,6 +50,7 @@ lugos-context = { workspace = true }
 lugos-models = { workspace = true }
 lugos-governance = { workspace = true }
 lugos-a2ui = { workspace = true }
+lugos-a2a = { workspace = true }
 
 [tool.ruff]
 line-length = 100

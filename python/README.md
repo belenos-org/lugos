@@ -18,6 +18,7 @@
 | [lugos-models](models/README.md) | `lugos.models` | Fall back, route, cache and rate-limit model calls, and cache a prompt source (wave 3) |
 | [lugos-governance](governance/README.md) | `lugos.governance` | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and encrypting stores (wave 3) |
 | [lugos-a2ui](a2ui/README.md) | `lugos.a2ui` | A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue (wave 4) |
+| [lugos-a2a](a2a/README.md) | `lugos.a2a` | A remote A2A 1.0 agent as one tool over JSON-RPC, its questions as interrupts (wave 4) |
 
 Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `rag`, `evals`, `otel` and the rest of `testing`; wave 3 (M18, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) adds `context`, `models` and `governance`.
 

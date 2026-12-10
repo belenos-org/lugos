@@ -28,6 +28,7 @@ export const PY_COVERED: readonly string[] = [
   'models',
   'governance',
   'a2ui',
+  'a2a',
 ]
 
 export type CoverageTotals = { lines: number; branches: number }
