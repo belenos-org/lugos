@@ -30,3 +30,13 @@ The three pinned size tests (`size-languages.test.ts`, `size-rust.test.ts`,
 `parity-wave3.test.ts`) were observed red on their old literals once `size-languages.ts` held the
 targets of Q2 (Python core 3,400 against 3,600; Rust core 3,950 and context 480 against 4,200 and
 500), then amended through the window under "Maintainer: M21 approved".
+
+## The Python documents (T3, `lugos-19v`)
+
+FR-PMD21's README half. The test reads the tree only once M21 is in exit, so its tree check was
+run with that condition removed in an uncommitted copy of the test (`bun test
+./scripts/test/m21-evidence.test.ts -t FR-PMD21` in the pinned Bun image), then restored.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD21 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD21:`) | the PyPI status in `python/README.md` (status line and install section) and in `python/AGENTS.md` | `2e3cb59b` | `toEqual` on the tree's documents: `[]` against the seven problems of the base (the README's status line and install section, `python/AGENTS.md`, the matrix's media bullet); with the two files written, only the matrix's media bullet remains, which is T13's |
