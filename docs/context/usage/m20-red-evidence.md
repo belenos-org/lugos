@@ -168,3 +168,53 @@ FR-MED19 (`compaction`'s `mediaTokens`): the usage test
 `packages/context/test/usage/compact-a-run-that-holds-images.test.ts`, which carries no criterion
 ID, failed at the same base on `toBeLessThan` of the first `requestBytes`: `40282` against
 `< 2000`.
+
+## T7 (`lugos-8b2.7`): FR-MED19 and the exit
+
+FR-MED19 asks that each new export and member of M20 be used by a usage test. T2, T3 and T4
+wrote those usage tests (`core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts`,
+`return-an-image-from-a-tool.test.ts`, `provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts`,
+`context/test/usage/compact-a-run-that-holds-images.test.ts`), but a usage test carries no
+criterion ID, so no test claimed FR-MED19 and `check-criteria` listed it as missing. As M12 to
+M14 did for their "every new export is used by a usage test" criteria (FR-RES30, FR-CTX27,
+FR-GOV30), the evidence test gains an `FR-MED19:` test that reads `check-usage`'s coverage: each
+new export of `@lugos/core` is used, not only excluded, by a usage test, and each new member (the
+`content` kind, the `attached` outcome, `mapping_unsupported`, `budget.mediaTokens`,
+`compaction`'s `mediaTokens`, `requestByteLength`'s options and its documentation) is shown by a
+usage test that imports its package and named in its API snapshot. It ran with `bun test` in the
+pinned Bun image at the base, after `bun scripts/build.ts`, and failed on its first assertion: no
+usage test showed the `attached` outcome. The usage test `return-an-image-from-a-tool.test.ts`
+then gained a case, a durable run whose write tool returns tool content and whose journal settles
+the tool call as `attached` with the output and the parts, and the test passed.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED19 | `scripts/test/m20-evidence.test.ts` (`FR-MED19:`) | a usage test showing the `attached` outcome | `255c0f5c` | `toEqual` on the usage problems: `["the attached outcome: no usage test importing @lugos/core toolContent shows it (/type: 'attached'/)"]` against `[]` |
+
+## Checked in T7
+
+On 2026-12-10, T7 checked every row above with `scripts/test/m20-evidence.test.ts` (FR-MED20)
+with M20 in exit: each row names a criterion of M20, a first test that exists and carries the
+criterion's ID, the commit its task started from and its first failing assertion, and every one
+of the 23 criteria has a row (33 rows in all; FR-MED9, FR-MED10, FR-MED12, FR-MED13, FR-MED14, FR-MED16,
+FR-MED21 and FR-MED22 have more than one). The green of each row is `scripts/ci-local.sh all` on
+the commit that holds this section (exit 0), with `check-criteria` reporting M20 23 of 23
+covered, and the sizes of FR-MED21 at exit: core 2,390 (tripwire 2,400, target 2,420),
+`provider-http` 1,653 (1,720 / 1,750), `otel` 668 (685 / 700), `testing` 2,331 (2,348 / 2,350),
+every other package within its unchanged target (`context` 189 / 350, `evals` 1,441 / 1,500,
+`governance` 1,056 / 1,100, `tools` 504 / 600, `ag-ui` 594 / 600, `a2ui` 400 / 400).
+
+### Test-first slips
+
+The rows above record each criterion's first red. Some tests were written after the code they
+cover, or claim no criterion; the section intros above say so, and they are gathered here. The
+rows are not rewritten:
+
+- **T2 to T4, usage tests:** the usage tests of the new exports carry no criterion ID, so
+  FR-MED19 had no first test until T7; only the one of `compaction`'s `mediaTokens` was recorded
+  red (T4's section). FR-MED19's red above is T7's, against a tree in which every other new export
+  and member was already shown.
+- **T2:** FR-MED1, FR-MED9, FR-MED10 and FR-MED14 were first observed red in a new file, then
+  moved into existing acceptance files and observed red again there (T2's section).
+- **T3 and T4:** some first runs failed on a throw of T2's interim code, not on an assertion;
+  each was stubbed and run again until it failed on its assertion (their sections).

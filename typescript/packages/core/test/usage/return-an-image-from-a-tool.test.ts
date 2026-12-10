@@ -6,7 +6,8 @@
 // tool content from the end tool gives a `tool_failed` result, and the run goes on.
 //
 // The model is a `ModelPort` written here: model call n streams turn n of a script. A provider
-// adapter that cannot carry tool content refuses the model call before sending it.
+// adapter that cannot carry tool content refuses the model call before sending it. A durable run
+// journals a write tool's tool content as the outcome `attached`, with its output and its parts.
 
 import {
   type AgentEvent,
@@ -16,6 +17,8 @@ import {
   type ModelPort,
   type ModelRequest,
   type ModelStreamPart,
+  type Save,
+  type SavePort,
   type Tool,
   type ToolContent,
   type ToolResult,
@@ -124,5 +127,35 @@ describe('return an image from a tool', () => {
     expect(made.output).toBeNull()
     expect(isToolContent(made)).toBe(true)
     expect(isToolContent({ content: [pixel], output: null })).toBe(false)
+  })
+
+  it('given a durable run whose write tool returns toolContent, when it runs, then the journal settles the call with the outcome attached, holding the output and the parts', async () => {
+    const saves: Save[] = []
+    const durable: SavePort = {
+      journal: [],
+      async save(save) {
+        saves.push(save) // e.g. a row of the application's run record
+        return { kind: 'ok' }
+      },
+    }
+    const render: Tool = {
+      name: 'render_chart',
+      description: 'Render and file the sales chart.',
+      inputSchema: { type: 'object' },
+      effect: 'write',
+      execute: () => toolContent([pixel], { filed: true }),
+    }
+    const { model } = scriptedModel([calls('render_chart'), answer('Filed.')])
+    const agent = defineAgent({ name: 'filer', model, tools: [render], budget: { maxSteps: 2 } })
+
+    const result = await agent.run('File the sales chart.', { durable }).result
+
+    expect(result.stopReason).toBe('end')
+    const settle = saves.find((save) => save.point === 'settle')
+    expect(settle && 'entry' in settle ? settle.entry.outcome : undefined).toEqual({
+      type: 'attached',
+      value: { filed: true },
+      content: [pixel],
+    })
   })
 })

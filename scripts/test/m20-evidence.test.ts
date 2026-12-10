@@ -10,7 +10,9 @@
 // names `311895a3`. FR-MED22 (Beads `lugos-5qx`): the files M20 may change, file by file, and
 // FR-GOV1 as the same row amends it (`api/core.d.ts` and the core's line count move only under
 // that row). FR-MED21: the targets and tripwires of ADR 0025 §11 (Q2; core as amended on 10 Dec):
-// passing a tripwire stops the task (ADR 0009). FR-MED20: the red-evidence record
+// passing a tripwire stops the task (ADR 0009). FR-MED19: each new export is used, not only
+// excluded, by a usage test, and each new member is shown by one and named in its API snapshot
+// (as FR-GOV30 of `m14-evidence.test.ts` checks M14's). FR-MED20: the red-evidence record
 // `docs/context/usage/m20-red-evidence.md` names, for each criterion, a first test that exists and
 // carries its ID, its base commit and its first failing assertion; at exit, every criterion has a
 // row. This file is new after the pin `311895a3`.
@@ -31,6 +33,7 @@ import {
   WINDOW_FILE,
 } from '../lib/pin.ts'
 import { measureWorkspace, SIZE_TARGETS } from '../lib/size.ts'
+import { checkUsage, type EntryCoverage, type FileUses } from '../lib/usage.ts'
 
 const read = (path: string) => readFileSync(join(REPOSITORY, path), 'utf8')
 const exists = (path: string) => existsSync(join(REPOSITORY, path))
@@ -247,6 +250,114 @@ function sizeProblems(
     if (target !== null && lines > target) {
       problems.push(`${where}: ${lines} non-test lines, above its target of ${target}`)
     }
+  }
+  return problems
+}
+
+/** FR-MED19: the new exports, each by its entry point, that a usage test must use (not exclude). */
+const NEW_EXPORTS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  '@lugos/core': {
+    '.': [
+      'ContentPart',
+      'FilePart',
+      'ImagePart',
+      'MEDIA_TOKENS',
+      'RunInput',
+      'isToolContent',
+      'requestByteLength',
+      'toolContent',
+    ],
+  },
+}
+
+/**
+ * FR-MED19: the new members, which are no export of their own: each is shown by a usage test that
+ * imports `uses` and whose text matches `shown`, and is named in the API snapshot `api`.
+ */
+const NEW_MEMBERS: readonly {
+  readonly what: string
+  readonly uses: string
+  readonly shown: RegExp
+  readonly api: string
+  readonly named: string
+}[] = [
+  {
+    what: 'the content kind',
+    uses: '@lugos/core toolContent',
+    shown: /kind: 'content'/,
+    api: 'api/core.d.ts',
+    named: "readonly kind: 'value' | 'error' | 'denied' | 'content';",
+  },
+  {
+    what: 'the attached outcome',
+    uses: '@lugos/core toolContent',
+    shown: /type: 'attached'/,
+    api: 'api/core.d.ts',
+    named: "readonly type: 'attached';",
+  },
+  {
+    what: 'mapping_unsupported',
+    uses: '@lugos/provider-http httpProvider',
+    shown: /code: 'mapping_unsupported'/,
+    api: 'api/provider-http.d.ts',
+    named: "'mapping_unsupported'",
+  },
+  {
+    what: 'budget.mediaTokens',
+    uses: '@lugos/core defineAgent',
+    shown: /budget: \{[^}]*\bmediaTokens\b/,
+    api: 'api/core.d.ts',
+    named: 'readonly mediaTokens?: number;',
+  },
+  {
+    what: "compaction's mediaTokens",
+    uses: '@lugos/context compaction',
+    shown: /compaction\(\{[\s\S]*?\n\s*mediaTokens[,:]/,
+    api: 'api/context.d.ts',
+    named: 'readonly mediaTokens?: number;',
+  },
+  {
+    what: "requestByteLength's options",
+    uses: '@lugos/core requestByteLength',
+    shown: /requestByteLength\([^)]*\{ mediaTokens\b/,
+    api: 'api/core.d.ts',
+    named: 'options: {\n    readonly mediaTokens?: number;\n}): number;',
+  },
+  {
+    what: "requestByteLength's documentation",
+    uses: '@lugos/core requestByteLength',
+    shown: /requestByteLength\(/,
+    api: 'api/core.d.ts',
+    named: 'The input-token bound of a model call, counting bytes and media parts',
+  },
+]
+
+/**
+ * The problems of the usage tests under FR-MED19: a new export not used by a usage test (an
+ * exclusion does not count), a new member no usage test shows, or one its API snapshot lacks.
+ */
+function usageProblems(
+  coverage: readonly EntryCoverage[],
+  files: readonly FileUses[],
+  readFile: (path: string) => string,
+): string[] {
+  const problems: string[] = []
+  for (const [name, entries] of Object.entries(NEW_EXPORTS)) {
+    for (const [entry, exports] of Object.entries(entries)) {
+      const row = coverage.find((each) => each.package === name && each.entry === entry)
+      for (const exported of exports) {
+        if (!row?.used.includes(exported)) {
+          problems.push(`${name} ${entry}: ${exported} is used by no usage test`)
+        }
+      }
+    }
+  }
+  for (const { what, uses, shown, api, named } of NEW_MEMBERS) {
+    const users = files.filter((file) => file.uses.includes(uses))
+    if (!users.some((file) => shown.test(readFile(file.file)))) {
+      problems.push(`${what}: no usage test importing ${uses} shows it (${shown})`)
+    }
+    if (!readFile(api).includes(named)) problems.push(`${what}: ${api} does not name it`)
   }
   return problems
 }
@@ -597,6 +708,34 @@ describe('M20 evidence', () => {
       'packages/otel: target 690, neither the pin record’s 650 nor the 700 of ADR 0025 §11',
       'packages/tools: target 650, not the pin record’s 600, which ADR 0025 §11 keeps',
       'packages/evals: 1501 non-test lines, above its target of 1500',
+    ])
+  })
+
+  it('FR-MED19: given the new exports ImagePart, FilePart, ContentPart, RunInput, toolContent, isToolContent, MEDIA_TOKENS and requestByteLength, and the new members (the content kind, the attached outcome, mapping_unsupported, budget.mediaTokens, compaction’s mediaTokens, requestByteLength’s options), when check-usage and the API snapshots are read, then each is used by a usage test and named in its snapshot', () => {
+    const { coverage, files } = checkUsage(REPOSITORY)
+    const readFile = (path: string) => readFileSync(referenceFile(REPOSITORY, path), 'utf8')
+    expect(usageProblems(coverage, files, readFile)).toEqual([])
+
+    // Planted: an export only excluded, a member no usage test shows, a snapshot that lacks one.
+    const excluded = coverage.map((row) =>
+      row.package === '@lugos/core' && row.entry === '.'
+        ? {
+            ...row,
+            used: row.used.filter((name) => name !== 'MEDIA_TOKENS'),
+            excluded: [...row.excluded, { name: 'MEDIA_TOKENS', reason: 'planted' }],
+          }
+        : row,
+    )
+    const planted = (path: string) =>
+      readFile(path)
+        .replaceAll("type: 'attached'", "type: 'returned'")
+        .replaceAll("'mapping_unsupported'", "'provider_error'")
+    expect(usageProblems(excluded, files, planted)).toEqual([
+      '@lugos/core .: MEDIA_TOKENS is used by no usage test',
+      `the attached outcome: no usage test importing @lugos/core toolContent shows it (/type: 'attached'/)`,
+      'the attached outcome: api/core.d.ts does not name it',
+      `mapping_unsupported: no usage test importing @lugos/provider-http httpProvider shows it (/code: 'mapping_unsupported'/)`,
+      'mapping_unsupported: api/provider-http.d.ts does not name it',
     ])
   })
 
