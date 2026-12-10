@@ -2322,7 +2322,7 @@ T3 and T4 run in two worktrees after T2; T5 after T2. Each task names its criter
 
 ## M21 — specification
 
-**Status:** proposed (2026-12-10, by the agent, with [ADR 0026](../decisions/0026-media-ports-python-rust.md); epic `lugos-8op`, study `lugos-8op.1`). M21 is outside the delegated approval: the maintainer approves it himself and answers Q1 to Q6 of ADR 0026 §14. Revised the same day after independent review 1 (verdict revise: B1, I1 to I3, M1 to M7 applied, ADR 0026 §13). The scope is the maintainer's (decisions, 10 Dec, his request translated from French: "Yes, prepare M21: Python and Rust port of M20 with 19v, 7hl and n7x"). This section assumes the recommended answers, Q4 (a) included; otherwise it is rewritten before approval.
+**Status:** approved (2026-12-10, by the maintainer: Q1 to Q6 of ADR 0026 §14 answered as recommended, Q4 (a); decisions, 10 Dec, "Maintainer: M21 approved"). Before that: proposed (2026-12-10, by the agent, with [ADR 0026](../decisions/0026-media-ports-python-rust.md); epic `lugos-8op`, study `lugos-8op.1`). M21 is outside the delegated approval: the maintainer approves it himself and answers Q1 to Q6 of ADR 0026 §14. Revised the same day after independent review 1 (verdict revise: B1, I1 to I3, M1 to M7 applied, ADR 0026 §13). The scope is the maintainer's (decisions, 10 Dec, his request translated from French: "Yes, prepare M21: Python and Rust port of M20 with 19v, 7hl and n7x"). This section assumes the recommended answers, Q4 (a) included; otherwise it is rewritten before approval.
 
 **Implementations:** python, rust
 
