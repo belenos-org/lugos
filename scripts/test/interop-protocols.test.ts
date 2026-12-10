@@ -22,7 +22,16 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CASES, checkStreams, STREAM_WRITER, STREAMS, SUCCESS } from '../interop-protocols.ts'
+import {
+  CASES,
+  checkStreams,
+  eventSchema,
+  SCHEMA,
+  STREAM_WRITER,
+  STREAMS,
+  SUCCESS,
+  schemaProblems,
+} from '../interop-protocols.ts'
 
 const root = join(import.meta.dirname, '../..')
 
@@ -58,6 +67,8 @@ function plantedTree(status: string, writer = true): string {
   trees.push(path)
   cpSync(join(root, 'scripts/lib'), join(path, 'scripts/lib'), { recursive: true })
   cpSync(join(root, 'scripts/interop-protocols.ts'), join(path, 'scripts/interop-protocols.ts'))
+  mkdirSync(join(path, 'conformance/ag-ui'), { recursive: true })
+  cpSync(join(root, SCHEMA), join(path, SCHEMA))
   symlinkSync(join(root, 'node_modules'), join(path, 'node_modules'))
   mkdirSync(join(path, 'docs/context'), { recursive: true })
   writeFileSync(
@@ -130,6 +141,57 @@ describe('the protocol interop of the interop stage', () => {
     expect(failed.stderr.trim().split('\n')).toEqual(
       problems.map((problem) => `interop-protocols: ${problem}`),
     )
+  }, 60_000)
+
+  it('FR-PRO8: given SSE streams whose events break the vendored AG-UI 1.0 schema (a field it does not declare, a field of the wrong type, a role it does not list, an outcome field it does not declare, an unknown event type), when interop-protocols.ts check runs, then each fails naming its file and event, while every frame the reference wrote for the event and handler fixtures validates', async () => {
+    const schema = eventSchema(root)
+    const read = (name: string) =>
+      JSON.parse(readFileSync(join(root, 'conformance/fixtures/ag-ui', name), 'utf8'))
+    const bodies: string[] = [
+      ...read('events.json').cases.flatMap((each: { frames: string[] }) => each.frames),
+      ...read('handler.json').exchanges.map(
+        (each: { response: { body: string } }) => each.response.body,
+      ),
+    ]
+    const recorded = bodies
+      .join('')
+      .split('\n\n')
+      .filter((frame) => frame.startsWith('data: '))
+      .map((frame) => JSON.parse(frame.slice('data: '.length)) as Event)
+    expect(recorded.length).toBeGreaterThan(100)
+    expect(schemaProblems(schema, recorded)).toEqual([])
+
+    const tree = plantedTree('in progress (2026-12-10)')
+    const broken = (event: Event) => frames([FAITHFUL[0] ?? {}, event, ...FAITHFUL.slice(1)])
+    put(tree, 'new-run', frames([{ ...FAITHFUL[0], lugos: true }, ...FAITHFUL.slice(1)]))
+    put(tree, 'interrupt', broken({ type: 'STEP_STARTED', stepName: 1 }))
+    put(
+      tree,
+      'pending-answer',
+      broken({ type: 'TEXT_MESSAGE_START', messageId: 'm', role: 'robot' }),
+    )
+    const finished = { ...RUN, type: 'RUN_FINISHED', outcome: { type: 'success', why: 'done' } }
+    put(tree, 'resumed-run', frames([...FAITHFUL.slice(0, 4), finished]))
+    put(tree, 'activity', broken({ type: 'LUGOS_EVENT' }))
+    const file = (name: string) => `${STREAMS}/${name}.sse`
+    const { problems } = await checkStreams(tree)
+    expect(problems).toEqual(
+      [
+        [file('new-run'), 1, 'RUN_STARTED'],
+        [file('interrupt'), 2, 'STEP_STARTED'],
+        [file('pending-answer'), 2, 'TEXT_MESSAGE_START'],
+        [file('resumed-run'), 5, 'RUN_FINISHED'],
+        [file('activity'), 2, 'LUGOS_EVENT'],
+      ].map(([name, index, type]) =>
+        expect.stringMatching(
+          new RegExp(
+            `^${String(name).replaceAll('.', '\\.')}: event ${index} \\(${type}\\) does not validate against ${SCHEMA.replaceAll('.', '\\.')}`,
+          ),
+        ),
+      ),
+    )
+    const failed = check(tree)
+    expect([failed.status, failed.stdout]).toEqual([1, ''])
   }, 60_000)
 
   it('FR-PRO8: given no Python stream writer, when the check runs, then it skips while M19 is not in exit and fails naming the writer once M19 is in exit or done, and a stale output folder fails', async () => {

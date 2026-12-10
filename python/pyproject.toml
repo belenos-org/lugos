@@ -28,6 +28,7 @@ dev = [
   "lugos-models",
   "lugos-governance",
   "lugos-a2ui",
+  "lugos-ag-ui",
   "lugos-mcp",
   "lugos-a2a",
 ]
@@ -36,7 +37,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui", "mcp", "a2a"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui", "ag-ui", "mcp", "a2a"]
 
 [tool.uv.sources]
 lugos-core = { workspace = true }
@@ -51,6 +52,7 @@ lugos-context = { workspace = true }
 lugos-models = { workspace = true }
 lugos-governance = { workspace = true }
 lugos-a2ui = { workspace = true }
+lugos-ag-ui = { workspace = true }
 lugos-mcp = { workspace = true }
 lugos-a2a = { workspace = true }
 

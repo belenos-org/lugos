@@ -8,8 +8,10 @@
 // does, through a recording `fetch` that answers its request with the body, and refuses: a frame
 // other than `data: <json>` followed by a blank line (`framing.ts` of the reference); a top-level
 // event field written `null`, since AG-UI 1.0 omits an absent field (the client converts some such
-// fields silently); a stream whose last event is not RUN_FINISHED or RUN_ERROR, which the client
-// accepts; any error the client reports while it verifies the events. Each problem names the file.
+// fields silently); an event that does not validate against the vendored AG-UI 1.0 schema
+// (`conformance/ag-ui/schema.json`, through zod's `fromJSONSchema`); a stream whose last event is
+// not RUN_FINISHED or RUN_ERROR, which the client accepts; any error the client reports while it
+// verifies the events. Each problem names the file.
 // A tree with no writer is skipped while M19 is not in exit; once `docs/context/plan.md` puts M19
 // in exit or done, a missing writer is a problem, since it exists from M19 T4 on. Its output is its
 // own (`interop-protocols: …`): the run writers of `interop-write.ts` are untouched. Exits 1 on any
@@ -17,6 +19,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { type ZodType, z } from 'zod'
 import { waveStatuses } from './lib/parity.ts'
 
 /** The Python writer of the streams, and where it writes them (git-ignored). */
@@ -42,6 +45,95 @@ const FRAME = /^data: ([^\n]*)$/
 type Event = Record<string, unknown>
 const isEvent = (value: unknown): value is Event =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The vendored AG-UI 1.0 schema, whose root validates one event. */
+export const SCHEMA = 'conformance/ag-ui/schema.json'
+type Node = Record<string, unknown>
+const isNode = (value: unknown): value is Node =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+/** The keys of an open fragment that `closed` can merge into the object that composes it. */
+const FRAGMENT = new Set(['$anchor', 'description', 'type', 'properties', 'required', 'allOf'])
+/** Every JSON type but null: `{ "not": { "type": "null" } }` spelled as zod can read it. */
+const NOT_NULL = ['string', 'number', 'boolean', 'object', 'array']
+
+/**
+ * The schema with the two keywords `fromJSONSchema` refuses written as keywords it reads, each
+ * with the same meaning: `{ "not": { "type": "null" } }` becomes the list of the other types, and
+ * an object closed by `unevaluatedProperties: false` over `allOf` fragments gets their properties
+ * and required names merged into its own, then `additionalProperties: false`. A property declared
+ * twice keeps both schemas (`allOf`). Any other use of either keyword throws, so that a new
+ * schema cannot be read with a meaning it does not have.
+ */
+function closed(value: unknown, defs: Record<string, unknown>): unknown {
+  if (Array.isArray(value)) return value.map((item) => closed(item, defs))
+  if (!isNode(value)) return value
+  const each = (map: unknown) =>
+    Object.fromEntries(Object.entries(map as Node).map(([key, item]) => [key, closed(item, defs)]))
+  let node: Node = Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      key === '$defs' || key === 'properties' ? each(item) : closed(item, defs),
+    ]),
+  )
+  if (node.not !== undefined) {
+    if (JSON.stringify(node.not) !== '{"type":"null"}') throw new Error(`${SCHEMA}: unread not`)
+    const { not: _, ...rest } = node
+    node = '$ref' in rest ? { allOf: [rest, { type: NOT_NULL }] } : { ...rest, type: NOT_NULL }
+  }
+  if (node.unevaluatedProperties === undefined) return node
+  if (node.unevaluatedProperties !== false) throw new Error(`${SCHEMA}: unread unevaluated`)
+  const properties: Record<string, unknown[]> = {}
+  const required = new Set<string>()
+  const merge = (object: Node) => {
+    for (const part of (object.allOf ?? []) as unknown[]) {
+      const ref = isNode(part) ? String(part.$ref) : ''
+      const fragment = defs[ref.replace('#/$defs/', '')]
+      const open = isNode(fragment) && Object.keys(fragment).every((key) => FRAGMENT.has(key))
+      if (!ref.startsWith('#/$defs/') || Object.keys(part as Node).length !== 1 || !open) {
+        throw new Error(`${SCHEMA}: cannot close over ${JSON.stringify(part)}`)
+      }
+      merge(closed(fragment, defs) as Node)
+    }
+    for (const [key, item] of Object.entries((object.properties ?? {}) as Node)) {
+      properties[key] = [...(properties[key] ?? []), item]
+    }
+    for (const key of (object.required ?? []) as string[]) required.add(key)
+  }
+  merge(node)
+  const { allOf: _a, unevaluatedProperties: _u, properties: _p, required: _r, ...rest } = node
+  return {
+    ...rest,
+    properties: Object.fromEntries(
+      Object.entries(properties).map(([key, all]) => [
+        key,
+        all.length === 1 ? all[0] : { allOf: all },
+      ]),
+    ),
+    ...(required.size === 0 ? {} : { required: [...required] }),
+    additionalProperties: false,
+  }
+}
+
+/** The validator of one AG-UI event, read from the tree's vendored schema. */
+export function eventSchema(tree: string): ZodType {
+  const schema: unknown = JSON.parse(readFileSync(join(tree, SCHEMA), 'utf8'))
+  const defs = isNode(schema) && isNode(schema.$defs) ? schema.$defs : {}
+  return z.fromJSONSchema(closed(schema, defs) as Parameters<typeof z.fromJSONSchema>[0])
+}
+
+/** What the schema says of each event: one problem per event that does not validate. */
+export function schemaProblems(schema: ZodType, events: readonly Event[]): string[] {
+  return events.flatMap((event, index) => {
+    const result = schema.safeParse(event)
+    if (result.success) return []
+    const [issue] = result.error.issues
+    const where =
+      issue === undefined || issue.path.length === 0 ? '' : ` at ${issue.path.join('.')}`
+    return [
+      `event ${index + 1} (${String(event.type)}) does not validate against ${SCHEMA}${where}: ${issue?.message ?? 'invalid'}`,
+    ]
+  })
+}
 
 /** The events of an SSE body, or the problems of its framing and fields. */
 function readFrames(body: string): { events: Event[]; problems: string[] } {
@@ -116,6 +208,7 @@ async function clientErrors(body: string, events: readonly Event[]): Promise<str
 export async function streamProblems(tree: string, file: string): Promise<string[]> {
   const body = readFileSync(join(tree, file), 'utf8')
   const { events, problems } = readFrames(body)
+  if (problems.length === 0) problems.push(...schemaProblems(eventSchema(tree), events))
   const last = events.at(-1)?.type
   if (problems.length === 0 && !TERMINAL.has(String(last))) {
     problems.push(`the stream ends with ${String(last)}, not RUN_FINISHED or RUN_ERROR`)

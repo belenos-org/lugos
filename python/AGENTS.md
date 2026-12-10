@@ -4,7 +4,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 
 ## Layout
 
-- `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `typescript/packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18), then `a2ui/`, `mcp/` and `a2a/` (wave 4, M19).
+- `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `typescript/packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18), then `a2ui/`, `ag-ui/`, `mcp/` and `a2a/` (wave 4, M19).
 - A distribution has `pyproject.toml` (`uv_build`, `requires-python = ">=3.11"`, `license = "CECILL-C"`), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lugos/<name>/` with `__init__.py` and `py.typed`, and `tests/`. `lugos` is a PEP 420 namespace: there is no `src/lugos/__init__.py`.
 - Layers keep the reference's names with a leading underscore (`_domain`, `_ports`, `_runtime`; `_mapping`, `_transport` in the provider). `__init__.py` re-exports the public API and lists it in `__all__`; nothing else is public.
 - Distribution names and versions (`lugos-core` 0.1.0, …) are working names; nothing is published or reserved.
@@ -28,7 +28,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 - Standard-library `unittest`, discovered under each distribution's `tests/` (`tests/__init__.py` in every folder). Every test class derives from `lugos.testing.OfflineTestCase` or `OfflineAsyncTestCase`, never from `unittest`'s directly (`check-deps`). The tests of every distribution, `core` included, may import those bases from `lugos.testing`, and only those; `core`'s tests otherwise keep their own doubles under `tests/support/`, as the reference's do.
 - **Traceability.** A module that ports reference tests starts with `# Ports: <reference file>`, and each test's docstring starts with the reference entry's title, verbatim, wrapped over lines if needed (`check-parity` joins them). A module with no reference counterpart says `# Ports: none`; a title there starts with a criterion ID only when the test carries that criterion's *then* clause (`check-criteria` reads it for M15).
 - Fixtures are read in place from `conformance/`, never copied. Expected values come from the reference's fixtures and tests, never from the code under test.
-- Coverage: `core`, `tools`, `hitl`, `rag`, `evals`, `otel`, `context`, `models`, `governance`, `a2ui`, `mcp` and `a2a` at least 90 % of lines and 85 % of branches on 3.11 (`PY_COVERED`).
+- Coverage: `core`, `tools`, `hitl`, `rag`, `evals`, `otel`, `context`, `models`, `governance`, `a2ui`, `ag-ui`, `mcp` and `a2a` at least 90 % of lines and 85 % of branches on 3.11 (`PY_COVERED`).
 
 ## Commands
 

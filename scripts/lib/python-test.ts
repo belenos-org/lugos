@@ -28,6 +28,7 @@ export const PY_COVERED: readonly string[] = [
   'models',
   'governance',
   'a2ui',
+  'ag-ui',
   'mcp',
   'a2a',
 ]

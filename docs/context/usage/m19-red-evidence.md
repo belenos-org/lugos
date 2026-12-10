@@ -118,3 +118,29 @@ FR-PRO14, FR-PRO17, FR-PRO18 and FR-PRO21, so their rows record the branch each 
 withdrawn from the written code, the test run red on its assertion, then the branch restored and
 the test run green; the reference's entries (FR-CF1 to FR-CF5, the unit and usage entries) were
 ported against the written code and pass.
+
+## lugos-ag-ui (T4)
+
+The Python tests run with `python -m unittest discover -s tests -t .` from `python/ag-ui`, in the
+uv 3.11 image with `--network=none`, against the package with its public names in place and every
+function a stub: `agui_events` returning `[]`, `agui_event_to_json` returning `{}`,
+`read_run_input` returning `None`, and `agui_handler` returning a `Serve` that answers 599 with an
+empty body. The acceptance tests wait on the handler through a 5-second `within`, so a stub that
+never answers fails on an assertion rather than hanging. The gate test runs with `bun test <file>`
+in the pinned Bun image.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PRO7 | python | `python/ag-ui/tests/conformance/test_agui_fixtures.py` (`FR-PRO7:`, `test_events`, `test_null_omission`, `test_exchanges`) | `agui_events`, `agui_event_to_json`, `agui_handler` (stubs) | `a287c899` | `assertEqual` on the first event case: `('…/before-tool-hangs.jsonl#0', [])` against its recorded frames; on the first null-omission case: `{}` against `{'type': 'RUN_STARTED', 'threadId': 'thread_1', 'runId': 'run_1'}`; on `new-run`: status 599, no content type, `''` against 200, `text/event-stream` and its frames |
+| FR-PRO8 | gates | `scripts/test/interop-protocols.test.ts` (`FR-PRO8:`, the schema entry) | the schema check of `streamProblems` (the `schemaProblems` line taken out of `scripts/interop-protocols.ts`) | `a287c899` | `toEqual` on the problems of five planted streams: five "does not validate against conformance/ag-ui/schema.json" problems expected, four other problems received (the client's step error, its `invalid_type` and `invalid_value`, a top-level `null`) and none for the unknown event type |
+| FR-PRO9 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO9:`, `test_refusals`) | `agui_handler` (stub) | `a287c899` | `assertEqual` on the answers: `[(599, None, ''), …]` against `[(400, 'text/plain; charset=utf-8', 'The body is not a valid RunAgentInput.'), …]` |
+| FR-PRO10 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO10:`, `test_new_run`, `test_resumed_run`) | `agui_handler` (stub) | `a287c899` | `AssertionError` "the tool call did not happen within 5 s" for the new run; `None` against `'RUN_STARTED'` for the resumed run's first frame |
+| FR-PRO18 | python | `python/ag-ui/tests/test_package.py` (`FR-PRO18:`, `test_usage`) | the usage tests | `a287c899` | `assertEqual` on the unused names: the 34 names of `__all__` against `[]` |
+| FR-PRO22 | python | `python/ag-ui/tests/acceptance/test_serve.py` (`FR-PRO22:`, `test_release`) | `agui_handler` (stub) | `a287c899` | `assertEqual` on the log of the first resume: `['answered 599']` against `['run.started', 'usage', 'run.error', 'released', 'answered 200']` |
+
+The ported reference entries (13 strict, 28 usage) were written after the code, from the reference
+tests' literals, and passed on their first run; the FR-PRO10 body case was rewritten so that it
+closes the body without firing the signal, and passed. The usage module
+`test_read_agui_events_as_typed_values.py` (`Ports: none`) failed twice on its own expected
+values, each corrected from the reference's `mapping.ts` (`parentMessageId` is the open reply,
+`TOOL_CALL_RESULT` has `role: 'tool'`, a run with no usage reports zero tokens), not from the code.
