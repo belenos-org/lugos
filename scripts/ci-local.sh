@@ -71,12 +71,41 @@ CONTAINER="${CONTAINER:-podman}"
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 
 # run <container options> <image> <command...>
+# The engine gets no copy of the lock's descriptor (9>&-), so that no process it leaves behind
+# holds the lock.
 run() {
   options=$1
   image=$2
   shift 2
   # shellcheck disable=SC2086 # options are split on purpose; empty options expand to nothing
-  "$CONTAINER" run --rm $options -e DO_NOT_TRACK=1 -e NO_COLOR -v "$ROOT:/app:z" -w /app "$image" "$@"
+  "$CONTAINER" run --rm $options -e DO_NOT_TRACK=1 -e NO_COLOR -v "$ROOT:/app:z" -w /app "$image" "$@" 9>&-
+}
+
+# lock: one run of this script per tree at a time (lugos-270), since two runs on one tree break
+# each other through dist/ and .cache/. The lock is flock(1) on a file named after the tree's
+# physical path, in $XDG_RUNTIME_DIR (else $TMPDIR, else /tmp): not in the tree, which the
+# containers mount, so that a test of this script inside a stage never meets its own run's lock.
+# The kernel releases it when the last process holding it ends, even after kill -9. A second run
+# fails at once with status 75, naming the running PID and its start time; LUGOS_CI_WAIT=1 makes
+# it wait instead. The stages of the run that holds it (`self`) inherit LUGOS_CI_LOCKED and skip it.
+lock() {
+  if [ -n "${LUGOS_CI_LOCKED:-}" ]; then return 0; fi
+  lock_tree=$(CDPATH='' cd -- "$ROOT" && pwd -P)
+  lock_file="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/lugos-ci-local-$(printf %s "$lock_tree" | cksum | cut -d' ' -f1).lock"
+  exec 9>>"$lock_file"
+  if ! flock -n 9; then
+    lock_holder=$(cat "$lock_file" 2>/dev/null)
+    if [ "${LUGOS_CI_WAIT:-}" = 1 ]; then
+      echo "ci-local: waiting for the run on $lock_tree (${lock_holder:-unknown holder})" >&2
+      flock 9
+    else
+      echo "ci-local: another run holds $lock_tree (${lock_holder:-unknown holder}); wait for it to end, or set LUGOS_CI_WAIT=1 to queue behind it" >&2
+      exit 75
+    fi
+  fi
+  printf 'pid %s, started %s\n' "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$lock_file"
+  LUGOS_CI_LOCKED=$lock_file
+  export LUGOS_CI_LOCKED
 }
 
 stage() {
@@ -90,22 +119,64 @@ self() {
   "${LUGOS_CI_SELF:-$ROOT/scripts/ci-local.sh}" "$@"
 }
 
+# timed <lane> <stage>: runs the stage through `self` and appends its lane, verdict, start and end
+# to $ALL_TMP/timings, which `all` prints as a table once it ends; `-` is the lane of the stages
+# that run alone.
+timed() {
+  timed_start=$(date +%s.%N)
+  timed_status=0
+  self "$2" || timed_status=$?
+  timed_verdict=ok
+  if [ "$timed_status" -ne 0 ]; then timed_verdict=failed; fi
+  printf '%s %s %s %s %s\n' "$2" "$1" "$timed_verdict" "$timed_start" "$(date +%s.%N)" >>"$ALL_TMP/timings"
+  return "$timed_status"
+}
+
 # lane <name> <stage>...: runs the stages one after the other, until one fails, into a log of its own.
 lane() {
   lane_name=$1
   shift
   for lane_stage in "$@"; do
-    self "$lane_stage" || return 1
-  done >"$LANE_LOGS/$lane_name.log" 2>&1
+    timed "$lane_name" "$lane_stage" || return 1
+  done >"$ALL_TMP/$lane_name.log" 2>&1
 }
 
 # all: dco, pin, install and check in order; then three lanes at once, each in its own order and
 # each with its own caches (node: dist/; python: the environments; rust: rust/target/); then
 # interop and pack, which read every language. `check` runs first since it lists the git-ignored
-# paths before scanning the tree, which the lanes write into.
+# paths before scanning the tree, which the lanes write into. Whatever the verdict, it ends with
+# the seconds of each stage it ran, of each lane and of the whole.
 all() {
-  self dco && self pin && self install && self check || return 1
-  LANE_LOGS=$(mktemp -d "${TMPDIR:-/tmp}/lugos-ci-lanes.XXXXXX")
+  ALL_TMP=$(mktemp -d "${TMPDIR:-/tmp}/lugos-ci-all.XXXXXX")
+  all_start=$(date +%s.%N)
+  all_status=0
+  all_stages || all_status=$?
+  timing_table "$all_start" "$(date +%s.%N)"
+  rm -rf "$ALL_TMP"
+  return "$all_status"
+}
+
+# timing_table <start> <end>: the stages in the order they started, then the lanes and the whole.
+timing_table() {
+  stage timing
+  LC_ALL=C sort -k4,4n "$ALL_TMP/timings" | awk -v start="$1" -v end="$2" '
+    BEGIN { printf "%-16s %-7s %-7s %s\n", "stage", "lane", "verdict", "seconds" }
+    {
+      printf "%-16s %-7s %-7s %.1f\n", $1, $2, $3, $5 - $4
+      if ($2 != "-") {
+        if (!($2 in first) || $4 < first[$2]) first[$2] = $4
+        if ($5 > last[$2]) last[$2] = $5
+      }
+    }
+    END {
+      split("node python rust", lanes, " ")
+      for (i = 1; i <= 3; i++) if (lanes[i] in first) printf "lane %-27s %.1f\n", lanes[i], last[lanes[i]] - first[lanes[i]]
+      printf "%-32s %.1f\n", "all", end - start
+    }'
+}
+
+all_stages() {
+  timed - dco && timed - pin && timed - install && timed - check || return 1
   lane node test-bun test-node test-node24 test-node26 &
   lanes="node:$!"
   lane python py-check py-test py-test-latest py-pack &
@@ -117,16 +188,14 @@ all() {
     name=${entry%%:*}
     lane_status=0
     wait "${entry#*:}" || lane_status=$?
-    cat "$LANE_LOGS/$name.log"
-    rm -f "$LANE_LOGS/$name.log"
+    cat "$ALL_TMP/$name.log"
     if [ "$lane_status" -ne 0 ]; then failed="$failed $name"; fi
   done
-  rmdir "$LANE_LOGS"
   if [ -n "$failed" ]; then
     echo "all: failed lanes:$failed" >&2
     return 1
   fi
-  self interop && self pack
+  timed - interop && timed - pack
 }
 
 dco() {
@@ -158,9 +227,9 @@ install() {
   run "$UV_OPTIONS -e UV_PROJECT_ENVIRONMENT=/app/python/.venv-3.14" "$UV314_IMAGE" \
     uv sync --locked --project python --python 3.14
   "$CONTAINER" build -q -t "$RUST_MSRV" --build-arg BASE="$RUST_MSRV_IMAGE" --build-arg TOOLCHAIN=1.85.1 \
-    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers"
+    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers" 9>&-
   "$CONTAINER" build -q -t "$RUST_STABLE" --build-arg BASE="$RUST_STABLE_IMAGE" --build-arg TOOLCHAIN=1.100.1 \
-    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers"
+    -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers" 9>&-
   # Both toolchains read the same cache; the metadata is written offline, as the stages would.
   for image in "$RUST_MSRV" "$RUST_STABLE"; do
     run "$RUST_OPTIONS" "$image" sh -c \
@@ -397,6 +466,12 @@ record_golden() {
   echo 'record-golden: next, run "scripts/ci-local.sh check" (secret scan of the cassettes) before committing them.'
   return "$status"
 }
+
+# Every stage takes the lock but `dco` and `pin` (without `capture`), which only read.
+case "${1:-all} ${2:-}" in
+  'dco '* | 'pin ') ;;
+  *) lock ;;
+esac
 
 case "${1:-all}" in
   dco) dco ;;
