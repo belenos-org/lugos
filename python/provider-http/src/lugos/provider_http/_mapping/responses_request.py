@@ -8,6 +8,8 @@ items come back from this format's own provider data.
 
 from lugos.core import (
     AssistantMessage,
+    ContentPart,
+    ImagePart,
     JsonFormat,
     JsonValue,
     Message,
@@ -16,11 +18,12 @@ from lugos.core import (
     TextPart,
     ToolCall,
     ToolChoice,
+    ToolResult,
     UserMessage,
 )
 
 from .placement import with_provider_data
-from .request import JsonObject, output_text, part_text
+from .request import JsonObject, address_of, output_text
 from .responses_stream import reasoning_item
 
 RESPONSES_RESERVED = frozenset(
@@ -42,15 +45,25 @@ RESPONSES_RESERVED = frozenset(
 """The fields an Open Responses model call sets or depends on: the caller's `body` may not."""
 
 
+def _input_part(part: ContentPart) -> JsonValue:
+    """Return a user or tool content part as an input content item; inline media as data URLs."""
+    if isinstance(part, TextPart):
+        return {"type": "input_text", "text": part.text}
+    if isinstance(part, ImagePart):
+        return {"type": "input_image", "image_url": address_of(part)}
+    named: JsonObject = {} if part.filename is None else {"filename": part.filename}
+    if part.data is None:
+        return {"type": "input_file", **named, "file_url": str(part.url)}
+    return {"type": "input_file", **named, "file_data": address_of(part)}
+
+
 def _items_of(message: Message, source: str, reasoning_text: bool) -> list[JsonValue]:
     """Return the input items of one message, in place: tool calls follow the assistant's text."""
     match message:
         case SystemMessage():
             return [{"type": "message", "role": "system", "content": message.content}]
         case UserMessage():
-            content: list[JsonValue] = [
-                {"type": "input_text", "text": part_text(part)} for part in message.content
-            ]
+            content: list[JsonValue] = [_input_part(part) for part in message.content]
             return [{"type": "message", "role": "user", "content": content}]
         case AssistantMessage():
             text: list[JsonValue] = [
@@ -80,10 +93,18 @@ def _items_of(message: Message, source: str, reasoning_text: bool) -> list[JsonV
                 {
                     "type": "function_call_output",
                     "call_id": result.call_id,
-                    "output": output_text(result.output),
+                    "output": _output_of(result),
                 }
                 for result in message.content
             ]
+
+
+def _output_of(result: ToolResult) -> JsonValue:
+    """Return a tool result's output: its text, or for tool content that text then each part."""
+    text = output_text(result.output)
+    if result.content is None:
+        return text
+    return [{"type": "input_text", "text": text}, *map(_input_part, result.content)]
 
 
 def _tool_choice_of(choice: ToolChoice) -> JsonValue:

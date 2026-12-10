@@ -9,7 +9,7 @@ blank line after it is never dispatched, as the rules say.
 
 import codecs
 import re
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -108,16 +108,26 @@ class EventFold(Protocol):
 
 
 async def stream_parts(
-    transport: Transport, path: str, body: ModelBody, signal: AbortSignal, fold: EventFold
+    transport: Transport,
+    path: str,
+    body: Callable[[], ModelBody],
+    signal: AbortSignal,
+    fold: EventFold,
 ) -> AsyncIterator[ModelStreamPart]:
-    """Post `body` to `path` and yield the folded parts.
+    """Map the body with `body()`, post it to `path` and yield the folded parts.
 
-    A failed post, a body that cannot be read and an `error` part each end the stream with one
-    `error` part. Once `signal` fires, iteration raises its reason and yields nothing more; it is
-    checked before posting.
+    A body the wire format cannot carry (a `ProviderError` raised by the mapping, not sent and not
+    charged), a failed post, a body that cannot be read and an `error` part each end the stream
+    with one `error` part. Once `signal` fires, iteration raises its reason and yields nothing
+    more; it is checked before posting.
     """
     signal.throw_if_aborted()
-    response = await post(transport, path, body, "text/event-stream", signal)
+    try:
+        mapped = body()
+    except ProviderError as error:
+        yield ErrorPart(error=error, request_sent=False)
+        return
+    response = await post(transport, path, mapped, "text/event-stream", signal)
     if isinstance(response, Failure):
         yield ErrorPart(error=response.failure, request_sent=response.request_sent)
         return

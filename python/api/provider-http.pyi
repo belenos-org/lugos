@@ -52,16 +52,20 @@ class ProviderError(LugosError):
 
     `code` is `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded` when the wire
     format signals it, `credentials_unavailable` when the caller's credentials could not be
-    resolved (no request was sent), else `provider_error`. `status` is the HTTP status, or 0 when
+    resolved and `mapping_unsupported` when the wire format cannot carry a part of the request (no
+    request was sent in either case), else `provider_error`. `status` is the HTTP status, or 0 when
     no response arrived; `provider_code` is the provider's own error code or type, when it sent
     one. `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
-    `overloaded`, false for the other signalled codes and for credentials, else by status; the
-    `retryable` argument overrides it.
+    `overloaded`, false for the other signalled codes, for credentials and for a mapping, else by
+    status; the `retryable` argument overrides it.
     """
     code: ProviderErrorCode
     def __init__(self, *, status: int, message: str, code: ProviderErrorCode = ..., provider_code: str | None = ..., retryable: bool | None = ...) -> None:
         """Keep the fields, and derive `retryable` unless it is given."""
         ...
+
+# ProviderErrorCode (lugos.provider_http._mapping.errors)
+ProviderErrorCode: TypeAlias = Literal["provider_error", "credentials_unavailable", "mapping_unsupported", "context_overflow", "rate_limited", "quota_exceeded", "overloaded",]
 
 # http_provider (lugos.provider_http._transport.provider)
 def http_provider(*, base_url: str, transport: HttpTransport | None = ..., name: str = ..., api_key: Resolvable[str] | None = ..., headers: HeadersOption | None = ..., body: BodyOption | None = ..., max_retries: int = ..., sleep: Callable[[float, AbortSignal], Awaitable[None]] = ..., random: Callable[[], float] = ..., max_tokens_field: MaxTokensField = ...) -> HttpProvider:

@@ -170,3 +170,16 @@ and failed first against the same base: `acceptance_media.rs`, FR-MED5, FR-MED7 
 (the tool exchange was sent), FR-MED17 on the URL's presence in the body sent;
 `usage_send_a_tool_image_through_a_chat_endpoint.rs` on `assert_eq!` over the number of bodies
 the endpoint received, `2` against `1`. All passed once the code was written.
+
+## Python provider-http (T5, `lugos-8op.6`)
+
+The three mappings of the Python port (ADR 0026 §4). The test was written first and run with
+`python -m unittest` in the uv 3.11 image (`python/provider-http`) against the provider as T4 left
+it: each mapping refusing a media part of a user message with the interim `LugosConfigError`
+(`part_text`), tool content reaching every format as its `output` alone, and the body built when
+`stream()` is called. The mappings, the `mapping_unsupported` code and the body built inside the
+stream were then written.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD8 | python | `python/provider-http/tests/conformance/test_media_requests.py` (`FR-PMD8:`) | the media mappings, tool content and `mapping_unsupported` in the three formats (T4's interim `part_text`) | `2b79e3a0` | `assertEqual` on the canonical requests sent for "tool content with an image and a PDF": in Chat one request (the output as text) against none; in Responses `output` `"{\"months\":12}"` against the array with the text first; in Messages `content` the same string against the blocks; in the Chat run two requests against the reference's one; the user-media calls of the three formats raised the interim `LugosConfigError` ("this provider maps no image part yet", "… file part yet") |

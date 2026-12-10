@@ -7,10 +7,10 @@ from typing import Literal, TypeAlias
 from lugos.core import (
     AssistantMessage,
     ContentPart,
+    FilePart,
     ImagePart,
     JsonFormat,
     JsonValue,
-    LugosConfigError,
     Message,
     ModelRequest,
     SystemMessage,
@@ -20,6 +20,8 @@ from lugos.core import (
     UserMessage,
     json_text,
 )
+
+from .errors import ProviderError
 
 JsonObject: TypeAlias = dict[str, JsonValue]
 
@@ -50,22 +52,38 @@ def output_text(output: JsonValue) -> str:
     return output if isinstance(output, str) else json_text(output)
 
 
-def part_text(part: ContentPart) -> str:
-    """Return the text of a user part.
+def address_of(part: ImagePart | FilePart) -> str:
+    """Return a media part's address: its URL, or its bytes as a data URL."""
+    return f"data:{part.media_type};base64,{part.data}" if part.data is not None else str(part.url)
 
-    Until the mappings of images and files (M21 T5), a media part is refused, never dropped.
+
+def _unsupported(what: str) -> ProviderError:
+    """Return the refusal of what this wire format cannot carry, before any request is sent.
+
+    The stream yields it as an `error` part with `request_sent` False, so it is not charged.
     """
+    return ProviderError(
+        code="mapping_unsupported", status=0, message=f"Chat Completions cannot carry {what}"
+    )
+
+
+def _chat_part(part: ContentPart) -> JsonValue:
+    """Return a user part as a chat content part; a file by URL has no form in this format."""
     if isinstance(part, TextPart):
-        return part.text
-    kind = "image" if isinstance(part, ImagePart) else "file"
-    raise LugosConfigError(f"this provider maps no {kind} part yet")
+        return {"type": "text", "text": part.text}
+    if isinstance(part, ImagePart):
+        return {"type": "image_url", "image_url": {"url": address_of(part)}}
+    if part.data is None:
+        raise _unsupported("a file part by URL")
+    named: JsonObject = {} if part.filename is None else {"filename": part.filename}
+    return {"type": "file", "file": {**named, "file_data": address_of(part)}}
 
 
 def _user_content(parts: tuple[ContentPart, ...]) -> JsonValue:
-    """One text part as a plain string, several as an array of text content parts."""
-    if len(parts) == 1:
-        return part_text(parts[0])
-    return [{"type": "text", "text": part_text(part)} for part in parts]
+    """One text part as a plain string, any other list as an array of content parts."""
+    if len(parts) == 1 and isinstance(parts[0], TextPart):
+        return parts[0].text
+    return [_chat_part(part) for part in parts]
 
 
 def _messages_of(message: Message) -> list[JsonValue]:
@@ -91,6 +109,8 @@ def _messages_of(message: Message) -> list[JsonValue]:
             }
             return [{**said, "tool_calls": calls} if calls else said]
         case _:
+            if any(result.kind == "content" for result in message.content):
+                raise _unsupported("tool content: a tool message holds text only")
             return [
                 {
                     "role": "tool",

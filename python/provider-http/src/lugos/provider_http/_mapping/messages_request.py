@@ -12,6 +12,8 @@ from collections.abc import Mapping
 
 from lugos.core import (
     AssistantMessage,
+    ContentPart,
+    ImagePart,
     JsonFormat,
     JsonValue,
     Message,
@@ -20,11 +22,12 @@ from lugos.core import (
     TextPart,
     ToolCall,
     ToolChoice,
+    ToolResult,
     UserMessage,
 )
 
 from .placement import with_provider_data
-from .request import JsonObject, output_text, part_text
+from .request import JsonObject, output_text
 
 MESSAGES_VERSION = "2026-10-21"
 """The API version this mapping speaks, sent as `anthropic-version`."""
@@ -61,15 +64,36 @@ def _thinking_of(item: Mapping[str, JsonValue]) -> JsonValue:
     return dict(item) if item.get("type") in ("thinking", "redacted_thinking") else None
 
 
+def _block(part: ContentPart) -> JsonValue:
+    """Return a user or tool content part as a block: an image, or a PDF titled by its name."""
+    if isinstance(part, TextPart):
+        return {"type": "text", "text": part.text}
+    source: JsonObject = (
+        {"type": "base64", "media_type": part.media_type, "data": part.data}
+        if part.data is not None
+        else {"type": "url", "url": str(part.url)}
+    )
+    if isinstance(part, ImagePart):
+        return {"type": "image", "source": source}
+    titled: JsonObject = {} if part.filename is None else {"title": part.filename}
+    return {"type": "document", "source": source, **titled}
+
+
+def _content_of(result: ToolResult) -> JsonValue:
+    """Return a tool result's content: its text, or for tool content a text block then each part."""
+    text = output_text(result.output)
+    if result.content is None:
+        return text
+    return [{"type": "text", "text": text}, *map(_block, result.content)]
+
+
 def _messages_of(message: Message, source: str) -> list[JsonValue]:
     match message:
         case SystemMessage():
             return []
         case UserMessage():
-            texts: list[JsonValue] = [
-                {"type": "text", "text": part_text(part)} for part in message.content
-            ]
-            return [{"role": "user", "content": texts}]
+            blocks: list[JsonValue] = [_block(part) for part in message.content]
+            return [{"role": "user", "content": blocks}]
         case AssistantMessage():
             text = "".join(part.text for part in message.content if isinstance(part, TextPart))
             calls: list[JsonValue] = [
@@ -83,15 +107,15 @@ def _messages_of(message: Message, source: str) -> list[JsonValue]:
                 if isinstance(part, ToolCall)
             ]
             said: list[JsonValue] = [] if text == "" else [{"type": "text", "text": text}]
-            blocks = with_provider_data(message, source, said, calls, _thinking_of)
-            return [{"role": "assistant", "content": blocks}] if blocks else []
+            content = with_provider_data(message, source, said, calls, _thinking_of)
+            return [{"role": "assistant", "content": content}] if content else []
         case _:
             results: list[JsonValue] = []
             for result in message.content:
                 block: JsonObject = {
                     "type": "tool_result",
                     "tool_use_id": result.call_id,
-                    "content": output_text(result.output),
+                    "content": _content_of(result),
                 }
                 results.append({**block, "is_error": True} if result.kind == "error" else block)
             return [{"role": "user", "content": results}]

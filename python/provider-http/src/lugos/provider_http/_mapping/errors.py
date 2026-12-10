@@ -11,12 +11,14 @@ from lugos.core import JsonValue, LugosError
 ProviderErrorCode: TypeAlias = Literal[
     "provider_error",
     "credentials_unavailable",
+    "mapping_unsupported",
     "context_overflow",
     "rate_limited",
     "quota_exceeded",
     "overloaded",
 ]
-"""`credentials_unavailable`, the four codes a wire format signals, or `provider_error`."""
+"""`credentials_unavailable`, `mapping_unsupported`, the four codes a wire format signals, or
+`provider_error`."""
 
 _TOO_LONG = re.compile(r"^prompt is too long", re.IGNORECASE)
 
@@ -31,11 +33,12 @@ class ProviderError(LugosError):
 
     `code` is `context_overflow`, `rate_limited`, `quota_exceeded` or `overloaded` when the wire
     format signals it, `credentials_unavailable` when the caller's credentials could not be
-    resolved (no request was sent), else `provider_error`. `status` is the HTTP status, or 0 when
+    resolved and `mapping_unsupported` when the wire format cannot carry a part of the request (no
+    request was sent in either case), else `provider_error`. `status` is the HTTP status, or 0 when
     no response arrived; `provider_code` is the provider's own error code or type, when it sent
     one. `retryable` tells whether a later attempt may succeed: true for `rate_limited` and
-    `overloaded`, false for the other signalled codes and for credentials, else by status; the
-    `retryable` argument overrides it.
+    `overloaded`, false for the other signalled codes, for credentials and for a mapping, else by
+    status; the `retryable` argument overrides it.
     """
 
     code: ProviderErrorCode

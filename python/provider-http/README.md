@@ -85,7 +85,8 @@ Pass `model` to `define_agent` of `lugos.core` rather than streaming it yourself
 Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [python/api/provider-http.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/provider-http.pyi).
 
 - `http_provider(*, base_url, transport, name, api_key, headers, body, max_retries, sleep, random, max_tokens_field)`: returns an `HttpProvider`, whose `chat`, `responses`, `messages`, `embedding` and `transcription` methods return the core's `ModelPort`, `EmbeddingPort` and `TranscriptionPort`.
-- `ProviderError`: a failed exchange with the endpoint, a `LugosError` whose `code` is `context_overflow`, `rate_limited`, `quota_exceeded`, `overloaded`, `credentials_unavailable` or `provider_error`, with the HTTP `status` (0 when no response arrived), the endpoint's `provider_code` and `retryable`.
+- `ProviderError`: a failed exchange with the endpoint, a `LugosError` whose `code` is `context_overflow`, `rate_limited`, `quota_exceeded`, `overloaded`, `credentials_unavailable`, `mapping_unsupported` or `provider_error`, with the HTTP `status` (0 when no response arrived), the endpoint's `provider_code` and `retryable`.
+- `ProviderErrorCode`: the type of `ProviderError.code`. `mapping_unsupported` is a model call the wire format cannot carry (Chat Completions has no form for a file by URL or for tool content), refused before any request is sent: an `error` part with `request_sent` False, status 0, not retryable and not charged.
 - `stdlib_transport()`: the default `HttpTransport`, over `http.client`, for http and https; it opens one connection per request, to the request's host, and shuts it down when the signal fires.
 
 ## Non-goals

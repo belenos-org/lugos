@@ -55,8 +55,11 @@ class _StreamingModel:
         self._reserved, self._fold = reserved, fold
 
     def stream(self, request: ModelRequest, signal: AbortSignal) -> AsyncIterator[ModelStreamPart]:
-        """Stream the reply to one model call; nothing is sent before iteration starts."""
-        body = ModelBody(fields=self._fields(request), reserved=self._reserved)
+        """Stream the reply to one model call; nothing is mapped or sent before iteration starts."""
+
+        def body() -> ModelBody:
+            return ModelBody(fields=self._fields(request), reserved=self._reserved)
+
         return stream_parts(self._transport, self._path, body, signal, self._fold())
 
 
