@@ -59,8 +59,8 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 
 | Package | May depend on | Size target |
 |---|---|---|
-| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,300 LOC (ADR 0009), no runtime code from dependencies |
-| `provider-http` | `core`, `eventsource-parser` | ≤ 1,650 LOC (ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
+| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,375 LOC (ADR 0009; 2,300 until ADR 0025 §11, M20 tripwire 2,360), no runtime code from dependencies |
+| `provider-http` | `core`, `eventsource-parser` | ≤ 1,750 LOC (ADR 0025 §11, M20 tripwire 1,720; 1,650 since ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
 | `tools` | `core` only | ≤ 600 LOC (ADR 0016, amendment of 2026-12-03; was 500) |
 | `testing` | `core` | ≤ 2,300 LOC (ADR 0017 and its amendment; was 1,480 since ADR 0015) |
 | `rag` | `core` | ≤ 900 LOC |
@@ -69,14 +69,14 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `a2ui` | `core` only (ADR 0006) | ≤ 400 LOC |
 | `elysia` | `core`, `hitl`, `ag-ui`; `elysia` as a peer (`>=1.4.32 <2`) | ≤ 400 LOC (ADR 0006; was 600 before the HTTP semantics moved to `ag-ui`) |
 | `mcp` (M6) | `core`, `hitl` (its form check), `@modelcontextprotocol/client` 2.4.0, pinned (ADR 0010) | ≤ 400 LOC (ADR 0010) |
-| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 650 LOC (ADR 0017; was 450 since ADR 0015) |
+| `otel` (M6) | `core`; `@opentelemetry/api` as a peer (`^1.9.0`) (ADR 0010) | ≤ 700 LOC (ADR 0025 §11, M20 tripwire 685; 650 since ADR 0017; was 450 since ADR 0015) |
 | `a2a` (M7) | `core`, `@a2a-js/sdk` 1.3.0, pinned exactly (ADR 0011); a flat package, as ADR 0006 decides for M3 | ≤ 350 LOC (ADR 0011) |
 | `evals` | `core` | ≤ 1,500 LOC (ADR 0014, amended 2026-12-03) |
 | `models` (M12) | `core` only; `@lugos/testing` in its tests (ADR 0015) | ≤ 400 LOC (ADR 0015) |
 | `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
 | `governance` (M14) | `core`, and `hitl` for types only (`import type`); `@lugos/testing` in its tests; `runtime/cipher.ts` alone uses the ambient `crypto` (WebCrypto); no third-party dependency (ADR 0017) | ≤ 1,100 LOC (ADR 0017 and its amendment; was 900) |
 
-These are targets. Exceeding one requires a note in the ADR of the milestone.
+These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` keeps 2,350 with an M20 tripwire at 2,348) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
 
 ## Language implementations (M15)
 

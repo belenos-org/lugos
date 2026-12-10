@@ -9,7 +9,9 @@
 // - FR-GOV1: every file under `packages/core/src` and `api/core.d.ts` is byte for byte what it was
 //   at `badfabc`, none added or removed, and the core measures 2,201 non-test lines; amended in M16
 //   T1 (decisions, 7 Dec, "M16 evidence amendments"): a core source file may differ only as
-//   CORE_AMENDED lists it, the count is CORE_LINES, and `api/core.d.ts` never changes.
+//   CORE_AMENDED lists it, the count is CORE_LINES, and `api/core.d.ts` never changes; amended in
+//   M20 T1 (decisions, 10 Dec, "Maintainer: M20 approved"; ADR 0025 §10): CORE_AMENDED may list
+//   `api/core.d.ts`, and CORE_LINES may move, only under that row.
 // - FR-GOV29 (documents): the governance README and guide state that lugos makes no claim of
 //   compliance, and use neither "compliant" nor "certified".
 // - FR-GOV30: every new export of governance, hitl, testing, otel and mcp is used by a usage test
@@ -21,7 +23,12 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type Amendment, checkAmendedHashes } from '../lib/frozen.ts'
+import {
+  type Amendment,
+  type CoreLines,
+  checkAmendedHashes,
+  coreAmendmentProblems,
+} from '../lib/frozen.ts'
 import { resolveReference } from '../lib/layout.ts'
 import { measureWorkspace, SIZE_TARGETS } from '../lib/size.ts'
 import { checkUsage } from '../lib/usage.ts'
@@ -74,7 +81,8 @@ const AMENDED: Record<string, string> = {
 /**
  * FR-GOV1's amendment table (M16 T1; ADR 0020 §1; decisions, 7 Dec, "M16 evidence amendments"):
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
- * decision that allows it. `api/core.d.ts` is never listed.
+ * decision that allows it. `api/core.d.ts` is listed only under the maintainer's row approving
+ * M20 (M20 T1; ADR 0025 §10).
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'packages/core/src/domain/transition.ts': {
@@ -89,7 +97,13 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   },
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
-const CORE_LINES = 2229
+const CORE_LINES: CoreLines = {
+  lines: 2229,
+  decision: 'the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction")',
+}
+/** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
+const CORE_LINES_BEFORE_M20 = 2229
+const M20_ROW = 'Maintainer: M20 approved'
 
 type SuiteFixture = {
   commit: string
@@ -153,8 +167,11 @@ describe('M14 evidence', () => {
     const paths = Object.keys(fixture.core)
     expect(paths).toContain('api/core.d.ts')
     expect(paths.length).toBeGreaterThan(20)
-    // The amendment table moves the frozen core to the hashes it lists, never api/core.d.ts.
-    expect(Object.keys(CORE_AMENDED)).not.toContain('api/core.d.ts')
+    // The amendment table moves the frozen core to the hashes it lists; api/core.d.ts and the
+    // line count move only under the maintainer's row approving M20 (ADR 0025 §10).
+    expect(coreAmendmentProblems(CORE_AMENDED, CORE_LINES, CORE_LINES_BEFORE_M20, M20_ROW)).toEqual(
+      [],
+    )
     const current = Object.fromEntries(
       [...filesUnder('packages/core/src'), 'api/core.d.ts'].map((path) => [
         path,
@@ -164,7 +181,7 @@ describe('M14 evidence', () => {
     expect(checkAmendedHashes(fixture.core, current, CORE_AMENDED)).toEqual([])
 
     const sizes = await measureWorkspace(root, SIZE_TARGETS)
-    expect(sizes.find((size) => size.directory === 'core')?.lines).toBe(CORE_LINES)
+    expect(sizes.find((size) => size.directory === 'core')?.lines).toBe(CORE_LINES.lines)
   })
 
   it('FR-GOV29: given the governance README and guide, when the evidence test reads them, then each holds the statement of ADR 0017 §10 that lugos makes no claim of compliance, and neither uses the words "compliant" or "certified"', () => {

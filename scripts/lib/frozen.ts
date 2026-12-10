@@ -43,3 +43,31 @@ export function checkAmendedHashes(
   }
   return problems
 }
+
+/** The core's exact non-test line count that FR-GOV1 holds, and the decision that set it. */
+export type CoreLines = { readonly lines: number; readonly decision: string }
+
+/**
+ * FR-GOV1 as amended by the maintainer's row approving M20 (ADR 0025 §10; FR-MED22): the
+ * amendment table may list `api/core.d.ts`, and the core's line count may move from `base`, only
+ * under the decisions row titled `row`, which the decision cites in quotes.
+ */
+export function coreAmendmentProblems(
+  amended: Readonly<Record<string, Amendment>>,
+  coreLines: CoreLines,
+  base: number,
+  row: string,
+): string[] {
+  const problems: string[] = []
+  const cites = (decision: string) => decision.includes(`"${row}"`)
+  const api = amended['api/core.d.ts']
+  if (api !== undefined && !cites(api.decision)) {
+    problems.push(`api/core.d.ts: amended under "${api.decision}", not under decisions "${row}"`)
+  }
+  if (coreLines.lines !== base && !cites(coreLines.decision)) {
+    problems.push(
+      `CORE_LINES: ${coreLines.lines}, moved from ${base} under "${coreLines.decision}", not under decisions "${row}"`,
+    )
+  }
+  return problems
+}

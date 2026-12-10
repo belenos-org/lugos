@@ -1,0 +1,27 @@
+# M20 — first tests observed red (FR-MED20)
+
+Each criterion's first test is written before the code it drives, and run while that code does
+not exist yet or is a stub returning an empty value, so that it fails on its own assertion. Each
+row is written before the code. `scripts/test/m20-evidence.test.ts` (`FR-MED20:`) checks that
+each row names a criterion of M20 and a first test that exists and carries the criterion's ID,
+its base commit and its first failing assertion; once M20 is in exit, it also checks that every
+criterion has a row. A criterion whose first red came in two tasks (FR-MED9, FR-MED10, FR-MED19)
+may have one row per task.
+
+## Gates (T1)
+
+The pin window, the files M20 may change, FR-GOV1's amendment, the size tripwires and this
+record's reader (ADR 0025 §10 and §11). The gate tests run with `bun test <file>` in the pinned
+Bun image; the base is the commit the task started from.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-MED0 | `scripts/test/m20-evidence.test.ts` (`FR-MED0:`) | `windowProblems`, `baseProblems` and `currentFiles` of the test as stubs (`[]`, `[]`, `{}`) | `b4e3018d` | `toEqual` on the planted window holding an M20 entry while M19 is in exit: `[]` against `conformance/unpinned.json: holds M20 entries while M19 is "in exit (10 Dec)", not done` |
+| FR-MED22 | `scripts/test/m20-evidence.test.ts` (`FR-MED22:`) | `windowProblems` as a stub (`[]`); then, with it written, `coreAmendmentProblems` of `scripts/lib/frozen.ts` as a stub (`[]`) | `b4e3018d` | `toEqual` on the planted entry for `packages/core/src/x.ts` citing an agent's row (`(agent) M20 T1 …`): `[]` against the one problem naming that file and the row it cites; then `toEqual` on a planted `api/core.d.ts` row and `CORE_LINES` 2,340 under an M16 decision: `[]` against the two problems naming `api/core.d.ts` and `CORE_LINES` |
+| FR-MED21 | `scripts/test/m20-evidence.test.ts` (`FR-MED21:`) | `M20_SIZES` empty and `sizeProblems` as a stub (`[]`) | `b4e3018d` | `toEqual` on `M20_SIZES`: `{}` against the four packages of ADR 0025 §11; then, with them registered, `toEqual` on the planted sizes: `[]` against core above its tripwire of 2,360, otel's target 690, tools' target raised to 650 and evals above 1,500 |
+| FR-MED20 | `scripts/test/m20-evidence.test.ts` (`FR-MED20:`) | this record, and `recordRows` and `recordProblems` of the test as stubs (`[]`) | `b4e3018d` | `toBe` on the record's existence: `false` against `true`; then, with the record written, `toBeGreaterThan` on its rows: `0` against `0` |
+
+FR-GOV1 (M14), amended in the same task: `scripts/test/m14-evidence.test.ts` now asserts
+`coreAmendmentProblems(CORE_AMENDED, CORE_LINES, 2229, "Maintainer: M20 approved")` instead of
+"`CORE_AMENDED` never lists `api/core.d.ts`"; its planted cases are FR-MED22's above, observed
+red against the stub before the function was written.
