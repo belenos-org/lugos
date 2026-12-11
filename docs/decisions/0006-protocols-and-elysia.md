@@ -290,3 +290,18 @@ Each has a recommended default that this ADR already supports.
 Recorded with the follow-up `lugos-9tm.9` of the review of 11 December 2026 (finding services-ts-01). The probe of §3 saw Elysia keep a silent stream open for 12 s, and §4 concluded that no keep-alive was needed. That holds only below the runtime's idle timeout: `Bun.serve` closes a connection idle for 10 s by default, and Elysia's Bun adapter passes `idleTimeout: 30` (Elysia 1.4.32, `dist/adapter/bun/index.mjs`), so a stream silent for 30 s is closed. The handler ties the run to `request.signal`, so the close aborts the run. The review measured both: a run cut at 10 s under `Bun.serve` and at about 32 s under Elysia's `listen`, each with `aborted=true`.
 
 The decision of §4 stands: no keep-alive timer in lugos, since a timer would start one in every handler and the idle timeout is the server's configuration, as the body size limit is (D-2). The `@lugos/ag-ui` and `@lugos/elysia` READMEs name both defaults under *Deployment notes* and show the setting (`Bun.serve({ fetch, idleTimeout })`, `app.listen({ port, idleTimeout })`), and the reader-conversation example sets it. A heartbeat whose ticker the caller supplies stays deferred, with the keep-alive comments of *Consequences*.
+
+## Amendment 2026-12-12: JSON-only runs and a neutral router
+
+Approved by the maintainer (decisions, 12 Dec, "Maintainer: lugos-38i, the three service proposals and their reference window"); findings services-py-03 and services-ts-04 of the [review of 11 December 2026](../context/review-2026-12-11.md).
+
+**A run is posted as `application/json` (§4).** Before it reads the body or calls a hook, `aguiHandler` checks the request's `content-type`: its media type, compared without case and without its parameters, must be `application/json`. Anything else, a missing header included, gets 415 in `text/plain`. A page on another site can make a browser send `text/plain`, `multipart/form-data`, `application/x-www-form-urlencoded` or an untyped body without a CORS preflight, with the user's cookies; `application/json` always needs the preflight, which fails unless the application allows that origin. The check does not replace authentication, and an application whose CORS policy reflects any origin with credentials gets nothing from it. A client that posted a run under another type, which 0.9.0 accepted, must now name the type; the official client's `HttpAgent` already does. The plugin inherits the check; an unknown agent name is still 404 first.
+
+**The router without Elysia (§5).** `@lugos/elysia/router` is a second entry point that exports `aguiRouter(options)`, with the plugin's `LugosOptions`, and returns `(request: Request) => Promise<Response>`:
+
+- `POST {prefix}/agents/{name}/runs` and, with `approvals`, `GET {prefix}/approvals` answer exactly as the plugin's routes: one implementation serves both. Paths match exactly, and `name` is percent-decoded once.
+- An unknown name, or one that does not decode, gets 404 `Unknown agent.`; any other path or method gets 404 `Not found.` in `text/plain`, as Python's `agui_router` does.
+- Construction throws the plugin's `LugosConfigError`s.
+- The entry point never loads Elysia, whose peer is therefore optional in the manifest. An application that uses the plugin installs Elysia, as before.
+
+Rejected: the router in `@lugos/ag-ui`, which would need `@lugos/hitl` (§1 and ADR 0024 §3 keep the reference's `@lugos/ag-ui` on `core` only); a package of its own, heavier than the feature.
