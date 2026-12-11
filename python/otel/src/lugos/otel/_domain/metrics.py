@@ -134,7 +134,8 @@ def metric_fold() -> Callable[[AgentEvent, int], list[Measurement]]:
         nonlocal agent, inference, started, steps, tools, chat, ended
 
         def since(at: int) -> float:
-            return (now - at) / 1000
+            # A clock that steps back gives 0, never a negative duration.
+            return max(0, now - at) / 1000
 
         def measure(name: str, value: float, attributes: Labels | None = None) -> Measurement:
             given = inference if attributes is None else attributes

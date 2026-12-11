@@ -115,7 +115,8 @@ fn with(mut base: MetricAttributes, extra: &MetricAttributes) -> MetricAttribute
 impl MetricFold {
     /// Folds `event`, observed at `now` in ms, into the measurements to record.
     pub(crate) fn fold(&mut self, event: &AgentEvent, now: u64) -> Vec<Measurement> {
-        let since = |at: u64| (now - at) as f64 / 1000.0;
+        // A clock that steps back gives 0, never a negative or wrapped duration.
+        let since = |at: u64| now.saturating_sub(at) as f64 / 1000.0;
         let error = match event {
             AgentEvent::RunError { error } => {
                 Some(error.code.clone().unwrap_or(error.name.clone()))

@@ -164,7 +164,7 @@ impl TraceState {
             AgentEvent::TextDelta { .. } | AgentEvent::ObjectDelta { .. } => match &mut self.chat {
                 Some((key, at, chunked)) if !*chunked => {
                     *chunked = true;
-                    let seconds = json!((now - *at) as f64 / 1000.0);
+                    let seconds = json!(now.saturating_sub(*at) as f64 / 1000.0);
                     let attributes = attributes([("gen_ai.response.time_to_first_chunk", seconds)]);
                     vec![SpanOp { key: key.clone(), op: OpKind::Set, attributes, at: now }]
                 }

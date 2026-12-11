@@ -178,7 +178,7 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
             chat = state.chat
             if chat is None or chat.chunked:
                 return state, []
-            first = {"gen_ai.response.time_to_first_chunk": (now - chat.at) / 1000}
+            first = {"gen_ai.response.time_to_first_chunk": max(0, now - chat.at) / 1000}
             op = SetOp(key=chat.key, attributes=first, at=now)
             return replace(state, chat=replace(chat, chunked=True)), [op]
         case UsageReported(usage=usage):
