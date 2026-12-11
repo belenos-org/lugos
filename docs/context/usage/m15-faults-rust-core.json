@@ -1026,9 +1026,7 @@
       "translates": "history-not-counted-in-input-budget",
       "guarantee": "The input bound is request_byte_length of the request, loaded conversation history included; a run whose history makes it exceed max_input_tokens ends with budget and no model call.",
       "outcome": "caught",
-      "failures": [
-        "acceptance_history_budget::loaded_history_counts_toward_the_input_bound"
-      ]
+      "failures": ["acceptance_history_budget::loaded_history_counts_toward_the_input_bound"]
     },
     {
       "id": "history-json-output-not-stringified",
@@ -1274,9 +1272,7 @@
       "translates": "thrown-error-code-dropped",
       "guarantee": "A hook or port that returns a LugosError ends the run with run.error carrying it, its code included.",
       "outcome": "caught",
-      "failures": [
-        "acceptance_prepare_model::a_failing_or_aborted_prepare_model"
-      ]
+      "failures": ["acceptance_prepare_model::a_failing_or_aborted_prepare_model"]
     },
     {
       "id": "random-ids-not-uuids",
@@ -1393,9 +1389,7 @@
       "translates": "default-parallel-eight",
       "guarantee": "Without max_parallel_tools, at most 4 tool calls of a reply run at a time (AgentOptions::default).",
       "outcome": "caught",
-      "failures": [
-        "usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"
-      ]
+      "failures": ["usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"]
     },
     {
       "id": "hook-not-abortable",

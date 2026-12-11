@@ -209,9 +209,7 @@
       "translates": "output-request-format-text",
       "guarantee": "With output=, every request carries response_format JsonFormat(schema) and the answer is parsed and validated.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "conversation-last-zero-accepted",
@@ -255,9 +253,7 @@
       "translates": "ch-caller-signal-ignored",
       "guarantee": "Aborting the caller's signal= of Agent.run ends the run with stop reason aborted.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "ch-system-after-user",
@@ -359,9 +355,7 @@
       "translates": "needs-approval-predicate-ignored",
       "guarantee": "A tool whose needs_approval predicate holds for the input interrupts the run instead of executing.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "predicate-sees-raw-input",
@@ -451,9 +445,7 @@
       "translates": "write-tool-not-journaled",
       "guarantee": "A durable run saves begin and settle around each write or external tool call.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "external-not-journaled",
@@ -483,9 +475,7 @@
       "translates": "model-stream-not-closed",
       "guarantee": "Aborting a run, or leaving the events before result, closes the model stream (aclose).",
       "outcome": "caught",
-      "failures": [
-        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"
-      ]
+      "failures": ["tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"]
     },
     {
       "id": "undefined-result-not-null",
@@ -501,9 +491,7 @@
       "translates": "hook-not-abortable",
       "guarantee": "On abort the run ends at once without waiting for a middleware hook or the output validator.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "ch-tool-step-zero",
@@ -931,9 +919,7 @@
       "translates": "after-tool-interrupt-allowed",
       "guarantee": "An Interrupt from after_tool ends the run with RunFailed {name: LugosConfigError, code: config_invalid}.",
       "outcome": "caught",
-      "failures": [
-        "(timeout after 180 s)"
-      ]
+      "failures": ["(timeout after 180 s)"]
     },
     {
       "id": "before-tool-deny-asks-approval",

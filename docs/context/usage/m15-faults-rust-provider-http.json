@@ -465,9 +465,7 @@
       "translates": "messages-required-not-any",
       "guarantee": "Messages: tool choice required becomes tool_choice { type: 'any' }.",
       "outcome": "caught",
-      "failures": [
-        "usage_connect_a_messages_endpoint::system_tool_choice_and_max_tokens"
-      ]
+      "failures": ["usage_connect_a_messages_endpoint::system_tool_choice_and_max_tokens"]
     },
     {
       "id": "messages-max-tokens-ignores-budget",
@@ -575,9 +573,7 @@
       "translates": "ch-chat-tool-calls-arrival-order",
       "guarantee": "Chat tool calls assembled by index come out in index order, whatever order their first fragments arrive in.",
       "outcome": "caught",
-      "failures": [
-        "usage_read_a_streamed_chat_reply::parallel_tool_calls_by_index"
-      ]
+      "failures": ["usage_read_a_streamed_chat_reply::parallel_tool_calls_by_index"]
     },
     {
       "id": "ch-chat-stops-at-finish-reason",
@@ -638,18 +634,14 @@
       "translates": "ch-embedding-index-out-of-range-accepted",
       "guarantee": "embed returns a ProviderError unless there is exactly one vector per value: an index past the values is refused.",
       "outcome": "caught",
-      "failures": [
-        "usage_embed_texts::malformed_refused_and_unreadable_key"
-      ]
+      "failures": ["usage_embed_texts::malformed_refused_and_unreadable_key"]
     },
     {
       "id": "ch-transcription-mpeg-not-mp3",
       "translates": "ch-transcription-mpeg-not-mp3",
       "guarantee": "audio/mpeg is sent as audio.mp3, since endpoints read the format from the extension (file_name_of).",
       "outcome": "caught",
-      "failures": [
-        "usage_transcribe_audio::file_name_from_the_media_type"
-      ]
+      "failures": ["usage_transcribe_audio::file_name_from_the_media_type"]
     },
     {
       "id": "ch-transcription-plain-json-format",
@@ -667,9 +659,7 @@
       "translates": "ch-messages-non-object-input-sent",
       "guarantee": "A Messages tool_use input that is not a JSON object is sent as {}.",
       "outcome": "caught",
-      "failures": [
-        "usage_connect_a_messages_endpoint::input_that_is_not_an_object"
-      ]
+      "failures": ["usage_connect_a_messages_endpoint::input_that_is_not_an_object"]
     },
     {
       "id": "ch-messages-empty-tool-input-not-braces",
@@ -686,9 +676,7 @@
       "translates": "ch-credentials-message-leaks-cause",
       "guarantee": "A CredentialsUnavailable error message holds no header value or key.",
       "outcome": "caught",
-      "failures": [
-        "usage_supply_credentials_at_each_request::failing_headers_callback"
-      ]
+      "failures": ["usage_supply_credentials_at_each_request::failing_headers_callback"]
     },
     {
       "id": "ch-content-type-overridable",
@@ -756,18 +744,14 @@
       "translates": "min-409-not-retried",
       "guarantee": "Network errors, 408, 409, 429 and 5xx are retried (is_retryable_status).",
       "outcome": "caught",
-      "failures": [
-        "usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried"
-      ]
+      "failures": ["usage_handle_endpoint_failures_and_retries::only_some_statuses_are_retried"]
     },
     {
       "id": "min-plain-body-message",
       "translates": "min-plain-body-message",
       "guarantee": "The final failure is a ProviderError parsed from either error envelope; anything else gives the HTTP status as its message (error_from_response).",
       "outcome": "caught",
-      "failures": [
-        "usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body"
-      ]
+      "failures": ["usage_handle_endpoint_failures_and_retries::legacy_envelope_and_plain_body"]
     },
     {
       "id": "min-network-error-status",
@@ -795,90 +779,70 @@
       "translates": "min-chat-new-id-continues-last",
       "guarantee": "A server that sends no index starts a new call with each new id, and a fragment with neither continues the last call (ChatFold::continued).",
       "outcome": "caught",
-      "failures": [
-        "usage_read_a_streamed_chat_reply::fragments_without_index"
-      ]
+      "failures": ["usage_read_a_streamed_chat_reply::fragments_without_index"]
     },
     {
       "id": "min-chat-function-call-not-tool-calls",
       "translates": "min-chat-function-call-not-tool-calls",
       "guarantee": "The chat finish reason is mapped: function_call is ToolCalls.",
       "outcome": "caught",
-      "failures": [
-        "usage_read_a_streamed_chat_reply::each_finish_reason"
-      ]
+      "failures": ["usage_read_a_streamed_chat_reply::each_finish_reason"]
     },
     {
       "id": "min-chat-done-without-finish-stop",
       "translates": "min-chat-done-without-finish-stop",
       "guarantee": "Without a finish reason, the chat reason is Other after [DONE], Interrupted without (ChatFold::end).",
       "outcome": "caught",
-      "failures": [
-        "usage_read_a_streamed_chat_reply::cut_stream_is_interrupted"
-      ]
+      "failures": ["usage_read_a_streamed_chat_reply::cut_stream_is_interrupted"]
     },
     {
       "id": "min-chat-envelope-in-stream-ignored",
       "translates": "min-chat-envelope-in-stream-ignored",
       "guarantee": "A failed exchange is a value: the model call ends with an error part holding a ProviderError, also for an error envelope inside a 200 chat stream.",
       "outcome": "caught",
-      "failures": [
-        "usage_read_a_streamed_chat_reply::error_inside_a_stream"
-      ]
+      "failures": ["usage_read_a_streamed_chat_reply::error_inside_a_stream"]
     },
     {
       "id": "min-embedding-usage-total-tokens",
       "translates": "min-embedding-usage-total-tokens",
       "guarantee": "EmbeddingResponse::input_tokens is the reported prompt_tokens.",
       "outcome": "caught",
-      "failures": [
-        "usage_embed_texts::values_in_order_with_the_model_key"
-      ]
+      "failures": ["usage_embed_texts::values_in_order_with_the_model_key"]
     },
     {
       "id": "min-embedding-usage-invented",
       "translates": "min-embedding-usage-invented",
       "guarantee": "EmbeddingResponse::input_tokens is None when no usage is reported.",
       "outcome": "caught",
-      "failures": [
-        "usage_embed_texts::no_dimension_and_list_order"
-      ]
+      "failures": ["usage_embed_texts::no_dimension_and_list_order"]
     },
     {
       "id": "min-transcription-wave-not-wav",
       "translates": "min-transcription-wave-not-wav",
       "guarantee": "The file is named audio.<extension> after media_type; the extension is the subtype without x-, except mpeg (mp3) and wave (wav) (file_name_of).",
       "outcome": "caught",
-      "failures": [
-        "usage_transcribe_audio::file_name_from_the_media_type"
-      ]
+      "failures": ["usage_transcribe_audio::file_name_from_the_media_type"]
     },
     {
       "id": "min-transcription-caller-content-type-kept",
       "translates": "min-transcription-caller-content-type-kept",
       "guarantee": "Headers merge with content-type and accept set last by the adapter: a multipart form keeps its own content type.",
       "outcome": "caught",
-      "failures": [
-        "usage_transcribe_audio::wav_with_language_and_header"
-      ]
+      "failures": ["usage_transcribe_audio::wav_with_language_and_header"]
     },
     {
       "id": "min-transcription-malformed-segment-dropped",
       "translates": "min-transcription-malformed-segment-dropped",
       "guarantee": "A malformed segment gives a ProviderError rather than a transcript missing that segment (transcription_response_of).",
       "outcome": "caught",
-      "failures": [
-        "usage_transcribe_audio::malformed_and_refused"
-      ]
+      "failures": ["usage_transcribe_audio::malformed_and_refused"]
     },
     {
       "id": "min-transcription-segments-invented",
       "translates": "min-transcription-segments-invented",
       "guarantee": "segments is empty when none are returned (transcription_response_of).",
       "outcome": "caught",
-      "failures": [
-        "usage_transcribe_audio::no_language_and_no_segments"
-      ]
+      "failures": ["usage_transcribe_audio::no_language_and_no_segments"]
     }
   ],
   "reasons": [
