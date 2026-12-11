@@ -53,11 +53,11 @@ fn run(names: &[&str], content: Content, tracer: &RecordingTracer, meter: &Recor
     block_on(run.result());
 }
 
-/// Given a model that calls a, a tool b that the step did not offer and a made-up tool, when the
-/// run is traced with a meter and content none, then the refused calls' spans are named
+/// given a model that calls a, a tool b that the step did not offer and a made-up tool, when the
+/// run is traced with a meter and content 'none', then the refused calls' spans are named
 /// execute_tool with gen_ai.tool.name _OTHER and their error code, their durations are labelled
-/// _OTHER, and no span or measurement holds the made-up name; with content span it is recorded as
-/// lugos.tool.requested_name.
+/// _OTHER, and no span or measurement holds the made-up name; with content 'span' it is recorded
+/// as lugos.tool.requested_name
 #[test]
 fn refused_tool_names_are_bounded() {
     for content in [Content::None, Content::Span] {
@@ -96,8 +96,8 @@ fn refused_tool_names_are_bounded() {
     }
 }
 
-/// Given 50 runs whose model calls a random made-up tool name, when they are traced with a meter,
-/// then the tool spans have one name and the tool durations one label set.
+/// given 50 runs whose model calls a random made-up tool name, when they are traced with a meter,
+/// then the tool spans have one name and the tool durations one label set
 #[test]
 fn random_tool_names_keep_one_span_name_and_one_label_set() {
     let mut random = seeded_random(9);

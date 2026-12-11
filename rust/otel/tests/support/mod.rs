@@ -6,6 +6,7 @@
 //! with, and scripted agents over offline models, fixed clocks and sequential ids.
 
 pub mod conventions;
+pub mod stepping;
 
 use futures::FutureExt;
 use futures::executor::block_on;
