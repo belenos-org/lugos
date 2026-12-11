@@ -54,6 +54,37 @@ async function eventsOf(run: AsyncIterable<AgentEvent>): Promise<AgentEvent[]> {
   return events
 }
 
+/** The key id of `value` when it is a sealed envelope or its JSON text; else undefined. */
+function envelopeIn(value: unknown): { readonly kid: string } | undefined {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  if (typeof parsed !== 'object' || parsed === null) return undefined
+  if (!('v' in parsed && 'kid' in parsed && 'iv' in parsed && 'ct' in parsed)) return undefined
+  const { v, kid, iv, ct } = parsed
+  const base64url = /^[\w-]+$/
+  if (v !== 1 || typeof kid !== 'string' || typeof iv !== 'string' || typeof ct !== 'string') {
+    return undefined
+  }
+  return base64url.test(iv) && base64url.test(ct) ? { kid } : undefined
+}
+
+/**
+ * The JSON text of `stored` with each sealed envelope reduced to its key id: its IV and ciphertext
+ * are random base64url, which may spell any value by chance, while a value stored in clear stays.
+ */
+function clearText(stored: unknown): string {
+  return JSON.stringify(stored, (_key, value: unknown) => {
+    const envelope = envelopeIn(value)
+    return envelope === undefined ? value : { kid: envelope.kid }
+  })
+}
+
 /** `port`, in a process that dies after its `reply` save point: every later save hangs. */
 function dyingAfterReply(port: SavePort) {
   let die = () => {}
@@ -172,15 +203,17 @@ describe('a governed run', () => {
     }).result
     expect(result.stopReason).toBe('end')
 
-    // The database holds no content in clear.
-    const raw = JSON.stringify([
+    // The database holds no content in clear: what it stores, each sealed value reduced to its key
+    // id, since random ciphertext may spell any value.
+    const clear = clearText([
       await inner.runs.load('run-1', { tenant: TENANT }),
       await inner.approvals.forRun('run-1', { tenant: TENANT }),
       await inner.conversations.load(conversation.id, { last: 10 }, { tenant: TENANT }),
     ])
-    expect(raw).toContain('run-1')
-    expect(raw).not.toContain(CANARY)
-    expect(raw).not.toContain('4711')
+    expect(clear).toContain('run-1')
+    expect(clear).toContain(`{"kid":"${TENANT}-1"}`)
+    expect(clear).not.toContain(CANARY)
+    expect(clear).not.toContain('4711')
 
     // The subject asks to be forgotten: runs first, then approvals, then conversations.
     const forgotten = await forget(stores, {

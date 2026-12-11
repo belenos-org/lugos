@@ -65,3 +65,24 @@ with the generator's functions as stubs.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-RPP5 | gates | `scripts/test/conformance/urls.test.ts` (`FR-RPP5:`) | the fixture, and `urlsFile`, `urlsProblems` and `d55Classes` of `scripts/conformance/urls.ts` as stubs (no case, `[]`, `[]`) | `1ad8816f` | `toBe` on the fixture's existence: `false` against `true`; the other three tests failed on `toContain` (`http://[0:0:0:0:0:0:0:1]:8080/mcp` in `[]`), `toBeDefined` (`http://bücher.de/`) and, for the planted case, a `TypeError` on the missing case; that last test was then observed red on its assertion with the real cases and `urlsProblems` mutated to return `[]`: `toEqual` of `[]` against the three problems naming the planted cases "an IPv4 address in two parts" (parse), "an invalid Punycode host" (mcp) and "an http URL with its default port" (a2a endpoint) |
+
+## FR-GOV28's assertion (T1b, `lugos-1kj`)
+
+FR-GOV28 is M14's criterion, not M22's, so its evidence stays outside the criterion tables that
+`m22-evidence` reads. Its example `typescript/examples/governed-run/governed-run.test.ts` asserted
+`expect(raw).not.toContain('4711')` on the JSON text of the inner stores, whose sealed values hold a
+random base64url IV and ciphertext that may spell `4711` by chance (roughly once in ten thousand
+runs, for the 1,500 or so base64url characters a run stores). The new assertion reads the same records
+through `clearText`, a helper of the test that reduces each sealed envelope `{ v: 1, kid, iv, ct }`,
+as an object or as its JSON text, to its key id, and leaves every other value as stored:
+`expect(clearText(stored)).not.toContain('4711')` (with `CANARY`, and `run-1` and
+`{"kid":"acme-1"}` still present). Each plant was run with `bun test` on that file (the pinned Bun
+1.4.5), on base `1ad8816f`, and removed; the change is to the test alone.
+
+| Plant | Assertion | Result |
+|---|---|---|
+| The stored text with `4711` written at the start of the first ciphertext (`"ct":"4711…`), the value itself sealed | the old `expect(raw).not.toContain('4711')` | red: `Expected to not contain: "4711"`, on ciphertext alone |
+| The approval's sealed `input` replaced by `{ order: '4711' }` in clear | the new `expect(clear).not.toContain('4711')` | red: `Expected to not contain: "4711"` |
+| The approval's sealed `requestReason` replaced by the JSON text `{"order":"4711"}` in clear | the new assertion | red: `Expected to not contain: "4711"` |
+| The approval's `input` envelope with `4711` at the start of its IV and its ciphertext, and its `requestReason` envelope (JSON text) with `4711` at the start of its ciphertext | the new assertion | green: 1 pass |
+| None (the run as it is) | the new assertion | green: 1 pass, 19 `expect()` calls |

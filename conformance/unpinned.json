@@ -70,6 +70,13 @@
         "date": "11 Dec",
         "decision": "Maintainer: M22 approved"
       }
+    ],
+    "examples/governed-run/governed-run.test.ts": [
+      {
+        "task": "M22 T1b (lugos-1kj)",
+        "date": "11 Dec",
+        "decision": "Maintainer: M22 approved"
+      }
     ]
   }
 }
