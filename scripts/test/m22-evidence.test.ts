@@ -11,7 +11,8 @@
 // `m22-base-33a1867b.json` holds those hashes and packages, captured with `git show`. Once M22 is in
 // exit, Rust's wave 4 is exactly `mcp` and `a2a` in `parity.ts` and every amended gate test, and the
 // Rust map keeps `out-of-scope` rows for `a2ui`, `ag-ui` and `elysia` only; once the pin has moved,
-// the window holds no M22 entry (a later milestone's under a `Maintainer:` row is accepted), and
+// the window holds no M22 entry (a later milestone's under a `Maintainer:` row is accepted, and so
+// is an entry `OUTSIDE_MILESTONES` allows, before or after the move), and
 // every port manifest declares the pin; once M22 is done the pin has moved. FR-RPP3: the
 // dependency rules of the two crates, planted. FR-RPP15: `rust/README.md` and the MCP and A2A
 // guides say what the Rust protocol clients are (the crate READMEs are read by their own tests).
@@ -40,6 +41,8 @@ import { checkRustLicences } from '../lib/licences-rust.ts'
 import { presentRustWave4, RUST_WAVE_4 } from '../lib/parity.ts'
 import {
   checkReference,
+  isAllowedOutside,
+  OUTSIDE_MILESTONES,
   type PinWindow,
   readPin,
   readPinRecord,
@@ -103,7 +106,8 @@ const hasRow = (text: string, date: string, decision: string) =>
 /**
  * The problems of the window under FR-RPP0: an M22 entry on a file outside the eleven, or under
  * another row than the file's; before the move, any other task; after it, an M22 entry, or a later
- * milestone's entry under a row that is not a maintainer's.
+ * milestone's entry under a row that is not a maintainer's. An entry `OUTSIDE_MILESTONES` allows
+ * (that file under that maintainer's row) is accepted, as in FR-PRO0.
  */
 function windowProblems(window: PinWindow, rows: string, moved: boolean): string[] {
   const problems: string[] = []
@@ -128,6 +132,8 @@ function windowProblems(window: PinWindow, rows: string, moved: boolean): string
         }
         continue
       }
+      // An entry OUTSIDE_MILESTONES allows, under its maintainer's row, as FR-PRO0 accepts one.
+      if (isAllowedOutside(id, { task, date, decision }) && hasRow(rows, date, decision)) continue
       problems.push(`${id}: changed by ${task}, not an M22 task`)
     }
   }
@@ -492,6 +498,35 @@ describe('M22 evidence', () => {
     ).toEqual([
       'scripts/test/size-rust.test.ts: still lists M22 T1 (lugos-lpi.3.1) after the pin moved',
       `packages/core/src/x.ts: M23 T2 cites "${agent}", not a maintainer's decisions row`,
+    ])
+
+    // An entry OUTSIDE_MILESTONES allows (that file under that maintainer's row, which decisions
+    // holds) passes before and after the move, as FR-PRO0 accepts one; the same task under an
+    // agent's row, or on a file OUTSIDE_MILESTONES does not map to that row, fails.
+    const [outsideId = '', outsideRow = ''] = Object.entries(OUTSIDE_MILESTONES)[0] ?? []
+    const outsideDate =
+      decisions
+        .split('\n')
+        .find((line) => line.includes(` | **${outsideRow}`))
+        ?.split(' | ')[0]
+        ?.slice(2) ?? ''
+    const outside = { task: 'lugos-x.1', date: outsideDate, decision: outsideRow }
+    expect(hasRow(decisions, outsideDate, outsideRow)).toBe(true)
+    for (const after of [false, true]) {
+      expect(windowProblems({ [outsideId]: [outside] }, decisions, after)).toEqual([])
+    }
+    expect(
+      windowProblems(
+        {
+          [outsideId]: [{ ...outside, decision: '(agent) lugos-x.1' }],
+          'packages/core/src/x.ts': [outside],
+        },
+        decisions,
+        true,
+      ),
+    ).toEqual([
+      `${outsideId}: changed by lugos-x.1, not an M22 task`,
+      'packages/core/src/x.ts: changed by lugos-x.1, not an M22 task',
     ])
 
     // Planted trees: a Python file changed, a reference file removed, the example changed while the
