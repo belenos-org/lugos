@@ -497,6 +497,13 @@
     "guarantee": "Loaded exchanges are sent after the system message and before the new input."
   },
   {
+    "id": "history-not-counted-in-input-budget",
+    "file": "packages/core/src/domain/transition.ts",
+    "find": "(sum, each) => sum + messageLength(each, mediaTokens(state)),",
+    "replace": "(sum, each) => sum - messageLength(each, mediaTokens(state)),",
+    "guarantee": "README, AgentConfig.budget: the input bound is requestByteLength of the request, loaded conversation history included; a run whose history makes it exceed maxInputTokens ends with budget and no model call."
+  },
+  {
     "id": "history-json-output-not-stringified",
     "file": "packages/core/src/domain/transition.ts",
     "find": "typeof output === 'string' ? output : JSON.stringify(output)",

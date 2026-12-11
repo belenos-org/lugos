@@ -9,8 +9,10 @@ import {
   type Decision,
   defineAgent,
   type JsonValue,
+  type Message,
   type Middleware,
   type ModelStreamPart,
+  requestByteLength,
   type SavePort,
   type Tool,
   toolElicitation,
@@ -321,6 +323,44 @@ export const CORE_CODE: readonly CodeScenario[] = [
       const conversation = { store, id: 'c1' }
       await harness.record(agent.run('Q1', { conversation }))
       await harness.record(agent.run('Q2', { conversation }))
+    },
+  },
+  {
+    driver: 'code',
+    source: acceptance('history-budget'),
+    case: 'history-counts-toward-max-input-tokens',
+    title:
+      'FR-B2: given a conversation whose loaded history makes the request exceed maxInputTokens while the new input alone fits, when the step starts, then the history counts: maxInputTokens equal to requestByteLength of the request with its history calls the model, and one below ends the run with budget without calling the model',
+    exact: true,
+    setup,
+    async run(harness) {
+      const exchange = { runId: 'r0', input: 'Remember this.', output: 'x'.repeat(500) }
+      const text = (role: 'user' | 'assistant', value: string): Message => ({
+        role,
+        content: [{ type: 'text', text: value }],
+      })
+      const withHistory = requestByteLength({
+        messages: [
+          text('user', exchange.input),
+          text('assistant', exchange.output),
+          text('user', 'Go'),
+        ],
+        tools: [],
+        toolChoice: 'auto',
+        responseFormat: { type: 'text' },
+      })
+      // The bound itself calls the model; one below ends with budget and no model call.
+      for (const maxInputTokens of [withHistory, withHistory - 1]) {
+        const store = memoryConversationStore()
+        await store.append('c1', exchange)
+        const agent = defineAgent({
+          name: 'a',
+          model: harness.scripted(SCRIPTED, [textTurn(['ok'], 10, 1)]),
+          budget: { maxSteps: 1, maxInputTokens },
+          ...harness.settings(0, 1, 'id-'),
+        })
+        await harness.record(agent.run('Go', { conversation: { store, id: 'c1' } }))
+      }
     },
   },
   {

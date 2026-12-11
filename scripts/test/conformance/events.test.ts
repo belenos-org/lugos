@@ -17,9 +17,11 @@ import {
   generateFixture,
   replayFixture,
 } from '../../conformance/events.ts'
+import { extractEntries } from '../../conformance/extract.ts'
 import { SCENARIOS } from '../../conformance/scenarios/index.ts'
 import { checkSchema } from '../../conformance/schema.ts'
 import { referenceFile } from '../../lib/layout.ts'
+import { readWindow } from '../../lib/pin.ts'
 
 const root = join(import.meta.dirname, '../../..')
 const read = (path: string) => readFileSync(referenceFile(root, path), 'utf8')
@@ -150,18 +152,25 @@ function misdeclared(): CodeScenario {
 }
 
 describe('the event fixtures', () => {
-  it('FR-LANG5: given scripts/conformance/scenarios/ and the generator, when generate.ts writes fixtures/events/ under every pair of permutations of the check and execution phases, the replay test reruns each fixture, one event line is edited, a fixture whose settle order is swapped is compared in each mode, and a scenario whose check-phase permutations alone differ is declared exact, then each header follows events.schema.json, the 26 core acceptance files, defineTool validation, retrying, todoTool, agentTool and the three wire formats each have a fixture, every title is an entry of the snapshot, data stubs carry ranks and no asynchronous check, resume answers are keyed by tool call id, the replay passes and fails on the edited line, the swapped fixture passes per-step-multiset and fails exact, and the misdeclared scenario fails the generator', async () => {
+  it('FR-LANG5: given scripts/conformance/scenarios/ and the generator, when generate.ts writes fixtures/events/ under every pair of permutations of the check and execution phases, the replay test reruns each fixture, one event line is edited, a fixture whose settle order is swapped is compared in each mode, and a scenario whose check-phase permutations alone differ is declared exact, then each header follows events.schema.json, the 27 core acceptance files, defineTool validation, retrying, todoTool, agentTool and the three wire formats each have a fixture, every title is an entry of the snapshot, data stubs carry ranks and no asynchronous check, resume answers are keyed by tool call id, the replay passes and fails on the edited line, the swapped fixture passes per-step-multiset and fails exact, and the misdeclared scenario fails the generator', async () => {
     const schema = JSON.parse(read('conformance/schema/events.schema.json'))
     const suite: { files: readonly SuiteFile[] } = JSON.parse(read('conformance/spec-suite.json'))
     const paths = fixturePaths()
     const texts = new Map(paths.map((path) => [path, read(path)]))
     const headers = paths.map((path) => ({ path, header: headerOf(texts.get(path) ?? '') }))
 
-    // Each header follows the schema and names an entry of the snapshot.
+    // Each header follows the schema and names an entry of the snapshot. While the pin window
+    // is open, the snapshot leaves out a test file the window lists as new (ADR 0020 §1): its
+    // fixture names an entry the generator extracts from the file as it is.
+    const window = readWindow(root)
     for (const { path, header } of headers) {
       expect(checkSchema(schema, header), path).toEqual([])
       const file = suite.files.find((entry) => entry.path === header.source)
-      const titles = file?.entries.map((entry) => entry.title ?? entry.source)
+      const entries =
+        file === undefined && header.source in window
+          ? extractEntries(read(header.source)).entries
+          : file?.entries
+      const titles = entries?.map((entry) => ('title' in entry ? entry.title : entry.source))
       expect(titles, path).toContain(header.title)
     }
 
@@ -188,7 +197,7 @@ describe('the event fixtures', () => {
     const acceptance = readdirSync(referenceFile(root, 'packages/core/test/acceptance'))
       .filter((name) => name.endsWith('.test.ts'))
       .map((name) => `packages/core/test/acceptance/${name}`)
-    expect(acceptance).toHaveLength(26)
+    expect(acceptance).toHaveLength(27)
     for (const source of acceptance) expect([...sources], source).toContain(source)
     for (const source of [
       'packages/tools/test/usage/define-a-tool-from-a-schema.test.ts',

@@ -101,6 +101,8 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-9tm reference window',
   'scripts/test/m21-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/m22-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/core/test/acceptance/history-budget.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/conformance/events.test.ts': 'Maintainer: lugos-9tm reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

@@ -18,6 +18,7 @@ from lugos.core import (
     AssistantMessage,
     Budget,
     Conversation,
+    ConversationExchange,
     Decision,
     Deny,
     Elicitation,
@@ -31,6 +32,7 @@ from lugos.core import (
     LugosError,
     Middleware,
     ModelPort,
+    ModelRequest,
     ModelStreamPart,
     OutputSchema,
     PartialUsage,
@@ -54,6 +56,7 @@ from lugos.core import (
     Validator,
     define_agent,
     event_to_json,
+    request_byte_length,
     result_to_json,
 )
 from lugos.testing import fake_model, fixed_clock, sequential_ids
@@ -375,6 +378,30 @@ async def second_run_of_a_conversation(harness: Recorder) -> None:
     conversation = Conversation(store=store, id="c1")
     await harness.record(agent.run("Q1", conversation=conversation))
     await harness.record(agent.run("Q2", conversation=conversation))
+
+
+async def history_counts_toward_max_input_tokens(harness: Recorder) -> None:
+    """history-budget/history-counts-toward-max-input-tokens."""
+    exchange = ConversationExchange(run_id="r0", input="Remember this.", output="x" * 500)
+    messages = (
+        UserMessage(content=(TextPart(text="Remember this."),)),
+        AssistantMessage(content=(TextPart(text="x" * 500),)),
+        UserMessage(content=(TextPart(text="Go"),)),
+    )
+    with_history = request_byte_length(ModelRequest(messages=messages))
+    # The bound itself calls the model; one below ends with budget and no model call.
+    for max_input_tokens in (with_history, with_history - 1):
+        store = MemoryConversationStore()
+        await store.append("c1", exchange)
+        agent = define_agent(
+            name="a",
+            model=scripted([text_turn(["ok"], 10, 1)]),
+            budget=Budget(max_steps=1, max_input_tokens=max_input_tokens),
+            clock=fixed_clock(0, 1),
+            ids=sequential_ids("id-"),
+        )
+        conversation = Conversation(store=store, id="c1")
+        await harness.record(agent.run("Go", conversation=conversation))
 
 
 async def idempotency_keys(harness: Recorder) -> None:
@@ -721,6 +748,9 @@ CORE_CODE: dict[str, Callable[[Recorder], Awaitable[None]]] = {
     "durable-runs/idempotency-keys.jsonl": idempotency_keys,
     "elicitation/interrupted-on-ask.jsonl": interrupted_on_ask,
     "held-text/held-after-guide.jsonl": held_after_guide,
+    "history-budget/history-counts-toward-max-input-tokens.jsonl": (
+        history_counts_toward_max_input_tokens
+    ),
     "interrupt-order/two-asks-in-one-batch.jsonl": two_asks_in_one_batch,
     "interrupt-order/two-requests-in-one-batch.jsonl": two_requests_in_one_batch,
     "middleware/before-tool-deny-and-guide.jsonl": before_tool_deny_and_guide,
