@@ -18,7 +18,9 @@ class RunHandle:
     iterates, awaiting `result` drains the stream itself. A second iteration, or one after
     `result` claimed the stream, raises `LugosError` `run_consumed`. Closing the iteration before
     the run ended (`aclose()`) aborts the run; cancelling the consumer's task fires the tools'
-    signal and raises `CancelledError` to it.
+    signal and raises `CancelledError` to it. Each read of `result` gives a new future: cancelling
+    one (`asyncio.wait_for`, `asyncio.timeout`) aborts the run, and a later await gives the aborted
+    result.
     """
 
     def __init__(self, source: AsyncGenerator[AgentEvent, None], stop: Callable[[], None]) -> None:
@@ -27,7 +29,7 @@ class RunHandle:
         self._stop = stop
         self._seen: list[AgentEvent] = []
         self._consumer: Literal["iterator", "result"] | None = None
-        self._result: asyncio.Future[RunResult] | None = None
+        self._result: asyncio.Task[RunResult] | None = None
         self._ended = False
         self._released = asyncio.Event()
 
@@ -68,12 +70,35 @@ class RunHandle:
 
     @property
     def result(self) -> "asyncio.Future[RunResult]":
-        """The run's result, folded from its events; awaiting it runs the rest of the run."""
+        """The run's result, folded from its events; awaiting it runs the rest of the run.
+
+        Every read gives a new future that the one shared drain settles, so cancelling a waiter
+        aborts the run without losing its result.
+        """
         if self._result is None:
             if self._consumer is None:
                 self._consumer = "result"
             self._result = asyncio.ensure_future(self._drain(self._consumer == "iterator"))
-        return self._result
+        drain = self._result
+        waiter: asyncio.Future[RunResult] = drain.get_loop().create_future()
+
+        def settle(done: "asyncio.Task[RunResult]") -> None:
+            if waiter.done():
+                return
+            if done.cancelled():
+                waiter.cancel()
+            elif (error := done.exception()) is not None:
+                waiter.set_exception(error)
+            else:
+                waiter.set_result(done.result())
+
+        def give_up(given: "asyncio.Future[RunResult]") -> None:
+            if given.cancelled() and not drain.done():
+                self._stop()
+
+        drain.add_done_callback(settle)
+        waiter.add_done_callback(give_up)
+        return waiter
 
     async def _drain(self, after_iterator: bool) -> RunResult:
         if after_iterator:

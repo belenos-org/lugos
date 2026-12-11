@@ -11,6 +11,7 @@ Follows the reference at `8d210979`; 1055 of 1062 reference entries ported ([par
 - **Added: the protocol ports** (milestone M19, [ADR 0024](../docs/decisions/0024-python-protocol-ports.md)): `lugos-a2ui`, `lugos-ag-ui` (with its router and an ASGI application), `lugos-mcp` and `lugos-a2a`, installed from the repository until they reach PyPI.
 - **Added: images, files and tool content** (milestone M21, [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)): `lugos.core` gains `ImagePart`, `FilePart`, `Attached`, `ContentPart`, `RunInput`, `ToolContent`, `tool_content`, `is_tool_content` and `MEDIA_TOKENS`; a run, its record and the provider's bodies carry them. Python 0.1.0 refuses a record that holds them.
 - **Added: time limits** (`lugos-9tm.8`): `timeout_signal` in `lugos.core`; a `signal` for `connect_mcp` and `connect_a2a` (divergence D-57); `timeout_ms` and `idle_timeout_ms` for `http_provider`, with no default limit.
+- **Fixed** (`lugos-3ys`): `asyncio.timeout` or `asyncio.wait_for` around `run.result` cancelled the run's shared result task, so the `RunResult` and its usage were lost and the model's signal never fired. Each read of `result` now gives a new future: cancelling it aborts the run, and a later await gives the aborted `RunResult`.
 - **Changed:** every `lugos-*` requirement must start at the distribution's own version (`scripts/lib/py-metadata.ts`), so that at `0.2.0.dev0` (`>=0.2.0.dev0,<0.3`) a package never accepts the PyPI 0.1.0 of a sibling, which lacks names it imports.
 
 ## 0.1.0 (8 to 10 December 2026)

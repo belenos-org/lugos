@@ -133,7 +133,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-The deadline bounds the whole run. Prefer it to `asyncio.timeout` around `run.result`, which cancels the run's result task, so that its `RunResult` and usage are lost.
+The deadline bounds the whole run, and the run ends with its `RunResult` and usage. `asyncio.timeout` or `asyncio.wait_for` around `run.result` also aborts the run when it expires: the waiter gets `TimeoutError`, and a later `await run.result` gives the aborted `RunResult`. Each read of `run.result` is a new future, so cancelling one waiter never cancels the run's own drain.
 
 ## Images and files
 
