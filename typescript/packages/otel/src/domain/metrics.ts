@@ -102,7 +102,8 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
     attributes,
   })
   return (event, now) => {
-    const since = (at: number) => (now - at) / 1000
+    // A clock that steps back gives 0, never a negative duration.
+    const since = (at: number) => Math.max(0, now - at) / 1000
     const error = event.type === 'run.error' ? (event.error.code ?? event.error.name) : undefined
     const failure = error === undefined ? {} : { 'error.type': error }
     const measurements: Measurement[] = []

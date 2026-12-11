@@ -159,7 +159,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
     case 'object.delta': {
       const { chat } = state
       if (chat === undefined || chat.chunked) return { state, ops: [] }
-      const attributes = { [FIRST_CHUNK]: (now - chat.at) / 1000 }
+      const attributes = { [FIRST_CHUNK]: Math.max(0, now - chat.at) / 1000 }
       const ops = [{ op: 'set', key: chat.key, attributes, at: now } as const]
       return { state: { ...state, chat: { ...chat, chunked: true } }, ops }
     }

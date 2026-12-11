@@ -22,6 +22,27 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "packages/otel/src/domain/metrics.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/src/domain/spans.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/unit/clock-steps-back.test.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/provider-http/src/transport/http.ts": [
       {
         "task": "lugos-9tm.8",

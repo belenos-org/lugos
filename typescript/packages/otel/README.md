@@ -71,7 +71,7 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | Option | Default | Meaning |
 |---|---|---|
 | `tracer` | required | The application's tracer, from its own provider |
-| `clock` | the system time | A lugos `Clock` that times the spans and metrics. It should be monotonic: the system time can step back (an NTP correction), which shortens or reverses a duration |
+| `clock` | the system time | A lugos `Clock` that times the spans and metrics. It should be monotonic: the system time can step back (an NTP correction); a duration computed across such a step is recorded as 0, never negative |
 | `parent` | none: the agent span is a root | An OpenTelemetry context holding the agent span's parent |
 | `content` | `'none'` | `'span'` records message content on the spans (see below) |
 | `agentId` | none | The caller's stable agent id, recorded as `gen_ai.agent.id` on every span of the agent's runs; lugos never generates one |
