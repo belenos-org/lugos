@@ -59,6 +59,7 @@ from ._prompts import (
     memory_prompt_source,
 )
 from ._random import SeededRandom, seeded_random
+from ._run_handle_contract import AgentWrapper, WrappedAgent, run_handle_contract
 from ._slots import (
     ApprovalRecordOf,
     ApprovalWriteOf,
@@ -83,6 +84,7 @@ from ._vectors import (
 
 __all__ = [
     "Address",
+    "AgentWrapper",
     "ApprovalRecordOf",
     "ApprovalWriteOf",
     "Cassette",
@@ -128,6 +130,7 @@ __all__ = [
     "StoredRunOf",
     "SummaryShape",
     "Turn",
+    "WrappedAgent",
     "approval_store_contract",
     "approval_store_lifecycle_contract",
     "canonical",
@@ -149,6 +152,7 @@ __all__ = [
     "opaque_field_contract",
     "prompt_source_contract",
     "record_replay",
+    "run_handle_contract",
     "run_store_contract",
     "run_store_lifecycle_contract",
     "seeded_random",

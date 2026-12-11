@@ -73,7 +73,6 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/models/test/acceptance/prompt-cache-keys.test.ts':
     'Maintainer: M18 wave-3 adversarial window',
   'packages/testing/src/lifecycle-contracts.ts': 'Maintainer: M18 wave-3 adversarial window',
-  'api/testing.d.ts': 'Maintainer: lugos-t72 reference window',
   'packages/governance/src/runtime/encrypted.ts': 'Maintainer: lugos-t72 reference window',
   'packages/governance/test/acceptance/sealed-not-json.test.ts':
     'Maintainer: lugos-t72 reference window',
@@ -90,7 +89,6 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-t72 reference window',
   'scripts/test/m13-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
   'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
-  'scripts/test/size.test.ts': 'Maintainer: lugos-t72 reference window',
   'packages/mcp/src/runtime/connect.ts': 'Maintainer: lugos-9tm reference window',
   'packages/mcp/test/usage/refuse-a-redirect.test.ts': 'Maintainer: lugos-9tm reference window',
   'api/provider-http.d.ts': 'Maintainer: lugos-9tm reference window',
@@ -114,6 +112,22 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-9tm reference window',
   'packages/core/test/acceptance/history-budget.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/conformance/events.test.ts': 'Maintainer: lugos-9tm reference window',
+  'api/testing.d.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/testing/src/contracts.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/testing/src/run-handle-contract.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/testing/test/contracts/run-handle-cases.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'packages/testing/test/usage/check-an-agent-wrapper-with-the-run-handle-contract.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'packages/otel/test/acceptance/run-handle-contract.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'packages/governance/test/acceptance/run-handle-contract.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'packages/evals/test/acceptance/run-handle-contract.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'scripts/test/size.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/size-languages.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/m20-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

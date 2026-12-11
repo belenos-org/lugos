@@ -180,6 +180,7 @@ export type {
 } from './managed.ts'
 export { promptSourceContract } from './prompt-contract.ts'
 export type { PromptEntry, PromptSourceShape } from './prompts.ts'
+export { type AgentWrapper, runHandleContract } from './run-handle-contract.ts'
 export {
   approvalStoreContract,
   conversationStoreContract,

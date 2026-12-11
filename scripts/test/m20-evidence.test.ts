@@ -249,14 +249,16 @@ function currentFiles(): Record<string, string> {
 
 /**
  * ADR 0025 §11 (Q2): the M20 target and tripwire of each package it names; core's as amended on
- * 10 Dec (decisions, "Maintainer: M20 core size, the ag-ui usage test and T11").
+ * 10 Dec (decisions, "Maintainer: M20 core size, the ag-ui usage test and T11"); testing's raised from 2,350
+ * / 2,348 for the run-handle contract on 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer:
+ * lugos-9tm.16 testing size (ADR 0028 §4)").
  */
 const M20_SIZES: Readonly<Record<string, { readonly target: number; readonly tripwire: number }>> =
   {
     core: { target: 2420, tripwire: 2400 },
     'provider-http': { target: 1750, tripwire: 1720 },
     otel: { target: 700, tripwire: 685 },
-    testing: { target: 2350, tripwire: 2348 },
+    testing: { target: 2500, tripwire: 2500 },
   }
 
 /** A package as measured, with the target `SIZE_TARGETS` gives it. */
@@ -790,12 +792,12 @@ describe('M20 evidence', () => {
     ])
   })
 
-  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,400, provider-http 1,720, otel 685 and testing 2,348 (the M20 tripwires of ADR 0025 §11, core as amended on 10 Dec), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
+  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,400, provider-http 1,720, otel 685 and testing 2,500 (the M20 tripwires of ADR 0025 §11, core as amended on 10 Dec, testing as amended on 11 Dec by ADR 0028 §4), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
     expect(M20_SIZES).toEqual({
       core: { target: 2420, tripwire: 2400 },
       'provider-http': { target: 1750, tripwire: 1720 },
       otel: { target: 700, tripwire: 685 },
-      testing: { target: 2350, tripwire: 2348 },
+      testing: { target: 2500, tripwire: 2500 },
     })
     const recorded = readPinRecord(REPOSITORY, PIN).meta.sizes
     const sizes = await measureWorkspace(REPOSITORY, SIZE_TARGETS)

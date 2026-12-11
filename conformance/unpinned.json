@@ -158,6 +158,83 @@
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
+    ],
+    "api/testing.d.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/testing/src/contracts.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/testing/src/run-handle-contract.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/testing/test/contracts/run-handle-cases.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/testing/test/usage/check-an-agent-wrapper-with-the-run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/governance/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/evals/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "scripts/test/size.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "scripts/test/size-languages.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "scripts/test/m20-evidence.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
     ]
   }
 }

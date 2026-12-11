@@ -334,5 +334,12 @@
     "find": "typeof result !== 'object' ||",
     "replace": "false &&",
     "guarantee": "A scorer that returns something other than { score } or { notScored } fails with LugosConfigError naming it (lugos-6v5)"
+  },
+  {
+    "id": "scored-events-consumed-twice-allowed",
+    "file": "packages/evals/src/runtime/online.ts",
+    "find": "if (consumer !== 'none') {",
+    "replace": "if (consumer === 'result') {",
+    "guarantee": "The scored run's handle behaves like any run handle: iterating its events a second time throws run_consumed (lugos-9tm.16)"
   }
 ]

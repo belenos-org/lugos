@@ -76,7 +76,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
 | `governance` (M14) | `core`, and `hitl` for types only (`import type`); `@lugos/testing` in its tests; `runtime/cipher.ts` alone uses the ambient `crypto` (WebCrypto); no third-party dependency (ADR 0017) | ≤ 1,100 LOC (ADR 0017 and its amendment; was 900) |
 
-These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` keeps 2,350 with an M20 tripwire at 2,348) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
+These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` ~~keeps 2,350 with an M20 tripwire at 2,348~~ 2,500 with an M20 tripwire at 2,500 since 11 Dec, ADR 0028 §4) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
 
 ## Language implementations (M15)
 
@@ -91,7 +91,7 @@ TypeScript is the reference implementation. Python and Rust are language impleme
 | Package | Python (`python/`) | Rust (`rust/`) |
 |---|---|---|
 | `core` | ≤ 3,600 LOC (tripwire 3,550; ADR 0026 §11) | ≤ 4,230 LOC (tripwire 4,180; ADR 0027 §8) |
-| `testing` | ≤ 3,050 (2,900) | ≤ 3,650 (3,450) |
+| `testing` | ≤ ~~3,050 (2,900)~~ 3,100 (3,100; ADR 0028 §4) | ≤ 3,650 (3,450) |
 | `provider-http` | ≤ 2,200 (2,050) | ≤ 2,800 (2,650) |
 | `tools` | ≤ 650 (600) | ≤ 850 (780) |
 | `hitl` | ≤ 1,900 (1,780) | ≤ 2,300 (2,150) |
