@@ -1,6 +1,6 @@
 # lugos-context
 
-> **Status: pre-alpha, not published.** The Rust implementation of `@lugos/context` (milestone M18, wave 3).
+> **Status: pre-alpha. Version 0.1.1 is on crates.io; this repository's code is ahead of it (the images, files and tool content of milestone M21 are not released yet).** The Rust implementation of `@lugos/context` (milestone M18, wave 3).
 
 ## Purpose
 
