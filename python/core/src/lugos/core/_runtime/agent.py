@@ -70,6 +70,7 @@ class Conversation:
     last: int | None = None
 
 
+# The reference's `Agent` interface has two Python names: `Agent` and this protocol (D-58).
 class RunnableAgent(Protocol):
     """What every consumer of an agent takes: an `Agent`, a wrapped one, or one that runs like it.
 
