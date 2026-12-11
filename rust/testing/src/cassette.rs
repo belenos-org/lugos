@@ -51,7 +51,7 @@ pub enum CassetteBody {
 pub struct CassetteRequest {
     /// The method.
     pub method: String,
-    /// The URL, with key-like values redacted.
+    /// The URL, with its userinfo, its key query parameters and key-like values redacted.
     pub url: String,
     /// The headers, with secrets redacted; replay ignores them.
     #[serde(default)]

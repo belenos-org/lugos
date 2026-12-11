@@ -147,8 +147,8 @@
     "id": "findkeylike-misses-short-sk-keys",
     "translates": "findkeylike-misses-short-sk-keys",
     "file": "python/testing/src/lugos/testing/_cassettes.py",
-    "find": "r\"\\bsk-[\\w-]{16,}\"",
-    "replace": "r\"\\bsk-[\\w-]{40,}\"",
+    "find": "r\"|\\bsk-[\\w-]{16,}\"",
+    "replace": "r\"|\\bsk-[\\w-]{40,}\"",
     "guarantee": "find_key_like, and so the cassette redaction, finds sk- keys of 16 characters or more after the prefix."
   },
   {
@@ -427,8 +427,8 @@
     "id": "ch-record-keeps-content-encoding",
     "translates": "ch-record-keeps-content-encoding",
     "file": "python/testing/src/lugos/testing/_cassettes.py",
-    "find": "\"^(?:content-encoding|content-length|transfer-encoding)$\"",
-    "replace": "\"^(?:content-length|transfer-encoding)$\"",
+    "find": "\"(?i)^(?:content-encoding|content-length|transfer-encoding)$\"",
+    "replace": "\"(?i)^(?:content-length|transfer-encoding)$\"",
     "guarantee": "record_replay drops content-encoding from a recorded response, whose body is written decoded, so a replay does not decode it again."
   },
   {
@@ -443,8 +443,8 @@
     "id": "ch-replay-ignores-the-query-string",
     "translates": "ch-replay-ignores-the-query-string",
     "file": "python/testing/src/lugos/testing/_cassettes.py",
-    "find": "and _redact(cassette.request.url) == url",
-    "replace": "and _redact(cassette.request.url).split(\"?\")[0] == url.split(\"?\")[0]",
+    "find": "and _redact_url(cassette.request.url) == url",
+    "replace": "and _redact_url(cassette.request.url).split(\"?\")[0] == url.split(\"?\")[0]",
     "guarantee": "record_replay matches the whole URL, query string included."
   }
 ]

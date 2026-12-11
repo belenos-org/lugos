@@ -4,8 +4,20 @@
 //! expression, written as a matcher: at each position its five alternatives are tried in order,
 //! without case, and a match resumes the scan after its end.
 
+use regex::Regex;
+
 /// What replaces a secret in a cassette.
 pub(crate) const REDACTED: &str = "[REDACTED]";
+
+/// `url` as a cassette records it: its userinfo and the values of its `key`, `api_key`, `api-key`,
+/// `access_token` and `token` query parameters, whatever their length, replaced by `[REDACTED]`,
+/// then key-like values. One expression does both: its unmatched groups are empty, and it is
+/// constant, so building it never fails.
+pub(crate) fn redact_url(url: &str) -> String {
+    let rule = r"(?i)^([a-z][a-z0-9+.-]*://)[^/?#]*(@)|([?&](?:key|api_key|api-key|access_token|token)=)[^&#]+";
+    let redacted = Regex::new(rule).map(|rule| rule.replace_all(url, "${1}${3}[REDACTED]${2}"));
+    redact(&redacted.map_or_else(|_| url.to_owned(), Into::into))
+}
 
 /// `\w`: an ASCII letter, digit or underscore.
 fn word(c: char) -> bool {

@@ -117,6 +117,8 @@ The new tripwires are enforced by `m21-evidence.test.ts`, as FR-MED21 did for M2
 
 *Amendment of 2026-12-11 (decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)"):* the shared run-handle contract of `lugos-9tm.16` ([ADR 0028](0028-run-handle-contract.md) §4) brings Python's `lugos-testing` to 3,099 non-test lines, above its tripwire of 2,950 that FR-PMD16 checks. The maintainer's answer: "(a) Raise the testing size targets to TS 2,500 and Python 3,100". Python testing ~~3,050 / 2,950~~ becomes **3,100 / 3,100**, its tripwire raised with the target to the target (no decisions row sets a margin between the two); "every other port package … unchanged" no longer covers it. `SIZE_TARGETS_PY`, the doc comment of `size-languages.ts`, `size-languages.test.ts` (FR-LANG38) and `m21-evidence.test.ts` (`TARGETS`, `TRIPWIRES`, FR-PMD16) state the new numbers. The Rust `lugos-testing` tripwire (3,720) is unchanged.
 
+*Amendment, 11 Dec 2026:* the Rust testing tripwire is raised from 3,720 to 3,740 (target 3,800 unchanged) by the maintainer, for `lugos-9tm.18`, which keeps credentials out of `Debug` output and cassettes and measured 3,732 non-test lines (decisions, 11 Dec, "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire"). `m21-evidence.test.ts` enforces it.
+
 ### 12. `lugos-19v`
 
 Committed in M21, after T1 narrows FR-MED0, from the text of the ticket (the main checkout's edits are the maintainer's coordinating session's, not taken from it), after a read-only check of what PyPI holds for the fifteen names. Once T3 lands, the coordinating session discards the same uncommitted edits in the main checkout.

@@ -100,6 +100,9 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/provider-http/src/transport/sse.ts': 'Maintainer: lugos-9tm reference window',
   'packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts':
     'Maintainer: lugos-9tm reference window',
+  'packages/testing/src/index.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts':
+    'Maintainer: lugos-9tm reference window',
   'scripts/test/m21-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/m22-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
   'packages/otel/src/domain/metrics.ts': 'Maintainer: lugos-9tm reference window',

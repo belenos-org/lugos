@@ -191,21 +191,19 @@ def cassette_from_json(value: JsonValue) -> Cassette:
 
 _REDACTED = "[REDACTED]"
 _KEY_LIKE = re.compile(
-    "|".join(
-        [
-            r"\bBearer\s+[\w.~+/=-]{8,}",
-            r"\bsk-[\w-]{16,}",
-            r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
-            r"\b[0-9a-f]{32,}\b",
-            r"(?<![\w+-])(?=[\w+-]*\d)(?=[\w+-]*[a-z])[\w+-]{40,}={0,2}",
-        ]
-    ),
-    re.ASCII | re.IGNORECASE,
+    r"(?ai)\bBearer\s+[\w.~+/=-]{8,}"
+    r"|\bsk-[\w-]{16,}"
+    r"|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"
+    r"|\b[0-9a-f]{32,}\b"
+    r"|(?<![\w+-])(?=[\w+-]*\d)(?=[\w+-]*[a-z])[\w+-]{40,}={0,2}"
+)
+# A URL's userinfo, and the value of a well-known key parameter of its query, whatever its length;
+# the groups a match leaves unmatched are replaced by empty strings.
+_URL_SECRET = re.compile(
+    r"(?ai)^([a-z][a-z\d+.-]*://)[^/?#]*(@)|([?&](?:key|api_key|api-key|access_token|token)=)[^&#]+"
 )
 _SECRET_HEADER = re.compile("authorization|api-key|auth-token|cookie", re.IGNORECASE)
-_UNREPLAYABLE_HEADER = re.compile(
-    "^(?:content-encoding|content-length|transfer-encoding)$", re.IGNORECASE
-)
+_UNREPLAYABLE_HEADER = re.compile("(?i)^(?:content-encoding|content-length|transfer-encoding)$")
 _BOUNDARY = re.compile(r'^multipart/form-data\s*;.*\bboundary="?([^";]+)"?', re.IGNORECASE)
 _STANDARD_METHODS = {"DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"}
 
@@ -220,6 +218,11 @@ def find_key_like(text: str) -> list[str]:
 
 def _redact(text: str) -> str:
     return _KEY_LIKE.sub(_REDACTED, text)
+
+
+def _redact_url(url: str) -> str:
+    """Return `url` without its userinfo, its key parameters' values and key-like values."""
+    return _redact(_URL_SECRET.sub(rf"\1\3{_REDACTED}\2", url))
 
 
 def _reject(constant: str) -> JsonValue:
@@ -337,7 +340,7 @@ class _RecordReplay:
         method = request.method.upper()
         method = method if method in _STANDARD_METHODS else request.method
         headers = {name.lower(): value for name, value in request.headers.items()}
-        url = _redact(request.url)
+        url = _redact_url(request.url)
         form = _multipart(headers.get("content-type", ""), request.body)
         body: CassetteBody = (
             CassetteMultipart(multipart=form)
@@ -353,7 +356,7 @@ class _RecordReplay:
                 if (
                     index not in self._used
                     and cassette.request.method == method
-                    and _redact(cassette.request.url) == url
+                    and _redact_url(cassette.request.url) == url
                     and _redact(_normalize(cassette.request.body)) == key
                 ):
                     self._used.add(index)

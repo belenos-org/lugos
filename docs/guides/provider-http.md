@@ -226,7 +226,7 @@ try {
 - **`credentials_unavailable`**: the `apiKey` or `headers` callback threw, or returned an empty key. No request is sent, nothing is retried, and the model call is not charged. The error message never holds a header value.
 - **`model_incomplete`**: the server ended the reply with `length`, a content filter or no finish reason at all. The reply is charged but is not an answer.
 - **Invalid tool-call input**: the adapter passes the model's text through unmodified; the agent loop turns invalid JSON into an `input_invalid` tool result, as in the [core guide](core.md).
-- **`LugosConfigError`**: a `baseURL` that is not absolute or holds a fragment, an `apiKey` that is not a function, an empty model id, or a `body` field that the adapter sets itself.
+- **`LugosConfigError`**: a `baseURL` that is not absolute or holds a fragment (in Python, also one holding credentials, `user:password@`: supply them through `api_key` or headers), an `apiKey` that is not a function, an empty model id, or a `body` field that the adapter sets itself.
 
 ## Next guide
 

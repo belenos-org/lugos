@@ -7,9 +7,10 @@ use futures::TryStreamExt;
 use futures::future::BoxFuture;
 use lugos_core::{BoxError, HttpTransport};
 
-/// An HTTP request: its method, URL, headers in order, and body.
+/// An HTTP request: its method, URL, headers in order, and body. Its `Debug` output is
+/// `lugos_core::HttpRequest`'s, which shows the value of a secret header as `[REDACTED]`.
 #[deprecated(note = "use lugos_core::HttpRequest and lugos_core::HttpTransport")]
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
     /// The method, such as `GET` or `POST`.
     pub method: String,
@@ -19,6 +20,13 @@ pub struct HttpRequest {
     pub headers: Vec<(String, String)>,
     /// The body's bytes; empty for none.
     pub body: Vec<u8>,
+}
+
+impl std::fmt::Debug for HttpRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { method, url, headers, body } = self.clone();
+        lugos_core::HttpRequest { method, url, headers, body }.fmt(formatter)
+    }
 }
 
 /// An HTTP response, with its whole body.
