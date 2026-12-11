@@ -100,7 +100,13 @@ class Wire:
         request = HttpRequest(
             url=self._url, method="POST", headers=sent, body=json_text(dict(message)).encode()
         )
-        response = await self._transport.send(request, signal)
+        try:
+            response = await self._transport.send(request, signal)
+        except Exception as error:
+            if method != "server/discover":
+                raise
+            # The SDK reports a transport failure of the discovery probe with its own prefix.
+            raise RpcError(f"Version negotiation probe failed: {error}") from error
         return result_of(untagged(await self._answer(response, message["id"]), self._tag), method)
 
     async def _answer(self, response: HttpResponse, id: JsonValue) -> Mapping[str, JsonValue]:

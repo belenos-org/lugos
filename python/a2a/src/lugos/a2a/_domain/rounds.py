@@ -44,7 +44,7 @@ def start_of(
         or not isinstance(round, int | float)
         or isinstance(round, bool)
         or not float(round).is_integer()
-        or round < 1
+        or not 1 <= round < 2**64  # a larger round is one lugos never wrote (D-56)
     ):
         return failed("the A2A call’s carry is not one lugos wrote")  # noqa: RUF001 (the reference's)
     if not is_record(answer) or list(answer) != ["reply"] or not isinstance(answer["reply"], str):

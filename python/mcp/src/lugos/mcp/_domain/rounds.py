@@ -55,13 +55,27 @@ def _ask(question: Mapping[str, JsonValue], carry: dict[str, JsonValue]) -> Tool
     )
 
 
+def _whole(round: JsonValue) -> int | None:
+    """Return `round` as an integer when lugos can have written it, else `None`.
+
+    lugos writes a whole count from 0 below 2^64 (`3`, read back as `3` or `3.0`); any other
+    round comes from a tampered carry (D-56).
+    """
+    if isinstance(round, bool) or not isinstance(round, (int, float)):
+        return None
+    if isinstance(round, float) and not round.is_integer():
+        return None
+    return int(round) if 0 <= round < 2**64 else None
+
+
 def _carry_of(value: JsonValue) -> dict[str, JsonValue] | None:
     if not is_object(value):
         return None
     pending, collected, number = value.get("pending"), value.get("collected"), value.get("round")
     questions = [_question_of(item) for item in pending] if isinstance(pending, list) else []
     kept: list[JsonValue] = [question for question in questions if question is not None]
-    if isinstance(number, bool) or not isinstance(number, (int, float)):
+    number = _whole(number)
+    if number is None:
         return None
     if not is_object(collected) or not kept or len(kept) < len(questions):
         return None
@@ -107,9 +121,9 @@ def start_of(carried: JsonValue | Absent, answer: JsonValue | Absent) -> Step:
     }
     state = carry.get("requestState")
     number = carry["round"]
-    assert isinstance(number, (int, float))
+    assert isinstance(number, int)
     return Send(
-        round=int(number),
+        round=number,
         input_responses=responses,
         request_state=state if isinstance(state, str) else None,
     )
@@ -147,7 +161,8 @@ def next_of(result: Mapping[str, JsonValue], round: int, max_rounds: int) -> Ste
     asked = requests if is_object(requests) else {}
     state = result.get("requestState")
     questions: list[JsonValue] = []
-    for key in sorted(asked):
+    # The reference's `Object.keys(…).sort()`: UTF-16 code-unit order, not code-point order.
+    for key in sorted(asked, key=lambda key: key.encode("utf-16-be", "surrogatepass")):
         question = _question_from(key, asked[key])
         if isinstance(question, str):
             return failed(question)

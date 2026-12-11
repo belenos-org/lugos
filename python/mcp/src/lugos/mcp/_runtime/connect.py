@@ -99,7 +99,7 @@ async def connect_mcp(
         name: str, declared: list[Declaration], input: JsonValue, ctx: ToolContext
     ) -> object:
         if wire.closed:
-            return failed("the MCP connection is closed")
+            return failed("Not connected")  # the SDK's text
         if not is_object(input):
             return ToolError(code="input_invalid", message="the arguments must be an object")
         step = start_of(ctx.carry, ctx.answer)

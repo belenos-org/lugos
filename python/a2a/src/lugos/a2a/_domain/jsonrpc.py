@@ -11,7 +11,7 @@ which `HttpResponse` does not carry, and a redirect is refused with lugos's own 
 import json
 from typing import Literal
 
-from lugos.core import JsonValue
+from lugos.core import JsonValue, json_text
 
 from .card import JsonRecord, is_record
 
@@ -64,7 +64,23 @@ def send_message(id: int, message: JsonRecord, tenant: str | None) -> bytes:
 
 
 def _shown(value: JsonValue) -> str:
-    return value if isinstance(value, str) else json.dumps(value)
+    """Return `value` as ECMAScript's `String()` writes it, as the SDK's texts show it.
+
+    A string as it is, an array's items joined by commas (a `null` item empty), an object
+    `[object Object]`, a number as ECMAScript writes it.
+    """
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return ",".join("" if item is None else _shown(item) for item in value)
+    if isinstance(value, dict):
+        return "[object Object]"
+    return json_text(value)
+
+
+def _truthy(value: JsonValue) -> bool:
+    """Return whether ECMAScript reads `value` as true: an empty array or object is true."""
+    return value not in (None, False, 0, "")
 
 
 def _rpc_error(error: JsonValue) -> WireError:
@@ -73,7 +89,10 @@ def _rpc_error(error: JsonValue) -> WireError:
     name = None
     if isinstance(code, int | float) and not isinstance(code, bool) and float(code).is_integer():
         name = _ERRORS.get(int(code))
-    return WireError(f"{name or 'JsonRpcTransportError'}: {_shown(record.get('message'))}")
+    # The SDK's error class falls back to its own text when the message is absent or `null`.
+    message = record.get("message")
+    shown = "An unexpected error occurred." if message is None else _shown(message)
+    return WireError(f"{name or 'JsonRpcTransportError'}: {shown}")
 
 
 def read_reply(status: int, text: str, id: int) -> tuple[Literal["task", "message"], JsonValue]:
@@ -83,7 +102,7 @@ def read_reply(status: int, text: str, id: int) -> tuple[Literal["task", "messag
             body = json.loads(text)
         except ValueError:
             body = None
-        if is_record(body) and body.get("jsonrpc") and is_record(body.get("error")):
+        if is_record(body) and _truthy(body.get("jsonrpc")) and is_record(body.get("error")):
             raise _rpc_error(body["error"])
         raise WireError(f"Error: HTTP error for {SEND_MESSAGE}! Status: {status}. Response: {text}")
     body = json.loads(text)
