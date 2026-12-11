@@ -72,6 +72,8 @@ A redirect is never followed: a 3xx answer is refused only if the transport retu
 
 **Waiting.** lugos sets no request timeout, and `connect_mcp` takes no signal (D-52): a server that never answers holds the connection, or a tool call, until your transport's wait ends or the future is dropped. Bound each wait in the transport, as `UreqTransport::with_timeouts(connect, read)` of `lugos-provider-http` does (its `new()` waits for ever), and drop the `connect_mcp` future, or the run, at your deadline: lugos has no timer, your transport and executor do the waiting.
 
+**Response size.** lugos reads each response whole and sets no size limit (ADR 0010 leaves a result cap out): a tool result goes to the next model call as the server sent it. Cap it in your transport, with an `HttpResponse::body` stream that yields an error past your limit; the tool call then ends `tool_failed` and the model receives the short error instead (`tests/unit_response_cap.rs` shows such a transport).
+
 The URL must be `http:` or `https:` with an ASCII host. A host that is not ASCII or has an `xn--` label is refused with `config_invalid` before any request (divergence D-55); the URL is sent as the caller wrote it.
 
 ## Non-goals

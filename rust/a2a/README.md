@@ -11,6 +11,7 @@
 - **One tool, one blocking message.** Each tool call sends one blocking `SendMessage` and gives the model the reply as a value. Failures are `tool_failed` results, never panics.
 - **Redirects.** A 3xx answer is refused, never followed: the card's is `a2a_unavailable`, a `SendMessage`'s ends the tool call `tool_failed` (D-50). The refusal holds only if your transport returns redirects, as `lugos-provider-http`'s `UreqTransport` does; a transport that follows them hides them, and no crate can tell.
 - **Abort.** A tool call races its request against the run's signal: when the signal fires, the request future is dropped, which abandons the request, and nothing more is sent (no `CancelTask`). The run ends at once; a tool call still running is in `RunHandle::residual()`, and dropping that future, or the handle, drops the request too.
+- **Response size.** lugos reads each reply whole and sets no size limit: the reply goes to the next model call as the agent sent it. Cap it in your transport, with an `HttpResponse::body` stream that yields an error past your limit; the tool call then ends `tool_failed` and the model receives the short error instead (`tests/unit_response_cap.rs` shows such a transport).
 - **URLs.** The agent URL, each `origins` entry and the card's endpoint are read as the WHATWG URL parser reads them, without UTS 46: a scheme other than `http` or `https`, and a host that is not ASCII or has a label beginning `xn--`, are `config_invalid` before any request (D-55).
 
 ## Install

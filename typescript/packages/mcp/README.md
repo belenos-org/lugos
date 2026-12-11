@@ -209,7 +209,37 @@ MCP says clients must consider annotations untrusted unless they come from trust
 - **The SDK adds two globals.** Importing `@lugos/mcp` has no side effect: the SDK is loaded by the first `connectMcp`, and its zod then adds `__zod_globalConfig` and `__zod_globalRegistry` to `globalThis`.
 - **Trace context goes in `_meta`.** `headers` covers the HTTP exchange only; the context of a tool call travels in `params._meta` through `meta`, unprefixed (`traceparent`, `tracestate`, `baggage`), as the protocol allows. The client SDK adds its own `io.modelcontextprotocol/` keys there too. Whatever your propagator writes, `baggage` included, leaves the process.
 - **Waits are bounded by the SDK and the run.** The client SDK fails a request that gets no answer within its default request timeout, 60 s (`DEFAULT_REQUEST_TIMEOUT_MSEC`), at connection (`mcp_unavailable`) and in a tool call (`tool_failed`); lugos sets no other limit. A tool call also ends with its run's signal, so a deadline on the run bounds it: `agent.run(input, { signal: AbortSignal.timeout(120_000) })` ends the run `aborted` at 2 minutes, whatever the server does.
+- **Response size is yours to cap.** lugos and the SDK read each response whole, and a tool result goes to the next model call as the server sent it: lugos sets no size limit. Cap it in the `fetch` you pass, with a body that fails past your limit, as in [Capping responses](#capping-responses); the tool call then ends `tool_failed` and the model receives the short error instead (the Python and Rust ports test this recipe).
 - **The SDK writes to the console** on its own in a few cases (`console.warn` when it excludes a tool whose `x-mcp-header` declarations are invalid, `console.debug` when a server lacks a capability). It sends nothing anywhere, and the console cannot be injected.
+
+### Capping responses
+
+A `fetch` whose response bodies fail once they pass a limit, to pass to `connectMcp` (or `connectA2a`):
+
+```ts runnable
+import type { Fetch } from '@lugos/mcp'
+
+/** `fetch`, whose response bodies fail once they pass `cap` bytes. */
+const capped =
+  (fetch: Fetch, cap: number): Fetch =>
+  async (input, init) => {
+    const response = await fetch(input, init)
+    let read = 0
+    const body = response.body?.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          read += chunk.byteLength
+          if (read > cap) controller.error(new Error(`response over ${cap} bytes`))
+          else controller.enqueue(chunk)
+        },
+      }),
+    )
+    return new Response(body, { status: response.status, headers: response.headers })
+  }
+
+const large = capped(async () => new Response('a'.repeat(100_000)), 64 * 1024)
+console.log(await (await large('http://catalogue.test/mcp')).text().catch((error) => `${error}`)) // Error: response over 65536 bytes
+```
 
 ## Non-goals
 

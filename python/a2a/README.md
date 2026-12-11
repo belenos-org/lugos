@@ -134,6 +134,7 @@ Everything public is listed in `lugos.a2a.__all__`; the snapshot is [python/api/
   - `effect`, `needs_approval`: the tool's; lugos sets no approval policy.
   - `max_rounds`: how many times one tool call may ask for input, a positive integer.
   - `signal`: ends the card's request; once it fires, `connect_a2a` raises its reason, unwrapped. lugos sets no request timeout ([D-57](https://github.com/belenos-org/lugos/blob/main/conformance/divergences.md)): give a deadline with `timeout_signal(ms)` from `lugos.core`. A tool call waits until the run's signal fires, so bound the run the same way.
+  - Response size: lugos reads each reply whole and sets no size limit, so the reply goes to the next model call as the agent sent it. Cap it in `transport`, with a response body that raises past your limit; the tool call then ends `tool_failed` and the model receives the short error instead (`tests/acceptance/test_response_cap.py` shows such a transport).
 - `A2aConnection`: `tool`, one core `Tool` ready for `define_agent`, and `card`. There is no `close()`: A2A over HTTP has no session.
 - `A2aCardInfo`: what lugos read from the card: `name`, `description`, `version`, `endpoint` (an `A2aEndpoint`: `url`, `protocol_version`, `tenant`, the selected interface) and `skills` (`A2aSkill`s: `name`, `description`).
 

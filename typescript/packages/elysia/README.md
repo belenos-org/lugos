@@ -184,6 +184,7 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 - **What reaches the browser.** Tool results reach the client as they reach the model, including error messages, deny reasons and guide feedback: write tools and policies with that in mind. Run state, instructions, decision reasons and `run.error` messages never leave the server. The `carry` of an ask returned with `toolElicitation` reaches no frame, no `GET /approvals` body and no resume response, but it is stored with the run state: the run and approval stores are sensitive, and the interrupt events that `assign` receives hold that whole state, so never send them to a client.
 - **Proxies and heartbeats.** A proxy in front of the app must not buffer `text/event-stream` responses. The plugin sends no keep-alive comment; configure idle timeouts accordingly.
 - **Body size.** The request body size limit is the server's configuration (for example Elysia's or the reverse proxy's), not the plugin's.
+- **Cross-site requests.** The run route parses the body as JSON whatever its `content-type` and reads no `Origin` header, so a page on another site can make a browser POST a run or a resume as `text/plain`, without a CORS preflight, with the cookies the browser holds for your site. When `actor` or `start` identify the caller from a cookie, or from other credentials the browser attaches on its own, check `Origin` there: `request.headers.get('origin') === 'https://app.example'`, else a 403 `Response`. A header such as `authorization`, which a cross-site page cannot set without a preflight, needs no such check.
 
 ## API surface
 
@@ -192,6 +193,10 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 | `lugos(options)` | Returns the Elysia plugin with the routes above |
 | `LugosOptions<Context>` | Its options |
 | `LugosApprovals` | The `approvals` option: `desk`, `actor`, `canAnswer`, `assign(interrupts, { request, actor })`, and the optional `onRefusal(refusal)` |
+
+### Without Elysia's server
+
+`lugos(options)` returns an Elysia instance, and its `handle(request)` is a Web-standard `(Request) => Promise<Response>` serving the plugin's routes, the resume order and the approval queue included. Mount it in any server or framework that takes a fetch handler, at the root or with the request path rewritten below your mount point; nothing needs Elysia's `listen`, though Elysia stays a dependency. The usage tests drive the plugin only through `handle`, on Bun and, against the packed archives, on Node 22, 24 and 26. (The Python port ships the same routes without a framework, as `agui_router`.)
 
 ## Non-goals
 

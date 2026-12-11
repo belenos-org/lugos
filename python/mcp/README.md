@@ -122,6 +122,8 @@ Each tool has the server's `description` and its `inputSchema` verbatim (a `$ref
 
 **Waiting.** lugos sets no request timeout, where the reference's client SDK fails a request after 60 s ([D-57](https://github.com/belenos-org/lugos/blob/main/conformance/divergences.md)): a server that never answers holds `connect_mcp` until its `signal` fires, and a tool call until the run's signal does. Give both a deadline with `timeout_signal(ms)` from `lugos.core`: `await connect_mcp(url=..., transport=..., signal=timeout_signal(10_000))`, then `agent.run(input, signal=timeout_signal(120_000))`.
 
+**Response size.** lugos reads each response whole and sets no size limit: a tool result goes to the next model call as the server sent it. Cap it in the transport you pass, with a response body that raises past your limit; the tool call then ends `tool_failed` and the model receives the short error instead (`tests/unit/test_response_cap.py` shows such a transport).
+
 Server questions: a form-mode `elicitation/create` request, checked with `lugos.hitl`'s form rule, interrupts the run with an elicitation request; several questions interrupt one after another, in key order. Resumed approved, the answer is checked against the form again, then `tools/call` goes out with the same arguments, `inputResponses` `{key: {"action": "accept", "content": ...}}` and exactly the server's `requestState`. A `requestState` with no question is retried at once. Past `max_rounds`, a URL-mode question, a sampling request or a form outside MCP's rules ends the call `tool_failed`; a denied question is not sent to the server. The `requestState` is stored at rest in the serialized run state your stores hold: protect them as you would a session store.
 
 ## Non-goals

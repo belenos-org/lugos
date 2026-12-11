@@ -231,6 +231,7 @@ console.log(result.stopReason, result.output) // end Booked.
 - **Everything from the remote agent is untrusted content.** Values reach the model in `tool` parts. The tool's description is built from the card's text and reaches the model as a tool definition, which is neither a `user` nor a `tool` part: instructions planted there are not contained by that rule. Replace it by wrapping the tool: `{ ...connection.tool, description }`.
 - **Node and Bun only.** The SDK decodes raw parts with Node's `Buffer`, so the package does not run on a runtime without it.
 - **Long tasks.** A blocking request that a proxy or the agent times out comes back as `tool_failed` (a task still `WORKING`, or an HTTP error). The run's signal and your `fetch` bound how long a tool call waits.
+- **Response size is yours to cap.** lugos and the SDK read each reply whole, and the reply goes to the next model call as the agent sent it: lugos sets no size limit. Cap it in the `fetch` you pass, with a body that fails past your limit, as the `capped` wrapper of the [`@lugos/mcp` README](https://github.com/belenos-org/lugos/blob/main/typescript/packages/mcp/README.md#capping-responses) does; the tool call then ends `tool_failed` and the model receives the short error instead.
 - **The SDK may write to the console** on its own (an unparsable server-sent event, which lugos never asks for). It sends nothing anywhere, and the console cannot be injected.
 
 ## Non-goals
