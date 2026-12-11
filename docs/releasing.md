@@ -92,57 +92,99 @@ Each Python wheel and each crate carries its CycloneDX 1.6 SBOM (ADR 0018, amend
 
 `py-pack` and `rs-pack` write and check them on the archives they test, and `check-licences` checks each closure. `uv build` writes no SBOM: the wheels of a release get theirs in the uv image, after the build and before `twine check` and the SHA-256 sums, with `.cache/bin/bun scripts/sbom.ts --wheels .cache/pypi-dist`. The Python 0.1.0 wheels carry none, under the maintainer's waiver (decisions, 8 Dec, "Maintainer: no SBOM for Python 0.1.0").
 
+## Which Python and Rust packages a release publishes
+
+A Python distribution or a Rust crate is published when it is ready and in step with its TypeScript counterpart (decisions, 11 Dec, "Maintainer: decisions on the review follow-ups"):
+
+1. it is a member of its language's workspace (`python/pyproject.toml`, `rust/Cargo.toml`), which `py-pack` or `rs-pack` builds, installs and tests, and step 1 of the checklist has them pass;
+2. its manifest declares the conformance pin of `conformance/pin.json`;
+3. the parity map of its language ([Python](../conformance/parity/python.md), [Rust](../conformance/parity/rust.md)) covers its counterpart at that pin with no open divergence: the counterpart has rows and none is `out-of-scope`, no gap is `pending`, and every `divergence D-n` names a row of [conformance/divergences.md](../conformance/divergences.md) that is not closed (Python's `ag-ui` covers `elysia` too). The divergences a gap cites are those the maintainer accepted with their milestone;
+4. every lugos package it requires (and, for a crate, its dev-dependencies) is published too.
+
+The list is derived, not written by hand: `bun scripts/release-set.ts` prints it with the reason each held package is held, and `--write` rewrites the lists and commands below, which `scripts/test/release-set.test.ts` compares with the tree. Publish only what they name.
+
 ## Python (PyPI)
 
-The eleven Python distributions (`lugos-<name>`, under `python/`) are published to PyPI by the maintainer, from his machine, like the npm packages: CI never publishes, and `check-publish` refuses `uv publish` and `twine upload` in any workflow or script. They are versioned together, on their own 0.y line until parity (ADR 0018, D6). Version 0.1.0 was published between 8 and 10 December 2026: PyPI's limit on new projects spread the eleven first uploads over three days.
+The Python distributions (`lugos-<name>`, under `python/`) that [the rule](#which-python-and-rust-packages-a-release-publishes) gives are published to PyPI by the maintainer, from his machine, like the npm packages: CI never publishes, and `check-publish` refuses `uv publish` and `twine upload` in any workflow or script. They are versioned together, on their own 0.y line until parity (ADR 0018, D6). Version 0.1.0 was published between 8 and 10 December 2026: PyPI's limit on new projects spread the eleven first uploads over three days.
+
+<!-- release-set:python-list -->
+The rule gives 15 of the 15 Python distributions, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-a2ui`, `lugos-ag-ui`, `lugos-mcp`, `lugos-a2a`. None is held back.
+<!-- /release-set:python-list -->
 
 1. **Version.** Raise `version` in every `python/*/pyproject.toml`, and the bounds of their `lugos-*` requirements when the minor version changes (`>=0.2.0,<0.3`). Refresh `python/uv.lock` in the uv image (`uv lock --project python`, with the network), run `scripts/ci-local.sh all` (it must print `0`) and commit with `git commit -s`.
-2. **Build and check**, in the uv image that `UV311_IMAGE` names in `scripts/ci-local.sh`:
+2. **Build and check** the distributions of the list, one `uv build --package` each (it takes one name), in the uv image that `UV311_IMAGE` names in `scripts/ci-local.sh`:
 
+   <!-- release-set:python-build -->
    ```sh
    UV_IMAGE=$(grep '^UV311_IMAGE=' scripts/ci-local.sh | cut -d"'" -f2)
+   rm -rf .cache/pypi-dist
    podman run --rm -e UV_CACHE_DIR=/app/.cache/uv -v "$PWD:/app:Z" -w /app/python "$UV_IMAGE" \
-     sh -c 'uv build --all-packages --out-dir /app/.cache/pypi-dist && uvx twine check --strict /app/.cache/pypi-dist/*'
+     sh -c 'for name in lugos-core lugos-testing lugos-provider-http lugos-tools lugos-evals lugos-hitl lugos-otel lugos-rag lugos-context lugos-models lugos-governance lugos-a2ui lugos-ag-ui lugos-mcp lugos-a2a; do
+       uv build --package "$name" --out-dir /app/.cache/pypi-dist || exit 1
+     done && uvx twine check --strict /app/.cache/pypi-dist/*'
    sha256sum .cache/pypi-dist/* > .cache/pypi-dist.sha256
    ```
+   <!-- /release-set:python-build -->
 
    Each package README is its PyPI page, and the page of a published version never changes: read one before publishing.
-3. **Publish**, with an API token that never reaches the shell history, `lugos-core` first:
+3. **Publish** the list in its order, `lugos-core` first, with an API token that never reaches the shell history:
 
+   <!-- release-set:python-publish -->
    ```sh
    sha256sum -c .cache/pypi-dist.sha256
    read -rsp 'PyPI token: ' UV_PUBLISH_TOKEN; echo; export UV_PUBLISH_TOKEN
    uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_core-*
-   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_testing-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_provider_http-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_tools-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_evals-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_hitl-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_otel-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_rag-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_context-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_models-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_governance-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_a2ui-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_ag_ui-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_mcp-*
+   uv publish --check-url https://pypi.org/simple/ .cache/pypi-dist/lugos_a2a-*
    unset UV_PUBLISH_TOKEN
    ```
+   <!-- /release-set:python-publish -->
 
    `--check-url` skips the files already on PyPI, so a publish that stopped halfway is run again as it is. PyPI limits how many new projects an account creates per hour (`429 Too many new projects created`): a new distribution may have to wait; files added to an existing project are not limited.
 4. **After publishing**, check each page (`https://pypi.org/project/lugos-core/`), install `lugos-core` and `lugos-testing` in an empty virtual environment and run the root README's Python quickstart, then record the release in `docs/context/decisions.md`.
 
 ## Rust (crates.io)
 
-The eleven crates (`lugos-<name>`, under `rust/`) are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.
+The crates (`lugos-<name>`, under `rust/`) that [the rule](#which-python-and-rust-packages-a-release-publishes) gives are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.
+
+<!-- release-set:rust-list -->
+The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`. None is held back.
+<!-- /release-set:rust-list -->
 
 1. **Version.** Raise `version` in `[workspace.package]` of `rust/Cargo.toml`, and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml`. Run `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
-2. **Dry run**, in the stable image with the network. `cargo publish --workspace` orders the crates by their dependencies and checks each one against the others. Each crate's SBOM is git-ignored but packaged, so cargo counts it as an uncommitted change. `--allow-dirty` lets it through, after `git status` has shown that `rust/` holds no other change:
+2. **Dry run**, in the stable image with the network. `cargo publish --workspace` orders the crates by their dependencies and checks each one against the others; an `--exclude` leaves out each crate the rule holds back. Each crate's SBOM is git-ignored but packaged, so cargo counts it as an uncommitted change. `--allow-dirty` lets it through, after `git status` has shown that `rust/` holds no other change:
 
+   <!-- release-set:rust-dry-run -->
    ```sh
    test -z "$(git status --porcelain rust)" || { echo "rust/ has uncommitted changes"; exit 1; }
    RUST_IMAGE=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep '^localhost/lugos-rust:1.100' | head -1)
    podman run --rm -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" \
      -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty --dry-run
    ```
+   <!-- /release-set:rust-dry-run -->
 
 3. **Publish.** The token is a crates.io API token with the scopes `publish-new`, `publish-update` and `yank` (to withdraw a broken release), restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:
 
+   <!-- release-set:rust-publish -->
    ```sh
    CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) sh -c \
      'curl -s -H "Authorization: $CARGO_REGISTRY_TOKEN" https://crates.io/api/v1/me' | jq -r .user.login
-   CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) podman run --rm -e CARGO_REGISTRY_TOKEN \
-     -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" -w /app/rust \
-     "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty
+   CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) podman run --rm -e CARGO_REGISTRY_TOKEN -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" \
+     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty
    ```
+   <!-- /release-set:rust-publish -->
 
    A published version can be yanked, never replaced. A run that stops halfway is resumed by publishing the remaining crates in the printed order, with `-p <crate>` for each. crates.io limits how many new crates an account creates in a burst, so a new crate may have to wait.
 4. **After publishing**, check `https://crates.io/api/v1/crates/lugos-core` for each crate (200). Run `cargo add lugos-core lugos-testing` in an empty project and build the root README's Rust quickstart. Then update the version that `README.md`, `rust/README.md`, `rust/AGENTS.md` and each crate README's status line give, and drop their note that the code is ahead of it (`scripts/test/rust-readme-status.test.ts` checks them against `RELEASES`, step 9 of the checklist), and record the release in `docs/context/decisions.md`.
