@@ -64,7 +64,8 @@ if (result.stopReason !== 'end' || names.join() !== 'chat small-model,invoke_age
 Returns an agent with the same name whose runs re-yield every event of the inner agent unchanged and record spans. Its handle behaves like any run handle:
 
 - a consumer that breaks out of the events aborts the run (the inner agent gets a signal of its own, joined to `options.signal`), and the traced agent still reads the rest of the events, so that every span ends;
-- a caller that only awaits `result` is traced too; `result` is the inner agent's.
+- a caller that only awaits `result` is traced too; `result` is the inner agent's;
+- an exception of the caller's `tracer`, of one of its spans, of `meter` or of one of its instruments drops that one operation, never the run: `result` still resolves and every span the tracer started is still ended.
 
 `options` (`TraceOptions`):
 
@@ -81,7 +82,7 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `meter` | none: no metric | The application's `Meter`, from its own provider: the GenAI metrics of the same conventions are recorded through it (see below); its 14 instruments are created once, when `tracedAgent` is called |
 | `carrier` | none: nothing propagated | `(options: RunOptions) => TraceCarrier \| undefined`: the run's trace carrier, for example from its context; the run's spans fill it (see below) |
 
-**`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`), each text part of it when the input is a list of parts; each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value`, and the `output` of tool content (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
+**`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`), each text part of it when the input is a list of parts; each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value`, and the `output` of tool content (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. A `redact` that throws leaves that content attribute out (fail closed) and the run goes on. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
 
 ### `Redact`, `RedactWhere`
 

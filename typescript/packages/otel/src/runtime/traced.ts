@@ -82,25 +82,31 @@ export function tracedAgent<Context, Output>(
       let agentContext = parent
       const measure = record && metricFold()
       const carrier = options.carrier?.(runOptions ?? {})
+      // Each call to the caller's tracer is guarded: an exception drops that operation, never
+      // the run, and a span whose attributes or status failed still ends.
       const apply = (op: SpanOp) => {
         if (op.op === 'start') {
           const kind = op.kind === 'client' ? SpanKind.CLIENT : SpanKind.INTERNAL
           const context = op.key === 'agent' ? parent : agentContext
-          const span = tracer.startSpan(
-            op.name,
-            { kind, startTime: hr(op.at), attributes: op.attributes },
-            context,
+          const span = quietly(() =>
+            tracer.startSpan(
+              op.name,
+              { kind, startTime: hr(op.at), attributes: op.attributes },
+              context,
+            ),
           )
+          if (span === undefined) return
           if (op.key === 'agent') agentContext = trace.setSpan(parent, span)
           open.set(op.key, span)
           return
         }
         const span = open.get(op.key)
-        span?.setAttributes(op.attributes)
+        if (span === undefined) return
+        quietly(() => span.setAttributes(op.attributes))
         if (op.op === 'set') return
-        if (op.failed) span?.setStatus({ code: SpanStatusCode.ERROR })
-        span?.end(hr(op.at))
+        if (op.failed) quietly(() => span.setStatus({ code: SpanStatusCode.ERROR }))
         open.delete(op.key)
+        quietly(() => span.end(hr(op.at)))
       }
 
       let consumer: 'none' | 'iterator' | 'result' = 'none'
@@ -128,7 +134,7 @@ export function tracedAgent<Context, Output>(
           carrier.set(current && trace.setSpan(parent, current))
         }
         if (record && measure)
-          for (const measurement of measure(next.value, now)) record(measurement)
+          for (const measurement of measure(next.value, now)) quietly(() => record(measurement))
         ended ||= next.value.type === 'run.finished' || next.value.type === 'run.error'
         return next
       }
@@ -166,6 +172,15 @@ export function tracedAgent<Context, Output>(
       }
     },
   })
+}
+
+/** Runs one call to the caller's tracer or meter: its exception stays out of the run. */
+function quietly<T>(call: () => T): T | undefined {
+  try {
+    return call()
+  } catch {
+    return undefined
+  }
 }
 
 /** Creates the instruments on the caller's meter; the result records one measurement. */

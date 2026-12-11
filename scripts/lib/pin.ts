@@ -104,6 +104,9 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/otel/src/domain/metrics.ts': 'Maintainer: lugos-9tm reference window',
   'packages/otel/src/domain/spans.ts': 'Maintainer: lugos-9tm reference window',
   'packages/otel/test/unit/clock-steps-back.test.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/otel/src/runtime/traced.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/otel/test/acceptance/adapter-exceptions.test.ts':
+    'Maintainer: lugos-9tm reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

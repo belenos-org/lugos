@@ -121,10 +121,9 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
         ...(state.agentId !== undefined && { [AGENT_ID]: state.agentId }),
         ...(state.conversation !== undefined && { [CONVERSATION]: state.conversation }),
       }
-      const input = span &&
-        state.input !== undefined && {
-          [INPUT_MESSAGES]: [userMessage(state, state.input)],
-        }
+      const given = state.input
+      const input =
+        span && given !== undefined && content(INPUT_MESSAGES, () => [userMessage(state, given)])
       // The caller's attributes first, so that lugos's own overwrite them.
       const attributes = {
         ...state.runAttributes,
@@ -190,7 +189,8 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       const { callId, name, input } = event.call
       const attributes = {
         ...tool(state, name, callId),
-        ...(span && { [TOOL_ARGUMENTS]: redacted(state, parsed(input), 'tool.arguments') }),
+        ...(span &&
+          content(TOOL_ARGUMENTS, () => redacted(state, parsed(input), 'tool.arguments'))),
       }
       return start(state, `tool:${callId}`, `execute_tool ${name}`, attributes)
     }
@@ -209,7 +209,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
           ? { [ERROR_TYPE]: codeOf(output) }
           : kind === 'denied'
             ? { [RESULT_KIND]: 'denied' }
-            : { ...(span && { [TOOL_RESULT]: redacted(state, output, 'tool.result') }) }
+            : { ...(span && content(TOOL_RESULT, () => redacted(state, output, 'tool.result'))) }
       const ended = end(resumed.state, key, attributes, kind === 'error', now)
       return { state: ended.state, ops: [...resumed.ops, ...ended.ops] }
     }
@@ -220,10 +220,10 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
     }
     case 'run.finished': {
       const { stopReason, output } = event
-      const messages = span &&
-        output !== undefined && {
-          [OUTPUT_MESSAGES]: [text('assistant', redacted(state, output, 'assistant'))],
-        }
+      const messages =
+        span &&
+        output !== undefined &&
+        content(OUTPUT_MESSAGES, () => [text('assistant', redacted(state, output, 'assistant'))])
       return endAll(state, { [STOP_REASON]: stopReason, ...messages }, undefined, now)
     }
     case 'run.error':
@@ -300,12 +300,35 @@ function userMessage(state: TraceState, input: RunInput) {
   return { role: 'user', parts }
 }
 
-/** `value` with each string leaf passed to the caller's `redact`, keys kept; as is without one. */
+/** The caller's `redact` threw: the content it was given is not recorded. */
+class Unredactable extends Error {}
+
+/** The content attribute `key`, or none when `redact` threw (fail closed). */
+function content(key: string, value: () => unknown): Attributes {
+  try {
+    return { [key]: value() }
+  } catch (error) {
+    if (error instanceof Unredactable) return {}
+    throw error
+  }
+}
+
+/**
+ * `value` with each string leaf passed to the caller's `redact`, keys kept; as is without one.
+ * An exception of `redact` becomes `Unredactable`, so that the attribute is left out and the run
+ * goes on: the caller's redaction never breaks the run it observes.
+ */
 function redacted(state: TraceState, value: unknown, where: RedactWhere): unknown {
   const { redact } = state
   if (redact === undefined) return value
   const walk = (item: unknown): unknown => {
-    if (typeof item === 'string') return redact(item, where)
+    if (typeof item === 'string') {
+      try {
+        return redact(item, where)
+      } catch (error) {
+        throw new Unredactable('redact threw', { cause: error })
+      }
+    }
     if (Array.isArray(item)) return item.map(walk)
     if (typeof item !== 'object' || item === null) return item
     return Object.fromEntries(Object.entries(item).map(([key, leaf]) => [key, walk(leaf)]))
